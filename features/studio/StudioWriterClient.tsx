@@ -7,9 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarPlus,
-  CheckCircle2,
   Crown,
-  FilePenLine,
   FileText,
   Globe,
   Link2,
@@ -19,6 +17,14 @@ import {
   Share2,
   Trash2,
 } from "lucide-react";
+import {
+  STUDIO_TOKENS,
+  StudioFilterBar,
+  StudioPageCanvas,
+  StudioPageHeader,
+  StudioStatusBadge,
+  StudioTableShell,
+} from "./ui";
 import writerStyles from "@/features/writer-workspace/workspace.module.css";
 import WriterWorkspace from "@/features/writer-workspace/WriterWorkspace";
 import RecentUrlsProvider from "@/features/tool-ui/recent-urls/RecentUrlsProvider";
@@ -35,7 +41,6 @@ import {
   STUDIO_ARTICLES_CHANGED_EVENT,
   toggleArticlePublished,
   type StudioArticleEntry,
-  type StudioArticleStatus,
 } from "@/lib/studio/article-library";
 import {
   addPlannerItemOptimistic,
@@ -51,17 +56,6 @@ const PLAN_LIMITS = {
   pro_creator: 20,
   pro_plus: 50,
 } as const;
-
-const STATUS_BADGE_STYLES: Record<StudioArticleStatus, string> = {
-  published:
-    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  written:
-    "border-[#5271FF]/30 bg-[#5271FF]/10 text-[#4361EE] dark:text-[#b4c2ff]",
-  "in-progress":
-    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  brief:
-    "border-slate-300/80 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
-};
 
 function readActiveProjectIdFromStorage(): string {
   if (typeof window === "undefined") return "";
@@ -278,130 +272,110 @@ export default function StudioWriterClient() {
 
   if (!libraryReady && !hasInitializedViewRef.current) {
     return (
-      <div className="space-y-4">
-        <div className="h-20 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1526]" />
-        <div className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1526]" />
-      </div>
+      <StudioPageCanvas>
+        <div className={`h-20 animate-pulse ${STUDIO_TOKENS.card}`} />
+        <div className={`h-72 animate-pulse ${STUDIO_TOKENS.card}`} />
+      </StudioPageCanvas>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <>
       {viewMode === "table" ? (
-        /* MODE 1: PROFESSIONAL ARTICLES TABLE VIEW */
-        <div className="space-y-5">
-          {/* Header Card */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-[#0D1526]">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-                    Content Writer &amp; Articles
-                  </h1>
-                  {activeSite ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: activeSite.brandColorHex }}
-                      />
-                      <Globe size={12} />
-                      <strong>{activeSite.name}</strong>
-                      <span className="text-slate-400">·</span>
-                      <Link2 size={12} className="text-emerald-500" />
-                      <span>{activeSite.sitemapUrls.length} internal links</span>
+        /* MODE 1: FRAMELESS ARTICLES LISTING ON STUDIO PRIMITIVES */
+        <StudioPageCanvas>
+          <StudioPageHeader
+            title="Content Writer & Articles"
+            subtitle="Manage drafted, completed, and published SEO articles, track metadata, or repurpose into social and newsletter editions."
+            meta={
+              activeSite ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: activeSite.brandColorHex }}
+                    />
+                    <Globe size={12} />
+                    <span className="font-medium text-slate-700 dark:text-slate-200">
+                      {activeSite.name}
                     </span>
-                  ) : (
-                    <Link
-                      href="/studio"
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-1 text-xs font-semibold text-[#5271FF] dark:text-[#9aabff]"
-                    >
-                      <Plus size={12} /> Connect Website
-                    </Link>
-                  )}
-                </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Manage your drafted, completed, and published SEO articles,
-                  track status and metadata, or jump straight into social and
-                  newsletter repurposing.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleStartNewArticle}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#4361EE]"
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1 tabular-nums">
+                    <Link2 size={12} className="text-emerald-500" />
+                    {activeSite.sitemapUrls.length} internal links
+                  </span>
+                </>
+              ) : (
+                <Link
+                  href="/studio"
+                  className="inline-flex items-center gap-1 font-medium text-[#3B5BDB] hover:underline dark:text-[#4F6BFF]"
                 >
-                  <Plus size={14} />
-                  <span>Write New Article</span>
-                </button>
+                  <Plus size={12} /> Connect Website
+                </Link>
+              )
+            }
+            actions={
+              <>
                 <Link
                   href="/studio/keywords"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  className={STUDIO_TOKENS.secondaryBtn}
                 >
                   <span>Find Keywords</span>
                   <ArrowRight size={13} />
                 </Link>
-              </div>
-            </div>
+                <button
+                  type="button"
+                  onClick={handleStartNewArticle}
+                  className={STUDIO_TOKENS.primaryBtn}
+                >
+                  <Plus size={14} />
+                  <span>Write New Article</span>
+                </button>
+              </>
+            }
+          />
 
-            {/* Filter & Search Toolbar */}
-            <div className="mt-5 flex flex-col justify-between gap-3 border-t border-slate-200/80 pt-4 lg:flex-row lg:items-center dark:border-slate-800/80">
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
-                {[
-                  {
-                    id: "all" as const,
-                    label: `All Articles (${statusCounts.all})`,
-                  },
-                  {
-                    id: "in-progress" as const,
-                    label: `In Progress (${statusCounts.inProgress})`,
-                  },
-                  {
-                    id: "written" as const,
-                    label: `Written (${statusCounts.written})`,
-                  },
-                  {
-                    id: "published" as const,
-                    label: `Published (${statusCounts.published})`,
-                  },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setTableStatusFilter(tab.id)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                      tableStatusFilter === tab.id
-                        ? "bg-white text-slate-900 shadow-xs dark:bg-[#0D1526] dark:text-white"
-                        : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative w-full lg:w-80">
+          <StudioFilterBar
+            tabs={[
+              { id: "all", label: "All", count: statusCounts.all },
+              {
+                id: "in-progress",
+                label: "In Progress",
+                count: statusCounts.inProgress,
+              },
+              { id: "written", label: "Written", count: statusCounts.written },
+              {
+                id: "published",
+                label: "Published",
+                count: statusCounts.published,
+              },
+            ]}
+            activeTabId={tableStatusFilter}
+            onTabChange={(id) =>
+              setTableStatusFilter(id as typeof tableStatusFilter)
+            }
+            rightControls={
+              <div className="relative w-full sm:w-72">
                 <Search
                   size={14}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                 />
                 <input
                   type="search"
                   value={tableSearch}
                   onChange={(e) => setTableSearch(e.target.value)}
-                  placeholder="Search by article title, meta title, or keyword..."
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3.5 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  placeholder="Search title, meta, or keyword..."
+                  className={`${STUDIO_TOKENS.input} pl-8`}
                 />
               </div>
-            </div>
-          </div>
+            }
+          />
 
-          {/* Articles Data Table */}
           {filteredTableArticles.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-[#0D1526]">
-              <FileText size={28} className="mx-auto text-slate-400" />
-              <p className="mt-2.5 text-sm font-bold text-slate-900 dark:text-white">
+            <div className={`p-10 text-center ${STUDIO_TOKENS.card}`}>
+              <FileText size={26} className="mx-auto text-slate-400" />
+              <p className="mt-2.5 text-sm font-semibold text-slate-900 dark:text-white">
                 {articles.length === 0
                   ? "No articles written yet"
                   : "No matching articles found"}
@@ -414,181 +388,182 @@ export default function StudioWriterClient() {
               <button
                 type="button"
                 onClick={handleStartNewArticle}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#4361EE]"
+                className={`mt-4 ${STUDIO_TOKENS.primaryBtn}`}
               >
                 <Plus size={13} />
                 <span>Write New Article</span>
               </button>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-[#0D1526]">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[960px] divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
-                  <thead className="bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-900/70 dark:text-slate-400">
-                    <tr>
-                      <th className="px-4 py-3">Article &amp; Meta Title</th>
-                      <th className="px-3 py-3">Target Keyword</th>
-                      <th className="px-3 py-3">Length</th>
-                      <th className="px-3 py-3">Status</th>
-                      <th className="px-3 py-3">Repurpose</th>
-                      <th className="px-3 py-3">Updated</th>
-                      <th className="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                    {filteredTableArticles.map((article) => {
-                      const canPublishToggle =
-                        article.status === "written" ||
-                        article.status === "published";
-                      const formattedDate = article.updatedAtIso
-                        ? new Date(article.updatedAtIso).toLocaleDateString(
-                            undefined,
-                            {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            },
-                          )
-                        : "—";
+            <StudioTableShell>
+              <table className="w-full min-w-[760px] lg:min-w-0 divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.08]">
+                <thead className="bg-slate-50/80 text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
+                  <tr>
+                    <th className="px-4 py-3">Article &amp; Meta Title</th>
+                    <th className="px-2.5 py-3">Target Keyword</th>
+                    <th className="px-2.5 py-3">Length</th>
+                    <th className="px-2.5 py-3">Status</th>
+                    <th className="px-2.5 py-3">Repurpose</th>
+                    <th className="px-2.5 py-3">Updated</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                  {filteredTableArticles.map((article) => {
+                    const canPublishToggle =
+                      article.status === "written" ||
+                      article.status === "published";
+                    const formattedDate = article.updatedAtIso
+                      ? new Date(article.updatedAtIso).toLocaleDateString(
+                          undefined,
+                          {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          },
+                        )
+                      : "—";
 
-                      return (
-                        <tr
-                          key={article.projectId}
-                          onClick={() => handleOpenArticle(article.projectId)}
-                          className="group cursor-pointer transition hover:bg-slate-50 dark:hover:bg-slate-900/60"
+                    return (
+                      <tr
+                        key={article.projectId}
+                        onClick={() => handleOpenArticle(article.projectId)}
+                        className="group cursor-pointer transition hover:bg-slate-50/90 dark:hover:bg-white/[0.03]"
+                      >
+                        <td className="max-w-[260px] xl:max-w-[320px] px-4 py-3.5">
+                          <div className="truncate font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] dark:text-white dark:group-hover:text-[#4F6BFF]">
+                            {article.title}
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            <span className="font-medium">Meta:</span>{" "}
+                            {article.metaTitle}
+                            {article.urlSlug ? (
+                              <span className="ml-2 text-slate-400">
+                                · /blog/{article.urlSlug}
+                              </span>
+                            ) : null}
+                          </p>
+                        </td>
+
+                        <td className="px-2.5 py-3.5">
+                          {article.primaryKeyword ? (
+                            <span className="inline-block max-w-[150px] truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
+                              {article.primaryKeyword}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+
+                        <td className="whitespace-nowrap px-2.5 py-3.5 tabular-nums text-slate-700 dark:text-slate-300">
+                          <span className="font-medium">
+                            {article.wordCount.toLocaleString()} words
+                          </span>
+                          <span className="block text-[11px] text-slate-400">
+                            {article.sectionCount} sections
+                          </span>
+                        </td>
+
+                        <td
+                          className="whitespace-nowrap px-2.5 py-3.5"
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          <td className="max-w-md px-4 py-3.5">
-                            <div className="font-bold text-slate-900 transition group-hover:text-[#5271FF] dark:text-white dark:group-hover:text-[#9aabff]">
-                              {article.title}
-                            </div>
-                            <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-                              <span className="font-semibold">Meta:</span>{" "}
-                              {article.metaTitle}
-                              {article.urlSlug ? (
-                                <span className="ml-2 text-slate-400">
-                                  · /blog/{article.urlSlug}
-                                </span>
-                              ) : null}
-                            </p>
-                          </td>
+                          {canPublishToggle ? (
+                            <select
+                              aria-label={`Article status for ${article.title}`}
+                              value={article.status}
+                              onChange={(e) =>
+                                toggleArticlePublished(
+                                  article.projectId,
+                                  e.target.value === "published",
+                                )
+                              }
+                              className={`${STUDIO_TOKENS.select} h-7 cursor-pointer px-2 text-[11px]`}
+                            >
+                              <option value="written">Written</option>
+                              <option value="published">Published</option>
+                            </select>
+                          ) : (
+                            <StudioStatusBadge
+                              label={ARTICLE_STATUS_LABELS[article.status]}
+                              tone={
+                                article.status === "brief"
+                                  ? "neutral"
+                                  : "warning"
+                              }
+                            />
+                          )}
+                        </td>
 
-                          <td className="px-3 py-3.5">
-                            {article.primaryKeyword ? (
-                              <span className="inline-block max-w-[190px] truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                {article.primaryKeyword}
+                        <td
+                          className="whitespace-nowrap px-2.5 py-3.5"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="flex items-center gap-1">
+                            <Link
+                              href={`/studio/social?articleId=${encodeURIComponent(article.projectId)}&mode=workbench`}
+                              title="Repurpose to Social & Video"
+                              aria-label={`Repurpose ${article.title} to Social`}
+                              className={STUDIO_TOKENS.ghostBtn}
+                            >
+                              <Share2 size={14} />
+                            </Link>
+                            <Link
+                              href={`/studio/email?articleId=${encodeURIComponent(article.projectId)}&mode=workbench`}
+                              title="Repurpose to Email Newsletter"
+                              aria-label={`Repurpose ${article.title} to Email`}
+                              className={STUDIO_TOKENS.ghostBtn}
+                            >
+                              <Mail size={14} />
+                            </Link>
+                          </div>
+                        </td>
+
+                        <td className="whitespace-nowrap px-3 py-3.5 tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
+                          {formattedDate}
+                        </td>
+
+                        <td
+                          className="whitespace-nowrap px-4 py-3.5 text-right"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleOpenArticle(article.projectId)
+                              }
+                              className={STUDIO_TOKENS.secondaryBtn}
+                            >
+                              <span>
+                                {article.status === "in-progress" ||
+                                article.status === "brief"
+                                  ? "Resume"
+                                  : "Open"}
                               </span>
-                            ) : (
-                              <span className="text-slate-400">—</span>
-                            )}
-                          </td>
-
-                          <td className="whitespace-nowrap px-3 py-3.5 text-slate-600 dark:text-slate-300">
-                            <span className="font-semibold">
-                              {article.wordCount.toLocaleString()} words
-                            </span>
-                            <span className="block text-[11px] text-slate-400">
-                              {article.sectionCount} sections
-                            </span>
-                          </td>
-
-                          <td
-                            className="whitespace-nowrap px-3 py-3.5"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {canPublishToggle ? (
-                              <select
-                                aria-label={`Article status for ${article.title}`}
-                                value={article.status}
-                                onChange={(e) =>
-                                  toggleArticlePublished(
-                                    article.projectId,
-                                    e.target.value === "published",
-                                  )
-                                }
-                                className={`cursor-pointer rounded-md border px-2 py-1 text-[11px] font-semibold focus:outline-none ${STATUS_BADGE_STYLES[article.status]}`}
-                              >
-                                <option value="written">Written</option>
-                                <option value="published">Published</option>
-                              </select>
-                            ) : (
-                              <span
-                                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                                  STATUS_BADGE_STYLES[article.status]
-                                }`}
-                              >
-                                {ARTICLE_STATUS_LABELS[article.status]}
-                              </span>
-                            )}
-                          </td>
-
-                          <td
-                            className="whitespace-nowrap px-3 py-3.5"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <div className="flex items-center gap-1.5">
-                              <Link
-                                href={`/studio/social?articleId=${encodeURIComponent(article.projectId)}&mode=workbench`}
-                                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
-                              >
-                                <Share2 size={11} />
-                                <span>Social</span>
-                              </Link>
-                              <Link
-                                href={`/studio/email?articleId=${encodeURIComponent(article.projectId)}&mode=workbench`}
-                                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
-                              >
-                                <Mail size={11} />
-                                <span>Email</span>
-                              </Link>
-                            </div>
-                          </td>
-
-                          <td className="whitespace-nowrap px-3 py-3.5 text-[11px] text-slate-500 dark:text-slate-400">
-                            {formattedDate}
-                          </td>
-
-                          <td
-                            className="whitespace-nowrap px-4 py-3.5 text-right"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleOpenArticle(article.projectId)
-                                }
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#5271FF] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#4361EE]"
-                              >
-                                <FilePenLine size={12} />
-                                <span>
-                                  {article.status === "in-progress" ||
-                                  article.status === "brief"
-                                    ? "Resume Draft"
-                                    : "Open Article"}
-                                </span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void handleDeleteArticle(article)}
-                                title="Delete article"
-                                aria-label={`Delete ${article.title}`}
-                                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                              <ArrowRight size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteArticle(article)}
+                              title="Delete article"
+                              aria-label={`Delete ${article.title}`}
+                              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </StudioTableShell>
           )}
-        </div>
+        </StudioPageCanvas>
       ) : (
-        <>
+        <div className="space-y-4">
           {/* Only render Free Upgrade Banner when NOT in Unlimited Testing Mode */}
           {overFreePreview && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-5 py-3.5 text-xs">
@@ -641,8 +616,8 @@ export default function StudioWriterClient() {
               }
             />
           </RecentUrlsProvider>
-        </>
+        </div>
       )}
-    </div>
+    </>
   );
 }

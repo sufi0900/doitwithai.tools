@@ -69,8 +69,11 @@ const SOCIAL_PLATFORM_SUBLINKS: Array<{ channel: string; label: string }> = [
   { channel: "Facebook", label: "Facebook" },
   { channel: "LinkedIn", label: "LinkedIn" },
   { channel: "X", label: "X (Twitter)" },
+  { channel: "Threads", label: "Threads" },
   { channel: "Pinterest", label: "Pinterest" },
   { channel: "YouTube", label: "YouTube & Video" },
+  { channel: "Reddit", label: "Reddit" },
+  { channel: "Quora", label: "Quora" },
 ];
 
 const SIDEBAR_ITEMS: SidebarNavItem[] = [
