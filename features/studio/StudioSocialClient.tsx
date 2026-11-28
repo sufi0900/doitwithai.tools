@@ -63,22 +63,29 @@ import {
   subscribeStudioState,
 } from "@/lib/studio/store";
 import type { StudioWorkspaceState } from "@/lib/studio/types";
-import { getSocialBrandMeta, SocialBrandIcon } from "./SocialBrandIcon";
-
-const POST_STATUS_STYLES: Record<ChannelAssetStatus, string> = {
-  ready:
-    "border-slate-300/80 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
-  customized:
-    "border-[#5271FF]/35 bg-[#5271FF]/10 text-[#4361EE] dark:text-[#b4c2ff]",
-  posted:
-    "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-};
+import { SocialBrandIcon } from "./SocialBrandIcon";
+import {
+  STUDIO_TOKENS,
+  StudioExportMenu,
+  StudioFilterBar,
+  StudioPageCanvas,
+  StudioPageHeader,
+  StudioStatusBadge,
+  StudioTableShell,
+  type StudioStatusTone,
+} from "./ui";
 
 const POST_STATUS_LABELS: Record<ChannelAssetStatus, string> = {
   ready: "Ready",
   customized: "Customized",
   posted: "Posted",
 };
+
+function postStatusTone(status: ChannelAssetStatus): StudioStatusTone {
+  if (status === "posted") return "success";
+  if (status === "customized") return "info";
+  return "neutral";
+}
 
 function renderInfographicDataUri(config: BlogInfographicConfig): {
   svg: string;
@@ -119,7 +126,6 @@ export default function StudioSocialClient() {
     [channelParam],
   );
   const channel = channelMeta.id;
-  const brandMeta = useMemo(() => getSocialBrandMeta(channel), [channel]);
   const channelSpec = useMemo(() => getSocialChannelSpec(channel), [channel]);
 
   const [studio, setStudio] = useState<StudioWorkspaceState>(
@@ -636,17 +642,17 @@ export default function StudioSocialClient() {
     return (
       <form
         onSubmit={handleCreateStandalone}
-        className="mt-4 rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/[0.05] p-4 dark:bg-[#5271FF]/[0.08]"
+        className={`p-4 ${STUDIO_TOKENS.card}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-bold text-slate-900 dark:text-white">
+          <p className="text-xs font-semibold text-slate-900 dark:text-white">
             Generate Standalone {channelMeta.shortLabel} Post + 4 Infographic
-            Styles (No Article Required)
+            Styles
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {siteKeywords.length > 0 && (
               <div className="flex flex-wrap items-center gap-1">
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
                   Quick keywords:
                 </span>
                 {siteKeywords.slice(0, 4).map((kw) => (
@@ -657,7 +663,7 @@ export default function StudioSocialClient() {
                       setNewKeyword(kw.keyword);
                       setNewHeadline(kw.suggestedTitle);
                     }}
-                    className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-[#4F6BFF] dark:hover:text-white"
                   >
                     {kw.keyword}
                   </button>
@@ -667,7 +673,7 @@ export default function StudioSocialClient() {
             <button
               type="button"
               onClick={() => setCreatorOpen(false)}
-              className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-500 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-white"
+              className={STUDIO_TOKENS.ghostBtn}
             >
               Close
             </button>
@@ -680,26 +686,26 @@ export default function StudioSocialClient() {
             required
             value={newKeyword}
             onChange={(e) => setNewKeyword(e.target.value)}
-            placeholder="Topic, keyword, or prompt (e.g. technical seo checklist 2026)..."
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none sm:col-span-4 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            placeholder="Topic, keyword, or prompt (e.g. technical seo checklist)..."
+            className={`${STUDIO_TOKENS.input} sm:col-span-4`}
           />
           <input
             type="text"
             value={newHeadline}
             onChange={(e) => setNewHeadline(e.target.value)}
             placeholder="Optional visual headline..."
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none sm:col-span-4 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className={`${STUDIO_TOKENS.input} sm:col-span-4`}
           />
           <input
             type="text"
             value={newAngle}
             onChange={(e) => setNewAngle(e.target.value)}
             placeholder="Optional angle or hook..."
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none sm:col-span-2 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className={`${STUDIO_TOKENS.input} sm:col-span-2`}
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#5271FF] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#4361EE] sm:col-span-2"
+            className={`${STUDIO_TOKENS.primaryBtn} sm:col-span-2`}
           >
             <Sparkles size={13} />
             <span>Generate Pack</span>
@@ -711,135 +717,109 @@ export default function StudioSocialClient() {
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        <div className="h-24 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1526]" />
+      <StudioPageCanvas>
+        <div className={`h-24 animate-pulse ${STUDIO_TOKENS.card}`} />
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1526]" />
-          <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1526]" />
-          <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1526]" />
+          <div className={`h-64 animate-pulse ${STUDIO_TOKENS.card}`} />
+          <div className={`h-64 animate-pulse ${STUDIO_TOKENS.card}`} />
+          <div className={`h-64 animate-pulse ${STUDIO_TOKENS.card}`} />
         </div>
-      </div>
+      </StudioPageCanvas>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <StudioPageCanvas>
       {viewMode === "listing" ? (
         /* =====================================================================
-           MODE 1: CLEAN PLATFORM OVERVIEW (Header + Top 3 Cards + Listing Table)
+           MODE 1: UNIFIED PLATFORM OVERVIEW (Frameless Header + 3 Cards + Table)
            ===================================================================== */
         <>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-[#0D1526]">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex items-start gap-3.5">
-                <SocialBrandIcon channel={channel} size={20} withBadge />
-                <div>
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-                      {channelMeta.studioTitle}
-                    </h1>
-                    <span
-                      className="rounded-md border px-2 py-0.5 text-[11px] font-bold"
-                      style={{
-                        backgroundColor: brandMeta.tintBg,
-                        borderColor: brandMeta.borderTint,
-                        color: brandMeta.color,
-                      }}
-                    >
-                      {channelMeta.aspectLabel}
+          <StudioPageHeader
+            title={channelMeta.studioTitle}
+            subtitle={`${channelMeta.subtitle} Click any featured visual or post row below to open its studio.`}
+            icon={<SocialBrandIcon channel={channel} size={18} />}
+            meta={
+              <>
+                <span className="tabular-nums">{channelMeta.aspectLabel}</span>
+                {activeSite && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Globe size={12} />
+                      <span>{activeSite.name}</span>
                     </span>
-                    {activeSite && (
-                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                        <Globe size={11} />
-                        <span>{activeSite.name}</span>
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {channelMeta.subtitle} Click any featured visual or post
-                    row below to open its full infographic studio.
-                  </p>
-                </div>
-              </div>
-
+                  </>
+                )}
+              </>
+            }
+            actions={
               <button
                 type="button"
                 onClick={() => setCreatorOpen((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#4361EE]"
+                className={STUDIO_TOKENS.primaryBtn}
               >
                 <Plus size={14} />
                 <span>Create {channelMeta.shortLabel} Post</span>
               </button>
-            </div>
+            }
+          />
 
-            {/* Platform Switcher Pills with Brand Icons & Official Brand Colors */}
-            <div className="mt-4 flex items-center gap-1.5 overflow-x-auto border-t border-slate-200/80 pt-4 pb-1 dark:border-slate-800/80">
-              {STUDIO_SOCIAL_CHANNELS.map((c) => {
-                const cBrand = getSocialBrandMeta(c.id);
-                const active = c.id === channel;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => handleSelectChannelListing(c.id)}
-                    style={
-                      active
-                        ? {
-                            backgroundColor: cBrand.tintBg,
-                            borderColor: cBrand.borderTint,
-                          }
-                        : undefined
-                    }
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
-                      active
-                        ? "text-slate-900 shadow-xs dark:text-white"
-                        : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-200"
-                    }`}
-                  >
-                    <SocialBrandIcon channel={c.id} size={14} />
-                    <span style={active ? { color: cBrand.color } : undefined}>
-                      {c.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {renderStandaloneCreator()}
-
-            {notice && (
-              <p className="mt-3 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                {notice}
-              </p>
-            )}
+          {/* Mobile-only 9-Platform Switcher (hidden on desktop where StudioShell sidebar shows all 9 channels) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:hidden">
+            {STUDIO_SOCIAL_CHANNELS.map((c) => {
+              const active = c.id === channel;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => handleSelectChannelListing(c.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                    active
+                      ? "border-[#3B5BDB] bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#4F6BFF] dark:bg-[#4F6BFF]/15 dark:text-white"
+                      : "border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-300 dark:hover:text-white"
+                  }`}
+                >
+                  <SocialBrandIcon channel={c.id} size={14} />
+                  <span>{c.label}</span>
+                </button>
+              );
+            })}
           </div>
 
+          {renderStandaloneCreator()}
+
+          {notice && (
+            <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              {notice}
+            </p>
+          )}
+
           {sources.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-[#0D1526]">
-              <div className="mx-auto flex justify-center">
-                <SocialBrandIcon channel={channel} size={24} withBadge />
+            <div className={`p-10 text-center ${STUDIO_TOKENS.card}`}>
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.04]">
+                <SocialBrandIcon channel={channel} size={20} />
               </div>
-              <h2 className="mt-3 text-base font-bold text-slate-900 dark:text-white">
+              <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-white">
                 No {channelMeta.shortLabel} posts or visuals created yet
               </h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mx-auto mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
                 Write an article in Content Writer or click{" "}
                 <strong>Create {channelMeta.shortLabel} Post</strong> above to
-                generate high-craft infographic visuals &amp; captions from any
-                keyword right away.
+                generate infographic visuals and captions from any keyword.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setCreatorOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2 text-xs font-bold text-white"
+                  className={STUDIO_TOKENS.primaryBtn}
                 >
                   <Plus size={14} />
                   <span>Create {channelMeta.shortLabel} Post</span>
                 </button>
                 <Link
                   href="/studio/writer?mode=editor"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                  className={STUDIO_TOKENS.secondaryBtn}
                 >
                   <span>Open Content Writer</span>
                 </Link>
@@ -847,18 +827,20 @@ export default function StudioSocialClient() {
             </div>
           ) : (
             <>
-              {/* TOP 3 FEATURED INFOGRAPHIC VISUAL CARDS (Strictly 3, Varied Styles, Full Card Clickable) */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
+              {/* TOP 3 FEATURED VISUAL CARDS */}
+              <section aria-labelledby="recent-social-visuals-heading">
+                <div className="mb-3 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <SocialBrandIcon channel={channel} size={16} />
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    <SocialBrandIcon channel={channel} size={15} />
+                    <h2
+                      id="recent-social-visuals-heading"
+                      className="text-sm font-semibold text-slate-900 dark:text-white"
+                    >
                       Recent {channelMeta.shortLabel} Visuals
                     </h2>
                   </div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    Top {featuredCards.length} of {sources.length} posts · Click
-                    any card to open studio
+                  <span className="tabular-nums text-xs text-slate-500 dark:text-slate-400">
+                    Top {featuredCards.length} of {sources.length} posts
                   </span>
                 </div>
 
@@ -876,44 +858,36 @@ export default function StudioSocialClient() {
                             handleOpenPostInWorkbench(source.id);
                           }
                         }}
-                        className="group flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-[#5271FF]/70 hover:shadow-md dark:border-slate-800 dark:bg-[#0D1526] dark:hover:border-[#5271FF]/60"
+                        className={`group flex cursor-pointer flex-col justify-between overflow-hidden transition hover:border-[#3B5BDB]/50 dark:hover:border-[#4F6BFF]/50 ${STUDIO_TOKENS.card}`}
                       >
                         <div>
-                          <div className="relative bg-slate-950/95 p-3">
+                          <div className="bg-slate-100/80 p-3 dark:bg-[#11141A]">
                             <div className="mb-2 flex items-center justify-between gap-2">
-                              <span
-                                className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-bold"
-                                style={{
-                                  backgroundColor: brandMeta.tintBg,
-                                  borderColor: brandMeta.borderTint,
-                                  color: brandMeta.color,
-                                }}
-                              >
+                              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-300">
                                 <SocialBrandIcon channel={channel} size={11} />
                                 <span>{styleLabel}</span>
                               </span>
-                              <span
-                                className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${POST_STATUS_STYLES[postStatus]}`}
-                              >
-                                {POST_STATUS_LABELS[postStatus]}
-                              </span>
+                              <StudioStatusBadge
+                                label={POST_STATUS_LABELS[postStatus]}
+                                tone={postStatusTone(postStatus)}
+                              />
                             </div>
 
                             {preview.dataUri ? (
                               <img
                                 src={preview.dataUri}
                                 alt={`${source.title} — ${channelMeta.shortLabel} infographic`}
-                                className="h-48 w-full rounded-lg object-contain transition duration-200 group-hover:scale-[1.015]"
+                                className="h-44 w-full rounded-lg object-contain transition duration-200 group-hover:scale-[1.015]"
                               />
                             ) : (
-                              <div className="flex h-48 items-center justify-center text-xs text-slate-400">
+                              <div className="flex h-44 items-center justify-center text-xs text-slate-400">
                                 Preview unavailable
                               </div>
                             )}
                           </div>
 
                           <div className="p-4">
-                            <p className="line-clamp-2 text-sm font-bold text-slate-900 transition group-hover:text-[#5271FF] dark:text-white dark:group-hover:text-[#9aabff]">
+                            <p className="line-clamp-2 text-sm font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] dark:text-white dark:group-hover:text-[#4F6BFF]">
                               {source.title}
                             </p>
                             {source.primaryKeyword && (
@@ -924,9 +898,9 @@ export default function StudioSocialClient() {
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 text-[11px] dark:border-slate-800">
-                          <span className="inline-flex items-center gap-1 font-bold text-[#5271FF] dark:text-[#9aabff]">
-                            <span>Open in {channelMeta.shortLabel} Studio</span>
+                        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 text-xs dark:border-white/[0.06]">
+                          <span className="inline-flex items-center gap-1 font-medium text-slate-600 transition group-hover:text-[#3B5BDB] dark:text-slate-300 dark:group-hover:text-[#4F6BFF]">
+                            <span>Open Studio</span>
                             <ArrowRight size={12} />
                           </span>
                           <button
@@ -936,7 +910,7 @@ export default function StudioSocialClient() {
                               void handleDownloadSourcePng(config, source.id);
                             }}
                             title="Quick download PNG"
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#5271FF] dark:border-slate-700 dark:text-slate-200"
+                            className={STUDIO_TOKENS.secondaryBtn}
                           >
                             <Download size={11} />
                             <span>PNG</span>
@@ -946,77 +920,74 @@ export default function StudioSocialClient() {
                     ),
                   )}
                 </div>
-              </div>
+              </section>
 
-              {/* ALL POSTS & ARTICLES CLICKABLE LISTING TABLE */}
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-[#0D1526]">
-                <div className="flex flex-col justify-between gap-3 border-b border-slate-200 px-5 py-4 lg:flex-row lg:items-center dark:border-slate-800">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                      All {channelMeta.shortLabel} Posts &amp; Articles (
-                      {sources.length})
-                    </h3>
-                    <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
-                      {(
-                        [
-                          { id: "all", label: `All (${listingStatusCounts.all})` },
-                          {
-                            id: "ready",
-                            label: `Ready (${listingStatusCounts.ready})`,
-                          },
-                          {
-                            id: "customized",
-                            label: `Customized (${listingStatusCounts.customized})`,
-                          },
-                          {
-                            id: "posted",
-                            label: `Posted (${listingStatusCounts.posted})`,
-                          },
-                        ] as const
-                      ).map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setListingStatusFilter(tab.id)}
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                            listingStatusFilter === tab.id
-                              ? "bg-white text-slate-900 shadow-xs dark:bg-[#0D1526] dark:text-white"
-                              : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
+              {/* ALL POSTS & ARTICLES LISTING */}
+              <section aria-labelledby="all-social-posts-heading" className="space-y-3">
+                <h3
+                  id="all-social-posts-heading"
+                  className="text-sm font-semibold text-slate-900 dark:text-white"
+                >
+                  All {channelMeta.shortLabel} Posts &amp; Articles{" "}
+                  <span className="tabular-nums text-slate-500 dark:text-slate-400">
+                    ({sources.length})
+                  </span>
+                </h3>
+
+                <StudioFilterBar
+                  tabs={[
+                    { id: "all", label: "All", count: listingStatusCounts.all },
+                    {
+                      id: "ready",
+                      label: "Ready",
+                      count: listingStatusCounts.ready,
+                    },
+                    {
+                      id: "customized",
+                      label: "Customized",
+                      count: listingStatusCounts.customized,
+                    },
+                    {
+                      id: "posted",
+                      label: "Posted",
+                      count: listingStatusCounts.posted,
+                    },
+                  ]}
+                  activeTabId={listingStatusFilter}
+                  onTabChange={(id) =>
+                    setListingStatusFilter(
+                      id as "all" | "ready" | "customized" | "posted",
+                    )
+                  }
+                  rightControls={
+                    <div className="relative w-full sm:w-72">
+                      <Search
+                        size={13}
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+                      <input
+                        type="search"
+                        value={listingSearch}
+                        onChange={(e) => setListingSearch(e.target.value)}
+                        placeholder="Filter posts by title or keyword..."
+                        className={`${STUDIO_TOKENS.input} pl-8`}
+                      />
                     </div>
-                  </div>
+                  }
+                />
 
-                  <div className="relative w-full lg:w-72">
-                    <Search
-                      size={13}
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    />
-                    <input
-                      type="search"
-                      value={listingSearch}
-                      onChange={(e) => setListingSearch(e.target.value)}
-                      placeholder="Filter posts by title or keyword..."
-                      className="w-full rounded-xl border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    />
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[780px] divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
-                    <thead className="bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-900/70 dark:text-slate-400">
+                <StudioTableShell>
+                  <table className="w-full min-w-[700px] lg:min-w-0 divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.08]">
+                    <thead className="bg-slate-50/80 text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
                       <tr>
                         <th className="px-4 py-3">Post &amp; Keyword</th>
                         <th className="px-3 py-3">Source</th>
                         <th className="px-3 py-3">Status</th>
                         <th className="px-3 py-3">Updated</th>
-                        <th className="px-4 py-3 text-right">Open</th>
+                        <th className="px-4 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                       {filteredListingSources.map((src) => {
                         const postStatus =
                           statusMap[channelStatusKey(src.id, channel)] ||
@@ -1025,20 +996,20 @@ export default function StudioSocialClient() {
                           <tr
                             key={src.id}
                             onClick={() => handleOpenPostInWorkbench(src.id)}
-                            className="group cursor-pointer transition hover:bg-slate-50 dark:hover:bg-slate-900/60"
+                            className="group cursor-pointer transition hover:bg-slate-50/90 dark:hover:bg-white/[0.03]"
                           >
                             <td className="max-w-md px-4 py-3.5">
-                              <div className="font-bold text-slate-900 transition group-hover:text-[#5271FF] dark:text-white dark:group-hover:text-[#9aabff]">
+                              <div className="font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] dark:text-white dark:group-hover:text-[#4F6BFF]">
                                 {src.title}
                               </div>
                               {src.primaryKeyword && (
-                                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
                                   {src.primaryKeyword}
                                 </p>
                               )}
                             </td>
                             <td className="px-3 py-3.5">
-                              <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                              <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
                                 {getSourceStatusLabel(src)}
                               </span>
                             </td>
@@ -1055,14 +1026,14 @@ export default function StudioSocialClient() {
                                     e.target.value as ChannelAssetStatus,
                                   )
                                 }
-                                className={`cursor-pointer rounded-md border px-2 py-1 text-[11px] font-semibold focus:outline-none ${POST_STATUS_STYLES[postStatus]}`}
+                                className={`${STUDIO_TOKENS.select} h-7 cursor-pointer px-2 text-[11px]`}
                               >
                                 <option value="ready">Ready</option>
                                 <option value="customized">Customized</option>
                                 <option value="posted">Posted</option>
                               </select>
                             </td>
-                            <td className="whitespace-nowrap px-3 py-3.5 text-[11px] text-slate-500">
+                            <td className="whitespace-nowrap px-3 py-3.5 tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
                               {src.updatedAtIso
                                 ? new Date(
                                     src.updatedAtIso,
@@ -1079,7 +1050,7 @@ export default function StudioSocialClient() {
                                   onClick={() =>
                                     handleOpenPostInWorkbench(src.id)
                                   }
-                                  className="inline-flex items-center gap-1 rounded-lg bg-[#5271FF] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#4361EE]"
+                                  className={STUDIO_TOKENS.secondaryBtn}
                                 >
                                   <span>Open Studio</span>
                                   <ArrowRight size={12} />
@@ -1091,7 +1062,7 @@ export default function StudioSocialClient() {
                                       deleteStandaloneCampaign(src.id)
                                     }
                                     title="Delete standalone campaign"
-                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                                    className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                                   >
                                     <Trash2 size={14} />
                                   </button>
@@ -1103,293 +1074,293 @@ export default function StudioSocialClient() {
                       })}
                     </tbody>
                   </table>
-                </div>
-              </div>
+                </StudioTableShell>
+              </section>
             </>
           )}
         </>
       ) : (
         /* =====================================================================
-           MODE 2: FOCUSED POST WORKBENCH (Occupied by Selected Post Only)
+           MODE 2: FOCUSED POST WORKBENCH (Compact Bar + Export Menu + 2-Col Split)
            ===================================================================== */
         <>
-          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-xs sm:px-5 dark:border-slate-800 dark:bg-[#0D1526]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleBackToListing}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                >
-                  <ArrowLeft size={13} />
-                  <span>
-                    All {channelMeta.shortLabel} Posts ({sources.length})
-                  </span>
-                </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-white/[0.08]">
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleBackToListing}
+                className={STUDIO_TOKENS.secondaryBtn}
+              >
+                <ArrowLeft size={13} />
+                <span>
+                  All {channelMeta.shortLabel} Posts ({sources.length})
+                </span>
+              </button>
 
-                {/* Simple Clean Source Switcher Dropdown */}
-                {sources.length > 0 && (
-                  <div ref={switcherRef} className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setSwitcherOpen((prev) => !prev)}
-                      aria-expanded={switcherOpen}
-                      aria-haspopup="listbox"
-                      className="inline-flex max-w-[280px] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:border-[#5271FF]/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    >
-                      <FileText size={13} className="shrink-0 text-[#5271FF]" />
-                      <span className="truncate">
-                        {selectedSource?.title || "Select Post"}
-                      </span>
-                      <ChevronDown
-                        size={13}
-                        className="shrink-0 text-slate-400"
-                      />
-                    </button>
-
-                    {switcherOpen && (
-                      <div
-                        role="listbox"
-                        aria-label="Select article or post"
-                        className="absolute left-0 top-full z-50 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-[#0D1526]"
-                      >
-                        <div className="max-h-72 space-y-0.5 overflow-y-auto">
-                          {sources.map((src) => {
-                            const isCurrent = src.id === selectedSource?.id;
-                            const st =
-                              statusMap[channelStatusKey(src.id, channel)] ||
-                              "ready";
-                            return (
-                              <button
-                                key={src.id}
-                                type="button"
-                                role="option"
-                                aria-selected={isCurrent}
-                                onClick={() => handleOpenPostInWorkbench(src.id)}
-                                className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition ${
-                                  isCurrent
-                                    ? "bg-[#5271FF]/12 font-bold text-[#4361EE] dark:text-[#b4c2ff]"
-                                    : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800/70"
-                                }`}
-                              >
-                                <span className="min-w-0 flex-1 truncate">
-                                  {src.title}
-                                </span>
-                                <span
-                                  className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${POST_STATUS_STYLES[st]}`}
-                                >
-                                  {POST_STATUS_LABELS[st]}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <div className="mt-1 border-t border-slate-100 pt-1 dark:border-slate-800">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSwitcherOpen(false);
-                              setCreatorOpen(true);
-                            }}
-                            className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold text-[#5271FF] hover:bg-[#5271FF]/10 dark:text-[#9aabff]"
-                          >
-                            <Plus size={13} />
-                            <span>
-                              Create New {channelMeta.shortLabel} Post
-                            </span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {selectedSource && (
-                  <select
-                    aria-label="Current post status"
-                    value={
-                      statusMap[
-                        channelStatusKey(selectedSource.id, channel)
-                      ] || "ready"
-                    }
-                    onChange={(e) =>
-                      handleSetStatus(
-                        selectedSource.id,
-                        e.target.value as ChannelAssetStatus,
-                      )
-                    }
-                    className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-bold focus:outline-none ${
-                      POST_STATUS_STYLES[
-                        statusMap[
-                          channelStatusKey(selectedSource.id, channel)
-                        ] || "ready"
-                      ]
-                    }`}
-                  >
-                    <option value="ready">Status: Ready</option>
-                    <option value="customized">Status: Customized</option>
-                    <option value="posted">Status: Posted</option>
-                  </select>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setCreatorOpen((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#4361EE]"
-                >
-                  <Plus size={13} />
-                  <span>New {channelMeta.shortLabel} Post</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Channel Switch Pills in Workbench */}
-            <div className="mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-slate-200/80 pt-3 pb-0.5 dark:border-slate-800/80">
-              {STUDIO_SOCIAL_CHANNELS.map((c) => {
-                const cBrand = getSocialBrandMeta(c.id);
-                const active = c.id === channel;
-                return (
+              {sources.length > 0 && (
+                <div ref={switcherRef} className="relative">
                   <button
-                    key={c.id}
                     type="button"
-                    onClick={() => handleSwitchChannelInWorkbench(c.id)}
-                    style={
-                      active
-                        ? {
-                            backgroundColor: cBrand.tintBg,
-                            borderColor: cBrand.borderTint,
-                          }
-                        : undefined
-                    }
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
-                      active
-                        ? "text-slate-900 dark:text-white"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-300"
-                    }`}
+                    onClick={() => setSwitcherOpen((prev) => !prev)}
+                    aria-expanded={switcherOpen}
+                    aria-haspopup="listbox"
+                    className={`${STUDIO_TOKENS.secondaryBtn} max-w-[260px]`}
                   >
-                    <SocialBrandIcon channel={c.id} size={13} />
-                    <span style={active ? { color: cBrand.color } : undefined}>
-                      {c.label}
+                    <FileText size={13} className="shrink-0 text-slate-400" />
+                    <span className="truncate">
+                      {selectedSource?.title || "Select Post"}
                     </span>
+                    <ChevronDown
+                      size={13}
+                      className="shrink-0 text-slate-400"
+                    />
                   </button>
-                );
-              })}
+
+                  {switcherOpen && (
+                    <div
+                      role="listbox"
+                      aria-label="Select article or post"
+                      className="absolute left-0 top-full z-50 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#1B1F27]"
+                    >
+                      <div className="max-h-72 space-y-0.5 overflow-y-auto">
+                        {sources.map((src) => {
+                          const isCurrent = src.id === selectedSource?.id;
+                          const st =
+                            statusMap[channelStatusKey(src.id, channel)] ||
+                            "ready";
+                          return (
+                            <button
+                              key={src.id}
+                              type="button"
+                              role="option"
+                              aria-selected={isCurrent}
+                              onClick={() => handleOpenPostInWorkbench(src.id)}
+                              className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition ${
+                                isCurrent
+                                  ? "bg-[#3B5BDB]/10 font-semibold text-[#3B5BDB] dark:bg-[#4F6BFF]/15 dark:text-white"
+                                  : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                              }`}
+                            >
+                              <span className="min-w-0 flex-1 truncate">
+                                {src.title}
+                              </span>
+                              <StudioStatusBadge
+                                label={POST_STATUS_LABELS[st]}
+                                tone={postStatusTone(st)}
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-1 border-t border-slate-100 pt-1 dark:border-white/[0.08]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSwitcherOpen(false);
+                            setCreatorOpen(true);
+                          }}
+                          className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#3B5BDB] hover:bg-slate-100 dark:text-[#4F6BFF] dark:hover:bg-white/[0.06]"
+                        >
+                          <Plus size={13} />
+                          <span>
+                            Create New {channelMeta.shortLabel} Post
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {selectedSource && (
+                <StudioStatusBadge
+                  label={
+                    POST_STATUS_LABELS[
+                      statusMap[channelStatusKey(selectedSource.id, channel)] ||
+                        "ready"
+                    ]
+                  }
+                  tone={postStatusTone(
+                    statusMap[channelStatusKey(selectedSource.id, channel)] ||
+                      "ready",
+                  )}
+                />
+              )}
             </div>
 
-            {renderStandaloneCreator()}
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedSource && (
+                <select
+                  aria-label="Current post status"
+                  value={
+                    statusMap[channelStatusKey(selectedSource.id, channel)] ||
+                    "ready"
+                  }
+                  onChange={(e) =>
+                    handleSetStatus(
+                      selectedSource.id,
+                      e.target.value as ChannelAssetStatus,
+                    )
+                  }
+                  className={STUDIO_TOKENS.select}
+                >
+                  <option value="ready">Status: Ready</option>
+                  <option value="customized">Status: Customized</option>
+                  <option value="posted">Status: Posted</option>
+                </select>
+              )}
 
-            {notice && (
-              <p className="mt-3 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                {notice}
-              </p>
-            )}
+              {selectedSource && activeConfig && (
+                <StudioExportMenu
+                  label={exportBusy || "Export"}
+                  options={[
+                    {
+                      id: "png",
+                      label: "Download PNG",
+                      hint: "PNG",
+                      disabled: Boolean(exportBusy),
+                      onSelect: () =>
+                        void handleDownloadSourcePng(
+                          activeConfig,
+                          selectedSource.id,
+                        ),
+                    },
+                    {
+                      id: "svg",
+                      label: "Download SVG",
+                      hint: "SVG",
+                      disabled: !activePreview.svg,
+                      onSelect: () => {
+                        if (activePreview.svg) {
+                          saveBlob(
+                            activePreview.svg,
+                            `${selectedSource.id}-${channel.toLowerCase()}.svg`,
+                            "image/svg+xml",
+                          );
+                        }
+                      },
+                    },
+                    ...(channelSpec.supportsCarousel
+                      ? [
+                          {
+                            id: "pdf",
+                            label: "Download Carousel PDF",
+                            hint: "PDF",
+                            disabled: Boolean(exportBusy),
+                            onSelect: () => void handleDownloadCarouselPdf(),
+                          },
+                        ]
+                      : []),
+                    {
+                      id: "zip",
+                      label: "Download Post ZIP",
+                      hint: "ZIP",
+                      disabled: Boolean(exportBusy),
+                      onSelect: () => void handleDownloadZip(),
+                    },
+                  ]}
+                />
+              )}
+
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleSaveCustomization()}
+                className={`${STUDIO_TOKENS.primaryBtn} disabled:opacity-60`}
+              >
+                {saving ? (
+                  <Loader2 size={13} className="animate-spin" />
+                ) : (
+                  <Check size={13} />
+                )}
+                <span>Save Changes</span>
+              </button>
+            </div>
           </div>
 
+          {renderStandaloneCreator()}
+
+          {notice && (
+            <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              {notice}
+            </p>
+          )}
+
           {selectedSource && activeConfig && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-[#0D1526]">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-4 dark:border-slate-800">
-                <div className="flex items-center gap-3">
-                  <SocialBrandIcon channel={channel} size={18} withBadge />
-                  <div>
-                    <p
-                      className="text-[11px] font-bold uppercase tracking-wider"
-                      style={{ color: brandMeta.color }}
-                    >
-                      {channelMeta.shortLabel} Post Studio ·{" "}
+            <div className="grid gap-6 lg:grid-cols-12">
+              {/* Left: Compact Template Strip + Live Canvas Preview + Visual Controls */}
+              <div className="space-y-4 lg:col-span-6">
+                <div className={`p-4 ${STUDIO_TOKENS.card}`}>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <SocialBrandIcon channel={channel} size={16} />
+                      <h2 className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                        {selectedSource.title}
+                      </h2>
+                    </div>
+                    <span className="shrink-0 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                       {channelSpec.aspectLabel}
-                    </p>
-                    <h2 className="mt-0.5 text-base font-bold text-slate-900 dark:text-white">
-                      {selectedSource.title}
-                    </h2>
-                  </div>
-                </div>
-
-                {exportBusy && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5271FF]">
-                    <Loader2 size={13} className="animate-spin" />
-                    {exportBusy}
-                  </span>
-                )}
-              </div>
-
-              {/* 4 Multi-Style Infographic Previews */}
-              <div className="mt-5">
-                <div className="mb-2.5 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
-                    <Layers size={14} className="text-[#5271FF]" />
-                    <span>
-                      Choose Infographic Style (Powered by 25 Blog Visual
-                      Templates)
                     </span>
-                  </span>
-                  <span className="text-[11px] text-slate-500">
-                    Click any style to apply &amp; customize
-                  </span>
-                </div>
+                  </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {styleVariations.map((style) => {
-                    const isActiveStyle =
-                      templateId === style.templateId &&
-                      paletteId === style.defaultPaletteId;
-                    return (
-                      <button
-                        key={style.id}
-                        type="button"
-                        onClick={() => {
-                          setTemplateId(style.templateId);
-                          setPaletteId(style.defaultPaletteId);
-                        }}
-                        className={`flex flex-col overflow-hidden rounded-xl border p-2 text-left transition ${
-                          isActiveStyle
-                            ? "border-[#5271FF] bg-[#5271FF]/[0.08] ring-1 ring-[#5271FF]/30"
-                            : "border-slate-200 bg-slate-50/70 hover:border-[#5271FF]/50 dark:border-slate-800 dark:bg-slate-900/50"
-                        }`}
-                      >
-                        {style.preview.dataUri && (
-                          <img
-                            src={style.preview.dataUri}
-                            alt={style.label}
-                            className="h-32 w-full rounded-lg bg-slate-950 object-contain"
-                          />
-                        )}
-                        <span className="mt-2 text-xs font-bold text-slate-900 dark:text-white">
-                          {style.label}
-                        </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {style.description}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                  {/* Compact 4-Style Template Strip */}
+                  <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {styleVariations.map((style) => {
+                      const isActiveStyle =
+                        templateId === style.templateId &&
+                        paletteId === style.defaultPaletteId;
+                      return (
+                        <button
+                          key={style.id}
+                          type="button"
+                          onClick={() => {
+                            setTemplateId(style.templateId);
+                            setPaletteId(style.defaultPaletteId);
+                          }}
+                          className={`flex flex-col overflow-hidden rounded-lg border p-1.5 text-left transition ${
+                            isActiveStyle
+                              ? "border-[#3B5BDB] bg-[#3B5BDB]/[0.06] dark:border-[#4F6BFF] dark:bg-[#4F6BFF]/[0.12]"
+                              : "border-slate-200 bg-slate-50/70 hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#14171D] dark:hover:border-white/20"
+                          }`}
+                        >
+                          {style.preview.dataUri && (
+                            <img
+                              src={style.preview.dataUri}
+                              alt={style.label}
+                              className="h-16 w-full rounded bg-slate-100 object-contain dark:bg-[#11141A]"
+                            />
+                          )}
+                          <span className="mt-1.5 truncate text-[11px] font-semibold text-slate-900 dark:text-white">
+                            {style.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              {/* Customizer + Live Preview + Caption Workbench */}
-              <div className="mt-6 grid gap-6 lg:grid-cols-12">
-                {/* Left: Live High-Craft Infographic Preview & Controls */}
-                <div className="space-y-4 lg:col-span-6">
-                  <div className="rounded-2xl border border-slate-200 bg-slate-950 p-3 dark:border-slate-800">
+                  {/* Live Canvas Preview */}
+                  <div className="rounded-lg border border-slate-200/80 bg-slate-100/80 p-3 dark:border-white/[0.06] dark:bg-[#11141A]">
                     {activePreview.dataUri ? (
                       <img
                         src={activePreview.dataUri}
                         alt={activeConfig.altText}
-                        className="mx-auto max-h-[520px] w-full rounded-xl object-contain"
+                        className="mx-auto max-h-[460px] w-full rounded object-contain"
                       />
                     ) : null}
                   </div>
+                </div>
 
+                {/* Visual Theme & Copy Controls */}
+                <div className={`space-y-3 p-4 ${STUDIO_TOKENS.card}`}>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                       <span className="mb-1 inline-flex items-center gap-1">
                         <Layers size={12} /> Infographic Template (25)
                       </span>
                       <select
                         value={templateId}
                         onChange={(e) => setTemplateId(Number(e.target.value))}
-                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        className={`${STUDIO_TOKENS.select} mt-1 w-full`}
                       >
                         {BLOG_INFOGRAPHIC_25_TEMPLATES.map((tpl) => (
                           <option key={tpl.id} value={tpl.id}>
@@ -1399,7 +1370,7 @@ export default function StudioSocialClient() {
                       </select>
                     </label>
 
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                       <span className="mb-1 inline-flex items-center gap-1">
                         <Palette size={12} /> Color Palette (8)
                       </span>
@@ -1410,7 +1381,7 @@ export default function StudioSocialClient() {
                             e.target.value as BlogInfographicConfig["paletteId"],
                           )
                         }
-                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        className={`${STUDIO_TOKENS.select} mt-1 w-full`}
                       >
                         {Object.values(BLOG_INFOGRAPHIC_PALETTES).map((pal) => (
                           <option key={pal.id} value={pal.id}>
@@ -1421,91 +1392,35 @@ export default function StudioSocialClient() {
                     </label>
                   </div>
 
-                  <div className="grid gap-3">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Infographic Headline
-                      <input
-                        type="text"
-                        maxLength={80}
-                        value={visualHeadline}
-                        onChange={(e) => setVisualHeadline(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                      />
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Infographic Subheadline
-                      <input
-                        type="text"
-                        maxLength={120}
-                        value={visualSubheadline}
-                        onChange={(e) => setVisualSubheadline(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={Boolean(exportBusy)}
-                      onClick={() =>
-                        void handleDownloadSourcePng(
-                          activeConfig,
-                          selectedSource.id,
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#4361EE] disabled:opacity-60"
-                    >
-                      <Download size={13} />
-                      <span>Download PNG</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (activePreview.svg) {
-                          saveBlob(
-                            activePreview.svg,
-                            `${selectedSource.id}-${channel.toLowerCase()}.svg`,
-                            "image/svg+xml",
-                          );
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#5271FF] dark:border-slate-700 dark:text-slate-200"
-                    >
-                      <Download size={13} />
-                      <span>SVG</span>
-                    </button>
-
-                    {channelSpec.supportsCarousel && (
-                      <button
-                        type="button"
-                        disabled={Boolean(exportBusy)}
-                        onClick={() => void handleDownloadCarouselPdf()}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#5271FF] dark:border-slate-700 dark:text-slate-200"
-                      >
-                        <Download size={13} />
-                        <span>Carousel PDF</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={Boolean(exportBusy)}
-                      onClick={() => void handleDownloadZip()}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#5271FF] dark:border-slate-700 dark:text-slate-200"
-                    >
-                      <Download size={13} />
-                      <span>Post ZIP</span>
-                    </button>
-                  </div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Infographic Headline
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={visualHeadline}
+                      onChange={(e) => setVisualHeadline(e.target.value)}
+                      className={`${STUDIO_TOKENS.input} mt-1`}
+                    />
+                  </label>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Infographic Subheadline
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={visualSubheadline}
+                      onChange={(e) => setVisualSubheadline(e.target.value)}
+                      className={`${STUDIO_TOKENS.input} mt-1`}
+                    />
+                  </label>
                 </div>
+              </div>
 
-                {/* Right: Caption / Thread / Video Script Editor */}
-                <div className="space-y-4 lg:col-span-6">
+              {/* Right: Caption Editor, Angle Presets, Slide Outline */}
+              <div className="space-y-4 lg:col-span-6">
+                <div className={`space-y-4 p-4 ${STUDIO_TOKENS.card}`}>
                   {selectedDraft && selectedDraft.variants.length > 0 && (
                     <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         {channel === "YouTube"
                           ? "Video Script Angle"
                           : "Caption Angle Presets"}
@@ -1518,10 +1433,10 @@ export default function StudioSocialClient() {
                               key={i}
                               type="button"
                               onClick={() => setCaptionText(variant.content)}
-                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                                 isCurrent
-                                  ? "border-[#5271FF] bg-[#5271FF]/12 text-[#4361EE] dark:text-[#b4c2ff]"
-                                  : "border-slate-200 bg-slate-50 text-slate-700 hover:border-[#5271FF]/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                                  ? "border-[#3B5BDB] bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#4F6BFF] dark:bg-[#4F6BFF]/15 dark:text-white"
+                                  : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#14171D] dark:text-slate-300 dark:hover:border-white/20"
                               }`}
                             >
                               {isCurrent && <Check size={11} />}
@@ -1534,13 +1449,13 @@ export default function StudioSocialClient() {
                   )}
 
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                      <span className="font-medium text-slate-700 dark:text-slate-300">
                         {channel === "YouTube"
                           ? "YouTube / Short-Form Script"
                           : `${channelMeta.shortLabel} Post Caption`}
                       </span>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
                         {captionText.length} / {channelSpec.safeCharLimit} chars
                       </span>
                     </div>
@@ -1548,15 +1463,15 @@ export default function StudioSocialClient() {
                       rows={12}
                       value={captionText}
                       onChange={(e) => setCaptionText(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-xs leading-relaxed text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-900 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-slate-100 dark:focus:border-[#4F6BFF]"
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={handleCopyCaption}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-900"
+                      className={STUDIO_TOKENS.secondaryBtn}
                     >
                       {copiedCaption ? (
                         <>
@@ -1572,56 +1487,51 @@ export default function StudioSocialClient() {
 
                     <button
                       type="button"
-                      disabled={saving}
-                      onClick={() => void handleSaveCustomization()}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#5271FF]/40 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-bold text-[#4361EE] transition hover:bg-[#5271FF]/20 disabled:opacity-60 dark:text-[#b4c2ff]"
+                      onClick={() => setCreatorOpen((prev) => !prev)}
+                      className={STUDIO_TOKENS.ghostBtn}
                     >
-                      {saving ? (
-                        <Loader2 size={13} className="animate-spin" />
-                      ) : (
-                        <Check size={13} />
-                      )}
-                      <span>Save Changes</span>
+                      <Plus size={13} />
+                      <span>New {channelMeta.shortLabel} Post</span>
                     </button>
                   </div>
-
-                  {channelSpec.supportsCarousel && (
-                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">
-                        {channel} Multi-Slide Carousel Outline
-                      </p>
-                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                        {buildChannelCarouselSlides(
-                          visualHeadline || selectedSource.title,
-                          selectedSource.project.sections.map(
-                            (sec) => `${sec.h2Text}: ${bodyOf(sec)}`,
-                          ),
-                          4,
-                        ).map((slide) => (
-                          <div
-                            key={slide.index}
-                            className="rounded-lg border border-slate-200/80 bg-white p-2.5 text-[11px] dark:border-slate-800 dark:bg-[#0D1526]"
-                          >
-                            <span className="font-bold text-[#5271FF] dark:text-[#9aabff]">
-                              Slide {slide.badge}
-                            </span>
-                            <p className="mt-0.5 truncate font-bold text-slate-900 dark:text-white">
-                              {slide.headline}
-                            </p>
-                            <p className="mt-0.5 line-clamp-2 text-slate-500 dark:text-slate-400">
-                              {slide.body}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
+
+                {channelSpec.supportsCarousel && (
+                  <div className={`p-4 ${STUDIO_TOKENS.card}`}>
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      {channel} Multi-Slide Carousel Outline
+                    </p>
+                    <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                      {buildChannelCarouselSlides(
+                        visualHeadline || selectedSource.title,
+                        selectedSource.project.sections.map(
+                          (sec) => `${sec.h2Text}: ${bodyOf(sec)}`,
+                        ),
+                        4,
+                      ).map((slide) => (
+                        <div
+                          key={slide.index}
+                          className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-[11px] dark:border-white/[0.08] dark:bg-[#14171D]"
+                        >
+                          <span className="font-semibold text-[#3B5BDB] dark:text-[#4F6BFF]">
+                            Slide {slide.badge}
+                          </span>
+                          <p className="mt-0.5 truncate font-semibold text-slate-900 dark:text-white">
+                            {slide.headline}
+                          </p>
+                          <p className="mt-0.5 line-clamp-2 text-slate-500 dark:text-slate-400">
+                            {slide.body}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
         </>
       )}
-    </div>
+    </StudioPageCanvas>
   );
 }
