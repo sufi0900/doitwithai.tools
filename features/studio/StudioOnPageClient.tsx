@@ -9,8 +9,14 @@ import {
   FileSearch,
   Loader2,
   Sparkles,
-  Wrench,
 } from "lucide-react";
+import {
+  STUDIO_TOKENS,
+  StudioPageCanvas,
+  StudioPageHeader,
+  StudioQuickToolsDropdown,
+  StudioStatusBadge,
+} from "./ui";
 import {
   createDefaultStudioState,
   dispatchStudioDrawer,
@@ -115,122 +121,90 @@ export default function StudioOnPageClient() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Audit Controls + In-Drawer Specialist Tools */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#0D1526]">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-              On-Page SEO &amp; Existing Page Optimizer
-            </h1>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              100-Point Objective On-Page Scorecard + Page-Type-Safe AI Meta,
-              H1, 50-Word GEO Answer &amp; FAQ Patches.
-            </p>
-          </div>
+    <StudioPageCanvas>
+      <StudioPageHeader
+        title="On-Page SEO & Existing Page Optimizer"
+        subtitle="100-Point Objective On-Page Scorecard + Page-Type-Safe AI Meta, H1, 50-Word GEO Answer & FAQ Patches."
+        actions={
+          <StudioQuickToolsDropdown
+            items={ONPAGE_DRAWER_TOOLS.map((tool) => ({
+              label: tool.label,
+              onClick: () =>
+                dispatchStudioDrawer({
+                  type: "open-tool",
+                  slug: tool.slug,
+                  title: tool.label,
+                }),
+            }))}
+          />
+        }
+      />
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {ONPAGE_DRAWER_TOOLS.map((tool) => (
-              <button
-                key={tool.slug}
-                type="button"
-                onClick={() =>
-                  dispatchStudioDrawer({
-                    type: "open-tool",
-                    slug: tool.slug,
-                    title: tool.label,
-                  })
+      <div className={`${STUDIO_TOKENS.card} p-4`}>
+        <form
+          onSubmit={handleRunAudit}
+          className="flex flex-col gap-2.5 lg:flex-row lg:items-center"
+        >
+          {activeSite && activeSite.sitemapUrls.length > 0 && (
+            <select
+              aria-label="Choose URL from connected sitemap"
+              value={
+                activeSite.sitemapUrls.some((u) => u.url === targetUrl)
+                  ? targetUrl
+                  : "__custom__"
+              }
+              onChange={(e) => {
+                if (e.target.value !== "__custom__") {
+                  setTargetUrl(e.target.value);
                 }
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
-              >
-                <Wrench size={11} />
-                <span>{tool.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <form onSubmit={handleRunAudit} className="mt-5 grid gap-3 sm:grid-cols-12">
-          <div className="sm:col-span-6">
-            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Page URL to Audit
-            </label>
-            {activeSite && activeSite.sitemapUrls.length > 0 ? (
-              <div className="space-y-2">
-                <select
-                  aria-label="Choose URL from connected sitemap"
-                  value={
-                    activeSite.sitemapUrls.some((u) => u.url === targetUrl)
-                      ? targetUrl
-                      : "__custom__"
-                  }
-                  onChange={(e) => {
-                    if (e.target.value !== "__custom__") {
-                      setTargetUrl(e.target.value);
-                    }
-                  }}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                >
-                  {activeSite.sitemapUrls.map((u) => (
-                    <option key={u.url} value={u.url}>
-                      {u.url}
-                    </option>
-                  ))}
-                  <option value="__custom__">Custom URL...</option>
-                </select>
-                <ToolUrlInput
-                  value={targetUrl}
-                  onChange={(e) => setTargetUrl(e.target.value)}
-                  placeholder="https://yourdomain.com/page"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                />
-              </div>
-            ) : (
-              <ToolUrlInput
-                value={targetUrl}
-                onChange={(e) => setTargetUrl(e.target.value)}
-                placeholder="https://yourdomain.com/page"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              />
-            )}
-          </div>
-
-          <div className="sm:col-span-4">
-            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Target Focus Keyword <span className="font-normal text-slate-400">(optional)</span>
-            </label>
-            <input
-              type="text"
-              value={targetKeyword}
-              onChange={(e) => setTargetKeyword(e.target.value)}
-              placeholder="Auto-inferred from live H1/Title"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-            />
-          </div>
-
-          <div className="flex items-end sm:col-span-2">
-            <button
-              type="submit"
-              disabled={running}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#4361EE] disabled:opacity-60"
+              }}
+              className={`${STUDIO_TOKENS.select} lg:w-56`}
             >
-              {running ? (
-                <>
-                  <Loader2 size={14} className="animate-spin" />
-                  <span>Auditing...</span>
-                </>
-              ) : (
-                <>
-                  <FileSearch size={14} />
-                  <span>Run Audit</span>
-                </>
-              )}
-            </button>
-          </div>
+              {activeSite.sitemapUrls.map((u) => (
+                <option key={u.url} value={u.url}>
+                  {u.url}
+                </option>
+              ))}
+              <option value="__custom__">Custom URL...</option>
+            </select>
+          )}
+
+          <ToolUrlInput
+            value={targetUrl}
+            onChange={(e) => setTargetUrl(e.target.value)}
+            placeholder="https://yourdomain.com/page-to-audit"
+            className={`${STUDIO_TOKENS.input} flex-1`}
+          />
+
+          <input
+            type="text"
+            value={targetKeyword}
+            onChange={(e) => setTargetKeyword(e.target.value)}
+            placeholder="Target keyword (optional)"
+            className={`${STUDIO_TOKENS.input} lg:w-56`}
+          />
+
+          <button
+            type="submit"
+            disabled={running}
+            className={`${STUDIO_TOKENS.primaryBtn} shrink-0`}
+          >
+            {running ? (
+              <>
+                <Loader2 size={13} className="animate-spin" />
+                <span>Auditing...</span>
+              </>
+            ) : (
+              <>
+                <FileSearch size={13} />
+                <span>Run Audit</span>
+              </>
+            )}
+          </button>
         </form>
 
         {errorMsg && (
-          <p className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-600 dark:text-rose-300">
+          <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
             {errorMsg}
           </p>
         )}
@@ -238,25 +212,26 @@ export default function StudioOnPageClient() {
 
       {/* 100-Point Scorecard + AI Optimization Patch Results */}
       {activePlan && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-5 lg:grid-cols-12">
           {/* Left: 7-Category Objective 100-Point Rubric */}
-          <div className="space-y-4 lg:col-span-6">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#0D1526]">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                    Page Type: {activePlan.pageType}
-                  </span>
-                  <h2 className="mt-2 text-base font-bold text-slate-900 dark:text-white">
+          <div className="lg:col-span-6">
+            <div className={`${STUDIO_TOKENS.card} overflow-hidden`}>
+              <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 p-5 dark:border-white/[0.06]">
+                <div className="min-w-0">
+                  <StudioStatusBadge
+                    tone="neutral"
+                    label={`Page Type: ${activePlan.pageType}`}
+                  />
+                  <h2 className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
                     100-Point Objective On-Page Scorecard
                   </h2>
-                  <p className="truncate text-xs text-slate-500">
+                  <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
                     {activePlan.pageUrl}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="shrink-0 text-right tabular-nums">
                   <span
-                    className={`text-3xl font-extrabold ${
+                    className={`text-2xl font-bold tracking-tight ${
                       activePlan.overallScore >= 85
                         ? "text-emerald-600 dark:text-emerald-400"
                         : activePlan.overallScore >= 60
@@ -266,30 +241,27 @@ export default function StudioOnPageClient() {
                   >
                     {activePlan.overallScore}
                   </span>
-                  <span className="text-sm font-semibold text-slate-400">
+                  <span className="text-xs font-medium text-slate-400">
                     /100
                   </span>
                 </div>
               </div>
 
-              <div className="mt-5 space-y-3">
+              <div className="divide-y divide-slate-200/80 dark:divide-white/[0.06]">
                 {activePlan.rubricCategories.map((cat) => (
-                  <div
-                    key={cat.id}
-                    className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800"
-                  >
-                    <div className="flex items-center justify-between text-xs font-bold">
+                  <div key={cat.id} className="px-5 py-3.5">
+                    <div className="flex items-center justify-between text-xs font-semibold">
                       <span className="text-slate-900 dark:text-white">
                         {cat.label}
                       </span>
                       <span
-                        className={
+                        className={`tabular-nums ${
                           cat.status === "strong"
                             ? "text-emerald-600 dark:text-emerald-400"
                             : cat.status === "polish"
                               ? "text-amber-600 dark:text-amber-400"
                               : "text-rose-600 dark:text-rose-400"
-                        }
+                        }`}
                       >
                         {cat.score}/{cat.maxScore} pts
                       </span>
@@ -306,20 +278,25 @@ export default function StudioOnPageClient() {
           </div>
 
           {/* Right: Ready-to-Copy AI Optimization Patch */}
-          <div className="space-y-4 lg:col-span-6">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#0D1526]">
-              <div className="flex items-center gap-2">
-                <Sparkles size={16} className="text-[#5271FF]" />
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  Page-Type-Safe Optimization Patch
-                </h2>
+          <div className="lg:col-span-6">
+            <div className={`${STUDIO_TOKENS.card} overflow-hidden`}>
+              <div className="border-b border-slate-200/80 p-5 dark:border-white/[0.06]">
+                <div className="flex items-center gap-2">
+                  <Sparkles
+                    size={15}
+                    className="text-[#3B5BDB] dark:text-[#4F6BFF]"
+                  />
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Page-Type-Safe Optimization Patch
+                  </h2>
+                </div>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Tailored for a <strong>{activePlan.pageType}</strong> page
+                  targeting <strong>{activePlan.currentKeyword}</strong>.
+                </p>
               </div>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Tailored for a <strong>{activePlan.pageType}</strong> page
-                targeting <strong>{activePlan.currentKeyword}</strong>.
-              </p>
 
-              <div className="mt-4 space-y-4">
+              <div className="divide-y divide-slate-200/80 dark:divide-white/[0.06]">
                 {[
                   {
                     key: "title",
@@ -346,45 +323,43 @@ export default function StudioOnPageClient() {
                     proposed: activePlan.quickAnswer50Words,
                   },
                 ].map((block) => (
-                  <div
-                    key={block.key}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/50"
-                  >
+                  <div key={block.key} className="px-5 py-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                         {block.label}
                       </span>
                       <button
                         type="button"
                         onClick={() => copyText(block.key, block.proposed)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#5271FF] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        className={STUDIO_TOKENS.secondaryBtn}
                       >
                         {copiedField === block.key ? (
                           <>
                             <Check size={11} className="text-emerald-500" />
-                            Copied
+                            <span>Copied</span>
                           </>
                         ) : (
                           <>
-                            <Copy size={11} /> Copy
+                            <Copy size={11} />
+                            <span>Copy</span>
                           </>
                         )}
                       </button>
                     </div>
                     {block.current && (
-                      <p className="mt-1.5 text-[11px] text-slate-500">
+                      <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                         Current: {block.current}
                       </p>
                     )}
-                    <p className="mt-1.5 text-xs font-semibold text-slate-900 dark:text-white">
+                    <p className="mt-1.5 text-xs font-medium text-slate-900 dark:text-white">
                       {block.proposed}
                     </p>
                   </div>
                 ))}
 
                 {/* Missing Subtopic Gaps */}
-                <div className="rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                <div className="px-5 py-3.5">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
                     Missing Long-Tail &amp; Subtopic Gaps to Weave In
                   </p>
                   <ul className="mt-2 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
@@ -392,7 +367,7 @@ export default function StudioOnPageClient() {
                       <li key={i} className="flex items-center gap-2">
                         <CheckCircle2
                           size={13}
-                          className="shrink-0 text-[#5271FF]"
+                          className="shrink-0 text-[#3B5BDB] dark:text-[#4F6BFF]"
                         />
                         <span>{gap}</span>
                       </li>
@@ -401,17 +376,17 @@ export default function StudioOnPageClient() {
                 </div>
 
                 {/* Recommended PAA FAQs */}
-                <div className="rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                <div className="px-5 py-3.5">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
                     Recommended FAQ Pairs (For On-Page &amp; FAQPage Schema)
                   </p>
-                  <div className="mt-2 space-y-2.5">
+                  <div className="mt-2.5 space-y-2.5">
                     {activePlan.recommendedFaqs.map((faq, idx) => (
                       <div
                         key={idx}
-                        className="rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-slate-900/60"
+                        className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.06] dark:bg-white/[0.02]"
                       >
-                        <p className="font-bold text-slate-900 dark:text-white">
+                        <p className="font-semibold text-slate-900 dark:text-white">
                           Q: {faq.question}
                         </p>
                         <p className="mt-1 text-slate-600 dark:text-slate-300">
@@ -426,6 +401,6 @@ export default function StudioOnPageClient() {
           </div>
         </div>
       )}
-    </div>
+    </StudioPageCanvas>
   );
 }

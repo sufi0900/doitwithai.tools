@@ -251,7 +251,8 @@ export function StudioTableShell({
 
 export interface StudioQuickToolItem {
   label: string;
-  href: string;
+  href?: string;
+  onClick?: () => void;
 }
 
 /**
@@ -306,18 +307,34 @@ export function StudioQuickToolsDropdown({
           role="menu"
           className="absolute right-0 z-40 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#1B1F27]"
         >
-          {items.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white"
-            >
-              <span className="truncate">{item.label}</span>
-              <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
-            </Link>
-          ))}
+          {items.map((item) =>
+            item.onClick ? (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  item.onClick?.();
+                }}
+                className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white"
+              >
+                <span className="truncate">{item.label}</span>
+                <Wrench className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
+              </button>
+            ) : (
+              <Link
+                key={item.href || item.label}
+                href={item.href || "#"}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white"
+              >
+                <span className="truncate">{item.label}</span>
+                <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
+              </Link>
+            ),
+          )}
         </div>
       )}
     </div>

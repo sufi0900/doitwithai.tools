@@ -8,13 +8,21 @@ import {
   ArrowRight,
   CalendarPlus,
   CheckCircle2,
-  FilePenLine,
   FileSearch,
   Loader2,
   Plus,
+  Search,
   Sparkles,
   Trash2,
 } from "lucide-react";
+import {
+  STUDIO_TOKENS,
+  StudioFilterBar,
+  StudioPageCanvas,
+  StudioPageHeader,
+  StudioStatusBadge,
+  StudioTableShell,
+} from "./ui";
 import {
   addPlannerItemOptimistic,
   createDefaultStudioState,
@@ -51,7 +59,9 @@ export default function StudioKeywordsClient() {
   const [discoveringAi, setDiscoveringAi] = useState(false);
   const [discoveryNote, setDiscoveryNote] = useState("");
   const [bulkInput, setBulkInput] = useState("");
+  const [showAiDiscovery, setShowAiDiscovery] = useState(false);
   const [showManualAdd, setShowManualAdd] = useState(false);
+  const [keywordSearch, setKeywordSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<
     "to-write" | "in-progress" | "completed" | "all"
   >("to-write");
@@ -179,13 +189,21 @@ export default function StudioKeywordsClient() {
     }
   }, [activeCluster, clusters]);
 
-  const filteredKeywords = useMemo(
-    () =>
-      activeCluster === "all"
-        ? statusFilteredKeywords
-        : statusFilteredKeywords.filter((k) => k.clusterName === activeCluster),
-    [statusFilteredKeywords, activeCluster],
-  );
+  const filteredKeywords = useMemo(() => {
+    const q = keywordSearch.trim().toLowerCase();
+    return statusFilteredKeywords.filter((k) => {
+      if (activeCluster !== "all" && k.clusterName !== activeCluster) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        k.keyword.toLowerCase().includes(q) ||
+        k.suggestedTitle.toLowerCase().includes(q) ||
+        k.clusterName.toLowerCase().includes(q) ||
+        (k.articleAngle || "").toLowerCase().includes(q)
+      );
+    });
+  }, [statusFilteredKeywords, activeCluster, keywordSearch]);
 
   const handleRunAiDiscovery = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -431,530 +449,522 @@ export default function StudioKeywordsClient() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header + 2-Track Tabs (New Keyword Ideas vs. Existing Page Keyword Gaps) */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#0D1526]">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-              Keyword Research &amp; Topic Clusters
-            </h1>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {activeSite
-                ? `Search-intent keywords, cannibalization checks against ${activeSite.sitemapUrls.length} sitemap URLs, and 1-click Content Writer handoff for ${activeSite.name}.`
-                : "Discover search-intent keywords and send any topic straight into the Content Writer."}
-            </p>
-          </div>
-
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
+    <StudioPageCanvas>
+      <StudioPageHeader
+        title="Keyword Research & Topic Clusters"
+        subtitle={
+          activeSite
+            ? `Search-intent keywords, cannibalization checks against ${activeSite.sitemapUrls.length} sitemap URLs, and 1-click Content Writer handoff for ${activeSite.name}.`
+            : "Discover search-intent keywords and send any topic straight into the Content Writer."
+        }
+        actions={
+          <>
             <button
               type="button"
-              onClick={() => setActiveTab("new-ideas")}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                activeTab === "new-ideas"
-                  ? "bg-white text-slate-900 shadow-xs dark:bg-[#0D1526] dark:text-white"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-              }`}
+              onClick={() => {
+                setActiveTab("new-ideas");
+                setShowManualAdd((prev) => !prev);
+              }}
+              className={STUDIO_TOKENS.secondaryBtn}
             >
-              New Keyword &amp; Blog Ideas ({statusCounts.toWrite})
+              <Plus size={13} />
+              <span>Manual Paste</span>
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab("existing-gaps")}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                activeTab === "existing-gaps"
-                  ? "bg-white text-slate-900 shadow-xs dark:bg-[#0D1526] dark:text-white"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-              }`}
+              onClick={() => {
+                setActiveTab("new-ideas");
+                setShowAiDiscovery((prev) => !prev);
+              }}
+              className={STUDIO_TOKENS.primaryBtn}
             >
-              Existing Page Keyword Gaps ({sitePagePlans.length})
+              <Sparkles size={13} />
+              <span>Generate AI Ideas</span>
             </button>
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        {activeTab === "new-ideas" && (
-          <div className="mt-5 border-t border-slate-200/80 pt-5 dark:border-slate-800/80">
-            <form
-              onSubmit={handleRunAiDiscovery}
-              className="flex flex-col gap-2.5 sm:flex-row"
-            >
-              <input
-                type="text"
-                value={focusTopic}
-                onChange={(e) => setFocusTopic(e.target.value)}
-                placeholder="Optional seed pillar or product angle (leave blank to expand full website niche)..."
-                className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              />
+      {showAiDiscovery && (
+        <div className={`${STUDIO_TOKENS.card} p-4`}>
+          <form
+            onSubmit={handleRunAiDiscovery}
+            className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
+          >
+            <input
+              type="text"
+              value={focusTopic}
+              onChange={(e) => setFocusTopic(e.target.value)}
+              placeholder="Optional seed pillar or product angle (leave blank to expand full website niche)..."
+              className={`${STUDIO_TOKENS.input} flex-1`}
+            />
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="submit"
                 disabled={discoveringAi || !activeSite}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#4361EE] disabled:opacity-60"
+                className={STUDIO_TOKENS.primaryBtn}
               >
                 {discoveringAi ? (
                   <>
-                    <Loader2 size={14} className="animate-spin" />
-                    <span>Discovering Niche Keywords...</span>
+                    <Loader2 size={13} className="animate-spin" />
+                    <span>Discovering...</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles size={14} />
-                    <span>Generate AI Niche Ideas</span>
+                    <Sparkles size={13} />
+                    <span>Run Discovery</span>
                   </>
                 )}
               </button>
               <button
                 type="button"
-                onClick={() => setShowManualAdd((prev) => !prev)}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-200"
+                onClick={() => setShowAiDiscovery(false)}
+                className={STUDIO_TOKENS.ghostBtn}
               >
-                <Plus size={14} />
-                <span>Manual Paste</span>
+                Close
               </button>
-            </form>
-
-            {discoveryNote && (
-              <p className="mt-2.5 text-xs font-medium text-[#5271FF] dark:text-[#9aabff]">
-                {discoveryNote}
-              </p>
-            )}
-
-            {showManualAdd && (
-              <form
-                onSubmit={handleAddManualKeywords}
-                className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60"
-              >
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Paste custom keywords (one per line or comma-separated)
-                </label>
-                <textarea
-                  rows={3}
-                  value={bulkInput}
-                  onChange={(e) => setBulkInput(e.target.value)}
-                  placeholder="technical seo audit checklist, programmatic seo examples, internal linking best practices..."
-                  className="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                />
-                <div className="mt-2.5 flex justify-end">
-                  <button
-                    type="submit"
-                    className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white dark:bg-white dark:text-slate-900"
-                  >
-                    Classify &amp; Save Keywords
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* TAB 1: NEW KEYWORD & BLOG IDEAS */}
-      {activeTab === "new-ideas" ? (
-        <div className="space-y-4">
-          {/* Article Progress Status Filter */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-[#0D1526]">
-              {[
-                {
-                  id: "to-write" as const,
-                  label: `To Write (${statusCounts.toWrite})`,
-                },
-                {
-                  id: "in-progress" as const,
-                  label: `In Progress (${statusCounts.inProgress})`,
-                },
-                {
-                  id: "completed" as const,
-                  label: `Written & Published (${statusCounts.completed})`,
-                },
-                {
-                  id: "all" as const,
-                  label: `All (${statusCounts.all})`,
-                },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setStatusFilter(tab.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                    statusFilter === tab.id
-                      ? "bg-[#5271FF] text-white shadow-xs"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
             </div>
-          </div>
-
-          {clusters.length > 1 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {clusters.map((cluster) => (
-                <button
-                  key={cluster}
-                  type="button"
-                  onClick={() => setActiveCluster(cluster)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    activeCluster === cluster
-                      ? "bg-[#5271FF] text-white"
-                      : "border border-slate-200 bg-white text-slate-600 hover:border-[#5271FF]/50 dark:border-slate-800 dark:bg-[#0D1526] dark:text-slate-300"
-                  }`}
-                >
-                  {cluster === "all"
-                    ? `All Clusters (${statusFilteredKeywords.length})`
-                    : cluster}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {filteredKeywords.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#0D1526]">
-              {siteKeywords.length > 0 && statusFilter === "to-write" ? (
-                <>
-                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    All saved keywords already have articles in progress or
-                    written.
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Switch tabs above to resume or review them, or generate
-                    fresh ideas at the top.
-                  </p>
-                  <div className="mt-4 flex flex-wrap justify-center gap-2">
-                    {statusCounts.inProgress > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setStatusFilter("in-progress")}
-                        className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300"
-                      >
-                        View In Progress ({statusCounts.inProgress})
-                      </button>
-                    )}
-                    {statusCounts.completed > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setStatusFilter("completed")}
-                        className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300"
-                      >
-                        View Written &amp; Published ({statusCounts.completed})
-                      </button>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    {statusFilter === "all"
-                      ? "No saved keywords yet for this workspace."
-                      : `No keywords in "${statusFilter.replace("-", " ")}" yet.`}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Click &ldquo;Generate AI Niche Ideas&rdquo; above to
-                    synthesize non-cannibalizing keywords and blog titles for
-                    your site.
-                  </p>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-[#0D1526]">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[900px] divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
-                  <thead className="bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-900/70 dark:text-slate-400">
-                    <tr>
-                      <th className="px-4 py-3">Keyword &amp; Suggested Article</th>
-                      <th className="px-3 py-3">Cluster</th>
-                      <th className="px-3 py-3">Intent</th>
-                      <th className="px-3 py-3">Status</th>
-                      <th className="px-3 py-3">Sitemap Check</th>
-                      <th className="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                    {filteredKeywords.map((item) => {
-                      const overlap = item.cannibalizationStatus || "clear";
-                      const articleCount =
-                        articleCountsByKeyword[
-                          item.keyword.trim().toLowerCase()
-                        ] || 0;
-                      const statusMeta =
-                        item.status === "published"
-                          ? {
-                              label: "Published",
-                              cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-                            }
-                          : item.status === "written"
-                            ? {
-                                label: "Written",
-                                cls: "border-[#5271FF]/30 bg-[#5271FF]/10 text-[#4361EE] dark:text-[#b4c2ff]",
-                              }
-                            : item.status === "drafting"
-                              ? {
-                                  label: "In Progress",
-                                  cls: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-                                }
-                              : item.status === "planned"
-                                ? {
-                                    label: "Planned",
-                                    cls: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-                                  }
-                                : {
-                                    label: "New Idea",
-                                    cls: "border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
-                                  };
-
-                      return (
-                        <tr
-                          key={item.id}
-                          className="transition hover:bg-slate-50/70 dark:hover:bg-slate-900/40"
-                        >
-                          <td className="max-w-md px-4 py-3.5">
-                            <p className="font-bold text-slate-900 dark:text-white">
-                              {item.keyword}
-                            </p>
-                            <p className="mt-0.5 font-medium text-slate-600 dark:text-slate-300">
-                              {item.suggestedTitle}
-                            </p>
-                            {item.articleAngle && (
-                              <p className="mt-1 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
-                                {item.articleAngle}
-                              </p>
-                            )}
-                          </td>
-                          <td className="px-3 py-3.5">
-                            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                              {item.clusterName}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3.5">
-                            <span className="capitalize font-semibold text-slate-700 dark:text-slate-300">
-                              {item.intent}
-                            </span>
-                            <span className="block text-[11px] text-slate-400">
-                              KD ~{item.kdEstimate}
-                              {item.funnelStage
-                                ? ` · ${item.funnelStage.toUpperCase()}`
-                                : ""}
-                            </span>
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-3.5">
-                            <span
-                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${statusMeta.cls}`}
-                            >
-                              {statusMeta.label}
-                            </span>
-                            {articleCount > 1 && (
-                              <Link
-                                href="/studio/writer"
-                                className="mt-1 block text-[11px] font-semibold text-[#5271FF] hover:underline dark:text-[#9aabff]"
-                              >
-                                {articleCount} articles
-                              </Link>
-                            )}
-                          </td>
-                          <td className="px-3 py-3.5">
-                            {overlap === "clear" ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                                <CheckCircle2 size={13} /> Net-New Slug
-                              </span>
-                            ) : (
-                              <Link
-                                href={`/studio/on-page?url=${encodeURIComponent(
-                                  item.existingOverlapUrl || activeSite?.url || "",
-                                )}`}
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 hover:underline dark:text-amber-400"
-                              >
-                                <AlertCircle size={13} /> Review Existing URL
-                              </Link>
-                            )}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3.5 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              {item.status === "backlog" ||
-                              item.status === "planned" ? (
-                                <button
-                                  type="button"
-                                  disabled={launchingId === item.id}
-                                  onClick={() => void handleSendToWriter(item)}
-                                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#5271FF] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#4361EE] disabled:opacity-60"
-                                >
-                                  <FilePenLine size={13} />
-                                  <span>
-                                    {launchingId === item.id
-                                      ? "Opening..."
-                                      : "Write Article"}
-                                  </span>
-                                </button>
-                              ) : item.status === "drafting" ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenLinkedArticle(item)}
-                                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-500/25 dark:text-amber-200"
-                                >
-                                  <FilePenLine size={13} />
-                                  <span>Resume Draft</span>
-                                </button>
-                              ) : (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenLinkedArticle(item)}
-                                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#5271FF] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#4361EE]"
-                                  >
-                                    <FilePenLine size={13} />
-                                    <span>Open Article</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleToggleKeywordPublished(item)
-                                    }
-                                    title={
-                                      item.status === "published"
-                                        ? "Unmark as published"
-                                        : "Mark as published"
-                                    }
-                                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
-                                      item.status === "published"
-                                        ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300"
-                                        : "border-slate-200 text-slate-600 hover:border-emerald-500/50 hover:text-emerald-600 dark:border-slate-700 dark:text-slate-300"
-                                    }`}
-                                  >
-                                    <CheckCircle2 size={12} />
-                                    <span>
-                                      {item.status === "published"
-                                        ? "Published"
-                                        : "Mark Published"}
-                                    </span>
-                                  </button>
-                                </>
-                              )}
-
-                              {(item.status === "backlog" ||
-                                item.status === "planned" ||
-                                item.status === "drafting") && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleScheduleInPlanner(item)}
-                                  title="Add to Editorial Planner"
-                                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
-                                >
-                                  <CalendarPlus size={14} />
-                                </button>
-                              )}
-
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteKeyword(item.id)}
-                                title="Remove keyword"
-                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+          </form>
+          {discoveryNote && (
+            <p className="mt-2.5 text-xs font-medium text-[#3B5BDB] dark:text-[#8DA2FF]">
+              {discoveryNote}
+            </p>
           )}
         </div>
-      ) : (
-        /* TAB 2: EXISTING PAGE KEYWORD GAPS */
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#0D1526]">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
-            Existing Page Keyword Gap &amp; Optimization Plans
-          </h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Select any live URL from your connected sitemap to uncover missing
-            long-tail subtopics, PAA questions, and 100-point On-Page SEO fixes
-            without converting landing/service pages into generic blog essays.
-          </p>
+      )}
 
-          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-            {activeSite && activeSite.sitemapUrls.length > 0 ? (
-              <select
-                value={selectedExistingUrl}
-                onChange={(e) => setSelectedExistingUrl(e.target.value)}
-                className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              >
-                {activeSite.sitemapUrls.map((u) => (
-                  <option key={u.url} value={u.url}>
-                    {u.url}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <ToolUrlInput
-                value={selectedExistingUrl}
-                onChange={(e) => setSelectedExistingUrl(e.target.value)}
-                placeholder="https://yourdomain.com/page-to-optimize"
-                className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              />
-            )}
+      {!showAiDiscovery && discoveryNote && (
+        <div className="rounded-xl border border-[#3B5BDB]/20 bg-[#3B5BDB]/5 px-3.5 py-2 text-xs font-medium text-[#3B5BDB] dark:border-[#4F6BFF]/25 dark:bg-[#4F6BFF]/10 dark:text-[#8DA2FF]">
+          {discoveryNote}
+        </div>
+      )}
+
+      {showManualAdd && (
+        <form
+          onSubmit={handleAddManualKeywords}
+          className={`${STUDIO_TOKENS.card} p-4`}
+        >
+          <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Paste custom keywords (one per line or comma-separated)
+          </label>
+          <textarea
+            rows={3}
+            value={bulkInput}
+            onChange={(e) => setBulkInput(e.target.value)}
+            placeholder="technical seo audit checklist, programmatic seo examples, internal linking best practices..."
+            className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#3B5BDB] focus:outline-none dark:border-white/[0.1] dark:bg-[#0D1017] dark:text-white dark:focus:border-[#4F6BFF]"
+          />
+          <div className="mt-2.5 flex justify-end gap-2">
             <button
               type="button"
-              onClick={() =>
-                router.push(
-                  `/studio/on-page?url=${encodeURIComponent(selectedExistingUrl)}`,
-                )
-              }
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#4361EE]"
+              onClick={() => setShowManualAdd(false)}
+              className={STUDIO_TOKENS.ghostBtn}
             >
-              <FileSearch size={14} />
-              <span>Run Page Gap &amp; 100-Pt Audit</span>
-              <ArrowRight size={13} />
+              Cancel
             </button>
+            <button type="submit" className={STUDIO_TOKENS.primaryBtn}>
+              Classify &amp; Save Keywords
+            </button>
+          </div>
+        </form>
+      )}
+
+      <StudioFilterBar
+        tabs={[
+          { id: "new-ideas", label: "New Ideas", count: statusCounts.toWrite },
+          { id: "existing-gaps", label: "Page Gaps", count: sitePagePlans.length },
+        ]}
+        activeTabId={activeTab}
+        onTabChange={(id) => setActiveTab(id as "new-ideas" | "existing-gaps")}
+        rightControls={
+          activeTab === "new-ideas" ? (
+            <>
+              <div className="relative flex-1 sm:w-56 sm:flex-initial">
+                <Search
+                  size={13}
+                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  type="text"
+                  value={keywordSearch}
+                  onChange={(e) => setKeywordSearch(e.target.value)}
+                  placeholder="Search keywords..."
+                  className={`${STUDIO_TOKENS.input} w-full pl-8`}
+                />
+              </div>
+              <select
+                aria-label="Filter by cluster"
+                value={activeCluster}
+                onChange={(e) => setActiveCluster(e.target.value)}
+                className={STUDIO_TOKENS.select}
+              >
+                <option value="all">
+                  Cluster: All ({statusFilteredKeywords.length})
+                </option>
+                {clusters
+                  .filter((c) => c !== "all")
+                  .map((cluster) => (
+                    <option key={cluster} value={cluster}>
+                      {cluster}
+                    </option>
+                  ))}
+              </select>
+              <select
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(e) =>
+                  setStatusFilter(
+                    e.target.value as
+                      | "to-write"
+                      | "in-progress"
+                      | "completed"
+                      | "all",
+                  )
+                }
+                className={STUDIO_TOKENS.select}
+              >
+                <option value="to-write">
+                  Status: To Write ({statusCounts.toWrite})
+                </option>
+                <option value="in-progress">
+                  Status: In Progress ({statusCounts.inProgress})
+                </option>
+                <option value="completed">
+                  Status: Published ({statusCounts.completed})
+                </option>
+                <option value="all">Status: All ({statusCounts.all})</option>
+              </select>
+            </>
+          ) : undefined
+        }
+      />
+
+      {activeTab === "new-ideas" ? (
+        filteredKeywords.length === 0 ? (
+          <div className={`${STUDIO_TOKENS.card} p-8 text-center`}>
+            {siteKeywords.length > 0 && statusFilter === "to-write" ? (
+              <>
+                <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  All saved keywords already have articles in progress or
+                  written.
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Switch status above to resume or review them, or generate
+                  fresh ideas.
+                </p>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {statusCounts.inProgress > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setStatusFilter("in-progress")}
+                      className={STUDIO_TOKENS.secondaryBtn}
+                    >
+                      View In Progress ({statusCounts.inProgress})
+                    </button>
+                  )}
+                  {statusCounts.completed > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setStatusFilter("completed")}
+                      className={STUDIO_TOKENS.secondaryBtn}
+                    >
+                      View Published &amp; Written ({statusCounts.completed})
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  {keywordSearch.trim()
+                    ? `No keywords matching "${keywordSearch.trim()}".`
+                    : statusFilter === "all"
+                      ? "No saved keywords yet for this workspace."
+                      : `No keywords in "${statusFilter.replace("-", " ")}" yet.`}
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Click &ldquo;Generate AI Ideas&rdquo; above to synthesize
+                  non-cannibalizing keywords and blog titles for your site.
+                </p>
+              </>
+            )}
+          </div>
+        ) : (
+          <StudioTableShell>
+            <table className="w-full min-w-[760px] lg:min-w-0 divide-y divide-slate-200/80 text-left text-xs dark:divide-white/[0.06]">
+              <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
+                <tr>
+                  <th className="px-4 py-2.5">Keyword &amp; Suggested Article</th>
+                  <th className="px-3 py-2.5">Cluster</th>
+                  <th className="px-3 py-2.5">Intent</th>
+                  <th className="px-3 py-2.5">Status</th>
+                  <th className="px-3 py-2.5">Sitemap</th>
+                  <th className="px-4 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+                {filteredKeywords.map((item) => {
+                  const overlap = item.cannibalizationStatus || "clear";
+                  const articleCount =
+                    articleCountsByKeyword[item.keyword.trim().toLowerCase()] ||
+                    0;
+                  const statusBadge =
+                    item.status === "published"
+                      ? { tone: "success" as const, label: "Published" }
+                      : item.status === "written"
+                        ? { tone: "info" as const, label: "Written" }
+                        : item.status === "drafting"
+                          ? { tone: "warning" as const, label: "In Progress" }
+                          : item.status === "planned"
+                            ? { tone: "info" as const, label: "Planned" }
+                            : { tone: "neutral" as const, label: "New Idea" };
+
+                  return (
+                    <tr
+                      key={item.id}
+                      className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
+                    >
+                      <td className="max-w-md px-4 py-3">
+                        <p className="font-semibold text-slate-900 dark:text-white">
+                          {item.keyword}
+                        </p>
+                        <p className="mt-0.5 text-slate-600 dark:text-slate-300">
+                          {item.suggestedTitle}
+                        </p>
+                        {item.articleAngle && (
+                          <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400">
+                            {item.articleAngle}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-3 py-3">
+                        <span className="inline-block rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
+                          {item.clusterName}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        <span className="capitalize font-medium text-slate-700 dark:text-slate-300">
+                          {item.intent}
+                        </span>
+                        <span className="block text-[11px] tabular-nums text-slate-400">
+                          KD ~{item.kdEstimate}
+                          {item.funnelStage
+                            ? ` · ${item.funnelStage.toUpperCase()}`
+                            : ""}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        <StudioStatusBadge
+                          tone={statusBadge.tone}
+                          label={statusBadge.label}
+                        />
+                        {articleCount > 1 && (
+                          <Link
+                            href="/studio/writer"
+                            className="mt-1 block text-[11px] font-medium text-[#3B5BDB] hover:underline dark:text-[#8DA2FF]"
+                          >
+                            {articleCount} articles
+                          </Link>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        {overlap === "clear" ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle2 size={12} /> Net-New
+                          </span>
+                        ) : (
+                          <Link
+                            href={`/studio/on-page?url=${encodeURIComponent(
+                              item.existingOverlapUrl || activeSite?.url || "",
+                            )}`}
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 hover:underline dark:text-amber-400"
+                          >
+                            <AlertCircle size={12} /> Review URL
+                          </Link>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          {item.status === "backlog" ||
+                          item.status === "planned" ? (
+                            <button
+                              type="button"
+                              disabled={launchingId === item.id}
+                              onClick={() => void handleSendToWriter(item)}
+                              className={STUDIO_TOKENS.secondaryBtn}
+                            >
+                              {launchingId === item.id
+                                ? "Opening..."
+                                : "Write →"}
+                            </button>
+                          ) : item.status === "drafting" ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenLinkedArticle(item)}
+                              className={STUDIO_TOKENS.secondaryBtn}
+                            >
+                              Resume →
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenLinkedArticle(item)}
+                                className={STUDIO_TOKENS.secondaryBtn}
+                              >
+                                Open →
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleToggleKeywordPublished(item)
+                                }
+                                title={
+                                  item.status === "published"
+                                    ? "Unmark as published"
+                                    : "Mark as published"
+                                }
+                                className={STUDIO_TOKENS.ghostBtn}
+                              >
+                                <CheckCircle2
+                                  size={13}
+                                  className={
+                                    item.status === "published"
+                                      ? "text-emerald-500"
+                                      : ""
+                                  }
+                                />
+                              </button>
+                            </>
+                          )}
+
+                          {(item.status === "backlog" ||
+                            item.status === "planned" ||
+                            item.status === "drafting") && (
+                            <button
+                              type="button"
+                              onClick={() => handleScheduleInPlanner(item)}
+                              title="Add to Editorial Planner"
+                              className={STUDIO_TOKENS.ghostBtn}
+                            >
+                              <CalendarPlus size={13} />
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteKeyword(item.id)}
+                            title="Remove keyword"
+                            className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </StudioTableShell>
+        )
+      ) : (
+        <div className="space-y-4">
+          <div className={`${STUDIO_TOKENS.card} p-5`}>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Existing Page Keyword Gap &amp; Optimization Plans
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Select any live URL from your connected sitemap to uncover missing
+              long-tail subtopics, PAA questions, and 100-point On-Page SEO
+              fixes.
+            </p>
+
+            <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              {activeSite && activeSite.sitemapUrls.length > 0 ? (
+                <select
+                  value={selectedExistingUrl}
+                  onChange={(e) => setSelectedExistingUrl(e.target.value)}
+                  className={`${STUDIO_TOKENS.select} flex-1`}
+                >
+                  {activeSite.sitemapUrls.map((u) => (
+                    <option key={u.url} value={u.url}>
+                      {u.url}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <ToolUrlInput
+                  value={selectedExistingUrl}
+                  onChange={(e) => setSelectedExistingUrl(e.target.value)}
+                  placeholder="https://yourdomain.com/page-to-optimize"
+                  className={`${STUDIO_TOKENS.input} flex-1`}
+                />
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  router.push(
+                    `/studio/on-page?url=${encodeURIComponent(selectedExistingUrl)}`,
+                  )
+                }
+                className={STUDIO_TOKENS.primaryBtn}
+              >
+                <FileSearch size={13} />
+                <span>Run Page Gap Audit</span>
+                <ArrowRight size={13} />
+              </button>
+            </div>
           </div>
 
           {sitePagePlans.length > 0 && (
-            <div className="mt-6 overflow-x-auto">
-              <table className="w-full min-w-[720px] divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
-                <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-900/70 dark:text-slate-400">
+            <StudioTableShell>
+              <table className="w-full min-w-[680px] lg:min-w-0 divide-y divide-slate-200/80 text-left text-xs dark:divide-white/[0.06]">
+                <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
                   <tr>
-                    <th className="px-3 py-2.5">Existing URL &amp; Keyword</th>
-                    <th className="px-3 py-2.5">Coverage Status</th>
+                    <th className="px-4 py-2.5">Existing URL &amp; Keyword</th>
+                    <th className="px-3 py-2.5">Coverage</th>
                     <th className="px-3 py-2.5">Missing Subtopics</th>
-                    <th className="px-3 py-2.5">100-Pt Score</th>
-                    <th className="px-3 py-2.5 text-right">Action</th>
+                    <th className="px-3 py-2.5">Score</th>
+                    <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
                   {sitePagePlans.map((plan) => (
-                    <tr key={plan.id}>
-                      <td className="px-3 py-3">
-                        <p className="truncate font-bold text-slate-900 dark:text-white">
+                    <tr
+                      key={plan.id}
+                      className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
+                    >
+                      <td className="max-w-xs px-4 py-3">
+                        <p className="truncate font-semibold text-slate-900 dark:text-white">
                           {plan.currentKeyword || plan.currentTitle}
                         </p>
-                        <p className="truncate text-[11px] text-slate-500">
+                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                           {plan.pageUrl}
                         </p>
                       </td>
-                      <td className="px-3 py-3 capitalize font-semibold text-slate-700 dark:text-slate-300">
+                      <td className="whitespace-nowrap px-3 py-3 capitalize font-medium text-slate-700 dark:text-slate-300">
                         {plan.coverageStatus.replace("-", " ")}
                       </td>
                       <td className="max-w-xs px-3 py-3 text-[11px] text-slate-600 dark:text-slate-400">
                         {plan.missingSubtopics.slice(0, 3).join(" · ")}
                       </td>
-                      <td className="px-3 py-3 font-bold text-slate-900 dark:text-white">
+                      <td className="whitespace-nowrap px-3 py-3 font-semibold tabular-nums text-slate-900 dark:text-white">
                         {plan.overallScore}/100
                       </td>
-                      <td className="px-3 py-3 text-right">
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link
                           href={`/studio/on-page?url=${encodeURIComponent(plan.pageUrl)}`}
-                          className="inline-flex items-center gap-1 font-bold text-[#5271FF] hover:underline dark:text-[#9aabff]"
+                          className={STUDIO_TOKENS.secondaryBtn}
                         >
-                          Open Plan <ArrowRight size={12} />
+                          Open Plan →
                         </Link>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </StudioTableShell>
           )}
         </div>
       )}
@@ -966,6 +976,6 @@ export default function StudioKeywordsClient() {
           onClose={() => setUpgradeReason("")}
         />
       )}
-    </div>
+    </StudioPageCanvas>
   );
 }

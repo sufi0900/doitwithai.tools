@@ -13,6 +13,11 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  STUDIO_TOKENS,
+  StudioPageCanvas,
+  StudioPageHeader,
+} from "./ui";
+import {
   addPlannerItemOptimistic,
   createDefaultStudioState,
   loadStudioState,
@@ -150,65 +155,60 @@ export default function StudioPlannerClient() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#0D1526]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-              Editorial Planner &amp; Pre-Publish QA
-            </h1>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Schedule articles, verify E-E-A-T and internal linking checklists,
-              and launch any planned piece directly in the Content Writer.
-            </p>
-          </div>
-          <Link
-            href="/studio/vault"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-200"
-          >
-            <BookOpen size={14} className="text-[#5271FF]" />
-            <span>Open Prompts &amp; Playbooks Vault</span>
+    <StudioPageCanvas>
+      <StudioPageHeader
+        title="Editorial Planner & Pre-Publish QA"
+        subtitle="Schedule articles, verify E-E-A-T and internal linking checklists, and launch any planned piece directly in the Content Writer."
+        actions={
+          <Link href="/studio/vault" className={STUDIO_TOKENS.secondaryBtn}>
+            <BookOpen size={13} />
+            <span>Prompts &amp; Playbooks Vault</span>
           </Link>
-        </div>
+        }
+      />
 
+      <div className={`${STUDIO_TOKENS.card} p-4`}>
         <form
           onSubmit={handleAddPlannerCard}
-          className="mt-5 grid gap-3 border-t border-slate-200/80 pt-5 sm:grid-cols-12 dark:border-slate-800/80"
+          className="grid gap-2.5 sm:grid-cols-12"
         >
           <input
             type="text"
             value={titleInput}
             onChange={(e) => setTitleInput(e.target.value)}
             placeholder="Working article title..."
-            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none sm:col-span-5 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className={`${STUDIO_TOKENS.input} sm:col-span-5`}
           />
           <input
             type="text"
             value={keywordInput}
             onChange={(e) => setKeywordInput(e.target.value)}
             placeholder="Target focus keyword..."
-            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none sm:col-span-4 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className={`${STUDIO_TOKENS.input} sm:col-span-4`}
           />
           <input
             type="date"
             value={dueDateInput}
             onChange={(e) => setDueDateInput(e.target.value)}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none sm:col-span-2 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className={`${STUDIO_TOKENS.input} sm:col-span-2`}
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#5271FF] px-3 py-2.5 text-xs font-bold text-white transition hover:bg-[#4361EE] sm:col-span-1"
+            className={`${STUDIO_TOKENS.primaryBtn} sm:col-span-1`}
           >
-            <Plus size={15} />
-            <span className="sm:hidden">Add</span>
+            <Plus size={14} />
+            <span>Add</span>
           </button>
         </form>
       </div>
 
       {siteItems.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#0D1526]">
-          <CalendarCheck2 size={26} className="mx-auto text-[#5271FF]" />
-          <p className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
+        <div className={`${STUDIO_TOKENS.card} p-10 text-center`}>
+          <CalendarCheck2
+            size={24}
+            className="mx-auto text-[#3B5BDB] dark:text-[#4F6BFF]"
+          />
+          <p className="mt-2.5 text-sm font-semibold text-slate-900 dark:text-white">
             Your Editorial Calendar is Ready
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -221,20 +221,24 @@ export default function StudioPlannerClient() {
           {siteItems.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0D1526]"
+              className={`${STUDIO_TOKENS.card} flex flex-col justify-between p-5`}
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
                       {item.title}
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      Keyword: <strong>{item.targetKeyword}</strong> · Target:{" "}
-                      {item.dueDate}
+                      Keyword:{" "}
+                      <span className="font-medium text-slate-700 dark:text-slate-300">
+                        {item.targetKeyword}
+                      </span>{" "}
+                      · Target:{" "}
+                      <span className="tabular-nums">{item.dueDate}</span>
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <select
                       aria-label="Editorial status"
                       value={item.status}
@@ -244,7 +248,7 @@ export default function StudioPlannerClient() {
                           e.target.value as EditorialTaskStatus,
                         )
                       }
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      className={STUDIO_TOKENS.select}
                     >
                       {STATUS_COLUMNS.map((col) => (
                         <option key={col.id} value={col.id}>
@@ -255,9 +259,10 @@ export default function StudioPlannerClient() {
                     <button
                       type="button"
                       onClick={() => handleDeleteCard(item.id)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                      title="Delete planner item"
+                      className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={13} />
                     </button>
                   </div>
                 </div>
@@ -270,7 +275,7 @@ export default function StudioPlannerClient() {
                         key={c.key}
                         type="button"
                         onClick={() => handleToggleChecklist(item.id, c.key)}
-                        className="flex items-center gap-2 rounded-lg px-2 py-1 text-left text-xs text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60"
+                        className="flex items-center gap-2 rounded-lg px-2 py-1 text-left text-xs text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.04]"
                       >
                         {checked ? (
                           <CheckSquare
@@ -292,20 +297,20 @@ export default function StudioPlannerClient() {
                 </div>
               </div>
 
-              <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <div className="mt-4 border-t border-slate-200/80 pt-3 dark:border-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => void handleOpenCardInWriter(item)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#5271FF] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#4361EE]"
+                  className={STUDIO_TOKENS.secondaryBtn}
                 >
                   <FilePenLine size={13} />
-                  <span>Open in Content Writer</span>
+                  <span>Open in Writer →</span>
                 </button>
               </div>
             </div>
           ))}
         </div>
       )}
-    </div>
+    </StudioPageCanvas>
   );
 }

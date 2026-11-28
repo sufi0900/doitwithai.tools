@@ -629,7 +629,6 @@ export default function StudioShell({ children }: { children: ReactNode }) {
               (item) => {
                 const Icon = item.icon;
                 const isEmail = item.href === "/studio/email";
-                const emailBrand = getSocialBrandMeta("Email");
                 const active =
                   pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
@@ -647,21 +646,11 @@ export default function StudioShell({ children }: { children: ReactNode }) {
                         );
                       }}
                       title={compact ? item.label : undefined}
-                      style={
-                        isEmail && active
-                          ? {
-                              backgroundColor: emailBrand.tintBg,
-                              borderColor: emailBrand.borderTint,
-                            }
-                          : undefined
-                      }
                       className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                         compact ? "justify-center px-2" : ""
                       } ${
                         active
-                          ? isEmail
-                            ? "text-emerald-700 dark:text-emerald-300"
-                            : "border-transparent bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
+                          ? "border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
                           : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
                       }`}
                     >
@@ -689,7 +678,6 @@ export default function StudioShell({ children }: { children: ReactNode }) {
                         }
                       >
                         {SOCIAL_PLATFORM_SUBLINKS.map((sub) => {
-                          const brand = getSocialBrandMeta(sub.channel);
                           const subActive =
                             pathname === "/studio/social" &&
                             activeSocialChannel.toLowerCase() ===
@@ -710,19 +698,11 @@ export default function StudioShell({ children }: { children: ReactNode }) {
                                   ),
                                 );
                               }}
-                              style={
-                                subActive
-                                  ? {
-                                      backgroundColor: brand.tintBg,
-                                      borderColor: brand.borderTint,
-                                    }
-                                  : undefined
-                              }
                               className={`flex items-center rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
                                 compact ? "justify-center px-1.5" : "justify-between"
                               } ${
                                 subActive
-                                  ? "text-slate-900 dark:text-white"
+                                  ? "border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
                                   : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
                               }`}
                             >
@@ -732,20 +712,14 @@ export default function StudioShell({ children }: { children: ReactNode }) {
                                   size={14}
                                 />
                                 {!compact && (
-                                  <span
-                                    className="truncate"
-                                    style={
-                                      subActive ? { color: brand.color } : undefined
-                                    }
-                                  >
+                                  <span className="truncate">
                                     {sub.label}
                                   </span>
                                 )}
                               </span>
                               {!compact && subActive && (
                                 <span
-                                  className="h-1.5 w-1.5 shrink-0 rounded-full"
-                                  style={{ backgroundColor: brand.color }}
+                                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3B5BDB] dark:bg-[#4F6BFF]"
                                 />
                               )}
                             </Link>
