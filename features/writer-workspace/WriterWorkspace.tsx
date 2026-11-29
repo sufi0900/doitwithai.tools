@@ -1080,6 +1080,12 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     { id: "visuals", label: `Visuals (${p.sections.length})` },
     { id: "faqs", label: `FAQs & Quiz (${p.faqs.length})` },
   ] as const;
+  const sectionSelect = (
+    <select className={styles.studioModeSelect} aria-label="Workspace section" value={workspaceMode}
+      onChange={(event) => switchMode(event.target.value as typeof workspaceMode)}>
+      {modes.map((mode) => <option key={mode.id} value={mode.id}>{mode.label}</option>)}
+    </select>
+  );
   const backupActions = <>
     <button type="button" onClick={() => importInput.current?.click()}><Upload size={14} /> Import backup</button>
     <button type="button" onClick={() => saveBlob(store.backup(), `${p.metaPack.urlSlug || "article"}.blogproject.json`, "application/json")}>
@@ -1105,10 +1111,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         {modes.map((mode) => <button type="button" key={mode.id} aria-pressed={workspaceMode === mode.id}
           onClick={() => switchMode(mode.id)}>{mode.label}</button>)}
       </nav>
-      <select className={styles.studioModeSelect} aria-label="Workspace section" value={workspaceMode}
-        onChange={(event) => switchMode(event.target.value as typeof workspaceMode)}>
-        {modes.map((mode) => <option key={mode.id} value={mode.id}>{mode.label}</option>)}
-      </select>
+      {sectionSelect}
     </>, barSlots.modes)}
     {isEditing && createPortal(<div className={styles.studioWriterActions}>
       <button type="button" aria-label="Open inspector" title="Editorial inspector" aria-controls="writer-inspector"
@@ -1459,6 +1462,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         }}
       />
 
+      {barSlots && isEditing && <div className={styles.mobileModeBar}>{sectionSelect}</div>}
       {signInAction && <WriterSignInDialog action={signInAction} close={() => setSignInAction("")} />}
       {standaloneEntry && !generationBusy && !bodyPresent && workspaceMode === "editor" && (
         <div className={standaloneStyles.editorActions}>

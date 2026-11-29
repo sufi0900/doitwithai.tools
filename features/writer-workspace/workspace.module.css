@@ -5581,7 +5581,7 @@
   background: var(--studio-header-bg);
   color: var(--studio-text-primary);
 }
-.studioModeSelect { display: none; }
+.studioModeSelect, .mobileModeBar { display: none; }
 
 /* The scroll container belongs to the Studio shell. The editor and inspector
    share its top edge, with their toolbars pinned as the draft scrolls. */
@@ -5909,7 +5909,14 @@
   .documentBack, .studioWriterActions > button, .writerMenu > summary { min-height: 44px; min-width: 32px; padding-inline: 4px; }
   .documentHeading .writerMenuItems { inset-inline-start: -34px; }
   .writerMenuItems :is(a, button), .writerInspector .outlineList button { min-height: 44px; }
-  .studioModeSelect { min-height: 44px; width: 66px; max-width: 100%; font-size: 11px; }
+  .mobileModeBar {
+    display: flex;
+    align-items: center;
+    padding: 4px 12px;
+    background: var(--studio-header-bg);
+    border-bottom: 1px solid var(--studio-border);
+  }
+  .mobileModeBar .studioModeSelect { min-height: 44px; width: 100%; max-width: 200px; padding-inline: 8px; }
   .shell.studioEmbedded .paper { font-size: 16px; padding: 28px 16px 56px; }
   .shell.studioEmbedded .studioWriterGrid .toolbar { padding-inline: 7px; min-height: 44px; }
   .shell.studioEmbedded .toolbar button { min-width: 34px; min-height: 38px; }
@@ -5917,7 +5924,6 @@
 }
 @media (max-width: 370px) {
   .documentBack, .studioWriterActions > button, .writerMenu > summary { min-width: 28px; }
-  .studioModeSelect { width: 56px; }
 }
 
 .mobileArticleActions { display: none; }
