@@ -151,7 +151,7 @@ test("auth pressure, broken configuration, and expired tokens have distinct resp
     [403, { code: "bad_jwt" }, 401, "writer_session_expired"],
     [200, { id: "anonymous", is_anonymous: true }, 401, "writer_session_missing"],
   ] as const) {
-    result = Response.json(body, { status: upstreamStatus });
+    result = Response.json(body, { status: upstreamStatus, headers: { "x-sb-error-code": "code" in body ? body.code : "" } });
     const response = await handler(request);
     assert.equal(response.status, expectedStatus);
     assert.equal((await response.json()).code, code);
