@@ -74,6 +74,7 @@ import type { Project, ResearchPacket, RichNode } from "./types";
 import ArticleEditor, { type EditorHandle } from "./ArticleEditor";
 import AssetDeck from "./AssetDeck";
 import { ConnectedWebsitePublishBar } from "./ConnectedWebsitePublishBar";
+import { writerAuthorizedFetch } from "./writer-auth-client";
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import type {
   ConnectedWebsiteSummary,
@@ -628,7 +629,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       ""
     ).trim();
     try {
-      const res = await authorizedWebsiteFetch("/api/writer-workspace/research", {
+      const res = await writerAuthorizedFetch("/api/writer-workspace/research", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: AbortSignal.timeout(35000),
@@ -952,7 +953,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     const directives = parseBriefDirectives(effectiveBrief);
     if (
       (!rawBrief && kw) ||
-      (parsed.keyword && !current.current.keywordCluster.primaryKeyword) ||
+      ((parsed.keyword || parsed.topic) && !kw) ||
       (directives.websiteUrl && !current.current.brandSiteUrl)
     ) {
       update((now) => ({
@@ -964,7 +965,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         keywordCluster: {
           ...now.keywordCluster,
           primaryKeyword:
-            now.keywordCluster.primaryKeyword || parsed.keyword,
+            now.keywordCluster.primaryKeyword.trim() || parsed.keyword || parsed.topic,
         },
       }));
     }

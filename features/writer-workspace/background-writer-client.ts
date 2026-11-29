@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+import { writerAuthorizedFetch } from "./writer-auth-client";
 import { notifyStudioArticlesChanged } from "@/lib/studio/article-library";
 import { isWriterJobActive, type WriterJobSummary, type WriterJobView } from "./background-writer";
 import { patchWorkspace, workspace } from "./model";
@@ -10,7 +10,7 @@ import type { useWorkspace } from "./useWorkspace";
 const endpoint = "/api/writer-workspace/jobs";
 
 async function writerRequest(path: string, init?: RequestInit) {
-  const response = await authorizedWebsiteFetch(endpoint + path, { cache: "no-store", ...init });
+  const response = await writerAuthorizedFetch(endpoint + path, { cache: "no-store", ...init });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || "Could not reach the writing service.");
   return body;

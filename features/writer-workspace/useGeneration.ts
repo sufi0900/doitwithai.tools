@@ -1,6 +1,6 @@
 "use client";
 
-import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+import { writerAuthorizedFetch } from "./writer-auth-client";
 import { useEffect, useRef, useState } from "react";
 import { id, patchWorkspace, workspace } from "./model";
 import type { useWorkspace } from "./useWorkspace";
@@ -17,7 +17,7 @@ export function useGeneration(store: ReturnType<typeof useWorkspace>) {
   const { current, update, save } = store;
 
   const { status, runResearchStep, runPlanStep, runDraftStep, runEnrichmentStep } =
-    createWriterPipeline(store, authorizedWebsiteFetch, () => epoch.current);
+    createWriterPipeline(store, writerAuthorizedFetch, () => epoch.current);
 
   const stop = () => {
     locked.current = false;
@@ -160,7 +160,7 @@ export function useGeneration(store: ReturnType<typeof useWorkspace>) {
     const p = current.current;
     const w = workspace(p);
     const requestId = id();
-    const res = await authorizedWebsiteFetch("/api/writer-workspace/generate", {
+    const res = await writerAuthorizedFetch("/api/writer-workspace/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.any([signal, AbortSignal.timeout(55000)]),
