@@ -34,7 +34,7 @@ export default function StandaloneWriterClient({ topic }: { topic: string }) {
   const [retry, setRetry] = useState(0);
   const [signInAction, setSignInAction] = useState("");
   const [entry, setEntry] = useState<{ id: string; generate: boolean; cloudSaved?: boolean }>();
-  const previewKey = "writer-preview:v1:" + topic;
+  const previewKey = "writer-preview:v2:" + topic;
   const projectKey = "writer-standalone:v1:" + (account?.user?.id || "") + ":" + topic;
 
   useEffect(() => {
@@ -164,14 +164,14 @@ export default function StandaloneWriterClient({ topic }: { topic: string }) {
       {preview && <>
         <div className={styles.previewGrid}>
           <section className={styles.card} aria-labelledby="writer-brief-title">
-            <h2 id="writer-brief-title">{researchMode === "brief-only" ? "Keyword brief" : "SERP brief"}</h2>
+            <h2 id="writer-brief-title">{researchMode === "brief-only" ? "Keyword brief" : researchMode === "public-reference" ? "Public reference brief" : "SERP brief"}</h2>
             <dl>
               <dt>Focus keyword</dt><dd>{preview.research.primaryKeyword}</dd>
               <dt>Editorial format</dt><dd>{preview.research.briefContract?.archetypeLabel || "Article"}</dd>
               <dt>Brand voice</dt><dd>Neutral</dd>
             </dl>
             {preview.research.externalLinks.length ? <>
-              <h3>Search sources to review</h3>
+              <h3>{researchMode === "public-reference" ? "References to review" : "Search sources to review"}</h3>
               <ul>{preview.research.externalLinks.map((source) =>
                 <li key={source.url}><a target="_blank" rel="noreferrer" href={source.url}>{source.title}</a>{source.snippet && <p>{source.snippet}</p>}</li>)}</ul>
             </> : <p>Search sources are unavailable. This brief and outline are based on your topic.</p>}

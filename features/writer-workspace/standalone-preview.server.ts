@@ -7,6 +7,8 @@ import {
   type StudioGroundedSearchResult,
 } from "@/lib/studio/studio-llm-gateway.server";
 import { safeUrl } from "./model";
+import { discoverPublicAuthorityLinks } from "./research.server";
+import type { ResearchLinkItem } from "./types";
 import { classifyBriefAndBuildContract } from "./niche-policies";
 import { standaloneTopic, standaloneTopicLimit, type StandalonePreview } from "./standalone";
 
@@ -25,10 +27,10 @@ async function limitPreview(request: NextRequest) {
   return limit.allowed;
 }
 
-function buildPreview(topic: string, result: StudioGroundedSearchResult | null): StandalonePreview {
-  const sources = [...new Map((result?.groundedSources || []).flatMap((source) => {
+function buildPreview(topic: string, result: StudioGroundedSearchResult | null, references: ResearchLinkItem[] = []): StandalonePreview {
+  const sources = [...new Map((result?.groundedSources.length ? result.groundedSources : references).flatMap((source) => {
     const url = safeUrl(source.url);
-    return url ? [[url, { title: source.title.slice(0, 160), url, snippet: source.snippet.slice(0, 260), sourceKind: "external" }] as const] : [];
+    return url ? [[url, { title: source.title.slice(0, 160), url, snippet: source.snippet?.slice(0, 260), sourceKind: "external" }] as const] : [];
   })).values()].slice(0, 5);
   const relatedQuestions = (result?.groundedSummary.split("People Also Ask:")[1] || "")
     .split("\n")
@@ -46,7 +48,7 @@ function buildPreview(topic: string, result: StudioGroundedSearchResult | null):
   ];
   const researchMode = sources.length && result
     ? result.provider === "gemini-google-search" ? "live-google-grounding" : "live-serp-api"
-    : "brief-only";
+    : sources.length ? "public-reference" : "brief-only";
   return {
     topic, outline,
     research: {
@@ -73,9 +75,11 @@ function buildPreview(topic: string, result: StudioGroundedSearchResult | null):
 export function createStandalonePreviewHandler({
   limit = limitPreview,
   search = executeStudioGroundedSearch,
+  references = discoverPublicAuthorityLinks,
 }: {
   limit?: (request: NextRequest) => Promise<boolean>;
   search?: typeof executeStudioGroundedSearch;
+  references?: typeof discoverPublicAuthorityLinks;
 } = {}) {
   return async (request: NextRequest) => {
     const headers = { "Cache-Control": "no-store" };
@@ -104,6 +108,11 @@ export function createStandalonePreviewHandler({
     }
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8500)]);
     const result = await search({ query: topic, brief: topic, signal, timeoutMs: 5000, requireUsableSources: true }).catch(() => null);
-    return NextResponse.json({ preview: buildPreview(topic, result) }, { headers });
+    if (result?.groundedSources.some((source) => safeUrl(source.url))) {
+      return NextResponse.json({ preview: buildPreview(topic, result) }, { headers });
+    }
+    const fallback = await references(topic, topic, "English", AbortSignal.any([request.signal, AbortSignal.timeout(3500)]))
+      .catch(() => null);
+    return NextResponse.json({ preview: buildPreview(topic, null, fallback?.links) }, { headers });
   };
 }

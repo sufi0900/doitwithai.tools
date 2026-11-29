@@ -59,6 +59,23 @@ test("grounded preview carries search sources and questions without connecting a
   assert.equal(new URL(standaloneWriterUrl("A & B"), "https://writer.example").searchParams.get("topic"), "A & B");
 });
 
+test("public references are labeled separately when search returns no usable sources", async () => {
+  const handler = createStandalonePreviewHandler({
+    limit: async () => true,
+    search: async () => ({ provider: "none", searchQueries: [], groundedSummary: "", groundedSources: [] }),
+    references: async () => ({
+      links: [{ url: "https://example.com/guide", title: "Content planning", sourceKind: "external" }],
+      snippets: [],
+      warnings: [],
+    }),
+  });
+  const { preview } = await (await handler(request("Content briefs"))).json();
+  assert.equal(preview.research.researchMode, "public-reference");
+  assert.equal(preview.research.externalLinks[0].url, "https://example.com/guide");
+  assert.deepEqual(preview.research.searchQueriesUsed, []);
+  assert.equal(preview.research.groundedSummary, undefined);
+});
+
 test("generation and full research handlers cannot be reached without an account token", async () => {
   const handler = requireWriterAccount(async () => assert.fail("Anonymous request reached the paid handler."));
   const response = await handler(request("A practical writing workflow"));
