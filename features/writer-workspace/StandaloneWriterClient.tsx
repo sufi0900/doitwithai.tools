@@ -8,6 +8,7 @@ import { ArrowRight, FileText } from "lucide-react";
 import { useWorkspace } from "@/features/tools-workspace/WorkspaceProvider";
 import RecentUrlsProvider from "@/features/tool-ui/recent-urls/RecentUrlsProvider";
 import { standaloneTopic, standaloneTopicLimit, standaloneWriterUrl, type StandalonePreview } from "./standalone";
+import { SerpIntelligenceSummary } from "./SerpIntelligenceSummary";
 import WriterSignInDialog from "./WriterSignInDialog";
 import WriterMenu from "./WriterMenu";
 import { articleDownloads } from "./article-assistant";
@@ -167,7 +168,6 @@ export default function StandaloneWriterClient({ topic }: { topic: string }) {
             <h2 id="writer-brief-title">{researchMode === "brief-only" ? "Keyword brief" : researchMode === "public-reference" ? "Public reference brief" : "SERP brief"}</h2>
             <dl>
               <dt>Focus keyword</dt><dd>{preview.research.primaryKeyword}</dd>
-              <dt>Editorial format</dt><dd>{preview.research.briefContract?.archetypeLabel || "Article"}</dd>
               <dt>Brand voice</dt><dd>Neutral</dd>
             </dl>
             {preview.research.externalLinks.length ? <>
@@ -181,6 +181,7 @@ export default function StandaloneWriterClient({ topic }: { topic: string }) {
             <ol>{preview.outline.map((heading) => <li key={heading}>{heading}</li>)}</ol>
           </section>
         </div>
+        <SerpIntelligenceSummary research={preview.research} headings={preview.outline} />
         <div className={styles.actions}>
           <button className={styles.primary} type="button" disabled={busy || !account?.ready} onClick={() => void withPreview("write")}>Generate full article <ArrowRight size={16} /></button>
           <WriterMenu label="Export brief">

@@ -26,7 +26,7 @@ export const maxDuration = 60;
 
 const inputSchema = z.object({
   url: z.string().trim().min(4).max(2048),
-  purpose: z.literal("infographic").optional(),
+  purpose: z.enum(["infographic", "writer"]).optional(),
 });
 
 export type ExtractedSubTopic = {
@@ -1426,6 +1426,9 @@ export async function POST(request: NextRequest) {
 
   const ytId = extractYoutubeId(input.url);
   if (ytId) {
+    if (input.purpose === "writer") {
+      return NextResponse.json({ error: { message: "Enter a public article URL." } }, { status: 422 });
+    }
     const ytData = await extractYoutubeUrlData(ytId, input.url);
     return NextResponse.json(ytData);
   }
@@ -1461,6 +1464,45 @@ export async function POST(request: NextRequest) {
       clean(document.title) ||
       domain;
     const title = cleanArticleTitle(rawTitle);
+
+    if (input.purpose === "writer") {
+      const lang = document.documentElement.getAttribute("lang") || undefined;
+      const { document: readableDocument } = parseHTML(page.html);
+      const readable = new Readability(readableDocument as unknown as Document).parse();
+      const body = readable?.content
+        ? parseHTML(readable.content).document
+        : document.querySelector("article, main");
+      const paragraphs = body
+        ? Array.from(body.querySelectorAll("p, li, blockquote, table"))
+            .filter((node) => !node.closest("nav, footer, aside, [hidden], li li, blockquote p"))
+            .map((node) => clean(node.textContent))
+            .filter(Boolean)
+        : [];
+      const fullText = paragraphs.join("\n\n") || clean(readable?.textContent);
+      if (fullText.length < 100 || finalUrl.length > 1500) {
+        return NextResponse.json({
+          error: { message: "Could not extract enough readable text. Try another public article or paste your notes into a topic brief." },
+        }, { status: 422 });
+      }
+
+      let segmenter: Intl.Segmenter;
+      try { segmenter = new Intl.Segmenter(lang, { granularity: "word" }); }
+      catch { segmenter = new Intl.Segmenter(undefined, { granularity: "word" }); }
+      let wordCount = 0;
+      for (const segment of segmenter.segment(fullText)) {
+        if (segment.isWordLike) wordCount++;
+      }
+      const outline = body
+        ? Array.from(body.querySelectorAll("h1, h2, h3")).map((node) => clean(node.textContent).slice(0, 180)).filter(Boolean)
+        : [];
+      return NextResponse.json({
+        url: finalUrl,
+        title: (clean(readable?.title) || title).slice(0, 300),
+        headings: [...new Set(outline)].slice(0, 20),
+        wordCount,
+        text: fullText.slice(0, 8000),
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
 
     const description =
       clean(

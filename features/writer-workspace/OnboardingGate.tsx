@@ -17,7 +17,9 @@ import {
   listLocalWebsitesAsConnectedSummaries,
   setSelectedWriterTargetSiteId,
 } from "@/features/website-builder/lib/local-websites-store";
+import { WriterLanguagePicker, WriterRefreshField } from "./WriterBriefFields";
 import s from "./workspace.module.css";
+import f1 from "./writer-brief.module.css";
 
 const SAMPLE_BRIEF = `Topic: AI SEO vs Traditional SEO: Which Strategy Wins in 2026?
 Keyword: AI SEO vs Traditional SEO
@@ -52,8 +54,10 @@ export function OnboardingGate({
   onOpenStudioManually: () => void;
 }) {
   const w = workspace(project);
+  const refresh = w.briefMode === "refresh";
+  const [importing, setImporting] = useState(false);
   const canLaunch =
-    !busy &&
+    !busy && !importing && (!refresh || Boolean(w.refreshSource)) &&
     (project.keywordCluster.primaryKeyword.trim().length >= 2 ||
       project.rawUserBriefOrSourceText.trim().length >= 3);
 
@@ -239,6 +243,26 @@ export function OnboardingGate({
       ) : null}
 
       <div className={s.formStack}>
+        <div role="group" aria-label="Article starting point" className={f1.modes}>
+          <button className={s.btn} type="button" aria-pressed={!refresh} onClick={() => {
+            setImporting(false);
+            onPatchWorkspace({ briefMode: "topic" });
+          }}>Start from topic</button>
+          <button className={s.btn} type="button" aria-pressed={refresh} onClick={() =>
+            onPatchWorkspace({ briefMode: "refresh" })
+          }>Refresh from URL</button>
+        </div>
+
+        {refresh && <WriterRefreshField source={w.refreshSource}
+          onImport={(source) => {
+            onPatchWorkspace({ refreshSource: source, research: undefined });
+            if (!project.keywordCluster.primaryKeyword.trim()) {
+              onPatchProject({ keywordCluster: { ...project.keywordCluster, primaryKeyword: source.title.slice(0, 120) } });
+            }
+          }}
+          onRemove={() => onPatchWorkspace({ refreshSource: undefined, research: undefined })}
+          onBusy={setImporting}
+        />}
         <div>
           <label className={s.label} htmlFor="onboarding-keyword">
             Primary SEO Keyword or Core Topic
@@ -319,18 +343,7 @@ export function OnboardingGate({
             </select>
           </div>
 
-          <div>
-            <label className={s.label} htmlFor="onboarding-lang">
-              Language
-            </label>
-            <input
-              id="onboarding-lang"
-              className={s.input}
-              value={w.language}
-              onChange={(e) => onPatchWorkspace({ language: e.target.value })}
-              placeholder="English"
-            />
-          </div>
+          <WriterLanguagePicker language={w.language} onChange={(language) => onPatchWorkspace({ language })} />
 
           <div>
             <span className={s.label}>Length &amp; Editorial Tone</span>

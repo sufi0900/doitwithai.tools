@@ -83,6 +83,8 @@ export function workspace(p: Project): WriterWorkspaceState {
     lengthMode: raw?.lengthMode || "auto",
     toneMode: raw?.toneMode || "auto",
     language: raw?.language || "English",
+    briefMode: raw?.briefMode,
+    refreshSource: raw?.refreshSource,
     metaDescriptions: raw?.metaDescriptions || [],
     serpTitles: raw?.serpTitles,
     quickAnswerBox: raw?.quickAnswerBox,
@@ -294,6 +296,7 @@ export function inputRevision(p: Project) {
       w.lengthMode,
       w.toneMode,
       w.language,
+      ...(w.briefMode === "refresh" ? [w.refreshSource] : []),
       p.sections.map((s) => [
         s.id,
         s.h2Text,

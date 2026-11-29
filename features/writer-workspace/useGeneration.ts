@@ -137,6 +137,8 @@ export function generationContext(p: Project) {
     .join("\n\n")
     .slice(0, 6000);
 
+  const refreshSource = w.briefMode === "refresh" ? w.refreshSource : undefined;
+
   // Prioritize external/primary evidence first so internal site links never crowd out research
   const prioritizedSources = [
     ...w.references.filter(
@@ -149,7 +151,7 @@ export function generationContext(p: Project) {
         r.purpose !== "voice" && Boolean(p.brandSiteUrl) &&
         r.url.startsWith(p.brandSiteUrl.replace(/\/+$/, "")),
     ),
-  ].slice(0, 8);
+  ].filter((reference) => reference.url !== refreshSource?.url);
 
   return {
     brief:
@@ -169,7 +171,8 @@ export function generationContext(p: Project) {
         .slice(0, 8),
       words: Math.max(100, Math.min(800, s.targetWordCount || 300)),
     })),
-    sources: prioritizedSources.map((r) => ({
+    refreshUrl: refreshSource?.url,
+    sources: (refreshSource ? [refreshSource, ...prioritizedSources] : prioritizedSources).slice(0, 8).map((r) => ({
       url: r.url,
       title: r.title,
       text: r.text.slice(0, 8000),
@@ -345,6 +348,7 @@ export function useGeneration(store: ReturnType<typeof useWorkspace>) {
           lengthMode: wCurrent.lengthMode || "auto",
           toneMode: wCurrent.toneMode || "auto",
           includeWebResearch: true,
+          refreshSource: wCurrent.briefMode === "refresh" ? wCurrent.refreshSource : undefined,
         }),
       });
       const json = await res.json().catch(() => null);

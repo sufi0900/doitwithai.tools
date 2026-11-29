@@ -7,8 +7,8 @@ import {
   type StudioGroundedSearchResult,
 } from "@/lib/studio/studio-llm-gateway.server";
 import { safeUrl } from "./model";
-import { discoverPublicAuthorityLinks } from "./research.server";
-import type { ResearchLinkItem } from "./types";
+import { analyzeCompetitorUrls, discoverPublicAuthorityLinks } from "./research.server";
+import type { ResearchCompetitorBenchmarks, ResearchLinkItem } from "./types";
 import { classifyBriefAndBuildContract } from "./niche-policies";
 import { standaloneTopic, standaloneTopicLimit, type StandalonePreview } from "./standalone";
 
@@ -27,16 +27,18 @@ async function limitPreview(request: NextRequest) {
   return limit.allowed;
 }
 
-function buildPreview(topic: string, result: StudioGroundedSearchResult | null, references: ResearchLinkItem[] = []): StandalonePreview {
+function buildPreview(
+  topic: string,
+  result: StudioGroundedSearchResult | null,
+  references: ResearchLinkItem[] = [],
+  benchmarks?: ResearchCompetitorBenchmarks,
+): StandalonePreview {
   const sources = [...new Map((result?.groundedSources.length ? result.groundedSources : references).flatMap((source) => {
     const url = safeUrl(source.url);
     return url ? [[url, { title: source.title.slice(0, 160), url, snippet: source.snippet?.slice(0, 260), sourceKind: "external" }] as const] : [];
   })).values()].slice(0, 5);
-  const relatedQuestions = (result?.groundedSummary.split("People Also Ask:")[1] || "")
-    .split("\n")
-    .map((line) => line.match(/^\s*-\s*([^?]{8,145}\?)/)?.[1])
-    .filter((question): question is string => Boolean(question));
-  const contract = classifyBriefAndBuildContract({ topic, keyword: topic, brief: topic });
+  const relatedQuestions = result?.peopleAlsoAsk || [];
+  const contract = classifyBriefAndBuildContract({ topic, keyword: topic, brief: topic, competitorBenchmarks: benchmarks });
   const planningHeadings = contract.archetype === "comparison-versus"
     ? ["Options and who they suit", "How to compare cost, effort, and trade-offs", "Which option fits your situation?"]
     : contract.archetype === "how-to-tutorial"
@@ -53,12 +55,15 @@ function buildPreview(topic: string, result: StudioGroundedSearchResult | null, 
     topic, outline,
     research: {
       analyzedIntent: contract.archetypeLabel,
-      searchIntent: "mixed",
+      searchIntent: ["how-to-tutorial", "conceptual-explainer"].includes(contract.archetype)
+        ? "informational"
+        : "mixed",
       primaryTopic: topic,
       primaryKeyword: topic,
       secondaryKeywords: [],
       lsiEntities: [],
       questionsToAnswer: relatedQuestions,
+      observedQuestions: relatedQuestions,
       competitorAngles: [],
       eeatSignals: [],
       internalLinks: [],
@@ -67,6 +72,7 @@ function buildPreview(topic: string, result: StudioGroundedSearchResult | null, 
       searchQueriesUsed: result?.searchQueries.slice(0, 3) || [],
       groundedSummary: sources.length ? result?.groundedSummary.slice(0, 1500) : undefined,
       briefContract: contract,
+      competitorBenchmarks: benchmarks,
       fetchedAt: new Date().toISOString(),
     },
   };
@@ -76,10 +82,12 @@ export function createStandalonePreviewHandler({
   limit = limitPreview,
   search = executeStudioGroundedSearch,
   references = discoverPublicAuthorityLinks,
+  sample = analyzeCompetitorUrls,
 }: {
   limit?: (request: NextRequest) => Promise<boolean>;
   search?: typeof executeStudioGroundedSearch;
   references?: typeof discoverPublicAuthorityLinks;
+  sample?: typeof analyzeCompetitorUrls;
 } = {}) {
   return async (request: NextRequest) => {
     const headers = { "Cache-Control": "no-store" };
@@ -109,7 +117,10 @@ export function createStandalonePreviewHandler({
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8500)]);
     const result = await search({ query: topic, brief: topic, signal, timeoutMs: 5000, requireUsableSources: true }).catch(() => null);
     if (result?.groundedSources.some((source) => safeUrl(source.url))) {
-      return NextResponse.json({ preview: buildPreview(topic, result) }, { headers });
+      const urls = result.groundedSources.map(({ url }) => safeUrl(url)).filter(Boolean).slice(0, 2);
+      const sampleSignal = AbortSignal.any([request.signal, AbortSignal.timeout(2300)]);
+      const benchmarks = await sample(urls, 1600, sampleSignal).catch(() => undefined);
+      return NextResponse.json({ preview: buildPreview(topic, result, [], benchmarks) }, { headers });
     }
     const fallback = await references(topic, topic, "English", AbortSignal.any([request.signal, AbortSignal.timeout(3500)]))
       .catch(() => null);

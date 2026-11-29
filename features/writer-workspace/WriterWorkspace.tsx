@@ -80,6 +80,7 @@ import type {
   WriterArticleBridgeInput,
 } from "@/features/website-builder/ecosystem-bridge";
 import { OnboardingGate } from "./OnboardingGate";
+import { SerpIntelligenceSummary } from "./SerpIntelligenceSummary";
 import { AgentPipelineTheatre } from "./AgentPipelineTheatre";
 import {
   LeftStudioPanel,
@@ -958,6 +959,8 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       await gen.generateAll({ prepareOutline: Boolean(standaloneEntry) });
     } else {
       await gen.plan();
+      const planned = current.current;
+      if (workspace(planned).studioUnlocked && planned.sections.length) openInspector("outline");
     }
   };
 
@@ -1472,6 +1475,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         />
       ) : showOnboardingHero ? (
         <OnboardingGate
+          key={p.projectId}
           project={p}
           busy={gen.busy}
           errorMessage={w.run.error}
@@ -2208,6 +2212,8 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
                   {editorialTools}
                 </>}
                 {inspectorTab === "outline" && <WriterOutline project={p} onJump={jumpToHeading}>
+                  <SerpIntelligenceSummary research={w.research} headings={p.sections.map((section) => section.h2Text)}
+                    refresh={w.briefMode === "refresh" && w.refreshSource?.url === w.research?.refreshSourceUrl} />
                   <details className={styles.outlineLog}>
                     <summary>Brief &amp; Verify Log {w.verificationLog?.verificationStatus === "passed" && <small>Verified</small>}</summary>
                     <ContentScorePanel {...scorePanelProps} inspectorView="brief_log" />

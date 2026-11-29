@@ -49,12 +49,25 @@ test("grounded preview carries search sources and questions without connecting a
       searchQueries: [query],
       groundedSummary: "People Also Ask:\n- What belongs in a content brief?: Guidance",
       groundedSources: [{ url: "https://example.com/guide", title: "Writing guide", snippet: "Start with the audience." }],
+      peopleAlsoAsk: ["What belongs in a content brief?"],
     }),
+    sample: async (urls) => {
+      assert.deepEqual(urls, ["https://example.com/guide"]);
+      return {
+        targetWordsMin: 800, targetWordsMax: 1600,
+        targetH2Min: 3, targetH2Max: 5,
+        targetParagraphsMin: 10, targetParagraphsMax: 25,
+        targetImagesMin: 2, targetImagesMax: 4,
+        analyzedPages: [{ url: urls[0], title: "Writing guide", wordCount: 950, h2Headings: ["Start with the audience"] }],
+      };
+    },
   });
   const { preview } = await (await handler(request("Content briefs"))).json();
   assert.equal(preview.research.researchMode, "live-serp-api");
   assert.equal(preview.research.externalLinks[0].url, "https://example.com/guide");
   assert.deepEqual(preview.research.internalLinks, []);
+  assert.deepEqual(preview.research.observedQuestions, ["What belongs in a content brief?"]);
+  assert.deepEqual(preview.research.competitorBenchmarks.analyzedPages[0].h2Headings, ["Start with the audience"]);
   assert.ok(preview.outline.includes("What belongs in a content brief?"));
   assert.equal(new URL(standaloneWriterUrl("A & B"), "https://writer.example").searchParams.get("topic"), "A & B");
 });

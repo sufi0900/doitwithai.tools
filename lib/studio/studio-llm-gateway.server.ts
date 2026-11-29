@@ -605,6 +605,7 @@ export type StudioGroundedSearchResult = {
     snippet: string;
   }>;
   provider: "gemini-google-search" | "serper" | "tavily" | "none";
+  peopleAlsoAsk?: string[];
 };
 
 /**
@@ -700,15 +701,15 @@ export async function executeStudioGroundedSearch(params: {
             snippet: (item.snippet || "").slice(0, 420),
           }));
         const paaLines = (json.peopleAlsoAsk || [])
-          .slice(0, 5)
-          .map((p) => `- ${p.question || ""}: ${p.snippet || ""}`.trim())
-          .filter(Boolean);
+          .filter((item) => item.question?.trim())
+          .slice(0, 5);
+        const peopleAlsoAsk = paaLines.map((item) => item.question!.trim().slice(0, 200));
         const answerBox =
           json.answerBox?.answer || json.answerBox?.snippet || "";
         const summary = [
           answerBox ? `Direct SERP Highlight: ${answerBox}` : "",
           ...sources.map((s) => `- ${s.title}: ${s.snippet}`),
-          ...(paaLines.length ? ["People Also Ask:", ...paaLines] : []),
+          ...(paaLines.length ? ["People Also Ask:", ...paaLines.map((item) => `- ${item.question}: ${item.snippet || ""}`)] : []),
         ]
           .filter(Boolean)
           .join("\n")
@@ -719,6 +720,7 @@ export async function executeStudioGroundedSearch(params: {
             searchQueries: [query],
             groundedSources: sources,
             provider: "serper",
+            peopleAlsoAsk,
           };
         }
       }

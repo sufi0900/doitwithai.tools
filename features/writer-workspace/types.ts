@@ -1,4 +1,5 @@
 import type { CanonicalBlogProjectState } from "@/lib/blog-writer/canonical-state";
+import type { WriterRefreshSource } from "./refresh-source";
 export type RichNode = {
   type: string;
   text?: string;
@@ -166,6 +167,8 @@ export type ResearchPacket = {
   secondaryKeywords: string[];
   lsiEntities: string[];
   questionsToAnswer: string[];
+  observedQuestions?: string[];
+  refreshSourceUrl?: string;
   competitorAngles: string[];
   eeatSignals: string[];
   conclusionDirective?: string;
@@ -256,6 +259,8 @@ export interface WriterWorkspaceState {
   lengthMode?: "auto" | "custom";
   toneMode?: "auto" | "custom";
   language: string;
+  briefMode?: "topic" | "refresh";
+  refreshSource?: WriterRefreshSource;
   metaDescriptions: string[];
   serpTitles?: string[];
   quickAnswerBox?: string;
