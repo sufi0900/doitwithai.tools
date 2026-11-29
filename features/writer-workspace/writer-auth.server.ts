@@ -24,27 +24,34 @@ async function writerAuthConfig(): Promise<AuthConfig | undefined> {
   } catch {
     // Node development and tests can supply the same settings via process.env.
   }
-  return configFrom(process.env);
+  return configFrom(process.env) ?? configFrom({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  });
 }
 
 const verifying = new Map<string, Promise<AuthResult>>();
 const expiredCodes = new Set(["bad_jwt", "session_expired", "session_not_found", "user_not_found"]);
 
 async function verifyToken(config: AuthConfig, token: string): Promise<AuthResult> {
-  const response = await fetch(new URL("/auth/v1/user", config.url), {
+  const endpoint = new URL("/auth/v1/user", config.url).href;
+  const response = await fetch(endpoint, {
     headers: {
       apikey: config.key,
       Authorization: `Bearer ${token}`,
       "X-Supabase-Api-Version": "2024-01-01",
+      "Cache-Control": "no-store",
+      Accept: "application/json",
     },
     signal: AbortSignal.timeout(8_000),
     redirect: "error",
-    cache: "no-store",
   });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const code = data?.code ?? data?.error_code;
-    return { failure: expiredCodes.has(code) ? "expired" : "unavailable" };
+    const codes = [response.headers.get("x-sb-error-code"), data?.code, data?.error_code];
+    if (codes.some((code) => expiredCodes.has(code))) return { failure: "expired" };
+    console.warn("Writer auth upstream rejected verification", { status: response.status });
+    return { failure: "unavailable" };
   }
   if (data?.is_anonymous === true) return { failure: "anonymous" };
   if (typeof data?.id !== "string" || !data.id) return { failure: "unavailable" };
@@ -56,7 +63,10 @@ function verifyOnce(config: AuthConfig, token: string): Promise<AuthResult> {
   let pending = verifying.get(key);
   if (!pending) {
     // Coalesce polling and generation requests that arrive together. A later request revalidates.
-    pending = verifyToken(config, token).catch(() => ({ failure: "unavailable" } as const))
+    pending = verifyToken(config, token).catch((error: unknown) => {
+      console.warn("Writer auth request failed", { kind: error instanceof Error ? error.name : "Unknown" });
+      return { failure: "unavailable" } as const;
+    })
       .finally(() => verifying.delete(key));
     verifying.set(key, pending);
   }
@@ -76,7 +86,10 @@ export function requireWriterAccount(
     const token = request.headers.get("authorization")?.match(/^Bearer ([\w.-]{1,8192})$/i)?.[1];
     if (!token) return authError(401, "writer_session_missing", "Sign in with Google to continue writing.");
     const config = await getConfig().catch(() => undefined);
-    if (!config) return unavailable();
+    if (!config) {
+      console.warn("Writer auth configuration missing");
+      return unavailable();
+    }
 
     const result = await verifyOnce(config, token);
     if ("userId" in result) return handler(request, result.userId);

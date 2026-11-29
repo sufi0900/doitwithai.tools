@@ -6,6 +6,8 @@ import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
 import type { WriterJobService } from "@/features/writer-workspace/background-writer-do";
 import { requireWriterAccount } from "@/features/writer-workspace/writer-auth.server";
 
+export const dynamic = "force-dynamic";
+
 type JobsBinding = { getByName(name: string): WriterJobService };
 const projectId = /^[\w-]{1,100}$/;
 

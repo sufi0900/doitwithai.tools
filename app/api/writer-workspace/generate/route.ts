@@ -7,6 +7,8 @@ import {
   isStudioAiConfigured,
 } from "@/lib/studio/studio-llm-gateway.server";
 
+export const dynamic = "force-dynamic";
+
 export const maxDuration = 60;
 
 export const POST = requireWriterAccount(createGenerationHandler({

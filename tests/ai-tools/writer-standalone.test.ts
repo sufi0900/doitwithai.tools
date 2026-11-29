@@ -113,9 +113,9 @@ test("signed-in jobs use the Cloudflare preview bindings and coalesce concurrent
     if (original === undefined) delete globals[runtime];
     else globals[runtime] = original;
   });
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     verifications++;
-    assert.equal(url.href, "https://preview-auth.example/auth/v1/user");
+    assert.equal(url, "https://preview-auth.example/auth/v1/user");
     assert.equal(new Headers(init.headers).get("apikey"), "fixture-publishable");
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer fixture.access.token");
     await new Promise((resolve) => setTimeout(resolve, 15));
