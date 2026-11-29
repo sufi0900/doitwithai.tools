@@ -222,23 +222,13 @@ export function OnboardingGate({
       aria-label="Article creation onboarding wizard"
     >
       <div className={s.onboardingHero}>
-        <div className={s.heroBadgeRow}>
-          <span className={s.badge}>
-            <Sparkles className="w-3.5 h-3.5" aria-hidden /> Editorial Brief
-          </span>
-          <span className={s.heroSubBadge}>
-            Web Grounded · Competitor SERP Analysis · Custom Infographics &amp; Rich Editor
-          </span>
-        </div>
-        <h2>Start a new article brief</h2>
-        <p>
-          Enter your target keyword and instructions. Optionally connect a site to match its brand voice and pull verified internal links.
-        </p>
+        <h2>New article</h2>
+        <p>Start with a topic or import an existing article. Add any instructions and choose a writing language.</p>
       </div>
 
       {errorMessage ? (
         <div className={s.onboardingAlert} role="alert">
-          <strong>Pipeline paused:</strong> {errorMessage}
+          {errorMessage}
         </div>
       ) : null}
 

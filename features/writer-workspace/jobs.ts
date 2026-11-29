@@ -35,6 +35,7 @@ export function canApplyResponse(
 }
 /** A checkpoint is committed only after a current, validated response. Kept independent of React for interruption tests. */
 export async function draftPendingSections(options: {
+  limit?: number;
   get: () => Project;
   commit: (patch: (p: Project) => Project) => Project;
   save: (p: Project) => Promise<unknown>;
@@ -49,7 +50,7 @@ export async function draftPendingSections(options: {
   const { get, commit, save, request, signal, active } = options,
     pid = get().projectId,
     fingerprint = inputRevision(get()),
-    ids = pendingSections(get()).map((s) => s.id);
+    ids = pendingSections(get()).slice(0, options.limit).map((s) => s.id);
   for (const sid of ids) {
     signal.throwIfAborted();
     if (!active()) return;

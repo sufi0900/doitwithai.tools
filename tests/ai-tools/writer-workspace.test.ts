@@ -41,8 +41,10 @@ import {
   setSectionBody,
   stripAiClichesAndPolishRhythm,
   syncDocument,
+  wordCount,
   workspace,
 } from "../../features/writer-workspace/model";
+import { writerProgress, writerProjectTitle } from "../../features/writer-workspace/background-writer";
 import {
   canApplyResponse,
   generationContext,
@@ -973,6 +975,31 @@ test("section validation rejects missing and swapped explanations without invent
   assert.throws(() => normalizeAndValidateSectionMarkdown(paragraphs.join("\n\n"), ["First", "Second"]));
   assert.throws(() => normalizeAndValidateSectionMarkdown(`### Second\n\n${paragraphs[0]}\n\n### First\n\n${paragraphs[1]}`, ["First", "Second"]));
   assert.throws(() => normalizeAndValidateSectionMarkdown(`### First\n\nShort.\n\n### Second\n\n${paragraphs[1]}`, ["First", "Second"]));
+  assert.equal(
+    normalizeAndValidateSectionMarkdown(`### **First!**\n\n${paragraphs[0]}\n\n### SECOND\n\n${paragraphs[1]}`, ["First", "Second"]),
+    `### First\n\n${paragraphs[0]}\n\n### Second\n\n${paragraphs[1]}`,
+  );
+  const localized = "先選擇排水良好的盆器，再確認植物有足夠的陽光。每天觀察土壤的濕度，不要讓根部長期泡在水裡。";
+  assert.ok(wordCount(localized) > 20);
+});
+
+test("background progress derives from saved milestones and completed sections", () => {
+  const project = blankProject();
+  project.keywordCluster.primaryKeyword = "Indoor basil setup";
+  project.sections = [
+    makeSection({ heading: "Choose a container", subheadings: [] }, 0),
+    makeSection({ heading: "Measure available light", subheadings: [] }, 1),
+  ];
+  assert.equal(writerProjectTitle(project), "Indoor basil setup");
+  assert.equal(writerProgress(project, "research"), 1);
+  assert.equal(writerProgress(project, "outline"), 15);
+  assert.equal(writerProgress(project, "draft"), 30);
+  project.sections[0].bodyMarkdown = paragraphs[0];
+  assert.equal(writerProgress(project, "draft"), 60);
+  project.sections[1].bodyMarkdown = paragraphs[1];
+  assert.equal(writerProgress(project, "draft"), 90);
+  assert.equal(writerProgress(project, "review"), 92);
+  assert.equal(writerProgress(project, "review", true), 100);
 });
 
 test("candidate URLs do not trigger forced resource blocks or unsupported attribution", async () => {

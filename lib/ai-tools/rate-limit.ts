@@ -32,7 +32,7 @@ function getRedis() {
   return redis;
 }
 
-function getClientKey(request: NextRequest) {
+function getClientKey(request: Request) {
   const forwarded = request.headers
     .get("x-forwarded-for")
     ?.split(",")[0]
@@ -91,7 +91,7 @@ function validLimit(fallback: number, value: number) {
 }
 
 export async function checkAiToolRateLimit(
-  request: NextRequest,
+  request: Request,
   toolId: string,
   options: LimitOptions = {},
 ): Promise<LimitResult> {

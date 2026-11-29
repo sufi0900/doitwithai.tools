@@ -24,6 +24,7 @@ import {
 } from "@/lib/blog-writer/project-storage-db";
 import { WRITER_ACTIVE_PROJECT_STORAGE_KEY } from "@/lib/shared/writer-batch-manifest";
 import { readiness, workspace } from "@/features/writer-workspace/model";
+import { writerProjectTitle, type WriterJobSummary } from "@/features/writer-workspace/background-writer";
 import type { Project } from "@/features/writer-workspace/types";
 import type { ConnectedStudioSite, SavedKeywordItem } from "./types";
 
@@ -41,6 +42,8 @@ export interface StudioArticleEntry {
   sectionCount: number;
   overallScore: number;
   status: StudioArticleStatus;
+  job?: WriterJobSummary;
+  checkpointStatus?: "paused" | "failed";
 }
 
 export const STUDIO_PUBLISHED_ARTICLES_KEY = "doitwithai_studio_published_articles_v1";
@@ -137,12 +140,14 @@ export function deriveArticleStatus(
   if (publishedIds.has(project.projectId)) return { status: "published", wordCount };
 
   const run = workspace(project).run;
+  if (["planning", "drafting", "paused", "failed"].includes(run.status)) {
+    return { status: "in-progress", wordCount };
+  }
   if (run.status === "done" || wordCount >= WRITTEN_MIN_WORDS) {
     return { status: "written", wordCount };
   }
   if (
     wordCount > 0 ||
-    ["planning", "drafting", "paused", "failed"].includes(run.status) ||
     (run.completed?.length ?? 0) > 0
   ) {
     return { status: "in-progress", wordCount };
@@ -170,11 +175,12 @@ export async function loadStudioArticleLibrary(): Promise<StudioArticleEntry[]> 
         const keyword = project.keywordCluster?.primaryKeyword?.trim() || "";
         const { status, wordCount } = deriveArticleStatus(project, publishedIds);
         if (!isMeaningfulProject(title, keyword) && wordCount === 0) return null;
-        const resolvedTitle = title || keyword || "Untitled article";
+        const resolvedTitle = writerProjectTitle(project);
+        const runStatus = workspace(project).run.status;
         return {
           projectId: project.projectId,
           title: resolvedTitle,
-          metaTitle: project.metaPack?.metaTitle?.trim() || resolvedTitle,
+          metaTitle: project.metaPack?.metaTitle?.trim() || "",
           urlSlug: project.metaPack?.urlSlug?.trim() || "",
           primaryKeyword: keyword,
           siteUrl: project.brandSiteUrl || "",
@@ -183,6 +189,7 @@ export async function loadStudioArticleLibrary(): Promise<StudioArticleEntry[]> 
           sectionCount: project.sections?.length || 0,
           overallScore: project.scorecard?.overallScore ?? summary.overallScore ?? 0,
           status,
+          checkpointStatus: runStatus === "paused" || runStatus === "failed" ? runStatus : undefined,
         };
       } catch {
         return null;

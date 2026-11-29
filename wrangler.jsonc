@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts",
   "name": "doitwithai-tools",
   "compatibility_date": "2026-09-04",
   "compatibility_flags": [
@@ -8,7 +8,14 @@
     "global_fetch_strictly_public"
   ],
   "upload_source_maps": false,
+  "durable_objects": {
+    "bindings": [{ "name": "WRITER_JOBS", "class_name": "WriterJobs" }]
+  },
+  "migrations": [{ "tag": "writer-jobs-v1", "new_sqlite_classes": ["WriterJobs"] }],
   "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "WRITER_JOBS", "class_name": "WriterJobs" }]
+    },
     "vars": {
       "NEXT_PUBLIC_SUPABASE_URL": "https://xsxrriejjnxjkbffwdxh.supabase.co",
       "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_pamlxeiKiGNjXxIk3KHt5Q__LbiT1l6",

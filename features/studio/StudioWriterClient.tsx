@@ -11,6 +11,7 @@ import {
   FileText,
   Globe,
   Link2,
+  Loader2,
   Mail,
   Plus,
   Search,
@@ -28,11 +29,15 @@ import {
 import writerStyles from "@/features/writer-workspace/workspace.module.css";
 import WriterWorkspace from "@/features/writer-workspace/WriterWorkspace";
 import RecentUrlsProvider from "@/features/tool-ui/recent-urls/RecentUrlsProvider";
-import { deleteBlogProject } from "@/lib/blog-writer/project-storage-db";
+import { changeWriterJob, listWriterJobs, readWriterJob } from "@/features/writer-workspace/background-writer-client";
+import { isWriterJobActive, writerStepLabels, type WriterJobSummary } from "@/features/writer-workspace/background-writer";
+import progressStyles from "@/features/writer-workspace/writing-progress.module.css";
+import { deleteBlogProject, loadBlogProjectById, saveBlogProject } from "@/lib/blog-writer/project-storage-db";
 import { WRITER_ACTIVE_PROJECT_STORAGE_KEY } from "@/lib/shared/writer-batch-manifest";
 import {
   ARTICLE_STATUS_LABELS,
   filterArticlesForSite,
+  getPublishedArticleIds,
   loadStudioArticleLibrary,
   notifyStudioArticlesChanged,
   reconcileKeywordStatuses,
@@ -66,15 +71,33 @@ function readActiveProjectIdFromStorage(): string {
   }
 }
 
+function JobProgress({ job }: { job: WriterJobSummary }) {
+  return (
+    <div className="w-28 text-xs tabular-nums" aria-label={`Writing ${job.title}`}>
+      <span className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-100">
+        <Loader2 size={13} className={progressStyles.spinner} aria-hidden="true" />
+        {job.progress}%
+      </span>
+      <progress aria-label="Writing progress" className="block h-1.5 w-full accent-[#4F6BFF]" value={job.progress} max={100} />
+      <span className="text-slate-500 dark:text-slate-400">{job.retrying ? "Retrying step" : writerStepLabels[job.step]}</span>
+    </div>
+  );
+}
+
 export default function StudioWriterClient({ newArticleTopic }: { newArticleTopic?: string } = {}) {
   const router = useRouter();
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
   const [unlimitedTesting, setUnlimitedTesting] = useState(true);
-  const [articles, setArticles] = useState<StudioArticleEntry[]>([]);
-  const [libraryReady, setLibraryReady] = useState(false);
+  const [jobsReady, setJobsReady] = useState(false);
+  const [localReady, setLocalReady] = useState(false);
+  const libraryReady = jobsReady && localReady;
+  const [libraryError, setLibraryError] = useState("");
+  const [writingJobs, setWritingJobs] = useState<WriterJobSummary[]>([]);
+  const [openingArticle, setOpeningArticle] = useState("");
   const [viewMode, setViewMode] = useState<"table" | "editor">(newArticleTopic ? "editor" : "table");
+  const [localArticles, setLocalArticles] = useState<StudioArticleEntry[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string>("");
   const [tableSearch, setTableSearch] = useState("");
   const [tableStatusFilter, setTableStatusFilter] = useState<
@@ -120,13 +143,8 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
         .then((all) => {
           if (cancelled) return;
           const scoped = filterArticlesForSite(all, activeSite);
-          setArticles(scoped);
-          setLibraryReady(true);
-
-          if (!hasInitializedViewRef.current) {
-            hasInitializedViewRef.current = true;
-            setViewMode(scoped.length > 0 ? "table" : "editor");
-          }
+          setLocalArticles(scoped);
+          setLocalReady(true);
 
           const latest = loadStudioState();
           const reconciled = reconcileKeywordStatuses(latest.keywords, all);
@@ -138,7 +156,7 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
           }
         })
         .catch(() => {
-          if (!cancelled) setLibraryReady(true);
+          if (!cancelled) { setLocalArticles([]); setLocalReady(true); }
         });
     };
 
@@ -149,6 +167,70 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
       window.removeEventListener(STUDIO_ARTICLES_CHANGED_EVENT, refreshLibrary);
     };
   }, [activeSite?.id, activeSite]);
+
+  const articles = useMemo(() => {
+    const merged = new Map(localArticles.map((article) => [article.projectId, article]));
+    const published = getPublishedArticleIds();
+    for (const job of writingJobs) {
+      const local = merged.get(job.projectId);
+      const useLocal = job.status === "done" && local && local.updatedAtIso >= job.updatedAt;
+      merged.set(job.projectId, useLocal ? { ...local, job } : {
+        projectId: job.projectId,
+        title: job.title,
+        metaTitle: job.metaTitle,
+        urlSlug: job.slug,
+        primaryKeyword: job.keyword,
+        siteUrl: job.siteUrl,
+        updatedAtIso: job.updatedAt,
+        wordCount: job.wordCount,
+        sectionCount: job.sectionCount,
+        overallScore: job.status === "done" ? local?.overallScore ?? 0 : 0,
+        status: published.has(job.projectId) ? "published" : job.status === "done" ? "written" : "in-progress",
+        job,
+      });
+    }
+    return filterArticlesForSite([...merged.values()], activeSite).sort((a, b) =>
+      Number(isWriterJobActive(b.job?.status)) - Number(isWriterJobActive(a.job?.status)) ||
+      b.updatedAtIso.localeCompare(a.updatedAtIso)
+    );
+  }, [localArticles, writingJobs, activeSite]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let reading = false;
+    const refreshJobs = async () => {
+      if (reading) return;
+      reading = true;
+      clearTimeout(timer);
+      try {
+        const jobs = await listWriterJobs(controller.signal);
+        if (!controller.signal.aborted) setWritingJobs(jobs);
+      } catch {
+        // Keep the last known checkpoint during a transient connection failure.
+      } finally {
+        reading = false;
+        if (!controller.signal.aborted) {
+          setJobsReady(true);
+          if (viewMode === "table") timer = setTimeout(refreshJobs, 3_000);
+        }
+      }
+    };
+    void refreshJobs();
+    window.addEventListener(STUDIO_ARTICLES_CHANGED_EVENT, refreshJobs);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      window.removeEventListener(STUDIO_ARTICLES_CHANGED_EVENT, refreshJobs);
+    };
+  }, [viewMode]);
+
+  useEffect(() => {
+    if (libraryReady && !hasInitializedViewRef.current) {
+      hasInitializedViewRef.current = true;
+      setViewMode(articles.length ? "table" : "editor");
+    }
+  }, [libraryReady, articles.length]);
 
   useEffect(() => {
     const onReset = (e: Event) => {
@@ -212,10 +294,28 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
     studio.planTier === "free" &&
     studio.usage.articlesGenerated >= limit;
 
-  const handleOpenArticle = (projectId: string) => {
-    setActiveProjectId(projectId);
-    requestWriterOpenProject(projectId);
-    setViewMode("editor");
+  const handleOpenArticle = async (projectId: string) => {
+    if (openingArticle) return;
+    const article = articles.find((item) => item.projectId === projectId);
+    setLibraryError("");
+    setOpeningArticle(projectId);
+    try {
+      if (article?.job) {
+        const local = await loadBlogProjectById(projectId).catch(() => null);
+        if (!local || local.projectId !== projectId) {
+          const current = await readWriterJob(projectId);
+          if (!current) throw new Error("This writing job is no longer available.");
+          await saveBlogProject(current.project);
+        }
+      }
+      setActiveProjectId(projectId);
+      requestWriterOpenProject(projectId);
+      setViewMode("editor");
+    } catch (error) {
+      setLibraryError(error instanceof Error ? error.message : "Could not open this article.");
+    } finally {
+      setOpeningArticle("");
+    }
   };
 
   const handleStartNewArticle = () => {
@@ -225,6 +325,15 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
   };
 
   const handleDeleteArticle = async (article: StudioArticleEntry) => {
+    if (article.job) {
+      try {
+        await changeWriterJob(article.projectId, "delete");
+        setWritingJobs((previous) => previous.filter((job) => job.projectId !== article.projectId));
+      } catch {
+        setLibraryError("Could not delete the server copy. Try again.");
+        return;
+      }
+    }
     const remaining = articles.filter((a) => a.projectId !== article.projectId);
     if (article.projectId === activeProjectId) {
       if (remaining[0]) {
@@ -336,6 +445,7 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
             }
           />
 
+          {libraryError && <p role="alert" className="mb-3 text-sm text-rose-700 dark:text-rose-300">{libraryError}</p>}
           <StudioFilterBar
             tabs={[
               { id: "all", label: "All", count: statusCounts.all },
@@ -410,9 +520,10 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                   {filteredTableArticles.map((article) => {
-                    const canPublishToggle =
-                      article.status === "written" ||
-                      article.status === "published";
+                    const running = isWriterJobActive(article.job?.status);
+                    const canPublishToggle = !running && (
+                      article.status === "written" || article.status === "published"
+                    );
                     const formattedDate = article.updatedAtIso
                       ? new Date(article.updatedAtIso).toLocaleDateString(
                           undefined,
@@ -434,15 +545,18 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
                           <div className="truncate font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] dark:text-white dark:group-hover:text-[#4F6BFF]">
                             {article.title}
                           </div>
-                          <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-                            <span className="font-medium">Meta:</span>{" "}
-                            {article.metaTitle}
-                            {article.urlSlug ? (
-                              <span className="ml-2 text-slate-400">
-                                · /blog/{article.urlSlug}
-                              </span>
-                            ) : null}
-                          </p>
+                          {running && article.job && <div className="mt-1.5 md:hidden"><JobProgress job={article.job} /></div>}
+                          {!running && article.job && article.job.status !== "done" && (
+                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 md:hidden">
+                              {article.job.status === "paused" ? "Paused" : "Needs attention"} · {article.job.progress}%
+                            </p>
+                          )}
+                          {(article.metaTitle || article.urlSlug) && (
+                            <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                              {article.metaTitle && <><span className="font-medium">Meta:</span>{" "}{article.metaTitle}</>}
+                              {article.urlSlug && <span className={article.metaTitle ? "ml-2" : undefined}>/blog/{article.urlSlug}</span>}
+                            </p>
+                          )}
                         </td>
 
                         <td className="px-2.5 py-3.5">
@@ -468,7 +582,15 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
                           className="whitespace-nowrap px-2.5 py-3.5"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {canPublishToggle ? (
+                          {running && article.job ? (
+                            <JobProgress job={article.job} />
+                          ) : article.job?.status === "paused" || article.job?.status === "failed" || article.checkpointStatus ? (
+                            <StudioStatusBadge
+                              label={`${(article.job?.status || article.checkpointStatus) === "paused" ? "Paused" : "Needs attention"}${article.job ? ` · ${article.job.progress}%` : ""}`}
+                              tone="warning"
+                            />
+                          ) : canPublishToggle ? (
+                            <div className="flex items-center gap-1.5">
                             <select
                               aria-label={`Article status for ${article.title}`}
                               value={article.status}
@@ -483,6 +605,8 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
                               <option value="written">Written</option>
                               <option value="published">Published</option>
                             </select>
+                            {article.job?.status === "done" && <small className="tabular-nums text-slate-500 dark:text-slate-400">100%</small>}
+                            </div>
                           ) : (
                             <StudioStatusBadge
                               label={ARTICLE_STATUS_LABELS[article.status]}
@@ -536,10 +660,9 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
                               className={STUDIO_TOKENS.secondaryBtn}
                             >
                               <span>
-                                {article.status === "in-progress" ||
-                                article.status === "brief"
-                                  ? "Resume"
-                                  : "Open"}
+                                {openingArticle === article.projectId ? "Opening…" : running ? "View progress" :
+                                  article.job?.status === "failed" ? "View checkpoint" :
+                                  article.status === "in-progress" || article.status === "brief" ? "Resume" : "Open"}
                               </span>
                               <ArrowRight size={12} />
                             </button>

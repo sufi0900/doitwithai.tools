@@ -79,6 +79,7 @@ import type {
   ConnectedWebsiteSummary,
   WriterArticleBridgeInput,
 } from "@/features/website-builder/ecosystem-bridge";
+import { useBackgroundWriter } from "./background-writer-client";
 import { OnboardingGate } from "./OnboardingGate";
 import { SerpIntelligenceSummary } from "./SerpIntelligenceSummary";
 import { AgentPipelineTheatre } from "./AgentPipelineTheatre";
@@ -144,13 +145,25 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     w = workspace(p),
     report = useMemo(() => readiness(p), [p]);
 
+  const backgroundEnabled = isStudioEmbedded && Boolean(account?.user && !account.user.is_anonymous);
+  const background = useBackgroundWriter(store, backgroundEnabled);
+  const generationBusy = gen.busy || background.running || background.pending;
+  const showBackgroundCheckpoint = backgroundEnabled && (background.running || background.pending ||
+    background.job?.status === "paused" || background.job?.status === "failed");
+  const beginDraft = () => backgroundEnabled ? background.start(false) : gen.draft();
+  useEffect(() => {
+    if (!showBackgroundCheckpoint) return;
+    const scroll = document.querySelector<HTMLElement>("[data-studio-scroll]");
+    if (scroll) scroll.scrollTop = 0;
+  }, [showBackgroundCheckpoint]);
+
   const beganStandaloneDraft = useRef(false);
   useEffect(() => {
     if (!standaloneEntry?.generate || !store.ready || p.projectId !== standaloneEntry.id ||
         !account?.user || account.user.is_anonymous || beganStandaloneDraft.current) return;
     beganStandaloneDraft.current = true;
-    void gen.generateAll({ prepareOutline: true });
-  }, [standaloneEntry, store.ready, p.projectId, account?.user, gen.generateAll]);
+    void background.start(true);
+  }, [standaloneEntry, store.ready, p.projectId, account?.user, background.start]);
 
   const manualDraft = Boolean(w.document && report.words > 0);
   const bodyPresent = p.sections.some(
@@ -335,7 +348,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === "\\" && (e.metaKey || e.ctrlKey) && !e.repeat && !gen.busy && studioUnlocked && workspaceMode === "editor") {
+      if (e.key === "\\" && (e.metaKey || e.ctrlKey) && !e.repeat && !generationBusy && studioUnlocked && workspaceMode === "editor") {
         e.preventDefault();
         setAssistantExpanded(false);
         setFocus((previous) => !previous);
@@ -351,7 +364,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     return () => {
       window.removeEventListener("keydown", key);
     };
-  }, [gen.busy, studioUnlocked, workspaceMode]);
+  }, [generationBusy, studioUnlocked, workspaceMode]);
 
   const studioActionsRef = useRef({ gen, store, current });
   studioActionsRef.current = { gen, store, current };
@@ -956,7 +969,8 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       }));
     }
     if (mode === "all") {
-      await gen.generateAll({ prepareOutline: Boolean(standaloneEntry) });
+      if (backgroundEnabled) await background.start(true);
+      else await gen.generateAll({ prepareOutline: Boolean(standaloneEntry) });
     } else {
       await gen.plan();
       const planned = current.current;
@@ -964,7 +978,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     }
   };
 
-  const isEditing = !showOnboardingHero && !gen.busy;
+  const isEditing = !showOnboardingHero && !generationBusy && !showBackgroundCheckpoint;
   const dismissSheetForEditor = () => {
     if (matchMedia("(max-width: 1023px)").matches) closeInspector();
   };
@@ -1391,7 +1405,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
               </div>
             )}
           </div>
-          {!showOnboardingHero && !gen.busy ? (
+          {!showOnboardingHero && !generationBusy ? (
             <>
               {workspaceMode === "editor" && <button
                 type="button"
@@ -1442,7 +1456,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       />
 
       {signInAction && <WriterSignInDialog action={signInAction} close={() => setSignInAction("")} />}
-      {standaloneEntry && !gen.busy && !bodyPresent && workspaceMode === "editor" && (
+      {standaloneEntry && !generationBusy && !bodyPresent && workspaceMode === "editor" && (
         <div className={standaloneStyles.editorActions}>
           <button type="button" className={standaloneStyles.primary} onClick={() => void launchGeneration("all")}>Generate full article</button>
           <span>No website · Neutral brand voice</span>
@@ -1453,21 +1467,32 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
           {store.saveError}
         </p>
       )}
-      {message && (
+      {(message || background.error && !showOnboardingHero && !showBackgroundCheckpoint) && (
         <div className={styles.notice} role="status">
-          <span>{message}</span>
+          <span>{message || background.error}</span>
           <button
             type="button"
             aria-label="Dismiss notification"
-            onClick={() => setMessage("")}
+            onClick={() => { setMessage(""); background.dismissError(); }}
           >
             <X size={15} />
           </button>
         </div>
       )}
 
-      {/* PHASE 1: ANIMATED 11-AGENT PIPELINE THEATRE (HIDES DASHBOARD WHILE RUNNING) */}
-      {gen.busy ? (
+      {showBackgroundCheckpoint ? (
+        <AgentPipelineTheatre
+          project={background.job?.project || p}
+          busy={background.running || background.pending}
+          job={background.job}
+          actionPending={background.pending}
+          error={background.error}
+          onStop={() => void background.change("pause")}
+          onResume={background.job?.status === "paused" || background.job?.status === "failed"
+            ? () => void background.change("resume")
+            : undefined}
+        />
+      ) : gen.busy ? (
         <AgentPipelineTheatre
           project={p}
           busy={gen.busy}
@@ -1478,7 +1503,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
           key={p.projectId}
           project={p}
           busy={gen.busy}
-          errorMessage={w.run.error}
+          errorMessage={background.error || w.run.error}
           onPatchProject={(patch) => update((now) => ({ ...now, ...patch }))}
           onPatchWorkspace={(patch) => update((now) => patchWorkspace(now, patch))}
           onGenerateAll={() => void launchGeneration("all")}
@@ -1757,9 +1782,8 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
                   <button
                     type="button"
                     onClick={() =>
-                      missing && p.sections.length
-                        ? void gen.draft()
-                        : void gen.plan()
+                      backgroundEnabled ? void launchGeneration("all") :
+                        missing && p.sections.length ? void beginDraft() : void gen.plan()
                     }
                   >
                     Retry step
@@ -2242,7 +2266,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         onEditSectionTitle={editOutline}
         onTriggerLogoUpload={() => logoInput.current?.click()}
         onRebuildPlan={() => { if (requireAccount("build your outline")) void gen.plan(); }}
-        onDraftMissing={() => { if (requireAccount("generate your article")) void gen.draft(); }}
+        onDraftMissing={() => { if (requireAccount("generate your article")) void beginDraft(); }}
         busy={gen.busy}
       />
 

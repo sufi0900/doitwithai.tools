@@ -34,8 +34,16 @@ export const hash = (text: string) => {
     h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
 };
-export const wordCount = (s: string) =>
-  (s.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+let wordSegmenter: Intl.Segmenter | undefined;
+export function wordCount(text: string) {
+  if (typeof Intl.Segmenter === "function" && /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u.test(text)) {
+    wordSegmenter ??= new Intl.Segmenter(undefined, { granularity: "word" });
+    let count = 0;
+    for (const segment of wordSegmenter.segment(text)) if (segment.isWordLike) count++;
+    return count;
+  }
+  return (text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+}
 export const safeUrl = (raw: unknown) => {
   try {
     const cleaned = String(raw || "")
@@ -85,6 +93,7 @@ export function workspace(p: Project): WriterWorkspaceState {
     language: raw?.language || "English",
     briefMode: raw?.briefMode,
     refreshSource: raw?.refreshSource,
+    backgroundCheckpoint: raw?.backgroundCheckpoint,
     metaDescriptions: raw?.metaDescriptions || [],
     serpTitles: raw?.serpTitles,
     quickAnswerBox: raw?.quickAnswerBox,

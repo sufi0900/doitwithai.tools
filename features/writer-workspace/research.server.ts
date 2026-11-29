@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
-import * as cheerio from "cheerio";
+// @ts-expect-error The Worker-safe subpath is resolved by package exports at bundle time.
+import * as cheerio from "cheerio/slim";
 import { z } from "zod";
 import { fetchPublic, publicUrl } from "@/features/backlink-verifier/fetch.server";
 import {
@@ -889,7 +889,7 @@ function buildNeutralTopicEntities(
 }
 
 export function createResearchHandler(deps: ResearchDeps = {}) {
-  return async (req: NextRequest) => {
+  return async (req: Request) => {
     let release: (() => Promise<void>) | undefined;
     try {
       const data = researchRequestSchema.parse(await readBoundedJson(req, 112_000));
@@ -901,7 +901,7 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
         { dailyLimit: 100, burstLimit: 18, refundFailures: true },
       );
       if (!limit.allowed) {
-        return NextResponse.json(
+        return Response.json(
           { error: "Research rate limit reached; retry in a moment." },
           {
             status: 429,
@@ -1136,7 +1136,7 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
             "AI keyword clustering is offline; using deterministic brief analysis.",
           ],
         };
-        return NextResponse.json({ ok: true, packet, provider: "deterministic" });
+        return Response.json({ ok: true, packet, provider: "deterministic" });
       }
 
       const aiRes = await (deps.generate || getGeminiClient)().generate(
@@ -1236,7 +1236,7 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
         warnings,
       };
 
-      return NextResponse.json(
+      return Response.json(
         {
           ok: true,
           packet,
@@ -1247,12 +1247,12 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
     } catch (error) {
       await release?.().catch(() => {});
       if (error instanceof z.ZodError || error instanceof BodyError) {
-        return NextResponse.json(
+        return Response.json(
           { error: "Invalid research request payload." },
           { status: 422 },
         );
       }
-      return NextResponse.json(
+      return Response.json(
         { error: "Could not complete research packet gathering." },
         { status: 503 },
       );

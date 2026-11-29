@@ -261,6 +261,7 @@ export interface WriterWorkspaceState {
   language: string;
   briefMode?: "topic" | "refresh";
   refreshSource?: WriterRefreshSource;
+  backgroundCheckpoint?: string;
   metaDescriptions: string[];
   serpTitles?: string[];
   quickAnswerBox?: string;
