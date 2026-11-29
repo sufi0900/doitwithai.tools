@@ -13,12 +13,14 @@ export default function StudioTopBar({
   children,
   actions,
   center,
+  directSignIn,
 }: {
   pathname: string;
   siteName?: string;
   children: ReactNode;
   actions?: ReactNode;
   center?: ReactNode;
+  directSignIn?: boolean;
 }) {
   const { resolvedTheme, setTheme } = useTheme();
   const workspace = useWorkspace();
@@ -119,6 +121,11 @@ export default function StudioTopBar({
               }}><LogOut size={14} /> Sign out</button>
             </div>
           </details>
+        ) : directSignIn ? (
+          <button type="button" title="Sign in" aria-label="Sign in" className={styles.topAction}
+            disabled={!workspace?.ready || workspace.signingIn} onClick={() => workspace?.signIn()}>
+            <LogIn size={16} aria-hidden="true" />
+          </button>
         ) : (
           <Link href={`/auth?next=${encodeURIComponent(pathname)}`} aria-label="Sign in" title="Sign in" className={styles.topAction}>
             <LogIn size={16} aria-hidden="true" />

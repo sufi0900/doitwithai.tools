@@ -1,3 +1,4 @@
+import { requireWriterAccount } from "@/features/writer-workspace/writer-auth.server";
 import { createResearchHandler } from "@/features/writer-workspace/research.server";
 import {
   checkStudioRateLimit,
@@ -8,9 +9,9 @@ import {
 
 export const maxDuration = 45;
 
-export const POST = createResearchHandler({
+export const POST = requireWriterAccount(createResearchHandler({
   generate: getStudioGeminiClient,
   configured: isStudioAiConfigured,
   limit: checkStudioRateLimit,
   groundedSearch: executeStudioGroundedSearch,
-});
+}));

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState, type ReactNode } from "react";
+import React, { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -152,6 +152,19 @@ const ARTICLE_LIMITS: Record<StudioWorkspaceState["planTier"], number> = {
 };
 
 export default function StudioShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  if (pathname !== "/studio/writer") return <StudioShellFrame>{children}</StudioShellFrame>;
+  return <Suspense fallback={<p className="p-4 text-sm" role="status">Opening Studio…</p>}>
+    <WriterShell>{children}</WriterShell>
+  </Suspense>;
+}
+
+function WriterShell({ children }: { children: ReactNode }) {
+  const query = useSearchParams();
+  return <StudioShellFrame isStandaloneWriter={query?.get("mode") === "standalone"}>{children}</StudioShellFrame>;
+}
+
+function StudioShellFrame({ children, isStandaloneWriter = false }: { children: ReactNode; isStandaloneWriter?: boolean }) {
   const pathname = usePathname() || "/studio";
   const router = useRouter();
   const workspace = useWorkspace();
@@ -309,7 +322,7 @@ export default function StudioShell({ children }: { children: ReactNode }) {
   const currentNavItem = SIDEBAR_ITEMS.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
-  const showNavigation = hydrated && isAuthorized && !isHubOrOnboarding;
+  const showNavigation = hydrated && isAuthorized && !isHubOrOnboarding && !isStandaloneWriter;
   const moduleTitle = currentNavItem?.label || (showNavigation ? "Studio" : undefined);
 
   useEffect(() => {
@@ -327,7 +340,7 @@ export default function StudioShell({ children }: { children: ReactNode }) {
   }, []);
 
   const renderTopBar = () => (
-    <StudioTopBar pathname={pathname} siteName={activeSite?.name}
+    <StudioTopBar pathname={pathname} directSignIn={isStandaloneWriter} siteName={activeSite?.name}
       center={isWriter && <div id="studio-writer-modes" className={styles.writerModes} />}
       actions={isWriter ? <div id="studio-writer-actions" className={styles.writerSlot} /> : showNavigation ? (
       <>
@@ -409,6 +422,8 @@ export default function StudioShell({ children }: { children: ReactNode }) {
       guestPassActive: true,
     }));
   };
+
+  if (isStandaloneWriter) return renderStandalone(children);
 
   if (!hydrated || (!isAuthorized && !runtimeChecked)) {
     return renderStandalone(

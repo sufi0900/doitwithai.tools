@@ -10,6 +10,7 @@ export function BriefSettingsModal({
   open,
   project,
   sourceUrl,
+  importVoiceSample,
   sourceBusy,
   onChangeSourceUrl,
   onAddSource,
@@ -25,6 +26,7 @@ export function BriefSettingsModal({
   open: boolean;
   project: Project;
   sourceUrl: string;
+  importVoiceSample?: boolean;
   sourceBusy: boolean;
   onChangeSourceUrl: (v: string) => void;
   onAddSource: () => void;
@@ -315,7 +317,7 @@ export function BriefSettingsModal({
             </div>
 
             <div className={s.briefModalSectionBlock}>
-              <strong>Reference URLs ({w.references.length}/4)</strong>
+              <strong>{importVoiceSample ? "Import a writing sample for Article AI" : `Reference URLs (${w.references.length}/4)`}</strong>
               <div className={s.sourceAddRow}>
                 <input
                   type="url"
@@ -330,7 +332,7 @@ export function BriefSettingsModal({
                   disabled={sourceBusy || w.references.length >= 4}
                   onClick={onAddSource}
                 >
-                  {sourceBusy ? "Reading…" : "Add Source"}
+                  {sourceBusy ? "Reading…" : importVoiceSample ? "Import sample" : "Add Source"}
                 </button>
               </div>
               {w.references.map((ref) => (

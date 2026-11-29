@@ -209,7 +209,7 @@ export default function ClientLayoutShell({ children }) {
 
             {!isLockedAppShell && !isEmbeddedView && !isFounderHubPage && !isStandaloneWebsiteRoute && !isStudioPage && <Footer />}
             {!isLockedAppShell && !isEmbeddedView && !isFounderHubPage && !isStandaloneWebsiteRoute && !isStudioPage && <ScrollToTop />}
-            {!isLockedAppShell && !isEmbeddedView && !isFounderHubPage && !isStandaloneWebsiteRoute && !isStudioPage && <SiteAssistant />}
+            {!isLockedAppShell && !isEmbeddedView && !isFounderHubPage && !isStandaloneWebsiteRoute && !isStudioPage && pathname !== "/ai-content-writer" && <SiteAssistant />}
           </CacheProvider>
 
           <Toaster position="bottom-center" />

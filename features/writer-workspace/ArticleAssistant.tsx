@@ -19,6 +19,7 @@ type Props = {
   expanded: boolean;
   onExpand: () => void;
   embedded?: boolean;
+  contextAction?: { label: string; onClick: () => void };
   onClose: () => void;
   getContext: () => { article: string; diagnostics: string; title: string; site: string; revision: string };
   getDirectReply: (question: string) => AssistantReply | undefined;
@@ -89,7 +90,7 @@ export function ArticleAssistant(props: Props) {
   return <Conversation key={props.launch.id} {...props} />;
 }
 
-function Conversation({ projectId, title, launch, dark, expanded, embedded, onExpand, onClose, getContext, getDirectReply, renderActions, applyProposal }: Props) {
+function Conversation({ projectId, title, launch, dark, expanded, embedded, contextAction, onExpand, onClose, getContext, getDirectReply, renderActions, applyProposal }: Props) {
   const legacyKey = `writer-assistant:v1:${projectId}`;
   const storageKey = useRef(legacyKey);
   const cloud = useRef<Awaited<ReturnType<typeof openAssistantHistory>>>(null);
@@ -339,6 +340,7 @@ function Conversation({ projectId, title, launch, dark, expanded, embedded, onEx
           <Sparkles size={22} />
           <h3>{thread.passage ? "What would you like to do with this passage?" : "What would you like to work on?"}</h3>
           <p>{thread.passage ? "Your selection is attached below." : "Ask about your draft, check its SEO details, or research a claim."}</p>
+          {contextAction && <button type="button" onClick={contextAction.onClick}>{contextAction.label}</button>}
           <div>{(thread.passage ? ["Improve the readability", "Give me a practical example"] :
             ["Improve the intro hook", "Strengthen credibility", "Fix readability", "Generate FAQ", "Add a comparison table"]).map((item) =>
             <button key={item} type="button" onClick={() => { setDraft(item); composer.current?.focus(); }}>{item}</button>)}</div>

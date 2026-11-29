@@ -13,7 +13,7 @@ import type { Project } from "./types";
 import { blankProject, workspace } from "./model";
 import { notifyStudioArticlesChanged } from "@/lib/studio/article-library";
 const ACTIVE = "prism-writer-active-v1";
-export function useWorkspace() {
+export function useWorkspace(initialProjectId?: string) {
   const [project, setState] = useState<Project>(blankProject),
     [projects, setProjects] = useState<BlogProjectMetaSummary[]>([]),
     [ready, setReady] = useState(false),
@@ -83,14 +83,14 @@ export function useWorkspace() {
         try {
           active = localStorage.getItem(ACTIVE) || "";
         } catch {}
-        const selected = pendingNew
-          ? undefined
-          : list.find((p) => p.projectId === active) || list[0];
+        const selected = initialProjectId
+          ? list.find((p) => p.projectId === initialProjectId)
+          : pendingNew ? undefined : list.find((p) => p.projectId === active) || list[0];
         const p = selected
           ? await loadBlogProjectById(selected.projectId)
           : blankProject();
         if (ticket !== request.current || !mounted.current) return;
-        if (pendingNew) {
+        if (pendingNew && !initialProjectId) {
           try {
             window.sessionStorage.removeItem("prism-writer-pending-new");
             localStorage.setItem(ACTIVE, p.projectId);
@@ -130,7 +130,7 @@ export function useWorkspace() {
       mounted.current = false;
       request.current++;
     };
-  }, []);
+  }, [initialProjectId]);
   useEffect(() => {
     if (!ready || persisted.current === project) return;
     setSaved(false);

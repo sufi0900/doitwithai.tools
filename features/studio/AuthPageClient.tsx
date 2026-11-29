@@ -17,12 +17,7 @@ export default function AuthPageClient() {
   const requestedNext = searchParams.get("next") || "/studio/onboarding";
   const nextPath = safeReturnPath(requestedNext);
 
-  const handleGoogleSignIn = () => {
-    if (typeof window !== "undefined") {
-      window.sessionStorage.setItem("tools:return", nextPath);
-    }
-    workspace?.signIn();
-  };
+  const handleGoogleSignIn = () => workspace?.signIn(nextPath);
 
   const handleGuestPreviewPass = () => {
     setStartingGuest(true);

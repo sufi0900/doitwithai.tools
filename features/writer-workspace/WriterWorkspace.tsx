@@ -3,9 +3,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useWorkspace as useAccount } from "@/features/tools-workspace/WorkspaceProvider";
 import { useTheme } from "next-themes";
 import { createPortal } from "react-dom";
 import {
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ClipboardCopy,
@@ -90,6 +92,8 @@ import { BriefSettingsModal } from "./BriefSettingsModal";
 import { ContentScorePanel } from "./ContentScorePanel";
 import { downloadArticle, htmlArticle, saveBlob } from "./assets";
 import styles from "./workspace.module.css";
+import WriterSignInDialog from "./WriterSignInDialog";
+import standaloneStyles from "./standalone.module.css";
 import WriterMenu from "./WriterMenu";
 import WriterInspector, { WriterOutline, type InspectorTab } from "./WriterInspector";
 import assistantStyles from "./article-assistant.module.css";
@@ -114,19 +118,37 @@ function errorText(e: unknown) {
     : "Something went wrong. Please try again.";
 }
 
-export default function WriterWorkspace({ documentNavigation, articleSwitcher, repurposeActions }: {
+export default function WriterWorkspace({ documentNavigation, articleSwitcher, repurposeActions, standaloneEntry }: {
   documentNavigation?: React.ReactNode;
   articleSwitcher?: React.ReactNode;
   repurposeActions?: React.ReactNode;
+  standaloneEntry?: { id: string; generate: boolean; cloudSaved?: boolean };
 } = {}) {
   const pathname = usePathname() || "";
   const isStudioEmbedded = pathname === "/studio" || pathname.startsWith("/studio/");
   const { resolvedTheme } = useTheme();
-  const store = useWorkspace(),
+  const account = useAccount();
+  const [signInAction, setSignInAction] = useState("");
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const requireAccount = (action: string) => {
+    if (account?.user && !account.user.is_anonymous) return true;
+    account?.dismissMessage();
+    setSignInAction(action);
+    return false;
+  };
+  const store = useWorkspace(standaloneEntry?.id),
     { project: p, update, current } = store,
     gen = useGeneration(store),
     w = workspace(p),
     report = useMemo(() => readiness(p), [p]);
+
+  const beganStandaloneDraft = useRef(false);
+  useEffect(() => {
+    if (!standaloneEntry?.generate || !store.ready || p.projectId !== standaloneEntry.id ||
+        !account?.user || account.user.is_anonymous || beganStandaloneDraft.current) return;
+    beganStandaloneDraft.current = true;
+    void gen.generateAll({ prepareOutline: true });
+  }, [standaloneEntry, store.ready, p.projectId, account?.user, gen.generateAll]);
 
   const manualDraft = Boolean(w.document && report.words > 0);
   const bodyPresent = p.sections.some(
@@ -157,6 +179,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     [exportBusy, setExportBusy] = useState(""),
     [message, setMessage] = useState(""),
     [sourceUrl, setSourceUrl] = useState(""),
+    [importVoiceSample, setImportVoiceSample] = useState(false),
     [sourceBusy, setSourceBusy] = useState(false),
     [visualId, setVisualId] = useState<string | null>(null),
     [menu, setMenu] = useState(false),
@@ -282,6 +305,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     pendingEditorAction.current = null;
     setResearchNotice("");
     setVisualId(null);
+    setImportVoiceSample(false);
     setAssistant(null);
     setAssistantExpanded(false);
     setInspectorTab("score");
@@ -298,7 +322,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       Boolean(workspace(p).document && readiness(p).words > 0);
     setStudioUnlocked(hasDraft);
     setLeftTab("readability");
-    setMessage("");
+    setMessage(standaloneEntry?.cloudSaved && p.projectId === standaloneEntry.id ? "Cloud copy saved." : "");
   }, [p.projectId]);
 
   useEffect(() => {
@@ -462,11 +486,13 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
               ).slice(0, 300),
               text: text.slice(0, 8000),
               importedAt: new Date().toISOString(),
+              ...(importVoiceSample ? { purpose: "voice" as const } : {}),
             },
           ].slice(0, 4),
         });
       });
       setSourceUrl("");
+      setImportVoiceSample(false);
     } catch (e) {
       setMessage(errorText(e));
     } finally {
@@ -573,7 +599,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
   };
 
   const refreshResearchPacket = async () => {
-    if (researchBusy) return;
+    if (researchBusy || !requireAccount("refresh your research")) return;
     const projectId = current.current.projectId;
     setResearchBusy(true);
     setResearchNotice("");
@@ -587,7 +613,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       ""
     ).trim();
     try {
-      const res = await fetch("/api/writer-workspace/research", {
+      const res = await authorizedWebsiteFetch("/api/writer-workspace/research", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: AbortSignal.timeout(35000),
@@ -771,6 +797,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         site, brand: w.brand.name,
         brandVoice: { ...w.research?.brandVoice, ...w.brandVoiceOverride },
         sitePages,
+        voiceSample: w.references.find((reference) => reference.purpose === "voice")?.text.slice(0, 600),
         brief: p.rawUserBriefOrSourceText.slice(0, 650),
         audience: p.keywordCluster.targetAudience,
         language: w.language,
@@ -902,6 +929,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     );
 
   const launchGeneration = async (mode: "all" | "plan") => {
+    if (!requireAccount(mode === "all" ? "generate your article" : "build your outline")) return;
     const rawBrief = current.current.rawUserBriefOrSourceText.trim();
     const kw = current.current.keywordCluster.primaryKeyword.trim();
     const effectiveBrief = !rawBrief && kw ? `Topic: ${kw}\nKeyword: ${kw}` : rawBrief;
@@ -926,7 +954,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       }));
     }
     if (mode === "all") {
-      await gen.generateAll();
+      await gen.generateAll({ prepareOutline: Boolean(standaloneEntry) });
     } else {
       await gen.plan();
     }
@@ -980,8 +1008,25 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     title={p.metaPack.h1Title || p.projectTitle} launch={assistant} dark={darkStudio}
     expanded={assistantExpanded} onExpand={() => setAssistantExpanded((expanded) => !expanded)}
     onClose={closeAssistant} getContext={assistantContext} getDirectReply={directAssistantReply}
+    contextAction={standaloneEntry && w.references.length < 4 && !w.references.some((reference) => reference.purpose === "voice") ? {
+      label: "Import a URL for brand voice",
+      onClick: () => { setImportVoiceSample(true); openBrief(); },
+    } : undefined}
     renderActions={assistantActions} applyProposal={applyAssistantProposal}
   />;
+  const saveCloudCopy = async () => {
+    if (cloudBusy || !requireAccount("save to the cloud")) return;
+    setCloudBusy(true);
+    try {
+      const { saveWriterCloudCopy } = await import("./writer-cloud");
+      await saveWriterCloudCopy(current.current);
+      setMessage("Cloud copy saved.");
+    } catch (error) {
+      setMessage(errorText(error));
+    } finally {
+      setCloudBusy(false);
+    }
+  };
   const copyArticleHtml = async () => {
     try {
       const html = new DOMParser().parseFromString(htmlArticle(p), "text/html");
@@ -1070,6 +1115,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
           {workspaceMode === "editor" && <button type="button" onClick={toggleFocus}><Focus size={14} /> {focus ? "Exit focus mode" : "Focus mode"}</button>}
           {backupActions}
         </div>
+        {standaloneEntry && <button type="button" disabled={cloudBusy} onClick={() => void saveCloudCopy()}>Save to Cloud</button>}
         {repurposeActions && <div className={styles.menuSection}><small>Repurpose</small>{repurposeActions}</div>}
       </WriterMenu>
     </div>, barSlots.actions)}
@@ -1391,6 +1437,13 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         }}
       />
 
+      {signInAction && <WriterSignInDialog action={signInAction} close={() => setSignInAction("")} />}
+      {standaloneEntry && !gen.busy && !bodyPresent && workspaceMode === "editor" && (
+        <div className={standaloneStyles.editorActions}>
+          <button type="button" className={standaloneStyles.primary} onClick={() => void launchGeneration("all")}>Generate full article</button>
+          <span>No website · Neutral brand voice</span>
+        </div>
+      )}
       {store.saveError && (
         <p className={styles.error} role="alert">
           {store.saveError}
@@ -1815,6 +1868,10 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
                       )
                     }
                   />
+                  {standaloneEntry && <div className={standaloneStyles.editorActions}>
+                    <Link href={`/studio/social?articleId=${encodeURIComponent(p.projectId)}&mode=workbench`}>Repurpose for social</Link>
+                    <Link href={`/studio/email?articleId=${encodeURIComponent(p.projectId)}&mode=workbench`}>Create a newsletter</Link>
+                  </div>}
                   <AssetDeck
                     key={p.projectId}
                     project={p}
@@ -1888,6 +1945,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
                       if (action && editor.current) action(editor.current);
                     }}
                     onInlineAiRewrite={async (inst, range, signal, ctx) => {
+                      if (!requireAccount("revise your article")) throw new Error("Sign in to revise this passage.");
                       const res = await gen.rewrite(range.text, inst, signal, ctx);
                       return res.data.text;
                     }}
@@ -2143,6 +2201,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
                 {inspectorTab === "score" && <ContentScorePanel {...scorePanelProps} inspectorView="score" />}
                 {inspectorTab === "readability" && editorialTools}
                 {inspectorTab === "seo" && <>
+                  {standaloneEntry && <Link href="/studio/onboarding" className={standaloneStyles.contextLink}>Connect your website sitemap for internal links <ArrowRight size={14} /></Link>}
                   <ContentScorePanel {...scorePanelProps} inspectorView="fixes"
                     onFixWithAi={(label, detail) => openAssistant(undefined, `Help me address this issue: ${label}. ${detail}`)} />
                   {editorialTools}
@@ -2169,13 +2228,14 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         sourceBusy={sourceBusy}
         onChangeSourceUrl={setSourceUrl}
         onAddSource={() => void source()}
-        onClose={() => setBriefModalOpen(false)}
+        onClose={() => { setBriefModalOpen(false); setImportVoiceSample(false); }}
+        importVoiceSample={importVoiceSample}
         onPatchProject={(patch) => update((now) => ({ ...now, ...patch }))}
         onPatchWorkspace={(patch) => update((now) => patchWorkspace(now, patch))}
         onEditSectionTitle={editOutline}
         onTriggerLogoUpload={() => logoInput.current?.click()}
-        onRebuildPlan={() => void gen.plan()}
-        onDraftMissing={() => void gen.draft()}
+        onRebuildPlan={() => { if (requireAccount("build your outline")) void gen.plan(); }}
+        onDraftMissing={() => { if (requireAccount("generate your article")) void gen.draft(); }}
         busy={gen.busy}
       />
 

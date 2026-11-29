@@ -53,7 +53,7 @@ type Workspace = {
   dismissMessage: () => void;
   pending: string[];
   toggle: (id: string, kind: "bookmark" | "like") => void;
-  signIn: () => void;
+  signIn: (returnPath?: string) => void;
   signOut: () => void;
   visit: (id: string) => void;
   sync: () => void;
@@ -258,7 +258,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  async function signIn() {
+  async function signIn(returnPath?: string) {
     if (signingIn) return;
     setMessage("");
     if (!accountsConfigured) {
@@ -271,7 +271,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       const client = await browserAccounts();
       sessionStorage.setItem(
         "tools:return",
-        safeReturnPath(location.pathname + location.search + location.hash),
+        safeReturnPath(returnPath ?? location.pathname + location.search + location.hash),
       );
       setSigningIn(true);
       const result = await client!.auth.signInWithOAuth({
@@ -436,8 +436,8 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
         dismissMessage: () => setMessage(""),
         pending,
         toggle,
-        signIn: () => {
-          void signIn();
+        signIn: (returnPath) => {
+          void signIn(returnPath);
         },
         signOut: () => {
           void browserAccounts()

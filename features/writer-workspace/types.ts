@@ -12,6 +12,7 @@ export type Reference = {
   title: string;
   text: string;
   importedAt?: string;
+  purpose?: "voice";
 };
 export type PipelineStageId =
   | "analyze"

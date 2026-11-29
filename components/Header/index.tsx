@@ -1489,7 +1489,7 @@ const Header = () => {
                   ) : (
                     <button
                       type="button"
-                      onClick={workspace.signIn}
+                      onClick={() => workspace.signIn()}
                       disabled={workspace.signingIn}
                       aria-busy={workspace.signingIn}
                       className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200/90 bg-white px-3.5 text-xs font-semibold text-slate-800 shadow-sm transition-all duration-200 hover:border-[#5271FF]/50 hover:bg-slate-50 hover:text-[#4A6CF7] focus:outline-none focus:ring-2 focus:ring-[#5271FF]/40 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/90 dark:text-white dark:hover:border-[#5271FF]/60 dark:hover:bg-slate-800"

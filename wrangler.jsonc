@@ -25,6 +25,10 @@
       "id": "2ce706a9a28c491f85944f44d58365e9"
     }
   ],
+  "ratelimits": [
+    { "name": "WRITER_PREVIEW_PER_VISITOR", "namespace_id": "11901", "simple": { "limit": 3, "period": 60 } },
+    { "name": "WRITER_PREVIEW_CAPACITY", "namespace_id": "11902", "simple": { "limit": 36, "period": 60 } }
+  ],
   "observability": {
     "enabled": true
   }

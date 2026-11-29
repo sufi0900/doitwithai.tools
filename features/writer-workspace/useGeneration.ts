@@ -1,4 +1,5 @@
 "use client";
+import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import { useEffect, useRef, useState } from "react";
 import type {
   PipelineStageId,
@@ -139,13 +140,13 @@ export function generationContext(p: Project) {
   // Prioritize external/primary evidence first so internal site links never crowd out research
   const prioritizedSources = [
     ...w.references.filter(
-      (r) =>
-        !p.brandSiteUrl ||
-        !r.url.startsWith(p.brandSiteUrl.replace(/\/+$/, "")),
+      (r) => r.purpose !== "voice" && (
+        !p.brandSiteUrl || !r.url.startsWith(p.brandSiteUrl.replace(/\/+$/, ""))
+      ),
     ),
     ...w.references.filter(
       (r) =>
-        Boolean(p.brandSiteUrl) &&
+        r.purpose !== "voice" && Boolean(p.brandSiteUrl) &&
         r.url.startsWith(p.brandSiteUrl.replace(/\/+$/, "")),
     ),
   ].slice(0, 8);
@@ -190,7 +191,7 @@ async function request(
   extra: Record<string, unknown> = {},
 ) {
   const requestId = id();
-  const res = await fetch("/api/writer-workspace/generate", {
+  const res = await authorizedWebsiteFetch("/api/writer-workspace/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal: AbortSignal.any([signal, AbortSignal.timeout(55000)]),
@@ -221,7 +222,7 @@ async function requestWithAutoRetry(
   } catch (err) {
     if (signal.aborted) throw err;
     const msg = err instanceof Error ? err.message : "";
-    if (/not configured|usage limit/i.test(msg)) throw err;
+    if (/not configured|usage limit|sign in with Google/i.test(msg)) throw err;
     await new Promise((r) => setTimeout(r, 900));
     if (signal.aborted) throw err;
     return await request(p, operation, signal, extra);
@@ -323,7 +324,7 @@ export function useGeneration(store: ReturnType<typeof useWorkspace>) {
 
     try {
       const requestId = id();
-      const res = await fetch("/api/writer-workspace/research", {
+      const res = await authorizedWebsiteFetch("/api/writer-workspace/research", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: AbortSignal.any([abort.signal, AbortSignal.timeout(42000)]),
@@ -955,15 +956,19 @@ export function useGeneration(store: ReturnType<typeof useWorkspace>) {
     }
   };
 
-  const generateAll = async () => {
+  const generateAll = async ({ prepareOutline = false } = {}) => {
     if (locked.current) return;
     const { abort, ticket, pid } = start();
     try {
-      if (!workspace(current.current).research) {
+      const needsFullPlan = prepareOutline && !current.current.metaPack.metaDescription &&
+        !current.current.sections.some((section) =>
+          section.bodyMarkdown.trim() || section.subHeadings.some((heading) => heading.bodyMarkdown.trim()),
+        );
+      if (needsFullPlan || !workspace(current.current).research) {
         await runResearchStep(abort, ticket);
         if (ticket !== epoch.current) return;
       }
-      if (!current.current.sections.length) {
+      if (needsFullPlan || !current.current.sections.length) {
         const planned = await runPlanStep(abort, ticket, pid);
         if (!planned || ticket !== epoch.current) return;
       }
@@ -995,7 +1000,7 @@ export function useGeneration(store: ReturnType<typeof useWorkspace>) {
     const p = current.current;
     const w = workspace(p);
     const requestId = id();
-    const res = await fetch("/api/writer-workspace/generate", {
+    const res = await authorizedWebsiteFetch("/api/writer-workspace/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.any([signal, AbortSignal.timeout(55000)]),
