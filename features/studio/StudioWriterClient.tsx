@@ -66,7 +66,7 @@ function readActiveProjectIdFromStorage(): string {
   }
 }
 
-export default function StudioWriterClient() {
+export default function StudioWriterClient({ newArticleTopic }: { newArticleTopic?: string } = {}) {
   const router = useRouter();
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
@@ -74,13 +74,13 @@ export default function StudioWriterClient() {
   const [unlimitedTesting, setUnlimitedTesting] = useState(true);
   const [articles, setArticles] = useState<StudioArticleEntry[]>([]);
   const [libraryReady, setLibraryReady] = useState(false);
-  const [viewMode, setViewMode] = useState<"table" | "editor">("table");
+  const [viewMode, setViewMode] = useState<"table" | "editor">(newArticleTopic ? "editor" : "table");
   const [activeProjectId, setActiveProjectId] = useState<string>("");
   const [tableSearch, setTableSearch] = useState("");
   const [tableStatusFilter, setTableStatusFilter] = useState<
     "all" | "in-progress" | "written" | "published"
   >("all");
-  const hasInitializedViewRef = useRef(false);
+  const hasInitializedViewRef = useRef(Boolean(newArticleTopic));
 
   useEffect(() => {
     setStudio(loadStudioState());
@@ -590,6 +590,7 @@ export default function StudioWriterClient() {
           {/* Full Flagship Writer + Web Research + Section Infographics + Export */}
           <RecentUrlsProvider>
             <WriterWorkspace
+              newArticleTopic={newArticleTopic}
               documentNavigation={
                 <button type="button" className={writerStyles.documentBack} onClick={() => setViewMode("table")} aria-label="Back to articles" title="Back to articles">
                   <ArrowLeft size={16} /> <span>Articles</span>

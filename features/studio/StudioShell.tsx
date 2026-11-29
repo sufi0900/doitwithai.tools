@@ -25,7 +25,6 @@ import {
   Plus,
   Share2,
   ShieldCheck,
-  Sparkles,
   X,
 } from "lucide-react";
 import { useWorkspace } from "@/features/tools-workspace/WorkspaceProvider";
@@ -152,8 +151,22 @@ const ARTICLE_LIMITS: Record<StudioWorkspaceState["planTier"], number> = {
 };
 
 export default function StudioShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  if (pathname !== "/studio/writer") return <StudioShellFrame>{children}</StudioShellFrame>;
+  const pathname = usePathname() || "/studio";
+  useEffect(() => {
+    const hideCachedStudio = (event: PageTransitionEvent) => {
+      if (event.persisted) document.documentElement.dataset.studioSuspended = "true";
+    };
+    const reopenStudio = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pagehide", hideCachedStudio);
+    window.addEventListener("pageshow", reopenStudio);
+    return () => {
+      window.removeEventListener("pagehide", hideCachedStudio);
+      window.removeEventListener("pageshow", reopenStudio);
+    };
+  }, []);
+  if (pathname !== "/studio/writer") return <PrivateStudio returnPath={pathname}>{children}</PrivateStudio>;
   return <Suspense fallback={<p className="p-4 text-sm" role="status">Opening Studio…</p>}>
     <WriterShell>{children}</WriterShell>
   </Suspense>;
@@ -161,13 +174,68 @@ export default function StudioShell({ children }: { children: ReactNode }) {
 
 function WriterShell({ children }: { children: ReactNode }) {
   const query = useSearchParams();
-  return <StudioShellFrame isStandaloneWriter={query?.get("mode") === "standalone"}>{children}</StudioShellFrame>;
+  const modes = query?.getAll("mode");
+  if (modes?.length === 1 && modes[0] === "standalone") {
+    return <PublicStudio returnPath="/studio/writer" directSignIn>{children}</PublicStudio>;
+  }
+  const search = query?.toString();
+  return <PrivateStudio returnPath={search ? `/studio/writer?${search}` : "/studio/writer"}>{children}</PrivateStudio>;
 }
 
-function StudioShellFrame({ children, isStandaloneWriter = false }: { children: ReactNode; isStandaloneWriter?: boolean }) {
+function PublicStudio({ children, returnPath, directSignIn }: {
+  children: ReactNode;
+  returnPath: string;
+  directSignIn?: boolean;
+}) {
+  const pathname = usePathname() || "/studio";
+  return (
+    <>
+      <StudioTopBar pathname={pathname} returnPath={returnPath} directSignIn={directSignIn}
+        actions={directSignIn && <div id="studio-writer-actions" className={styles.writerSlot} />}
+        center={directSignIn && <div id="studio-writer-modes" className={styles.writerModes} />}>
+        {directSignIn && <div id="studio-writer-document" className={styles.writerSlot} />}
+        <div className={styles.breadcrumbs}>
+          <span className={styles.moduleName}>{directSignIn ? "Content Writer" : "Studio"}</span>
+        </div>
+      </StudioTopBar>
+      <div data-studio-scroll className={styles.scrollArea}>{children}</div>
+    </>
+  );
+}
+
+function PrivateStudio({ children, returnPath }: { children: ReactNode; returnPath: string }) {
+  const account = useWorkspace();
+  if (account?.authReady && account.user && !account.user.is_anonymous) {
+    return <StudioShellFrame key={account.user.id}>{children}</StudioShellFrame>;
+  }
+  return (
+    <PublicStudio returnPath={returnPath}>
+      {!account?.authReady ? (
+        <p className="p-4 text-sm" role="status">Opening Studio…</p>
+      ) : (
+        <div className="px-4 py-16">
+          <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 dark:border-slate-800 dark:bg-[#0D1526]">
+            <Lock size={20} className="text-[#5271FF] dark:text-[#9aabff]" aria-hidden="true" />
+            <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">Sign in to open your Studio</h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Sign in to access your articles, connected websites, and SEO tools.
+            </p>
+            <Link
+              href={`/auth?next=${encodeURIComponent(returnPath)}`}
+              className="mt-6 inline-flex items-center justify-center rounded-xl bg-[#4361EE] px-5 py-3 text-sm font-bold text-white hover:bg-[#3651D4]"
+            >
+              Sign in with Google
+            </Link>
+          </div>
+        </div>
+      )}
+    </PublicStudio>
+  );
+}
+
+function StudioShellFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/studio";
   const router = useRouter();
-  const workspace = useWorkspace();
 
   const [hydrated, setHydrated] = useState(false);
   const [studio, setStudio] = useState<StudioWorkspaceState>(
@@ -178,7 +246,6 @@ function StudioShellFrame({ children, isStandaloneWriter = false }: { children: 
     studioAiConfigured: true,
     providerLabel: "Studio Gateway",
   });
-  const [runtimeChecked, setRuntimeChecked] = useState(false);
   const isWriter = pathname === "/studio/writer" || pathname.startsWith("/studio/writer/");
   const [navPreference, setNavPreference] = useState<{ writer: boolean; collapsed: boolean } | null>(null);
   const sidebarCollapsed = navPreference?.writer === isWriter ? navPreference.collapsed : isWriter;
@@ -195,7 +262,6 @@ function StudioShellFrame({ children, isStandaloneWriter = false }: { children: 
     try {
       if (window.sessionStorage.getItem("doitwithai_studio_unlimited") === "1") {
         setRuntime((prev) => ({ ...prev, unlimitedTesting: true }));
-        setRuntimeChecked(true);
       }
     } catch {
       // ignore storage errors
@@ -222,8 +288,7 @@ function StudioShellFrame({ children, isStandaloneWriter = false }: { children: 
           }
         }
       })
-      .catch(() => {})
-      .finally(() => setRuntimeChecked(true));
+      .catch(() => {});
 
     return subscribeStudioState(() => {
       setStudio(loadStudioState());
@@ -286,9 +351,6 @@ function StudioShellFrame({ children, isStandaloneWriter = false }: { children: 
     });
   }, [pathname]);
 
-  const isAuthorized = Boolean(
-    workspace?.user || studio.guestPassActive || runtime.unlimitedTesting,
-  );
   const activeSite =
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
     studio.sites[0] ||
@@ -322,7 +384,7 @@ function StudioShellFrame({ children, isStandaloneWriter = false }: { children: 
   const currentNavItem = SIDEBAR_ITEMS.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
-  const showNavigation = hydrated && isAuthorized && !isHubOrOnboarding && !isStandaloneWriter;
+  const showNavigation = hydrated && !isHubOrOnboarding;
   const moduleTitle = currentNavItem?.label || (showNavigation ? "Studio" : undefined);
 
   useEffect(() => {
@@ -340,7 +402,7 @@ function StudioShellFrame({ children, isStandaloneWriter = false }: { children: 
   }, []);
 
   const renderTopBar = () => (
-    <StudioTopBar pathname={pathname} directSignIn={isStandaloneWriter} siteName={activeSite?.name}
+    <StudioTopBar pathname={pathname} siteName={activeSite?.name}
       center={isWriter && <div id="studio-writer-modes" className={styles.writerModes} />}
       actions={isWriter ? <div id="studio-writer-actions" className={styles.writerSlot} /> : showNavigation ? (
       <>
@@ -416,58 +478,12 @@ function StudioShellFrame({ children, isStandaloneWriter = false }: { children: 
     }));
   };
 
-  const handleActivatePreviewPass = () => {
-    saveStudioStateOptimistic((prev) => ({
-      ...prev,
-      guestPassActive: true,
-    }));
-  };
-
-  if (isStandaloneWriter) return renderStandalone(children);
-
-  if (!hydrated || (!isAuthorized && !runtimeChecked)) {
+  if (!hydrated) {
     return renderStandalone(
       <div className="px-4 py-12">
         <div className="mx-auto max-w-6xl animate-pulse space-y-4">
           <div className="h-12 rounded-2xl bg-slate-200 dark:bg-slate-800/70" />
           <div className="h-96 rounded-2xl bg-slate-200/70 dark:bg-slate-900/80" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAuthorized) {
-    return renderStandalone(
-      <div className="px-4 py-16">
-        <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-lg dark:border-slate-800 dark:bg-[#0D1526]">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-xs font-semibold text-[#5271FF] dark:text-[#9aabff]">
-            <Lock size={12} />
-            DoItWithAI Studio Workspace
-          </span>
-          <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
-            Sign in to open your Dashboard
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Connect your website to access tailored article ideas, the Flagship
-            AI Content Writer, On-Page, Technical &amp; Off-Page SEO audits, and
-            site-aware prompts &amp; tools.
-          </p>
-          <div className="mt-6 space-y-3">
-            <Link
-              href={`/auth?next=${encodeURIComponent(pathname)}`}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#5271FF] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#4361EE]"
-            >
-              Sign in with Google
-            </Link>
-            <button
-              type="button"
-              onClick={handleActivatePreviewPass}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#9aabff]"
-            >
-              <Sparkles size={15} />
-              Continue with Instant Guest Pass
-            </button>
-          </div>
         </div>
       </div>
     );

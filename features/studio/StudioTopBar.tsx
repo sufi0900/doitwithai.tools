@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Bookmark, Clock, FilePenLine, Globe, LayoutDashboard, LayoutGrid, LogIn, LogOut, Moon, RefreshCw, Sun, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -9,6 +10,7 @@ import styles from "./studio-shell.module.css";
 
 export default function StudioTopBar({
   pathname,
+  returnPath = pathname,
   siteName,
   children,
   actions,
@@ -16,6 +18,7 @@ export default function StudioTopBar({
   directSignIn,
 }: {
   pathname: string;
+  returnPath?: string;
   siteName?: string;
   children: ReactNode;
   actions?: ReactNode;
@@ -25,7 +28,7 @@ export default function StudioTopBar({
   const { resolvedTheme, setTheme } = useTheme();
   const workspace = useWorkspace();
   const profile = useRef<HTMLDetailsElement>(null);
-  const user = workspace?.user;
+  const user = workspace?.user?.is_anonymous ? null : workspace?.user;
   const rawName = user?.user_metadata?.full_name || user?.user_metadata?.name;
   const name = typeof rawName === "string" ? rawName : "Your account";
   const photo = user?.user_metadata?.avatar_url;
@@ -49,7 +52,13 @@ export default function StudioTopBar({
 
   return (
     <header className={styles.topBar}>
-      <div className={styles.topBarLeft}>{children}</div>
+      <div className={styles.topBarLeft}>
+        <Link href="/" className={styles.homeLink} aria-label="Do It With AI Tools home">
+          <Image src="/logoForHeader.png" width={22} height={22} alt="" />
+          <span>Do It With AI Tools</span>
+        </Link>
+        {children}
+      </div>
       {center}
       <div className={styles.topBarActions}>
         {actions}
@@ -127,7 +136,7 @@ export default function StudioTopBar({
             <LogIn size={16} aria-hidden="true" />
           </button>
         ) : (
-          <Link href={`/auth?next=${encodeURIComponent(pathname)}`} aria-label="Sign in" title="Sign in" className={styles.topAction}>
+          <Link href={`/auth?next=${encodeURIComponent(returnPath)}`} aria-label="Sign in" title="Sign in" className={styles.topAction}>
             <LogIn size={16} aria-hidden="true" />
           </Link>
         )}

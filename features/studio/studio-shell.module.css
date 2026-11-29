@@ -60,6 +60,22 @@
 }
 
 .topBarActions { flex: none; }
+.homeLink {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding-inline: 4px;
+  border-radius: 6px;
+  color: var(--studio-text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.homeLink img { object-fit: contain; }
+.homeLink:hover { background: var(--studio-hover); }
+:global(html[data-studio-suspended="true"]) .viewport { visibility: hidden; }
 .breadcrumbs { font-size: 13px; }
 .siteName,
 .moduleName {
@@ -227,6 +243,7 @@
 }
 @media (max-width: 767px) {
   .syncCount { display: none; }
+  .homeLink span { display: none; }
 }
 @media (max-width: 540px) {
   .topBar { padding-inline: 8px; gap: 6px; }

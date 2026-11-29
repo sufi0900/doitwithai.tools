@@ -1,34 +1,23 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, CheckCircle2, Globe, Lock, Sparkles } from "lucide-react";
 import { useWorkspace } from "@/features/tools-workspace/WorkspaceProvider";
 import { safeReturnPath } from "@/features/tools-workspace/supabase";
-import { saveStudioStateOptimistic } from "@/lib/studio/store";
+import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 
 export default function AuthPageClient() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const workspace = useWorkspace();
-  const [startingGuest, setStartingGuest] = useState(false);
 
   const requestedNext = searchParams.get("next") || "/studio/onboarding";
   const nextPath = safeReturnPath(requestedNext);
 
   const handleGoogleSignIn = () => workspace?.signIn(nextPath);
 
-  const handleGuestPreviewPass = () => {
-    setStartingGuest(true);
-    saveStudioStateOptimistic((prev) => ({
-      ...prev,
-      guestPassActive: true,
-    }));
-    router.push(nextPath);
-  };
-
-  if (workspace?.user) {
+  if (workspace?.user && !workspace.user.is_anonymous) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20">
         <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-xl dark:border-slate-800 dark:bg-[#0F172A]">
@@ -94,20 +83,14 @@ export default function AuthPageClient() {
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleGuestPreviewPass}
-            disabled={startingGuest}
+          <Link
+            href={standaloneWriterUrl()}
             className="flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-3.5 text-sm font-bold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300"
           >
             <Sparkles size={16} />
-            <span>
-              {startingGuest
-                ? "Unlocking Studio…"
-                : "Instant Preview Pass (60s Onboarding Demo)"}
-            </span>
+            <span>Preview an article brief</span>
             <ArrowRight size={15} />
-          </button>
+          </Link>
         </div>
 
         <ul className="mt-6 space-y-2 border-t border-slate-200/80 pt-5 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">

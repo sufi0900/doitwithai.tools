@@ -48,6 +48,7 @@ type Workspace = {
   recent: string[];
   likes: string[];
   counts: Record<string, number>;
+  authReady: boolean;
   ready: boolean;
   message: string;
   dismissMessage: () => void;
@@ -89,6 +90,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     [recent, setRecent] = useState<string[]>([]),
     [likes, setLikes] = useState<string[]>([]),
     [counts, setCounts] = useState<Record<string, number>>({}),
+    [authReady, setAuthReady] = useState(false),
     [ready, setReady] = useState(false),
     [message, setMessage] = useState(""),
     [pending, setPending] = useState<string[]>([]),
@@ -150,6 +152,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       .then((client) => {
         if (!active) return;
         if (!client) {
+          setAuthReady(true);
           setReady(true);
           return;
         }
@@ -166,12 +169,16 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
               setMessage("");
             }
             setUser(session?.user || null);
+            setAuthReady(true);
           }
         });
         dispose = () => subscription.unsubscribe();
       })
       .catch(() => {
-        if (active) setReady(true);
+        if (active) {
+          setAuthReady(true);
+          setReady(true);
+        }
       });
     return () => {
       active = false;
@@ -431,6 +438,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
         recent,
         likes,
         counts,
+        authReady,
         ready,
         message,
         dismissMessage: () => setMessage(""),
@@ -444,6 +452,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
             .then(async (c) => {
               const result = await c?.auth.signOut();
               if (result?.error) throw result.error;
+              window.location.replace("/");
             })
             .catch(() => setMessage("Sign-out failed. Please try again."));
         },

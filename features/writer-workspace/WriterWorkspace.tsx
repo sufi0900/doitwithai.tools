@@ -118,11 +118,12 @@ function errorText(e: unknown) {
     : "Something went wrong. Please try again.";
 }
 
-export default function WriterWorkspace({ documentNavigation, articleSwitcher, repurposeActions, standaloneEntry }: {
+export default function WriterWorkspace({ documentNavigation, articleSwitcher, repurposeActions, standaloneEntry, newArticleTopic }: {
   documentNavigation?: React.ReactNode;
   articleSwitcher?: React.ReactNode;
   repurposeActions?: React.ReactNode;
   standaloneEntry?: { id: string; generate: boolean; cloudSaved?: boolean };
+  newArticleTopic?: string;
 } = {}) {
   const pathname = usePathname() || "";
   const isStudioEmbedded = pathname === "/studio" || pathname.startsWith("/studio/");
@@ -136,7 +137,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     setSignInAction(action);
     return false;
   };
-  const store = useWorkspace(standaloneEntry?.id),
+  const store = useWorkspace(standaloneEntry?.id, newArticleTopic),
     { project: p, update, current } = store,
     gen = useGeneration(store),
     w = workspace(p),

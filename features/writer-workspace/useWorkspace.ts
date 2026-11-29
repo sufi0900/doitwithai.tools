@@ -13,7 +13,7 @@ import type { Project } from "./types";
 import { blankProject, workspace } from "./model";
 import { notifyStudioArticlesChanged } from "@/lib/studio/article-library";
 const ACTIVE = "prism-writer-active-v1";
-export function useWorkspace(initialProjectId?: string) {
+export function useWorkspace(initialProjectId?: string, newArticleTopic?: string) {
   const [project, setState] = useState<Project>(blankProject),
     [projects, setProjects] = useState<BlogProjectMetaSummary[]>([]),
     [ready, setReady] = useState(false),
@@ -72,6 +72,8 @@ export function useWorkspace(initialProjectId?: string) {
     const ticket = ++request.current;
     (async () => {
       try {
+        const launchUrl = new URL(window.location.href);
+        const initialKeyword = launchUrl.searchParams.get("mode") === "new" ? newArticleTopic : undefined;
         const list = await listSavedBlogProjects();
         let pendingNew = false;
         try {
@@ -85,17 +87,18 @@ export function useWorkspace(initialProjectId?: string) {
         } catch {}
         const selected = initialProjectId
           ? list.find((p) => p.projectId === initialProjectId)
-          : pendingNew ? undefined : list.find((p) => p.projectId === active) || list[0];
+          : pendingNew || initialKeyword ? undefined : list.find((p) => p.projectId === active) || list[0];
         const p = selected
           ? await loadBlogProjectById(selected.projectId)
           : blankProject();
         if (ticket !== request.current || !mounted.current) return;
-        if (pendingNew && !initialProjectId) {
+        if ((pendingNew || initialKeyword) && !initialProjectId) {
           try {
             window.sessionStorage.removeItem("prism-writer-pending-new");
             localStorage.setItem(ACTIVE, p.projectId);
           } catch {}
         }
+        if (initialKeyword) p.keywordCluster.primaryKeyword = initialKeyword;
         const w = workspace(p);
         if (["planning", "drafting"].includes(w.run.status))
           p.writerWorkspace = {
@@ -112,8 +115,25 @@ export function useWorkspace(initialProjectId?: string) {
         setProjects(list);
         notifyStudioArticlesChanged();
         const durable = (await getBlogStorageBackend()) === "indexeddb";
+        if (ticket !== request.current || !mounted.current) return;
         setPersistent(durable);
         setSaved(Boolean(selected) && durable);
+        if (initialKeyword && durable) {
+          try {
+            await saveBlogProject(p);
+            if (ticket !== request.current || !mounted.current) return;
+            persisted.current = p;
+            setSaved(true);
+            if (window.location.href === launchUrl.href) {
+              launchUrl.searchParams.set("mode", "editor");
+              launchUrl.searchParams.delete("topic");
+              window.history.replaceState(window.history.state, "", launchUrl);
+            }
+            notifyStudioArticlesChanged();
+          } catch {
+            // The regular autosave can retry; the launch URL still carries the keyword.
+          }
+        }
         if (!durable)
           setSaveError(
             "Browser storage is unavailable. This session is temporary; download a project backup.",
@@ -123,14 +143,14 @@ export function useWorkspace(initialProjectId?: string) {
           "Storage is unavailable. Keep a downloaded backup of your work.",
         );
       } finally {
-        if (mounted.current) setReady(true);
+        if (ticket === request.current && mounted.current) setReady(true);
       }
     })();
     return () => {
       mounted.current = false;
       request.current++;
     };
-  }, [initialProjectId]);
+  }, [initialProjectId, newArticleTopic]);
   useEffect(() => {
     if (!ready || persisted.current === project) return;
     setSaved(false);

@@ -1,29 +1,31 @@
 .page {
   --paper: #fff;
-  --surface: #f6f7fa;
-  --edge: #dce0e8;
-  --ink: #191d25;
-  --muted: #505765;
-  --accent: #304ac7;
-  --blue-light: #eef1ff;
+  --surface: #f8fafc;
+  --edge: #e2e8f0;
+  --ink: #0f172a;
+  --muted: #475569;
+  --brand: #5271ff;
+  --brand-strong: #4361ee;
+  --accent: var(--brand-strong);
+  --blue-light: rgb(82 113 255 / 10%);
   background: var(--paper);
   color: var(--ink);
   padding-bottom: 64px;
 }
 :global(.dark) .page {
-  --paper: #14171d;
-  --surface: #1b1f27;
-  --edge: #343a46;
-  --ink: #f3f4f6;
-  --muted: #bec5d1;
-  --accent: #adbbff;
-  --blue-light: #232b48;
+  --paper: #0f172a;
+  --surface: #111c33;
+  --edge: #334155;
+  --ink: #f8fafc;
+  --muted: #cbd5e1;
+  --accent: #b4c2ff;
+  --blue-light: rgb(82 113 255 / 16%);
 }
 .container { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
-.hero { background: #14171d; color: white; border-bottom: 1px solid #373b45; }
+.hero { background: var(--surface); border-bottom: 1px solid var(--edge); }
 .hero .container { padding-top: 23px; padding-bottom: 92px; }
-.breadcrumb { display: flex; align-items: center; gap: 8px; color: #c5cad4; font-size: 12px; }
-.breadcrumb a:hover { color: white; text-decoration: underline; }
+.breadcrumb { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.breadcrumb a:hover { color: var(--ink); text-decoration: underline; }
 .heroBody { max-width: 900px; margin-top: clamp(24px, 4vw, 52px); }
 .heroBody h1 {
   font-size: clamp(36px, 5.2vw, 68px);
@@ -32,7 +34,7 @@
   line-height: 1.06;
   max-width: 21ch;
 }
-.heroBody > p { max-width: 640px; color: #cdd2db; margin-block: 16px 24px; line-height: 1.65; font-size: clamp(15px, 1.5vw, 18px); }
+.heroBody > p { max-width: 640px; color: var(--muted); margin-block: 16px 24px; line-height: 1.65; font-size: clamp(15px, 1.5vw, 18px); }
 .heroActions { max-width: 708px; }
 .intake label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
 .formRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
@@ -41,13 +43,13 @@
   width: 100%;
   min-height: 51px;
   padding: 10px 13px;
-  border: 1px solid #555d6d;
+  border: 1px solid var(--edge);
   border-radius: 7px;
-  background: #20242d;
-  color: white;
+  background: var(--paper);
+  color: var(--ink);
   font-size: 16px;
 }
-.formRow input::placeholder { color: #acb5c4; font-size: 14px; }
+.formRow input::placeholder { color: var(--muted); font-size: 14px; }
 .primary {
   display: inline-flex;
   align-items: center;
@@ -56,22 +58,14 @@
   min-height: 48px;
   padding: 10px 15px;
   border-radius: 7px;
-  background: #4f6bff;
-  color: #050710;
+  background: var(--brand-strong);
+  color: white;
   font-size: 14px;
   font-weight: 720;
   white-space: nowrap;
 }
-.primary:hover { background: #8497ff; }
-.heroLinks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 19px;
-  margin-top: 8px;
-  min-height: 40px;
-}
-.heroLinks a, .closingActions a:not(.primary), .paths article a {
+.primary:hover { background: #3651d4; }
+.closingActions a:not(.primary), .paths article a {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -80,11 +74,9 @@
   font-weight: 650;
   text-underline-offset: 3px;
 }
-.heroLinks a { color: #d9e0ff; }
-.heroLinks a:hover, .closingActions a:not(.primary):hover, .paths article a:hover { text-decoration: underline; }
-.accountAction { margin-inline-start: auto; }
+.closingActions a:not(.primary):hover, .paths article a:hover { text-decoration: underline; }
 .page :is(a, button, input, summary, [tabindex]):focus-visible {
-  outline: 2px solid #657cff;
+  outline: 2px solid var(--brand);
   outline-offset: 3px;
 }
 
@@ -165,7 +157,7 @@
   height: 55px;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(#4f6bff 82%, var(--edge) 0);
+  background: conic-gradient(var(--brand) 82%, var(--edge) 0);
 }
 .scoreRing span { display: grid; place-items: center; width: 45px; height: 45px; border-radius: 50%; background: var(--paper); font-size: 17px; font-weight: 725; }
 .termList { font-size: 11px; }
@@ -232,8 +224,6 @@
   .heroBody { margin-top: 22px; }
   .heroBody > p { margin-block: 12px 17px; }
   .formRow, .editorDemo, .detailDemo, .paths { grid-template-columns: minmax(0, 1fr); }
-  .heroLinks { gap: 1px 12px; }
-  .accountAction { margin-inline-start: 0; }
   .tabs button { flex-direction: column; gap: 3px; padding: 4px 2px; min-height: 48px; font-size: 10px; }
   .showcaseFrame { margin: 7px; }
   .documentText { padding: 15px 12px; }
