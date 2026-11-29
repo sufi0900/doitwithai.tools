@@ -75,13 +75,19 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     if (alarm === null || alarm > time) await this.storage.setAlarm(time);
   }
 
-  private async write(job: Job, project: Project = job.project) {
+  private async write(job: Job, project: Project = job.project, wakeAt?: number) {
+    // Read before writing so storage can commit the checkpoint and wakeup together.
+    const alarm = wakeAt === undefined ? null : await this.storage.getAlarm();
     const updatedAt = new Date().toISOString();
     const summary = summarizeWriterJob(project, job.status, job.step, updatedAt, job.attempts > 0 && job.status === "queued");
-    await this.storage.put({
+    const checkpoint = this.storage.put({
       [jobKey(job.projectId)]: { ...job, ...summary, project },
       [summaryKey(job.projectId)]: { ...summary, runAfter: job.runAfter },
     });
+    const wake = wakeAt !== undefined && (alarm === null || alarm > wakeAt)
+      ? this.storage.setAlarm(wakeAt)
+      : undefined;
+    await Promise.all([checkpoint, wake]);
     return { ...summary, project };
   }
 
@@ -100,13 +106,11 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     const step = forceOutline || !workspace(project).research ? "research" : project.sections.length ? "draft" : "outline";
     const now = Date.now();
     const queued = patchWorkspace(project, { run: { ...workspace(project).run, status: "planning", error: undefined } });
-    const saved = await this.write({
+    return this.write({
       ...summarizeWriterJob(queued, "queued", step, new Date(now).toISOString()),
       project: queued, owner, forceOutline, runAfter: now,
       attempts: 0, revision: (existing?.revision ?? 0) + 1,
-    });
-    await this.wakeAt(now + 100);
-    return saved;
+    }, queued, now + 100);
   }
 
   async change(id: string, operation: "pause" | "resume" | "delete") {
@@ -133,11 +137,9 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       return view(existing);
     }
     job.revision++;
-    const saved = await this.write(job, patchWorkspace(job.project, {
+    return this.write(job, patchWorkspace(job.project, {
       run: { ...workspace(job.project).run, status: job.status === "paused" ? "paused" : "planning", error: undefined },
-    }));
-    if (job.status === "queued") await this.wakeAt(job.runAfter + 100);
-    return saved;
+    }), job.status === "queued" ? job.runAfter + 100 : undefined);
   }
 
   async alarm() {
@@ -174,8 +176,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     job.runAfter = Date.now() + 95_000;
     try {
       // A future alarm recovers the running checkpoint if the process is evicted.
-      await this.write(job);
-      await this.wakeAt(job.runAfter);
+      await this.write(job, job.project, job.runAfter);
 
       const current = { current: job.project };
       const stillCurrent = async () => {
@@ -221,7 +222,9 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         status = "done";
       }
       if (await stillCurrent()) {
-        await this.write({ ...job, step, status, attempts: 0, runAfter: Date.now() }, current.current);
+        const runAfter = Date.now();
+        await this.write({ ...job, step, status, attempts: 0, runAfter }, current.current,
+          status === "queued" ? runAfter + 50 : undefined);
       }
     } catch (error) {
       const saved = await this.storage.get<Job>(jobKey(id));
@@ -230,7 +233,8 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       if (saved.attempts >= 3 || /not configured/i.test(message)) {
         await this.fail(saved, message);
       } else {
-        await this.write({ ...saved, status: "queued", runAfter: Date.now() + 3_000 * saved.attempts });
+        const runAfter = Date.now() + 3_000 * saved.attempts;
+        await this.write({ ...saved, status: "queued", runAfter }, saved.project, runAfter);
       }
     } finally {
       this.active = undefined;

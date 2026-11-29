@@ -1,5 +1,5 @@
 import { normalizeTrackedTerm, termMatcher } from "./term-matches";
-import { createNewBlogProjectState } from "@/lib/blog-writer/project-storage-db";
+import { createNewBlogProjectState } from "@/lib/blog-writer/project-state";
 import type { BlogSectionNode } from "@/lib/blog-writer/canonical-state";
 import { reviewAlt } from "@/features/alt-text/review";
 import { analyzeReadability } from "@/features/readability/analyzer";

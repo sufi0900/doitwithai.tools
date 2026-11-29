@@ -101,7 +101,16 @@ test("signed-in jobs use the Cloudflare preview bindings and coalesce concurrent
   const original = globals[runtime];
   let verifications = 0;
   let owner = "";
-  const jobs = { get: async () => null, list: async () => [] };
+  let submitted = 0;
+  const jobs = {
+    get: async () => null,
+    list: async () => [],
+    start: async (account: string, project: import("../../features/writer-workspace/types").Project) => {
+      assert.equal(account, "owner-a");
+      submitted++;
+      return { projectId: project.projectId, project, status: "queued", progress: 1 };
+    },
+  };
   globals[runtime] = {
     env: {
       NEXT_PUBLIC_SUPABASE_URL: "https://preview-auth.example",
@@ -122,7 +131,7 @@ test("signed-in jobs use the Cloudflare preview bindings and coalesce concurrent
     return Response.json({ id: "owner-a", is_anonymous: false });
   });
 
-  const { GET } = await import("../../app/api/writer-workspace/jobs/route");
+  const { GET, POST } = await import("../../app/api/writer-workspace/jobs/route");
   const request = () => new NextRequest("https://writer.example/api/writer-workspace/jobs", {
     headers: { Authorization: "Bearer fixture.access.token" },
   });
@@ -133,6 +142,22 @@ test("signed-in jobs use the Cloudflare preview bindings and coalesce concurrent
   assert.deepEqual(await responses[0].json(), { jobs: [] });
   await GET(request());
   assert.equal(verifications, 2, "later requests revalidate the session");
+
+  const { blankProject } = await import("../../features/writer-workspace/model");
+  const project = blankProject();
+  project.keywordCluster.primaryKeyword = "what is AI SEO";
+  project.rawUserBriefOrSourceText = "what is AI SEO";
+  const start = (value: unknown) => POST(new NextRequest(request().url, {
+    method: "POST",
+    headers: { Authorization: "Bearer fixture.access.token", "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "start", project: value }),
+  }));
+  const started = await start(project);
+  assert.equal(started.status, 202);
+  assert.equal((await started.json()).job.progress, 1);
+  assert.equal(submitted, 1);
+  assert.equal((await start({ ...project, sections: [null] })).status, 422);
+  assert.equal(submitted, 1);
 });
 
 test("auth pressure, broken configuration, and expired tokens have distinct responses", async (t) => {
