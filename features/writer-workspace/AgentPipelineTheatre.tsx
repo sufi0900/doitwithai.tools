@@ -1,12 +1,27 @@
 "use client";
 
-import { Check, CirclePause, Loader2, RotateCcw } from "lucide-react";
+import { BarChart3, Check, CirclePause, FileText, Globe, Image, Link2, ListTree, Loader2, PenLine, RotateCcw, Search, Share2, ShieldCheck } from "lucide-react";
 import { bodyOf, workspace } from "./model";
 import { writerProgress, writerProjectTitle, writerStepLabels, type WriterJobView, type WriterStep } from "./background-writer";
-import type { Project } from "./types";
+import type { PipelineStageId, Project } from "./types";
+import { INITIAL_PIPELINE_STAGES } from "./writer-pipeline";
 import styles from "./writing-progress.module.css";
 
 const steps: WriterStep[] = ["research", "outline", "draft", "review"];
+
+const stageDisplay = {
+  analyze: { label: "Article brief", Icon: FileText },
+  keywords: { label: "Keywords & search intent", Icon: Search },
+  web_research: { label: "Source research", Icon: Globe },
+  internal_links: { label: "Internal links", Icon: Link2 },
+  serp_meta: { label: "Search title & metadata", Icon: FileText },
+  featured_image: { label: "Featured image", Icon: Image },
+  outline: { label: "Article outline", Icon: ListTree },
+  sections: { label: "Section drafts", Icon: PenLine },
+  infographics: { label: "Section visuals", Icon: BarChart3 },
+  readability_eeat: { label: "Editorial review", Icon: ShieldCheck },
+  social_video: { label: "Social & video assets", Icon: Share2 },
+} satisfies Record<PipelineStageId, { label: string; Icon: typeof FileText }>;
 
 export function AgentPipelineTheatre({ project, busy, onStop, job, onResume, actionPending, error }: {
   project: Project;
@@ -18,6 +33,8 @@ export function AgentPipelineTheatre({ project, busy, onStop, job, onResume, act
   error?: string;
 }) {
   const { run, research } = workspace(project);
+  const stages = run.stages?.length ? run.stages : INITIAL_PIPELINE_STAGES;
+  const paused = job?.status === "paused";
   const section = project.sections.find((item) => item.id === run.current);
   const written = project.sections.filter((item) => bodyOf(item).trim());
   const latest = written.at(-1);
@@ -25,11 +42,12 @@ export function AgentPipelineTheatre({ project, busy, onStop, job, onResume, act
   const step = job?.step ?? (run.stage === "sections" ? "draft" : run.stage === "outline" || run.stage === "serp_meta" ? "outline" : "research");
   const activeStep = steps.indexOf(step);
   const progress = job?.progress ?? writerProgress(project, step);
-  const status = job?.status === "paused" ? "Paused" : job?.status === "failed" ? "Needs attention" :
+  const status = paused ? "Paused" : job?.status === "failed" ? "Needs attention" :
     job?.retrying ? "Retrying" : (job?.status === "queued" && job.progress === 1) || actionPending && !job ? "Queued" : "Writing";
   const excerpt = latest ? bodyOf(latest).replace(/^#{1,6} .+$/gm, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/[*_`]/g, "").replace(/\s+/g, " ").trim().slice(0, 360) : "";
   const evidenceCount = research?.externalLinks?.length ?? 0;
+  const writingNextSection = busy && section && section.id !== latest?.id;
 
   return (
     <section className={styles.panel} aria-label="Article generation">
@@ -70,7 +88,7 @@ export function AgentPipelineTheatre({ project, busy, onStop, job, onResume, act
                 <strong>{writerStepLabels[item]}</strong>
                 {item === "research" && research && <small>{evidenceCount ? `${evidenceCount} source${evidenceCount === 1 ? "" : "s"} collected` : "Brief analyzed"}</small>}
                 {item === "outline" && project.sections.length > 0 && <small>{project.sections.length} sections planned</small>}
-                {item === "draft" && project.sections.length > 0 && <small>{written.length} of {project.sections.length} sections written{diagrams ? ` · ${diagrams} visuals` : ""}</small>}
+                {item === "draft" && project.sections.length > 0 && <small>{written.length} of {project.sections.length} sections written{diagrams ? ` · ${diagrams} ${diagrams === 1 ? "visual" : "visuals"}` : ""}</small>}
                 {item === "draft" && section && busy && <small dir="auto">Writing {section.h2Text}</small>}
               </div>
             </li>
@@ -89,10 +107,50 @@ export function AgentPipelineTheatre({ project, busy, onStop, job, onResume, act
               <ul>{project.sections.map((item) => <li key={item.id} dir="auto">{item.h2Text}</li>)}</ul>
             </>
           ) : (
-            <p>The outline will appear here when it’s ready.</p>
+            <>
+              <p className={styles.label}>Article preview</p>
+              <p>The outline will appear here when it’s ready.</p>
+              <div className={styles.skeleton} data-busy={busy} aria-hidden="true">
+                <span /><span /><span /><span />
+              </div>
+            </>
+          )}
+          {writingNextSection && (
+            <div className={styles.nextSection}>
+              <p className={styles.label} dir="auto">In progress · {section.h2Text}</p>
+              <div className={styles.skeleton} data-busy="true" aria-hidden="true">
+                <span /><span /><span />
+              </div>
+            </div>
           )}
         </div>
       </div>
+
+      <section className={styles.stageSection} aria-labelledby="writer-stage-heading">
+        <h3 id="writer-stage-heading">Writing stages</h3>
+        <ul className={styles.stageGrid}>
+          {stages.map((stage) => {
+            const { label, Icon } = stageDisplay[stage.id];
+            const state = stage.status === "active"
+              ? busy ? "Working" : paused ? "Paused" : "Needs attention"
+              : { pending: "Waiting", done: "Complete", skipped: "Skipped", error: "Needs attention" }[stage.status];
+            const active = stage.status === "active" && busy;
+            const StageIcon = active ? Loader2 : stage.status === "done" ? Check : Icon;
+            return (
+              <li key={stage.id} className={styles.stageCard} data-active={active}>
+                <span className={styles.stageIcon}>
+                  <StageIcon size={15} className={active ? styles.spinner : undefined} aria-hidden="true" />
+                </span>
+                <div className={styles.stageText}>
+                  <strong>{label}</strong>
+                  <small>{state}</small>
+                  {stage.detail && <p dir="auto">{stage.detail}</p>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </section>
   );
 }

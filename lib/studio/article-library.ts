@@ -43,6 +43,7 @@ export interface StudioArticleEntry {
   overallScore: number;
   status: StudioArticleStatus;
   job?: WriterJobSummary;
+  backgroundCheckpoint?: string;
   checkpointStatus?: "paused" | "failed";
 }
 
@@ -176,7 +177,8 @@ export async function loadStudioArticleLibrary(): Promise<StudioArticleEntry[]> 
         const { status, wordCount } = deriveArticleStatus(project, publishedIds);
         if (!isMeaningfulProject(title, keyword) && wordCount === 0) return null;
         const resolvedTitle = writerProjectTitle(project);
-        const runStatus = workspace(project).run.status;
+        const writerState = workspace(project);
+        const runStatus = writerState.run.status;
         return {
           projectId: project.projectId,
           title: resolvedTitle,
@@ -189,6 +191,7 @@ export async function loadStudioArticleLibrary(): Promise<StudioArticleEntry[]> 
           sectionCount: project.sections?.length || 0,
           overallScore: project.scorecard?.overallScore ?? summary.overallScore ?? 0,
           status,
+          backgroundCheckpoint: writerState.backgroundCheckpoint,
           checkpointStatus: runStatus === "paused" || runStatus === "failed" ? runStatus : undefined,
         };
       } catch {

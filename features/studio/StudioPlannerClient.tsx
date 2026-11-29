@@ -144,14 +144,14 @@ export default function StudioPlannerClient() {
   };
 
   const handleOpenCardInWriter = async (item: EditorialPlannerItem) => {
-    await seedKeywordIntoWriterStudio({
+    const articleId = await seedKeywordIntoWriterStudio({
       keyword: item.targetKeyword,
       suggestedTitle: item.title,
       customBrief: item.notes,
       site: activeSite,
     });
     handleUpdateStatus(item.id, "drafting");
-    router.push("/studio/writer");
+    router.push(`/studio/writer?mode=editor&articleId=${encodeURIComponent(articleId)}&from=planner`);
   };
 
   return (

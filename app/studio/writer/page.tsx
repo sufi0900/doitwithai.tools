@@ -7,6 +7,5 @@ export default function StudioWriterPage({ searchParams }: { searchParams: { mod
     const topic = standaloneTopic(searchParams.topic);
     return <StandaloneWriterClient key={topic} topic={topic} />;
   }
-  const newArticleTopic = searchParams.mode === "new" ? standaloneTopic(searchParams.topic) : "";
-  return <StudioWriterClient key={newArticleTopic} newArticleTopic={newArticleTopic || undefined} />;
+  return <StudioWriterClient />;
 }

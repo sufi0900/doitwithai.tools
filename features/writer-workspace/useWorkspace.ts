@@ -13,7 +13,7 @@ import type { Project } from "./types";
 import { blankProject, workspace } from "./model";
 import { notifyStudioArticlesChanged } from "@/lib/studio/article-library";
 const ACTIVE = "prism-writer-active-v1";
-export function useWorkspace(initialProjectId?: string, newArticleTopic?: string) {
+export function useWorkspace(initialProjectId?: string, newArticleTopic?: string, initialProject?: Project) {
   const [project, setState] = useState<Project>(blankProject),
     [projects, setProjects] = useState<BlogProjectMetaSummary[]>([]),
     [ready, setReady] = useState(false),
@@ -25,6 +25,7 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
     mounted = useRef(true),
     request = useRef(0),
     persisted = useRef<Project | null>(null),
+    lastQueued = useRef<Project | null>(null),
     queue = useRef(Promise.resolve());
   const refresh = useCallback(async () => {
     const list = await listSavedBlogProjects();
@@ -32,6 +33,7 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
   }, []);
   const save = useCallback(
     (p: Project = current.current) => {
+      lastQueued.current = p;
       const task = async () => {
         if (mounted.current) setSaving(true);
         try {
@@ -59,6 +61,7 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
             );
           }
         } finally {
+          if (lastQueued.current === p) lastQueued.current = null;
           if (mounted.current) setSaving(false);
         }
       };
@@ -88,7 +91,7 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
         const selected = initialProjectId
           ? list.find((p) => p.projectId === initialProjectId)
           : pendingNew || initialKeyword ? undefined : list.find((p) => p.projectId === active) || list[0];
-        const p = selected
+        const p = initialProject ? { ...initialProject } : selected
           ? await loadBlogProjectById(selected.projectId)
           : blankProject();
         if (ticket !== request.current || !mounted.current) return;
@@ -127,6 +130,7 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
             if (window.location.href === launchUrl.href) {
               launchUrl.searchParams.set("mode", "editor");
               launchUrl.searchParams.delete("topic");
+              launchUrl.searchParams.set("articleId", p.projectId);
               window.history.replaceState(window.history.state, "", launchUrl);
             }
             notifyStudioArticlesChanged();
@@ -150,7 +154,13 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
       mounted.current = false;
       request.current++;
     };
-  }, [initialProjectId, newArticleTopic]);
+  }, [initialProjectId, newArticleTopic, initialProject]);
+  useEffect(() => {
+    if (!ready) return;
+    return () => {
+      if (persisted.current !== current.current && lastQueued.current !== current.current) void save();
+    };
+  }, [ready, save]);
   useEffect(() => {
     if (!ready || persisted.current === project) return;
     setSaved(false);

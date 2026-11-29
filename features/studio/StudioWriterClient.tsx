@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -30,7 +30,10 @@ import writerStyles from "@/features/writer-workspace/workspace.module.css";
 import WriterWorkspace from "@/features/writer-workspace/WriterWorkspace";
 import RecentUrlsProvider from "@/features/tool-ui/recent-urls/RecentUrlsProvider";
 import { changeWriterJob, listWriterJobs, readWriterJob } from "@/features/writer-workspace/background-writer-client";
-import { isWriterJobActive, writerStepLabels, type WriterJobSummary } from "@/features/writer-workspace/background-writer";
+import { isWriterJobActive, writerStepLabels, type WriterJobSummary, type WriterJobView } from "@/features/writer-workspace/background-writer";
+import { blankProject, patchWorkspace, workspace } from "@/features/writer-workspace/model";
+import { standaloneTopic } from "@/features/writer-workspace/standalone";
+import type { Project } from "@/features/writer-workspace/types";
 import progressStyles from "@/features/writer-workspace/writing-progress.module.css";
 import { deleteBlogProject, loadBlogProjectById, saveBlogProject } from "@/lib/blog-writer/project-storage-db";
 import { WRITER_ACTIVE_PROJECT_STORAGE_KEY } from "@/lib/shared/writer-batch-manifest";
@@ -41,8 +44,7 @@ import {
   loadStudioArticleLibrary,
   notifyStudioArticlesChanged,
   reconcileKeywordStatuses,
-  requestWriterNewArticle,
-  requestWriterOpenProject,
+  setActiveWriterProject,
   STUDIO_ARTICLES_CHANGED_EVENT,
   toggleArticlePublished,
   type StudioArticleEntry,
@@ -84,8 +86,32 @@ function JobProgress({ job }: { job: WriterJobSummary }) {
   );
 }
 
-export default function StudioWriterClient({ newArticleTopic }: { newArticleTopic?: string } = {}) {
+const articleListUrl = "/studio/writer?mode=articles";
+const studioOrigins = {
+  keywords: { href: "/studio/keywords", label: "Keywords" },
+  planner: { href: "/studio/planner", label: "Planner" },
+} as const;
+
+function articleUrl(projectId: string, source?: keyof typeof studioOrigins) {
+  const query = new URLSearchParams({ mode: "editor", articleId: projectId });
+  if (source) query.set("from", source);
+  return `/studio/writer?${query}`;
+}
+
+type ArticleOpening =
+  | { id: string; project: Project; job: WriterJobView | null }
+  | { id: string; error: string };
+
+export default function StudioWriterClient() {
   const router = useRouter();
+  const params = useSearchParams();
+  const mode = params.get("mode");
+  const articleId = mode === "editor" ? params.get("articleId") : null;
+  const from = params.get("from");
+  const source = from === "keywords" || from === "planner" ? from : undefined;
+  const backTarget = source ? studioOrigins[source] : { href: articleListUrl, label: "Articles" };
+  const newArticleTopic = mode === "new" ? standaloneTopic(params.get("topic") || undefined) : "";
+  const explicitView = mode === "editor" || mode === "new" ? "editor" : mode === "articles" ? "table" : null;
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
@@ -95,27 +121,25 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
   const libraryReady = jobsReady && localReady;
   const [libraryError, setLibraryError] = useState("");
   const [writingJobs, setWritingJobs] = useState<WriterJobSummary[]>([]);
-  const [openingArticle, setOpeningArticle] = useState("");
-  const [viewMode, setViewMode] = useState<"table" | "editor">(newArticleTopic ? "editor" : "table");
+  const [creating, setCreating] = useState(false);
+  const [opening, setOpening] = useState<ArticleOpening | null>(null);
+  const [openingAttempt, setOpeningAttempt] = useState(0);
+  const [defaultView, setDefaultView] = useState<"table" | "editor" | null>(null);
+  const viewMode = explicitView || defaultView || "table";
+  const currentOpening = opening?.id === articleId ? opening : null;
+  const selected = currentOpening && "project" in currentOpening ? currentOpening : null;
+  const openingError = currentOpening && "error" in currentOpening ? currentOpening.error : "";
+  const listScroll = useRef(0);
   const [localArticles, setLocalArticles] = useState<StudioArticleEntry[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string>("");
   const [tableSearch, setTableSearch] = useState("");
   const [tableStatusFilter, setTableStatusFilter] = useState<
     "all" | "in-progress" | "written" | "published"
   >("all");
-  const hasInitializedViewRef = useRef(Boolean(newArticleTopic));
 
   useEffect(() => {
     setStudio(loadStudioState());
     setActiveProjectId(readActiveProjectIdFromStorage());
-
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("mode") === "editor") {
-        hasInitializedViewRef.current = true;
-        setViewMode("editor");
-      }
-    }
 
     fetch("/api/studio/runtime")
       .then((res) => (res.ok ? res.json() : null))
@@ -173,8 +197,8 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
     const published = getPublishedArticleIds();
     for (const job of writingJobs) {
       const local = merged.get(job.projectId);
-      const useLocal = job.status === "done" && local && local.updatedAtIso >= job.updatedAt;
-      merged.set(job.projectId, useLocal ? { ...local, job } : {
+      const useLocal = job.status === "done" && local?.backgroundCheckpoint === job.updatedAt;
+      merged.set(job.projectId, useLocal ? { ...local, job, status: published.has(job.projectId) ? "published" : "written" } : {
         projectId: job.projectId,
         title: job.title,
         metaTitle: job.metaTitle,
@@ -226,25 +250,51 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
   }, [viewMode]);
 
   useEffect(() => {
-    if (libraryReady && !hasInitializedViewRef.current) {
-      hasInitializedViewRef.current = true;
-      setViewMode(articles.length ? "table" : "editor");
-    }
-  }, [libraryReady, articles.length]);
+    if (libraryReady && !defaultView && !explicitView) setDefaultView(articles.length ? "table" : "editor");
+  }, [libraryReady, defaultView, explicitView, articles.length]);
+
+  useEffect(() => {
+    if (viewMode !== "table" || !libraryReady) return;
+    const scroll = document.querySelector("[data-studio-scroll]");
+    if (scroll) scroll.scrollTop = listScroll.current;
+  }, [libraryReady, viewMode]);
 
   useEffect(() => {
     const onReset = (e: Event) => {
-      if ((e as CustomEvent<string>).detail === "/studio/writer") {
-        setViewMode((prev) => (articles.length > 0 ? "table" : prev));
-          }
+      if ((e as CustomEvent<string>).detail === "/studio/writer" && articles.length > 0 && viewMode === "editor") {
+        window.history.replaceState(null, "", articleListUrl);
+      }
     };
     window.addEventListener("doitwithai:studio-distribution-reset", onReset);
-    return () =>
-      window.removeEventListener(
-        "doitwithai:studio-distribution-reset",
-        onReset,
-      );
-  }, [articles.length]);
+    return () => window.removeEventListener("doitwithai:studio-distribution-reset", onReset);
+  }, [articles.length, viewMode]);
+
+  useEffect(() => {
+    if (!articleId) {
+      setOpening(null);
+      return;
+    }
+    const controller = new AbortController();
+    setOpening(null);
+    void Promise.all([
+      loadBlogProjectById(articleId).catch(() => null),
+      readWriterJob(articleId, controller.signal),
+    ]).then(([local, job]) => {
+      if (controller.signal.aborted) return;
+      const project = job?.status === "done" && (!local || workspace(local).backgroundCheckpoint !== job.updatedAt)
+        ? patchWorkspace(job.project, { backgroundCheckpoint: job.updatedAt })
+        : local || job?.project;
+      if (!project || project.projectId !== articleId) throw new Error("Article unavailable");
+      setActiveWriterProject(articleId);
+      setActiveProjectId(articleId);
+      setOpening({ id: articleId, project, job });
+    }).catch(() => {
+      if (!controller.signal.aborted) {
+        setOpening({ id: articleId, error: "Couldn’t open this article. It may be unavailable or the writing service may be temporarily offline." });
+      }
+    });
+    return () => controller.abort();
+  }, [articleId, openingAttempt]);
 
   const activeArticle = useMemo(
     () => articles.find((a) => a.projectId === activeProjectId) || null,
@@ -294,34 +344,45 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
     studio.planTier === "free" &&
     studio.usage.articlesGenerated >= limit;
 
-  const handleOpenArticle = async (projectId: string) => {
-    if (openingArticle) return;
-    const article = articles.find((item) => item.projectId === projectId);
-    setLibraryError("");
-    setOpeningArticle(projectId);
-    try {
-      if (article?.job) {
-        const local = await loadBlogProjectById(projectId).catch(() => null);
-        if (!local || local.projectId !== projectId) {
-          const current = await readWriterJob(projectId);
-          if (!current) throw new Error("This writing job is no longer available.");
-          await saveBlogProject(current.project);
-        }
-      }
-      setActiveProjectId(projectId);
-      requestWriterOpenProject(projectId);
-      setViewMode("editor");
-    } catch (error) {
-      setLibraryError(error instanceof Error ? error.message : "Could not open this article.");
-    } finally {
-      setOpeningArticle("");
+  const openArticle = (projectId: string) => {
+    if (projectId === articleId) return;
+    const url = articleUrl(projectId, source);
+    if (window.location.pathname + window.location.search === url) return;
+    const scroll = document.querySelector("[data-studio-scroll]");
+    if (viewMode === "table") {
+      listScroll.current = scroll?.scrollTop ?? 0;
+      window.history.pushState({ writerFromArticles: true }, "", url);
+    } else {
+      window.history.replaceState({ writerFromArticles: Boolean(window.history.state?.writerFromArticles) }, "", url);
+    }
+    if (scroll) scroll.scrollTop = 0;
+  };
+
+  const backFromArticle = () => {
+    if (window.history.state?.writerFromArticles) {
+      router.back();
+    } else if (source) {
+      router.replace(backTarget.href);
+    } else {
+      window.history.replaceState(null, "", articleListUrl);
+      const scroll = document.querySelector("[data-studio-scroll]");
+      if (scroll) scroll.scrollTop = 0;
     }
   };
 
-  const handleStartNewArticle = () => {
-    setActiveProjectId("");
-    requestWriterNewArticle();
-    setViewMode("editor");
+  const handleStartNewArticle = async () => {
+    if (creating) return;
+    setCreating(true);
+    setLibraryError("");
+    const launchUrl = window.location.href;
+    try {
+      const project = await saveBlogProject(blankProject());
+      if (window.location.href === launchUrl) openArticle(project.projectId);
+    } catch {
+      setLibraryError("Couldn’t create an article in browser storage. Try again.");
+    } finally {
+      setCreating(false);
+    }
   };
 
   const handleDeleteArticle = async (article: StudioArticleEntry) => {
@@ -336,13 +397,9 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
     }
     const remaining = articles.filter((a) => a.projectId !== article.projectId);
     if (article.projectId === activeProjectId) {
-      if (remaining[0]) {
-        setActiveProjectId(remaining[0].projectId);
-        requestWriterOpenProject(remaining[0].projectId);
-      } else {
-        setActiveProjectId("");
-        requestWriterNewArticle();
-      }
+      const nextId = remaining[0]?.projectId || "";
+      setActiveWriterProject(nextId);
+      setActiveProjectId(nextId);
     }
     await deleteBlogProject(article.projectId);
     notifyStudioArticlesChanged();
@@ -379,11 +436,38 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
     router.push("/studio/planner");
   };
 
-  if (!libraryReady && !hasInitializedViewRef.current) {
+  if (!libraryReady && viewMode === "table") {
     return (
       <StudioPageCanvas>
         <div className={`h-20 animate-pulse ${STUDIO_TOKENS.card}`} />
         <div className={`h-72 animate-pulse ${STUDIO_TOKENS.card}`} />
+      </StudioPageCanvas>
+    );
+  }
+
+  const documentNavigation = (
+    <button type="button" className={writerStyles.documentBack} onClick={backFromArticle} aria-label={`Back to ${backTarget.label.toLowerCase()}`}>
+      <ArrowLeft size={16} /> <span>{backTarget.label}</span>
+    </button>
+  );
+
+  if (articleId && !selected) {
+    return (
+      <StudioPageCanvas>
+        {documentNavigation}
+        {openingError ? (
+          <div className="mt-5 space-y-3">
+            <p role="alert">{openingError}</p>
+            <button type="button" className={STUDIO_TOKENS.secondaryBtn} onClick={() => {
+              setOpening(null);
+              setOpeningAttempt((count) => count + 1);
+            }}>Try again</button>
+          </div>
+        ) : (
+          <p role="status" className="mt-5 flex items-center gap-2 text-sm">
+            <Loader2 size={16} className={progressStyles.spinner} aria-hidden="true" /> Opening article…
+          </p>
+        )}
       </StudioPageCanvas>
     );
   }
@@ -435,7 +519,7 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
                 </Link>
                 <button
                   type="button"
-                  onClick={handleStartNewArticle}
+                  onClick={handleStartNewArticle} disabled={creating}
                   className={STUDIO_TOKENS.primaryBtn}
                 >
                   <Plus size={14} />
@@ -497,7 +581,7 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
               </p>
               <button
                 type="button"
-                onClick={handleStartNewArticle}
+                onClick={handleStartNewArticle} disabled={creating}
                 className={`mt-4 ${STUDIO_TOKENS.primaryBtn}`}
               >
                 <Plus size={13} />
@@ -538,13 +622,22 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
                     return (
                       <tr
                         key={article.projectId}
-                        onClick={() => handleOpenArticle(article.projectId)}
+                        onClick={() => openArticle(article.projectId)}
                         className="group cursor-pointer transition hover:bg-slate-50/90 dark:hover:bg-white/[0.03]"
                       >
                         <td className="max-w-[260px] xl:max-w-[320px] px-4 py-3.5">
-                          <div className="truncate font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] dark:text-white dark:group-hover:text-[#4F6BFF]">
+                          <a
+                            href={articleUrl(article.projectId)}
+                            className="block truncate font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] focus-visible:underline dark:text-white dark:group-hover:text-[#4F6BFF]"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                              event.preventDefault();
+                              openArticle(article.projectId);
+                            }}
+                          >
                             {article.title}
-                          </div>
+                          </a>
                           {running && article.job && <div className="mt-1.5 md:hidden"><JobProgress job={article.job} /></div>}
                           {!running && article.job && article.job.status !== "done" && (
                             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 md:hidden">
@@ -655,12 +748,12 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
                             <button
                               type="button"
                               onClick={() =>
-                                handleOpenArticle(article.projectId)
+                                openArticle(article.projectId)
                               }
                               className={STUDIO_TOKENS.secondaryBtn}
                             >
                               <span>
-                                {openingArticle === article.projectId ? "Opening…" : running ? "View progress" :
+                                {running ? "View progress" :
                                   article.job?.status === "failed" ? "View checkpoint" :
                                   article.status === "in-progress" || article.status === "brief" ? "Resume" : "Open"}
                               </span>
@@ -687,6 +780,7 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
         </StudioPageCanvas>
       ) : (
         <div className="space-y-4">
+          {libraryError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{libraryError}</p>}
           {/* Only render Free Upgrade Banner when NOT in Unlimited Testing Mode */}
           {overFreePreview && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-5 py-3.5 text-xs">
@@ -713,22 +807,21 @@ export default function StudioWriterClient({ newArticleTopic }: { newArticleTopi
           {/* Full Flagship Writer + Web Research + Section Infographics + Export */}
           <RecentUrlsProvider>
             <WriterWorkspace
-              newArticleTopic={newArticleTopic}
-              documentNavigation={
-                <button type="button" className={writerStyles.documentBack} onClick={() => setViewMode("table")} aria-label="Back to articles" title="Back to articles">
-                  <ArrowLeft size={16} /> <span>Articles</span>
-                </button>
-              }
+              key={articleId || newArticleTopic}
+              newArticleTopic={newArticleTopic || undefined}
+              initialProject={selected?.project}
+              initialJob={selected?.job}
+              documentNavigation={documentNavigation}
               articleSwitcher={
                 <>
                   {articles.map((article) => (
                     <button type="button" key={article.projectId} aria-current={article.projectId === activeProjectId ? "true" : undefined}
-                      onClick={() => handleOpenArticle(article.projectId)}>
+                      onClick={() => openArticle(article.projectId)}>
                       <span className={writerStyles.menuTitle}>{article.title}</span>
                       <small>{ARTICLE_STATUS_LABELS[article.status]}</small>
                     </button>
                   ))}
-                  <button type="button" onClick={handleStartNewArticle}><Plus size={14} /> New article</button>
+                  <button type="button" onClick={handleStartNewArticle} disabled={creating}><Plus size={14} /> New article</button>
                 </>
               }
               repurposeActions={

@@ -38,7 +38,6 @@ import {
   countArticlesByKeyword,
   loadStudioArticleLibrary,
   reconcileKeywordStatuses,
-  setActiveWriterProject,
   STUDIO_ARTICLES_CHANGED_EVENT,
   toggleArticlePublished,
   type StudioArticleEntry,
@@ -366,7 +365,7 @@ export default function StudioKeywordsClient() {
             : k,
         ),
       }));
-      router.push("/studio/writer?mode=editor");
+      router.push(`/studio/writer?mode=editor&articleId=${encodeURIComponent(projectId)}&from=keywords`);
     } finally {
       setLaunchingId(null);
     }
@@ -381,8 +380,7 @@ export default function StudioKeywordsClient() {
           item.keyword.trim().toLowerCase(),
       )?.projectId;
     if (linkedId) {
-      setActiveWriterProject(linkedId);
-      router.push("/studio/writer?mode=editor");
+      router.push(`/studio/writer?mode=editor&articleId=${encodeURIComponent(linkedId)}&from=keywords`);
       return;
     }
     void handleSendToWriter(item);

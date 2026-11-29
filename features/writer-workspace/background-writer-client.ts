@@ -36,9 +36,9 @@ export async function changeWriterJob(id: string, action: "pause" | "resume" | "
   return data.job;
 }
 
-export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enabled: boolean) {
+export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enabled: boolean, initialJob?: WriterJobView | null) {
   const id = store.project.projectId;
-  const [job, setJob] = useState<WriterJobView | null>(null);
+  const [job, setJob] = useState<WriterJobView | null>(initialJob ?? null);
   const [pendingId, setPendingId] = useState("");
   const [error, setError] = useState<{ id: string; message: string } | null>(null);
   const selected = job?.projectId === id ? job : null;
@@ -110,5 +110,7 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
     }
   }
 
-  return { job: selected, running, pending, error: error?.id === id ? error.message : "", dismissError: () => setError(null), start, change };
+  const applyingCompleted = selected?.status === "done" &&
+    workspace(store.project).backgroundCheckpoint !== selected.updatedAt;
+  return { job: selected, running, pending, applyingCompleted, error: error?.id === id ? error.message : "", dismissError: () => setError(null), start, change };
 }

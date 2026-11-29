@@ -80,6 +80,7 @@ import type {
   ConnectedWebsiteSummary,
   WriterArticleBridgeInput,
 } from "@/features/website-builder/ecosystem-bridge";
+import type { WriterJobView } from "./background-writer";
 import { useBackgroundWriter } from "./background-writer-client";
 import { OnboardingGate } from "./OnboardingGate";
 import { SerpIntelligenceSummary } from "./SerpIntelligenceSummary";
@@ -121,12 +122,14 @@ function errorText(e: unknown) {
     : "Something went wrong. Please try again.";
 }
 
-export default function WriterWorkspace({ documentNavigation, articleSwitcher, repurposeActions, standaloneEntry, newArticleTopic }: {
+export default function WriterWorkspace({ documentNavigation, articleSwitcher, repurposeActions, standaloneEntry, newArticleTopic, initialProject, initialJob }: {
   documentNavigation?: React.ReactNode;
   articleSwitcher?: React.ReactNode;
   repurposeActions?: React.ReactNode;
   standaloneEntry?: { id: string; generate: boolean; cloudSaved?: boolean };
   newArticleTopic?: string;
+  initialProject?: Project;
+  initialJob?: WriterJobView | null;
 } = {}) {
   const pathname = usePathname() || "";
   const isStudioEmbedded = pathname === "/studio" || pathname.startsWith("/studio/");
@@ -140,14 +143,14 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     setSignInAction(action);
     return false;
   };
-  const store = useWorkspace(standaloneEntry?.id, newArticleTopic),
+  const store = useWorkspace(standaloneEntry?.id ?? initialProject?.projectId, newArticleTopic, initialProject),
     { project: p, update, current } = store,
     gen = useGeneration(store),
     w = workspace(p),
     report = useMemo(() => readiness(p), [p]);
 
   const backgroundEnabled = isStudioEmbedded && Boolean(account?.user && !account.user.is_anonymous);
-  const background = useBackgroundWriter(store, backgroundEnabled);
+  const background = useBackgroundWriter(store, backgroundEnabled, initialJob);
   const generationBusy = gen.busy || background.running || background.pending;
   const showBackgroundCheckpoint = backgroundEnabled && (background.running || background.pending ||
     background.job?.status === "paused" || background.job?.status === "failed");
@@ -738,7 +741,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
   const missing = p.sections.length - completedCount;
 
   const showOnboardingHero =
-    !studioUnlocked && !bodyPresent && !manualDraft && !w.studioUnlocked;
+    !studioUnlocked && !bodyPresent && !manualDraft && !w.studioUnlocked && w.run.status !== "done" && background.job?.status !== "done";
 
   const handleQuickExport = async (format: string) => {
     if (exportBusy) return;
@@ -934,7 +937,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     darkStudio && styles.darkShell,
   ].filter(Boolean).join(" ");
 
-  if (!store.ready)
+  if (!store.ready || (backgroundEnabled && background.applyingCompleted))
     return (
       <div className={writerShellClass}>
         <p className={styles.loading}>
