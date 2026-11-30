@@ -13,12 +13,14 @@ export function ToolPageCanvasEditor({
   onSelect,
   onSelectProperty,
   children,
+  isPreviewMode = false,
 }: {
   tool?: unknown;
   selectedField?: ToolPageField;
   onSelect?: (field: ToolPageField) => void;
   onSelectProperty?: (field: ToolPageField) => void;
   children: ReactNode;
+  isPreviewMode?: boolean;
 }) {
   const [selecting, setSelecting] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -39,6 +41,10 @@ export function ToolPageCanvasEditor({
       }
     });
   }, [selectedField, selecting, children]);
+
+  if (isPreviewMode) {
+    return <div ref={containerRef} className="tool-canvas-editor">{children}</div>;
+  }
 
   return (
     <div

@@ -235,6 +235,7 @@ export function EditorialFlagshipHero({
   onOpenTool,
   onOpenToolsIndex,
   onSelectToolProperty,
+  isPreviewMode = false,
 }: {
   document: SiteDocument;
   publicBasePath?: string;
@@ -243,6 +244,7 @@ export function EditorialFlagshipHero({
   onOpenTool?: (id: string) => void;
   onOpenToolsIndex?: () => void;
   onSelectToolProperty?: (toolId: string, property: ToolPageField) => void;
+  isPreviewMode?: boolean;
 }) {
   const template = document.design.template;
   const accentTheme = ACCENT_PALETTE[document.design.accent] ?? ACCENT_PALETTE.indigo;
@@ -338,13 +340,14 @@ export function EditorialFlagshipHero({
             h1Title={document.identity.name || primaryTool.title}
             subtitle={document.identity.intro || primaryTool.summary}
             wrapRunner={
-              onSelectToolProperty && !publicBasePath
+              onSelectToolProperty && !publicBasePath && !isPreviewMode
                 ? (runner) => (
                     <ToolPageCanvasEditor
                       tool={primaryTool}
                       onSelectProperty={(property) =>
                         onSelectToolProperty(primaryTool.id, property)
                       }
+                      isPreviewMode={isPreviewMode}
                     >
                       {runner}
                     </ToolPageCanvasEditor>
@@ -377,7 +380,7 @@ export function EditorialFlagshipHero({
               .replace(/^TOOL\s*\d+\s*[·•-]\s*/i, "")
               .trim(),
           }))}
-          isStudioMode={!publicBasePath}
+          isStudioMode={!publicBasePath && !isPreviewMode}
           onOpenTool={(tool) => {
             if (publicBasePath) {
               window.location.assign(
@@ -390,7 +393,7 @@ export function EditorialFlagshipHero({
             }
           }}
           onCustomizeTool={
-            !publicBasePath && onOpenTool
+            !publicBasePath && !isPreviewMode && onOpenTool
               ? (tool) => onOpenTool(tool.id)
               : undefined
           }

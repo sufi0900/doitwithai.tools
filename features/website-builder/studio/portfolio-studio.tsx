@@ -23,6 +23,7 @@ import Image from "next/image";
 import { scrollPreviewContainer } from "./preview-navigation";
 import { SceneRenderer } from "@/features/website-builder/scene/scene-renderer";
 import { isFlatTemplate, isCollectionTemplate, isLightTemplate } from "@/features/website-builder/domain/template-contracts";
+import { getTemplate } from "@/features/website-builder/domain/templates";
 import { CollectionHero } from "@/features/website-builder/portfolio/collection-templates";
 import { EditorialFlagshipHero, isEditorialFlagshipTemplate } from "@/features/website-builder/portfolio/editorial-flagship-hero";
 import { ProfessionalHeroAside } from "@/features/website-builder/portfolio/professional-hero-aside";
@@ -41,6 +42,7 @@ import {
   type HeldOnboardingItem,
 } from "./WebsiteStudioDirectorDrawer";
 import { WebsiteStudioTopBar, type StudioViewportDevice } from "./WebsiteStudioTopBar";
+import { StudioResponsiveViewportFrame } from "./StudioResponsiveViewportFrame";
 import { canHydrateStudioAgentContext, isWebsiteVoiceAgentEnabled } from "../voice/voice-feature-flag";
 import styles from "./website-studio.module.css";
 
@@ -100,16 +102,45 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   const [dismissedError, setDismissedError] = useState("");
   const visibleError = state.lastCommandError || itemPublishError || saveError;
 
+  const activeTemplate = useMemo(
+    () => getTemplate(state.present.design.template),
+    [state.present.design.template],
+  );
+
+  const displayedProjectName = useMemo(() => {
+    if (
+      persistence === "local" ||
+      state.present.projectId === "demo-portfolio" ||
+      state.present.projectId === "demo-local-site"
+    ) {
+      return (
+        activeTemplate?.name ||
+        state.present.identity.name ||
+        projectName ||
+        "Interactive Flagship Demo"
+      );
+    }
+    return projectName || state.present.identity.name || "My Website";
+  }, [
+    persistence,
+    state.present.projectId,
+    state.present.design.template,
+    activeTemplate,
+    state.present.identity.name,
+    projectName,
+  ]);
+
   const selectPreviewTarget = useCallback((next: PreviewTarget) => {
     setPreviewTarget(next);
-    if (next.section === "projects" && next.itemId && next.itemId !== "__index__" && next.property) {
+    // Only exit preview mode and open inspector if NOT in preview mode
+    if (!previewOnly && next.section === "projects" && next.itemId && next.itemId !== "__index__" && next.property) {
       setPreviewOnly(false);
       dispatch({ type: "selectPanel", panel: "content" });
       if (typeof window !== "undefined" && window.innerWidth <= 900) {
         setMobileView("editor");
       }
     }
-  }, []);
+  }, [previewOnly]);
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -137,10 +168,10 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
         // Ignore storage quota errors
       }
       if (isLocalPreviewAuthBypassEnabled()) {
-        saveLocalWebsiteDraft(state.present.projectId, state.present, projectName);
+        saveLocalWebsiteDraft(state.present.projectId, state.present, displayedProjectName);
       }
     }
-  }, [persistence, projectName, state.hydrated, state.present]);
+  }, [persistence, displayedProjectName, state.hydrated, state.present]);
 
   useEffect(() => {
     const existing = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -294,7 +325,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
           dispatch({ type: "hydrate", document: nextDoc });
         }
         const targetId = nextDoc.projectId === "demo-portfolio" ? "demo-local-site" : nextDoc.projectId;
-        saveLocalWebsiteDraft(targetId, { ...nextDoc, projectId: targetId }, projectName);
+        saveLocalWebsiteDraft(targetId, { ...nextDoc, projectId: targetId }, displayedProjectName);
         const localResult = publishLocalWebsiteProject(targetId, targetSlug, selection, itemAction);
         setPublishedDocument(localResult.document);
         setPublication({ ...localResult.publication, document: localResult.document });
@@ -386,7 +417,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     <main className={`website-builder-scope studio studio-workspace ${styles.studioRoot} ${previewOnly ? "preview-only" : ""} ${isLightTemplate(state.present.design.template) ? "light-theme" : ""}`} data-accent={state.present.design.accent} data-mobile-view={mobileView}>
       {voiceEnabled && contextReady && showVoiceWelcome && <div className="vox-studio-welcome" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="vox-welcome-title"><div className="vox-celebration" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span></div><p className="eyebrow">{welcomeFromVox ? "YOUR PRIVATE DRAFT IS READY" : "WELCOME BACK TO YOUR STUDIO"}</p><h2 id="vox-welcome-title">{welcomeFromVox ? "Congratulations! Your private draft is ready." : "Continue your website with Do It AI Agent"}</h2><p>{welcomeFromVox ? "Your website is saved privately. Explore the editor on the left, your live canvas in the center and Do It AI Agent on the right." : "Do It AI Agent can help with the section you are viewing. Start the microphone to give it permission, or continue editing on your own."}</p>{voice.error && <p role="alert">{voice.error}</p>}<div className="vox-welcome-actions"><button className="primary-action" type="button" disabled={voice.status === "connecting"} onClick={() => { if (welcomeFromVox && "speechSynthesis" in window) window.speechSynthesis.cancel(); setDirectorOpen(true); if (!voice.active || voice.status === "error") void voice.start(); else setShowVoiceWelcome(false); }}>{voice.status === "connecting" ? "Connecting AI Agent…" : "Continue with Do It AI Agent 🎙"}</button><button className="secondary-action" type="button" onClick={() => setShowVoiceWelcome(false)}>Explore Studio</button></div><small>Microphone access starts only when you press Continue with Do It AI Agent. Publishing publicly is a separate step.</small></section></div>}
       <WebsiteStudioTopBar
-        projectName={projectName}
+        projectName={displayedProjectName}
         saveStatus={saveError ? "error" : saved ? "saved" : "saving"}
         revisionNumber={state.present.revision}
         backHref={hasWorkspace ? "/do-it-ai" : "/do-it-ai?signin=1"}
@@ -480,7 +511,9 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
             />
           )}
           <section className="preview-shell" data-device={device} aria-label="Live portfolio preview">
-            <StudioPreview document={state.present} target={previewTarget} focusedSkill={focusedSkill} execute={executeManual} reducedMotion={reducedMotion} onNavigate={selectPreviewTarget} />
+            <StudioResponsiveViewportFrame device={device} themeMode={resolvedTheme === "dark" ? "dark" : "light"}>
+              <StudioPreview document={state.present} target={previewTarget} focusedSkill={focusedSkill} execute={executeManual} reducedMotion={reducedMotion} onNavigate={selectPreviewTarget} isPreviewMode={previewOnly} />
+            </StudioResponsiveViewportFrame>
           </section>
         </div>
 
@@ -526,7 +559,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   );
 }
 
-function StudioPreview({ document, target, focusedSkill, execute, reducedMotion, onNavigate }: { document: SiteDocument; target: PreviewTarget; focusedSkill?: SiteDocument["skills"][number]; execute: (command: SiteCommand) => void; reducedMotion: boolean; onNavigate: (target: PreviewTarget) => void }) {
+function StudioPreview({ document, target, focusedSkill, execute, reducedMotion, onNavigate, isPreviewMode = false }: { document: SiteDocument; target: PreviewTarget; focusedSkill?: SiteDocument["skills"][number]; execute: (command: SiteCommand) => void; reducedMotion: boolean; onNavigate: (target: PreviewTarget) => void; isPreviewMode?: boolean }) {
   const previewRef = useRef<HTMLDivElement>(null);
   const currentModeKey =
     target.section === "site pages" || target.section === "blog posts"
@@ -561,7 +594,7 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
     return <StudioBlogIndex document={document} onNavigate={onNavigate} />;
   }
   if (target.section === "projects" && target.itemId === "__index__") {
-    return <StudioToolsIndex document={document} onNavigate={onNavigate} />;
+    return <StudioToolsIndex document={document} onNavigate={onNavigate} isPreviewMode={isPreviewMode} />;
   }
   if (target.section === "projects" && target.itemId && target.itemId !== "__index__") {
     const selectedTool =
@@ -636,6 +669,7 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
                     property,
                   })
                 }
+                isPreviewMode={isPreviewMode}
               >
                 {runner}
               </ToolPageCanvasEditor>
@@ -688,6 +722,7 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
           onOpenTool={(itemId) => onNavigate({ section: "projects", itemId })}
           onOpenToolsIndex={() => onNavigate({ section: "projects", itemId: "__index__" })}
           onSelectToolProperty={(itemId, property) => onNavigate({ section: "projects", itemId, property })}
+          isPreviewMode={isPreviewMode}
         />
       ) : isCollectionTemplate(document.design.template) ? (
         <CollectionHero document={document} navigate={navigateSection} />
@@ -717,7 +752,7 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
       )}
       <PortfolioSections
         document={document}
-        editing
+        editing={!isPreviewMode}
         onOpenPost={(itemId) => onNavigate({ section: "blog posts", itemId })}
         onOpenPage={(itemId) => onNavigate({ section: "site pages", itemId })}
         onOpenTool={(itemId) => onNavigate({ section: "projects", itemId })}
@@ -726,7 +761,7 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
   );
 }
 
-function StudioToolsIndex({ document, onNavigate }: { document: SiteDocument; onNavigate: (target: PreviewTarget) => void }) {
+function StudioToolsIndex({ document, onNavigate, isPreviewMode = false }: { document: SiteDocument; onNavigate: (target: PreviewTarget) => void; isPreviewMode?: boolean }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTag, setSelectedTag] = useState("all");
 
@@ -764,10 +799,16 @@ function StudioToolsIndex({ document, onNavigate }: { document: SiteDocument; on
     >
       <section className="projects-index" style={{ display: "grid", gap: "20px" }}>
         <header style={{ display: "grid", gap: "8px" }}>
-          <p className="section-eyebrow">TOOLS DIRECTORY PREVIEW · {projects.length} INSTALLED TOOLS</p>
+          <p className="section-eyebrow">
+            {isPreviewMode
+              ? "INTERACTIVE AI TOOLS"
+              : `TOOLS DIRECTORY PREVIEW · ${projects.length} INSTALLED TOOLS`}
+          </p>
           <h1 style={{ margin: 0 }}>{document.identity.name} — Interactive AI Tools Suite</h1>
           <p style={{ margin: 0, color: "#94a3b8" }}>
-            Select any tool below to preview its live landing page and customize its hero, inputs, gradient theme, methodology, and FAQs.
+            {isPreviewMode
+              ? "Explore fast, in-browser AI utilities with instant presets and zero signups."
+              : "Select any tool below to preview its live landing page and customize its hero, inputs, gradient theme, methodology, and FAQs."}
           </p>
         </header>
 
@@ -864,29 +905,31 @@ function StudioToolsIndex({ document, onNavigate }: { document: SiteDocument; on
                     <span style={{ fontSize: "11px", fontWeight: 800, color: palette.accentHex, letterSpacing: "0.08em" }}>
                       TOOL {String(index + 1).padStart(2, "0")} · {cleanRole}
                     </span>
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "5px",
-                        fontSize: "10.5px",
-                        padding: "2px 9px",
-                        borderRadius: "999px",
-                        background: `${palette.accentHex}22`,
-                        color: palette.accentHex,
-                        fontWeight: 700,
-                      }}
-                    >
+                    {!isPreviewMode && (
                       <span
                         style={{
-                          width: "8px",
-                          height: "8px",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "5px",
+                          fontSize: "10.5px",
+                          padding: "2px 9px",
                           borderRadius: "999px",
-                          background: `linear-gradient(135deg, ${palette.accentHex}, ${palette.secondaryAccentHex})`,
+                          background: `${palette.accentHex}22`,
+                          color: palette.accentHex,
+                          fontWeight: 700,
                         }}
-                      />
-                      Editable Page
-                    </span>
+                      >
+                        <span
+                          style={{
+                            width: "8px",
+                            height: "8px",
+                            borderRadius: "999px",
+                            background: `linear-gradient(135deg, ${palette.accentHex}, ${palette.secondaryAccentHex})`,
+                          }}
+                        />
+                        Editable Page
+                      </span>
+                    )}
                   </div>
                   <h2 style={{ margin: 0, fontSize: "18px", color: palette.textPrimary }}>{project.title}</h2>
                   <p style={{ margin: 0, fontSize: "13px", color: palette.textSecondary, lineHeight: 1.55 }}>{project.summary}</p>
@@ -911,7 +954,13 @@ function StudioToolsIndex({ document, onNavigate }: { document: SiteDocument; on
                   <div style={{ marginTop: "auto", paddingTop: "8px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
                     <button
                       type="button"
-                      onClick={() => onNavigate({ section: "projects", itemId: project.id, property: "title" })}
+                      onClick={() =>
+                        onNavigate(
+                          isPreviewMode
+                            ? { section: "projects", itemId: project.id }
+                            : { section: "projects", itemId: project.id, property: "title" },
+                        )
+                      }
                       style={{
                         flex: "1 1 auto",
                         display: "inline-flex",
@@ -928,27 +977,35 @@ function StudioToolsIndex({ document, onNavigate }: { document: SiteDocument; on
                         cursor: "pointer",
                       }}
                     >
-                      <Wrench size={13} /> Open &amp; Customize Landing Page
+                      {isPreviewMode ? (
+                        <>Open Tool &rarr;</>
+                      ) : (
+                        <>
+                          <Wrench size={13} /> Open &amp; Customize Landing Page
+                        </>
+                      )}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate({ section: "projects", itemId: project.id, property: "toolAccentHex" })}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "5px",
-                        padding: "9px 11px",
-                        borderRadius: "10px",
-                        border: `1px solid ${palette.accentHex}55`,
-                        background: "rgba(15, 23, 42, 0.7)",
-                        color: palette.textPrimary,
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        cursor: "pointer",
-                      }}
-                    >
-                      <Sparkles size={13} /> Theme
-                    </button>
+                    {!isPreviewMode && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate({ section: "projects", itemId: project.id, property: "toolAccentHex" })}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "5px",
+                          padding: "9px 11px",
+                          borderRadius: "10px",
+                          border: `1px solid ${palette.accentHex}55`,
+                          background: "rgba(15, 23, 42, 0.7)",
+                          color: palette.textPrimary,
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        <Sparkles size={13} /> Theme
+                      </button>
+                    )}
                   </div>
                 </article>
               );

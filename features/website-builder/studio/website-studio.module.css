@@ -93,12 +93,10 @@
   padding: 12px;
 }
 
-.workspaceGrid > :global(.preview-shell)[data-device="tablet"] {
-  max-width: calc(768px + 24px);
-}
-
+.workspaceGrid > :global(.preview-shell)[data-device="tablet"],
 .workspaceGrid > :global(.preview-shell)[data-device="mobile"] {
-  max-width: calc(390px + 24px);
+  max-width: 100%;
+  padding: 0;
 }
 
 .studioRoot .workspaceGrid > :global(.preview-shell) > :global(.portfolio-preview) {
