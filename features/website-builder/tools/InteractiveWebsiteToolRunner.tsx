@@ -604,8 +604,24 @@ function applyNativeToolOverrides(params: {
       ? (Array.from(heroGrid.children).find((c) => c !== heroLeftCol) as HTMLElement | undefined)
       : undefined;
 
-  if (h1) h1.dataset.wbProperty = "title";
-  if (heroContainer) heroContainer.dataset.wbHero = "true";
+  if (h1) {
+    h1.dataset.wbProperty = "title";
+    if (displayMode === "workspace-only") {
+      h1.style.display = "none";
+    }
+  }
+  if (breadcrumb && displayMode === "workspace-only") {
+    breadcrumb.style.display = "none";
+  }
+  if (heroContainer) {
+    heroContainer.dataset.wbHero = "true";
+    if (
+      displayMode === "workspace-only" &&
+      !heroContainer.querySelector("input, textarea, select, form")
+    ) {
+      heroContainer.style.display = "none";
+    }
+  }
   if (heroGrid) {
     heroGrid.dataset.wbHeroGrid = "true";
     heroGrid.style.display = displayMode === "workspace-only" ? "none" : "";

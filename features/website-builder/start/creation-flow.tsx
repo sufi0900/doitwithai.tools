@@ -18,12 +18,166 @@ import type { GuidedInterview } from "@/features/website-builder/domain/guided-i
 import { GuidedInterviewPanel } from "./guided-interview";
 import { completeGuidedDirection, GUIDED_INTERVIEW_STEPS } from "@/features/website-builder/domain/guided-interview";
 import { VoxGuidedInterview } from "./vox-guided-interview";
+import { PromptFirstOnboardingFlow } from "./PromptFirstOnboardingFlow";
+import { isWebsiteVoiceAgentEnabled } from "@/features/website-builder/voice/voice-feature-flag";
+import type {
+  PromptHydrationResult,
+  WebsiteTypeCategory,
+} from "@/features/website-builder/domain/prompt-hydration-contract";
+import {
+  accentOptions,
+  socialPlatformOptions,
+  type SiteDocument,
+} from "@/features/website-builder/domain/site-document";
 import { emptyVoiceOnboarding, isVoiceDraftReady, parseCoreSkills, voiceOnboardingSchema, type VoiceOnboarding } from "@/features/website-builder/domain/voice-onboarding";
 import { describeCreationIssue, guidedCreateSchema, selectedFirstProject } from "@/features/website-builder/domain/project-creation";
 
 type Mode = "guided" | "manual" | "template";
 
-export function CreationFlow({ authenticated, suggestedName = "", ownerId = "guest" }: { authenticated: boolean; suggestedName?: string; ownerId?: string }) {
+const TEMPLATE_ID_ALIASES: Record<string, TemplateId> = {
+  "founder-authority": "founder-authority-brand",
+  "consultant-agency": "consultant-lead-engine",
+  "rose-creative": "rose-studio",
+  "executive-editorial": "professional-2d",
+  "olive-editorial": "olive-journal",
+  "creator-newsletter": "creator-newsletter-hub",
+  "small-business-startup": "startup-service-agency",
+};
+
+function resolveHydratedTemplateId(rawId: string): TemplateId {
+  const mapped = TEMPLATE_ID_ALIASES[rawId] ?? rawId;
+  if (getTemplate(mapped as TemplateId)) {
+    return mapped as TemplateId;
+  }
+  return "doitwithai-flagship";
+}
+
+function normalizeSocialPlatform(
+  raw: string,
+): (typeof socialPlatformOptions)[number] {
+  const lower = raw.trim().toLowerCase();
+  if (lower === "twitter" || lower === "x.com") return "x";
+  if ((socialPlatformOptions as readonly string[]).includes(lower)) {
+    return lower as (typeof socialPlatformOptions)[number];
+  }
+  return "website";
+}
+
+function hydrateSiteDocumentFromPrompt(
+  projectId: string,
+  templateId: TemplateId,
+  result: PromptHydrationResult,
+): SiteDocument {
+  const base =
+    getTemplate(templateId)?.document ?? PORTFOLIO_TEMPLATES[0].document;
+  const flat = isLightTemplate(templateId) || templateId === "doitwithai-flagship" || templateId === "micro-saas-launchpad";
+
+  const accent = (accentOptions as readonly string[]).includes(
+    result.themeTokens.accent,
+  )
+    ? (result.themeTokens.accent as SiteDocument["design"]["accent"])
+    : base.design.accent;
+
+  const socials = (result.mappedSlots.contact?.socialLinks ?? [])
+    .slice(0, 10)
+    .map((s, idx) => ({
+      id: `social-${idx + 1}`,
+      platform: normalizeSocialPlatform(s.platform),
+      url: s.url,
+    }));
+
+  const faqs = (result.mappedSlots.faqs ?? []).map((f) => ({
+    question: f.question,
+    answer: f.answer,
+  }));
+
+  const mappedTools = result.mappedSlots.toolsOrProjects ?? [];
+  const nextProjects =
+    mappedTools.length > 0
+      ? mappedTools.map((t, idx) => {
+          const existing = base.content.projects[idx] ?? base.content.projects[0];
+          return {
+            ...(existing ?? {
+              id: `project-${idx + 1}`,
+              title: t.title,
+              role: "Interactive Tool",
+              period: "",
+              summary: t.summary,
+              technologies: [],
+              link: "",
+              caseStudySlug: t.slug || `tool-${idx + 1}`,
+              challenge: "",
+              approach: "",
+              outcome: "",
+              mediaIds: [],
+            }),
+            id: existing?.id ?? `project-${idx + 1}`,
+            title: t.title,
+            summary: t.summary,
+            caseStudySlug: t.slug || existing?.caseStudySlug || `tool-${idx + 1}`,
+            ...(idx === 0 && faqs.length > 0 ? { customFaqs: faqs } : {}),
+          };
+        })
+      : base.content.projects.map((p, idx) =>
+          idx === 0 && faqs.length > 0 ? { ...p, customFaqs: faqs } : p,
+        );
+
+  return {
+    ...base,
+    projectId,
+    updatedAt: new Date().toISOString(),
+    identity: {
+      ...base.identity,
+      name: result.mappedSlots.hero.title,
+      intro: result.mappedSlots.hero.subtitle,
+    },
+    design: {
+      ...base.design,
+      template: templateId,
+      accent,
+      background: flat
+        ? base.design.background
+        : result.themeTokens.mode === "light"
+          ? "ivory"
+          : "obsidian",
+    },
+    content: {
+      ...base.content,
+      about: {
+        ...base.content.about,
+        heading: result.mappedSlots.about?.heading ?? base.content.about.heading,
+        body: result.mappedSlots.about?.bio ?? base.content.about.body,
+      },
+      projects: nextProjects,
+      contact: {
+        ...base.content.contact,
+        email: result.mappedSlots.contact?.email ?? base.content.contact.email,
+        location:
+          result.mappedSlots.contact?.location ??
+          result.mappedSlots.about?.location ??
+          base.content.contact.location,
+        cta: result.mappedSlots.hero.primaryCtaLabel || base.content.contact.cta,
+        socials: socials.length > 0 ? socials : base.content.contact.socials,
+      },
+    },
+  };
+}
+
+export function CreationFlow({
+  authenticated,
+  suggestedName = "",
+  ownerId = "guest",
+  initialPrompt = "",
+  initialWebsiteType = "multi-tool",
+  initialTemplateId = "auto",
+}: {
+  authenticated: boolean;
+  suggestedName?: string;
+  ownerId?: string;
+  initialPrompt?: string;
+  initialWebsiteType?: WebsiteTypeCategory;
+  initialTemplateId?: string;
+}) {
   const router = useRouter();
   const workspace = useWorkspace();
   const isAuthed = authenticated || Boolean(workspace?.user);
@@ -257,11 +411,117 @@ export function CreationFlow({ authenticated, suggestedName = "", ownerId = "gue
     setForm((current) => ({ ...current, name: value("name") ?? current.name, role: value("role") ?? current.role, intro: value("intro") ?? current.intro, skills: skills.length ? skills.join(", ") : current.skills, education: education.length ? education.join("\n") : current.education }));
   }
 
-  if (!mode) return <section className="choice-grid">
-    <button onClick={() => setMode("guided")}><span>01 · RECOMMENDED</span><h2>Build with Do It AI Agent</h2><p>Talk through your goals. Do It AI Agent confirms exact details and creates a private, reviewable first draft.</p><b>Start voice creation →</b></button>
-    <button onClick={() => setMode("manual")}><span>02 · ACCESSIBLE ALTERNATIVE</span><h2>Use keyboard and text</h2><p>Create with the same guided questions when a microphone is unavailable or precise typing works better.</p><b>Start accessible setup →</b></button>
-    <button onClick={() => setMode("template")}><span>03 · 16 CURATED TEMPLATES</span><h2>Choose a template</h2><p>Browse Blogging, Personal Brand, Startup/SaaS, and 3D Interactive layouts and customize in Studio.</p><b>Browse 16 templates →</b></button>
-  </section>;
+  const voiceEnabled = isWebsiteVoiceAgentEnabled();
+
+  async function handleHydrationComplete(result: PromptHydrationResult) {
+    const chosenTemplateId = resolveHydratedTemplateId(result.selectedTemplateId);
+    const localId = crypto.randomUUID();
+    const hydratedDoc = hydrateSiteDocumentFromPrompt(
+      localId,
+      chosenTemplateId,
+      result,
+    );
+
+    const persistHeldItems = (projectId: string) => {
+      if (result.heldItems && result.heldItems.length > 0) {
+        const serialized = JSON.stringify(result.heldItems);
+        try {
+          sessionStorage.setItem(`wb_held_items:${projectId}`, serialized);
+          localStorage.setItem(`wb_held_items:${projectId}`, serialized);
+        } catch {}
+      }
+    };
+
+    const createLocal = () => {
+      const rec = createLocalWebsiteProject({
+        id: localId,
+        name: result.mappedSlots.hero.title || "My AI Website",
+        templateId: chosenTemplateId,
+        creationMode: "guided",
+        document: hydratedDoc,
+        autoPublish: true,
+      });
+      persistHeldItems(rec.id);
+      router.push(`/ai-website-builder/studio/${rec.id}`);
+    };
+
+    if (!isAuthed) {
+      if (isLocalPreviewAuthBypassEnabled()) {
+        createLocal();
+        return;
+      }
+      if (workspace) {
+        workspace.signIn();
+        return;
+      }
+      router.push("/do-it-ai?signin=1&next=/ai-website-builder/start");
+      return;
+    }
+
+    try {
+      const response = await authorizedWebsiteFetch("/api/projects", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          mode: "template",
+          templateId: chosenTemplateId,
+          projectName: result.mappedSlots.hero.title || "My AI Website",
+        }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        projectId?: string;
+      };
+      if (!response.ok || !payload.projectId) {
+        if (isLocalPreviewAuthBypassEnabled()) {
+          createLocal();
+          return;
+        }
+        throw new Error("Could not create your website draft.");
+      }
+      const projectId = payload.projectId;
+      const serverDoc: SiteDocument = { ...hydratedDoc, projectId };
+      await authorizedWebsiteFetch(`/api/projects/${projectId}`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: serverDoc.identity.name,
+          document: serverDoc,
+        }),
+      }).catch(() => {});
+      persistHeldItems(projectId);
+      router.push(`/ai-website-builder/studio/${projectId}`);
+    } catch {
+      if (isLocalPreviewAuthBypassEnabled()) {
+        createLocal();
+        return;
+      }
+      throw new Error("Could not save your generated website.");
+    }
+  }
+
+  if (!mode) {
+    return (
+      <div className="space-y-4">
+        <PromptFirstOnboardingFlow
+          initialPrompt={initialPrompt}
+          initialWebsiteType={initialWebsiteType}
+          initialTemplateId={initialTemplateId}
+          onHydrationComplete={handleHydrationComplete}
+        />
+        {voiceEnabled ? (
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={() => setMode("guided")}
+              className="text-xs font-medium text-slate-500 underline hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+            >
+              Or start with Voice-Guided Creation →
+            </button>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   return <section className="creation-card">
     <button className="text-action back-action" onClick={() => setMode(null)}>← Change creation path</button>

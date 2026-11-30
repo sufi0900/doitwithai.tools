@@ -34,6 +34,10 @@ import {
 import { InteractiveWebsiteToolRunner, resolveToolVisualPalette } from "@/features/website-builder/tools/InteractiveWebsiteToolRunner";
 import { ToolPageCanvasEditor } from "./tool-page-canvas-editor";
 import { V2ToolLandingSection } from "../portfolio/V2ToolLandingSection";
+import {
+  WebsiteStudioDirectorDrawer,
+  type HeldOnboardingItem,
+} from "./WebsiteStudioDirectorDrawer";
 
 type Publication = { slug: string; revision: number; published_at: string; document?: SiteDocument };
 
@@ -43,6 +47,21 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   const { saved, error: saveError, flush, revision: serverRevision, acceptExternal } = useDraftSave(state.present, state.hydrated, persistence === "server", initialDocument?.revision ?? 0);
   const latestDraft = useRef(state.present);
   latestDraft.current = state.present;
+  const [heldItems, setHeldItems] = useState<HeldOnboardingItem[]>([]);
+
+  useEffect(() => {
+    const pid = state.present.projectId;
+    if (!pid) return;
+    try {
+      const raw =
+        sessionStorage.getItem(`wb_held_items:${pid}`) ||
+        localStorage.getItem(`wb_held_items:${pid}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setHeldItems(parsed);
+      }
+    } catch {}
+  }, [state.present.projectId]);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [previewOnly, setPreviewOnly] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
@@ -422,9 +441,47 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
           <StudioPreview document={state.present} target={previewTarget} focusedSkill={focusedSkill} execute={executeManual} reducedMotion={reducedMotion} onNavigate={selectPreviewTarget} />
         </section>}
 
-        {!previewOnly && !editorExpanded && !voiceHidden && <button type="button" className="panel-resizer voice-resizer" style={{ right: `min(26vw, ${voiceWidth}px)` }} aria-label="Resize voice assistant" onPointerDown={(event) => beginResize(event, voiceWidth, setVoiceWidth, 260, Math.min(480, Math.round(window.innerWidth * 0.26)), -1)} />}
-        {!previewOnly && !voiceHidden && <VoicePanel {...voice} contextHint={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Tell Do It AI Agent your article idea or open it directly in the AI Content Writer Studio for deep SEO generation." : state.selectedPanel === "opportunity" ? "Do It AI Agent can explain this opportunity variant and open its source review." : state.selectedPanel === "design" ? "Describe the visual mood or template category you want. Do It AI Agent can switch templates and accents." : state.selectedPanel === "content" && previewTarget.section === "site pages" ? "Do It AI Agent can help structure your page and navigate to the details you want to edit." : undefined} suggestedRequest={state.selectedPanel === "opportunity" ? "Show the opportunity source review" : state.selectedPanel === "design" ? "Show the design panel" : state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Open in AI Content Writer" : undefined} onUseConversationNotes={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? () => { const notes = voice.transcript.filter(item => item.speaker === "user" && item.final).slice(-8).map(item => item.text).join("\n").slice(0, 3000); if (notes) setBlogNotesSeed({ id: Date.now(), text: notes }); } : undefined} onHide={() => { setVoiceHidden(true); setMobileView("canvas"); }} />}
-        {!previewOnly && voiceHidden && <button type="button" className="restore-voice" onClick={() => { setVoiceHidden(false); setMobileView("voice"); }}><PanelRightOpen size={16} />{voice.active ? "Do It AI Agent is active · show conversation" : "Show AI studio agent"}</button>}
+        <WebsiteStudioDirectorDrawer
+          open={!previewOnly && !editorExpanded && !voiceHidden}
+          onClose={() => {
+            setVoiceHidden(true);
+            setMobileView("canvas");
+          }}
+          heldItems={heldItems}
+          onDismissHeldItems={() => {
+            setHeldItems([]);
+            try {
+              const pid = state.present.projectId;
+              sessionStorage.removeItem(`wb_held_items:${pid}`);
+              localStorage.removeItem(`wb_held_items:${pid}`);
+            } catch {}
+          }}
+        >
+          <VoicePanel
+            {...voice}
+            contextHint={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Tell Do It AI Agent your article idea or open it directly in the AI Content Writer Studio for deep SEO generation." : state.selectedPanel === "opportunity" ? "Do It AI Agent can explain this opportunity variant and open its source review." : state.selectedPanel === "design" ? "Describe the visual mood or template category you want. Do It AI Agent can switch templates and accents." : state.selectedPanel === "content" && previewTarget.section === "site pages" ? "Do It AI Agent can help structure your page and navigate to the details you want to edit." : undefined}
+            suggestedRequest={state.selectedPanel === "opportunity" ? "Show the opportunity source review" : state.selectedPanel === "design" ? "Show the design panel" : state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Open in AI Content Writer" : undefined}
+            onUseConversationNotes={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? () => { const notes = voice.transcript.filter(item => item.speaker === "user" && item.final).slice(-8).map(item => item.text).join("\n").slice(0, 3000); if (notes) setBlogNotesSeed({ id: Date.now(), text: notes }); } : undefined}
+            onHide={() => { setVoiceHidden(true); setMobileView("canvas"); }}
+          />
+        </WebsiteStudioDirectorDrawer>
+        {!previewOnly && voiceHidden && (
+          <button
+            type="button"
+            className="restore-voice"
+            onClick={() => {
+              setVoiceHidden(false);
+              setMobileView("voice");
+            }}
+          >
+            <PanelRightOpen size={16} />
+            {voice.active
+              ? "AI Director active · show"
+              : heldItems.length > 0
+                ? `AI Director (${heldItems.length} held)`
+                : "AI Director"}
+          </button>
+        )}
       </div>
       {visibleError && visibleError !== dismissedError && <div className="studio-error-toast" role="alert"><strong>Action needs attention</strong><button type="button" aria-label="Dismiss notification" onClick={() => setDismissedError(visibleError)}>Dismiss</button><p>{visibleError}</p>{saveError && <button type="button" onClick={() => void flush().catch(() => undefined)}>Retry saving</button>}</div>}
       <footer className="command-footer"><span>One governed command pipeline</span><p>Manual edit <b>→</b> validation <b>→</b> revision <b>→</b> undo</p><p>Voice tool <b>→</b> validation <b>→</b> revision <b>→</b> undo</p></footer>
