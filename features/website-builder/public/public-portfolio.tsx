@@ -9,6 +9,8 @@ import { isFlatTemplate, isCollectionTemplate, isLightTemplate } from "@/feature
 import { CollectionHero } from "@/features/website-builder/portfolio/collection-templates";
 import { EditorialFlagshipHero, isEditorialFlagshipTemplate } from "@/features/website-builder/portfolio/editorial-flagship-templates";
 import { ProfessionalHeroAside } from "@/features/website-builder/portfolio/professional-hero-aside";
+import { FlagshipSiteHeader } from "../portfolio/FlagshipSiteHeader";
+import { V2WebsiteToolDirectory } from "../portfolio/V2MultiToolDirectoryHub";
 import { VisitorVox } from "./visitor-vox";
 
 const backgroundClass: Record<SiteDocument["design"]["background"], string> = {
@@ -38,28 +40,37 @@ export function PublicPortfolio({
   }, []);
   const focusedSkill = document.skills.find((skill) => skill.id === document.scene.focusedSkill);
   const isLightTheme = isLightTemplate(document.design.template);
+  const isFlagship = document.design.template === "doitwithai-flagship";
   const initials = document.identity.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "AI";
   return (
     <main
       className={`website-builder-scope studio public-site template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${backgroundClass[document.design.background] ?? "bg-obsidian"} ${isLightTheme ? "light-theme" : ""}`}
       data-accent={document.design.accent}
     >
-      <header className="public-nav">
-        <a className="public-identity" href="#">
-          <i>{initials}</i>
-          <strong>{document.identity.name}</strong>
-        </a>
-        <PortfolioNavigation document={document} publicBasePath={path} />
-        {document.content.contact.email ? (
-          <a className="public-contact-link" href="#contact">
-            Contact
+      {isFlagship ? (
+        <FlagshipSiteHeader document={document} publicBasePath={path} activePage="home" />
+      ) : (
+        <header className="public-nav">
+          <a className="public-identity" href="#">
+            <i>{initials}</i>
+            <strong>{document.identity.name}</strong>
           </a>
-        ) : (
-          <span />
-        )}
-      </header>
+          <PortfolioNavigation document={document} publicBasePath={path} />
+          {document.content.contact.email ? (
+            <a className="public-contact-link" href="#contact">
+              Contact
+            </a>
+          ) : (
+            <span />
+          )}
+        </header>
+      )}
       <div className="portfolio-preview" aria-label={`${document.identity.name}'s website`}>
-        {isEditorialFlagshipTemplate(document.design.template) ? (
+        {isFlagship ? (
+          <section id="hero">
+            <V2WebsiteToolDirectory document={document} publicBasePath={path} homepage />
+          </section>
+        ) : isEditorialFlagshipTemplate(document.design.template) ? (
           <EditorialFlagshipHero document={document} publicBasePath={path} />
         ) : isCollectionTemplate(document.design.template) ? (
           <CollectionHero document={document} publicBasePath={path} />

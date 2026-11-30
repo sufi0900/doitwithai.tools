@@ -313,3 +313,45 @@
   border-color: #e2e8f0 !important;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
 }
+
+.flagship-home-sections {
+  --text: #0f172a;
+  --muted: #475569;
+  --line: #e2e8f0;
+  --accent: #3453c2;
+  background: #fff;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.dark .flagship-home-sections {
+  --text: #f1f5f9;
+  --muted: #b0bacb;
+  --line: rgb(255 255 255 / 12%);
+  --accent: #a2b4ff;
+  background: #14171d;
+}
+
+.flagship-home-sections .homepage-journal,
+.flagship-home-sections .portfolio-section {
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: clamp(28px, 5vw, 56px) clamp(20px, 5vw, 32px);
+}
+
+.flagship-home-sections :is(.section-heading, .contact-section, .homepage-journal) h2 {
+  max-width: 32ch;
+  color: var(--text);
+  font-size: clamp(1.5rem, 4vw, 2.375rem);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.flagship-home-sections .contact-section > div {
+  flex-wrap: wrap;
+}
+
+.flagship-home-sections .homepage-journal-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}

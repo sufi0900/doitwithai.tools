@@ -1,10 +1,10 @@
 "use client";
 
-import { Copy, RotateCcw, Sparkles, Volume2, Wrench, X } from "lucide-react";
+import { Copy, RotateCcw, Volume2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SiteCommand } from "@/features/website-builder/domain/commands";
 import type { PortfolioSection, SiteDocument } from "@/features/website-builder/domain/site-document";
 import { hasPublicationChanges, publicationChoices } from "@/features/website-builder/domain/publication-selection";
@@ -34,7 +34,8 @@ import {
   saveLocalWebsiteDraft,
   unpublishLocalWebsiteProject,
 } from "@/features/website-builder/lib/local-websites-store";
-import { InteractiveWebsiteToolRunner, resolveToolVisualPalette } from "@/features/website-builder/tools/InteractiveWebsiteToolRunner";
+import { FlagshipSiteHeader, type FlagshipPage } from "../portfolio/FlagshipSiteHeader";
+import { V2WebsiteToolDirectory } from "../portfolio/V2MultiToolDirectoryHub";
 import { ToolPageCanvasEditor } from "./tool-page-canvas-editor";
 import { V2ToolLandingSection } from "../portfolio/V2ToolLandingSection";
 import {
@@ -568,6 +569,38 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
         ? `tool:${target.itemId}`
         : "home";
   const previousPreviewMode = useRef(currentModeKey);
+  const isFlagship = document.design.template === "doitwithai-flagship";
+  const flagshipTargets: Record<FlagshipPage, PreviewTarget> = {
+    home: { section: "hero" },
+    tools: { section: "projects", itemId: "__index__" },
+    blog: { section: "blog posts", itemId: "__index__" },
+    about: { section: "about" },
+    contact: { section: "contact" },
+  };
+  const activeFlagshipPage = (Object.keys(flagshipTargets) as FlagshipPage[]).find((page) => {
+    const destination = flagshipTargets[page];
+    return destination.section === target.section && destination.itemId === target.itemId;
+  });
+
+  function renderCanvas(children: ReactNode, viewClass = "") {
+    const templateClasses = `bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`;
+    return (
+      <div
+        ref={previewRef}
+        className={`portfolio-preview ${templateClasses} ${viewClass} ${isFlagship ? styles.flagshipCanvas : ""}`}
+        data-accent={document.design.accent}
+      >
+        {isFlagship && (
+          <FlagshipSiteHeader
+            document={document}
+            activePage={activeFlagshipPage}
+            onNavigate={(page) => onNavigate(flagshipTargets[page])}
+          />
+        )}
+        {children}
+      </div>
+    );
+  }
 
   useLayoutEffect(() => {
     const container = previewRef.current;
@@ -580,21 +613,30 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
       }
       return;
     }
-    const frame = window.requestAnimationFrame(() =>
+    const view = container.ownerDocument.defaultView;
+    if (!view) return;
+    const frame = view.requestAnimationFrame(() =>
       scrollPreviewContainer(
         container,
         target,
         reducedMotion || changedRoute ? "auto" : "smooth",
+        isFlagship ? container.querySelector<HTMLElement>("[data-flagship-header]")?.offsetHeight : undefined,
       ),
     );
-    return () => window.cancelAnimationFrame(frame);
-  }, [currentModeKey, reducedMotion, target]);
+    return () => view.cancelAnimationFrame(frame);
+  }, [currentModeKey, isFlagship, reducedMotion, target]);
 
   if (target.section === "blog posts" && target.itemId === "__index__") {
-    return <StudioBlogIndex document={document} onNavigate={onNavigate} />;
+    return renderCanvas(<StudioBlogIndex document={document} onNavigate={onNavigate} />, "studio-blog-index");
   }
   if (target.section === "projects" && target.itemId === "__index__") {
-    return <StudioToolsIndex document={document} onNavigate={onNavigate} isPreviewMode={isPreviewMode} />;
+    return renderCanvas(
+      <V2WebsiteToolDirectory
+        document={document}
+        onOpenTool={(itemId) => onNavigate({ section: "projects", itemId })}
+        onCustomizeTool={!isPreviewMode ? (itemId) => onNavigate({ section: "projects", itemId, property: "title" }) : undefined}
+      />,
+    );
   }
   if (target.section === "projects" && target.itemId && target.itemId !== "__index__") {
     const selectedTool =
@@ -632,88 +674,82 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
         })
       : "empty";
 
-    return (
-      <div
-        ref={previewRef}
-        className={`portfolio-preview content-draft-preview focused-tool-preview bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`}
-        data-accent={document.design.accent}
-      >
-        {selectedTool ? (
-          <V2ToolLandingSection
-            key={toolRunnerStateKey}
-            tool={selectedTool}
-            siteName={document.identity.name}
-            siteSlug={document.projectId}
-            siteAccent={document.design.accent}
-            siteBackground={document.design.background}
-            backLabel={
+    return renderCanvas(
+      selectedTool ? (
+        <V2ToolLandingSection
+          key={toolRunnerStateKey}
+          tool={selectedTool}
+          siteName={document.identity.name}
+          siteSlug={document.projectId}
+          siteAccent={document.design.accent}
+          siteBackground={document.design.background}
+          backLabel={
+            document.content.projects.length > 1
+              ? `All ${document.content.projects.length} Tools`
+              : "Homepage"
+          }
+          onBack={() =>
+            onNavigate(
               document.content.projects.length > 1
-                ? `All ${document.content.projects.length} Tools`
-                : "Homepage"
-            }
-            onBack={() =>
-              onNavigate(
-                document.content.projects.length > 1
-                  ? { section: "projects", itemId: "__index__" }
-                  : { section: "hero" },
-              )
-            }
-            wrapRunner={(runner) => (
-              <ToolPageCanvasEditor
-                tool={selectedTool}
-                selectedField={target.property}
-                onSelectProperty={(property) =>
-                  onNavigate({
-                    section: "projects",
-                    itemId: selectedTool.id,
-                    property,
-                  })
-                }
-                isPreviewMode={isPreviewMode}
-              >
-                {runner}
-              </ToolPageCanvasEditor>
-            )}
-          />
-        ) : (
-          <div className="portfolio-empty-state">Add or install a tool to preview its landing page here.</div>
-        )}
-      </div>
+                ? { section: "projects", itemId: "__index__" }
+                : { section: "hero" },
+            )
+          }
+          wrapRunner={(runner) => (
+            <ToolPageCanvasEditor
+              tool={selectedTool}
+              selectedField={target.property}
+              onSelectProperty={(property) =>
+                onNavigate({
+                  section: "projects",
+                  itemId: selectedTool.id,
+                  property,
+                })
+              }
+              isPreviewMode={isPreviewMode}
+            >
+              {runner}
+            </ToolPageCanvasEditor>
+          )}
+        />
+      ) : (
+        <div className="portfolio-empty-state">Add or install a tool to preview its landing page here.</div>
+      ),
+      "content-draft-preview focused-tool-preview",
     );
   }
 
   const item = target.section === "site pages" ? document.publishing.pages.find((entry) => entry.id === target.itemId) : target.section === "blog posts" ? document.publishing.posts.find((entry) => entry.id === target.itemId) : undefined;
   if (target.section === "site pages" || target.section === "blog posts") {
     const cover = item ? document.media.assets.find((asset) => asset.id === item.coverMediaId) : undefined;
-    return (
-      <div ref={previewRef} className={`portfolio-preview content-draft-preview bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`} data-accent={document.design.accent}>
-        {item ? (
-          <article>
-            <p className="section-eyebrow">{target.section === "blog posts" ? "BLOG ARTICLE PREVIEW" : "SITE PAGE PREVIEW"}</p>
-            <h1>{item.title}</h1>
-            {"excerpt" in item && item.excerpt && <p className="draft-excerpt">{item.excerpt}</p>}
-            {cover && <figure className="published-content-cover draft-cover"><Image src={cover.url} alt={cover.alt} fill sizes="(max-width: 900px) 94vw, 900px" unoptimized /></figure>}
-            <StructuredContent document={document} blocks={item.blocks} richContent={item.richContent} />
-          </article>
-        ) : (
-          <div className="portfolio-empty-state">Create an item to preview it here.</div>
-        )}
-      </div>
+    return renderCanvas(
+      item ? (
+        <article>
+          <p className="section-eyebrow">{target.section === "blog posts" ? "BLOG ARTICLE PREVIEW" : "SITE PAGE PREVIEW"}</p>
+          <h1>{item.title}</h1>
+          {"excerpt" in item && item.excerpt && <p className="draft-excerpt">{item.excerpt}</p>}
+          {cover && <figure className="published-content-cover draft-cover"><Image src={cover.url} alt={cover.alt} fill sizes="(max-width: 900px) 94vw, 900px" unoptimized /></figure>}
+          <StructuredContent document={document} blocks={item.blocks} richContent={item.richContent} />
+        </article>
+      ) : (
+        <div className="portfolio-empty-state">Create an item to preview it here.</div>
+      ),
+      "content-draft-preview",
     );
   }
 
   const navigateSection = (section: PortfolioSection) => onNavigate({ section });
   const sceneHint = document.scene.family === "kinetic-gallery" ? "Move to shift perspective · Select a skill" : document.scene.family === "velocity-roadster" ? "Move to steer the light · Watch the road flow" : document.scene.family === "professional-2d" || document.scene.family === "doitwithai-editorial-grid" ? "" : "Drag to orbit · Scroll to zoom · Select a skill";
 
-  return (
-    <div ref={previewRef} className={`portfolio-preview bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`} data-accent={document.design.accent}>
-      <PortfolioNavigation
+  return renderCanvas(
+    <>
+      {!isFlagship && <PortfolioNavigation
         document={document}
         onNavigateSection={navigateSection}
         onNavigatePage={(itemId) => onNavigate({ section: "site pages", itemId })}
         onNavigateBlog={() => onNavigate({ section: "blog posts", itemId: "__index__" })}
         onNavigateTools={() => onNavigate({ section: "projects", itemId: "__index__" })}
-      />
+      />}
       {isEditorialFlagshipTemplate(document.design.template) ? (
         <EditorialFlagshipHero
           document={document}
@@ -757,268 +793,12 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
         onOpenPage={(itemId) => onNavigate({ section: "site pages", itemId })}
         onOpenTool={(itemId) => onNavigate({ section: "projects", itemId })}
       />
-    </div>
-  );
-}
-
-function StudioToolsIndex({ document, onNavigate, isPreviewMode = false }: { document: SiteDocument; onNavigate: (target: PreviewTarget) => void; isPreviewMode?: boolean }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedTag, setSelectedTag] = useState("all");
-
-  const projects = document.content.projects;
-  const allTags = useMemo(() => {
-    const set = new Set<string>();
-    for (const p of projects) {
-      if (p.role) set.add(p.role);
-      for (const tech of p.technologies.slice(0, 3)) set.add(tech);
-    }
-    return ["all", ...Array.from(set).slice(0, 8)];
-  }, [projects]);
-
-  const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return projects.filter((p) => {
-      const matchesQ =
-        !q ||
-        p.title.toLowerCase().includes(q) ||
-        p.summary.toLowerCase().includes(q) ||
-        p.role.toLowerCase().includes(q) ||
-        p.technologies.some((t) => t.toLowerCase().includes(q));
-      const matchesTag =
-        selectedTag === "all" ||
-        p.role === selectedTag ||
-        p.technologies.includes(selectedTag);
-      return matchesQ && matchesTag;
-    });
-  }, [projects, searchQuery, selectedTag]);
-
-  return (
-    <div
-      className={`portfolio-preview content-draft-preview studio-blog-index bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`}
-      data-accent={document.design.accent}
-    >
-      <section className="projects-index" style={{ display: "grid", gap: "20px" }}>
-        <header style={{ display: "grid", gap: "8px" }}>
-          <p className="section-eyebrow">
-            {isPreviewMode
-              ? "INTERACTIVE AI TOOLS"
-              : `TOOLS DIRECTORY PREVIEW · ${projects.length} INSTALLED TOOLS`}
-          </p>
-          <h1 style={{ margin: 0 }}>{document.identity.name} — Interactive AI Tools Suite</h1>
-          <p style={{ margin: 0, color: "#94a3b8" }}>
-            {isPreviewMode
-              ? "Explore fast, in-browser AI utilities with instant presets and zero signups."
-              : "Select any tool below to preview its live landing page and customize its hero, inputs, gradient theme, methodology, and FAQs."}
-          </p>
-        </header>
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center", justifyContent: "space-between" }}>
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Search ${projects.length} tools by name, category, or tag...`}
-            style={{
-              flex: "1 1 240px",
-              padding: "10px 14px",
-              borderRadius: "10px",
-              border: "1px solid rgba(99, 102, 241, 0.3)",
-              background: "rgba(15, 23, 42, 0.75)",
-              color: "#f8fafc",
-              fontSize: "13px",
-            }}
-          />
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-            {allTags.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => setSelectedTag(tag)}
-                style={{
-                  padding: "6px 11px",
-                  borderRadius: "999px",
-                  border: selectedTag === tag ? "1px solid #22d3ee" : "1px solid rgba(148, 163, 184, 0.25)",
-                  background: selectedTag === tag ? "rgba(34, 211, 238, 0.16)" : "rgba(15, 23, 42, 0.65)",
-                  color: selectedTag === tag ? "#a5f3fc" : "#cbd5e1",
-                  fontSize: "11.5px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                {tag === "all" ? `All (${projects.length})` : tag}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {filtered.length === 0 ? (
-          <div className="portfolio-empty-state" style={{ display: "grid", gap: "10px", justifyItems: "start" }}>
-            <p style={{ margin: 0 }}>No tools matched “{searchQuery.trim()}”.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("");
-                setSelectedTag("all");
-              }}
-              style={{
-                padding: "7px 12px",
-                borderRadius: "8px",
-                border: "1px solid rgba(56, 189, 248, 0.4)",
-                background: "rgba(56, 189, 248, 0.14)",
-                color: "#7dd3fc",
-                fontSize: "12px",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              Clear filters
-            </button>
-          </div>
-        ) : (
-          <div className="wb-tools-directory-grid">
-            {filtered.map((project, index) => {
-              const isSiteLight = isLightTemplate(document.design.template) || document.design.background === "ivory" || document.design.background === "cloud";
-              const palette = resolveToolVisualPalette({
-                tool: { ...project, toolThemeMode: isSiteLight ? "light" : "dark" },
-                siteAccent: document.design.accent,
-                siteBackground: document.design.background,
-              });
-              const cleanRole = (project.role || "AI UTILITY")
-                .replace(/^TOOL\s*\d+\s*[·•-]\s*/i, "")
-                .trim()
-                .toUpperCase();
-              return (
-                <article
-                  key={project.id}
-                  className="wb-tool-directory-card"
-                  style={{
-                    background: palette.surfaceColor,
-                    border: `1px solid ${isSiteLight ? "#e2e8f0" : "rgba(148, 163, 184, 0.22)"}`,
-                    borderRadius: "14px",
-                    padding: "20px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-                    <span style={{ fontSize: "11px", fontWeight: 800, color: palette.accentHex, letterSpacing: "0.08em" }}>
-                      TOOL {String(index + 1).padStart(2, "0")} · {cleanRole}
-                    </span>
-                    {!isPreviewMode && (
-                      <span
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "5px",
-                          fontSize: "10.5px",
-                          padding: "2px 9px",
-                          borderRadius: "999px",
-                          background: `${palette.accentHex}22`,
-                          color: palette.accentHex,
-                          fontWeight: 700,
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: "8px",
-                            height: "8px",
-                            borderRadius: "999px",
-                            background: `linear-gradient(135deg, ${palette.accentHex}, ${palette.secondaryAccentHex})`,
-                          }}
-                        />
-                        Editable Page
-                      </span>
-                    )}
-                  </div>
-                  <h2 style={{ margin: 0, fontSize: "18px", color: palette.textPrimary }}>{project.title}</h2>
-                  <p style={{ margin: 0, fontSize: "13px", color: palette.textSecondary, lineHeight: 1.55 }}>{project.summary}</p>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                    {project.technologies.slice(0, 4).map((tech) => (
-                      <em
-                        key={tech}
-                        style={{
-                          fontStyle: "normal",
-                          fontSize: "11px",
-                          padding: "3px 8px",
-                          borderRadius: "6px",
-                          background: "rgba(15, 23, 42, 0.55)",
-                          border: "1px solid rgba(148, 163, 184, 0.2)",
-                          color: palette.textSecondary,
-                        }}
-                      >
-                        {tech}
-                      </em>
-                    ))}
-                  </div>
-                  <div style={{ marginTop: "auto", paddingTop: "8px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onNavigate(
-                          isPreviewMode
-                            ? { section: "projects", itemId: project.id }
-                            : { section: "projects", itemId: project.id, property: "title" },
-                        )
-                      }
-                      style={{
-                        flex: "1 1 auto",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "6px",
-                        padding: "9px 14px",
-                        borderRadius: "10px",
-                        border: 0,
-                        background: "#2563eb",
-                        color: "#ffffff",
-                        fontSize: "12.5px",
-                        fontWeight: 800,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {isPreviewMode ? (
-                        <>Open Tool &rarr;</>
-                      ) : (
-                        <>
-                          <Wrench size={13} /> Open &amp; Customize Landing Page
-                        </>
-                      )}
-                    </button>
-                    {!isPreviewMode && (
-                      <button
-                        type="button"
-                        onClick={() => onNavigate({ section: "projects", itemId: project.id, property: "toolAccentHex" })}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "5px",
-                          padding: "9px 11px",
-                          borderRadius: "10px",
-                          border: `1px solid ${palette.accentHex}55`,
-                          background: "rgba(15, 23, 42, 0.7)",
-                          color: palette.textPrimary,
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        <Sparkles size={13} /> Theme
-                      </button>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
-    </div>
+    </>
   );
 }
 
 function StudioBlogIndex({ document, onNavigate }: { document: SiteDocument; onNavigate: (target: PreviewTarget) => void }) {
-  return <div className={`portfolio-preview content-draft-preview studio-blog-index bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`} data-accent={document.design.accent}><section className="blog-index"><header><p className="section-eyebrow">BLOG LISTING PREVIEW</p><h1>Ideas, process and field notes</h1><p>Draft and published articles by {document.identity.name}</p></header>{document.publishing.posts.length ? <div>{document.publishing.posts.map((post) => { const cover = document.media.assets.find((asset) => asset.id === post.coverMediaId); return <article key={post.id}>{cover && <div className="blog-card-cover"><Image src={cover.url} alt={cover.alt} fill sizes="430px" unoptimized /></div>}<div><span>{post.status}</span><h2>{post.title}</h2><p>{post.excerpt || "Add an excerpt to introduce this article."}</p><button type="button" onClick={() => onNavigate({ section: "blog posts", itemId: post.id })}>Open article preview</button></div></article>; })}</div> : <div className="portfolio-empty-state">Create an article to populate this Blog listing.</div>}</section></div>;
+  return <section className="blog-index"><header><p className="section-eyebrow">BLOG LISTING PREVIEW</p><h1>Ideas, process and field notes</h1><p>Draft and published articles by {document.identity.name}</p></header>{document.publishing.posts.length ? <div>{document.publishing.posts.map((post) => { const cover = document.media.assets.find((asset) => asset.id === post.coverMediaId); return <article key={post.id}>{cover && <div className="blog-card-cover"><Image src={cover.url} alt={cover.alt} fill sizes="430px" unoptimized /></div>}<div><span>{post.status}</span><h2>{post.title}</h2><p>{post.excerpt || "Add an excerpt to introduce this article."}</p><button type="button" onClick={() => onNavigate({ section: "blog posts", itemId: post.id })}>Open article preview</button></div></article>; })}</div> : <div className="portfolio-empty-state">Create an article to populate this Blog listing.</div>}</section>;
 }
 
 function beginResize(event: React.PointerEvent, initial: number, update: (value: number) => void, min: number, max: number, direction: 1 | -1) {

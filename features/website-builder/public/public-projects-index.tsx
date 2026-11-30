@@ -6,7 +6,8 @@ import { ArrowLeft, ArrowUpRight, Search } from "lucide-react";
 import Image from "next/image";
 import type { SiteDocument } from "@/features/website-builder/domain/site-document";
 import { projectsForPresentation } from "@/features/website-builder/domain/opportunity";
-import { resolveToolVisualPalette } from "@/features/website-builder/tools/InteractiveWebsiteToolRunner";
+import { FlagshipSiteHeader } from "../portfolio/FlagshipSiteHeader";
+import { V2WebsiteToolDirectory } from "../portfolio/V2MultiToolDirectoryHub";
 
 export function PublicProjectsIndex({
   document,
@@ -31,6 +32,20 @@ export function PublicProjectsIndex({
         p.caseStudySlug.includes("analyzer"),
     );
 
+  if (isToolDirectory) {
+    return (
+      <main className="website-builder-scope min-h-screen bg-white dark:bg-[#14171D]">
+        <FlagshipSiteHeader document={document} publicBasePath={path} activePage="tools" />
+        <V2WebsiteToolDirectory document={document} publicBasePath={path} />
+      </main>
+    );
+  }
+
+  return <PublicWorkIndex document={document} path={path} projects={projects} />;
+}
+
+function PublicWorkIndex({ document, path, projects }: { document: SiteDocument; path: string; projects: SiteDocument["content"]["projects"] }) {
+  const template = document.design.template;
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTag, setSelectedTag] = useState("all");
 
@@ -77,7 +92,7 @@ export function PublicProjectsIndex({
         <nav style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "center" }}>
           <a href={path}>Home</a>
           <a href={`${path}/projects`} style={{ fontWeight: 800, color: "#38bdf8" }}>
-            {isToolDirectory ? `Tools (${projects.length})` : `Projects (${projects.length})`}
+            Projects ({projects.length})
           </a>
           {hasBlog && <a href={`${path}/blog`}>Blog &amp; Guides</a>}
           {publishedPages.map((page) => (
@@ -95,17 +110,13 @@ export function PublicProjectsIndex({
       >
         <header style={{ display: "grid", gap: "10px" }}>
           <p className="section-eyebrow">
-            {isToolDirectory
-              ? `INTERACTIVE AI TOOLS DIRECTORY · ${projects.length} LIVE UTILITIES`
-              : "SELECTED WORK & CASE STUDIES"}
+            SELECTED WORK &amp; CASE STUDIES
           </p>
           <h1 style={{ fontSize: "clamp(28px, 4vw, 44px)", margin: 0 }}>
-            {isToolDirectory ? `${document.identity.name} — All Interactive Tools` : "Projects and case studies"}
+            Projects and case studies
           </h1>
           <p style={{ margin: 0, maxWidth: "760px", color: "#94a3b8", fontSize: "15px", lineHeight: 1.65 }}>
-            {isToolDirectory
-              ? `Explore ${projects.length} interactive AI utilities built into this website. Open any tool card below to launch its dedicated full-page experience.`
-              : `A complete collection of work and outcomes by ${document.identity.name}.`}
+            A complete collection of work and outcomes by {document.identity.name}.
           </p>
         </header>
 
@@ -131,7 +142,7 @@ export function PublicProjectsIndex({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isToolDirectory ? `Search ${projects.length} AI tools by keyword or category...` : "Search projects..."}
+              placeholder="Search projects..."
               style={{
                 width: "100%",
                 padding: "9px 12px 9px 36px",
@@ -182,7 +193,7 @@ export function PublicProjectsIndex({
           >
             <div>
               <strong style={{ display: "block", fontSize: "15px", color: "#f8fafc" }}>
-                No matching tools found
+                No matching projects found
               </strong>
               <span style={{ fontSize: "13px", color: "#94a3b8" }}>
                 No items matched “{searchQuery.trim()}” in {selectedTag === "all" ? "all categories" : selectedTag}.
@@ -210,7 +221,7 @@ export function PublicProjectsIndex({
           </div>
         ) : (
           <div className="wb-tools-directory-grid">
-            {filteredProjects.map((project, index) => {
+            {filteredProjects.map((project) => {
               const cover = project.mediaIds
                 .map((id) => document.media.assets.find((asset) => asset.id === id))
                 .find(Boolean);
@@ -222,10 +233,6 @@ export function PublicProjectsIndex({
               const cardTextSecondary = isSiteLight ? "#334155" : "#cbd5e1";
               const badgeBg = isSiteLight ? "#f1f5f9" : "rgba(30, 41, 59, 0.78)";
               const badgeBorder = isSiteLight ? "#cbd5e1" : "rgba(148, 163, 184, 0.24)";
-              const cleanRole = (project.role || "AI UTILITY")
-                .replace(/^TOOL\s*\d+\s*[·•-]\s*/i, "")
-                .trim()
-                .toUpperCase();
 
               return (
                 <article
@@ -266,9 +273,7 @@ export function PublicProjectsIndex({
                         color: isSiteLight ? "#1d4ed8" : "#60a5fa",
                       }}
                     >
-                      {isToolDirectory
-                        ? `TOOL ${String(index + 1).padStart(2, "0")} · ${cleanRole}`
-                        : project.period || "Project"}
+                      {project.period || "Project"}
                     </span>
                     <span
                       style={{

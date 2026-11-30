@@ -9,6 +9,7 @@ import {
   resolveCatalogToolSlug,
   resolveToolVisualPalette,
 } from "@/features/website-builder/tools/InteractiveWebsiteToolRunner";
+import { FlagshipSiteHeader } from "../portfolio/FlagshipSiteHeader";
 import { V2ToolLandingSection } from "@/features/website-builder/portfolio/V2ToolLandingSection";
 
 export function PublicCaseStudy({
@@ -71,32 +72,36 @@ export function PublicCaseStudy({
         color: palette.textPrimary,
       }}
     >
-      <header
-        className="case-study-nav"
-        style={{
-          borderBottom: `1px solid ${palette.accentHex}33`,
-        }}
-      >
-        <a href={path} style={{ color: palette.textPrimary }}>
-          <ArrowLeft size={16} />
-          {siteDoc.identity.name}
-        </a>
-        <nav style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "center" }}>
-          <a href={path}>Home</a>
-          {template !== "micro-saas-launchpad" && (
-            <a href={`${path}/projects`} style={{ fontWeight: 700, color: palette.accentHex }}>
-              {isToolPage ? `Tools (${siteDoc.content.projects.length})` : "All Projects"}
-            </a>
-          )}
-          {hasBlog && <a href={`${path}/blog`}>Blog &amp; Guides</a>}
-          {publishedPages.map((page) => (
-            <a key={page.id} href={`${path}/pages/${page.slug}`}>
-              {page.navigationLabel}
-            </a>
-          ))}
-          <a href={`${path}#contact`}>Contact</a>
-        </nav>
-      </header>
+      {template === "doitwithai-flagship" ? (
+        <FlagshipSiteHeader document={siteDoc} publicBasePath={path} />
+      ) : (
+        <header
+          className="case-study-nav"
+          style={{
+            borderBottom: `1px solid ${palette.accentHex}33`,
+          }}
+        >
+          <a href={path} style={{ color: palette.textPrimary }}>
+            <ArrowLeft size={16} />
+            {siteDoc.identity.name}
+          </a>
+          <nav style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "center" }}>
+            <a href={path}>Home</a>
+            {template !== "micro-saas-launchpad" && (
+              <a href={`${path}/projects`} style={{ fontWeight: 700, color: palette.accentHex }}>
+                {isToolPage ? `Tools (${siteDoc.content.projects.length})` : "All Projects"}
+              </a>
+            )}
+            {hasBlog && <a href={`${path}/blog`}>Blog &amp; Guides</a>}
+            {publishedPages.map((page) => (
+              <a key={page.id} href={`${path}/pages/${page.slug}`}>
+                {page.navigationLabel}
+              </a>
+            ))}
+            <a href={`${path}#contact`}>Contact</a>
+          </nav>
+        </header>
+      )}
 
       <article
         className="case-study-shell"

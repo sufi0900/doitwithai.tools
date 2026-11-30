@@ -162,7 +162,7 @@ export function StudioResponsiveViewportFrame({
 
       <div
         style={{ width: `${widthPx}px`, maxWidth: "100%" }}
-        className="flex min-h-[640px] flex-1 overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-lg dark:border-white/15 dark:bg-[#0F1116]"
+        className="flex min-h-[640px] flex-1 overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-slate-300 dark:ring-white/15 dark:bg-[#0F1116]"
       >
         <iframe
           ref={iframeRef}

@@ -9,7 +9,7 @@ export function previewSectionId(target: PreviewTarget): PortfolioSection | "her
   return homeSections.has(target.section) ? target.section as PortfolioSection : undefined;
 }
 
-export function scrollPreviewContainer(container: HTMLElement, target: PreviewTarget, behavior: ScrollBehavior = "smooth") {
+export function scrollPreviewContainer(container: HTMLElement, target: PreviewTarget, behavior: ScrollBehavior = "smooth", sectionOffset = 44) {
   // Standalone pages reuse the scroll container; never inherit the previous tool's position.
   if ((target.section === "projects" && target.itemId) || target.section === "site pages" || target.section === "blog posts") {
     container.scrollTo({ top: 0, behavior: "auto" });
@@ -24,5 +24,5 @@ export function scrollPreviewContainer(container: HTMLElement, target: PreviewTa
   if (!destination) return;
   const containerTop = container.getBoundingClientRect().top;
   const destinationTop = destination.getBoundingClientRect().top;
-  container.scrollTo({ top: Math.max(0, container.scrollTop + destinationTop - containerTop - 44), behavior });
+  container.scrollTo({ top: Math.max(0, container.scrollTop + destinationTop - containerTop - sectionOffset), behavior });
 }

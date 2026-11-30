@@ -227,3 +227,24 @@
     padding-inline: 6px;
   }
 }
+
+.flagshipCanvas:global(.portfolio-preview) {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:global(#studio-viewport-portal-root) .flagshipCanvas:global(.portfolio-preview) {
+  height: 100dvh;
+}
+
+.flagshipCanvas > [data-flagship-header] {
+  position: sticky;
+  top: 0;
+}
+
+.flagshipCanvas:global(.content-draft-preview) > article {
+  padding: clamp(20px, 4vw, 48px);
+}

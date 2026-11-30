@@ -28,7 +28,7 @@ import { getMultiWebsiteSignatureContract } from "@/features/website-builder/dom
 import { MultiWebsiteSignatureHero } from "./MultiWebsiteSignatureHero";
 import { getSingleWebsiteSignatureContract } from "@/features/website-builder/domain/single-website-signature-templates";
 import { SingleWebsiteSignatureHero } from "./SingleWebsiteSignatureHero";
-import { V2MultiToolDirectoryHub } from "./V2MultiToolDirectoryHub";
+import { V2WebsiteToolDirectory } from "./V2MultiToolDirectoryHub";
 import { V2ToolLandingSection } from "./V2ToolLandingSection";
 
 import { EditorialShowcaseHero, isEditorialShowcase } from "./editorial-showcase";
@@ -368,36 +368,12 @@ export function EditorialFlagshipHero({
   if (template === "doitwithai-flagship") {
     return (
       <section id="hero" className="w-full">
-        <V2MultiToolDirectoryHub
-          title={document.identity.name}
-          subtitle={document.identity.intro || document.identity.role}
-          tools={tools.map((tool) => ({
-            id: tool.id,
-            slug: tool.caseStudySlug || tool.id,
-            title: tool.title,
-            description: tool.summary,
-            category: (tool.role || "Utility")
-              .replace(/^TOOL\s*\d+\s*[·•-]\s*/i, "")
-              .trim(),
-          }))}
-          isStudioMode={!publicBasePath && !isPreviewMode}
-          onOpenTool={(tool) => {
-            if (publicBasePath) {
-              window.location.assign(
-                `${publicBasePath}/projects/${tool.slug || tool.id}`,
-              );
-            } else if (onOpenTool) {
-              onOpenTool(tool.id);
-            } else {
-              navigate?.("projects");
-            }
-          }}
-          onCustomizeTool={
-            !publicBasePath && !isPreviewMode && onOpenTool
-              ? (tool) => onOpenTool(tool.id)
-              : undefined
-          }
-          searchPlaceholder={`Search ${tools.length} interactive tools by name, task, or category...`}
+        <V2WebsiteToolDirectory
+          document={document}
+          homepage
+          publicBasePath={publicBasePath}
+          onOpenTool={onOpenTool}
+          onCustomizeTool={!isPreviewMode && onSelectToolProperty ? (id) => onSelectToolProperty(id, "title") : undefined}
         />
       </section>
     );

@@ -1908,7 +1908,7 @@ export function getTemplateDefaultDocument(templateId: TemplateId): SiteDocument
         name: "DoItWithAI Tools & SEO Hub",
         role: "Multi-Tool AI SEO Directory, Content Studio & Editorial Publication",
         intro:
-          "Explore 6 pre-loaded interactive AI SEO utilities running directly inside this website—or add any of 126+ catalog tools in 1 click—paired with 5 pillar guides.",
+          "Audit pages, improve search snippets, and plan better content with free SEO tools and practical editorial guides.",
         availability: "6 Live AI Tools + 5 Pillar Guides Pre-Loaded · 126+ Catalog Ready",
       },
       design: baseDesign,
@@ -1930,8 +1930,8 @@ export function getTemplateDefaultDocument(templateId: TemplateId): SiteDocument
           contact: true,
         },
         about: {
-          heading: "About This Multi-Tool AI & Editorial Platform",
-          body: "Built on the exact architecture of doitwithai.tools, this flagship template pre-loads 6 high-demand AI SEO utilities and 5 matching pillar guides. Use the '+ Add Tool from DoItWithAI Catalog (0 AI Tokens)' control in Studio to add any of our 126+ built tools in one click.",
+          heading: "About DoItWithAI Tools",
+          body: "DoItWithAI brings SEO utilities and editorial guides into one place. Check a page, improve its metadata and readability, or use the guides to work through a larger SEO project.",
         },
         experience: [
           {
@@ -1946,7 +1946,7 @@ export function getTemplateDefaultDocument(templateId: TemplateId): SiteDocument
         education: [],
         projects: MULTI_TOOL_PROJECTS,
         contact: {
-          heading: "Explore More Tools or Request a Custom AI Workflow",
+          heading: "Tell us what you need",
           email: "hello@doitwithai.tools",
           location: "Connected to DoItWithAI.tools Ecosystem",
           cta: "Get in Touch",

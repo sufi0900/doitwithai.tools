@@ -6,6 +6,7 @@ import Image from "next/image";
 import type { SiteDocument } from "@/features/website-builder/domain/site-document";
 import { renderInlineText } from "@/features/website-builder/content/inline-text";
 import { createElement } from "react";
+import { FlagshipSiteHeader } from "../portfolio/FlagshipSiteHeader";
 import { CinematicBackdrop } from "@/features/website-builder/portfolio/cinematic-backdrop";
 
 type Page = SiteDocument["publishing"]["pages"][number];
@@ -28,7 +29,7 @@ export function PublicContentPage({ document, portfolioSlug, item, kind, basePat
 export function PublicBlogIndex({ document, portfolioSlug, basePath }: { document: SiteDocument; portfolioSlug: string; basePath?: string }) {
   const path = basePath ?? `/p/${portfolioSlug}`;
   const posts = document.publishing.posts.filter((post) => post.status === "published").sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
-  return <main className={`website-builder-scope published-content-page bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`} data-accent={document.design.accent}><ContentNav document={document} basePath={path} /><section className="blog-index"><header><p className="section-eyebrow">JOURNAL</p><h1>Ideas, process and field notes</h1><p>Published by {document.identity.name}</p></header><div>{posts.map((post) => { const cover = document.media.assets.find((asset) => asset.id === post.coverMediaId); return <article key={post.id}>{cover && <div className="blog-card-cover"><Image src={cover.url} alt={cover.alt} fill sizes="(max-width: 760px) 94vw, 430px" unoptimized /></div>}<div><span>{post.publishedAt ? new Date(post.publishedAt).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" }) : "Published"}</span><h2>{post.title}</h2><p>{post.excerpt || post.seoDescription}</p><div>{post.tags.map((tag) => <em key={tag}>{tag}</em>)}</div><a href={`${path}/blog/${post.slug}`}>Read article <ArrowUpRight size={15} /></a></div></article>; })}</div></section></main>;
+  return <main className={`website-builder-scope published-content-page bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`} data-accent={document.design.accent}><ContentNav document={document} basePath={path} blog /><section className="blog-index"><header><p className="section-eyebrow">JOURNAL</p><h1>Ideas, process and field notes</h1><p>Published by {document.identity.name}</p></header><div>{posts.map((post) => { const cover = document.media.assets.find((asset) => asset.id === post.coverMediaId); return <article key={post.id}>{cover && <div className="blog-card-cover"><Image src={cover.url} alt={cover.alt} fill sizes="(max-width: 760px) 94vw, 430px" unoptimized /></div>}<div><span>{post.publishedAt ? new Date(post.publishedAt).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" }) : "Published"}</span><h2>{post.title}</h2><p>{post.excerpt || post.seoDescription}</p><div>{post.tags.map((tag) => <em key={tag}>{tag}</em>)}</div><a href={`${path}/blog/${post.slug}`}>Read article <ArrowUpRight size={15} /></a></div></article>; })}</div></section></main>;
 }
 
 export function StructuredContent({ document, blocks, richContent }: { document: SiteDocument; blocks: Page["blocks"]; richContent?:RichNode }) {
@@ -44,10 +45,12 @@ export function StructuredContent({ document, blocks, richContent }: { document:
   })}</div>;
 }
 
-function ContentNav({ document, basePath }: { document: SiteDocument; basePath: string }) {
+function ContentNav({ document, basePath, blog = false }: { document: SiteDocument; basePath: string; blog?: boolean }) {
   const template = document.design.template;
   const isSingleTool = template === "micro-saas-launchpad";
-  const isMultiTool = template === "doitwithai-flagship";
+  if (template === "doitwithai-flagship") {
+    return <FlagshipSiteHeader document={document} publicBasePath={basePath} activePage={blog ? "blog" : undefined} />;
+  }
   return (
     <header className="case-study-nav">
       <a href={basePath}>
@@ -58,8 +61,6 @@ function ContentNav({ document, basePath }: { document: SiteDocument; basePath: 
         <a href={basePath}>Home</a>
         {isSingleTool ? (
           <a href={`${basePath}#tool-workspace`}>Live AI Tool</a>
-        ) : isMultiTool ? (
-          <a href={`${basePath}/projects`}>Tools ({document.content.projects.length})</a>
         ) : (
           document.content.visibility.projects &&
           document.content.projects.length > 0 && <a href={`${basePath}/projects`}>Projects</a>

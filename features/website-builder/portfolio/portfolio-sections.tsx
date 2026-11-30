@@ -52,6 +52,14 @@ export function PortfolioNavigation({ document, publicBasePath, onNavigateSectio
 }
 
 export function PortfolioSections(props:{document:SiteDocument;editing?:boolean;publicBasePath?:string;onOpenPage?:(id:string)=>void;onOpenPost?:(id:string)=>void;onOpenTool?:(id:string)=>void}) {
+ if (props.document.design.template === "doitwithai-flagship") {
+   return (
+     <div className="flagship-home-sections">
+       <HomepageJournal document={props.document} publicBasePath={props.publicBasePath} onOpenPost={props.onOpenPost} />
+       <PortfolioSectionBody {...props} />
+     </div>
+   );
+ }
  if (props.document.design.template === "olive-journal") return <PortfolioSectionBody {...props} />;
  const blogFirst = isBlogFirstTemplate(props.document.design.template);
  return blogFirst
@@ -72,7 +80,22 @@ function Section({ section, document, editing, cinematic, publicBasePath, onOpen
   if (section === "about") {
     const body = document.content.about.body || document.identity.intro;
     const aboutPage = document.publishing.pages.find((page) => page.slug === "about" && (!publicBasePath || page.status === "published"));
-    return <section id="about" className={`portfolio-section about-section ${document.media.headshotUrl ? "has-headshot" : ""}`}><SectionHeading eyebrow="PROFILE" title={document.content.about.heading} kind="about" cinematic={cinematic} template={document.design.template} /><div className="about-layout">{document.media.headshotUrl && <div className="about-headshot"><Image src={document.media.headshotUrl} alt={document.media.headshotAlt || `${document.identity.name} headshot`} fill sizes="(max-width: 780px) 78vw, 340px" unoptimized /></div>}<div><p className="about-copy">{body}</p>{aboutPage && (publicBasePath ? <a className="section-detail-link" href={`${publicBasePath}/pages/about`}>Read full profile <ArrowUpRight size={15} /></a> : onOpenPage ? <button type="button" className="section-detail-link preview-detail-button" onClick={() => onOpenPage(aboutPage.id)}>Preview detailed About <ArrowUpRight size={15} /></button> : null)}</div></div></section>;
+    const relatedPages = document.design.template === "doitwithai-flagship"
+      ? document.publishing.pages.filter((page) => !publicBasePath || page.status === "published")
+      : [];
+    return <section id="about" className={`portfolio-section about-section ${document.media.headshotUrl ? "has-headshot" : ""}`}><SectionHeading eyebrow="PROFILE" title={document.content.about.heading} kind="about" cinematic={cinematic} template={document.design.template} /><div className="about-layout">{document.media.headshotUrl && <div className="about-headshot"><Image src={document.media.headshotUrl} alt={document.media.headshotAlt || `${document.identity.name} headshot`} fill sizes="(max-width: 780px) 78vw, 340px" unoptimized /></div>}<div><p className="about-copy">{body}</p>{aboutPage && (publicBasePath ? <a className="section-detail-link" href={`${publicBasePath}/pages/about`}>Read full profile <ArrowUpRight size={15} /></a> : onOpenPage ? <button type="button" className="section-detail-link preview-detail-button" onClick={() => onOpenPage(aboutPage.id)}>Preview detailed About <ArrowUpRight size={15} /></button> : null)}{relatedPages.length > 0 && (
+      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        {relatedPages.filter((page) => page.id !== aboutPage?.id).map((page) => (
+          <li key={page.id}>
+            {publicBasePath ? (
+              <a className="section-detail-link" href={`${publicBasePath}/pages/${page.slug}`}>{page.navigationLabel}</a>
+            ) : onOpenPage && (
+              <button type="button" className="section-detail-link preview-detail-button" onClick={() => onOpenPage(page.id)}>{page.navigationLabel}</button>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}</div></div></section>;
   }
   if (section === "experience") {
     if (isNonCvTemplate(document.design.template)) return null;
@@ -85,6 +108,7 @@ function Section({ section, document, editing, cinematic, publicBasePath, onOpen
     return <section id="skills" className="portfolio-section"><SectionHeading eyebrow="CAPABILITIES" title="Core skills" kind="skills" cinematic={cinematic} template={document.design.template} /><div className="capability-grid">{document.skills.map((skill) => <article key={skill.id}><span>{String(skill.level).padStart(2, "0")}/05</span><h3>{skill.label}</h3><div><i style={{ width: `${skill.level * 20}%` }} /></div></article>)}</div></section>;
   }
   if (section === "projects") {
+    if (document.design.template === "doitwithai-flagship") return null;
     const selectedProjects = projectsForPresentation(document);
     if (!selectedProjects.length && !editing) return null;
     const projects = publicBasePath ? selectedProjects.slice(0, 4) : selectedProjects;
