@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   STUDIO_TOKENS,
+  StudioFilterBar,
   StudioPageCanvas,
   StudioPageHeader,
 } from "./ui";
@@ -24,6 +25,8 @@ import {
   saveStudioStateOptimistic,
   subscribeStudioState,
 } from "@/lib/studio/store";
+import { StudioPlannerCalendar } from "./StudioPlannerCalendar";
+import { calendarDateKey } from "./planner-calendar";
 import { seedKeywordIntoWriterStudio } from "@/lib/studio/writer-bridge";
 import type {
   EditorialPlannerItem,
@@ -36,6 +39,7 @@ const STATUS_COLUMNS: Array<{ id: EditorialTaskStatus; label: string }> = [
   { id: "outlined", label: "Outlined" },
   { id: "drafting", label: "Drafting" },
   { id: "review", label: "Pre-Publish QA" },
+  { id: "scheduled", label: "Scheduled" },
   { id: "published", label: "Published" },
 ];
 
@@ -59,12 +63,19 @@ export default function StudioPlannerClient() {
 
   const [titleInput, setTitleInput] = useState("");
   const [keywordInput, setKeywordInput] = useState("");
-  const [dueDateInput, setDueDateInput] = useState(() =>
-    new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10),
-  );
+  const [dueDateInput, setDueDateInput] = useState(() => {
+    const date = new Date();
+    date.setDate(date.getDate() + 3);
+    return calendarDateKey(date);
+  });
+  const [view, setView] = useState<"list" | "calendar">("list");
+  const [activeItem, setActiveItem] = useState<string | null>(null);
+  const [openingItem, setOpeningItem] = useState<string | null>(null);
+  const [openError, setOpenError] = useState("");
 
   useEffect(() => {
     setStudio(loadStudioState());
+    try { if (sessionStorage.getItem("studio-planner-view") === "calendar") setView("calendar"); } catch {}
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 
@@ -144,15 +155,36 @@ export default function StudioPlannerClient() {
   };
 
   const handleOpenCardInWriter = async (item: EditorialPlannerItem) => {
-    const articleId = await seedKeywordIntoWriterStudio({
-      keyword: item.targetKeyword,
-      suggestedTitle: item.title,
-      customBrief: item.notes,
-      site: activeSite,
-    });
-    handleUpdateStatus(item.id, "drafting");
-    router.push(`/studio/writer?mode=editor&articleId=${encodeURIComponent(articleId)}&from=planner`);
+    if (openingItem) return;
+    setOpeningItem(item.id);
+    setOpenError("");
+    try {
+      const articleId = item.articleProjectId || await seedKeywordIntoWriterStudio({
+        keyword: item.targetKeyword,
+        suggestedTitle: item.title,
+        customBrief: item.notes,
+        site: activeSite,
+      });
+      if (!item.articleProjectId) {
+        saveStudioStateOptimistic((previous) => ({
+          ...previous,
+          plannerItems: previous.plannerItems.map((entry) => entry.id !== item.id ? entry : {
+            ...entry,
+            articleProjectId: articleId,
+            status: entry.status === "idea" || entry.status === "outlined" ? "drafting" : entry.status,
+            updatedAtIso: new Date().toISOString(),
+          }),
+        }));
+      }
+      router.push(`/studio/writer?mode=editor&articleId=${encodeURIComponent(articleId)}&from=planner`);
+    } catch {
+      setOpenError("Couldn’t open the article in Writer. Try again.");
+    } finally {
+      setOpeningItem(null);
+    }
   };
+
+  const visibleItems = view === "calendar" ? siteItems.filter((item) => item.id === activeItem) : siteItems;
 
   return (
     <StudioPageCanvas>
@@ -188,6 +220,7 @@ export default function StudioPlannerClient() {
           />
           <input
             type="date"
+            aria-label="Due date"
             value={dueDateInput}
             onChange={(e) => setDueDateInput(e.target.value)}
             className={`${STUDIO_TOKENS.input} sm:col-span-2`}
@@ -202,7 +235,19 @@ export default function StudioPlannerClient() {
         </form>
       </div>
 
-      {siteItems.length === 0 ? (
+      <StudioFilterBar
+        tabs={[{ id: "list", label: "List" }, { id: "calendar", label: "Calendar" }]}
+        activeTabId={view}
+        onTabChange={(id) => {
+          const selected = id === "calendar" ? "calendar" : "list";
+          setView(selected);
+          setActiveItem(null);
+          try { sessionStorage.setItem("studio-planner-view", selected); } catch {}
+        }}
+      />
+      {openError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{openError}</p>}
+      {view === "calendar" && <StudioPlannerCalendar items={siteItems} activeItem={activeItem} onSelect={setActiveItem} />}
+      {view === "list" && siteItems.length === 0 ? (
         <div className={`${STUDIO_TOKENS.card} p-10 text-center`}>
           <CalendarCheck2
             size={24}
@@ -216,17 +261,17 @@ export default function StudioPlannerClient() {
             Research.
           </p>
         </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {siteItems.map((item) => (
+      ) : visibleItems.length > 0 && (
+        <div className={`grid gap-4 ${view === "list" ? "md:grid-cols-2" : ""}`}>
+          {visibleItems.map((item) => (
             <div
               key={item.id}
               className={`${STUDIO_TOKENS.card} flex flex-col justify-between p-5`}
             >
               <div>
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    <h2 className="break-words text-sm font-semibold text-slate-900 dark:text-white">
                       {item.title}
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -301,6 +346,7 @@ export default function StudioPlannerClient() {
                 <button
                   type="button"
                   onClick={() => void handleOpenCardInWriter(item)}
+                  disabled={Boolean(openingItem)}
                   className={STUDIO_TOKENS.secondaryBtn}
                 >
                   <FilePenLine size={13} />

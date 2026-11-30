@@ -94,7 +94,8 @@ import { SearchAppearancePanel } from "./SearchAppearancePanel";
 import { FeaturedBannerArtwork } from "./FeaturedBannerArtwork";
 import { BriefSettingsModal } from "./BriefSettingsModal";
 import { ContentScorePanel } from "./ContentScorePanel";
-import { downloadArticle, htmlArticle, saveBlob } from "./assets";
+import { cmsArticleHtml, cmsArticlePayload, downloadArticle, saveBlob } from "./assets";
+import { CmsWebhookDialog } from "./CmsWebhookDialog";
 import styles from "./workspace.module.css";
 import WriterSignInDialog from "./WriterSignInDialog";
 import standaloneStyles from "./standalone.module.css";
@@ -196,6 +197,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     [standaloneDark, setStandaloneDark] = useState(true),
     [focusRequested, setFocus] = useState(false),
     [exportBusy, setExportBusy] = useState(""),
+    [webhookOpen, setWebhookOpen] = useState(false),
     [message, setMessage] = useState(""),
     [sourceUrl, setSourceUrl] = useState(""),
     [importVoiceSample, setImportVoiceSample] = useState(false),
@@ -1051,8 +1053,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
   };
   const copyArticleHtml = async () => {
     try {
-      const html = new DOMParser().parseFromString(htmlArticle(p), "text/html");
-      await navigator.clipboard.writeText(html.body.innerHTML);
+      await navigator.clipboard.writeText(cmsArticleHtml(current.current));
       setMessage("Article HTML copied.");
     } catch (error) {
       setMessage(errorText(error));
@@ -1127,6 +1128,13 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         {articleDownloads.map(({ id: format, label }) => <button key={format} type="button" disabled={!report.words || Boolean(exportBusy)}
           onClick={() => void handleQuickExport(format)}><FileDown size={14} /> Download {label}</button>)}
         <button type="button" disabled={!report.words} onClick={() => void copyArticleHtml()}><ClipboardCopy size={14} /> Copy Clean HTML</button>
+        <button type="button" disabled={!report.words} onClick={() => {
+          const project = current.current;
+          saveBlob(JSON.stringify(cmsArticlePayload(project), null, 2), `${project.metaPack.urlSlug || "article"}.json`, "application/json;charset=utf-8");
+        }}><FileDown size={14} /> Download Article JSON</button>
+        <button type="button" disabled={!report.words} onClick={() => {
+          if (requireAccount("send your article to a webhook")) setWebhookOpen(true);
+        }}><Upload size={14} /> Send to Webhook</button>
       </WriterMenu>
       <button type="button" className={styles.publishingAction} title="Publishing kit" aria-label="Publishing kit" onClick={openPublishingKit}>
         <Download size={15} /><span>Publishing Kit</span>
@@ -1463,6 +1471,10 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       />
 
       {barSlots && isEditing && <div className={styles.mobileModeBar}>{sectionSelect}</div>}
+      {webhookOpen && <CmsWebhookDialog project={p} onClose={() => setWebhookOpen(false)} onAccepted={() => {
+        setWebhookOpen(false);
+        setMessage("Webhook accepted the article. Check your workflow for the result.");
+      }} />}
       {signInAction && <WriterSignInDialog action={signInAction} close={() => setSignInAction("")} />}
       {standaloneEntry && !generationBusy && !bodyPresent && workspaceMode === "editor" && (
         <div className={standaloneStyles.editorActions}>

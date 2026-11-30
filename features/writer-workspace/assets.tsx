@@ -22,6 +22,7 @@ import { articlePdf, loadFonts } from "@/features/article-conversion/pdf";
 import { articleDocx, docxMime } from "@/features/article-conversion/docx";
 import { prepareVisualSvg } from "@/features/tool-ui/svgExport";
 import { defaults } from "@/features/article-conversion/model";
+import { cmsArticleMarkdown, cmsDocument, cmsFaqs, cmsMetadata } from "./cms-export";
 import { SOCIAL_VISUAL_REGISTRY } from "./adapters/socialVisualRegistry";
 import type { Project, SocialOverride, RichNode } from "./types";
 import {
@@ -398,7 +399,7 @@ function dataImageMeta(src: string): { mime: string; ext: string; bytes: Uint8Ar
   const ext = rawMime === "image/jpeg" ? "jpg" : rawMime.split("/")[1] || "png";
   return { mime: rawMime, ext, bytes: uriBytes(src) };
 }
-export function htmlArticle(p: Project) {
+function renderArticleBody(p: Project, document: RichNode, fragment = false) {
   const w = workspace(p);
   const render = (n: RichNode): string => {
     if (n.type === "text")
@@ -467,7 +468,24 @@ export function htmlArticle(p: Project) {
       ? `<${tag}>${(n.content || []).map(render).join("")}</${tag}>`
       : escapeHtml(textOf(n));
   };
-  const body = render(projectDocument(p));
+  return fragment ? (document.content || []).map(render).join("\n") : render(document);
+}
+
+export function cmsArticleHtml(p: Project) {
+  const body = renderArticleBody(p, cmsDocument(p), true);
+  const faqs = cmsFaqs(p);
+  return faqs.length ? `${body}\n<section><h2>Frequently asked questions</h2>${faqs.map(({ question, answer }) =>
+    `<h3>${escapeHtml(question)}</h3><p>${escapeHtml(answer)}</p>`,
+  ).join("")}</section>` : body;
+}
+
+export function cmsArticlePayload(p: Project) {
+  return { schemaVersion: 1 as const, ...cmsMetadata(p), html: cmsArticleHtml(p), markdown: cmsArticleMarkdown(p) };
+}
+
+export function htmlArticle(p: Project) {
+  const w = workspace(p);
+  const body = renderArticleBody(p, projectDocument(p));
   const quizList = w.quizQuestions || [];
   const focusLabel =
     p.keywordCluster?.primaryKeyword ||
@@ -640,7 +658,7 @@ export async function downloadArticle(p: Project, format: string) {
     return out.warnings;
   }
   saveBlob(
-    format === "html" ? htmlArticle(p) : articleMarkdown(p),
+    format === "html" ? htmlArticle(p) : format === "markdown" || format === "md" ? cmsArticleMarkdown(p) : articleMarkdown(p),
     `${stem}.${format === "markdown" ? "md" : format}`,
     format === "html" ? "text/html;charset=utf-8" : "text/plain;charset=utf-8",
   );

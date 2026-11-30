@@ -139,6 +139,7 @@ export type EditorialTaskStatus =
   | "outlined"
   | "drafting"
   | "review"
+  | "scheduled"
   | "published";
 
 export interface EditorialPlannerItem {
@@ -158,6 +159,7 @@ export interface EditorialPlannerItem {
   };
   notes: string;
   writerUrl?: string;
+  articleProjectId?: string;
   updatedAtIso: string;
 }
 

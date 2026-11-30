@@ -26,6 +26,7 @@ import {
   StudioStatusBadge,
   StudioTableShell,
 } from "./ui";
+import { calendarDateKey } from "./planner-calendar";
 import writerStyles from "@/features/writer-workspace/workspace.module.css";
 import WriterWorkspace from "@/features/writer-workspace/WriterWorkspace";
 import RecentUrlsProvider from "@/features/tool-ui/recent-urls/RecentUrlsProvider";
@@ -406,9 +407,8 @@ export default function StudioWriterClient() {
   };
 
   const handleLogToPlanner = () => {
-    const due = new Date(Date.now() + 2 * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
+    const due = new Date();
+    due.setDate(due.getDate() + 2);
     addPlannerItemOptimistic({
       id: `plan-${Date.now()}`,
       siteId: activeSite?.id || "general",
@@ -419,7 +419,7 @@ export default function StudioWriterClient() {
         activeArticle?.primaryKeyword ||
         activeSite?.niche ||
         "seo content strategy",
-      dueDate: due,
+      dueDate: calendarDateKey(due),
       status: "drafting",
       checklist: {
         keywordLocked: true,
@@ -431,6 +431,7 @@ export default function StudioWriterClient() {
       },
       notes: "Created from /studio/writer drafting session.",
       writerUrl: "/studio/writer",
+      articleProjectId: articleId || activeArticle?.projectId || undefined,
       updatedAtIso: new Date().toISOString(),
     });
     router.push("/studio/planner");

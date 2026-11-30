@@ -6092,3 +6092,40 @@
   .shell :is(.seoInspectorTitle button, .inspectorCardActions button, .inspectorGroupAction, .termTools button) { min-height: 38px; }
 }
 .researchNotice { padding: 5px 9px; color: var(--muted); font-size: 12px; }
+
+.citationReadiness {
+  flex: none;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+  background: var(--studio-card-bg);
+  color: var(--studio-text-primary);
+  font-size: 12px;
+}
+.citationReadiness > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  min-height: 36px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.citationReadiness > summary::-webkit-details-marker { display: none; }
+.citationReadiness > summary > span { flex: 1; }
+.citationReadiness > summary > strong { color: var(--studio-accent); font-variant-numeric: tabular-nums; }
+.citationReadiness[open] > summary svg { transform: rotate(90deg); }
+.citationReadiness > ul { padding-inline: 10px; }
+.citationReadiness li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 0;
+  border-top: 1px solid var(--studio-border);
+  overflow-wrap: anywhere;
+}
+.citationReadiness small { display: block; color: var(--studio-text-muted); font-size: 11px; }
+.citationReadiness li > span:last-child { flex: none; color: var(--studio-text-muted); font-size: 11px; }
+.citationReadiness li > span[data-passed="true"] { color: var(--studio-success); }
+.citationReadiness > p { padding: 5px 10px 10px; color: var(--studio-text-muted); font-size: 11px; }

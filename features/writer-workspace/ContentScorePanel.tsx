@@ -23,6 +23,7 @@ import {
 import { formatResearchAndVerificationLogMarkdown } from "./niche-policies";
 import { saveBlob } from "./assets";
 import { normalizeTrackedTerm } from "./term-matches";
+import { writerCitationReadiness } from "./citation-readiness";
 import { documentHeadings } from "./WriterInspector";
 import type { Project } from "./types";
 import styles from "./workspace.module.css";
@@ -131,6 +132,7 @@ export function ContentScorePanel({
   };
   const activeTab = inspectorView === "score" || !inspectorView ? tab : inspectorView;
   const scorecard = useMemo(() => computeContentScorecard(project), [project]);
+  const citation = useMemo(() => inspectorView === "score" ? writerCitationReadiness(project) : null, [project, inspectorView]);
   const w = workspace(project);
   const headings = useMemo(() => inspectorView === "score" ? documentHeadings(project) : [], [project, inspectorView]);
   const terms = inspectorView === "score" ? scorecard.terms.filter((term) =>
@@ -262,6 +264,22 @@ export function ContentScorePanel({
           </button>}
           {researchNotice && <p className={styles.researchNotice} role="status">{researchNotice}</p>}
         </details>
+        {citation && <details className={styles.citationReadiness}>
+          <summary>
+            <span>AI citation readiness</span>
+            <strong aria-label={`${citation.passed} of ${citation.checks.length} checks met`}>{citation.passed}/{citation.checks.length}</strong>
+            <ChevronRight size={14} aria-hidden="true" />
+          </summary>
+          <ul>
+            {citation.checks.map((check) => (
+              <li key={check.id}>
+                <span><strong>{check.label}</strong><small>{check.detail}</small></span>
+                <span data-passed={check.passed}>{check.passed ? "Met" : "Review"}</span>
+              </li>
+            ))}
+          </ul>
+          <p>Draft checks for editorial review. AI search services choose what they cite.</p>
+        </details>}
         <div className={styles.scoreTabs} aria-label="Score details">
           <button type="button" aria-pressed={activeTab === "keywords"} onClick={() => { setActiveTab("keywords"); setQuery(""); }}>Terms ({scorecard.terms.length})</button>
           <button type="button" aria-pressed={activeTab === "headings"} onClick={() => { setActiveTab("headings"); setQuery(""); }}>Headings ({headings.length})</button>
