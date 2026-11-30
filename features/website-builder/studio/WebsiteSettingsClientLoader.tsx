@@ -10,6 +10,7 @@ import {
   type SiteDocument,
 } from "@/features/website-builder/domain/site-document";
 import { VisitorKnowledge } from "./visitor-knowledge";
+import { isWebsiteVoiceAgentEnabled, WEBSITE_VOICE_DISABLED_NOTICE } from "../voice/voice-feature-flag";
 
 export function WebsiteSettingsClientLoader({
   projectId,
@@ -160,6 +161,11 @@ export function WebsiteSettingsClientLoader({
         </Link>
       </header>
 
+      {!isWebsiteVoiceAgentEnabled() && (
+        <p className="mx-auto my-3 max-w-3xl rounded-md border border-slate-500/20 px-3 py-2 text-xs text-slate-400">
+          {WEBSITE_VOICE_DISABLED_NOTICE}
+        </p>
+      )}
       <VisitorKnowledge projectId={projectId} initialDocument={loaded.document} />
     </main>
   );

@@ -1,132 +1,231 @@
-/* DoItWithAI Unified Website Builder Studio Theme (Scoped from Voxfolio globals.css) */
-.studioRoot {
-  --accent: #6366f1;
-  --accent-secondary: #38bdf8;
-  --accent-rgb: 99, 102, 241;
-  --panel: rgba(11, 17, 34, 0.88);
-  --line: rgba(148, 163, 184, 0.16);
-  --muted: #94a3b8;
-  --text: #f8fafc;
-  min-height: 100vh;
-  position: relative;
-  overflow: hidden;
-  background: #060a14;
-  color: var(--text);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+.studioRoot:global(.studio-workspace) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  background: #f1f3f7;
 }
 
-.studioRoot[data-accent="indigo"] {
-  --accent: #6366f1;
-  --accent-rgb: 99, 102, 241;
+.studioRoot:global(.studio-workspace)::before {
+  content: none;
 }
 
-.studioRoot[data-accent="cyan"] {
-  --accent: #38bdf8;
-  --accent-rgb: 56, 189, 248;
+:global(.dark) .studioRoot:global(.studio-workspace) {
+  background: #14171d;
 }
 
-.studioRoot[data-accent="violet"] {
-  --accent: #a78bfa;
-  --accent-rgb: 167, 139, 250;
+.topBar {
+  color-scheme: light;
 }
 
-.studioRoot[data-accent="coral"] {
-  --accent: #fb7185;
-  --accent-rgb: 251, 113, 133;
+:global(.dark) .topBar {
+  color-scheme: dark;
 }
 
-.studioRoot[data-accent="lime"] {
-  --accent: #a3e635;
-  --accent-rgb: 163, 230, 53;
+.moreActions > summary {
+  list-style: none;
 }
 
-.studioRoot[data-accent="olive"] {
-  --accent: #84cc16;
-  --accent-rgb: 132, 204, 22;
+.moreActions > summary::-webkit-details-marker {
+  display: none;
 }
 
-.lightTheme {
-  --accent: #4f46e5;
-  --accent-rgb: 79, 70, 229;
-  --panel: rgba(255, 255, 255, 0.94);
-  --line: rgba(15, 23, 42, 0.12);
-  --muted: #475569;
-  --text: #0f172a;
-  background: #f8fafc;
-}
-
-.topbar {
-  height: 68px;
-  padding: 0 22px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+.menuAction {
+  display: flex;
   align-items: center;
-  gap: 18px;
-  border-bottom: 1px solid var(--line);
-  background: rgba(6, 10, 20, 0.84);
-  backdrop-filter: blur(18px);
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.menuAction:hover {
+  background: rgb(100 116 139 / 12%);
+}
+
+.menuAction:disabled {
+  opacity: .45;
+}
+
+.studioBody {
   position: relative;
-  z-index: 5;
+  display: flex;
+  flex: 1;
+  min-height: 0;
 }
 
 .workspaceGrid {
-  height: calc(100vh - 111px);
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 300px minmax(520px, 1fr) 320px;
+  --inspector-width: clamp(337px, 30vw, var(--editor-width));
   position: relative;
-  z-index: 1;
+  display: grid;
+  flex: 1;
+  grid-template-columns: var(--inspector-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
 }
 
-.editorPanel,
-.agentPanel {
-  min-height: 0;
-  height: 100%;
-  background: var(--panel);
-  backdrop-filter: blur(20px);
-  padding: 22px 18px;
-  overflow: auto;
+.studioRoot:global(.preview-only) .workspaceGrid {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.editorPanel {
-  border-right: 1px solid var(--line);
-}
-
-.agentPanel {
-  border-left: 1px solid var(--line);
-}
-
-.previewShell {
-  padding: 20px;
-  min-width: 0;
+.workspaceGrid > :global(.editor-panel) {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overscroll-behavior: contain;
 }
 
-.commandFooter {
-  height: 43px;
-  border-top: 1px solid var(--line);
+.workspaceGrid .editorResizer:global(.editor-resizer) {
+  left: var(--inspector-width);
+}
+
+.studioRoot .workspaceGrid > :global(.preview-shell) {
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  margin-inline: auto;
+  padding: 12px;
+}
+
+.workspaceGrid > :global(.preview-shell)[data-device="tablet"] {
+  max-width: calc(768px + 24px);
+}
+
+.workspaceGrid > :global(.preview-shell)[data-device="mobile"] {
+  max-width: calc(390px + 24px);
+}
+
+.studioRoot .workspaceGrid > :global(.preview-shell) > :global(.portfolio-preview) {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 10px;
+}
+
+.studioRoot:global(.preview-only) .workspaceGrid > :global(.preview-shell)[data-device="desktop"] {
+  padding: 0;
+}
+
+.studioRoot:global(.preview-only) .workspaceGrid > :global(.editor-panel) {
+  display: none;
+}
+
+.mobileNav {
+  display: none;
+}
+
+.directorBody {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  --line: rgb(15 23 42 / 12%);
+  --text: #1e293b;
+  --muted: #475569;
+  --accent: #3b5bdb;
+  --accent-rgb: 59, 91, 219;
+}
+
+:global(.dark) .directorBody {
+  --line: rgb(255 255 255 / 10%);
+  --text: #f1f5f9;
+  --muted: #aab6ca;
+  --accent: #8ba3ff;
+  --accent-rgb: 139, 163, 255;
+}
+
+.studioRoot .directorBody > :global(.voice-panel) {
+  position: static;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
+  flex-direction: column;
+  width: 100%;
+  max-height: none;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.studioRoot .directorBody :global(.transcript) {
+  flex: 1;
+  height: auto;
+  min-height: 4rem;
+}
+
+.studioRoot .directorBody :global(.message p) {
   color: var(--muted);
-  font-size: 11px;
-  background: #060a14;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 1100px) {
+.studioRoot .directorBody :global(.assistant-input textarea) {
+  min-width: 0;
+  background: transparent;
+}
+
+@media (max-width: 900px) {
+  .mobileNav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fff;
+  }
+
+  .mobileNav button {
+    min-height: 40px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    color: #334155;
+    background: #f8fafc;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .mobileNav button[aria-pressed="true"] {
+    border-color: #adbaf5;
+    color: #334ab2;
+    background: #edf0ff;
+  }
+
+  :global(.dark) .mobileNav,
+  :global(.dark) .mobileNav button {
+    border-color: #313642;
+    color: #e2e8f0;
+    background: #181c24;
+  }
+
+  :global(.dark) .mobileNav button[aria-pressed="true"] {
+    border-color: #697ad4;
+    color: #c7d1ff;
+    background: #22294a;
+  }
+
   .workspaceGrid {
-    grid-template-columns: 265px 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspaceGrid > :global(.editor-panel) > div:first-child {
+    overflow: auto;
+  }
+
+  .studioRoot[data-mobile-view="canvas"] .workspaceGrid > :global(.editor-panel),
+  .studioRoot[data-mobile-view="editor"]:not(:global(.preview-only)) .workspaceGrid > :global(.preview-shell) {
+    display: none;
   }
 }
 
-@media (max-width: 780px) {
-  .topbar {
-    grid-template-columns: 1fr auto;
-  }
-  .workspaceGrid {
-    display: block;
+@media (max-width: 480px) {
+  .topBar {
+    gap: 4px;
+    padding-inline: 6px;
   }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { isWebsiteVoiceAgentEnabled } from "../voice/voice-feature-flag";
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import { useEffect, useRef, useState } from "react";
 import { exactFieldSchema, exactLabels, proposeExact, confirmExact, beginExactCorrection, submitExactCorrection, isVoiceDraftReady, nextVoiceInterviewStep, type ExactField, type VoiceOnboarding } from "@/features/website-builder/domain/voice-onboarding";
@@ -210,6 +211,7 @@ export function VoxGuidedInterview({ authenticated, value, onChange, manualSelec
     toolResults.current = []; setActive(false); setBusy(false); setLive(""); setSpoken("");
   }
   async function start() {
+    if (!isWebsiteVoiceAgentEnabled()) return;
     if (!authenticated) { setError("Sign in to start a voice interview."); return; }
     setBusy(true); setError("");
     try {

@@ -180,6 +180,7 @@ export function CreationFlow({
 }) {
   const router = useRouter();
   const workspace = useWorkspace();
+  const voiceEnabled = isWebsiteVoiceAgentEnabled();
   const isAuthed = authenticated || Boolean(workspace?.user);
   const [templateCategory, setTemplateCategory] = useState<WebsiteTemplateCategory | "all">("all");
   const visibleTemplates = PORTFOLIO_TEMPLATES.filter(
@@ -219,6 +220,7 @@ export function CreationFlow({
     if (mode === "guided" && voiceState.selectedTemplate) optionalAnchor.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [mode, voiceState.selectedTemplate]);
   useEffect(() => {
+    if (!voiceEnabled) return;
     try {
       const stored = sessionStorage.getItem(`voxfolio-creation:${ownerId}`);
       if (stored) {
@@ -232,7 +234,7 @@ export function CreationFlow({
         setForm(current => ({ ...current, ...Object.fromEntries(Object.entries(parsed.confirmed).filter(([key]) => ["name","role","intro","skills","education","website"].includes(key))) }));
       }
     } catch { /* A damaged temporary interview never overrides the creation form. */ }
-  }, [ownerId]);
+  }, [ownerId, voiceEnabled]);
   function updateVoice(next: VoiceOnboarding) {
     const normalized = next.direction.goal ? { ...next, direction: completeGuidedDirection(next.direction)! } : next;
     setVoiceState(normalized);
@@ -411,8 +413,6 @@ export function CreationFlow({
     setForm((current) => ({ ...current, name: value("name") ?? current.name, role: value("role") ?? current.role, intro: value("intro") ?? current.intro, skills: skills.length ? skills.join(", ") : current.skills, education: education.length ? education.join("\n") : current.education }));
   }
 
-  const voiceEnabled = isWebsiteVoiceAgentEnabled();
-
   async function handleHydrationComplete(result: PromptHydrationResult) {
     const chosenTemplateId = resolveHydratedTemplateId(result.selectedTemplateId);
     const localId = crypto.randomUUID();
@@ -529,7 +529,7 @@ export function CreationFlow({
     <h1>{mode === "template" ? "Choose a governed foundation" : "Build from your goals"}</h1>
     <label>Project name<input value={form.projectName} onChange={(e) => setForm({ ...form, projectName: e.target.value })} maxLength={80} placeholder="e.g. Sufian — Growth Systems Portfolio" /><small className="field-help">Use a distinct name so this portfolio is easy to find later.</small></label>
     {mode !== "template" ? <div className={`guided-fields ${mode === "guided" ? "voice-creation-layout" : ""}`}>
-      {mode === "guided" && <VoxGuidedInterview authenticated={authenticated} value={voiceState} onChange={updateVoice} manualSelection={manualSelection} previewTemplateId={templateId as VoiceOnboarding["selectedTemplate"]} onPreviewTemplate={id => { setTemplateId(id); if (voiceState.selectedTemplate && voiceState.selectedTemplate !== id) updateVoice({ ...voiceState, selectedTemplate: undefined }); }} onSkipOptional={skipOptional} onCreateDraft={() => create(true)} saving={busy} creationError={error} />}
+      {voiceEnabled && mode === "guided" && <VoxGuidedInterview authenticated={authenticated} value={voiceState} onChange={updateVoice} manualSelection={manualSelection} previewTemplateId={templateId as VoiceOnboarding["selectedTemplate"]} onPreviewTemplate={id => { setTemplateId(id); if (voiceState.selectedTemplate && voiceState.selectedTemplate !== id) updateVoice({ ...voiceState, selectedTemplate: undefined }); }} onSkipOptional={skipOptional} onCreateDraft={() => create(true)} saving={busy} creationError={error} />}
       <div className={mode === "guided" ? "voice-creation-detail" : "manual-creation-detail"}>
       {mode === "guided" && <div className="voice-progress" role="status"><strong>Your interview progress</strong><p>{!voiceState.confirmed.name ? "Start by telling Vox your name." : !voiceState.confirmed.role ? "Name confirmed. Tell Vox your professional role." : !voiceState.confirmed.intro ? "Role confirmed. Tell Vox your introduction." : !voiceState.confirmed.skills ? "Add two short core skills. Leaving the last skill field saves them automatically." : !voiceTemplatesReady ? "Choose one portfolio purpose on the right: clients, work, or a role." : voiceState.selectedTemplate ? "Template confirmed. Optional details are below the preview. Create your private draft when ready." : "Purpose saved. Preview as many templates as you like, then confirm your choice."}</p>{voiceState.projectSkipped && <small>First project skipped. You can add one later in Studio.</small>}</div>}
       <h2 className="creation-review-heading">{mode === "guided" ? "Review the details Vox will use" : "Enter and review your details"}</h2>

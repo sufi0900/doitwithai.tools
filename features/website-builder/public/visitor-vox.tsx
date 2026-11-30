@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isWebsiteVoiceAgentEnabled } from "../voice/voice-feature-flag";
 
 type Line = { speaker: "visitor" | "vox"; text: string };
 type VoiceEvent = { type?: string; text?: string; delta?: string; data?: string; reply_id?: string; message?: string; status?: string; name?: string; call_id?: string; arguments?: { question?: string } };
 type PublicEvidence = { id: string; text: string };
 
 export function VisitorVox({ slug, name }: { slug: string; name: string }) {
+  const voiceEnabled = isWebsiteVoiceAgentEnabled();
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const [question, setQuestion] = useState("");
@@ -41,6 +43,7 @@ export function VisitorVox({ slug, name }: { slug: string; name: string }) {
     finally { setBusy(false); }
   }
   async function start() {
+    if (!voiceEnabled) return;
     setError(""); setBusy(true);
     try {
       const response = await fetch(`/api/visitor/${encodeURIComponent(slug)}/token`, { method: "POST" });
@@ -105,5 +108,5 @@ export function VisitorVox({ slug, name }: { slug: string; name: string }) {
       ws.addEventListener("error", () => { setError("Voice connection failed. Please use text."); stop(); });
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not start voice."); stop(); setBusy(false); }
   }
-  return <aside className="visitor-vox" aria-label="Visitor AI Agent"><button className="visitor-vox-trigger" type="button" onClick={() => { if (open) stop(); setOpen(!open); }} aria-expanded={open}>{open ? "Close Vox" : "Ask about my work"}</button>{open && <div className="visitor-vox-dialog"><header><strong>Visitor AI Agent</strong><small>Answers from published, approved information</small></header><div className="visitor-vox-messages" role="log" aria-live="polite">{lines.map((line, index) => <p className={line.speaker} key={index}><b>{line.speaker === "vox" ? "Vox" : "You"}</b>{line.text}</p>)}{!lines.length && <p>Ask about {name}&apos;s skills, projects or approach.</p>}{busy && <p role="status">Vox is responding…</p>}<div ref={bottom} /></div>{error && <p role="alert" className="visitor-vox-error">{error}</p>}<form onSubmit={ask}><input aria-label="Ask Visitor AI Agent" value={question} maxLength={350} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about this portfolio…" /><button type="submit" disabled={busy || !question.trim()}>Send</button></form><button type="button" onClick={listening ? stop : () => void start()} disabled={busy}>{listening ? "End voice conversation" : "Talk to Vox (English)"}</button><small>Audio starts only when you click Talk. Do not share private information.</small></div>}</aside>;
+  return <aside className="visitor-vox" aria-label="Visitor AI Agent"><button className="visitor-vox-trigger" type="button" onClick={() => { if (open) stop(); setOpen(!open); }} aria-expanded={open}>{open ? "Close Vox" : "Ask about my work"}</button>{open && <div className="visitor-vox-dialog"><header><strong>Visitor AI Agent</strong><small>Answers from published, approved information</small></header><div className="visitor-vox-messages" role="log" aria-live="polite">{lines.map((line, index) => <p className={line.speaker} key={index}><b>{line.speaker === "vox" ? "Vox" : "You"}</b>{line.text}</p>)}{!lines.length && <p>Ask about {name}&apos;s skills, projects or approach.</p>}{busy && <p role="status">Vox is responding…</p>}<div ref={bottom} /></div>{error && <p role="alert" className="visitor-vox-error">{error}</p>}<form onSubmit={ask}><input aria-label="Ask Visitor AI Agent" value={question} maxLength={350} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about this portfolio…" /><button type="submit" disabled={busy || !question.trim()}>Send</button></form>{voiceEnabled && <><button type="button" onClick={listening ? stop : () => void start()} disabled={busy}>{listening ? "End voice conversation" : "Talk to Vox (English)"}</button><small>Audio starts only when you click Talk. Do not share private information.</small></>}</div>}</aside>;
 }

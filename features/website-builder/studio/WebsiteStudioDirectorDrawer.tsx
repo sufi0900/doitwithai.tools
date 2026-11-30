@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Info, X } from "lucide-react";
+import styles from "./website-studio.module.css";
 import { isWebsiteVoiceAgentEnabled } from "../voice/voice-feature-flag";
 
 export interface HeldOnboardingItem {
@@ -41,7 +42,7 @@ export function WebsiteStudioDirectorDrawer({
   return (
     <aside
       aria-label={title}
-      className="fixed inset-y-[52px] right-0 z-30 flex w-full max-w-[360px] flex-col border-l border-slate-200 bg-white shadow-xl dark:border-white/[0.08] dark:bg-[#14171D] xl:static xl:inset-auto xl:z-auto xl:h-full xl:w-[340px] xl:shrink-0 xl:shadow-none"
+      className="fixed bottom-0 right-0 top-[52px] z-30 flex w-full flex-col sm:max-w-[360px] border-l border-slate-200 bg-white shadow-xl dark:border-white/[0.08] dark:bg-[#14171D] xl:static xl:inset-auto xl:z-auto xl:h-full xl:w-[340px] xl:shrink-0 xl:shadow-none"
     >
       {/* Clean single-row header */}
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-slate-200 px-3.5 dark:border-white/[0.08]">
@@ -96,7 +97,7 @@ export function WebsiteStudioDirectorDrawer({
       ) : null}
 
       {/* Main Director chat / controls body */}
-      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      <div className={styles.directorBody}>{children}</div>
     </aside>
   );
 }

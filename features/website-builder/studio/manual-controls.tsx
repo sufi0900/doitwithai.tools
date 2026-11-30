@@ -446,7 +446,7 @@ export function ManualControls({
               execute={execute}
               kind="post"
               canUploadMedia={canUploadMedia}
-              selectedItemId={previewTarget?.itemId === "__index__" ? undefined : previewTarget?.itemId}
+              selectedItemId={previewTarget?.itemId}
               onSelect={(itemId) => onPreviewTarget?.({ section: "blog posts", itemId })}
               onPreviewListing={() => onPreviewTarget?.({ section: "blog posts", itemId: "__index__" })}
               onPublishItem={onPublishItem}

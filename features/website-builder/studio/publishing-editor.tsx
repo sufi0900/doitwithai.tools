@@ -20,7 +20,9 @@ type Props = { document: SiteDocument; publishedDocument?: SiteDocument; execute
 export function PublishingEditor({ document, publishedDocument, execute, kind, canUploadMedia, selectedItemId, onSelect, onPreviewListing, onPublishItem, publishingItemId = "", publishError = "", canDirectPublish = false, ensureSaved, seededNotes, publicSiteSlug }: Props) {
   const collection = kind === "page" ? document.publishing.pages : document.publishing.posts;
   const selectedId = selectedItemId && collection.some((entry) => entry.id === selectedItemId) ? selectedItemId : collection[0]?.id ?? "";
-  useEffect(() => { if (selectedId && selectedId !== selectedItemId) onSelect?.(selectedId); }, [onSelect, selectedId, selectedItemId]);
+  useEffect(() => {
+    if (selectedItemId !== "__index__" && selectedId && selectedId !== selectedItemId) onSelect?.(selectedId);
+  }, [onSelect, selectedId, selectedItemId]);
   const item = collection.find((entry) => entry.id === selectedId);
   const isPage = kind === "page";
   const readiness = item ? publicationReadiness(item, kind, document) : [];
@@ -46,7 +48,7 @@ export function PublishingEditor({ document, publishedDocument, execute, kind, c
       {!isPage && <><BufferedField label="Article excerpt" value={"excerpt" in item ? item.excerpt : ""} maxLength={320} multiline allowEmpty onCommit={(value) => execute({ type: "publishing.update", kind, itemId: item.id, field: "excerpt", value })} /><BufferedField label="Tags (comma separated)" value={"tags" in item ? item.tags.join(", ") : ""} maxLength={260} allowEmpty onCommit={(value) => execute({ type: "publishing.update", kind, itemId: item.id, field: "tags", value: value.split(",").map((tag) => tag.trim()).filter(Boolean) })} /></>}
       <DirectImageField label="Cover image" document={document} selectedMediaId={item.coverMediaId} enabled={canUploadMedia} execute={execute} onSelect={(mediaId) => execute({ type: "publishing.update", kind, itemId: item.id, field: "coverMediaId", value: mediaId })} />
       <SeoEditor item={item} kind={kind} execute={execute} />
-      {!isPage && <WriterStudioBridgeCard key={item.id} document={document} post={item as SiteDocument["publishing"]["posts"][number]} publicSiteSlug={publicSiteSlug} />}
+      {!isPage && <WriterStudioBridgeCard key={`writer-${item.id}`} document={document} post={item as SiteDocument["publishing"]["posts"][number]} publicSiteSlug={publicSiteSlug} />}
       <DocumentEditor key={item.id} site={document} kind={kind} item={item} execute={execute} enabled={canUploadMedia} /><details><summary>Advanced block controls</summary>{item.richContent ? <p>This page uses the continuous editor above. Edit there to preserve its formatting.</p> : <BlockEditor document={document} kind={kind} item={item} execute={execute} canUploadMedia={canUploadMedia} />}</details>
     </>}
   </section>;

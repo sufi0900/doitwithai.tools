@@ -1,8 +1,10 @@
 "use client";
 
-import { ArrowLeft, Clock3, Copy, Eye, Globe2, Layers3, Maximize2, Minimize2, Palette, PanelRightOpen, Redo2, RotateCcw, Save, Share2, Sparkles, Type, Undo2, Volume2, Wrench, X } from "lucide-react";
+import { Copy, RotateCcw, Sparkles, Volume2, Wrench, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import type { SiteCommand } from "@/features/website-builder/domain/commands";
 import type { PortfolioSection, SiteDocument } from "@/features/website-builder/domain/site-document";
 import { hasPublicationChanges, publicationChoices } from "@/features/website-builder/domain/publication-selection";
@@ -38,10 +40,16 @@ import {
   WebsiteStudioDirectorDrawer,
   type HeldOnboardingItem,
 } from "./WebsiteStudioDirectorDrawer";
+import { WebsiteStudioTopBar, type StudioViewportDevice } from "./WebsiteStudioTopBar";
+import { canHydrateStudioAgentContext, isWebsiteVoiceAgentEnabled } from "../voice/voice-feature-flag";
+import styles from "./website-studio.module.css";
 
 type Publication = { slug: string; revision: number; published_at: string; document?: SiteDocument };
 
 export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio", persistence = "local", initialPublication, authenticated = false, userEmail, welcomeFromVox = false }: { initialDocument?: SiteDocument; projectName?: string; persistence?: "local" | "server"; initialPublication?: Publication; authenticated?: boolean; userEmail?: string; welcomeFromVox?: boolean }) {
+  const router = useRouter();
+  const { resolvedTheme, setTheme } = useTheme();
+  const voiceEnabled = isWebsiteVoiceAgentEnabled();
   const [state, dispatch] = useReducer(studioReducer, initialDocument, (document) =>
     document ? { ...initialStudioState, present: document } : initialStudioState,
   );
@@ -49,21 +57,23 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   const { saved, error: saveError, flush, revision: serverRevision, acceptExternal } = useDraftSave(state.present, state.hydrated, persistence === "server", initialDocument?.revision ?? 0);
   const latestDraft = useRef(state.present);
   latestDraft.current = state.present;
+  const siteDocument = state.hydrated ? state.present : undefined;
+  const projectId = siteDocument?.projectId;
+  const contextReady = canHydrateStudioAgentContext(projectId, Boolean(siteDocument));
   const [heldItems, setHeldItems] = useState<HeldOnboardingItem[]>([]);
 
   useEffect(() => {
-    const pid = state.present.projectId;
-    if (!pid) return;
+    if (!contextReady) return;
     try {
       const raw =
-        sessionStorage.getItem(`wb_held_items:${pid}`) ||
-        localStorage.getItem(`wb_held_items:${pid}`);
+        sessionStorage.getItem(`wb_held_items:${projectId}`) ||
+        localStorage.getItem(`wb_held_items:${projectId}`);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) setHeldItems(parsed);
       }
     } catch {}
-  }, [state.present.projectId]);
+  }, [contextReady, projectId]);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [previewOnly, setPreviewOnly] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
@@ -80,12 +90,11 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   const [historyOpen, setHistoryOpen] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget>({ section: "hero" });
   const [editorWidth, setEditorWidth] = useState(360);
-  const [voiceWidth, setVoiceWidth] = useState(320);
-  const [editorExpanded, setEditorExpanded] = useState(false);
-  const [voiceHidden, setVoiceHidden] = useState(true);
-  const [mobileView, setMobileView] = useState<"canvas" | "editor" | "voice">("canvas");
+  const [device, setDevice] = useState<StudioViewportDevice>("desktop");
+  const [isDirectorOpen, setDirectorOpen] = useState(false);
+  const [mobileView, setMobileView] = useState<"canvas" | "editor">("canvas");
   const [blogNotesSeed, setBlogNotesSeed] = useState<{ id: number; text: string }>();
-  const [showVoiceWelcome, setShowVoiceWelcome] = useState(persistence === "server");
+  const [showVoiceWelcome, setShowVoiceWelcome] = useState(voiceEnabled && persistence === "server");
   const autoWelcomeAttempted = useRef(false);
   const [itemPublishError, setItemPublishError] = useState("");
   const [dismissedError, setDismissedError] = useState("");
@@ -162,7 +171,6 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   const undoVoice = useCallback(() => dispatch({ type: "undo", source: "voice" }), []);
   const navigateFromAssistant = useCallback((target: { section: string; itemId?: string; panel?: "content" | "design" | "scene" | "opportunity" }) => {
     setPreviewOnly(false);
-    setEditorExpanded(false);
     setPreviewTarget({ section: target.section, ...(target.itemId ? { itemId: target.itemId } : {}) });
     dispatch({ type: "selectPanel", panel: target.panel ?? "content" });
   }, []);
@@ -220,10 +228,10 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     return performPublication(review.selection);
   }
 
-  const voice = useAssemblyAIAgent({ document: state.present, execute: executeVoice, undo: undoVoice, navigate: navigateFromAssistant, publication: voicePublication, focus: { section: previewTarget.section, panel: state.selectedPanel, itemId: previewTarget.itemId }, welcomeToStudio: welcomeFromVox });
+  const voice = useAssemblyAIAgent({ document: state.present, contextReady, execute: executeVoice, undo: undoVoice, navigate: navigateFromAssistant, publication: voicePublication, focus: { section: previewTarget.section, panel: state.selectedPanel, itemId: previewTarget.itemId }, welcomeToStudio: welcomeFromVox });
 
   useEffect(() => {
-    if (!welcomeFromVox || autoWelcomeAttempted.current) return;
+    if (!voiceEnabled || !contextReady || !welcomeFromVox || autoWelcomeAttempted.current) return;
     autoWelcomeAttempted.current = true;
     if (!navigator.permissions?.query) return;
     void navigator.permissions.query({ name: "microphone" as PermissionName }).then(permission => {
@@ -231,15 +239,15 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
       if (permission.state === "granted" && (navigator.userActivation?.isActive || audioPolicy === "allowed")) void voice.start();
     }).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [welcomeFromVox]);
+  }, [voiceEnabled, contextReady, welcomeFromVox]);
 
   useEffect(() => {
-    if (!welcomeFromVox || !("speechSynthesis" in window)) return;
+    if (!voiceEnabled || !contextReady || !welcomeFromVox || !("speechSynthesis" in window)) return;
     const announcement = new SpeechSynthesisUtterance("Congratulations! Your private portfolio draft is ready.");
     announcement.lang = "en-US";
     window.speechSynthesis.speak(announcement);
     return () => window.speechSynthesis.cancel();
-  }, [welcomeFromVox]);
+  }, [voiceEnabled, contextReady, welcomeFromVox]);
 
   useEffect(() => {
     if (!showVoiceWelcome || !["listening", "speaking", "processing"].includes(voice.status)) return;
@@ -353,102 +361,132 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     editorPanelRef.current?.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
   }, [state.selectedPanel, previewTarget.section, previewTarget.itemId, reducedMotion]);
 
-  const canPublishInStudio = persistence === "server" || isLocalPreviewAuthBypassEnabled();
+  const localPublishing = isLocalPreviewAuthBypassEnabled();
+  const canPublishInStudio = persistence === "server" || localPublishing;
+  const hasWorkspace = authenticated || localPublishing;
+  const pages: { id: string; label: string; target: PreviewTarget }[] = [
+    { id: "home", label: "Home", target: { section: "hero" } },
+    { id: "about", label: "About", target: { section: "about" } },
+    { id: "tools", label: "Tools", target: { section: "projects", itemId: "__index__" } },
+    { id: "blog", label: "Blog", target: { section: "blog posts", itemId: "__index__" } },
+    ...state.present.content.projects.map(({ id, title }) => ({ id: `tool:${id}`, label: title, target: { section: "projects", itemId: id } })),
+    ...state.present.publishing.pages.map(({ id, title }) => ({ id: `page:${id}`, label: title, target: { section: "site pages", itemId: id } })),
+    ...state.present.publishing.posts.map(({ id, title }) => ({ id: `post:${id}`, label: title, target: { section: "blog posts", itemId: id } })),
+  ];
+  const activePage = pages.find(({ target }) =>
+    target.section === previewTarget.section && target.itemId === previewTarget.itemId,
+  )?.id ?? "home";
+  const writeBlogHref = `/studio/writer?${new URLSearchParams({
+    targetSiteId: state.present.projectId,
+    targetSiteName: state.present.identity.name,
+    targetSiteSlug: publication?.slug || slug,
+  })}`;
 
   return (
-    <main className={`website-builder-scope studio studio-workspace ${previewOnly ? "preview-only" : ""} ${editorExpanded ? "editor-expanded" : ""} ${isLightTemplate(state.present.design.template) ? "light-theme" : ""}`} data-accent={state.present.design.accent} data-mobile-view={mobileView}>
-      {showVoiceWelcome && <div className="vox-studio-welcome" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="vox-welcome-title"><div className="vox-celebration" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span></div><p className="eyebrow">{welcomeFromVox ? "YOUR PRIVATE DRAFT IS READY" : "WELCOME BACK TO YOUR STUDIO"}</p><h2 id="vox-welcome-title">{welcomeFromVox ? "Congratulations! Your private draft is ready." : "Continue your website with Do It AI Agent"}</h2><p>{welcomeFromVox ? "Your website is saved privately. Explore the editor on the left, your live canvas in the center and Do It AI Agent on the right." : "Do It AI Agent can help with the section you are viewing. Start the microphone to give it permission, or continue editing on your own."}</p>{voice.error && <p role="alert">{voice.error}</p>}<div className="vox-welcome-actions"><button className="primary-action" type="button" disabled={voice.status === "connecting"} onClick={() => { if (welcomeFromVox && "speechSynthesis" in window) window.speechSynthesis.cancel(); setVoiceHidden(false); setEditorExpanded(false); if (!voice.active || voice.status === "error") void voice.start(); else setShowVoiceWelcome(false); }}>{voice.status === "connecting" ? "Connecting AI Agent…" : "Continue with Do It AI Agent 🎙"}</button><button className="secondary-action" type="button" onClick={() => setShowVoiceWelcome(false)}>Explore Studio</button></div><small>Microphone access starts only when you press Continue with Do It AI Agent. Publishing publicly is a separate step.</small></section></div>}
-      <header className="topbar">
-        <div className="brand"><span className="brand-mark"><Layers3 size={19} /></span><div><strong>DOITWITHAI STUDIO</strong><small>{projectName}</small></div></div>
-        <div className="project-state"><span className={saved ? "saved" : "saving"}><Save size={14} />{saveError || (saved ? persistence === "server" ? "Saved to cloud" : "Saved locally" : "Saving…")}</span><i />Revision {state.present.revision}</div>
-        <div className="top-actions">
-          <button type="button" onClick={() => dispatch({ type: "undo", source: "manual" })} disabled={!state.past.length} aria-label="Undo"><Undo2 size={17} /></button>
-          <button type="button" onClick={() => dispatch({ type: "redo" })} disabled={!state.future.length} aria-label="Redo"><Redo2 size={17} /></button>
-          <button type="button" className="preview-button" onClick={() => { if (previewOnly) setPreviewOnly(false); else { setEditorExpanded(false); setPreviewOnly(true); } }}><Eye size={16} />{previewOnly ? "Exit preview" : "Preview"}</button>
-          {canPublishInStudio && (
-            <button type="button" className="publish-button" onClick={openPublication}>
-              <Globe2 size={16} />
-              {publication
-                ? portfolioHasUnpublishedChanges
-                  ? "Changes pending"
-                  : `Live (/p/${publication.slug})`
-                : "Publish"}
-            </button>
-          )}
-          {persistence === "server" && <button type="button" onClick={() => setHistoryOpen(true)}><Clock3 size={16} />History</button>}
-          {!canPublishInStudio && <Link className="publish-button top-link" href={guestClaimPath(authenticated)}><Save size={15} />Save & publish</Link>}
-          <Link className="top-link" href={`/ai-content-writer?websiteId=${encodeURIComponent(state.present.projectId)}&siteSlug=${encodeURIComponent(publication?.slug || slug)}`}>Write Blog Post</Link>
-          <Link className="top-link" href={authenticated || isLocalPreviewAuthBypassEnabled() ? "/do-it-ai" : "/do-it-ai?signin=1"}>{authenticated || isLocalPreviewAuthBypassEnabled() ? "My Websites" : "Sign in"}</Link>
-          {authenticated && userEmail && <span className="account-pill" title={userEmail} aria-label={`Signed in as ${userEmail}`}>{userEmail.slice(0, 1).toUpperCase()}</span>}
-        </div>
-      </header>
-
-      {!previewOnly && <nav className="mobile-workspace-nav" aria-label="Mobile Studio workspace">
-        <button type="button" aria-pressed={mobileView === "canvas"} onClick={() => { setEditorExpanded(false); setMobileView("canvas"); }}>Canvas</button>
-        <button type="button" aria-pressed={mobileView === "editor"} onClick={() => setMobileView("editor")}>Edit</button>
-        <button type="button" aria-pressed={mobileView === "voice"} onClick={() => { setVoiceHidden(false); setMobileView("voice"); }}>Do It AI Agent{voice.active ? " · Live" : ""}</button>
-      </nav>}
-      <div
-        className="workspace"
-        style={{
-          gridTemplateColumns: previewOnly
-            ? undefined
-            : editorExpanded
-              ? (voiceHidden ? "minmax(0, 1fr)" : "minmax(0, 7fr) minmax(280px, 3fr)")
-              : `min(30vw, ${editorWidth}px) minmax(0, 1fr) ${voiceHidden ? "0px" : `min(26vw, ${voiceWidth}px)`}`,
+    <main className={`website-builder-scope studio studio-workspace ${styles.studioRoot} ${previewOnly ? "preview-only" : ""} ${isLightTemplate(state.present.design.template) ? "light-theme" : ""}`} data-accent={state.present.design.accent} data-mobile-view={mobileView}>
+      {voiceEnabled && contextReady && showVoiceWelcome && <div className="vox-studio-welcome" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="vox-welcome-title"><div className="vox-celebration" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span></div><p className="eyebrow">{welcomeFromVox ? "YOUR PRIVATE DRAFT IS READY" : "WELCOME BACK TO YOUR STUDIO"}</p><h2 id="vox-welcome-title">{welcomeFromVox ? "Congratulations! Your private draft is ready." : "Continue your website with Do It AI Agent"}</h2><p>{welcomeFromVox ? "Your website is saved privately. Explore the editor on the left, your live canvas in the center and Do It AI Agent on the right." : "Do It AI Agent can help with the section you are viewing. Start the microphone to give it permission, or continue editing on your own."}</p>{voice.error && <p role="alert">{voice.error}</p>}<div className="vox-welcome-actions"><button className="primary-action" type="button" disabled={voice.status === "connecting"} onClick={() => { if (welcomeFromVox && "speechSynthesis" in window) window.speechSynthesis.cancel(); setDirectorOpen(true); if (!voice.active || voice.status === "error") void voice.start(); else setShowVoiceWelcome(false); }}>{voice.status === "connecting" ? "Connecting AI Agent…" : "Continue with Do It AI Agent 🎙"}</button><button className="secondary-action" type="button" onClick={() => setShowVoiceWelcome(false)}>Explore Studio</button></div><small>Microphone access starts only when you press Continue with Do It AI Agent. Publishing publicly is a separate step.</small></section></div>}
+      <WebsiteStudioTopBar
+        projectName={projectName}
+        saveStatus={saveError ? "error" : saved ? "saved" : "saving"}
+        revisionNumber={state.present.revision}
+        backHref={hasWorkspace ? "/do-it-ai" : "/do-it-ai?signin=1"}
+        backLabel={hasWorkspace ? "My Websites" : "Sign in"}
+        accountEmail={authenticated ? userEmail : undefined}
+        onOpenHistory={persistence === "server" ? () => setHistoryOpen(true) : undefined}
+        device={device}
+        onDeviceChange={(nextDevice) => { setDevice(nextDevice); setMobileView("canvas"); }}
+        pages={pages}
+        activePageId={activePage}
+        onPageChange={(id) => {
+          const page = pages.find((option) => option.id === id);
+          if (!page) return;
+          setMobileView("canvas");
+          selectPreviewTarget(page.target);
         }}
-      >
-        <aside className="editor-panel" ref={editorPanelRef} style={{ padding: 0, gap: 0, overflow: "hidden" }}>
-          {state.lastCommandError && <p className="form-message m-2" role="alert">{state.lastCommandError}</p>}
-          <div className="min-h-0 flex-1 flex">
-            <ManualControls
-              ensureSaved={flush}
-              document={state.present}
-              publishedDocument={publishedDocument}
-              execute={executeManual}
-              panel={state.selectedPanel}
-              onSelectPanel={(panel) => dispatch({ type: "selectPanel", panel })}
-              canUploadMedia={persistence === "server" && authenticated}
-              previewTarget={previewTarget}
-              onPreviewTarget={selectPreviewTarget}
-              onPublishItem={publishItem}
-              publishingItemId={publishingItemId || (publishing ? "__snapshot__" : "")}
-              itemPublishError={itemPublishError}
-              canDirectPublish={canPublishInStudio && slug.length >= 3}
-              blogNotesSeed={blogNotesSeed}
-              publicSiteSlug={publication?.slug || slug}
-            />
-          </div>
-          {persistence !== "server" && (
-            <div className="border-t border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
-              <button
-                type="button"
-                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                onClick={() => {
-                  if (window.confirm("Reset this draft? You can undo this action.")) {
-                    dispatch({ type: "reset" });
-                  }
-                }}
-              >
-                <RotateCcw size={12} /> Reset demo
-              </button>
+        canUndo={state.past.length > 0}
+        canRedo={state.future.length > 0}
+        onUndo={() => dispatch({ type: "undo", source: "manual" })}
+        onRedo={() => dispatch({ type: "redo" })}
+        isPreviewMode={previewOnly}
+        onTogglePreview={() => {
+          setDirectorOpen(false);
+          setPreviewOnly(!previewOnly);
+        }}
+        isDirectorOpen={isDirectorOpen}
+        onToggleDirector={() => {
+          setPreviewOnly(false);
+          setDirectorOpen(!isDirectorOpen);
+        }}
+        writeBlogHref={writeBlogHref}
+        onToggleTheme={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+        isPublishing={publishing}
+        publishLabel={canPublishInStudio ? "Publish" : "Save & publish"}
+        publishStatus={publication ? (portfolioHasUnpublishedChanges ? "Unpublished changes" : `Live at /p/${publication.slug}`) : undefined}
+        onPublish={() => canPublishInStudio ? openPublication() : router.push(guestClaimPath(authenticated))}
+      />
+
+      {!previewOnly && (
+        <nav className={styles.mobileNav} aria-label="Mobile Studio workspace">
+          <button type="button" aria-pressed={mobileView === "canvas"} onClick={() => setMobileView("canvas")}>Canvas</button>
+          <button type="button" aria-pressed={mobileView === "editor"} onClick={() => setMobileView("editor")}>Edit</button>
+        </nav>
+      )}
+      <div className={styles.studioBody}>
+        <div className={styles.workspaceGrid} style={{ "--editor-width": `${editorWidth}px` } as CSSProperties}>
+          <aside className="editor-panel" ref={editorPanelRef} style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+            {state.lastCommandError && <p className="form-message m-2" role="alert">{state.lastCommandError}</p>}
+            <div className="min-h-0 flex-1 flex">
+              <ManualControls
+                ensureSaved={flush}
+                document={state.present}
+                publishedDocument={publishedDocument}
+                execute={executeManual}
+                panel={state.selectedPanel}
+                onSelectPanel={(panel) => dispatch({ type: "selectPanel", panel })}
+                canUploadMedia={persistence === "server" && authenticated}
+                previewTarget={previewTarget}
+                onPreviewTarget={selectPreviewTarget}
+                onPublishItem={publishItem}
+                publishingItemId={publishingItemId || (publishing ? "__snapshot__" : "")}
+                itemPublishError={itemPublishError}
+                canDirectPublish={canPublishInStudio && slug.length >= 3}
+                blogNotesSeed={blogNotesSeed}
+                publicSiteSlug={publication?.slug || slug}
+              />
             </div>
+            {persistence !== "server" && (
+              <div className="border-t border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  onClick={() => {
+                    if (window.confirm("Reset this draft? You can undo this action.")) {
+                      dispatch({ type: "reset" });
+                    }
+                  }}
+                >
+                  <RotateCcw size={12} /> Reset demo
+                </button>
+              </div>
+            )}
+          </aside>
+
+          {!previewOnly && (
+            <button
+              type="button"
+              className={`panel-resizer editor-resizer ${styles.editorResizer}`}
+              aria-label="Resize content editor"
+              onPointerDown={(event) => beginResize(event, editorWidth, setEditorWidth, 336, Math.max(336, Math.min(540, Math.round(window.innerWidth * 0.3))), 1)}
+            />
           )}
-        </aside>
-
-        {!previewOnly && !editorExpanded && <button type="button" className="panel-resizer editor-resizer" style={{ left: `min(30vw, ${editorWidth}px)` }} aria-label="Resize content editor" onPointerDown={(event) => beginResize(event, editorWidth, setEditorWidth, 260, Math.min(540, Math.round(window.innerWidth * 0.3)), 1)} />}
-
-        {!editorExpanded && <section className="preview-shell" aria-label="Live portfolio preview">
-          <div className="preview-chrome"><span /><span /><span /><p>{publication?.slug ? `${publication.slug}.doitwithai.tools` : `${(state.present.identity.name || "website").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "studio"}.preview`}</p><em>LIVE CANVAS</em></div>
-          <StudioPreview document={state.present} target={previewTarget} focusedSkill={focusedSkill} execute={executeManual} reducedMotion={reducedMotion} onNavigate={selectPreviewTarget} />
-        </section>}
+          <section className="preview-shell" data-device={device} aria-label="Live portfolio preview">
+            <StudioPreview document={state.present} target={previewTarget} focusedSkill={focusedSkill} execute={executeManual} reducedMotion={reducedMotion} onNavigate={selectPreviewTarget} />
+          </section>
+        </div>
 
         <WebsiteStudioDirectorDrawer
-          open={!previewOnly && !editorExpanded && !voiceHidden}
-          onClose={() => {
-            setVoiceHidden(true);
-            setMobileView("canvas");
-          }}
+          open={isDirectorOpen}
+          onClose={() => setDirectorOpen(false)}
           heldItems={heldItems}
           onDismissHeldItems={() => {
             setHeldItems([]);
@@ -459,34 +497,16 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
             } catch {}
           }}
         >
-          <VoicePanel
+          {contextReady && <VoicePanel
             {...voice}
+            embedded
             contextHint={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Tell Do It AI Agent your article idea or open it directly in the AI Content Writer Studio for deep SEO generation." : state.selectedPanel === "opportunity" ? "Do It AI Agent can explain this opportunity variant and open its source review." : state.selectedPanel === "design" ? "Describe the visual mood or template category you want. Do It AI Agent can switch templates and accents." : state.selectedPanel === "content" && previewTarget.section === "site pages" ? "Do It AI Agent can help structure your page and navigate to the details you want to edit." : undefined}
             suggestedRequest={state.selectedPanel === "opportunity" ? "Show the opportunity source review" : state.selectedPanel === "design" ? "Show the design panel" : state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Open in AI Content Writer" : undefined}
             onUseConversationNotes={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? () => { const notes = voice.transcript.filter(item => item.speaker === "user" && item.final).slice(-8).map(item => item.text).join("\n").slice(0, 3000); if (notes) setBlogNotesSeed({ id: Date.now(), text: notes }); } : undefined}
-            onHide={() => { setVoiceHidden(true); setMobileView("canvas"); }}
-          />
+          />}
         </WebsiteStudioDirectorDrawer>
-        {!previewOnly && voiceHidden && (
-          <button
-            type="button"
-            className="restore-voice"
-            onClick={() => {
-              setVoiceHidden(false);
-              setMobileView("voice");
-            }}
-          >
-            <PanelRightOpen size={16} />
-            {voice.active
-              ? "AI Director active · show"
-              : heldItems.length > 0
-                ? `AI Director (${heldItems.length} held)`
-                : "AI Director"}
-          </button>
-        )}
       </div>
       {visibleError && visibleError !== dismissedError && <div className="studio-error-toast" role="alert"><strong>Action needs attention</strong><button type="button" aria-label="Dismiss notification" onClick={() => setDismissedError(visibleError)}>Dismiss</button><p>{visibleError}</p>{saveError && <button type="button" onClick={() => void flush().catch(() => undefined)}>Retry saving</button>}</div>}
-      <footer className="command-footer"><span>One governed command pipeline</span><p>Manual edit <b>→</b> validation <b>→</b> revision <b>→</b> undo</p><p>Voice tool <b>→</b> validation <b>→</b> revision <b>→</b> undo</p></footer>
       {publishOpen && <div className="publish-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { voiceReviewRef.current = null; setPublishOpen(false); } }}>
         <section className="publish-dialog" role="dialog" aria-modal="true" aria-labelledby="publish-title">
           <header><div><span className="eyebrow">IMMUTABLE PUBLICATION</span><h2 id="publish-title">Choose what goes live</h2></div><button type="button" aria-label="Close publishing dialog" onClick={() => { voiceReviewRef.current = null; setPublishOpen(false); }}><X size={18} /></button></header>
@@ -585,43 +605,6 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
         className={`portfolio-preview content-draft-preview focused-tool-preview bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`}
         data-accent={document.design.accent}
       >
-        <div className="tool-preview-toolbar" role="navigation" aria-label="Tool preview navigation">
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
-            <button type="button" className="preview-back-button" onClick={() => onNavigate({ section: "hero" })}>
-              <ArrowLeft size={14} /> Homepage
-            </button>
-            {document.content.projects.length > 1 && (
-              <button
-                type="button"
-                className="preview-back-button"
-                onClick={() => onNavigate({ section: "projects", itemId: "__index__" })}
-              >
-                All {document.content.projects.length} Tools
-              </button>
-            )}
-          </div>
-          {document.content.projects.length > 1 && selectedTool && (
-            <label className="tool-preview-select">
-              <span>Tool page:</span>
-              <select
-                value={selectedTool.id}
-                onChange={(event) =>
-                  onNavigate({
-                    section: "projects",
-                    itemId: event.target.value,
-                    property: target.property,
-                  })
-                }
-              >
-                {document.content.projects.map((project, idx) => (
-                  <option key={project.id} value={project.id}>
-                    {idx + 1}. {project.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
         {selectedTool ? (
           <V2ToolLandingSection
             key={toolRunnerStateKey}
@@ -670,7 +653,6 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
     const cover = item ? document.media.assets.find((asset) => asset.id === item.coverMediaId) : undefined;
     return (
       <div ref={previewRef} className={`portfolio-preview content-draft-preview bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`} data-accent={document.design.accent}>
-        <button type="button" className="preview-back-button" onClick={() => onNavigate({ section: "hero" })}>← Back to homepage preview</button>
         {item ? (
           <article>
             <p className="section-eyebrow">{target.section === "blog posts" ? "BLOG ARTICLE PREVIEW" : "SITE PAGE PREVIEW"}</p>
@@ -780,14 +762,6 @@ function StudioToolsIndex({ document, onNavigate }: { document: SiteDocument; on
       className={`portfolio-preview content-draft-preview studio-blog-index bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`}
       data-accent={document.design.accent}
     >
-      <div className="tool-preview-toolbar">
-        <button type="button" className="preview-back-button" onClick={() => onNavigate({ section: "hero" })}>
-          <ArrowLeft size={14} /> Back to homepage preview
-        </button>
-        <span style={{ fontSize: "12px", color: "#94a3b8", fontWeight: 700 }}>
-          Click any tool card to open &amp; customize its full landing page
-        </span>
-      </div>
       <section className="projects-index" style={{ display: "grid", gap: "20px" }}>
         <header style={{ display: "grid", gap: "8px" }}>
           <p className="section-eyebrow">TOOLS DIRECTORY PREVIEW · {projects.length} INSTALLED TOOLS</p>
@@ -987,7 +961,7 @@ function StudioToolsIndex({ document, onNavigate }: { document: SiteDocument; on
 }
 
 function StudioBlogIndex({ document, onNavigate }: { document: SiteDocument; onNavigate: (target: PreviewTarget) => void }) {
-  return <div className={`portfolio-preview content-draft-preview studio-blog-index bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`} data-accent={document.design.accent}><button type="button" className="preview-back-button" onClick={() => onNavigate({ section: "hero" })}>← Back to homepage preview</button><section className="blog-index"><header><p className="section-eyebrow">BLOG LISTING PREVIEW</p><h1>Ideas, process and field notes</h1><p>Draft and published articles by {document.identity.name}</p></header>{document.publishing.posts.length ? <div>{document.publishing.posts.map((post) => { const cover = document.media.assets.find((asset) => asset.id === post.coverMediaId); return <article key={post.id}>{cover && <div className="blog-card-cover"><Image src={cover.url} alt={cover.alt} fill sizes="430px" unoptimized /></div>}<div><span>{post.status}</span><h2>{post.title}</h2><p>{post.excerpt || "Add an excerpt to introduce this article."}</p><button type="button" onClick={() => onNavigate({ section: "blog posts", itemId: post.id })}>Open article preview</button></div></article>; })}</div> : <div className="portfolio-empty-state">Create an article to populate this Blog listing.</div>}</section></div>;
+  return <div className={`portfolio-preview content-draft-preview studio-blog-index bg-${document.design.background} template-${document.design.template} ${isCollectionTemplate(document.design.template) ? "collection-theme" : ""} ${isLightTemplate(document.design.template) ? "light-theme" : ""}`} data-accent={document.design.accent}><section className="blog-index"><header><p className="section-eyebrow">BLOG LISTING PREVIEW</p><h1>Ideas, process and field notes</h1><p>Draft and published articles by {document.identity.name}</p></header>{document.publishing.posts.length ? <div>{document.publishing.posts.map((post) => { const cover = document.media.assets.find((asset) => asset.id === post.coverMediaId); return <article key={post.id}>{cover && <div className="blog-card-cover"><Image src={cover.url} alt={cover.alt} fill sizes="430px" unoptimized /></div>}<div><span>{post.status}</span><h2>{post.title}</h2><p>{post.excerpt || "Add an excerpt to introduce this article."}</p><button type="button" onClick={() => onNavigate({ section: "blog posts", itemId: post.id })}>Open article preview</button></div></article>; })}</div> : <div className="portfolio-empty-state">Create an article to populate this Blog listing.</div>}</section></div>;
 }
 
 function beginResize(event: React.PointerEvent, initial: number, update: (value: number) => void, min: number, max: number, direction: 1 | -1) {

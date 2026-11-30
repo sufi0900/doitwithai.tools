@@ -4,6 +4,8 @@ import React from "react";
 import {
   ArrowLeft,
   Check,
+  Clock3,
+  Ellipsis,
   Eye,
   EyeOff,
   Loader2,
@@ -18,8 +20,15 @@ import {
   Undo2,
   UploadCloud,
 } from "lucide-react";
+import styles from "./website-studio.module.css";
 
 export type StudioViewportDevice = "desktop" | "tablet" | "mobile";
+
+const devices = [
+  { id: "desktop", label: "Desktop", Icon: Monitor },
+  { id: "tablet", label: "Tablet", Icon: Tablet },
+  { id: "mobile", label: "Mobile", Icon: Smartphone },
+] as const;
 
 export interface StudioPageOption {
   id: string;
@@ -33,6 +42,8 @@ export interface WebsiteStudioTopBarProps {
   backHref?: string;
   backLabel?: string;
   onBack?: () => void;
+  accountEmail?: string;
+  onOpenHistory?: () => void;
 
   /** Viewport device switcher (Desktop | Tablet | Mobile) */
   device: StudioViewportDevice;
@@ -62,12 +73,12 @@ export interface WebsiteStudioTopBarProps {
   onWriteBlog?: () => void;
 
   /** Optional unified theme toggle */
-  themeMode?: "light" | "dark";
   onToggleTheme?: () => void;
 
   /** Primary Publish CTA (only solid primary CTA in the top bar) */
   isPublishing?: boolean;
   publishLabel?: string;
+  publishStatus?: string;
   onPublish: () => void;
 }
 
@@ -78,6 +89,8 @@ export function WebsiteStudioTopBar({
   backHref = "/ai-website-builder",
   backLabel = "My Websites",
   onBack,
+  accountEmail,
+  onOpenHistory,
   device,
   onDeviceChange,
   pages,
@@ -93,10 +106,10 @@ export function WebsiteStudioTopBar({
   onToggleDirector,
   writeBlogHref,
   onWriteBlog,
-  themeMode,
   onToggleTheme,
   isPublishing = false,
   publishLabel = "Publish",
+  publishStatus,
   onPublish,
 }: WebsiteStudioTopBarProps) {
   const statusText =
@@ -111,38 +124,40 @@ export function WebsiteStudioTopBar({
             : "Saved";
 
   return (
-    <header className="sticky top-0 z-40 flex h-[52px] w-full shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 text-slate-900 dark:border-white/[0.08] dark:bg-[#14171D] dark:text-slate-100">
+    <header className={`${styles.topBar} relative z-40 flex h-[52px] w-full shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 text-slate-900 dark:border-white/[0.08] dark:bg-[#14171D] dark:text-slate-100`}>
       {/* Left: Back link + Project name + quiet save status */}
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
         {onBack ? (
           <button
             type="button"
             onClick={onBack}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-slate-100"
             title={backLabel}
+            aria-label={backLabel}
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden sm:inline">{backLabel}</span>
+            <span className="hidden xl:inline">{backLabel}</span>
           </button>
         ) : (
           <a
             href={backHref}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-slate-100"
             title={backLabel}
+            aria-label={backLabel}
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden sm:inline">{backLabel}</span>
+            <span className="hidden xl:inline">{backLabel}</span>
           </a>
         )}
 
-        <span className="h-4 w-px bg-slate-200 dark:bg-white/10" aria-hidden="true" />
+        <span className="hidden h-4 w-px shrink-0 bg-slate-200 dark:bg-white/10 sm:block" aria-hidden="true" />
 
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100 max-w-[160px] md:max-w-[220px]">
+          <span title={projectName || "Untitled Website"} className="truncate text-xs sm:text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100 max-w-[160px] md:max-w-[220px]">
             {projectName || "Untitled Website"}
           </span>
           <span
-            className="hidden items-center gap-1 text-xs text-slate-500 dark:text-slate-400 lg:inline-flex"
+            className="hidden shrink-0 items-center gap-1 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400 xl:inline-flex"
             aria-live="polite"
           >
             {saveStatus === "saving" ? (
@@ -156,13 +171,13 @@ export function WebsiteStudioTopBar({
       </div>
 
       {/* Center: Device switcher + Active Page switcher */}
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         {pages && pages.length > 1 && onPageChange ? (
           <select
             aria-label="Active page"
             value={activePageId ?? pages[0]?.id}
             onChange={(e) => onPageChange(e.target.value)}
-            className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 outline-none transition-colors hover:border-slate-300 focus:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24] dark:text-slate-200 dark:focus:border-[#4F6BFF]"
+            className="h-8 w-[4.6rem] truncate rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-xs font-medium sm:w-28 sm:px-2.5 xl:w-32 text-slate-700 outline-none transition-colors hover:border-slate-300 focus:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24] dark:text-slate-200 dark:focus:border-[#4F6BFF]"
           >
             {pages.map((page) => (
               <option key={page.id} value={page.id}>
@@ -177,13 +192,7 @@ export function WebsiteStudioTopBar({
           aria-label="Viewport preview size"
           className="hidden items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-[#0F1116] md:flex"
         >
-          {(
-            [
-              { id: "desktop", label: "Desktop", Icon: Monitor },
-              { id: "tablet", label: "Tablet", Icon: Tablet },
-              { id: "mobile", label: "Mobile", Icon: Smartphone },
-            ] as const
-          ).map(({ id, label, Icon }) => {
+          {devices.map(({ id, label, Icon }) => {
             const active = device === id;
             return (
               <button
@@ -207,7 +216,7 @@ export function WebsiteStudioTopBar({
       </div>
 
       {/* Right: Undo/Redo + Single Preview toggle + Write Blog + AI Director + Publish */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
         {onUndo && onRedo ? (
           <div className="hidden items-center gap-0.5 xl:flex">
             <button
@@ -258,7 +267,9 @@ export function WebsiteStudioTopBar({
           type="button"
           onClick={onTogglePreview}
           aria-pressed={isPreviewMode}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+          aria-label={isPreviewMode ? "Exit Preview" : "Preview"}
+          title={isPreviewMode ? "Exit Preview" : "Preview"}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2 sm:px-2.5 text-xs font-medium transition-colors ${
             isPreviewMode
               ? "border-[#3B5BDB]/40 bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#4F6BFF]/40 dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]"
               : "border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/[0.06]"
@@ -277,16 +288,17 @@ export function WebsiteStudioTopBar({
         <button
           type="button"
           onClick={onToggleDirector}
-          aria-pressed={isDirectorOpen}
+          aria-expanded={isDirectorOpen}
+          aria-label="Toggle AI Studio Director"
           title="Toggle AI Studio Director"
-          className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+          className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2 sm:px-2.5 text-xs font-medium transition-colors ${
             isDirectorOpen
               ? "border-[#3B5BDB]/40 bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#4F6BFF]/40 dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]"
               : "border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/[0.06]"
           }`}
         >
           <PanelRight className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">AI Director</span>
+          <span className="hidden lg:inline">AI Director</span>
         </button>
 
         {onToggleTheme ? (
@@ -297,26 +309,79 @@ export function WebsiteStudioTopBar({
             aria-label="Switch theme"
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/[0.06]"
           >
-            {themeMode === "dark" ? (
-              <Sun className="h-3.5 w-3.5" />
-            ) : (
-              <Moon className="h-3.5 w-3.5" />
-            )}
+            <Moon className="h-3.5 w-3.5 dark:hidden" />
+            <Sun className="hidden h-3.5 w-3.5 dark:block" />
           </button>
         ) : null}
+
+        <details
+          className={`${styles.moreActions} relative ${onOpenHistory || accountEmail ? "" : "xl:hidden"}`}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || !event.currentTarget.open) return;
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }}
+        >
+          <summary title="More studio actions" aria-label="More studio actions" className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-400 dark:hover:bg-white/[0.06]">
+            <Ellipsis size={16} aria-hidden="true" />
+          </summary>
+          <div className="absolute right-0 top-full mt-2 grid w-44 gap-1 rounded-lg border border-slate-200 bg-white p-2 text-xs shadow-lg dark:border-white/10 dark:bg-[#181C24]">
+            <div className="px-2 py-1 text-slate-500 dark:text-slate-400 xl:hidden" aria-live="polite">{statusText}</div>
+            <label className="grid gap-1 px-2 py-1 md:hidden">
+              Preview device
+              <select
+                value={device}
+                onChange={(event) => {
+                  const selected = devices.find(({ id }) => id === event.target.value);
+                  if (selected) onDeviceChange(selected.id);
+                }}
+                className="min-h-8 rounded-md border border-slate-200 bg-white px-1 dark:border-white/10 dark:bg-[#181C24]"
+              >
+                {devices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+            {onUndo && onRedo && (
+              <div className="grid grid-cols-2 xl:hidden">
+                <button type="button" onClick={onUndo} disabled={!canUndo} className={styles.menuAction}><Undo2 size={14} />Undo</button>
+                <button type="button" onClick={onRedo} disabled={!canRedo} className={styles.menuAction}><Redo2 size={14} />Redo</button>
+              </div>
+            )}
+            {(onWriteBlog || writeBlogHref) && (
+              <div className="lg:hidden">
+                {onWriteBlog ? (
+                  <button type="button" onClick={onWriteBlog} className={styles.menuAction}><PenSquare size={14} />Write Blog</button>
+                ) : (
+                  <a href={writeBlogHref} className={styles.menuAction}><PenSquare size={14} />Write Blog</a>
+                )}
+              </div>
+            )}
+            {onOpenHistory && (
+              <button type="button" onClick={(event) => {
+                event.currentTarget.closest("details")?.removeAttribute("open");
+                onOpenHistory();
+              }} className={styles.menuAction}><Clock3 size={14} />Revision history</button>
+            )}
+            {accountEmail && <span className="truncate px-2 py-1 text-slate-500 dark:text-slate-400" title={accountEmail}>{accountEmail}</span>}
+          </div>
+        </details>
 
         <button
           type="button"
           onClick={onPublish}
           disabled={isPublishing}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#324EC2] disabled:opacity-60 dark:bg-[#4F6BFF] dark:hover:bg-[#3F5AEF]"
+          aria-label={isPublishing ? "Publishing" : publishLabel}
+          title={publishStatus ? `${publishLabel} · ${publishStatus}` : publishLabel}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-2 text-xs sm:px-3 font-semibold text-white transition-colors hover:bg-[#324EC2] disabled:opacity-60 dark:bg-[#4F6BFF] dark:hover:bg-[#3F5AEF]"
         >
           {isPublishing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
             <UploadCloud className="h-3.5 w-3.5" />
           )}
-          <span>{isPublishing ? "Publishing..." : publishLabel}</span>
+          <span className="hidden sm:inline">{isPublishing ? "Publishing..." : publishLabel}</span>
         </button>
       </div>
     </header>
