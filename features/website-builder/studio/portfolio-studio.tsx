@@ -376,21 +376,42 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
               : `min(30vw, ${editorWidth}px) minmax(0, 1fr) ${voiceHidden ? "0px" : `min(26vw, ${voiceWidth}px)`}`,
         }}
       >
-        <aside className="editor-panel" ref={editorPanelRef}>
-          <div className="panel-intro"><div className="panel-title-row"><div><p className="eyebrow">WEBSITE STUDIO · LIVE CUSTOMIZER</p><h1>Shape the experience</h1></div><button type="button" title={editorExpanded ? "Restore workspace" : "Expand editor"} aria-label={editorExpanded ? "Restore workspace" : "Expand editor"} onClick={() => { if (!editorExpanded && window.innerWidth <= 900 && !voice.active) setVoiceHidden(true); if (window.innerWidth <= 900) setMobileView("editor"); setEditorExpanded(value => !value); }}>{editorExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button></div><p>Use direct controls or click any element on a tool landing page to customize copy, inputs, gradients, and theme colors.</p></div>
-          <nav className="editor-tabs" aria-label="Editor sections">
-            <Tab active={state.selectedPanel === "content"} label="Content" icon={<Type size={16} />} onClick={() => dispatch({ type: "selectPanel", panel: "content" })} />
-            <Tab active={state.selectedPanel === "design"} label="Design & Theme" icon={<Palette size={16} />} onClick={() => dispatch({ type: "selectPanel", panel: "design" })} />
-            {!isFlatTemplate(state.present.design.template) && (
-              <Tab active={state.selectedPanel === "scene"} label="3D Scene" icon={<Layers3 size={16} />} onClick={() => dispatch({ type: "selectPanel", panel: "scene" })} />
-            )}
-            {(state.present.opportunity.status !== "canonical" || (!isFlatTemplate(state.present.design.template) && state.present.design.template !== "doitwithai-flagship" && state.present.design.template !== "micro-saas-launchpad")) && (
-              <Tab active={state.selectedPanel === "opportunity"} label="Opportunities" icon={<Share2 size={16} />} onClick={() => dispatch({ type: "selectPanel", panel: "opportunity" })} />
-            )}
-          </nav>
-          {state.lastCommandError && <p className="form-message" role="alert">{state.lastCommandError}</p>}
-          <div className="expanded-editor-surface"><ManualControls ensureSaved={flush} document={state.present} publishedDocument={publishedDocument} execute={executeManual} panel={state.selectedPanel} canUploadMedia={persistence === "server" && authenticated} previewTarget={previewTarget} onPreviewTarget={selectPreviewTarget} onPublishItem={publishItem} publishingItemId={publishingItemId || (publishing ? "__snapshot__" : "")} itemPublishError={itemPublishError} canDirectPublish={canPublishInStudio && slug.length >= 3} blogNotesSeed={blogNotesSeed} publicSiteSlug={publication?.slug || slug} /></div>
-          {persistence !== "server" && <button type="button" className="reset-button" onClick={() => { if (window.confirm("Reset this draft? You can undo this action.")) dispatch({ type: "reset" }); }}><RotateCcw size={14} />Reset demo</button>}
+        <aside className="editor-panel" ref={editorPanelRef} style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+          {state.lastCommandError && <p className="form-message m-2" role="alert">{state.lastCommandError}</p>}
+          <div className="min-h-0 flex-1 flex">
+            <ManualControls
+              ensureSaved={flush}
+              document={state.present}
+              publishedDocument={publishedDocument}
+              execute={executeManual}
+              panel={state.selectedPanel}
+              onSelectPanel={(panel) => dispatch({ type: "selectPanel", panel })}
+              canUploadMedia={persistence === "server" && authenticated}
+              previewTarget={previewTarget}
+              onPreviewTarget={selectPreviewTarget}
+              onPublishItem={publishItem}
+              publishingItemId={publishingItemId || (publishing ? "__snapshot__" : "")}
+              itemPublishError={itemPublishError}
+              canDirectPublish={canPublishInStudio && slug.length >= 3}
+              blogNotesSeed={blogNotesSeed}
+              publicSiteSlug={publication?.slug || slug}
+            />
+          </div>
+          {persistence !== "server" && (
+            <div className="border-t border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                onClick={() => {
+                  if (window.confirm("Reset this draft? You can undo this action.")) {
+                    dispatch({ type: "reset" });
+                  }
+                }}
+              >
+                <RotateCcw size={12} /> Reset demo
+              </button>
+            </div>
+          )}
         </aside>
 
         {!previewOnly && !editorExpanded && <button type="button" className="panel-resizer editor-resizer" style={{ left: `min(30vw, ${editorWidth}px)` }} aria-label="Resize content editor" onPointerDown={(event) => beginResize(event, editorWidth, setEditorWidth, 260, Math.min(540, Math.round(window.innerWidth * 0.3)), 1)} />}

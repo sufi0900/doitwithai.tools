@@ -74,31 +74,12 @@ export function ToolPagePropertyControl({
     >
       <div className="tool-property-control__header" style={{ display: "grid", gap: "10px" }}>
         <div
-          className="tool-inspector-category-tabs"
+          className="grid grid-cols-3 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-[#0F1116]"
           role="tablist"
           aria-label="Inspector property categories"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-            gap: "4px",
-            background: "rgba(9, 14, 28, 0.78)",
-            padding: "4px",
-            borderRadius: "10px",
-            border: "1px solid rgba(148, 163, 184, 0.2)",
-          }}
         >
           {toolPageFieldCategories.map((category) => {
             const isCatActive = category.id === activeCategory.id;
-            const shortLabel =
-              category.id === "hero"
-                ? "Hero"
-                : category.id === "inputs"
-                  ? "Inputs"
-                  : category.id === "theme"
-                    ? "Theme"
-                    : category.id === "story"
-                      ? "Story"
-                      : "SEO";
             return (
               <button
                 key={category.id}
@@ -108,47 +89,25 @@ export function ToolPagePropertyControl({
                 onClick={() => {
                   if (category.fields[0]) onSelect(category.fields[0]);
                 }}
-                style={{
-                  padding: "6px 4px",
-                  borderRadius: "7px",
-                  border: isCatActive
-                    ? "1px solid rgba(56, 189, 248, 0.45)"
-                    : "1px solid transparent",
-                  background: isCatActive
-                    ? "rgba(37, 99, 235, 0.28)"
-                    : "transparent",
-                  color: isCatActive ? "#f8fafc" : "#94a3b8",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  textAlign: "center",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
+                className={`rounded-md py-1.5 text-[11px] font-medium transition-colors ${
+                  isCatActive
+                    ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E232E] dark:text-white"
+                    : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                }`}
               >
-                {shortLabel}
+                {category.label}
               </button>
             );
           })}
         </div>
 
-        <label style={{ display: "grid", gap: "5px", width: "100%", fontSize: "11.5px", fontWeight: 700, color: "#cbd5e1" }}>
-          <span>Inspector Property ({activeCategory.label})</span>
+        <label className="grid gap-1 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+          <span>Focused Field ({activeCategory.label})</span>
           <select
             aria-label="Page property"
             value={field}
             onChange={(e) => onSelect(e.target.value as ToolPageField)}
-            style={{
-              width: "100%",
-              padding: "8px 10px",
-              borderRadius: "8px",
-              border: "1px solid rgba(148, 163, 184, 0.28)",
-              background: "rgba(9, 14, 28, 0.9)",
-              color: "#f8fafc",
-              fontSize: "12.5px",
-              fontWeight: 600,
-            }}
+            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-[#3B5BDB] dark:border-white/10 dark:bg-[#0F1116] dark:text-slate-100 dark:focus:border-[#4F6BFF]"
           >
             {toolPageFieldCategories.map((category) => (
               <optgroup key={category.id} label={category.label}>
@@ -161,19 +120,6 @@ export function ToolPagePropertyControl({
             ))}
           </select>
         </label>
-
-        <div className="tool-property-control__pills" style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
-          {activeCategory.fields.map((quickKey) => (
-            <button
-              key={quickKey}
-              type="button"
-              className={`tool-property-pill${field === quickKey ? " is-active" : ""}`}
-              onClick={() => onSelect(quickKey)}
-            >
-              {toolPageLabels[quickKey]}
-            </button>
-          ))}
-        </div>
       </div>
       <small style={{ color: "#94a3b8", fontSize: "11px", lineHeight: 1.45 }}>
         Applying page settings refreshes the live tool preview immediately. Reset restores the baseline value captured before your first edit.

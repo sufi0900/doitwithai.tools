@@ -94,49 +94,30 @@ export const toolPageLabels: Record<ToolPageField, string> = {
 };
 
 export const toolPageFieldCategories: Array<{
-  id: "hero" | "inputs" | "theme" | "story" | "seo";
+  id: "copy_seo" | "inputs" | "faqs";
   label: string;
   fields: ToolPageField[];
 }> = [
   {
-    id: "hero",
-    label: "Hero & Highlights",
-    fields: ["title", "role", "summary", "technologies", "period", "heroHighlights"],
+    id: "copy_seo",
+    label: "Copy & SEO",
+    fields: ["title", "summary", "metaTitle", "metaDescription"],
   },
   {
     id: "inputs",
-    label: "Inputs & CTA",
+    label: "Widget",
     fields: [
-      "inputLabel",
       "defaultInput",
+      "customCtaLabel",
+      "inputLabel",
       "secondaryInputLabel",
       "defaultSecondaryInput",
-      "customCtaLabel",
     ],
   },
   {
-    id: "theme",
-    label: "Theme & Gradient",
-    fields: [
-      "toolThemeMode",
-      "toolGradientPreset",
-      "toolAccentHex",
-      "toolSecondaryAccentHex",
-      "toolBackgroundHex",
-      "toolSurfaceHex",
-      "hideEducationSection",
-      "hideFaqSection",
-    ],
-  },
-  {
-    id: "story",
-    label: "Story & FAQs",
-    fields: ["challenge", "approach", "outcome", "customFaqs"],
-  },
-  {
-    id: "seo",
-    label: "SEO Metadata",
-    fields: ["metaTitle", "metaDescription"],
+    id: "faqs",
+    label: "FAQs",
+    fields: ["customFaqs", "challenge", "approach", "outcome"],
   },
 ];
 
@@ -161,8 +142,8 @@ export function getEditedToolPageFields(
 
 export function getToolPageFieldTab(
   field?: ToolPageField
-): "hero" | "inputs" | "theme" | "story" {
-  if (!field) return "hero";
+): "copy_seo" | "inputs" | "faqs" {
+  if (!field) return "copy_seo";
   if (
     field === "inputLabel" ||
     field === "defaultInput" ||
@@ -173,26 +154,12 @@ export function getToolPageFieldTab(
     return "inputs";
   }
   if (
-    field === "toolThemeMode" ||
-    field === "toolGradientPreset" ||
-    field === "toolAccentHex" ||
-    field === "toolSecondaryAccentHex" ||
-    field === "toolBackgroundHex" ||
-    field === "toolSurfaceHex" ||
-    field === "hideEducationSection" ||
-    field === "hideFaqSection" ||
-    field === "metaTitle" ||
-    field === "metaDescription"
-  ) {
-    return "theme";
-  }
-  if (
     field === "challenge" ||
     field === "approach" ||
     field === "outcome" ||
     field === "customFaqs"
   ) {
-    return "story";
+    return "faqs";
   }
-  return "hero";
+  return "copy_seo";
 }

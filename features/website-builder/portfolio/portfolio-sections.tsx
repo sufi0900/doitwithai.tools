@@ -93,11 +93,11 @@ function Section({ section, document, editing, cinematic, publicBasePath, onOpen
   return <section id="contact" className="portfolio-section contact-section">{cinematic && <SectionScene kind="contact" template={document.design.template} />}<p className="section-eyebrow">CONTACT</p><h2>{contact.heading}</h2><div>{contact.email ? <a className="contact-cta" href={`mailto:${contact.email}`}><Mail size={17} />{contact.cta}</a> : editing ? <span className="contact-cta disabled"><Mail size={17} />Add an email to activate</span> : null}{contact.location && <span className="contact-location"><MapPin size={16} />{contact.location}</span>}</div>{contact.socials.length > 0 && <nav className="social-links" aria-label="Social profiles">{contact.socials.map((item) => <a key={item.id} href={item.url} target="_blank" rel="noreferrer" aria-label={socialLabels[item.platform]} title={socialLabels[item.platform]}><SocialIcon platform={item.platform} /></a>)}</nav>}</section>;
 }
 
-const socialLabels: Record<SiteDocument["content"]["contact"]["socials"][number]["platform"], string> = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", x: "X", youtube: "YouTube", tiktok: "TikTok", github: "GitHub", website: "Website", medium: "Medium", pinterest: "Pinterest" };
+const socialLabels: Record<SiteDocument["content"]["contact"]["socials"][number]["platform"], string> = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", x: "X", youtube: "YouTube", tiktok: "TikTok", github: "GitHub", reddit: "Reddit", quora: "Quora", website: "Website", medium: "Medium", pinterest: "Pinterest" };
 
 function SocialIcon({ platform }: { platform: keyof typeof socialLabels }) {
   if (platform === "website") return <Globe2 size={18} />;
-  const marks: Record<Exclude<keyof typeof socialLabels, "website">, string> = { facebook: "f", instagram: "◎", linkedin: "in", x: "𝕏", youtube: "▶", tiktok: "♪", github: "GH", medium: "M", pinterest: "P" };
+  const marks: Record<Exclude<keyof typeof socialLabels, "website">, string> = { facebook: "f", instagram: "◎", linkedin: "in", x: "𝕏", youtube: "▶", tiktok: "♪", github: "GH", reddit: "r/", quora: "Q", medium: "M", pinterest: "P" };
   return <span aria-hidden="true">{marks[platform]}</span>;
 }
 

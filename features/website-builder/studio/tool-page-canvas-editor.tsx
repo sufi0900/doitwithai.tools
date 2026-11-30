@@ -80,11 +80,11 @@ export function ToolPageCanvasEditor({
         </div>
         {selecting ? (
           <small>
-            Click any highlighted element on the tool canvas (Heading, Eyebrow, Summary, Badges, Highlights, Inputs, CTA button, Methodology Cards, or FAQs) to edit it directly in the left Studio panel.
+            Click any highlighted element on the tool canvas (H1 Title, Subtitle, Widget Inputs, Run CTA, or FAQs) to edit it directly in the left Studio inspector.
           </small>
         ) : selectedField ? (
           <small>
-            Editing <strong>{toolPageLabels[selectedField]}</strong> in the left Studio panel · Enable <em>Select page element</em> to click any element on the canvas.
+            Editing <strong>{toolPageLabels[selectedField]}</strong> in the left Studio inspector · Enable <em>Select page element</em> to click any element on the canvas.
           </small>
         ) : null}
       </div>

@@ -1,10 +1,20 @@
 "use client";
-import { ToolPagePropertyControl } from "./tool-page-property-control";
 import {
   getToolPageFieldTab,
-  toolGradientPresets,
   type ToolPageField,
 } from "../domain/tool-page-properties";
+import {
+  INSPECTOR_INPUT_CLASS,
+  INSPECTOR_TEXTAREA_CLASS,
+  InspectorFieldGroup,
+  InspectorSectionDivider,
+  WebsiteStudioInspectorShell,
+  type StudioInspectorSectionId,
+} from "./WebsiteStudioInspectorShell";
+import {
+  V2ToolPageInspectorFields,
+  type V2ToolPageConfig,
+} from "./V2ToolPageInspectorFields";
 
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, GripVertical, Plus, RotateCcw, Share2, Trash2 } from "lucide-react";
@@ -29,125 +39,806 @@ import { ProfessionalMemory } from "./professional-memory";
 import { AgentHealth } from "./agent-health";
 
 export type PreviewTarget = { section: string; itemId?: string; property?: ToolPageField };
-type Props = { ensureSaved?: () => Promise<number>; document: SiteDocument; publishedDocument?: SiteDocument; execute: (command: SiteCommand) => void; panel: "content" | "design" | "scene" | "opportunity"; canUploadMedia?: boolean; previewTarget?: PreviewTarget; onPreviewTarget?: (target: PreviewTarget) => void; onPublishItem?: (kind: "page" | "post", itemId: string, status: "draft" | "published") => void; publishingItemId?: string; itemPublishError?: string; canDirectPublish?: boolean; blogNotesSeed?: { id: number; text: string }; publicSiteSlug?: string };
+type Props = {
+  ensureSaved?: () => Promise<number>;
+  document: SiteDocument;
+  publishedDocument?: SiteDocument;
+  execute: (command: SiteCommand) => void;
+  panel: "content" | "design" | "scene" | "opportunity";
+  onSelectPanel?: (panel: "content" | "design" | "scene" | "opportunity") => void;
+  canUploadMedia?: boolean;
+  previewTarget?: PreviewTarget;
+  onPreviewTarget?: (target: PreviewTarget) => void;
+  onPublishItem?: (kind: "page" | "post", itemId: string, status: "draft" | "published") => void;
+  publishingItemId?: string;
+  itemPublishError?: string;
+  canDirectPublish?: boolean;
+  blogNotesSeed?: { id: number; text: string };
+  publicSiteSlug?: string;
+};
 
-export function ManualControls({ document, publishedDocument, execute, panel, canUploadMedia = false, previewTarget, onPreviewTarget, onPublishItem, publishingItemId = "", itemPublishError = "", canDirectPublish = false, ensureSaved, blogNotesSeed, publicSiteSlug }: Props) {
+export function ManualControls({
+  document,
+  publishedDocument,
+  execute,
+  panel,
+  onSelectPanel,
+  canUploadMedia = false,
+  previewTarget,
+  onPreviewTarget,
+  onPublishItem,
+  publishingItemId = "",
+  itemPublishError = "",
+  canDirectPublish = false,
+  ensureSaved,
+  blogNotesSeed,
+  publicSiteSlug,
+}: Props) {
   const activeTemplate = getTemplateContract(document.design.template);
   const flat = isFlatTemplate(document.design.template);
   const [newSkill, setNewSkill] = useState("");
-  const contentDestinations = ["hero", "about", "experience", "education", "skills", "projects", "site pages", "blog posts", "contact", "page structure", "media library"];
+  const [focusedToolId, setFocusedToolId] = useState<string | null>(null);
+  const [themeSubTab, setThemeSubTab] = useState<"palette" | "typography" | "templates">("palette");
+  const [showFullBlogEditor, setShowFullBlogEditor] = useState(false);
+
   const contentSection = previewTarget?.section ?? "hero";
-  const selectContentSection = (section: string) => {
-    const itemId = section === "site pages" ? document.publishing.pages[0]?.id : section === "blog posts" ? document.publishing.posts[0]?.id : undefined;
-    onPreviewTarget?.({ section, itemId });
+  const activeSection: StudioInspectorSectionId =
+    panel === "design"
+      ? "theme"
+      : contentSection === "about"
+        ? "about"
+        : contentSection === "projects"
+          ? "projects"
+          : contentSection === "blog posts"
+            ? "blog"
+            : contentSection === "contact"
+              ? "contact"
+              : "hero";
+
+  useEffect(() => {
+    if (
+      previewTarget?.section === "projects" &&
+      previewTarget.itemId &&
+      previewTarget.itemId !== "__index__" &&
+      document.content.projects.some((p) => p.id === previewTarget.itemId)
+    ) {
+      setFocusedToolId(previewTarget.itemId);
+    }
+  }, [previewTarget?.section, previewTarget?.itemId, document.content.projects]);
+
+  const handleSelectSection = (section: StudioInspectorSectionId) => {
+    setFocusedToolId(null);
+    if (section === "theme") {
+      onSelectPanel?.("design");
+      return;
+    }
+    onSelectPanel?.("content");
+    const mapped = section === "blog" ? "blog posts" : section;
+    const itemId =
+      mapped === "blog posts" ? document.publishing.posts[0]?.id : undefined;
+    onPreviewTarget?.({ section: mapped, itemId });
   };
 
-  if (panel === "opportunity") return (
-    <div className="control-stack opportunity-workspace">
-      <nav className="studio-section-nav opportunity-nav" aria-label="Opportunity workspace"><a href="#opportunity-details">Details</a>{document.opportunity.status !== "canonical" && <><a href="#opportunity-source">Source review</a><a href="#opportunity-planning">Suggestions</a>{canUploadMedia && <a href="#opportunity-sharing">Sharing</a>}</>}</nav>
-      <div className="opportunity-workspace-block" id="opportunity-details"><OpportunityEditor document={document} execute={execute} /></div>
-      {canUploadMedia && <><ProfessionalMemory document={document} /><AgentHealth projectId={document.projectId} /></>}
-      {document.opportunity.status !== "canonical" && <><div className="opportunity-workspace-block" id="opportunity-source"><OpportunitySourceReview document={document} ensureSaved={ensureSaved} /></div><div className="opportunity-workspace-block" id="opportunity-planning"><OpportunityPlanner document={document} ensureSaved={ensureSaved} execute={execute} enabled={canUploadMedia} /></div>{canUploadMedia && <div className="opportunity-workspace-block" id="opportunity-sharing"><OpportunityShare document={document} publishedDocument={publishedDocument} /></div>}</>}
-    </div>
-  );
+  const focusedTool =
+    activeSection === "projects" && focusedToolId
+      ? document.content.projects.find((p) => p.id === focusedToolId) ?? null
+      : null;
 
-  if (panel === "content") return (
-    <div className="control-stack">
-      <nav className="studio-section-nav" aria-label="Edit portfolio content">{contentDestinations.map((destination) => <button type="button" key={destination} className={contentSection === destination ? "active" : ""} aria-current={contentSection === destination ? "page" : undefined} onClick={() => selectContentSection(destination)}>{destination}</button>)}</nav>
-      <section className="template-editing-guide"><strong>{activeTemplate.name}</strong><p>{activeTemplate.description}</p>{flat && <small>One shared profile photo appears in the hero. Add project cover images for a complete visual portfolio.</small>}</section>
-      <Select label="Editing" value={contentSection} options={contentDestinations} onChange={selectContentSection} />
-      {contentSection === "hero" && <>
-        {flat && <HeadshotUploader document={document} execute={execute} enabled={canUploadMedia} />}
-        <BufferedField label="Name" value={document.identity.name} maxLength={60} onCommit={(value) => execute({ type: "identity.set", field: "name", value })} />
-        <BufferedField label="Professional role" value={document.identity.role} maxLength={80} onCommit={(value) => execute({ type: "identity.set", field: "role", value })} />
-        <BufferedField label="Introduction" value={document.identity.intro} maxLength={220} multiline onCommit={(value) => execute({ type: "identity.set", field: "intro", value })} />
-        <BufferedField label="Availability" value={document.identity.availability} maxLength={80} onCommit={(value) => execute({ type: "identity.set", field: "availability", value })} />
-      </>}
-      {contentSection === "about" && <>
-        <HeadshotUploader document={document} execute={execute} enabled={canUploadMedia} />
-        <BufferedField label="Section heading" value={document.content.about.heading} maxLength={80} onCommit={(value) => execute({ type: "content.setAbout", field: "heading", value })} />
-        <BufferedField label="Professional overview" value={document.content.about.body} maxLength={900} multiline allowEmpty onCommit={(value) => execute({ type: "content.setAbout", field: "body", value })} />
-        {document.publishing.pages.some((page) => page.slug === "about") ? <div className="detail-page-ready"><p className="guardrail-note">Your detailed About page is available under Content → Site pages. The homepage keeps this shorter overview for a balanced layout.</p><button type="button" className="secondary-action" onClick={() => { const page = document.publishing.pages.find((entry) => entry.slug === "about"); if (page) onPreviewTarget?.({ section: "site pages", itemId: page.id }); }}>Preview detailed About page</button></div> : <button type="button" className="create-detail-page" onClick={() => execute({ type: "publishing.add", kind: "page", title: "About" })}><Plus size={15} />Create detailed About page</button>}
-      </>}
-      {contentSection === "experience" && <section className="collection-editor"><header><div><strong>Experience</strong><small>{document.content.experience.length}/8 entries</small></div><button type="button" disabled={document.content.experience.length >= 8} onClick={() => execute({ type: "experience.add" })}><Plus size={15} />Add</button></header>{document.content.experience.map((item) => <article key={item.id}>
-        <div className="collection-title"><strong>{item.role}</strong><button type="button" aria-label={`Remove ${item.role}`} onClick={() => execute({ type: "experience.remove", itemId: item.id })}><Trash2 size={14} /></button></div>
-        <BufferedField label="Role" value={item.role} maxLength={100} onCommit={(value) => execute({ type: "experience.update", itemId: item.id, field: "role", value })} />
-        <BufferedField label="Organization" value={item.organization} maxLength={100} allowEmpty onCommit={(value) => execute({ type: "experience.update", itemId: item.id, field: "organization", value })} />
-        <BufferedField label="Period" value={item.period} maxLength={80} allowEmpty onCommit={(value) => execute({ type: "experience.update", itemId: item.id, field: "period", value })} />
-        <BufferedField label="Summary" value={item.summary} maxLength={500} multiline allowEmpty onCommit={(value) => execute({ type: "experience.update", itemId: item.id, field: "summary", value })} />
-      </article>)}</section>}
-      {contentSection === "skills" &&
-      <section className="skill-editor" aria-labelledby="skill-editor-title">
-        <div className="skill-editor-heading"><div><strong id="skill-editor-title">Featured skills</strong><small>{flat ? "Shown in your template’s capability layout." : "Shown as interactive nodes in the 3D scene."}</small></div><span>{document.skills.length}/8</span></div>
-        <div className="skill-list">
-          {document.skills.map((skill) => <div className="skill-row" key={skill.id}>
-            <BufferedInput ariaLabel={`Edit ${skill.label}`} value={skill.label} maxLength={32} onCommit={(label) => execute({ type: "skill.update", skillId: skill.id, label })} />
-            <label className="skill-level"><span>Level</span><select aria-label={`${skill.label} level`} value={skill.level} onChange={(event) => execute({ type: "skill.update", skillId: skill.id, level: Number(event.target.value) })}>{[1, 2, 3, 4, 5].map((level) => <option key={level}>{level}</option>)}</select></label>
-            <button type="button" className="icon-action danger" aria-label={`Remove ${skill.label}`} onClick={() => execute({ type: "skill.remove", skillId: skill.id })}><Trash2 size={15} /></button>
-          </div>)}
+  const siteSlug = publicSiteSlug || document.projectId;
+  const writerBridgeHref = `/ai-content-writer?${new URLSearchParams({
+    targetSiteId: document.projectId,
+    targetSiteName: document.identity.name || "My Website",
+    targetSiteSlug: siteSlug,
+  }).toString()}`;
+
+  if (panel === "opportunity") {
+    return (
+      <div className="control-stack opportunity-workspace p-3.5">
+        <nav className="studio-section-nav opportunity-nav" aria-label="Opportunity workspace">
+          <a href="#opportunity-details">Details</a>
+          {document.opportunity.status !== "canonical" && (
+            <>
+              <a href="#opportunity-source">Source review</a>
+              <a href="#opportunity-planning">Suggestions</a>
+              {canUploadMedia && <a href="#opportunity-sharing">Sharing</a>}
+            </>
+          )}
+        </nav>
+        <div className="opportunity-workspace-block" id="opportunity-details">
+          <OpportunityEditor document={document} execute={execute} />
         </div>
-        <div className="skill-add"><input aria-label="New skill" placeholder="Add another skill" value={newSkill} maxLength={32} onChange={(event) => setNewSkill(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && newSkill.trim()) { event.preventDefault(); execute({ type: "skill.add", label: newSkill }); setNewSkill(""); } }} /><button type="button" disabled={!newSkill.trim() || document.skills.length >= 8} onClick={() => { execute({ type: "skill.add", label: newSkill }); setNewSkill(""); }}><Plus size={15} />Add</button></div>
-      </section>}
-      {contentSection === "education" && <section className="collection-editor"><header><div><strong>Education</strong><small>{document.content.education.length}/8 entries</small></div><button type="button" disabled={document.content.education.length >= 8} onClick={() => execute({ type: "education.add" })}><Plus size={15} />Add</button></header>{document.content.education.map((item) => <article key={item.id}>
-        <div className="collection-title"><strong>{item.credential}</strong><button type="button" aria-label={`Remove ${item.credential}`} onClick={() => execute({ type: "education.remove", itemId: item.id })}><Trash2 size={14} /></button></div>
-        <BufferedField label="Credential" value={item.credential} maxLength={140} onCommit={(value) => execute({ type: "education.update", itemId: item.id, field: "credential", value })} />
-        <BufferedField label="Institution" value={item.institution} maxLength={120} allowEmpty onCommit={(value) => execute({ type: "education.update", itemId: item.id, field: "institution", value })} />
-        <BufferedField label="Period" value={item.period} maxLength={80} allowEmpty onCommit={(value) => execute({ type: "education.update", itemId: item.id, field: "period", value })} />
-        <BufferedField label="Details" value={item.summary} maxLength={500} multiline allowEmpty onCommit={(value) => execute({ type: "education.update", itemId: item.id, field: "summary", value })} />
-      </article>)}</section>}
-      {contentSection === "projects" && (
+        {canUploadMedia && (
+          <>
+            <ProfessionalMemory document={document} />
+            <AgentHealth projectId={document.projectId} />
+          </>
+        )}
+        {document.opportunity.status !== "canonical" && (
+          <>
+            <div className="opportunity-workspace-block" id="opportunity-source">
+              <OpportunitySourceReview document={document} ensureSaved={ensureSaved} />
+            </div>
+            <div className="opportunity-workspace-block" id="opportunity-planning">
+              <OpportunityPlanner document={document} ensureSaved={ensureSaved} execute={execute} enabled={canUploadMedia} />
+            </div>
+            {canUploadMedia && (
+              <div className="opportunity-workspace-block" id="opportunity-sharing">
+                <OpportunityShare document={document} publishedDocument={publishedDocument} />
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <WebsiteStudioInspectorShell
+      activeSection={activeSection}
+      onSelectSection={handleSelectSection}
+      drilldownTitle={focusedTool ? focusedTool.title : undefined}
+      drilldownBackLabel="← Tools"
+      onDrilldownBack={focusedTool ? () => setFocusedToolId(null) : undefined}
+    >
+      {activeSection === "hero" && (
+        <div className="space-y-5">
+          {flat && (
+            <>
+              <HeadshotUploader document={document} execute={execute} enabled={canUploadMedia} />
+              <InspectorSectionDivider />
+            </>
+          )}
+          <InspectorFieldGroup label="Headline" hint="Single-string site or hero headline.">
+            <BufferedInputField
+              value={document.identity.name}
+              maxLength={60}
+              placeholder="Your Brand or Site Title"
+              onCommit={(value) => execute({ type: "identity.set", field: "name", value })}
+            />
+          </InspectorFieldGroup>
+          <InspectorFieldGroup label="Tagline / Role">
+            <BufferedInputField
+              value={document.identity.role}
+              maxLength={80}
+              placeholder="AI SEO & Automation Studio"
+              onCommit={(value) => execute({ type: "identity.set", field: "role", value })}
+            />
+          </InspectorFieldGroup>
+          <InspectorFieldGroup label="Subtitle" hint="Keep concise (1–2 lines) above the fold.">
+            <BufferedInputField
+              value={document.identity.intro}
+              maxLength={220}
+              multiline
+              rows={2}
+              placeholder="Describe what visitors can do on your website..."
+              onCommit={(value) => execute({ type: "identity.set", field: "intro", value })}
+            />
+          </InspectorFieldGroup>
+          <InspectorFieldGroup label="Primary CTA Label">
+            <BufferedInputField
+              value={document.content.contact.cta}
+              maxLength={60}
+              placeholder="Get Started"
+              onCommit={(value) => execute({ type: "content.setContact", field: "cta", value })}
+            />
+          </InspectorFieldGroup>
+          <InspectorFieldGroup label="Availability / Status Note">
+            <BufferedInputField
+              value={document.identity.availability}
+              maxLength={80}
+              placeholder="Free browser tools · Updated weekly"
+              onCommit={(value) => execute({ type: "identity.set", field: "availability", value })}
+            />
+          </InspectorFieldGroup>
+          {!flat && (
+            <InspectorFieldGroup label="Hero Layout Alignment">
+              <select
+                value={document.design.heroAlignment}
+                onChange={(e) => execute({ type: "design.setHeroAlignment", value: e.target.value as never })}
+                className={INSPECTOR_INPUT_CLASS}
+              >
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+                <option value="right">Right</option>
+              </select>
+            </InspectorFieldGroup>
+          )}
+        </div>
+      )}
+
+      {activeSection === "about" && (
+        <div className="space-y-5">
+          <HeadshotUploader document={document} execute={execute} enabled={canUploadMedia} />
+          <InspectorSectionDivider />
+          <InspectorFieldGroup label="Heading">
+            <BufferedInputField
+              value={document.content.about.heading}
+              maxLength={80}
+              placeholder="About"
+              onCommit={(value) => execute({ type: "content.setAbout", field: "heading", value })}
+            />
+          </InspectorFieldGroup>
+          <InspectorFieldGroup label="Bio">
+            <BufferedInputField
+              value={document.content.about.body}
+              maxLength={900}
+              multiline
+              rows={4}
+              allowEmpty
+              placeholder="Share your background, mission, and expertise..."
+              onCommit={(value) => execute({ type: "content.setAbout", field: "body", value })}
+            />
+          </InspectorFieldGroup>
+
+          <InspectorSectionDivider title="Key Highlights" />
+          <div className="space-y-2">
+            {document.skills.slice(0, 6).map((skill) => (
+              <div key={skill.id} className="flex items-center gap-1.5">
+                <BufferedInputField
+                  ariaLabel={`Edit ${skill.label}`}
+                  value={skill.label}
+                  maxLength={32}
+                  onCommit={(label) => execute({ type: "skill.update", skillId: skill.id, label })}
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove ${skill.label}`}
+                  onClick={() => execute({ type: "skill.remove", skillId: skill.id })}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-white/[0.06]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+            <div className="flex items-center gap-1.5">
+              <input
+                aria-label="New highlight"
+                placeholder="Add key highlight..."
+                value={newSkill}
+                maxLength={32}
+                onChange={(e) => setNewSkill(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && newSkill.trim()) {
+                    e.preventDefault();
+                    execute({ type: "skill.add", label: newSkill });
+                    setNewSkill("");
+                  }
+                }}
+                className={INSPECTOR_INPUT_CLASS}
+              />
+              <button
+                type="button"
+                disabled={!newSkill.trim() || document.skills.length >= 8}
+                onClick={() => {
+                  execute({ type: "skill.add", label: newSkill });
+                  setNewSkill("");
+                }}
+                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[11px] font-medium text-slate-700 hover:border-[#3B5BDB] hover:text-[#3B5BDB] disabled:opacity-40 dark:border-white/10 dark:text-slate-200"
+              >
+                <Plus className="h-3 w-3" /> Add
+              </button>
+            </div>
+          </div>
+
+          <InspectorSectionDivider />
+          {document.publishing.pages.some((page) => page.slug === "about") ? (
+            <button
+              type="button"
+              onClick={() => {
+                const page = document.publishing.pages.find((entry) => entry.slug === "about");
+                if (page) onPreviewTarget?.({ section: "site pages", itemId: page.id });
+              }}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs font-medium text-slate-800 transition-colors hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-100"
+            >
+              Edit Full About Page →
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => execute({ type: "publishing.add", kind: "page", title: "About" })}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/15 dark:text-slate-200"
+            >
+              <Plus className="h-3.5 w-3.5" /> Create Full About Page
+            </button>
+          )}
+        </div>
+      )}
+
+      {activeSection === "projects" && (
         <ProjectsToolsStudioEditor
           document={document}
           execute={execute}
           previewTarget={previewTarget}
           onPreviewTarget={onPreviewTarget}
+          focusedToolId={focusedToolId}
+          onFocusTool={setFocusedToolId}
         />
       )}
-      {contentSection === "media library" && <MediaLibrary document={document} execute={execute} enabled={canUploadMedia} />}
-      {contentSection === "site pages" && <PublishingEditor key="site-pages" document={document} publishedDocument={publishedDocument} execute={execute} kind="page" canUploadMedia={canUploadMedia} selectedItemId={previewTarget?.itemId} onSelect={(itemId) => onPreviewTarget?.({ section: "site pages", itemId })} onPublishItem={onPublishItem} publishingItemId={publishingItemId} publishError={itemPublishError} canDirectPublish={canDirectPublish} />}
-      {contentSection === "blog posts" && <PublishingEditor key="blog-posts" document={document} publishedDocument={publishedDocument} execute={execute} kind="post" canUploadMedia={canUploadMedia} selectedItemId={previewTarget?.itemId === "__index__" ? undefined : previewTarget?.itemId} onSelect={(itemId) => onPreviewTarget?.({ section: "blog posts", itemId })} onPreviewListing={() => onPreviewTarget?.({ section: "blog posts", itemId: "__index__" })} onPublishItem={onPublishItem} publishingItemId={publishingItemId} publishError={itemPublishError} canDirectPublish={canDirectPublish} ensureSaved={ensureSaved} seededNotes={blogNotesSeed} publicSiteSlug={publicSiteSlug} />}
-      {contentSection === "contact" && <>
-        <BufferedField label="Section heading" value={document.content.contact.heading} maxLength={100} onCommit={(value) => execute({ type: "content.setContact", field: "heading", value })} />
-        <BufferedField label="Email" value={document.content.contact.email} maxLength={120} allowEmpty onCommit={(value) => execute({ type: "content.setContact", field: "email", value })} />
-        <BufferedField label="Location" value={document.content.contact.location} maxLength={100} allowEmpty onCommit={(value) => execute({ type: "content.setContact", field: "location", value })} />
-        <BufferedField label="Button label" value={document.content.contact.cta} maxLength={60} onCommit={(value) => execute({ type: "content.setContact", field: "cta", value })} />
-        <SocialLinksEditor document={document} execute={execute} />
-      </>}
-      {contentSection === "page structure" && <PageStructureEditor document={document} execute={execute} />}
-      <p className="guardrail-note">Text edits save when you leave a field or five seconds after typing stops. This keeps undo history meaningful.</p>
-    </div>
-  );
 
-  if (panel === "design") return (
-    <div className="control-stack">
-      <div className="template-defaults-reset-card"><div style={{ display: "grid", gap: "2px" }}><strong style={{ fontSize: "12.5px", color: "#f8fafc" }}>Active Template: {activeTemplate.name}</strong><small style={{ fontSize: "11px", color: "#94a3b8" }}>Reset or load this template&apos;s pre-configured AI tools, pages &amp; 5 SEO blog posts:</small></div><button type="button" className="secondary-action template-reset-action" onClick={() => execute({ type: "design.applyTemplateDefaults", value: document.design.template })}><span>↻ Load {activeTemplate.name} Default Content</span></button></div><section className="studio-template-picker" aria-labelledby="template-picker-title"><header><strong id="template-picker-title">Website template</strong><small>16 templates across 4 categories · click any template to preview its layout and default content.</small></header><div className="template-category-list">{([ ["blog-editorial", "Blogging & SEO Publications"], ["personal-brand", "Personal Brand & Advisory"], ["startup-saas", "Startup, SaaS & AI Tools"], ["interactive-3d-portfolio", "Interactive 3D Cinemas"] ] as readonly [WebsiteTemplateCategory, string][]).map(([catId, catTitle]) => { const items = getTemplatesByCategory(catId); return <div key={catId} className="template-category-group"><p className="template-category-header">{catTitle} ({items.length})</p>{items.map((template) => <button type="button" key={template.id} className={document.design.template === template.id ? "selected" : ""} aria-pressed={document.design.template === template.id} onClick={() => execute({ type: "design.setTemplate", value: template.id })}><i aria-hidden="true" /><span><strong>{template.name}{template.isDefault ? " · Flagship" : ""}</strong><small>{template.description}</small></span></button>)}</div>; })}</div></section>
-      <Select label="Accent" value={document.design.accent} options={[...accentOptions]} onChange={(value) => execute({ type: "design.setAccent", value: value as never })} />
-      {!flat && <Select label="Background" value={document.design.background} options={[...backgroundOptions]} onChange={(value) => execute({ type: "design.setBackground", value: value as never })} />}
-      {!flat && <Select label="Hero alignment" value={document.design.heroAlignment} options={["left", "center", "right"]} onChange={(value) => execute({ type: "design.setHeroAlignment", value: value as never })} />}
-      <p className="guardrail-note">Only approved design tokens are exposed, so contrast, spacing and hierarchy remain stable.</p>
-    </div>
-  );
+      {activeSection === "blog" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {document.publishing.posts.length}/24 posts
+            </span>
+            <button
+              type="button"
+              onClick={() => onPreviewTarget?.({ section: "blog posts", itemId: "__index__" })}
+              className="text-[11px] font-medium text-[#3B5BDB] hover:underline dark:text-[#8BA3FF]"
+            >
+              Preview Listing →
+            </button>
+          </div>
 
-  if (flat) return <div className="control-stack"><section className="template-editing-guide"><h3>{activeTemplate.name}</h3><p>This template uses a portrait and responsive typography. Edit your photo under Content → Hero, and use Design to change the accent.</p><p>Choose a cinematic template to configure an interactive 3D scene.</p></section></div>;
+          <div className="divide-y divide-slate-200/80 rounded-lg border border-slate-200 dark:divide-white/[0.07] dark:border-white/10">
+            {document.publishing.posts.length === 0 ? (
+              <p className="p-3 text-xs text-slate-500 dark:text-slate-400">
+                No blog posts yet. Write your first post in Content Writer or add a draft below.
+              </p>
+            ) : (
+              document.publishing.posts.map((post) => {
+                const isPublished =
+                  publishedDocument?.publishing.posts.some((p) => p.id === post.id) ||
+                  post.status === "published";
+                const isSelected = previewTarget?.itemId === post.id;
+                return (
+                  <div
+                    key={post.id}
+                    className={`flex items-center justify-between gap-2 px-3 py-2.5 transition-colors ${
+                      isSelected ? "bg-[#3B5BDB]/8 dark:bg-[#4F6BFF]/10" : ""
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onPreviewTarget?.({ section: "blog posts", itemId: post.id });
+                        setShowFullBlogEditor(true);
+                      }}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <p className="truncate text-xs font-medium text-slate-900 dark:text-slate-100">
+                        {post.title}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                        /{post.slug} · {isPublished ? "Published" : "Draft"}
+                      </p>
+                    </button>
+                    {onPublishItem && canDirectPublish ? (
+                      <button
+                        type="button"
+                        disabled={publishingItemId === post.id}
+                        onClick={() =>
+                          onPublishItem("post", post.id, isPublished ? "draft" : "published")
+                        }
+                        title={isPublished ? "Set to draft" : "Publish post"}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                      >
+                        {isPublished ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                      </button>
+                    ) : null}
+                  </div>
+                );
+              })
+            )}
+          </div>
 
-  return (
-    <div className="control-stack">
-      <Select label="Scene family" value={document.scene.family} options={[...sceneFamilyOptions]} onChange={(value) => execute({ type: "scene.setFamily", value: value as never })} />
-      <Select label="Scene preset" value={document.scene.preset} options={["cosmic", "architect", "minimal"]} onChange={(value) => execute({ type: "scene.setPreset", value: value as never })} />
-      <Select label="Motion" value={document.scene.motion} options={["calm", "dynamic", "still"]} onChange={(value) => execute({ type: "scene.setMotion", value: value as never })} />
-      <Field label={`Visual intensity · ${Math.round(document.scene.intensity * 100)}%`}><input type="range" min="0.4" max="1.4" step="0.1" value={document.scene.intensity} onChange={(event) => execute({ type: "scene.setIntensity", value: Number(event.target.value) })} /></Field>
-      <Field label="Focus a skill"><select value={document.scene.focusedSkill ?? ""} onChange={(event) => execute({ type: "scene.focusSkill", skillId: event.target.value || null })}><option value="">No focus</option>{document.skills.map((skill) => <option key={skill.id} value={skill.id}>{skill.label}</option>)}</select></Field>
-      <p className="guardrail-note">The scene is parameter-driven. Voice and manual controls never generate or execute Three.js code.</p>
-    </div>
+          <a
+            href={writerBridgeHref}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3451C7] dark:bg-[#4F6BFF] dark:hover:bg-[#425DF0]"
+          >
+            <span>+ Write New Post in Content Writer</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+
+          <button
+            type="button"
+            onClick={() => setShowFullBlogEditor((v) => !v)}
+            className="inline-flex w-full items-center justify-center rounded-lg border border-slate-200 py-1.5 text-[11px] font-medium text-slate-600 hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/10 dark:text-slate-300"
+          >
+            {showFullBlogEditor ? "Hide Post Details Editor" : "Edit Selected Post Details"}
+          </button>
+
+          {showFullBlogEditor && (
+            <PublishingEditor
+              key="blog-posts"
+              document={document}
+              publishedDocument={publishedDocument}
+              execute={execute}
+              kind="post"
+              canUploadMedia={canUploadMedia}
+              selectedItemId={previewTarget?.itemId === "__index__" ? undefined : previewTarget?.itemId}
+              onSelect={(itemId) => onPreviewTarget?.({ section: "blog posts", itemId })}
+              onPreviewListing={() => onPreviewTarget?.({ section: "blog posts", itemId: "__index__" })}
+              onPublishItem={onPublishItem}
+              publishingItemId={publishingItemId}
+              publishError={itemPublishError}
+              canDirectPublish={canDirectPublish}
+              ensureSaved={ensureSaved}
+              seededNotes={blogNotesSeed}
+              publicSiteSlug={publicSiteSlug}
+            />
+          )}
+        </div>
+      )}
+
+      {activeSection === "contact" && (
+        <div className="space-y-5">
+          <InspectorFieldGroup label="Contact Heading">
+            <BufferedInputField
+              value={document.content.contact.heading}
+              maxLength={100}
+              onCommit={(value) => execute({ type: "content.setContact", field: "heading", value })}
+            />
+          </InspectorFieldGroup>
+          <InspectorFieldGroup label="Email">
+            <BufferedInputField
+              value={document.content.contact.email}
+              maxLength={120}
+              allowEmpty
+              placeholder="hello@yourdomain.com"
+              onCommit={(value) => execute({ type: "content.setContact", field: "email", value })}
+            />
+          </InspectorFieldGroup>
+          <InspectorFieldGroup label="Location">
+            <BufferedInputField
+              value={document.content.contact.location}
+              maxLength={100}
+              allowEmpty
+              placeholder="Remote · Worldwide"
+              onCommit={(value) => execute({ type: "content.setContact", field: "location", value })}
+            />
+          </InspectorFieldGroup>
+          <InspectorFieldGroup label="Button Label">
+            <BufferedInputField
+              value={document.content.contact.cta}
+              maxLength={60}
+              onCommit={(value) => execute({ type: "content.setContact", field: "cta", value })}
+            />
+          </InspectorFieldGroup>
+
+          <InspectorSectionDivider title="Social Links" />
+          <SocialLinksEditor document={document} execute={execute} />
+        </div>
+      )}
+
+      {activeSection === "theme" && (
+        <div className="space-y-5">
+          <div
+            role="tablist"
+            aria-label="Design and theme settings"
+            className="grid grid-cols-3 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-[#0F1116]"
+          >
+            {(
+              [
+                { id: "palette", label: "Palette" },
+                { id: "typography", label: "Typography" },
+                { id: "templates", label: "Templates" },
+              ] as const
+            ).map((tab) => {
+              const active = themeSubTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setThemeSubTab(tab.id)}
+                  className={`rounded-md py-1.5 text-[11px] font-medium transition-colors ${
+                    active
+                      ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E232E] dark:text-white"
+                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {themeSubTab === "palette" && (
+            <div className="space-y-4">
+              <InspectorFieldGroup label="Brand Accent">
+                <select
+                  value={document.design.accent}
+                  onChange={(e) => execute({ type: "design.setAccent", value: e.target.value as never })}
+                  className={INSPECTOR_INPUT_CLASS}
+                >
+                  {accentOptions.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt[0].toUpperCase() + opt.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </InspectorFieldGroup>
+
+              {!flat && (
+                <InspectorFieldGroup label="Background Surface">
+                  <select
+                    value={document.design.background}
+                    onChange={(e) => execute({ type: "design.setBackground", value: e.target.value as never })}
+                    className={INSPECTOR_INPUT_CLASS}
+                  >
+                    {backgroundOptions.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt[0].toUpperCase() + opt.slice(1)}
+                      </option>
+                    ))}
+                  </select>
+                </InspectorFieldGroup>
+              )}
+
+              <InspectorSectionDivider />
+              <div className="space-y-2">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Active Template: <strong className="text-slate-800 dark:text-slate-200">{activeTemplate.name}</strong>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => execute({ type: "design.applyTemplateDefaults", value: document.design.template })}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-2 text-xs font-medium text-slate-700 hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/10 dark:text-slate-200"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Load Template Defaults
+                </button>
+              </div>
+            </div>
+          )}
+
+          {themeSubTab === "typography" && (
+            <div className="space-y-4">
+              <InspectorFieldGroup label="Hero Alignment">
+                <select
+                  value={document.design.heroAlignment}
+                  onChange={(e) => execute({ type: "design.setHeroAlignment", value: e.target.value as never })}
+                  className={INSPECTOR_INPUT_CLASS}
+                >
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </InspectorFieldGroup>
+              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                Typography tokens (display scale, body measure, and contrast ratios) are locked to your active template ({activeTemplate.name}) so headings and cards remain balanced across desktop and mobile.
+              </p>
+            </div>
+          )}
+
+          {themeSubTab === "templates" && (
+            <div className="space-y-4">
+              {(
+                [
+                  ["blog-editorial", "Blogging & SEO"],
+                  ["personal-brand", "Personal Brand"],
+                  ["startup-saas", "SaaS & AI Tools"],
+                  ["interactive-3d-portfolio", "Interactive 3D"],
+                ] as readonly [WebsiteTemplateCategory, string][]
+              ).map(([catId, catTitle]) => {
+                const items = getTemplatesByCategory(catId);
+                return (
+                  <div key={catId} className="space-y-1.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      {catTitle} ({items.length})
+                    </p>
+                    <div className="divide-y divide-slate-200/80 rounded-lg border border-slate-200 dark:divide-white/[0.06] dark:border-white/10">
+                      {items.map((template) => {
+                        const selected = document.design.template === template.id;
+                        return (
+                          <button
+                            key={template.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => execute({ type: "design.setTemplate", value: template.id })}
+                            className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
+                              selected
+                                ? "bg-[#3B5BDB]/10 font-semibold text-[#3B5BDB] dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]"
+                                : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.04]"
+                            }`}
+                          >
+                            <span className="truncate">{template.name}</span>
+                            {selected ? (
+                              <span className="shrink-0 text-[10px] font-semibold">Active</span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </WebsiteStudioInspectorShell>
   );
 }
+
+function BufferedInputField({
+  value,
+  maxLength,
+  multiline = false,
+  rows = 3,
+  allowEmpty = false,
+  placeholder,
+  ariaLabel,
+  onCommit,
+}: {
+  value: string;
+  maxLength: number;
+  multiline?: boolean;
+  rows?: number;
+  allowEmpty?: boolean;
+  placeholder?: string;
+  ariaLabel?: string;
+  onCommit: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  useEffect(() => {
+    if (draft.trim() === value || (!allowEmpty && !draft.trim())) return;
+    const timer = window.setTimeout(() => onCommit(draft.trim()), 700);
+    return () => window.clearTimeout(timer);
+  }, [allowEmpty, draft, onCommit, value]);
+
+  const commit = () => {
+    const next = draft.trim();
+    setDraft(next);
+    if (!allowEmpty && !next) setDraft(value);
+    else if (next !== value) onCommit(next);
+  };
+
+  if (multiline) {
+    return (
+      <textarea
+        aria-label={ariaLabel}
+        value={draft}
+        maxLength={maxLength}
+        rows={rows}
+        placeholder={placeholder}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        className={INSPECTOR_TEXTAREA_CLASS}
+      />
+    );
+  }
+
+  return (
+    <input
+      aria-label={ariaLabel}
+      value={draft}
+      maxLength={maxLength}
+      placeholder={placeholder}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      className={INSPECTOR_INPUT_CLASS}
+    />
+  );
+}
+
+const SOCIAL_LABELS: Record<(typeof socialPlatformOptions)[number], string> = {
+  github: "GitHub",
+  linkedin: "LinkedIn",
+  x: "X",
+  youtube: "YouTube",
+  reddit: "Reddit",
+  quora: "Quora",
+  website: "Custom URL",
+  facebook: "Facebook",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  medium: "Medium",
+  pinterest: "Pinterest",
+};
 
 function SocialLinksEditor({ document, execute }: { document: SiteDocument; execute: (command: SiteCommand) => void }) {
   const [platform, setPlatform] = useState<(typeof socialPlatformOptions)[number]>("linkedin");
   const [url, setUrl] = useState("");
   const validUrl = /^https?:\/\/[^\s]+$/i.test(url.trim());
-  const add = () => { if (!validUrl) return; execute({ type: "social.add", platform, url: url.trim() }); setUrl(""); };
-  return <section className="social-editor"><header><div><Share2 size={16} /><span><strong>Social profiles</strong><small>Clickable icons appear in the Contact section.</small></span></div><em>{document.content.contact.socials.length}/10</em></header><div className="social-list">{document.content.contact.socials.map((item) => <article key={item.id}><select aria-label="Social platform" value={item.platform} onChange={(event) => execute({ type: "social.update", itemId: item.id, platform: event.target.value as typeof item.platform })}>{socialPlatformOptions.map((option) => <option key={option} value={option}>{option[0].toUpperCase() + option.slice(1)}</option>)}</select><BufferedInput ariaLabel={`${item.platform} URL`} value={item.url} maxLength={300} onCommit={(value) => { if (/^https?:\/\/[^\s]+$/i.test(value)) execute({ type: "social.update", itemId: item.id, url: value }); }} /><button type="button" className="icon-action danger" aria-label={`Remove ${item.platform} link`} onClick={() => execute({ type: "social.remove", itemId: item.id })}><Trash2 size={15} /></button></article>)}</div><div className="social-add"><select aria-label="New social platform" value={platform} onChange={(event) => setPlatform(event.target.value as typeof platform)}>{socialPlatformOptions.map((option) => <option key={option} value={option}>{option[0].toUpperCase() + option.slice(1)}</option>)}</select><ToolUrlInput aria-label="Social profile URL" type="url" placeholder="https://…" value={url} onChange={(event) => setUrl(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); add(); } }} /><button type="button" disabled={!validUrl || document.content.contact.socials.length >= 10} onClick={add}><Plus size={14} />Add</button></div>{url && !validUrl && <small className="field-error">Use a complete URL beginning with https:// or http://.</small>}</section>;
+  const add = () => {
+    if (!validUrl) return;
+    execute({ type: "social.add", platform, url: url.trim() });
+    setUrl("");
+  };
+  const orderedOptions: (typeof socialPlatformOptions)[number][] = [
+    "github",
+    "linkedin",
+    "x",
+    "youtube",
+    "reddit",
+    "quora",
+    "website",
+    "instagram",
+    "facebook",
+    "medium",
+    "pinterest",
+    "tiktok",
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        {document.content.contact.socials.map((item) => (
+          <div key={item.id} className="flex items-center gap-1.5">
+            <select
+              aria-label="Social platform"
+              value={item.platform}
+              onChange={(event) =>
+                execute({
+                  type: "social.update",
+                  itemId: item.id,
+                  platform: event.target.value as typeof item.platform,
+                })
+              }
+              className={`${INSPECTOR_INPUT_CLASS} w-24 shrink-0`}
+            >
+              {orderedOptions.map((option) => (
+                <option key={option} value={option}>
+                  {SOCIAL_LABELS[option]}
+                </option>
+              ))}
+            </select>
+            <BufferedInputField
+              ariaLabel={`${item.platform} URL`}
+              value={item.url}
+              maxLength={300}
+              onCommit={(value) => {
+                if (/^https?:\/\/[^\s]+$/i.test(value)) {
+                  execute({ type: "social.update", itemId: item.id, url: value });
+                }
+              }}
+            />
+            <button
+              type="button"
+              aria-label={`Remove ${item.platform} link`}
+              onClick={() => execute({ type: "social.remove", itemId: item.id })}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-white/[0.06]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <select
+          aria-label="New social platform"
+          value={platform}
+          onChange={(event) => setPlatform(event.target.value as typeof platform)}
+          className={`${INSPECTOR_INPUT_CLASS} w-24 shrink-0`}
+        >
+          {orderedOptions.map((option) => (
+            <option key={option} value={option}>
+              {SOCIAL_LABELS[option]}
+            </option>
+          ))}
+        </select>
+        <ToolUrlInput
+          aria-label="Social profile URL"
+          type="url"
+          placeholder="https://…"
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              add();
+            }
+          }}
+          className={INSPECTOR_INPUT_CLASS}
+        />
+        <button
+          type="button"
+          disabled={!validUrl || document.content.contact.socials.length >= 10}
+          onClick={add}
+          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[11px] font-medium text-slate-700 hover:border-[#3B5BDB] hover:text-[#3B5BDB] disabled:opacity-40 dark:border-white/10 dark:text-slate-200"
+        >
+          <Plus className="h-3 w-3" /> Add
+        </button>
+      </div>
+      {url && !validUrl && (
+        <p className="text-[11px] text-rose-500">Use a complete URL beginning with https:// or http://.</p>
+      )}
+    </div>
+  );
 }
 
 function OpportunityEditor({ document, execute }: { document: SiteDocument; execute: (command: SiteCommand) => void }) {
@@ -242,1161 +933,257 @@ function ProjectsToolsStudioEditor({
   execute,
   previewTarget,
   onPreviewTarget,
+  focusedToolId,
+  onFocusTool,
 }: {
   document: SiteDocument;
   execute: (command: SiteCommand) => void;
   previewTarget?: PreviewTarget;
   onPreviewTarget?: (target: PreviewTarget) => void;
+  focusedToolId: string | null;
+  onFocusTool: (id: string | null) => void;
 }) {
   const isSingleTool = document.design.template === "micro-saas-launchpad";
-  const isToolTemplate = isSingleTool || document.design.template === "doitwithai-flagship";
   const projects = document.content.projects;
+  const [catalogOpen, setCatalogOpen] = useState(false);
 
-  const [selectedId, setSelectedId] = useState<string>(projects[0]?.id ?? "");
-  const [activeTab, setActiveTab] = useState<"hero" | "inputs" | "theme" | "story">(
-    getToolPageFieldTab(previewTarget?.property),
-  );
-  const [hexDraft, setHexDraft] = useState("");
-  const [secondaryHexDraft, setSecondaryHexDraft] = useState("");
-  const [bgDraft, setBgDraft] = useState("");
-  const [surfaceDraft, setSurfaceDraft] = useState("");
+  const activeItem = focusedToolId
+    ? projects.find((p) => p.id === focusedToolId) ?? null
+    : null;
 
-  useEffect(() => {
-    if (previewTarget?.property) {
-      setActiveTab(getToolPageFieldTab(previewTarget.property));
-    }
-  }, [previewTarget?.property]);
+  if (activeItem) {
+    const resolvedCatalogSlug = resolveCatalogToolSlug(activeItem);
+    const catalogTool = getCatalogToolBySlug(resolvedCatalogSlug);
+    const manifestEntry = getTransferredToolManifestEntry(resolvedCatalogSlug);
+    const isUpdateAvailable = Boolean(
+      manifestEntry && activeItem.installedToolVersion !== manifestEntry.versionLabel,
+    );
 
-  useEffect(() => {
-    if (previewTarget?.section === "projects" && previewTarget.itemId && previewTarget.itemId !== "__index__") {
-      if (projects.some((p) => p.id === previewTarget.itemId)) {
-        setSelectedId(previewTarget.itemId);
-        return;
+    const v2Value: V2ToolPageConfig = {
+      h1Title: activeItem.title ?? "",
+      subtitle: activeItem.summary ?? "",
+      slug: activeItem.caseStudySlug ?? "",
+      seoMetaTitle: activeItem.metaTitle ?? "",
+      seoMetaDescription: activeItem.metaDescription ?? "",
+      primaryCtaLabel: activeItem.customCtaLabel ?? "",
+      defaultInputPlaceholder: activeItem.defaultInput ?? "",
+      samplePresets: (activeItem.heroHighlights ?? []).slice(0, 3),
+      privacyNote: activeItem.inputLabel ?? "",
+      faqs: activeItem.customFaqs ?? [],
+    };
+
+    const handleV2Change = (next: V2ToolPageConfig) => {
+      if (next.h1Title !== v2Value.h1Title) {
+        execute({ type: "project.update", itemId: activeItem.id, field: "title", value: next.h1Title });
       }
-    }
-    if (!projects.some((p) => p.id === selectedId)) {
-      setSelectedId(projects[0]?.id ?? "");
-    }
-  }, [previewTarget, projects, selectedId]);
+      if (next.subtitle !== v2Value.subtitle) {
+        execute({ type: "project.update", itemId: activeItem.id, field: "summary", value: next.subtitle });
+      }
+      if (next.slug !== v2Value.slug) {
+        execute({
+          type: "project.update",
+          itemId: activeItem.id,
+          field: "caseStudySlug",
+          value: normalizePublishingSlug(next.slug),
+        });
+      }
+      if (next.seoMetaTitle !== v2Value.seoMetaTitle) {
+        execute({ type: "project.update", itemId: activeItem.id, field: "metaTitle", value: next.seoMetaTitle });
+      }
+      if (next.seoMetaDescription !== v2Value.seoMetaDescription) {
+        execute({
+          type: "project.update",
+          itemId: activeItem.id,
+          field: "metaDescription",
+          value: next.seoMetaDescription,
+        });
+      }
+      if (next.primaryCtaLabel !== v2Value.primaryCtaLabel) {
+        execute({
+          type: "project.update",
+          itemId: activeItem.id,
+          field: "customCtaLabel",
+          value: next.primaryCtaLabel,
+        });
+      }
+      if (next.defaultInputPlaceholder !== v2Value.defaultInputPlaceholder) {
+        execute({
+          type: "project.update",
+          itemId: activeItem.id,
+          field: "defaultInput",
+          value: next.defaultInputPlaceholder,
+        });
+      }
+      if (JSON.stringify(next.samplePresets) !== JSON.stringify(v2Value.samplePresets)) {
+        execute({
+          type: "project.update",
+          itemId: activeItem.id,
+          field: "heroHighlights",
+          value: next.samplePresets.slice(0, 3),
+        });
+      }
+      if (next.privacyNote !== v2Value.privacyNote) {
+        execute({
+          type: "project.update",
+          itemId: activeItem.id,
+          field: "inputLabel",
+          value: next.privacyNote,
+        });
+      }
+      if (JSON.stringify(next.faqs) !== JSON.stringify(v2Value.faqs)) {
+        execute({
+          type: "project.update",
+          itemId: activeItem.id,
+          field: "customFaqs",
+          value: next.faqs,
+        });
+      }
+    };
 
-  const activeItem = projects.find((p) => p.id === selectedId) ?? projects[0];
-  useEffect(() => {
-    setHexDraft(activeItem?.toolAccentHex ?? "");
-    setSecondaryHexDraft(activeItem?.toolSecondaryAccentHex ?? "");
-    setBgDraft(activeItem?.toolBackgroundHex ?? "");
-    setSurfaceDraft(activeItem?.toolSurfaceHex ?? "");
-  }, [
-    activeItem?.id,
-    activeItem?.toolAccentHex,
-    activeItem?.toolSecondaryAccentHex,
-    activeItem?.toolBackgroundHex,
-    activeItem?.toolSurfaceHex,
-  ]);
-
-  const resolvedCatalogSlug = resolveCatalogToolSlug(activeItem);
-  const catalogTool = getCatalogToolBySlug(resolvedCatalogSlug);
-  const manifestEntry = getTransferredToolManifestEntry(resolvedCatalogSlug);
-  const isUpdateAvailable = Boolean(
-    manifestEntry && activeItem?.installedToolVersion !== manifestEntry.versionLabel,
-  );
-  const heroOverrideFlags = activeItem
-    ? shouldApplyHeroOverride(activeItem, catalogTool)
-    : { title: false, summary: false, role: false, period: false, technologies: false };
-  const hasAnyHeroCustomization =
-    Boolean(resolvedCatalogSlug) &&
-    (heroOverrideFlags.title ||
-      heroOverrideFlags.summary ||
-      heroOverrideFlags.role ||
-      heroOverrideFlags.period ||
-      heroOverrideFlags.technologies ||
-      Boolean(activeItem?.heroHighlights?.length));
-
-  function restoreOriginalHeroCopy() {
-    if (!activeItem || !catalogTool) return;
-    const autoBadges = Array.from(
-      new Set([
-        ...(catalogTool.categories || []),
-        ...(catalogTool.topics || []),
-        ...(catalogTool.tags || []).slice(0, 4),
-      ]),
-    )
-      .map((item) => item.trim().slice(0, 32))
-      .filter(Boolean)
-      .slice(0, 6);
-    execute({ type: "project.update", itemId: activeItem.id, field: "title", value: catalogTool.name.slice(0, 100) });
-    execute({ type: "project.update", itemId: activeItem.id, field: "summary", value: catalogTool.description.slice(0, 500) });
-    execute({ type: "project.update", itemId: activeItem.id, field: "role", value: "" });
-    execute({ type: "project.update", itemId: activeItem.id, field: "period", value: "" });
-    execute({ type: "project.update", itemId: activeItem.id, field: "technologies", value: autoBadges });
-    execute({ type: "project.update", itemId: activeItem.id, field: "heroHighlights", value: [] });
-  }
-
-  const TOOL_ACCENT_SWATCHES = [
-    { label: "Cyan", hex: "#22d3ee" },
-    { label: "Indigo", hex: "#6366f1" },
-    { label: "Emerald", hex: "#10b981" },
-    { label: "Violet", hex: "#a78bfa" },
-    { label: "Amber", hex: "#f59e0b" },
-    { label: "Rose", hex: "#f43f5e" },
-  ];
-
-  const TOOL_BACKGROUND_SWATCHES = [
-    { label: "Deep Navy", hex: "#070d19" },
-    { label: "Midnight", hex: "#050b18" },
-    { label: "Slate Ink", hex: "#0f172a" },
-    { label: "Crisp White", hex: "#ffffff" },
-    { label: "Ivory Paper", hex: "#f8fafc" },
-  ];
-
-  return (
-    <div style={{ display: "grid", gap: "12px", minWidth: 0, maxWidth: "100%" }}>
-      <CatalogToolInstaller document={document} execute={execute} />
-
-      <section className="collection-editor" style={{ minWidth: 0 }}>
-        <header style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-          <div style={{ minWidth: 0 }}>
-            <strong>
-              {isSingleTool
-                ? "Flagship Tool Landing Page"
-                : isToolTemplate
-                  ? `Installed AI Tools (${projects.length}/8)`
-                  : `Tools & Projects (${projects.length}/8)`}
-            </strong>
-            <small>
-              {isSingleTool
-                ? "Select & customize the live landing page on Home"
-                : "Click a tool below to preview & customize its landing page"}
-            </small>
-          </div>
-          {!isSingleTool && (
+    return (
+      <div className="space-y-4">
+        {resolvedCatalogSlug && manifestEntry && isUpdateAvailable ? (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-700 dark:text-amber-300">
+            <span>Update {manifestEntry.versionLabel} available</span>
             <button
               type="button"
-              disabled={projects.length >= 8}
-              onClick={() => execute({ type: "project.add" })}
-              style={{ flexShrink: 0 }}
+              onClick={() =>
+                execute({
+                  type: "project.syncCatalogToolVersion",
+                  itemId: activeItem.id,
+                  versionLabel: manifestEntry.versionLabel,
+                  metaTitle: manifestEntry.metaTitle,
+                  metaDescription: manifestEntry.metaDescription,
+                  title: catalogTool?.name,
+                  summary: catalogTool?.description,
+                  overwriteCustomCopy: false,
+                })
+              }
+              className="font-semibold underline"
             >
-              <Plus size={14} /> Custom Tool
+              Sync
             </button>
-          )}
-        </header>
+          </div>
+        ) : null}
 
-        <div className="tool-studio-list">
-          {projects.map((item, index) => {
-            const isSelected = activeItem?.id === item.id;
-            const itemCatalogSlug = resolveCatalogToolSlug(item);
-            return (
-              <div
-                key={item.id}
-                className={`tool-studio-row ${isSelected ? "selected" : ""}`}
+        <V2ToolPageInspectorFields value={v2Value} onChange={handleV2Change} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          {isSingleTool ? "Flagship Tool" : `${projects.length}/8 installed`}
+        </span>
+      </div>
+
+      <div className="divide-y divide-slate-200/80 rounded-lg border border-slate-200 dark:divide-white/[0.07] dark:border-white/10">
+        {projects.map((item, index) => {
+          const itemCatalogSlug = resolveCatalogToolSlug(item);
+          return (
+            <div key={item.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onFocusTool(item.id);
+                  onPreviewTarget?.({
+                    section: "projects",
+                    itemId: item.id,
+                    property: previewTarget?.property,
+                  });
+                }}
+                className="min-w-0 flex-1 text-left"
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px", minWidth: 0 }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(item.id);
-                      onPreviewTarget?.({ section: "projects", itemId: item.id, property: previewTarget?.property });
-                    }}
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      textAlign: "left",
-                      background: "transparent",
-                      border: 0,
-                      padding: 0,
-                      cursor: "pointer",
-                      display: "grid",
-                      gap: "3px",
-                    }}
-                  >
-                    <span style={{ fontSize: "10px", fontWeight: 700, color: itemCatalogSlug ? "#38bdf8" : "#94a3b8", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                      {String(index + 1).padStart(2, "0")} · {itemCatalogSlug ? `Transferred /tools/${itemCatalogSlug}` : "Custom Interactive Tool"}
-                    </span>
-                    <strong style={{ fontSize: "12.5px", color: "#f8fafc", lineHeight: 1.3, overflowWrap: "anywhere" }}>
-                      {item.title}
-                    </strong>
-                  </button>
-                  <div style={{ display: "flex", alignItems: "center", gap: "3px", flexShrink: 0 }}>
+                <p className="truncate text-xs font-medium text-slate-900 dark:text-slate-100">
+                  {item.title}
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  /{item.caseStudySlug || item.id}
+                  {itemCatalogSlug ? " · Catalog" : " · Custom"}
+                </p>
+              </button>
+
+              <div className="flex shrink-0 items-center gap-1">
+                {!isSingleTool && (
+                  <>
                     <button
                       type="button"
                       disabled={index === 0}
                       aria-label={`Move ${item.title} up`}
                       onClick={() => execute({ type: "project.move", itemId: item.id, direction: "up" })}
-                      style={{ padding: "4px", borderRadius: "6px", border: "1px solid var(--line)", background: "rgba(255,255,255,0.04)", cursor: index === 0 ? "not-allowed" : "pointer" }}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
                     >
-                      <ArrowUp size={13} />
+                      <ArrowUp className="h-3 w-3" />
                     </button>
                     <button
                       type="button"
                       disabled={index === projects.length - 1}
                       aria-label={`Move ${item.title} down`}
                       onClick={() => execute({ type: "project.move", itemId: item.id, direction: "down" })}
-                      style={{ padding: "4px", borderRadius: "6px", border: "1px solid var(--line)", background: "rgba(255,255,255,0.04)", cursor: index === projects.length - 1 ? "not-allowed" : "pointer" }}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
                     >
-                      <ArrowDown size={13} />
+                      <ArrowDown className="h-3 w-3" />
                     </button>
                     <button
                       type="button"
                       aria-label={`Remove ${item.title}`}
                       onClick={() => execute({ type: "project.remove", itemId: item.id })}
-                      style={{ padding: "4px", borderRadius: "6px", border: "1px solid rgba(253,164,175,0.3)", background: "rgba(253,164,175,0.08)", color: "#fda4af", cursor: "pointer" }}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-white/[0.06]"
                     >
-                      <Trash2 size={13} />
+                      <Trash2 className="h-3 w-3" />
                     </button>
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(item.id);
-                      onPreviewTarget?.({ section: "projects", itemId: item.id, property: previewTarget?.property });
-                    }}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "5px",
-                      padding: "4px 9px",
-                      borderRadius: "7px",
-                      border: isSelected ? "1px solid var(--accent)" : "1px solid var(--line)",
-                      background: isSelected ? "rgba(var(--accent-rgb), 0.16)" : "rgba(255,255,255,0.04)",
-                      color: isSelected ? "#ffffff" : "#cbd5e1",
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    <ExternalLink size={11} />
-                    {isSelected ? "Editing & Previewing" : "Preview & Customize"}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {activeItem && (
-          <article style={{ minWidth: 0, maxWidth: "100%", display: "grid", gap: "11px", marginTop: "6px" }}>
-            <ToolPagePropertyControl
-              tool={activeItem}
-              field={previewTarget?.property || "title"}
-              execute={execute}
-              onSelect={(property) => {
-                setActiveTab(getToolPageFieldTab(property));
-                onPreviewTarget?.({ section: "projects", itemId: activeItem.id, property });
-              }}
-            />
-            <div style={{ display: "grid", gap: "3px", borderBottom: "1px solid var(--line)", paddingBottom: "8px" }}>
-              <span style={{ fontSize: "10px", fontWeight: 800, color: "var(--accent)", letterSpacing: "0.1em", textTransform: "uppercase" }}>
-                TOOL LANDING PAGE STUDIO CUSTOMIZER
-              </span>
-              <strong style={{ fontSize: "13.5px", color: "#ffffff", overflowWrap: "anywhere" }}>
-                {activeItem.title}
-              </strong>
-              {resolvedCatalogSlug && (
-                <small style={{ color: "#94a3b8", fontSize: "11px" }}>
-                  Live source: <code>/tools/{resolvedCatalogSlug}</code>
-                  {activeItem.installedToolVersion && (
-                    <> · Installed <code>{activeItem.installedToolVersion}</code></>
-                  )}
-                </small>
-              )}
-              {resolvedCatalogSlug && manifestEntry && (isUpdateAvailable || activeItem.previousToolSnapshot) && (
-                <div
-                  style={{
-                    marginTop: "6px",
-                    padding: "8px 10px",
-                    borderRadius: "9px",
-                    background: isUpdateAvailable ? "rgba(245, 158, 11, 0.1)" : "rgba(16, 185, 129, 0.08)",
-                    border: isUpdateAvailable
-                      ? "1px solid rgba(245, 158, 11, 0.35)"
-                      : "1px solid rgba(16, 185, 129, 0.28)",
-                    display: "grid",
-                    gap: "6px",
-                    fontSize: "11px",
-                    color: "#e2e8f0",
-                  }}
-                >
-                  <span>
-                    {isUpdateAvailable ? (
-                      <>
-                        New Upstream Version Detected (<code>{manifestEntry.versionLabel}</code> vs{" "}
-                        <code>{activeItem.installedToolVersion || "unversioned"}</code>). Sync while
-                        keeping a rollback snapshot.
-                      </>
-                    ) : (
-                      <>
-                        Running latest upstream version (<code>{manifestEntry.versionLabel}</code>).
-                        Previous snapshot available for rollback.
-                      </>
-                    )}
-                  </span>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                    {isUpdateAvailable && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          execute({
-                            type: "project.syncCatalogToolVersion",
-                            itemId: activeItem.id,
-                            versionLabel: manifestEntry.versionLabel,
-                            metaTitle: manifestEntry.metaTitle,
-                            metaDescription: manifestEntry.metaDescription,
-                            title: catalogTool?.name,
-                            summary: catalogTool?.description,
-                            overwriteCustomCopy: false,
-                          })
-                        }
-                        style={{
-                          padding: "5px 10px",
-                          borderRadius: "7px",
-                          border: "1px solid rgba(245, 158, 11, 0.45)",
-                          background: "rgba(245, 158, 11, 0.18)",
-                          color: "#fde68a",
-                          fontSize: "11px",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        Update to Latest ({manifestEntry.versionLabel})
-                      </button>
-                    )}
-                    {activeItem.previousToolSnapshot && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          execute({
-                            type: "project.revertCatalogToolVersion",
-                            itemId: activeItem.id,
-                          })
-                        }
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "4px",
-                          padding: "5px 10px",
-                          borderRadius: "7px",
-                          border: "1px solid rgba(148, 163, 184, 0.35)",
-                          background: "rgba(15, 23, 42, 0.78)",
-                          color: "#cbd5e1",
-                          fontSize: "11px",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        <RotateCcw size={11} /> Revert to Previous Version
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <nav className="tool-studio-tabs" aria-label="Tool landing page customization tabs">
-              <button
-                type="button"
-                className={activeTab === "hero" ? "active" : ""}
-                onClick={() => setActiveTab("hero")}
-              >
-                1. Hero &amp; Copy
-              </button>
-              <button
-                type="button"
-                className={activeTab === "inputs" ? "active" : ""}
-                onClick={() => setActiveTab("inputs")}
-              >
-                2. Inputs &amp; CTA
-              </button>
-              <button
-                type="button"
-                className={activeTab === "theme" ? "active" : ""}
-                onClick={() => setActiveTab("theme")}
-              >
-                3. Theme &amp; Gradient
-              </button>
-              <button
-                type="button"
-                className={activeTab === "story" ? "active" : ""}
-                onClick={() => setActiveTab("story")}
-              >
-                4. Story &amp; FAQs
-              </button>
-            </nav>
-
-            {activeTab === "hero" && (
-              <div key={`${activeItem.id}-hero`} style={{ display: "grid", gap: "10px", minWidth: 0 }}>
-                {resolvedCatalogSlug && (
-                  <div
-                    style={{
-                      padding: "8px 10px",
-                      borderRadius: "9px",
-                      background: "rgba(56, 189, 248, 0.08)",
-                      border: "1px solid rgba(56, 189, 248, 0.28)",
-                      display: "grid",
-                      gap: "6px",
-                      fontSize: "11px",
-                      color: "#cbd5e1",
-                    }}
-                  >
-                    <span>
-                      {hasAnyHeroCustomization
-                        ? "Custom Hero overrides active on transferred landing page."
-                        : "Showing exact main-website Hero copy as-is. Edit any field below to customize."}
-                    </span>
-                    {hasAnyHeroCustomization && catalogTool && (
-                      <button
-                        type="button"
-                        onClick={restoreOriginalHeroCopy}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "5px",
-                          padding: "5px 9px",
-                          borderRadius: "7px",
-                          border: "1px solid rgba(56, 189, 248, 0.35)",
-                          background: "rgba(15, 23, 42, 0.8)",
-                          color: "#7dd3fc",
-                          fontSize: "11px",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        <RotateCcw size={12} /> Restore Original Main-Site Hero
-                      </button>
-                    )}
-                  </div>
+                  </>
                 )}
-                <BufferedField
-                  label="Landing Page H1 Title"
-                  value={activeItem.title}
-                  maxLength={100}
-                  onCommit={(value) => execute({ type: "project.update", itemId: activeItem.id, field: "title", value })}
-                />
-                <BufferedField
-                  label={`SEO Meta Title (${(activeItem.metaTitle ?? manifestEntry?.metaTitle ?? activeItem.title).length}/60 recommended)`}
-                  value={activeItem.metaTitle ?? ""}
-                  maxLength={120}
-                  allowEmpty
-                  placeholder={manifestEntry?.metaTitle || `${activeItem.title} | ${document.identity.name}`}
-                  onCommit={(value) => execute({ type: "project.update", itemId: activeItem.id, field: "metaTitle", value })}
-                />
-                <BufferedField
-                  label={`SEO Meta Description (${(activeItem.metaDescription ?? manifestEntry?.metaDescription ?? activeItem.summary).length}/155 recommended)`}
-                  value={activeItem.metaDescription ?? ""}
-                  maxLength={320}
-                  multiline
-                  allowEmpty
-                  placeholder={manifestEntry?.metaDescription || activeItem.summary}
-                  onCommit={(value) => execute({ type: "project.update", itemId: activeItem.id, field: "metaDescription", value })}
-                />
-                <BufferedField
-                  label="Hero Lead Subtitle"
-                  value={activeItem.summary}
-                  maxLength={500}
-                  multiline
-                  allowEmpty
-                  onCommit={(value) => execute({ type: "project.update", itemId: activeItem.id, field: "summary", value })}
-                />
-                <BufferedField
-                  label="Hero Eyebrow / Kicker"
-                  value={activeItem.role}
-                  maxLength={100}
-                  allowEmpty
-                  placeholder="e.g. On-Page SEO · Free AI Tool"
-                  onCommit={(value) => execute({ type: "project.update", itemId: activeItem.id, field: "role", value })}
-                />
-                <BufferedField
-                  label="Feature Badges (comma separated)"
-                  value={activeItem.technologies.join(", ")}
-                  maxLength={260}
-                  allowEmpty
-                  placeholder="600px Pixel Guard, Live SERP Preview, Free"
-                  onCommit={(value) =>
-                    execute({
-                      type: "project.update",
-                      itemId: activeItem.id,
-                      field: "technologies",
-                      value: value.split(",").map((entry) => entry.trim()).filter(Boolean),
-                    })
-                  }
-                />
-                <BufferedField
-                  label="Right Hero Card Heading"
-                  value={activeItem.period}
-                  maxLength={80}
-                  allowEmpty
-                  placeholder="e.g. What This Tool Generates"
-                  onCommit={(value) => execute({ type: "project.update", itemId: activeItem.id, field: "period", value })}
-                />
-                <BufferedField
-                  label="Right Hero Card Highlights (one bullet per line, max 6)"
-                  value={(activeItem.heroHighlights ?? []).join("\n")}
-                  maxLength={960}
-                  multiline
-                  allowEmpty
-                  placeholder={"Instant Audit: Inspect 28 SEO factors live\nZero Login: Runs inside the visitor browser"}
-                  onCommit={(value) =>
-                    execute({
-                      type: "project.update",
-                      itemId: activeItem.id,
-                      field: "heroHighlights",
-                      value: value
-                        .split(/\r?\n/)
-                        .map((line) => line.trim().slice(0, 160))
-                        .filter(Boolean)
-                        .slice(0, 6),
-                    })
-                  }
-                />
-                <BufferedField
-                  label="URL Slug"
-                  value={activeItem.caseStudySlug}
-                  maxLength={80}
-                  onCommit={(value) =>
-                    execute({
-                      type: "project.update",
-                      itemId: activeItem.id,
-                      field: "caseStudySlug",
-                      value: normalizePublishingSlug(value),
-                    })
-                  }
-                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    onFocusTool(item.id);
+                    onPreviewTarget?.({
+                      section: "projects",
+                      itemId: item.id,
+                      property: previewTarget?.property,
+                    });
+                  }}
+                  className="ml-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/10 dark:text-slate-200"
+                >
+                  Edit →
+                </button>
               </div>
-            )}
-
-            {activeTab === "inputs" && (
-              <div key={`${activeItem.id}-inputs`} style={{ display: "grid", gap: "10px", minWidth: 0 }}>
-                <p className="guardrail-note" style={{ margin: 0 }}>
-                  Customize the tool&apos;s interactive input field labels, default pre-filled values, and primary CTA button text in real time.
-                </p>
-                <BufferedField
-                  label="Primary Input Field Label"
-                  value={activeItem.inputLabel ?? ""}
-                  maxLength={120}
-                  allowEmpty
-                  placeholder="e.g. Target Focus Keyword or URL"
-                  onCommit={(value) =>
-                    execute({ type: "project.update", itemId: activeItem.id, field: "inputLabel", value })
-                  }
-                />
-                <BufferedField
-                  label="Default Primary Input (Topic / URL / Keyword)"
-                  value={activeItem.defaultInput ?? ""}
-                  maxLength={2000}
-                  allowEmpty
-                  placeholder="e.g. Best AI Workflow Tools for Agencies"
-                  onCommit={(value) =>
-                    execute({ type: "project.update", itemId: activeItem.id, field: "defaultInput", value })
-                  }
-                />
-                <BufferedField
-                  label="Secondary Input Field Label"
-                  value={activeItem.secondaryInputLabel ?? ""}
-                  maxLength={120}
-                  allowEmpty
-                  placeholder="e.g. Draft Copy, Context, or Value Proposition"
-                  onCommit={(value) =>
-                    execute({ type: "project.update", itemId: activeItem.id, field: "secondaryInputLabel", value })
-                  }
-                />
-                <BufferedField
-                  label="Default Secondary Input / Draft Content"
-                  value={activeItem.defaultSecondaryInput ?? ""}
-                  maxLength={4000}
-                  multiline
-                  allowEmpty
-                  placeholder="Optional default draft text, HTML snippet, or description pre-loaded into the tool textarea..."
-                  onCommit={(value) =>
-                    execute({ type: "project.update", itemId: activeItem.id, field: "defaultSecondaryInput", value })
-                  }
-                />
-                <BufferedField
-                  label="Custom Primary Action Button Label"
-                  value={activeItem.customCtaLabel ?? ""}
-                  maxLength={90}
-                  allowEmpty
-                  placeholder="e.g. Run Free SEO Analysis"
-                  onCommit={(value) =>
-                    execute({ type: "project.update", itemId: activeItem.id, field: "customCtaLabel", value })
-                  }
-                />
-              </div>
-            )}
-
-            {activeTab === "theme" && (
-              <div key={`${activeItem.id}-theme`} style={{ display: "grid", gap: "11px", minWidth: 0 }}>
-                <Field label="Landing Page Theme Mode">
-                  <select
-                    value={activeItem.toolThemeMode ?? "auto"}
-                    onChange={(event) =>
-                      execute({
-                        type: "project.update",
-                        itemId: activeItem.id,
-                        field: "toolThemeMode",
-                        value: event.target.value,
-                      })
-                    }
-                  >
-                    <option value="auto">Match Website Theme (Auto)</option>
-                    <option value="dark">Dark Mode Surface</option>
-                    <option value="light">Light Mode Surface</option>
-                  </select>
-                </Field>
-
-                <Field label="Hero &amp; Card Gradient Preset">
-                  <select
-                    value={activeItem.toolGradientPreset ?? "auto"}
-                    onChange={(event) =>
-                      execute({
-                        type: "project.update",
-                        itemId: activeItem.id,
-                        field: "toolGradientPreset",
-                        value: event.target.value,
-                      })
-                    }
-                  >
-                    {toolGradientPresets.map((preset) => (
-                      <option key={preset} value={preset}>
-                        {preset === "auto"
-                          ? "Auto (Match Website Theme)"
-                          : preset
-                              .split("-")
-                              .map((part) => part[0].toUpperCase() + part.slice(1))
-                              .join(" → ")}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-
-                <div style={{ display: "grid", gap: "6px" }}>
-                  <span style={{ color: "#b4bed1", fontSize: "12px", fontWeight: 600 }}>
-                    Per-Tool Primary Accent Color
-                  </span>
-                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <input
-                      type="color"
-                      aria-label="Pick tool accent color"
-                      value={/^#[0-9a-f]{6}$/i.test(hexDraft) ? hexDraft : "#22d3ee"}
-                      onChange={(e) => {
-                        setHexDraft(e.target.value);
-                        execute({
-                          type: "project.update",
-                          itemId: activeItem.id,
-                          field: "toolAccentHex",
-                          value: e.target.value,
-                        });
-                      }}
-                      style={{ width: "42px", height: "36px", padding: "2px", borderRadius: "8px", border: "1px solid var(--line)", background: "transparent", cursor: "pointer", flexShrink: 0 }}
-                    />
-                    <input
-                      type="text"
-                      aria-label="Tool accent hex color"
-                      value={hexDraft}
-                      maxLength={32}
-                      placeholder="#22d3ee (inherits site accent)"
-                      onChange={(e) => setHexDraft(e.target.value)}
-                      onBlur={() =>
-                        execute({
-                          type: "project.update",
-                          itemId: activeItem.id,
-                          field: "toolAccentHex",
-                          value: hexDraft.trim(),
-                        })
-                      }
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        padding: "8px 10px",
-                        borderRadius: "8px",
-                        border: "1px solid var(--line)",
-                        background: "rgba(0,0,0,0.25)",
-                        color: "var(--text)",
-                        fontSize: "12px",
-                      }}
-                    />
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
-                    {TOOL_ACCENT_SWATCHES.map((swatch) => (
-                      <button
-                        key={swatch.hex}
-                        type="button"
-                        title={`${swatch.label} (${swatch.hex})`}
-                        aria-label={`Set accent ${swatch.label}`}
-                        onClick={() => {
-                          setHexDraft(swatch.hex);
-                          execute({
-                            type: "project.update",
-                            itemId: activeItem.id,
-                            field: "toolAccentHex",
-                            value: swatch.hex,
-                          });
-                        }}
-                        style={{
-                          width: "24px",
-                          height: "24px",
-                          borderRadius: "999px",
-                          border: activeItem.toolAccentHex === swatch.hex ? "2px solid #ffffff" : "1px solid rgba(255,255,255,0.25)",
-                          background: swatch.hex,
-                          cursor: "pointer",
-                        }}
-                      />
-                    ))}
-                    {activeItem.toolAccentHex && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setHexDraft("");
-                          execute({
-                            type: "project.update",
-                            itemId: activeItem.id,
-                            field: "toolAccentHex",
-                            value: "",
-                          });
-                        }}
-                        style={{
-                          padding: "4px 8px",
-                          borderRadius: "7px",
-                          border: "1px solid var(--line)",
-                          background: "rgba(255,255,255,0.05)",
-                          color: "#cbd5e1",
-                          fontSize: "10.5px",
-                          cursor: "pointer",
-                        }}
-                      >
-                        Use Site Default
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gap: "6px", paddingTop: "6px", borderTop: "1px solid var(--line)" }}>
-                  <span style={{ color: "#b4bed1", fontSize: "12px", fontWeight: 600 }}>
-                    Per-Tool Secondary / Gradient End Color
-                  </span>
-                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <input
-                      type="color"
-                      aria-label="Pick tool secondary gradient color"
-                      value={/^#[0-9a-f]{6}$/i.test(secondaryHexDraft) ? secondaryHexDraft : "#6366f1"}
-                      onChange={(e) => {
-                        setSecondaryHexDraft(e.target.value);
-                        execute({
-                          type: "project.update",
-                          itemId: activeItem.id,
-                          field: "toolSecondaryAccentHex",
-                          value: e.target.value,
-                        });
-                      }}
-                      style={{ width: "42px", height: "36px", padding: "2px", borderRadius: "8px", border: "1px solid var(--line)", background: "transparent", cursor: "pointer", flexShrink: 0 }}
-                    />
-                    <input
-                      type="text"
-                      aria-label="Tool secondary gradient hex color"
-                      value={secondaryHexDraft}
-                      maxLength={32}
-                      placeholder="#6366f1 (gradient end color)"
-                      onChange={(e) => setSecondaryHexDraft(e.target.value)}
-                      onBlur={() =>
-                        execute({
-                          type: "project.update",
-                          itemId: activeItem.id,
-                          field: "toolSecondaryAccentHex",
-                          value: secondaryHexDraft.trim(),
-                        })
-                      }
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        padding: "8px 10px",
-                        borderRadius: "8px",
-                        border: "1px solid var(--line)",
-                        background: "rgba(0,0,0,0.25)",
-                        color: "var(--text)",
-                        fontSize: "12px",
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gap: "6px", paddingTop: "6px", borderTop: "1px solid var(--line)" }}>
-                  <span style={{ color: "#b4bed1", fontSize: "12px", fontWeight: 600 }}>
-                    Per-Tool Page Background Color
-                  </span>
-                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <input
-                      type="color"
-                      aria-label="Pick tool background color"
-                      value={/^#[0-9a-f]{6}$/i.test(bgDraft) ? bgDraft : "#070d19"}
-                      onChange={(e) => {
-                        setBgDraft(e.target.value);
-                        execute({
-                          type: "project.update",
-                          itemId: activeItem.id,
-                          field: "toolBackgroundHex",
-                          value: e.target.value,
-                        });
-                      }}
-                      style={{ width: "42px", height: "36px", padding: "2px", borderRadius: "8px", border: "1px solid var(--line)", background: "transparent", cursor: "pointer", flexShrink: 0 }}
-                    />
-                    <input
-                      type="text"
-                      aria-label="Tool background hex color"
-                      value={bgDraft}
-                      maxLength={32}
-                      placeholder="#070d19 (inherits website surface)"
-                      onChange={(e) => setBgDraft(e.target.value)}
-                      onBlur={() =>
-                        execute({
-                          type: "project.update",
-                          itemId: activeItem.id,
-                          field: "toolBackgroundHex",
-                          value: bgDraft.trim(),
-                        })
-                      }
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        padding: "8px 10px",
-                        borderRadius: "8px",
-                        border: "1px solid var(--line)",
-                        background: "rgba(0,0,0,0.25)",
-                        color: "var(--text)",
-                        fontSize: "12px",
-                      }}
-                    />
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
-                    {TOOL_BACKGROUND_SWATCHES.map((swatch) => (
-                      <button
-                        key={swatch.hex}
-                        type="button"
-                        title={`${swatch.label} (${swatch.hex})`}
-                        aria-label={`Set background ${swatch.label}`}
-                        onClick={() => {
-                          setBgDraft(swatch.hex);
-                          execute({
-                            type: "project.update",
-                            itemId: activeItem.id,
-                            field: "toolBackgroundHex",
-                            value: swatch.hex,
-                          });
-                        }}
-                        style={{
-                          width: "24px",
-                          height: "24px",
-                          borderRadius: "6px",
-                          border: activeItem.toolBackgroundHex === swatch.hex ? "2px solid var(--accent)" : "1px solid rgba(148,163,184,0.45)",
-                          background: swatch.hex,
-                          cursor: "pointer",
-                        }}
-                      />
-                    ))}
-                    {activeItem.toolBackgroundHex && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBgDraft("");
-                          execute({
-                            type: "project.update",
-                            itemId: activeItem.id,
-                            field: "toolBackgroundHex",
-                            value: "",
-                          });
-                        }}
-                        style={{
-                          padding: "4px 8px",
-                          borderRadius: "7px",
-                          border: "1px solid var(--line)",
-                          background: "rgba(255,255,255,0.05)",
-                          color: "#cbd5e1",
-                          fontSize: "10.5px",
-                          cursor: "pointer",
-                        }}
-                      >
-                        Use Site Default
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gap: "6px", paddingTop: "6px", borderTop: "1px solid var(--line)" }}>
-                  <span style={{ color: "#b4bed1", fontSize: "12px", fontWeight: 600 }}>
-                    Per-Tool Card &amp; Workspace Surface Color
-                  </span>
-                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <input
-                      type="color"
-                      aria-label="Pick tool card surface color"
-                      value={/^#[0-9a-f]{6}$/i.test(surfaceDraft) ? surfaceDraft : "#0f172a"}
-                      onChange={(e) => {
-                        setSurfaceDraft(e.target.value);
-                        execute({
-                          type: "project.update",
-                          itemId: activeItem.id,
-                          field: "toolSurfaceHex",
-                          value: e.target.value,
-                        });
-                      }}
-                      style={{ width: "42px", height: "36px", padding: "2px", borderRadius: "8px", border: "1px solid var(--line)", background: "transparent", cursor: "pointer", flexShrink: 0 }}
-                    />
-                    <input
-                      type="text"
-                      aria-label="Tool card surface hex color"
-                      value={surfaceDraft}
-                      maxLength={32}
-                      placeholder="#0f172a (card surface override)"
-                      onChange={(e) => setSurfaceDraft(e.target.value)}
-                      onBlur={() =>
-                        execute({
-                          type: "project.update",
-                          itemId: activeItem.id,
-                          field: "toolSurfaceHex",
-                          value: surfaceDraft.trim(),
-                        })
-                      }
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        padding: "8px 10px",
-                        borderRadius: "8px",
-                        border: "1px solid var(--line)",
-                        background: "rgba(0,0,0,0.25)",
-                        color: "var(--text)",
-                        fontSize: "12px",
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gap: "8px", paddingTop: "4px", borderTop: "1px solid var(--line)" }}>
-                  <span style={{ color: "#b4bed1", fontSize: "12px", fontWeight: 600 }}>
-                    Landing Page Sections
-                  </span>
-                  <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#e2e8f0", cursor: "pointer" }}>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(activeItem.hideEducationSection)}
-                      onChange={(e) =>
-                        execute({
-                          type: "project.update",
-                          itemId: activeItem.id,
-                          field: "hideEducationSection",
-                          value: e.target.checked,
-                        })
-                      }
-                    />
-                    <span>Hide Educational / How-It-Works Sections</span>
-                  </label>
-                  <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#e2e8f0", cursor: "pointer" }}>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(activeItem.hideFaqSection)}
-                      onChange={(e) =>
-                        execute({
-                          type: "project.update",
-                          itemId: activeItem.id,
-                          field: "hideFaqSection",
-                          value: e.target.checked,
-                        })
-                      }
-                    />
-                    <span>Hide FAQ Accordion Section</span>
-                  </label>
-                </div>
-              </div>
-            )}
-
-            {activeTab === "story" && (
-              <div key={`${activeItem.id}-story`} style={{ display: "grid", gap: "10px", minWidth: 0 }}>
-                <CustomFaqsEditor
-                  faqs={activeItem.customFaqs ?? []}
-                  onChange={(nextFaqs) =>
-                    execute({
-                      type: "project.update",
-                      itemId: activeItem.id,
-                      field: "customFaqs",
-                      value: nextFaqs,
-                    })
-                  }
-                />
-                <BufferedField
-                  label="Methodology Note: Problem / Challenge"
-                  value={activeItem.challenge}
-                  maxLength={1200}
-                  multiline
-                  allowEmpty
-                  onCommit={(value) =>
-                    execute({ type: "project.update", itemId: activeItem.id, field: "challenge", value })
-                  }
-                />
-                <BufferedField
-                  label="Methodology Note: Approach"
-                  value={activeItem.approach}
-                  maxLength={1800}
-                  multiline
-                  allowEmpty
-                  onCommit={(value) =>
-                    execute({ type: "project.update", itemId: activeItem.id, field: "approach", value })
-                  }
-                />
-                <BufferedField
-                  label="Methodology Note: Outcome"
-                  value={activeItem.outcome}
-                  maxLength={1200}
-                  multiline
-                  allowEmpty
-                  onCommit={(value) =>
-                    execute({ type: "project.update", itemId: activeItem.id, field: "outcome", value })
-                  }
-                />
-                <BufferedField
-                  label="External Reference URL (Optional)"
-                  value={activeItem.link}
-                  maxLength={300}
-                  allowEmpty
-                  onCommit={(value) =>
-                    execute({ type: "project.update", itemId: activeItem.id, field: "link", value })
-                  }
-                />
-                <ProjectGallery project={activeItem} document={document} execute={execute} />
-              </div>
-            )}
-          </article>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function CustomFaqsEditor({
-  faqs,
-  onChange,
-}: {
-  faqs: Array<{ question: string; answer: string }>;
-  onChange: (next: Array<{ question: string; answer: string }>) => void;
-}) {
-  const [drafts, setDrafts] = useState(faqs);
-
-  useEffect(() => {
-    setDrafts(faqs);
-  }, [faqs]);
-
-  function commitDrafts(next: Array<{ question: string; answer: string }>) {
-    const valid = next
-      .map((item) => ({
-        question: item.question.trim().slice(0, 220),
-        answer: item.answer.trim().slice(0, 1200),
-      }))
-      .filter((item) => item.question.length > 0 && item.answer.length > 0);
-    onChange(valid);
-  }
-
-  return (
-    <div style={{ display: "grid", gap: "8px", padding: "10px", borderRadius: "10px", border: "1px solid var(--line)", background: "rgba(15, 23, 42, 0.45)" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-        <div>
-          <strong style={{ fontSize: "12px", color: "#f8fafc", display: "block" }}>
-            Custom Landing Page FAQs ({drafts.length}/8)
-          </strong>
-          <small style={{ fontSize: "10.5px", color: "#94a3b8" }}>
-            {drafts.length > 0 ? "Replaces original FAQ items." : "Leave empty to keep main-site FAQs."}
-          </small>
-        </div>
-        <button
-          type="button"
-          disabled={drafts.length >= 8}
-          onClick={() => {
-            const next = [
-              ...drafts,
-              {
-                question: "How does this tool help my workflow?",
-                answer: "Enter your inputs above and generate actionable results right in your browser.",
-              },
-            ];
-            setDrafts(next);
-            commitDrafts(next);
-          }}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "4px",
-            padding: "5px 9px",
-            borderRadius: "7px",
-            border: "1px solid rgba(56, 189, 248, 0.35)",
-            background: "rgba(56, 189, 248, 0.12)",
-            color: "#7dd3fc",
-            fontSize: "11px",
-            fontWeight: 700,
-            cursor: drafts.length >= 8 ? "not-allowed" : "pointer",
-          }}
-        >
-          <Plus size={12} /> Add FAQ
-        </button>
+            </div>
+          );
+        })}
       </div>
 
-      {drafts.map((faq, idx) => (
-        <div key={idx} style={{ display: "grid", gap: "6px", padding: "8px", borderRadius: "8px", background: "rgba(0,0,0,0.22)", border: "1px solid var(--line)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px" }}>
-            <span style={{ fontSize: "10.5px", fontWeight: 700, color: "var(--accent)" }}>FAQ #{idx + 1}</span>
-            <button
-              type="button"
-              aria-label={`Remove FAQ ${idx + 1}`}
-              onClick={() => {
-                const next = drafts.filter((_, i) => i !== idx);
-                setDrafts(next);
-                commitDrafts(next);
-              }}
-              style={{ border: 0, background: "transparent", color: "#fda4af", cursor: "pointer", padding: "2px" }}
-            >
-              <Trash2 size={13} />
-            </button>
-          </div>
-          <input
-            type="text"
-            value={faq.question}
-            maxLength={220}
-            placeholder="FAQ Question..."
-            onChange={(e) => {
-              const next = drafts.map((item, i) => (i === idx ? { ...item, question: e.target.value } : item));
-              setDrafts(next);
-            }}
-            onBlur={() => commitDrafts(drafts)}
-          />
-          <textarea
-            rows={2}
-            value={faq.answer}
-            maxLength={1200}
-            placeholder="FAQ Answer..."
-            onChange={(e) => {
-              const next = drafts.map((item, i) => (i === idx ? { ...item, answer: e.target.value } : item));
-              setDrafts(next);
-            }}
-            onBlur={() => commitDrafts(drafts)}
-          />
-        </div>
-      ))}
-
-      {drafts.length > 0 && (
+      <div className="space-y-2 pt-1">
         <button
           type="button"
-          onClick={() => {
-            setDrafts([]);
-            onChange([]);
-          }}
-          style={{
-            padding: "5px 9px",
-            borderRadius: "7px",
-            border: "1px solid var(--line)",
-            background: "transparent",
-            color: "#cbd5e1",
-            fontSize: "11px",
-            cursor: "pointer",
-          }}
+          onClick={() => setCatalogOpen((v) => !v)}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3451C7] dark:bg-[#4F6BFF] dark:hover:bg-[#425DF0]"
         >
-          Clear Custom FAQs (Restore Original)
+          <Plus className="h-3.5 w-3.5" />
+          <span>{catalogOpen ? "Close Catalog" : "Add from 126+ Catalog"}</span>
         </button>
-      )}
+
+        {!isSingleTool && (
+          <button
+            type="button"
+            disabled={projects.length >= 8}
+            onClick={() => execute({ type: "project.add" })}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-1.5 text-xs font-medium text-slate-700 hover:border-[#3B5BDB] hover:text-[#3B5BDB] disabled:opacity-40 dark:border-white/10 dark:text-slate-200"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Custom Tool</span>
+          </button>
+        )}
+      </div>
+
+      {catalogOpen ? (
+        <div className="pt-2">
+          <CatalogToolInstaller document={document} execute={execute} />
+        </div>
+      ) : null}
     </div>
   );
 }
