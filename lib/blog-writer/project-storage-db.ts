@@ -101,6 +101,8 @@ export interface BlogProjectWorkspaceApi {
   saveNow: () => Promise<void>;
   isSaving: boolean;
   isHydrated: boolean;
+  /** True while a different saved project is being resolved and activated. */
+  isSwitchingProject: boolean;
   hasUnsavedChanges: boolean;
   lastSavedIso: string | null;
   /** Alias of lastSavedIso (name used in the blueprint doc). */
@@ -476,6 +478,7 @@ export function useBlogProjectWorkspace(
   const [projectList, setProjectList] = useState<BlogProjectMetaSummary[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isSwitchingProject, setIsSwitchingProject] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [lastSavedIso, setLastSavedIso] = useState<string | null>(null);
   const [storageError, setStorageError] = useState<string | null>(null);
@@ -485,6 +488,7 @@ export function useBlogProjectWorkspace(
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirtyRef = useRef(false);
   const mountedRef = useRef(true);
+  const switchRequestRef = useRef(0);
 
   const refreshList = useCallback(async () => {
     const list = await listSavedBlogProjects();
@@ -654,14 +658,33 @@ export function useBlogProjectWorkspace(
 
   const switchProject = useCallback(
     async (projectId: string) => {
-      if (projectId === latestProjectRef.current.projectId) return;
-      await flushPendingSave();
+      // A newer selection always supersedes an older in-flight project read.
+      const requestId = ++switchRequestRef.current;
+      if (projectId === latestProjectRef.current.projectId) {
+        if (mountedRef.current) setIsSwitchingProject(false);
+        return;
+      }
+
+      setIsSwitchingProject(true);
       try {
-        activate(await loadBlogProjectById(projectId));
+        // Save the current project and fetch the selected project concurrently.
+        // They use different project IDs, so this avoids serial storage latency
+        // without risking the selected project's data.
+        const [, project] = await Promise.all([
+          flushPendingSave(),
+          loadBlogProjectById(projectId),
+        ]);
+        if (!mountedRef.current || requestId !== switchRequestRef.current) return;
+        activate(project);
         setStorageError(null);
       } catch (error) {
+        if (!mountedRef.current || requestId !== switchRequestRef.current) return;
         setStorageError(error instanceof Error ? error.message : "Could not load project.");
         await refreshList();
+      } finally {
+        if (mountedRef.current && requestId === switchRequestRef.current) {
+          setIsSwitchingProject(false);
+        }
       }
     },
     [activate, flushPendingSave, refreshList]
@@ -743,6 +766,7 @@ export function useBlogProjectWorkspace(
       saveNow: flushPendingSave,
       isSaving,
       isHydrated,
+      isSwitchingProject,
       hasUnsavedChanges,
       lastSavedIso,
       lastSavedAt: lastSavedIso,
@@ -763,6 +787,7 @@ export function useBlogProjectWorkspace(
       flushPendingSave,
       isSaving,
       isHydrated,
+      isSwitchingProject,
       hasUnsavedChanges,
       lastSavedIso,
       storageError,
