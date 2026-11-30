@@ -31,6 +31,8 @@ import { SingleWebsiteSignatureHero } from "./SingleWebsiteSignatureHero";
 import { V2MultiToolDirectoryHub } from "./V2MultiToolDirectoryHub";
 import { V2ToolLandingSection } from "./V2ToolLandingSection";
 
+import { EditorialShowcaseHero, isEditorialShowcase } from "./editorial-showcase";
+
 const FLAGSHIP_TEMPLATE_IDS = new Set([
   "doitwithai-flagship",
   "authority-niche-blog",
@@ -396,6 +398,10 @@ export function EditorialFlagshipHero({
         />
       </section>
     );
+  }
+
+  if (isEditorialShowcase(template)) {
+    return <EditorialShowcaseHero document={document} publicBasePath={publicBasePath} navigate={navigate} onOpenPost={onOpenPost} />;
   }
 
   // 3. REMAINING 5 EDITORIAL FLAGSHIP TEMPLATES

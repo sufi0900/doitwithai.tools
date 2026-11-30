@@ -1152,7 +1152,8 @@ function TransferredCatalogToolFrame(props: {
           textAlign: "left",
         }}
       >
-        <style>{scopeCss}</style>
+        {/* Style is raw text in HTML, so escaped selectors would differ during hydration. */}
+        <style dangerouslySetInnerHTML={{ __html: scopeCss.replace(/</g, "\\3c ") }} />
 
         {allTools && allTools.length > 1 && onSelectTool && (
           <div

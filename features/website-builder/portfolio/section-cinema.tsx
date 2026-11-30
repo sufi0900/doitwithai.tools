@@ -2,9 +2,8 @@
 
 import "./section-cinema.css";
 import "./section-cinema-velocity.css";
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { MotionMode } from "@/features/website-builder/domain/site-document";
-import { startCinema } from "./section-cinema-engine";
 
 export type CinemaKind = "about" | "experience" | "skills" | "projects" | "contact";
 
@@ -17,10 +16,40 @@ const at = (value: number) => ({ "--k": value } as CSSProperties);
  */
 export function CinemaRoot({ enabled, template, motion, intensity, children }: { enabled: boolean; template: string; motion: MotionMode; intensity: number; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
+  useEffect(() => {
     const root = ref.current;
-    if (!enabled || !root) return;
-    return startCinema(root, motion);
+    if (!enabled || !root || motion === "still") return;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    let generation = 0;
+    let cleanup: (() => void) | undefined;
+
+    const sync = () => {
+      const current = ++generation;
+      cancelAnimationFrame(frame);
+      cleanup?.();
+      cleanup = undefined;
+      if (preference.matches) return;
+
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          void import("./section-cinema-engine").then(({ startCinema }) => {
+            if (current === generation && !preference.matches && root.isConnected) {
+              cleanup = startCinema(root, motion);
+            }
+          });
+        });
+      });
+    };
+    sync();
+    preference.addEventListener("change", sync);
+    return () => {
+      generation += 1;
+      cancelAnimationFrame(frame);
+      preference.removeEventListener("change", sync);
+      cleanup?.();
+      cleanup = undefined;
+    };
   }, [enabled, motion]);
   if (!enabled) return <div className="portfolio-sections">{children}</div>;
   const amplitude = Math.round((template === "editorial-depth" ? intensity * 0.7 : intensity) * 100) / 100;

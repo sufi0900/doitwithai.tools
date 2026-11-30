@@ -5,6 +5,8 @@ import { ArrowUpRight, BookOpen, Compass, Layers3, Newspaper, Rocket, Sparkles, 
 import type { SiteDocument } from "@/features/website-builder/domain/site-document";
 import { isBlogFirstTemplate } from "@/features/website-builder/domain/template-contracts";
 
+import { EditorialShowcaseHero, isEditorialShowcase } from "./editorial-showcase";
+
 const FLAGSHIP_TEMPLATE_IDS = new Set([
   "doitwithai-flagship",
   "authority-niche-blog",
@@ -108,6 +110,10 @@ export function EditorialFlagshipHero({
   onOpenPost?: (id: string) => void;
 }) {
   const template = document.design.template;
+  if (isEditorialShowcase(template)) {
+    return <EditorialShowcaseHero document={document} publicBasePath={publicBasePath} navigate={navigate} onOpenPost={onOpenPost} />;
+  }
+
   const meta = TEMPLATE_META[template] ?? TEMPLATE_META["doitwithai-flagship"];
   const blogFirst = isBlogFirstTemplate(template);
   const Title = publicBasePath ? "h1" : "h2";

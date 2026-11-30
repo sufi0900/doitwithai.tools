@@ -42,7 +42,9 @@ import {
 type Publication = { slug: string; revision: number; published_at: string; document?: SiteDocument };
 
 export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio", persistence = "local", initialPublication, authenticated = false, userEmail, welcomeFromVox = false }: { initialDocument?: SiteDocument; projectName?: string; persistence?: "local" | "server"; initialPublication?: Publication; authenticated?: boolean; userEmail?: string; welcomeFromVox?: boolean }) {
-  const [state, dispatch] = useReducer(studioReducer, initialStudioState);
+  const [state, dispatch] = useReducer(studioReducer, initialDocument, (document) =>
+    document ? { ...initialStudioState, present: document } : initialStudioState,
+  );
   const hydratedDocument = useRef(initialDocument);
   const { saved, error: saveError, flush, revision: serverRevision, acceptExternal } = useDraftSave(state.present, state.hydrated, persistence === "server", initialDocument?.revision ?? 0);
   const latestDraft = useRef(state.present);
@@ -80,7 +82,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   const [editorWidth, setEditorWidth] = useState(360);
   const [voiceWidth, setVoiceWidth] = useState(320);
   const [editorExpanded, setEditorExpanded] = useState(false);
-  const [voiceHidden, setVoiceHidden] = useState(false);
+  const [voiceHidden, setVoiceHidden] = useState(true);
   const [mobileView, setMobileView] = useState<"canvas" | "editor" | "voice">("canvas");
   const [blogNotesSeed, setBlogNotesSeed] = useState<{ id: number; text: string }>();
   const [showVoiceWelcome, setShowVoiceWelcome] = useState(persistence === "server");

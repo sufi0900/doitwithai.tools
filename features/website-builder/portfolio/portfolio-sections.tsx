@@ -1,3 +1,4 @@
+import { ServiceQuestions } from "./editorial-showcase";
 import { HomepageJournal } from "./homepage-journal";
 import { isBlogFirstTemplate, isCollectionTemplate } from "@/features/website-builder/domain/template-contracts";
 import { CollectionSections } from "./collection-templates";
@@ -51,14 +52,15 @@ export function PortfolioNavigation({ document, publicBasePath, onNavigateSectio
 }
 
 export function PortfolioSections(props:{document:SiteDocument;editing?:boolean;publicBasePath?:string;onOpenPage?:(id:string)=>void;onOpenPost?:(id:string)=>void;onOpenTool?:(id:string)=>void}) {
+ if (props.document.design.template === "olive-journal") return <PortfolioSectionBody {...props} />;
  const blogFirst = isBlogFirstTemplate(props.document.design.template);
  return blogFirst
    ? <><HomepageJournal document={props.document} publicBasePath={props.publicBasePath} onOpenPost={props.onOpenPost}/><PortfolioSectionBody {...props}/></>
-   : <><PortfolioSectionBody {...props}/><HomepageJournal document={props.document} publicBasePath={props.publicBasePath} onOpenPost={props.onOpenPost}/></>;
+   : <><PortfolioSectionBody {...props}/><ServiceQuestions document={props.document} publishedOnly={Boolean(props.publicBasePath)} /><HomepageJournal document={props.document} publicBasePath={props.publicBasePath} onOpenPost={props.onOpenPost}/></>;
 }
 
-function PortfolioSectionBody({ document, editing = false, publicBasePath, onOpenPage }: { document: SiteDocument; editing?: boolean; publicBasePath?: string; onOpenPage?: (pageId: string) => void }) {
-  if (isCollectionTemplate(document.design.template)) return <CollectionSections document={document} editing={editing} publicBasePath={publicBasePath} onOpenPage={onOpenPage} />;
+function PortfolioSectionBody({ document, editing = false, publicBasePath, onOpenPage, onOpenPost }: { document: SiteDocument; editing?: boolean; publicBasePath?: string; onOpenPage?: (pageId: string) => void; onOpenPost?: (postId: string) => void }) {
+  if (isCollectionTemplate(document.design.template)) return <CollectionSections document={document} editing={editing} publicBasePath={publicBasePath} onOpenPage={onOpenPage} onOpenPost={onOpenPost} />;
   if (document.design.template === "professional-2d") return <ProfessionalPortfolioSections document={document} editing={editing} publicBasePath={publicBasePath} onOpenPage={onOpenPage} />;
   const cinematic = isCinematicTemplate(document.design.template);
   return <CinemaRoot enabled={cinematic} template={document.design.template} motion={document.scene.motion} intensity={document.scene.intensity}>

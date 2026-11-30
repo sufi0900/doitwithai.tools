@@ -1704,7 +1704,7 @@ const OTHER_TEMPLATE_SEEDS: Partial<Record<TemplateId, ArchetypeSeed>> = {
     name: "The AI Growth Dispatch",
     role: "Weekly Operator Newsletter on AI Search, Content & Micro-SaaS",
     intro:
-      "Every Tuesday, 18,400+ founders and marketers get one actionable teardown on AI SEO, programmatic tools, and high-margin digital publishing.",
+      "A weekly teardown on AI SEO, publishing workflows, and small software products for founders and marketers.",
     availability: "New Issue Every Tuesday · Free & Insider Editions",
     aboutHeading: "About The AI Growth Dispatch",
     aboutBody:
@@ -1792,7 +1792,28 @@ const OTHER_TEMPLATE_SEEDS: Partial<Record<TemplateId, ArchetypeSeed>> = {
       { id: "s4", label: "Conversion Design", level: 4 },
     ],
     projects: MULTI_TOOL_PROJECTS.slice(0, 3),
-    pages: MULTI_TOOL_PAGES.slice(0, 2),
+    pages: [
+      ...MULTI_TOOL_PAGES.slice(0, 2),
+      makePage({
+        id: "service-faq",
+        title: "Service FAQs",
+        slug: "faq",
+        navigationLabel: "Service FAQs",
+        seoTitle: "Service FAQs",
+        seoDescription: "How to scope a website, interactive tool, or SEO project.",
+        blocks: makeBlocks(
+          [
+            { h2: "What should I share when requesting a quote?" },
+            { p: "Share your website address if you have one, your audience, the features you need, and any deadlines. That gives us enough context to discuss the scope." },
+            { h2: "Can a project include both a website and an interactive tool?" },
+            { p: "Yes. Tell us what the tool should help visitors do and how it should fit into your website." },
+            { h2: "Can we work with an existing website?" },
+            { p: "Include your current site when you contact us. We can discuss which pages, content, and tools to keep and which to update." },
+          ],
+          "service-faq",
+        ),
+      }),
+    ],
     posts: AGENCY_POSTS,
   },
 };

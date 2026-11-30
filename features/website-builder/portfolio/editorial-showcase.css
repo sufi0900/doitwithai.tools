@@ -1,0 +1,362 @@
+/* Distinct editorial layouts share a type scale and hairline structure. */
+.template-founder-authority-brand {
+  --showcase-paper: #0f1116;
+  --showcase-surface: #181a20;
+  --showcase-ink: #f1f5f9;
+  --showcase-muted: #aab2bf;
+  --showcase-line: #30343c;
+  --showcase-action: #f1f5f9;
+  --showcase-action-ink: #0f1116;
+}
+
+.template-creator-newsletter-hub {
+  --showcase-paper: #f7f3ea;
+  --showcase-surface: #fffdf8;
+  --showcase-ink: #242322;
+  --showcase-muted: #5c5550;
+  --showcase-line: #d8cfc2;
+  --showcase-action: #6c382c;
+  --showcase-action-ink: #fffdf8;
+}
+
+:is(.template-consultant-lead-engine, .template-authority-niche-blog, .template-startup-service-agency) {
+  --showcase-paper: #fff;
+  --showcase-surface: #f8fafc;
+  --showcase-ink: #0f172a;
+  --showcase-muted: #475569;
+  --showcase-line: #e2e8f0;
+  --showcase-action: #273d84;
+  --showcase-action-ink: #fff;
+}
+
+.template-startup-service-agency {
+  --showcase-action: #1a5144;
+}
+
+:is(.portfolio-preview, .public-site, .published-content-page):is(
+  .template-founder-authority-brand, .template-consultant-lead-engine, .template-creator-newsletter-hub,
+  .template-authority-niche-blog, .template-startup-service-agency
+) {
+  --text: var(--showcase-ink);
+  --muted: var(--showcase-muted);
+  --line: var(--showcase-line);
+  color: var(--showcase-ink);
+  background: var(--showcase-paper);
+}
+
+.portfolio-preview:has(.editorial-showcase) .portfolio-sections,
+.public-site:has(.editorial-showcase) :is(.portfolio-preview, .portfolio-sections) {
+  background: var(--showcase-paper);
+}
+
+:is(.portfolio-preview, .public-site):has(.editorial-showcase)
+  :is(.portfolio-site-nav, .public-nav, .homepage-journal, .work-grid article, .about-layout aside, .capability-grid article) {
+  background: var(--showcase-surface);
+  color: var(--showcase-ink);
+  border-color: var(--showcase-line);
+  box-shadow: none;
+}
+
+:is(.portfolio-preview, .public-site):has(.editorial-showcase)
+  :is(.portfolio-site-nav a, .portfolio-site-nav button, .section-heading h2, .work-grid h3) {
+  color: var(--showcase-ink);
+}
+
+:is(.portfolio-preview, .public-site):has(.editorial-showcase) .cinematic-backdrop,
+:is(.portfolio-preview, .public-site):has(.editorial-showcase) .portfolio-section::after {
+  display: none;
+}
+
+:is(.portfolio-preview, .public-site) .portfolio-hero.editorial-showcase {
+  display: block;
+  min-height: 0;
+  container: editorial / inline-size;
+  background: var(--showcase-paper);
+  color: var(--showcase-ink);
+  border-bottom: 1px solid var(--showcase-line);
+}
+
+.editorial-showcase .showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(24px, 5cqi, 64px);
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: clamp(30px, 6cqi, 80px) clamp(16px, 4.5cqi, 60px);
+}
+
+.editorial-showcase :is(h1, h2) {
+  margin: 0;
+  color: var(--showcase-ink);
+  font-size: clamp(2.1rem, 5.8cqi, 4.6rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.editorial-showcase :is(h3, h4),
+.editorial-archive h3 {
+  color: var(--showcase-ink);
+  margin-block: 0;
+  line-height: 1.25;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+
+.editorial-showcase p,
+.editorial-archive p,
+.showcase-faq p {
+  margin-block: 0;
+  color: var(--showcase-muted);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.editorial-showcase .showcase-intro {
+  display: grid;
+  justify-items: start;
+  gap: 13px;
+}
+
+.editorial-showcase[data-alignment="center"] .showcase-intro {
+  justify-items: center;
+  text-align: center;
+}
+
+.editorial-showcase[data-alignment="right"] .showcase-intro {
+  justify-items: end;
+  text-align: end;
+}
+
+.showcase-portrait {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border: 1px solid var(--showcase-line);
+  border-radius: 6px;
+}
+
+.editorial-showcase .showcase-role {
+  font-size: clamp(1rem, 2.2cqi, 1.3rem);
+  font-weight: 600;
+}
+
+.editorial-showcase .showcase-deck {
+  font-size: 1rem;
+  max-width: 66ch;
+}
+
+.showcase-meta,
+.editorial-archive time,
+.editorial-byline {
+  color: var(--showcase-muted);
+  font: 500 .75rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.showcase-actions,
+.showcase-feature .showcase-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.showcase-link {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  gap: 8px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--showcase-ink);
+  padding: 4px 0;
+  font-size: .875rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  text-underline-offset: 4px;
+}
+
+.showcase-link:hover {
+  text-decoration: underline;
+}
+
+.showcase-link:focus-visible {
+  outline: 2px solid var(--showcase-ink);
+  outline-offset: 3px;
+}
+
+.showcase-link svg {
+  flex-shrink: 0;
+}
+
+.showcase-link.showcase-primary {
+  padding-inline: 14px;
+  border-radius: 6px;
+  color: var(--showcase-action-ink);
+  background: var(--showcase-action);
+}
+
+.showcase-feature,
+.showcase-subscribe {
+  display: grid;
+  gap: 10px;
+  background: var(--showcase-surface);
+  border: 1px solid var(--showcase-line);
+  color: var(--showcase-ink);
+  padding: clamp(16px, 3cqi, 32px);
+  min-width: 0;
+}
+
+.showcase-cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.showcase-cover img {
+  object-fit: cover;
+}
+
+.template-creator-newsletter-hub .editorial-showcase h3 {
+  font: 500 clamp(1.4rem, 3.4cqi, 2.35rem)/1.18 Georgia, serif;
+}
+
+.showcase-timeline,
+.showcase-cases {
+  border-top: 1px solid var(--showcase-line);
+  padding-top: 16px;
+}
+
+.showcase-timeline ol {
+  margin: 12px 0 0;
+  list-style: none;
+  padding: 0;
+}
+
+.showcase-timeline li,
+.showcase-cases article {
+  display: grid;
+  gap: 5px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--showcase-line);
+  overflow-wrap: anywhere;
+}
+
+.showcase-timeline li > span:last-child {
+  color: var(--showcase-muted);
+}
+
+.showcase-services {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.template-startup-service-agency .showcase-services {
+  grid-column: auto;
+}
+
+.showcase-services ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  list-style: none;
+  gap: 8px;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.showcase-services li {
+  border: 1px solid var(--showcase-line);
+  background: var(--showcase-surface);
+  padding: 12px 14px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.editorial-archive,
+.showcase-faq {
+  width: min(100%, 76rem);
+  margin-inline: auto;
+  padding: clamp(28px, 5vw, 58px) clamp(16px, 4.5vw, 60px);
+  color: var(--showcase-ink);
+  border-bottom: 1px solid var(--showcase-line);
+}
+
+.editorial-archive ol {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--showcase-line);
+}
+
+.editorial-archive li {
+  display: grid;
+  grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--showcase-line);
+}
+
+.editorial-archive p,
+.showcase-faq p {
+  max-width: 68ch;
+  margin-block-start: .35rem;
+}
+
+.showcase-faq details {
+  border-top: 1px solid var(--showcase-line);
+  padding-block: 12px;
+}
+
+.showcase-faq summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+:is(.template-authority-niche-blog, .template-olive-journal) .structured-content {
+  width: min(100%, 68ch);
+  margin-inline: auto;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.template-authority-niche-blog .structured-content table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  margin-block: 1.5rem;
+  border-collapse: collapse;
+}
+
+.template-authority-niche-blog .structured-content :is(th, td) {
+  text-align: start;
+  padding: .65rem .8rem;
+  border: 1px solid var(--showcase-line);
+}
+
+.template-authority-niche-blog .structured-content blockquote {
+  border-inline-start: 3px solid var(--showcase-action);
+  background: var(--showcase-surface);
+  color: var(--showcase-ink);
+  padding: .8rem 1rem;
+}
+
+@container editorial (width < 650px) {
+  .editorial-showcase .showcase-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .editorial-archive li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
