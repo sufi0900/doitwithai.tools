@@ -3,6 +3,9 @@ import Link from "next/link";
 import { ArrowRight, FileText, Globe2 } from "lucide-react";
 import AnimatedPipelineSection from "@/features/writer-landing/AnimatedPipelineSection";
 import WorkflowComparisonDiagram from "@/features/writer-landing/WorkflowComparisonDiagram";
+import ScoreAndFixSection from "@/features/writer-landing/ScoreAndFixSection";
+import ArticleAiPreviewSection from "@/features/writer-landing/ArticleAiPreviewSection";
+import FinishedPageAnatomySection from "@/features/writer-landing/FinishedPageAnatomySection";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import WriterPreviews from "@/features/writer-landing/WriterPreviews";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
@@ -117,6 +120,9 @@ export default function AiContentWriterPage() {
 
         <AnimatedPipelineSection />
         <WorkflowComparisonDiagram />
+        <ScoreAndFixSection />
+        <ArticleAiPreviewSection />
+        <FinishedPageAnatomySection />
 
         <section className={s.section} aria-labelledby="writer-paths">
           <h2 id="writer-paths">Two ways to write</h2>
