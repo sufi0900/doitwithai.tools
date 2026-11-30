@@ -1,5 +1,7 @@
 "use client";
 
+import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+
 import React, { useEffect, useRef, useState } from "react";
 import { Search, Sparkles, Loader2 } from "lucide-react";
 import ToolRunOverlay, {
@@ -36,8 +38,9 @@ const button =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 px-5 py-3 text-sm font-bold transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300 disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function SearchIntentClient() {
+  const workspaceOnly = Boolean(useTransferredToolRuntime()?.workspaceOnly);
   const [keywords, setKeywords] = useState(
-    INITIAL_INTENT_DATA.keywords.join("\n"),
+    workspaceOnly ? "" : INITIAL_INTENT_DATA.keywords.join("\n"),
   );
   const [audience, setAudience] = useState(INITIAL_INTENT_DATA.audience);
   const [market, setMarket] = useState(INITIAL_INTENT_DATA.market);
@@ -58,8 +61,8 @@ export default function SearchIntentClient() {
 
   // Hydrate initial sample report on client mount so SSR tests stay clean while live users see immediate visual cards
   useEffect(() => {
-    setReport(quickAnalyze(INITIAL_INTENT_DATA));
-  }, []);
+    if (!workspaceOnly) setReport(quickAnalyze(INITIAL_INTENT_DATA));
+  }, [workspaceOnly]);
 
   useEffect(() => {
     if (!busy && revision > 0) {

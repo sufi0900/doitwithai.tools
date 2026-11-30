@@ -1,5 +1,7 @@
 "use client";
 
+import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 
 import { AlertCircle } from "lucide-react";
@@ -287,12 +289,13 @@ const INITIAL_SAMPLE_RESPONSE: MetaTitleApiResponse = {
 };
 
 export default function MetaTitleGeneratorClient() {
+  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<MetaTitleApiResponse | null>(
-    INITIAL_SAMPLE_RESPONSE,
+    embedded ? null : INITIAL_SAMPLE_RESPONSE,
   );
-  const [lastInput, setLastInput] = useState<MetaTitleInput | null>(sampleForm);
+  const [lastInput, setLastInput] = useState<MetaTitleInput | null>(embedded ? null : sampleForm);
   const resultRef = useRef<HTMLDivElement>(null);
 
   async function run(input: MetaTitleInput) {
@@ -329,7 +332,7 @@ export default function MetaTitleGeneratorClient() {
         title="Generating 25 SERP-calibrated meta title options"
         description="Scoring pixel widths, search intent alignment, and click clarity across 5 lenses."
       />
-      <div className="mb-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div data-wb-workspace-intro className="mb-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ["5", "Optimization lenses"],
           ["25", "Distinct candidates"],
@@ -358,7 +361,7 @@ export default function MetaTitleGeneratorClient() {
         }}
       />
 
-      <GenerationOverlay active={busy} />
+      {!embedded && <GenerationOverlay active={busy} />}
 
       {error && (
         <div

@@ -715,7 +715,7 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
       ) : (
         <div className="portfolio-empty-state">Add or install a tool to preview its landing page here.</div>
       ),
-      "content-draft-preview focused-tool-preview",
+      "focused-tool-preview",
     );
   }
 

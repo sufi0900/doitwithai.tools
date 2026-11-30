@@ -1,6 +1,9 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import ToolUtilityMenu from "./ToolUtilityMenu";
+import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
 
 export interface ToolLandingHeroProps {
   /** Tool slug used for Do It AI and Embed/PC App deep links. */
@@ -31,6 +34,11 @@ export default function ToolLandingHero({
   unwrapWorkspaceCard = false,
   children,
 }: ToolLandingHeroProps) {
+  const workspaceOnly = useTransferredToolRuntime()?.workspaceOnly;
+  if (workspaceOnly) {
+    return <div id={workspaceId} data-tool-workspace="true" data-wb-shell-workspace>{children}</div>;
+  }
+
   return (
     <section className="relative bg-white dark:bg-slate-950">
       {/* Matte charcoal Ahrefs-style top hero band */}

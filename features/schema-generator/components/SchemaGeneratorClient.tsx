@@ -1,5 +1,7 @@
 "use client";
 
+import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 
 import { Braces, BrainCircuit, Download, Layers3 } from "lucide-react";
@@ -21,8 +23,9 @@ import SchemaCodePanel from "./SchemaCodePanel";
 import SchemaDynamicForm from "./SchemaDynamicForm";
 
 export default function SchemaGeneratorClient() {
+  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
   const [state, setState] = useState<SchemaFormState>(() =>
-    createSchemaState("article", true),
+    createSchemaState("article", !embedded),
   );
   const [analysis, setAnalysis] = useState<SchemaAnalysisResponse | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -30,7 +33,7 @@ export default function SchemaGeneratorClient() {
   const evaluation = useMemo(() => evaluateSchema(state), [state]);
 
   function changeType(type: SchemaTypeId) {
-    const next = createSchemaState(type, true);
+    const next = createSchemaState(type, !embedded);
     setState({
       ...next,
       pageUrl: state.pageUrl || next.pageUrl,
@@ -119,6 +122,14 @@ export default function SchemaGeneratorClient() {
     }
   }
 
+  function loadSample() {
+    setState(createSchemaState(state.schemaType, true));
+    setAnalysis(null);
+    setAnalysisError("");
+  }
+
+  useEmbeddedToolSample(loadSample, analyzing);
+
   return (
     <section id="schema-markup-generator" className="scroll-mt-24">
       <ToolRunOverlay
@@ -126,7 +137,7 @@ export default function SchemaGeneratorClient() {
         title="Generating & validating JSON-LD schema markup"
         description="Building structured data fields and checking required Google rich result properties."
       />
-      <div className="mb-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div data-wb-workspace-intro className="mb-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         {[
           [
             String(SCHEMA_DEFINITIONS.length),
@@ -155,7 +166,7 @@ export default function SchemaGeneratorClient() {
         })}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.04fr)_minmax(410px,0.96fr)] lg:items-start">
+      <div className={embedded ? "grid grid-cols-1 gap-6" : "grid gap-6 lg:grid-cols-[minmax(0,1.04fr)_minmax(410px,0.96fr)] lg:items-start"}>
         <SchemaDynamicForm
           state={state}
           analysis={analysis}
@@ -169,11 +180,7 @@ export default function SchemaGeneratorClient() {
             setAnalysis(null);
             setAnalysisError("");
           }}
-          onSample={() => {
-            setState(createSchemaState(state.schemaType, true));
-            setAnalysis(null);
-            setAnalysisError("");
-          }}
+          onSample={loadSample}
         />
         <SchemaCodePanel state={state} evaluation={evaluation} />
       </div>

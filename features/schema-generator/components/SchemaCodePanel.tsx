@@ -135,7 +135,7 @@ export default function SchemaCodePanel({ state, evaluation }: Props) {
   const visibleIssues = evaluation.issues.slice(0, 12);
 
   return (
-    <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+    <aside className="min-w-0 space-y-5 lg:sticky lg:top-24 lg:self-start">
       <section className="overflow-hidden rounded-[26px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.85)]">
         <div className="border-b border-white/10 p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, FileCheck2, ShieldCheck, Sparkles } from "lucide-react";
@@ -120,12 +122,13 @@ function buildFaqJsonLd(items: FaqItem[]) {
 }
 
 export default function FaqGeneratorClient() {
-  const [input, setInput] = useState<FaqInput>(example);
+  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
+  const [input, setInput] = useState<FaqInput>(() => embedded ? { topic: "", audience: "", content: "", count: 5, questions: [] } : example);
   const [questions, setQuestions] = useState(() =>
-    example.questions.join("\n"),
+    embedded ? "" : example.questions.join("\n"),
   );
   const [snapshot, setSnapshot] = useState<Snapshot | null>(() =>
-    createInitialSnapshot(),
+    embedded ? null : createInitialSnapshot(),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -291,6 +294,8 @@ export default function FaqGeneratorClient() {
     setError("");
     setStatus("Sample source and reviewed FAQs loaded.");
   }
+  useEmbeddedToolSample(loadExample, busy);
+
   return (
     <div
       id="faq-generator"
@@ -301,19 +306,20 @@ export default function FaqGeneratorClient() {
         title="Generating FAQ questions, answers & FAQPage schema"
         description="Drafting clear reader Q&As and validating JSON-LD structured data."
       />
-      <div className="min-w-0 rounded-[28px] border border-white/20 bg-white p-5 text-slate-950 shadow-xl dark:border-slate-700 dark:bg-[#1D2430] dark:text-white sm:p-7">
+      <div data-wb-input-panel className="min-w-0 rounded-[28px] border border-white/20 bg-white p-5 text-slate-950 shadow-xl dark:border-slate-700 dark:bg-[#1D2430] dark:text-white sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-black">Start with your source</h2>
           <button
             type="button"
             className={button}
             disabled={busy}
+            data-wb-workspace-intro
             onClick={loadExample}
           >
             Load Sample Source &amp; FAQs
           </button>
         </div>
-        <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-300">
+        <p data-wb-workspace-intro className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-300">
           Paste article text or product notes. Drafts use your supplied text,
           with supporting passages you can inspect.
         </p>

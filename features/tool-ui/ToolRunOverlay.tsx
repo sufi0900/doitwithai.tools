@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useRef } from "react";
 import { Loader2 } from "lucide-react";
+import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
 import styles from "./tool-run-overlay.module.css";
 
 /** Yield painted frames and a brief perceptible loading modal window before browser-only work. */
@@ -49,6 +50,7 @@ export function ToolRunOverlay({
   cancelLabel?: string;
   hint?: string;
 }) {
+  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -57,7 +59,19 @@ export function ToolRunOverlay({
     if (!node) return;
     if (active && !node.open) node.showModal();
     else if (!active && node.open) node.close();
-  }, [active]);
+  }, [active, embedded]);
+
+  if (embedded) {
+    return active ? (
+      <div role="status" className="mb-4 flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-white/10 dark:text-slate-200">
+        <Loader2 size={16} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />
+        <span>{title}</span>
+        {progress && <span>{progress.completed} / {progress.total}</span>}
+        {onCancel && <button type="button" onClick={onCancel} className="ml-auto underline">{cancelLabel}</button>}
+      </div>
+    ) : null;
+  }
+
   return (
     <dialog
       ref={dialog}

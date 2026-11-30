@@ -1,5 +1,7 @@
 "use client";
 
+import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import PlatformBrandIcon from "@/features/tool-ui/PlatformBrandIcon";
@@ -115,6 +117,7 @@ function Badge({ status }: { status: Status }) {
   );
 }
 export default function AnalyzerClient() {
+  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
   const [source, setSource] = useState<"url" | "paste">("url"),
     [url, setUrl] = useState(""),
     [html, setHtml] = useState("");
@@ -206,7 +209,7 @@ export default function AnalyzerClient() {
   function navigateSection(next: Section, updateHistory = true) {
     if (importScroll.current) clearTimeout(importScroll.current);
     setFilter("all");
-    if (updateHistory && window.location.hash !== sectionHash(next))
+    if (!embedded && updateHistory && window.location.hash !== sectionHash(next))
       window.history.pushState(window.history.state, "", sectionHash(next));
     if (next === section) {
       requestAnimationFrame(() => scrollToCategory(next));
@@ -221,6 +224,7 @@ export default function AnalyzerClient() {
     scrollToCategory(section);
   }, [section, active]);
   useEffect(() => {
+    if (embedded) return;
     const restore = () => {
       const next = sectionFromHash(window.location.hash) || "overview";
       pendingNavigation.current = true;
@@ -235,11 +239,11 @@ export default function AnalyzerClient() {
       window.removeEventListener("popstate", restore);
       window.removeEventListener("hashchange", restore);
     };
-  }, []);
+  }, [embedded]);
 
   // Auto-load ?url= & ?keyword= from query params or pre-load sample audit on initial mount
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (embedded) return;
     const params = new URLSearchParams(window.location.search);
     const paramUrl = params.get("url");
     const paramKw = params.get("keyword") || params.get("seed");
@@ -254,7 +258,9 @@ export default function AnalyzerClient() {
       void runAudit(true, undefined, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [embedded]);
+
+  useEmbeddedToolSample(() => { void runAudit(true, undefined, false); }, loading);
 
   useEffect(
     () => () => {
@@ -270,7 +276,8 @@ export default function AnalyzerClient() {
     editorRef.current?.focus();
   }, [editor]);
   useEffect(() => {
-    if (!editor) return;
+    const document = drawerRef.current?.ownerDocument;
+    if (!editor || !document) return;
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const handleKey = (e: KeyboardEvent) => {
@@ -337,7 +344,7 @@ export default function AnalyzerClient() {
         );
       setPage(data.result);
       setChanges([]);
-      setSection(sectionFromHash(window.location.hash) || "overview");
+      setSection(embedded ? "overview" : sectionFromHash(window.location.hash) || "overview");
       setMode("audit");
       setFilter("all");
       setReview(null);
@@ -358,7 +365,7 @@ export default function AnalyzerClient() {
         importScroll.current = setTimeout(
           () =>
             scrollToCategory(
-              sectionFromHash(window.location.hash) || "overview",
+              embedded ? "overview" : sectionFromHash(window.location.hash) || "overview",
             ),
           80,
         );
@@ -378,7 +385,7 @@ export default function AnalyzerClient() {
     if (!draft) return;
     suggestRef.current?.abort();
     setSuggesting(false);
-    openerRef.current = document.activeElement as HTMLElement;
+    openerRef.current = reportRef.current?.ownerDocument.activeElement as HTMLElement | null;
     const value =
       field === "title"
         ? draft.title
@@ -617,7 +624,7 @@ export default function AnalyzerClient() {
         title="Running on-page SEO & content audit"
         description="Inspecting metadata, headings, internal/external links, schema, and editorial signals."
       />
-      <section className={styles.inputCard} aria-label="Start a page audit">
+      <section data-wb-input-panel className={styles.inputCard} aria-label="Start a page audit">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className={styles.segment}>
             <button
@@ -638,6 +645,7 @@ export default function AnalyzerClient() {
             </button>
           </div>
           <button
+            data-wb-workspace-intro
             className={styles.quiet}
             type="button"
             disabled={loading}
@@ -902,7 +910,7 @@ export default function AnalyzerClient() {
                 </small>
               </div>
             </section>
-            <div className={styles.metrics}>
+            <div className={styles.metrics} data-wb-mobile-stack>
               <div>
                 <span>Needs attention</span>
                 <strong className={styles.redText}>

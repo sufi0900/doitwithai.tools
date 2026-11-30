@@ -40,7 +40,7 @@ export function CategoryReport({
 }) {
   return (
     <section
-      className={styles.categoryGrid}
+      className={styles.categoryGrid} data-wb-mobile-stack
       aria-label="Category scores and contributions"
     >
       {categoryScores(findings).map((c) => (

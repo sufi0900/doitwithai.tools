@@ -10,6 +10,7 @@ import { CollectionHero } from "@/features/website-builder/portfolio/collection-
 import { EditorialFlagshipHero, isEditorialFlagshipTemplate } from "@/features/website-builder/portfolio/editorial-flagship-templates";
 import { ProfessionalHeroAside } from "@/features/website-builder/portfolio/professional-hero-aside";
 import { FlagshipSiteHeader } from "../portfolio/FlagshipSiteHeader";
+import { V2ToolLandingSection } from "../portfolio/V2ToolLandingSection";
 import { V2WebsiteToolDirectory } from "../portfolio/V2MultiToolDirectoryHub";
 import { VisitorVox } from "./visitor-vox";
 
@@ -41,6 +42,7 @@ export function PublicPortfolio({
   const focusedSkill = document.skills.find((skill) => skill.id === document.scene.focusedSkill);
   const isLightTheme = isLightTemplate(document.design.template);
   const isFlagship = document.design.template === "doitwithai-flagship";
+  const launchpadTool = document.design.template === "micro-saas-launchpad" ? document.content.projects[0] : undefined;
   const initials = document.identity.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "AI";
   return (
     <main
@@ -69,6 +71,19 @@ export function PublicPortfolio({
         {isFlagship ? (
           <section id="hero">
             <V2WebsiteToolDirectory document={document} publicBasePath={path} homepage />
+          </section>
+        ) : launchpadTool ? (
+          <section id="hero">
+            <V2ToolLandingSection
+              tool={launchpadTool}
+              siteName={document.identity.name}
+              siteSlug={slug}
+              publicBasePath={path}
+              siteAccent={document.design.accent}
+              siteBackground={document.design.background}
+              h1Title={document.identity.name}
+              subtitle={document.identity.intro}
+            />
           </section>
         ) : isEditorialFlagshipTemplate(document.design.template) ? (
           <EditorialFlagshipHero document={document} publicBasePath={path} />

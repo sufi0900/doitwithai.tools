@@ -1,4 +1,6 @@
 "use client";
+
+import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import UrlArticleExtractorBar from "@/features/tool-ui/UrlArticleExtractorBar";
 
@@ -82,18 +84,19 @@ export default function MetaTitleForm({
   onSubmit,
   onLoadSample,
 }: Props) {
-  const [form, setForm] = useState<MetaTitleInput>(sampleForm);
+  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
+  const [form, setForm] = useState<MetaTitleInput>(embedded ? emptyForm : sampleForm);
   const [secondaryText, setSecondaryText] = useState(() =>
-    joinList(sampleForm.secondaryKeywords),
+    joinList(form.secondaryKeywords),
   );
   const [existingTitlesText, setExistingTitlesText] = useState(() =>
-    sampleForm.existingTitles.join("\n"),
+    form.existingTitles.join("\n"),
   );
   const [prohibitedTermsText, setProhibitedTermsText] = useState(() =>
-    joinList(sampleForm.prohibitedTerms),
+    joinList(form.prohibitedTerms),
   );
   // Open Advanced controls by default so Brand Name, Page URL, and Secondary Keywords are never hidden
-  const [advanced, setAdvanced] = useState(true);
+  const [advanced, setAdvanced] = useState(!embedded);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const readiness = useMemo(() => {
@@ -147,10 +150,38 @@ export default function MetaTitleForm({
     setErrors({});
   }
 
+  function loadSample() {
+    applyPreset(sampleForm);
+    onLoadSample?.();
+  }
+
+  useEmbeddedToolSample(loadSample, busy);
+
+  const urlImporter = (
+    <UrlArticleExtractorBar
+      label="Optional: Import a live URL to auto-populate topic summary, current title, and URL"
+      placeholder="https://your-site.com/blog/article"
+      onExtracted={(res) => {
+        setForm((prev) => ({
+          ...prev,
+          pageUrl: res.url || prev.pageUrl,
+          currentTitle: res.title || prev.currentTitle,
+          brandName: res.domain || prev.brandName,
+          topicSummary:
+            res.description && res.description.length >= 40
+              ? res.description
+              : res.cleanText
+                ? res.cleanText.slice(0, 800)
+                : prev.topicSummary,
+        }));
+      }}
+    />
+  );
+
   return (
-    <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_24px_70px_-34px_rgba(15,23,42,0.4)] dark:border-slate-800 dark:bg-slate-900">
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_280px]">
-        <form onSubmit={submit} className="space-y-6 p-5 sm:p-7 lg:p-9">
+    <div data-wb-input-panel className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_24px_70px_-34px_rgba(15,23,42,0.4)] dark:border-slate-800 dark:bg-slate-900">
+      <div className={embedded ? "grid gap-6" : "grid lg:grid-cols-[minmax(0,1fr)_280px]"}>
+        <form onSubmit={submit} className={embedded ? "min-w-0 space-y-4" : "space-y-6 p-5 sm:p-7 lg:p-9"}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
             <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
               Page brief &amp; title context
@@ -158,10 +189,8 @@ export default function MetaTitleForm({
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  applyPreset(sampleForm);
-                  onLoadSample?.();
-                }}
+                data-wb-workspace-intro
+                onClick={loadSample}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#5271ff]/20 bg-[#5271ff]/5 px-3 py-2 text-xs font-bold text-[#4662df] transition hover:bg-[#5271ff]/10"
               >
                 <Sparkles className="h-3.5 w-3.5" /> Load sample workspace
@@ -178,24 +207,7 @@ export default function MetaTitleForm({
             </div>
           </div>
 
-          <UrlArticleExtractorBar
-            label="Optional: Import a live URL to auto-populate topic summary, current title, and URL"
-            placeholder="https://your-site.com/blog/article"
-            onExtracted={(res) => {
-              setForm((prev) => ({
-                ...prev,
-                pageUrl: res.url || prev.pageUrl,
-                currentTitle: res.title || prev.currentTitle,
-                brandName: res.domain || prev.brandName,
-                topicSummary:
-                  res.description && res.description.length >= 40
-                    ? res.description
-                    : res.cleanText
-                      ? res.cleanText.slice(0, 800)
-                      : prev.topicSummary,
-              }));
-            }}
-          />
+          {!embedded && urlImporter}
 
           <FormField
             label="Page topic or content summary"
@@ -215,6 +227,13 @@ export default function MetaTitleForm({
               {form.topicSummary.length.toLocaleString()} / 5,000
             </div>
           </FormField>
+
+          {embedded && (
+            <details>
+              <summary className="cursor-pointer text-sm font-medium">Import from a URL</summary>
+              <div className="mt-3">{urlImporter}</div>
+            </details>
+          )}
 
           <div className="grid gap-5 md:grid-cols-2">
             <FormField

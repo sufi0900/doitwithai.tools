@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import {
   Check,
   Code2,
@@ -19,7 +20,8 @@ import {
   shouldApplyHeroOverride,
 } from "@/features/website-builder/domain/catalog-tool-resolver";
 import type { ToolGradientPreset, ToolPageEdits } from "@/features/website-builder/domain/tool-page-properties";
-import { TransferredToolRuntimeProvider } from "./TransferredToolRuntimeContext";
+import { getEmbeddedToolWorkspace } from "./embedded-tool-workspaces";
+import { TransferredToolRuntimeProvider, type EmbeddedToolSampleRequest } from "./TransferredToolRuntimeContext";
 import {
   getTransferredToolComponent,
   hasTransferredToolComponent,
@@ -427,6 +429,7 @@ function buildNativeToolScopeCss(params: {
   effectiveSurface: string;
   effectiveThemeMode: "dark" | "light";
   hasCustomBackground: boolean;
+  workspaceOnly: boolean;
 }) {
   const {
     scopeClass,
@@ -436,6 +439,7 @@ function buildNativeToolScopeCss(params: {
     effectiveSurface,
     effectiveThemeMode,
     hasCustomBackground,
+    workspaceOnly,
   } = params;
   const isDark = effectiveThemeMode === "dark";
   const accentFg = isLightColorHex(effectiveAccent) ? "#04101c" : "#ffffff";
@@ -443,6 +447,33 @@ function buildNativeToolScopeCss(params: {
   const secondarySoft = hexToRgba(effectiveSecondaryAccent, 0.18);
   const accentBorder = hexToRgba(effectiveAccent, 0.45);
   const accentGlow = hexToRgba(effectiveAccent, 0.16);
+  if (workspaceOnly) {
+    return `
+      .${scopeClass} {
+        --wb-tool-accent: ${effectiveAccent};
+        --wb-tool-bg: #ffffff;
+        --wb-tool-fg: #0f172a;
+        --wb-tool-surface: var(--wb-tool-bg);
+        --wb-tool-accent-fg: ${accentFg};
+        background: var(--wb-tool-bg);
+        color: var(--wb-tool-fg);
+        min-width: 0;
+        container-type: inline-size;
+      }
+      .dark .${scopeClass} {
+        --wb-tool-bg: #181C24;
+        --wb-tool-fg: #f1f5f9;
+      }
+      .${scopeClass} :is([data-portable-hero-bar], aside[aria-label="Supporting guides and related tools"]),
+      .${scopeClass} [data-wb-shell-workspace] ~ :is(section, article, aside, footer) {
+        display: none !important;
+      }
+      .${scopeClass} :is(button[type="submit"], [data-wb-property="customCtaLabel"]) {
+        background: ${effectiveAccent};
+        color: ${accentFg};
+      }
+    `;
+  }
   const heroBg = hasCustomBackground
     ? `radial-gradient(circle at 16% 18%, ${accentSoft}, transparent 48%), radial-gradient(circle at 84% 22%, ${secondarySoft}, transparent 52%), ${effectiveBackground}`
     : isDark
@@ -624,7 +655,8 @@ function applyNativeToolOverrides(params: {
   }
   if (heroGrid) {
     heroGrid.dataset.wbHeroGrid = "true";
-    heroGrid.style.display = displayMode === "workspace-only" ? "none" : "";
+    heroGrid.style.display = displayMode === "workspace-only" &&
+      !heroGrid.querySelector("input, textarea, select, form") ? "none" : "";
   }
 
   if (h1 && overrides.title && tool.title.trim() && h1.dataset.wbTitleApplied !== tool.title) {
@@ -837,6 +869,8 @@ function applyNativeToolOverrides(params: {
   }
 
   // 4. Education & FAQ section visibility + canvas property annotations
+  if (container.querySelector("[data-wb-native-workspace]")) return;
+
   const mainEl = container.querySelector("main") || container;
   const sections = Array.from(mainEl.querySelectorAll<HTMLElement>("section"));
   const heroRootSection = heroContainer?.tagName === "SECTION" ? heroContainer : null;
@@ -903,6 +937,7 @@ function TransferredCatalogToolFrame(props: {
   siteBackground?: string;
   initialDisplayMode?: "full-landing" | "workspace-only";
   compact?: boolean;
+  sampleRequest?: EmbeddedToolSampleRequest;
   allTools?: WebsiteToolSpec[];
   onSelectTool?: (tool: WebsiteToolSpec) => void;
 }) {
@@ -917,11 +952,13 @@ function TransferredCatalogToolFrame(props: {
     siteBackground,
     initialDisplayMode = "full-landing",
     compact = false,
+    sampleRequest,
     allTools,
     onSelectTool,
   } = props;
 
   const router = useRouter();
+  const { resolvedTheme } = useTheme();
   const rawReactId = useId();
   const scopeClass = useMemo(
     () => `wb-tool-scope-${rawReactId.replace(/[^a-zA-Z0-9_-]/g, "")}`,
@@ -929,6 +966,9 @@ function TransferredCatalogToolFrame(props: {
   );
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const displayMode = initialDisplayMode;
+  const workspaceOnly = displayMode === "workspace-only";
+  const embeddedWorkspace = workspaceOnly ? getEmbeddedToolWorkspace(resolvedSlug) : undefined;
+  const NativeWorkspace = embeddedWorkspace?.Component;
 
   const [isClientMounted, setIsClientMounted] = useState(false);
   const [storedApiKey, setStoredApiKey] = useState("");
@@ -988,12 +1028,12 @@ function TransferredCatalogToolFrame(props: {
   } = useMemo(
     () =>
       resolveToolVisualPalette({
-        tool,
+        tool: workspaceOnly ? { ...tool, toolThemeMode: isClientMounted && resolvedTheme === "dark" ? "dark" : "light" } : tool,
         siteAccent,
         siteBackground,
         fallbackAccent: accentColor || "#38bdf8",
       }),
-    [tool, siteAccent, siteBackground, accentColor],
+    [tool, siteAccent, siteBackground, accentColor, isClientMounted, resolvedTheme, workspaceOnly],
   );
 
   const scopeCss = useMemo(
@@ -1006,6 +1046,7 @@ function TransferredCatalogToolFrame(props: {
         effectiveSurface,
         effectiveThemeMode,
         hasCustomBackground,
+        workspaceOnly,
       }),
     [
       scopeClass,
@@ -1015,14 +1056,15 @@ function TransferredCatalogToolFrame(props: {
       effectiveSurface,
       effectiveThemeMode,
       hasCustomBackground,
+      workspaceOnly,
     ],
   );
 
   const hasManifestEntry = hasTransferredToolComponent(resolvedSlug);
 
   const TransferredPageComponent = useMemo(
-    () => (isClientMounted && hasManifestEntry ? getTransferredToolComponent(resolvedSlug) : null),
-    [isClientMounted, hasManifestEntry, resolvedSlug],
+    () => (isClientMounted && !NativeWorkspace && hasManifestEntry ? getTransferredToolComponent(resolvedSlug) : null),
+    [isClientMounted, hasManifestEntry, resolvedSlug, NativeWorkspace],
   );
 
   const runOverrides = useCallback(() => {
@@ -1112,8 +1154,8 @@ function TransferredCatalogToolFrame(props: {
     [router, resolvedBaseHref, toolsHref, allTools, onSelectTool],
   );
 
-  if (!hasManifestEntry) {
-    return <FallbackGenericToolRunner {...props} />;
+  if (!hasManifestEntry && !NativeWorkspace) {
+    return <FallbackGenericToolRunner {...props} displayMode={displayMode} />;
   }
 
   const hasCustomMethodology = Boolean(
@@ -1126,6 +1168,8 @@ function TransferredCatalogToolFrame(props: {
     <TransferredToolRuntimeProvider
       value={{
         isTransferredTool: true,
+        workspaceOnly,
+        sampleRequest,
         siteSlug: slugPart,
         siteName: cleanBrand,
         publicBasePath: resolvedBaseHref,
@@ -1139,16 +1183,17 @@ function TransferredCatalogToolFrame(props: {
       <div
         ref={surfaceRef}
         id="tool-workspace"
+        data-wb-embedded={workspaceOnly || undefined}
         onClickCapture={handleSurfaceClickCapture}
-        className={`wb-native-tool-surface ${scopeClass} ${effectiveThemeMode === "dark" ? "dark" : ""}`}
+        className={`wb-native-tool-surface ${scopeClass} ${!workspaceOnly && effectiveThemeMode === "dark" ? "dark" : ""}`}
         style={{
           position: "relative",
           width: "100%",
-          background: effectiveBackground,
+          background: workspaceOnly ? undefined : effectiveBackground,
           borderRadius: compact ? "18px" : "0",
           border: compact ? `1px solid ${hexToRgba(effectiveAccent, 0.32)}` : "none",
           overflow: compact ? "hidden" : "visible",
-          color: effectiveThemeMode === "dark" ? "#f8fafc" : "#0f172a",
+          color: workspaceOnly ? undefined : effectiveThemeMode === "dark" ? "#f8fafc" : "#0f172a",
           textAlign: "left",
         }}
       >
@@ -1202,48 +1247,56 @@ function TransferredCatalogToolFrame(props: {
           </div>
         )}
 
-        <div
-          data-wb-runtime-controls="true"
-          style={{
-            position: "fixed",
-            right: "18px",
-            bottom: "18px",
-            zIndex: 45,
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setApiKeyDraft(storedApiKey);
-              setApiModalOpen(true);
-            }}
+        {!workspaceOnly && (
+          <div
+            data-wb-runtime-controls="true"
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "8px 13px",
-              borderRadius: "999px",
-              border: `1px solid ${
-                storedApiKey ? "rgba(52, 211, 153, 0.5)" : hexToRgba(effectiveAccent, 0.45)
-              }`,
-              background:
-                effectiveThemeMode === "dark"
-                  ? "rgba(8, 14, 30, 0.92)"
-                  : "rgba(255, 255, 255, 0.95)",
-              color: effectiveThemeMode === "dark" ? "#f8fafc" : "#0f172a",
-              fontSize: "12px",
-              fontWeight: 700,
-              cursor: "pointer",
-              boxShadow: "0 10px 26px rgba(2, 6, 23, 0.28)",
-              backdropFilter: "blur(8px)",
+              position: "fixed",
+              right: "18px",
+              bottom: "18px",
+              zIndex: 45,
             }}
           >
-            <KeyRound size={13} color={storedApiKey ? "#34d399" : effectiveAccent} />
-            {storedApiKey ? "Gemini Key Saved" : "API Key"}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => {
+                setApiKeyDraft(storedApiKey);
+                setApiModalOpen(true);
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "8px 13px",
+                borderRadius: "999px",
+                border: `1px solid ${
+                  storedApiKey ? "rgba(52, 211, 153, 0.5)" : hexToRgba(effectiveAccent, 0.45)
+                }`,
+                background:
+                  effectiveThemeMode === "dark"
+                    ? "rgba(8, 14, 30, 0.92)"
+                    : "rgba(255, 255, 255, 0.95)",
+                color: effectiveThemeMode === "dark" ? "#f8fafc" : "#0f172a",
+                fontSize: "12px",
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow: "0 10px 26px rgba(2, 6, 23, 0.28)",
+                backdropFilter: "blur(8px)",
+              }}
+            >
+              <KeyRound size={13} color={storedApiKey ? "#34d399" : effectiveAccent} />
+              {storedApiKey ? "Gemini Key Saved" : "API Key"}
+            </button>
+          </div>
+        )}
 
-        {isClientMounted && TransferredPageComponent ? (
+        {NativeWorkspace ? (
+          <React.Suspense fallback={<p className="p-4 text-sm" role="status">Loading tool workspace…</p>}>
+            <div data-wb-native-workspace>
+              <NativeWorkspace />
+            </div>
+          </React.Suspense>
+        ) : isClientMounted && TransferredPageComponent ? (
           <React.Suspense
             fallback={
               <div
@@ -1270,6 +1323,22 @@ function TransferredCatalogToolFrame(props: {
             }}
           >
             Loading interactive tool workspace…
+          </div>
+        )}
+
+        {workspaceOnly && (
+          <div data-wb-runtime-controls="true" className="border-t border-slate-200 px-3 py-2 dark:border-white/10 sm:px-5">
+            <button
+              type="button"
+              className="inline-flex min-h-8 items-center gap-1.5 text-xs font-medium text-slate-600 hover:underline dark:text-slate-300"
+              onClick={() => {
+                setApiKeyDraft(storedApiKey);
+                setApiModalOpen(true);
+              }}
+            >
+              <KeyRound size={13} aria-hidden="true" />
+              Gemini API key settings
+            </button>
           </div>
         )}
 
@@ -1425,7 +1494,7 @@ function TransferredCatalogToolFrame(props: {
         )}
 
         {/* Optional Custom FAQs rendered cleanly in React when configured */}
-        {!tool.hideFaqSection && tool.customFaqs && tool.customFaqs.length > 0 && (
+        {!workspaceOnly && !tool.hideFaqSection && tool.customFaqs && tool.customFaqs.length > 0 && (
           <section
             data-wb-custom-faqs="true"
             data-wb-property="customFaqs"
@@ -1723,6 +1792,7 @@ export function InteractiveWebsiteToolRunner(props: {
   siteBackground?: string;
   displayMode?: "full-landing" | "workspace-only";
   compact?: boolean;
+  sampleRequest?: EmbeddedToolSampleRequest;
   allTools?: WebsiteToolSpec[];
   onSelectTool?: (tool: WebsiteToolSpec) => void;
 }) {
@@ -1741,6 +1811,7 @@ export function InteractiveWebsiteToolRunner(props: {
         siteBackground={props.siteBackground}
         initialDisplayMode={props.displayMode ?? "full-landing"}
         compact={props.compact}
+        sampleRequest={props.sampleRequest}
         allTools={props.allTools}
         onSelectTool={props.onSelectTool}
       />
@@ -1759,6 +1830,7 @@ function FallbackGenericToolRunner({
   siteBackground,
   displayMode = "full-landing",
   compact = false,
+  sampleRequest,
   allTools,
   onSelectTool,
 }: {
@@ -1771,9 +1843,14 @@ function FallbackGenericToolRunner({
   siteBackground?: string;
   displayMode?: "full-landing" | "workspace-only";
   compact?: boolean;
+  sampleRequest?: EmbeddedToolSampleRequest;
   allTools?: WebsiteToolSpec[];
   onSelectTool?: (tool: WebsiteToolSpec) => void;
 }) {
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const workspaceOnly = displayMode === "workspace-only";
   const {
     effectiveThemeMode,
     effectiveAccent,
@@ -1783,12 +1860,14 @@ function FallbackGenericToolRunner({
   } = useMemo(
     () =>
       resolveToolVisualPalette({
-        tool,
+        tool: workspaceOnly
+          ? { ...tool, toolThemeMode: mounted && resolvedTheme === "dark" ? "dark" : "light", toolBackgroundHex: undefined, toolSurfaceHex: undefined, toolGradientPreset: undefined }
+          : tool,
         siteAccent,
-        siteBackground,
+        siteBackground: workspaceOnly ? undefined : siteBackground,
         fallbackAccent: accentColor,
       }),
-    [tool, siteAccent, siteBackground, accentColor],
+    [tool, siteAccent, siteBackground, accentColor, mounted, resolvedTheme, workspaceOnly],
   );
   const isDark = effectiveThemeMode === "dark";
 
@@ -1840,6 +1919,7 @@ function FallbackGenericToolRunner({
   }, [siteSlug, cleanBrand]);
 
   useEffect(() => {
+    if (workspaceOnly && !sampleRequest?.consume()) return;
     const nextPreset = getToolPresetInputs(tool.caseStudySlug || tool.id, cleanBrand);
     const resolvedKw = tool.defaultInput?.trim() || nextPreset.keywordDefault;
     const resolvedContent = tool.defaultSecondaryInput?.trim() || nextPreset.contentDefault;
@@ -1856,10 +1936,10 @@ function FallbackGenericToolRunner({
       content: resolvedContent,
       pageUrl: canonicalSiteUrl,
       customKey: customApiKey,
-      silent: true,
+      silent: !workspaceOnly,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tool.id, tool.caseStudySlug, tool.defaultInput, tool.defaultSecondaryInput, cleanBrand]);
+  }, [tool.id, tool.caseStudySlug, tool.defaultInput, tool.defaultSecondaryInput, cleanBrand, workspaceOnly, sampleRequest]);
 
   async function executeToolRun(params: {
     toolSlug: string;
@@ -1930,13 +2010,14 @@ function FallbackGenericToolRunner({
   return (
     <div
       id="tool-workspace"
+      data-wb-embedded={workspaceOnly || undefined}
       className="interactive-tool-runner"
       style={{
-        background: effectiveBackground,
-        border: `1px solid ${hexToRgba(effectiveAccent, 0.38)}`,
+        background: workspaceOnly ? "transparent" : effectiveBackground,
+        border: workspaceOnly ? 0 : `1px solid ${hexToRgba(effectiveAccent, 0.38)}`,
         borderRadius: compact ? "18px" : "20px",
         overflow: "hidden",
-        boxShadow: isDark ? "0 24px 64px rgba(0, 0, 0, 0.55)" : "0 18px 42px rgba(15, 23, 42, 0.08)",
+        boxShadow: workspaceOnly ? "none" : isDark ? "0 24px 64px rgba(0, 0, 0, 0.55)" : "0 18px 42px rgba(15, 23, 42, 0.08)",
         color: isDark ? "#f8fafc" : "#0f172a",
         textAlign: "left",
         containerType: "inline-size",
