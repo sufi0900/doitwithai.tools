@@ -28,27 +28,27 @@ export function MultiWebsiteSignatureHero({
   const Title = publicBasePath ? "h1" : "h2";
 
   function renderToolAction(toolId: string, toolSlug: string, label: string) {
+    const sharedStyle: React.CSSProperties = {
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: "8px",
+      width: "100%",
+      padding: "8px 12px",
+      borderRadius: contract.layoutVariant === "swiss-grid-index" ? "0px" : "8px",
+      border: `1px solid ${palette.borderHex}`,
+      background: "transparent",
+      color: palette.inkPrimary,
+      fontSize: "12.5px",
+      fontWeight: 600,
+      textDecoration: "none",
+      cursor: "pointer",
+    };
     if (publicBasePath) {
       return (
-        <a
-          href={`${publicBasePath}/projects/${toolSlug}`}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "8px",
-            width: "100%",
-            padding: "9px 13px",
-            borderRadius: contract.layoutVariant === "swiss-grid-index" ? "0px" : "8px",
-            background: palette.accentHex,
-            color: palette.accentFg,
-            fontSize: "12.5px",
-            fontWeight: 700,
-            textDecoration: "none",
-          }}
-        >
+        <a href={`${publicBasePath}/projects/${toolSlug}`} style={sharedStyle}>
           <span>{label}</span>
-          <ArrowUpRight size={14} />
+          <ArrowUpRight size={14} style={{ color: palette.accentHex }} />
         </a>
       );
     }
@@ -56,24 +56,10 @@ export function MultiWebsiteSignatureHero({
       <button
         type="button"
         onClick={() => (onOpenTool ? onOpenTool(toolId) : navigate?.("projects"))}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "8px",
-          width: "100%",
-          padding: "9px 13px",
-          borderRadius: contract.layoutVariant === "swiss-grid-index" ? "0px" : "8px",
-          border: "none",
-          background: palette.accentHex,
-          color: palette.accentFg,
-          fontSize: "12.5px",
-          fontWeight: 700,
-          cursor: "pointer",
-        }}
+        style={sharedStyle}
       >
         <span>{label}</span>
-        <Wrench size={13} />
+        <Wrench size={13} style={{ color: palette.accentHex }} />
       </button>
     );
   }

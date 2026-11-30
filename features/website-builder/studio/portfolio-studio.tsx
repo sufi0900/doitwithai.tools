@@ -33,6 +33,7 @@ import {
 } from "@/features/website-builder/lib/local-websites-store";
 import { InteractiveWebsiteToolRunner, resolveToolVisualPalette } from "@/features/website-builder/tools/InteractiveWebsiteToolRunner";
 import { ToolPageCanvasEditor } from "./tool-page-canvas-editor";
+import { V2ToolLandingSection } from "../portfolio/V2ToolLandingSection";
 
 type Publication = { slug: string; revision: number; published_at: string; document?: SiteDocument };
 
@@ -563,26 +564,41 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
           )}
         </div>
         {selectedTool ? (
-          <ToolPageCanvasEditor
+          <V2ToolLandingSection
+            key={toolRunnerStateKey}
             tool={selectedTool}
-            selectedField={target.property}
-            onSelectProperty={(property) =>
-              onNavigate({
-                section: "projects",
-                itemId: selectedTool.id,
-                property,
-              })
+            siteName={document.identity.name}
+            siteSlug={document.projectId}
+            siteAccent={document.design.accent}
+            siteBackground={document.design.background}
+            backLabel={
+              document.content.projects.length > 1
+                ? `All ${document.content.projects.length} Tools`
+                : "Homepage"
             }
-          >
-            <InteractiveWebsiteToolRunner
-              key={toolRunnerStateKey}
-              tool={selectedTool}
-              siteName={document.identity.name}
-              siteSlug={document.projectId}
-              siteAccent={document.design.accent}
-              siteBackground={document.design.background}
-            />
-          </ToolPageCanvasEditor>
+            onBack={() =>
+              onNavigate(
+                document.content.projects.length > 1
+                  ? { section: "projects", itemId: "__index__" }
+                  : { section: "hero" },
+              )
+            }
+            wrapRunner={(runner) => (
+              <ToolPageCanvasEditor
+                tool={selectedTool}
+                selectedField={target.property}
+                onSelectProperty={(property) =>
+                  onNavigate({
+                    section: "projects",
+                    itemId: selectedTool.id,
+                    property,
+                  })
+                }
+              >
+                {runner}
+              </ToolPageCanvasEditor>
+            )}
+          />
         ) : (
           <div className="portfolio-empty-state">Add or install a tool to preview its landing page here.</div>
         )}

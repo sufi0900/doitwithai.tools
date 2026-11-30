@@ -6,10 +6,10 @@ import { ArrowLeft, ArrowUpRight, Wrench } from "lucide-react";
 import Image from "next/image";
 import type { SiteDocument } from "@/features/website-builder/domain/site-document";
 import {
-  InteractiveWebsiteToolRunner,
   resolveCatalogToolSlug,
   resolveToolVisualPalette,
 } from "@/features/website-builder/tools/InteractiveWebsiteToolRunner";
+import { V2ToolLandingSection } from "@/features/website-builder/portfolio/V2ToolLandingSection";
 
 export function PublicCaseStudy({
   document: siteDoc,
@@ -144,13 +144,19 @@ export function PublicCaseStudy({
             aria-label={`Interactive ${project.title} landing page`}
             style={{ width: "100%" }}
           >
-            <InteractiveWebsiteToolRunner
+            <V2ToolLandingSection
               tool={project}
               siteName={siteDoc.identity.name}
               siteSlug={portfolioSlug}
               publicBasePath={path}
               siteAccent={siteDoc.design.accent}
               siteBackground={siteDoc.design.background}
+              backLabel={template !== "micro-saas-launchpad" ? "All Tools" : undefined}
+              onBack={
+                template !== "micro-saas-launchpad"
+                  ? () => window.location.assign(`${path}/projects`)
+                  : undefined
+              }
             />
           </section>
         )}

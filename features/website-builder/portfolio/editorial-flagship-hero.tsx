@@ -28,6 +28,8 @@ import { getMultiWebsiteSignatureContract } from "@/features/website-builder/dom
 import { MultiWebsiteSignatureHero } from "./MultiWebsiteSignatureHero";
 import { getSingleWebsiteSignatureContract } from "@/features/website-builder/domain/single-website-signature-templates";
 import { SingleWebsiteSignatureHero } from "./SingleWebsiteSignatureHero";
+import { V2MultiToolDirectoryHub } from "./V2MultiToolDirectoryHub";
+import { V2ToolLandingSection } from "./V2ToolLandingSection";
 
 const FLAGSHIP_TEMPLATE_IDS = new Set([
   "doitwithai-flagship",
@@ -317,274 +319,42 @@ export function EditorialFlagshipHero({
 
   // 1. SINGLE-TOOL FLAGSHIP WEBSITE (micro-saas-launchpad)
   if (template === "micro-saas-launchpad") {
-    const toolPalette = primaryTool
-      ? resolveToolVisualPalette(primaryTool, document.design.accent, document.design.background)
-      : {
-          accentHex: accentTheme.primary,
-          secondaryAccentHex: accentTheme.secondary,
-          backgroundHex: "#060b16",
-          surfaceColor: bgTheme.cardBg,
-          heroGradient: bgTheme.heroBg,
-          textPrimary: bgTheme.textMain,
-          textSecondary: bgTheme.textSub,
-          isLight: bgTheme.isLight,
-        };
-
     return (
-      <section
-        className="flagship-custom-hero flagship-single-tool-hero"
-        id="hero"
-        style={{
-          background: toolPalette.heroGradient,
-          borderBottom: `1px solid ${toolPalette.accentHex}33`,
-          padding: "clamp(24px, 4vw, 48px) clamp(16px, 3.5vw, 40px)",
-          color: toolPalette.textPrimary,
-        }}
-      >
-        <div style={{ maxWidth: "1240px", margin: "0 auto", display: "grid", gap: "32px" }}>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
-              gap: "28px",
-              alignItems: "center",
-            }}
-          >
-            <div style={{ display: "grid", gap: "16px" }}>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    padding: "5px 12px",
-                    borderRadius: "999px",
-                    background: `${toolPalette.accentHex}20`,
-                    border: `1px solid ${toolPalette.accentHex}50`,
-                    color: toolPalette.accentHex,
-                    fontSize: "11px",
-                    fontWeight: 800,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  <Rocket size={13} /> {primaryTool?.role || document.identity.availability || "SINGLE-TOOL AI SAAS LAUNCHPAD"}
-                </span>
-                {primaryTool && !publicBasePath && onOpenTool && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenTool(primaryTool.id)}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "5px",
-                      padding: "5px 11px",
-                      borderRadius: "999px",
-                      border: `1px solid ${toolPalette.secondaryAccentHex}66`,
-                      background: "rgba(15, 23, 42, 0.65)",
-                      color: "#e2e8f0",
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    <Palette size={12} /> Customize Full Tool Page in Studio →
-                  </button>
-                )}
-              </div>
-
-              <Title
-                style={{
-                  margin: 0,
-                  fontSize: "clamp(28px, 4.2vw, 50px)",
-                  lineHeight: 1.08,
-                  letterSpacing: "-0.025em",
-                  color: toolPalette.textPrimary,
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {document.identity.name}
-              </Title>
-
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "clamp(16px, 2vw, 21px)",
-                  fontWeight: 700,
-                  background: `linear-gradient(135deg, ${toolPalette.accentHex}, ${toolPalette.secondaryAccentHex})`,
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                }}
-              >
-                {document.identity.role}
-              </p>
-
-              <p style={{ margin: 0, fontSize: "15px", lineHeight: 1.68, color: toolPalette.textSecondary, maxWidth: "64ch" }}>
-                {document.identity.intro}
-              </p>
-
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", paddingTop: "4px" }}>
-                <a
-                  href="#tool-workspace"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    padding: "12px 20px",
-                    borderRadius: "12px",
-                    background: `linear-gradient(135deg, ${toolPalette.accentHex}, ${toolPalette.secondaryAccentHex})`,
-                    color: "#04101c",
-                    fontSize: "14px",
-                    fontWeight: 800,
-                    textDecoration: "none",
-                  }}
-                >
-                  {primaryTool?.customCtaLabel || `Launch ${primaryTool?.title || "AI Tool"}`} <ArrowUpRight size={16} />
-                </a>
-                {primaryTool && publicBasePath ? (
-                  <a
-                    href={`${publicBasePath}/projects/${primaryTool.caseStudySlug || primaryTool.id}`}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "7px",
-                      padding: "12px 18px",
-                      borderRadius: "12px",
-                      border: `1px solid ${toolPalette.accentHex}55`,
-                      background: toolPalette.surfaceColor,
-                      color: toolPalette.textPrimary,
-                      fontSize: "13.5px",
-                      fontWeight: 700,
-                      textDecoration: "none",
-                    }}
-                  >
-                    Open Standalone Tool URL <ArrowUpRight size={15} />
-                  </a>
-                ) : primaryTool && onOpenTool ? (
-                  <button
-                    type="button"
-                    onClick={() => onOpenTool(primaryTool.id)}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "7px",
-                      padding: "12px 18px",
-                      borderRadius: "12px",
-                      border: `1px solid ${toolPalette.accentHex}55`,
-                      background: toolPalette.surfaceColor,
-                      color: toolPalette.textPrimary,
-                      fontSize: "13.5px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Focused Landing Page Editor →
-                  </button>
-                ) : null}
-              </div>
-
-              {primaryTool && primaryTool.technologies.length > 0 && (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "7px", paddingTop: "4px" }}>
-                  {primaryTool.technologies.map((badge) => (
-                    <span
-                      key={badge}
-                      style={{
-                        padding: "4px 10px",
-                        borderRadius: "999px",
-                        background: "rgba(15, 23, 42, 0.5)",
-                        border: "1px solid rgba(148, 163, 184, 0.24)",
-                        color: toolPalette.textSecondary,
-                        fontSize: "11.5px",
-                        fontWeight: 600,
-                      }}
+      <section id="hero" className="w-full">
+        {primaryTool ? (
+          <V2ToolLandingSection
+            tool={primaryTool}
+            siteName={document.identity.name}
+            siteSlug={
+              publicBasePath
+                ? publicBasePath.replace(/^\/p\//, "")
+                : document.projectId
+            }
+            publicBasePath={publicBasePath}
+            siteAccent={document.design.accent}
+            siteBackground={document.design.background}
+            h1Title={document.identity.name || primaryTool.title}
+            subtitle={document.identity.intro || primaryTool.summary}
+            wrapRunner={
+              onSelectToolProperty && !publicBasePath
+                ? (runner) => (
+                    <ToolPageCanvasEditor
+                      tool={primaryTool}
+                      onSelectProperty={(property) =>
+                        onSelectToolProperty(primaryTool.id, property)
+                      }
                     >
-                      {badge}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {primaryTool && (
-              <div
-                style={{
-                  background: toolPalette.surfaceColor,
-                  border: `1px solid ${toolPalette.accentHex}44`,
-                  borderRadius: "20px",
-                  padding: "22px",
-                  display: "grid",
-                  gap: "14px",
-                  boxShadow: "0 22px 50px rgba(2, 6, 23, 0.38)",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-                  <span style={{ fontSize: "11px", fontWeight: 800, letterSpacing: "0.1em", color: toolPalette.accentHex, textTransform: "uppercase" }}>
-                    {primaryTool.period || "WHAT YOU GET ON EVERY RUN"}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "11px",
-                      padding: "3px 10px",
-                      borderRadius: "999px",
-                      background: `${toolPalette.accentHex}22`,
-                      color: toolPalette.accentHex,
-                      fontWeight: 700,
-                    }}
-                  >
-                    Live Interactive Engine
-                  </span>
-                </div>
-                <h3 style={{ margin: 0, fontSize: "20px", color: toolPalette.textPrimary }}>{primaryTool.title}</h3>
-                <p style={{ margin: 0, fontSize: "13.5px", color: toolPalette.textSecondary, lineHeight: 1.6 }}>
-                  {primaryTool.summary}
-                </p>
-                <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: "8px" }}>
-                  {(primaryTool.heroHighlights?.length
-                    ? primaryTool.heroHighlights
-                    : [
-                        "Instant deterministic + AI-assisted analysis with zero signup friction",
-                        "Copy-ready outputs, structured diagnostics, and actionable benchmarks",
-                        "Fully customizable labels, theme colors, gradients, and FAQs in Studio",
-                      ]
-                  ).map((bullet, idx) => (
-                    <li key={idx} style={{ display: "flex", alignItems: "flex-start", gap: "8px", fontSize: "13px", color: toolPalette.textPrimary }}>
-                      <CheckCircle2 size={15} style={{ color: toolPalette.accentHex, flexShrink: 0, marginTop: "2px" }} />
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+                      {runner}
+                    </ToolPageCanvasEditor>
+                  )
+                : undefined
+            }
+          />
+        ) : (
+          <div className="mx-auto max-w-4xl px-5 py-16 text-center text-sm text-slate-500 dark:text-slate-400">
+            Install or add a flagship tool in the left Tools &amp; Projects panel.
           </div>
-
-          {primaryTool && (
-            <div id="tool-workspace" style={{ paddingTop: "8px" }}>
-              {onSelectToolProperty && !publicBasePath ? (
-                <ToolPageCanvasEditor
-                  tool={primaryTool}
-                  onSelectProperty={(property) => onSelectToolProperty(primaryTool.id, property)}
-                >
-                  <InteractiveWebsiteToolRunner
-                    tool={primaryTool}
-                    siteName={document.identity.name}
-                    siteSlug={document.projectId}
-                    siteAccent={document.design.accent}
-                    siteBackground={document.design.background}
-                  />
-                </ToolPageCanvasEditor>
-              ) : (
-                <InteractiveWebsiteToolRunner
-                  tool={primaryTool}
-                  siteName={document.identity.name}
-                  siteSlug={publicBasePath ? publicBasePath.replace(/^\/p\//, "") : document.projectId}
-                  publicBasePath={publicBasePath}
-                  siteAccent={document.design.accent}
-                  siteBackground={document.design.background}
-                />
-              )}
-            </div>
-          )}
-        </div>
+        )}
       </section>
     );
   }
@@ -592,341 +362,38 @@ export function EditorialFlagshipHero({
   // 2. MULTI-TOOL FLAGSHIP DIRECTORY & PUBLICATION (doitwithai-flagship)
   if (template === "doitwithai-flagship") {
     return (
-      <section
-        className="flagship-custom-hero flagship-multi-tool-hero"
-        id="hero"
-        style={{
-          background: bgTheme.heroBg,
-          borderBottom: `1px solid ${accentTheme.border}`,
-          padding: "clamp(24px, 4.5vw, 52px) clamp(16px, 3.5vw, 40px)",
-          color: bgTheme.textMain,
-        }}
-      >
-        <div style={{ maxWidth: "1260px", margin: "0 auto", display: "grid", gap: "28px" }}>
-          <div style={{ display: "grid", gap: "14px", textAlign: document.design.heroAlignment === "left" ? "left" : "center", justifyItems: document.design.heroAlignment === "left" ? "start" : "center" }}>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center", justifyContent: "center" }}>
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "6px 14px",
-                  borderRadius: "999px",
-                  background: accentTheme.softBg,
-                  border: `1px solid ${accentTheme.border}`,
-                  color: accentTheme.primary,
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  letterSpacing: "0.09em",
-                  textTransform: "uppercase",
-                }}
-              >
-                <Sparkles size={13} /> MULTI-TOOL DIRECTORY &amp; PUBLICATION · {tools.length} LIVE TOOLS &amp; {posts.length} GUIDES
-              </span>
-              {publicBasePath ? (
-                <a
-                  href={`${publicBasePath}/projects`}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "5px",
-                    padding: "6px 13px",
-                    borderRadius: "999px",
-                    background: "rgba(16, 185, 129, 0.14)",
-                    border: "1px solid rgba(16, 185, 129, 0.38)",
-                    color: "#34d399",
-                    fontSize: "11.5px",
-                    fontWeight: 700,
-                    textDecoration: "none",
-                  }}
-                >
-                  Browse Full Tools Directory ({tools.length}) →
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => (onOpenToolsIndex ? onOpenToolsIndex() : navigate?.("projects"))}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "5px",
-                    padding: "6px 13px",
-                    borderRadius: "999px",
-                    background: "rgba(16, 185, 129, 0.14)",
-                    border: "1px solid rgba(16, 185, 129, 0.38)",
-                    color: "#34d399",
-                    fontSize: "11.5px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Open All {tools.length} Tools Directory Preview →
-                </button>
-              )}
-            </div>
-
-            <Title
-              style={{
-                margin: 0,
-                fontSize: "clamp(30px, 4.8vw, 56px)",
-                lineHeight: 1.06,
-                letterSpacing: "-0.03em",
-                color: bgTheme.textMain,
-                maxWidth: "22ch",
-                overflowWrap: "anywhere",
-              }}
-            >
-              {document.identity.name}
-            </Title>
-
-            <p
-              style={{
-                margin: 0,
-                fontSize: "clamp(16px, 2.1vw, 22px)",
-                fontWeight: 800,
-                background: `linear-gradient(135deg, ${accentTheme.primary}, ${accentTheme.secondary})`,
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                maxWidth: "56ch",
-              }}
-            >
-              {document.identity.role}
-            </p>
-
-            <p style={{ margin: 0, fontSize: "15px", lineHeight: 1.65, color: bgTheme.textSub, maxWidth: "68ch" }}>
-              {document.identity.intro}
-            </p>
-          </div>
-
-          <div
-            style={{
-              background: bgTheme.cardBg,
-              border: `1px solid ${accentTheme.border}`,
-              borderRadius: "16px",
-              padding: "14px 16px",
-              display: "grid",
-              gap: "12px",
-              boxShadow: "0 18px 42px rgba(2, 6, 23, 0.28)",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center" }}>
-              <div style={{ position: "relative", flex: "1 1 240px" }}>
-                <Search
-                  size={16}
-                  style={{
-                    position: "absolute",
-                    left: "13px",
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    color: "#94a3b8",
-                  }}
-                />
-                <input
-                  type="search"
-                  value={dirSearch}
-                  onChange={(e) => setDirSearch(e.target.value)}
-                  placeholder={`Search ${tools.length} interactive AI tools by name, workflow, or tag...`}
-                  aria-label="Filter installed AI tools"
-                  style={{
-                    width: "100%",
-                    padding: "10px 14px 10px 38px",
-                    borderRadius: "11px",
-                    border: `1px solid ${accentTheme.border}`,
-                    background: bgTheme.isLight ? "#ffffff" : "rgba(9, 14, 28, 0.85)",
-                    color: bgTheme.textMain,
-                    fontSize: "13.5px",
-                  }}
-                />
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setDirCategory(cat)}
-                    style={{
-                      padding: "7px 12px",
-                      borderRadius: "999px",
-                      border: dirCategory === cat ? `1px solid ${accentTheme.primary}` : "1px solid rgba(148, 163, 184, 0.25)",
-                      background: dirCategory === cat ? accentTheme.softBg : "transparent",
-                      color: dirCategory === cat ? accentTheme.primary : bgTheme.textSub,
-                      fontSize: "11.5px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {cat === "all" ? `All Tools (${tools.length})` : cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {filteredTools.length === 0 ? (
-              <div
-                style={{
-                  padding: "20px",
-                  borderRadius: "12px",
-                  border: "1px dashed rgba(148, 163, 184, 0.35)",
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "12px",
-                }}
-              >
-                <span style={{ fontSize: "13.5px", color: bgTheme.textSub }}>
-                  No tools matched “{dirSearch.trim()}” in {dirCategory === "all" ? "all categories" : dirCategory}.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDirSearch("");
-                    setDirCategory("all");
-                  }}
-                  style={{
-                    padding: "7px 13px",
-                    borderRadius: "8px",
-                    border: `1px solid ${accentTheme.primary}`,
-                    background: accentTheme.softBg,
-                    color: accentTheme.primary,
-                    fontSize: "12px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Clear filters
-                </button>
-              </div>
-            ) : (
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 265px), 1fr))",
-                  gap: "14px",
-                }}
-              >
-                {filteredTools.map((tool, index) => {
-                  const toolSlug = tool.caseStudySlug || tool.id;
-                  const cleanRole = (tool.role || "INTERACTIVE UTILITY")
-                    .replace(/^TOOL\s*\d+\s*[·•-]\s*/i, "")
-                    .trim()
-                    .toUpperCase();
-                  const cardSurface = bgTheme.isLight ? "#ffffff" : "rgba(15, 23, 42, 0.9)";
-                  const cardBorder = bgTheme.isLight ? "#e2e8f0" : "rgba(148, 163, 184, 0.22)";
-                  const badgeBg = bgTheme.isLight ? "#f1f5f9" : "rgba(30, 41, 59, 0.78)";
-                  const badgeBorder = bgTheme.isLight ? "#cbd5e1" : "rgba(148, 163, 184, 0.24)";
-                  return (
-                    <div
-                      key={tool.id}
-                      style={{
-                        background: cardSurface,
-                        border: `1px solid ${cardBorder}`,
-                        borderRadius: "12px",
-                        padding: "18px",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "10px",
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px" }}>
-                        <span style={{ fontSize: "10.5px", fontWeight: 800, color: bgTheme.isLight ? accentTheme.primary : "#60a5fa", letterSpacing: "0.08em" }}>
-                          TOOL {String(index + 1).padStart(2, "0")} · {cleanRole}
-                        </span>
-                        <span
-                          style={{
-                            width: "8px",
-                            height: "8px",
-                            borderRadius: "999px",
-                            background: accentTheme.primary,
-                            flexShrink: 0,
-                          }}
-                          title="Live interactive tool"
-                        />
-                      </div>
-                      <h3 style={{ margin: 0, fontSize: "16.5px", fontWeight: 700, lineHeight: 1.32, color: bgTheme.textMain }}>
-                        {tool.title}
-                      </h3>
-                      <p style={{ margin: 0, fontSize: "13px", lineHeight: 1.58, color: bgTheme.textSub }}>
-                        {tool.summary.slice(0, 130)}
-                        {tool.summary.length > 130 ? "…" : ""}
-                      </p>
-                      {tool.technologies.length > 0 && (
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
-                          {tool.technologies.slice(0, 3).map((tag) => (
-                            <span
-                              key={tag}
-                              style={{
-                                fontSize: "11px",
-                                padding: "2px 8px",
-                                borderRadius: "6px",
-                                background: badgeBg,
-                                border: `1px solid ${badgeBorder}`,
-                                color: bgTheme.textSub,
-                                fontWeight: 600,
-                              }}
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginTop: "auto", paddingTop: "8px" }}>
-                        {publicBasePath ? (
-                          <a
-                            href={`${publicBasePath}/projects/${toolSlug}`}
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              width: "100%",
-                              gap: "6px",
-                              padding: "9px 13px",
-                              borderRadius: "8px",
-                              background: accentTheme.buttonBg,
-                              fontSize: "12.5px",
-                              fontWeight: 700,
-                              color: accentTheme.buttonFg,
-                              textDecoration: "none",
-                            }}
-                          >
-                            <span>Open {tool.title}</span>
-                            <ArrowUpRight size={14} />
-                          </a>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (onOpenTool) onOpenTool(tool.id);
-                              else navigate?.("projects");
-                            }}
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              width: "100%",
-                              gap: "6px",
-                              background: accentTheme.buttonBg,
-                              border: 0,
-                              borderRadius: "8px",
-                              padding: "9px 13px",
-                              fontSize: "12.5px",
-                              fontWeight: 700,
-                              color: accentTheme.buttonFg,
-                              cursor: "pointer",
-                            }}
-                          >
-                            <span>Customize {tool.title}</span>
-                            <Wrench size={13} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
+      <section id="hero" className="w-full">
+        <V2MultiToolDirectoryHub
+          title={document.identity.name}
+          subtitle={document.identity.intro || document.identity.role}
+          tools={tools.map((tool) => ({
+            id: tool.id,
+            slug: tool.caseStudySlug || tool.id,
+            title: tool.title,
+            description: tool.summary,
+            category: (tool.role || "Utility")
+              .replace(/^TOOL\s*\d+\s*[·•-]\s*/i, "")
+              .trim(),
+          }))}
+          isStudioMode={!publicBasePath}
+          onOpenTool={(tool) => {
+            if (publicBasePath) {
+              window.location.assign(
+                `${publicBasePath}/projects/${tool.slug || tool.id}`,
+              );
+            } else if (onOpenTool) {
+              onOpenTool(tool.id);
+            } else {
+              navigate?.("projects");
+            }
+          }}
+          onCustomizeTool={
+            !publicBasePath && onOpenTool
+              ? (tool) => onOpenTool(tool.id)
+              : undefined
+          }
+          searchPlaceholder={`Search ${tools.length} interactive tools by name, task, or category...`}
+        />
       </section>
     );
   }
