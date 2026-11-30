@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useWorkspace } from "@/features/tools-workspace/WorkspaceProvider";
 import { browserAccounts } from "@/features/tools-workspace/supabase";
-import { standaloneTopic, standaloneTopicLimit } from "@/features/writer-workspace/standalone";
+import { standaloneTopic, standaloneTopicLimit, standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import styles from "./writer-landing.module.css";
 
 export default function WriterHeroActions() {
@@ -32,6 +33,11 @@ export default function WriterHeroActions() {
           <button type="submit" className={styles.primary}>Start Writing Free <ArrowRight size={17} /></button>
         </div>
       </form>
+      <div className={styles.heroLinks}>
+        <Link href={standaloneWriterUrl("How to write an SEO content brief")} prefetch={false}>Try sample brief</Link>
+        <Link href="/studio/onboarding" prefetch={false}>Connect your website <ArrowRight size={14} aria-hidden="true" /></Link>
+        {mode === "new" && <Link href="/studio/writer" prefetch={false}>Open Studio <ArrowRight size={14} aria-hidden="true" /></Link>}
+      </div>
     </div>
   );
 }

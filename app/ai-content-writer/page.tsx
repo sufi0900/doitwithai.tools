@@ -109,8 +109,14 @@ export default function AiContentWriterPage() {
           <nav aria-label="Breadcrumb" className={s.breadcrumb}><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">AI Content Writer</span></nav>
           <div className={s.heroBody}>
             <h1 id="writer-title">AI Content Writer Built to Rank on Google &amp; AI Search</h1>
-            <p>Turn SERP research into long-form articles with a live Content Score, keyword tracking, and inline infographics. Start with a topic or connect your website.</p>
+            <p>Draft from search research, track keyword coverage with a live Content Score, and add inline infographics.</p>
             <WriterHeroActions />
+            <div className={s.searchPlatforms}>
+              <span>Write for search and AI discovery</span>
+              <ul aria-label="Search and AI discovery platforms">
+                <li>Google</li><li>ChatGPT</li><li>Gemini</li><li>Perplexity</li>
+              </ul>
+            </div>
           </div>
         </div>
       </section>
