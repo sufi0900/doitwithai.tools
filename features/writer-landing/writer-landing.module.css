@@ -109,7 +109,7 @@
   white-space: nowrap;
 }
 .primary:hover { background: #3651d4; }
-.closingActions a:not(.primary), .paths article a {
+.closingActions a:not(.primary) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -118,7 +118,7 @@
   font-weight: 650;
   text-underline-offset: 3px;
 }
-.closingActions a:not(.primary):hover, .paths article a:hover { text-decoration: underline; }
+.closingActions a:not(.primary):hover { text-decoration: underline; }
 .page :is(a, button, input, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 3px;
@@ -129,13 +129,6 @@
 .answer p, .section p, .closing p { color: var(--muted); line-height: 1.65; }
 .section { margin-block: clamp(36px, 6vw, 72px); }
 .section h2, .closing h2 { font-size: clamp(25px, 3.7vw, 36px); letter-spacing: -.02em; font-weight: 710; line-height: 1.15; margin-bottom: 15px; }
-.paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.paths article { min-width: 0; border: 1px solid var(--edge); border-radius: 9px; padding: clamp(16px, 3vw, 27px); background: var(--surface); }
-.pathIcon { display: inline-flex; align-items: center; padding: 8px; background: var(--blue-light); color: var(--accent); border-radius: 6px; }
-.paths h3 { margin-block: 9px 4px; font-size: 21px; font-weight: 700; }
-.paths p { font-size: 14px; }
-.paths ul { list-style: disc; padding-inline-start: 18px; margin-block: 10px 8px; font-size: 14px; line-height: 1.75; }
-.paths article a { color: var(--accent); }
 .faqs { border-top: 1px solid var(--edge); }
 .faqs details { border-bottom: 1px solid var(--edge); }
 .faqs summary { cursor: pointer; font-weight: 650; padding: 13px 7px; }
@@ -151,7 +144,7 @@
   .heroBody { margin-top: 22px; }
   .heroBody h1 { font-size: clamp(31px, 8.4vw, 40px); }
   .heroBody > p { margin-block: 11px 16px; }
-  .formRow, .paths { grid-template-columns: minmax(0, 1fr); }
+  .formRow { grid-template-columns: minmax(0, 1fr); }
   .heroLinks { column-gap: 12px; }
   .searchPlatforms { margin-top: 9px; padding-top: 8px; }
 }

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, FileText, Globe2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import AnimatedPipelineSection from "@/features/writer-landing/AnimatedPipelineSection";
 import WorkflowComparisonDiagram from "@/features/writer-landing/WorkflowComparisonDiagram";
 import ScoreAndFixSection from "@/features/writer-landing/ScoreAndFixSection";
 import ArticleAiPreviewSection from "@/features/writer-landing/ArticleAiPreviewSection";
 import FinishedPageAnatomySection from "@/features/writer-landing/FinishedPageAnatomySection";
+import WriterResources from "@/features/writer-landing/WriterResources";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import WriterPreviews from "@/features/writer-landing/WriterPreviews";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
@@ -124,25 +125,7 @@ export default function AiContentWriterPage() {
         <ArticleAiPreviewSection />
         <FinishedPageAnatomySection />
 
-        <section className={s.section} aria-labelledby="writer-paths">
-          <h2 id="writer-paths">Two ways to write</h2>
-          <div className={s.paths}>
-            <article>
-              <div className={s.pathIcon}><FileText size={21} aria-hidden="true" /></div>
-              <h3>Quick Standalone Mode</h3>
-              <p>Start with one topic. Review a free brief and outline before signing in.</p>
-              <ul><li>No website setup</li><li>Neutral brand voice</li><li>Full editor and exports after sign-in</li></ul>
-              <Link href={standaloneWriterUrl()} prefetch={false}>Try Quick Article <ArrowRight size={16} /></Link>
-            </article>
-            <article>
-              <div className={s.pathIcon}><Globe2 size={21} aria-hidden="true" /></div>
-              <h3>Connected Website Studio</h3>
-              <p>Use your website as context for the draft, from the brief to internal links.</p>
-              <ul><li>Sitemap-based link suggestions</li><li>Website and brand voice context</li><li>Social and newsletter repurposing</li></ul>
-              <Link href="/studio/onboarding" prefetch={false}>Connect your website <ArrowRight size={16} /></Link>
-            </article>
-          </div>
-        </section>
+        <WriterResources />
 
         <section className={s.section} aria-labelledby="writer-faq">
           <h2 id="writer-faq">Frequently asked questions</h2>
