@@ -131,7 +131,30 @@
 .section h2, .closing h2 { font-size: clamp(25px, 3.7vw, 36px); letter-spacing: -.02em; font-weight: 710; line-height: 1.15; margin-bottom: 15px; }
 .faqs { border-top: 1px solid var(--edge); }
 .faqs details { border-bottom: 1px solid var(--edge); }
-.faqs summary { cursor: pointer; font-weight: 650; padding: 13px 7px; }
+.faqs summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  cursor: pointer;
+  font-weight: 650;
+  padding: 11px 7px;
+  list-style: none;
+}
+.faqs summary::-webkit-details-marker { display: none; }
+.faqs summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border: solid var(--accent);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  margin-inline-end: 3px;
+}
+.faqs details[open] summary::after { transform: rotate(225deg); }
+.faqs summary:hover { color: var(--accent); }
 .faqs p { padding: 0 7px 14px; max-width: 77ch; font-size: 14px; }
 .closing { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; align-items: center; padding: clamp(17px, 4vw, 32px); background: var(--surface); border: 1px solid var(--edge); border-radius: 10px; }
 .closing h2 { margin-bottom: 5px; }

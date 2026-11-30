@@ -50,7 +50,11 @@ const faqs = [
   },
   {
     question: "Can I export my article and repurpose it for other channels?",
-    answer: "Yes. Export the article as PDF, DOCX, HTML, or Markdown. The Publishing Kit also gives you a path into Social & Video Studio and the Email Newsletter workspace, where you can prepare channel-specific copy. Review each version and adjust its wording for the audience before publishing.",
+    answer: "Yes. Download PDF, DOCX, Markdown, or article JSON, or copy clean HTML for your CMS. Studio can also send the article to a supported webhook. Use the Publishing Kit to prepare social posts or a newsletter, then review each version before publishing.",
+  },
+  {
+    question: "Can I write in a language other than English?",
+    answer: "Yes. Choose a draft language when you set up the article. Studio offers more than 50 options, including Spanish, French, Arabic, Urdu, Japanese, and Simplified Chinese. For a localized article, ask a fluent reviewer to check terminology, cultural references, and links before you publish.",
   },
   {
     question: "Where does the writer save my work?",
@@ -74,6 +78,7 @@ function WriterSchema() {
       },
       {
         "@type": "BreadcrumbList",
+        "@id": pageUrl + "#breadcrumbs",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: "https://doitwithai.tools/" },
           { "@type": "ListItem", position: 2, name: "AI Content Writer", item: pageUrl },
@@ -81,6 +86,7 @@ function WriterSchema() {
       },
       {
         "@type": "FAQPage",
+        "@id": pageUrl + "#faq",
         mainEntity: faqs.map(({ question, answer }) => ({
           "@type": "Question",
           name: question,
@@ -135,7 +141,7 @@ export default function AiContentWriterPage() {
         </section>
 
         <section className={s.closing} aria-labelledby="writer-start">
-          <div><h2 id="writer-start">Start with your next article topic</h2><p>Preview your brief for free, or connect a website to write with more context.</p></div>
+          <div><h2 id="writer-start">Start with your next article topic</h2><p>Get a free brief and outline from a keyword, or bring your sitemap into Studio.</p></div>
           <div className={s.closingActions}>
             <Link href={standaloneWriterUrl()} prefetch={false} className={s.primary}>Start Writing Free <ArrowRight size={17} /></Link>
             <Link href="/studio/onboarding" prefetch={false}>Connect your website <ArrowRight size={16} /></Link>
