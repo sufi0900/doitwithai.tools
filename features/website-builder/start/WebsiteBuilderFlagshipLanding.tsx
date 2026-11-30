@@ -14,7 +14,8 @@ import {
   TemplateGalleryCardItem,
   TemplateMiniPreviewCard,
 } from "./TemplateMiniPreviewCard";
-import { WebsiteTypeCategory } from "../domain/prompt-hydration-contract";
+import { WEBSITE_BUILDER_FAQS } from "./website-builder-faqs";
+import type { WebsiteTypeCategory } from "../domain/prompt-hydration-contract";
 
 const STARTER_CHIPS: Array<{
   label: string;
@@ -54,7 +55,7 @@ export const FLAGSHIP_TEMPLATE_GALLERY: TemplateGalleryCardItem[] = [
     categoryLabel: "Multi-Tool Directory",
     filterGroup: "tools",
     summary:
-      "Matte charcoal tool hub with keyboard search, 4-element cards, V2 tool pages, and synced blog posts.",
+      "A searchable directory with dedicated tool pages and connected blog posts.",
     archetype: "multi-tool",
     useHref: "/ai-website-builder/start?type=multi-tool&template=doitwithai-flagship",
     demoHref: "/ai-website-builder/studio/demo?template=doitwithai-flagship",
@@ -65,7 +66,7 @@ export const FLAGSHIP_TEMPLATE_GALLERY: TemplateGalleryCardItem[] = [
     categoryLabel: "Single-Tool Website",
     filterGroup: "tools",
     summary:
-      "Zero-click overlapping interactive widget with instant sample presets, privacy cue, and SEO FAQs.",
+      "A working utility with clickable samples, instructions, and FAQs.",
     archetype: "single-tool",
     useHref: "/ai-website-builder/start?type=single-tool&template=micro-saas-launchpad",
     demoHref: "/ai-website-builder/studio/demo?template=micro-saas-launchpad",
@@ -82,7 +83,7 @@ export const FLAGSHIP_TEMPLATE_GALLERY: TemplateGalleryCardItem[] = [
     demoHref: "/ai-website-builder/studio/demo?template=authority-niche-blog",
   },
   {
-    id: "olive-editorial",
+    id: "olive-journal",
     name: "Olive Editorial Journal",
     categoryLabel: "Blogging & SEO",
     filterGroup: "blogs",
@@ -90,21 +91,21 @@ export const FLAGSHIP_TEMPLATE_GALLERY: TemplateGalleryCardItem[] = [
       "Warm-paper print magazine layout tailored for long-form essays, monographs, and topic series.",
     archetype: "warm-paper",
     useHref: "/ai-website-builder/start?type=blog-newsletter&template=olive-editorial",
-    demoHref: "/ai-website-builder/studio/demo?template=olive-editorial",
+    demoHref: "/ai-website-builder/studio/demo?template=olive-journal",
   },
   {
-    id: "creator-newsletter",
+    id: "creator-newsletter-hub",
     name: "Creator Newsletter & Knowledge Hub",
     categoryLabel: "Newsletter",
     filterGroup: "blogs",
     summary:
-      "Split editorial dispatch layout for weekly newsletters, featured issues, and searchable archives.",
+      "An editorial newsletter site with a featured dispatch and an archive.",
     archetype: "editorial-dark",
     useHref: "/ai-website-builder/start?type=blog-newsletter&template=creator-newsletter",
-    demoHref: "/ai-website-builder/studio/demo?template=creator-newsletter",
+    demoHref: "/ai-website-builder/studio/demo?template=creator-newsletter-hub",
   },
   {
-    id: "founder-authority",
+    id: "founder-authority-brand",
     name: "Founder Authority & Advisory Hub",
     categoryLabel: "Personal Brand",
     filterGroup: "portfolios",
@@ -112,10 +113,10 @@ export const FLAGSHIP_TEMPLATE_GALLERY: TemplateGalleryCardItem[] = [
       "Monochrome dark editorial timeline and advisory profile for founders, executives, and creators.",
     archetype: "editorial-dark",
     useHref: "/ai-website-builder/start?type=portfolio&template=founder-authority",
-    demoHref: "/ai-website-builder/studio/demo?template=founder-authority",
+    demoHref: "/ai-website-builder/studio/demo?template=founder-authority-brand",
   },
   {
-    id: "consultant-agency",
+    id: "consultant-lead-engine",
     name: "Consultant & Agency Lead Engine",
     categoryLabel: "Personal Brand",
     filterGroup: "portfolios",
@@ -123,10 +124,10 @@ export const FLAGSHIP_TEMPLATE_GALLERY: TemplateGalleryCardItem[] = [
       "High-trust light editorial showcase for client case studies, service scopes, and lead capture.",
     archetype: "editorial-light",
     useHref: "/ai-website-builder/start?type=portfolio&template=consultant-agency",
-    demoHref: "/ai-website-builder/studio/demo?template=consultant-agency",
+    demoHref: "/ai-website-builder/studio/demo?template=consultant-lead-engine",
   },
   {
-    id: "rose-creative",
+    id: "rose-studio",
     name: "Rose Creative Studio",
     categoryLabel: "Portfolio",
     filterGroup: "portfolios",
@@ -134,10 +135,10 @@ export const FLAGSHIP_TEMPLATE_GALLERY: TemplateGalleryCardItem[] = [
       "Warm-paper serif art direction with balanced project galleries for designers and studios.",
     archetype: "warm-paper",
     useHref: "/ai-website-builder/start?type=portfolio&template=rose-creative",
-    demoHref: "/ai-website-builder/studio/demo?template=rose-creative",
+    demoHref: "/ai-website-builder/studio/demo?template=rose-studio",
   },
   {
-    id: "executive-editorial",
+    id: "professional-2d",
     name: "Executive Editorial 2D",
     categoryLabel: "Portfolio",
     filterGroup: "portfolios",
@@ -145,7 +146,7 @@ export const FLAGSHIP_TEMPLATE_GALLERY: TemplateGalleryCardItem[] = [
       "Minimal print-inspired serif profile with monogram hero, bio, and board advisory notes.",
     archetype: "warm-paper",
     useHref: "/ai-website-builder/start?type=portfolio&template=executive-editorial",
-    demoHref: "/ai-website-builder/studio/demo?template=executive-editorial",
+    demoHref: "/ai-website-builder/studio/demo?template=professional-2d",
   },
   {
     id: "midnight-bento",
@@ -159,60 +160,42 @@ export const FLAGSHIP_TEMPLATE_GALLERY: TemplateGalleryCardItem[] = [
     demoHref: "/ai-website-builder/studio/demo?template=midnight-bento",
   },
   {
-    id: "small-business-startup",
+    id: "startup-service-agency",
     name: "Small Business & Service Startup",
     categoryLabel: "Startup & SaaS",
     filterGroup: "saas-3d",
     summary:
-      "Clear service breakdown, process steps, and local SEO FAQ schema for service businesses.",
+      "Service summaries, project examples, and a contact area for small businesses.",
     archetype: "editorial-light",
     useHref: "/ai-website-builder/start?type=saas-startup&template=small-business-startup",
-    demoHref: "/ai-website-builder/studio/demo?template=small-business-startup",
+    demoHref: "/ai-website-builder/studio/demo?template=startup-service-agency",
   },
   {
-    id: "cinematic-orbit-3d",
+    id: "cinematic-orbit",
     name: "Cinematic Orbit (3D)",
     categoryLabel: "Interactive 3D",
     filterGroup: "saas-3d",
     summary:
       "Optional WebGL spatial showcase with smooth motion controls and reduced-motion fallback.",
     archetype: "cinema-3d",
-    useHref: "/ai-website-builder/start?type=saas-startup&template=cinematic-orbit-3d",
-    demoHref: "/ai-website-builder/studio/demo?template=cinematic-orbit-3d",
+    useHref: "/ai-website-builder/start?type=saas-startup&template=cinematic-orbit",
+    demoHref: "/ai-website-builder/studio/demo?template=cinematic-orbit",
   },
-];
-
-export const WEBSITE_BUILDER_FAQS = [
-  {
-    question: "How does the Prompt-First AI Website Builder work?",
-    answer:
-      "Pick a website type (Multi-Tool Directory, Single-Tool Website, Portfolio, Blog, or SaaS), describe your site in plain English, and our schema-aware pipeline maps your details into a clean first prototype inside the Live Studio.",
-  },
-  {
-    question: "What happens if I mention something that doesn't fit my template?",
-    answer:
-      "Instead of breaking the layout or inventing awkward widgets, unsupported items are placed safely in a Held Notes list inside Studio so you stay in full control.",
-  },
-  {
-    question: "Can I build a Multi-Tool or Single-Tool website with working utilities?",
-    answer:
-      "Yes. Both tool website templates connect directly to our 126+ built-in browser utilities catalog, and every tool gets its own clean Ahrefs-style landing page with customizable copy, presets, and FAQs.",
-  },
-  {
-    question: "How is this connected to the AI Content Writer?",
-    answer:
-      "You can draft SEO-scored articles in AI Content Writer and publish them straight to your website's blog section without manually copying HTML.",
-  },
-  {
-    question: "Can I test the Website Studio before signing in?",
-    answer:
-      "Yes. You can explore the interactive Studio demo or start building a draft locally right away, then sign in when you are ready to save across devices or publish.",
-  },
-  {
-    question: "Do I keep full manual control over every section?",
-    answer:
-      "Yes. Every section—Hero, About, Tools & Projects, Blog Posts, Contact, and Design & Theme—is directly editable in the Live Studio inspector alongside an optional collapsible AI Director.",
-  },
+  ...([
+    ["architectural-grid", "Architectural Grid", "An architectural portfolio with a precision grid and a spatial project showcase."],
+    ["editorial-depth", "Editorial Depth", "An editorial portfolio with layered content and subtle depth effects."],
+    ["kinetic-gallery", "Kinetic Gallery", "A creative portfolio with an interactive gallery and a full project collection."],
+    ["velocity-atelier", "Velocity Atelier", "A motorsport-inspired portfolio with a roadster scene and a clear work showcase."],
+  ] as const).map(([id, name, summary]): TemplateGalleryCardItem => ({
+    id,
+    name: `${name} (3D)`,
+    categoryLabel: "Interactive 3D",
+    filterGroup: "saas-3d",
+    summary,
+    archetype: "cinema-3d",
+    useHref: `/ai-website-builder/start?type=saas-startup&template=${id}`,
+    demoHref: `/ai-website-builder/studio/demo?template=${id}`,
+  })),
 ];
 
 type GalleryFilter = "all" | "tools" | "blogs" | "portfolios" | "saas-3d";
@@ -246,7 +229,7 @@ export function WebsiteBuilderFlagshipLanding() {
   };
 
   return (
-    <main className="w-full bg-[#F8FAFC] text-slate-900 dark:bg-[#0F1116] dark:text-slate-100">
+    <div className="w-full bg-[#F8FAFC] text-slate-900 dark:bg-[#0F1116] dark:text-slate-100">
       {/* 1. Matte Charcoal Prompt-First Hero */}
       <section className="w-full border-b border-white/[0.08] bg-[#14171D] px-5 pt-12 pb-16 text-white sm:px-8 sm:pt-16 sm:pb-20">
         <div className="mx-auto max-w-5xl">
@@ -499,6 +482,6 @@ export function WebsiteBuilderFlagshipLanding() {
           ))}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

@@ -132,6 +132,13 @@ export const WEBSITE_TYPE_CATALOG: WebsiteTypeOption[] = [
         label: "Small Business & Service Startup",
         tagline: "High-trust service overview, process, and lead capture",
       },
+      ...([
+        ["cinematic-orbit", "Cinematic Orbit", "Orbital motion and a spatial project showcase"],
+        ["architectural-grid", "Architectural Grid", "A precision grid with spatial project views"],
+        ["editorial-depth", "Editorial Depth", "Layered editorial content with depth effects"],
+        ["kinetic-gallery", "Kinetic Gallery", "An interactive gallery for creative work"],
+        ["velocity-atelier", "Velocity Atelier", "A motorsport portfolio with a roadster scene"],
+      ] as const).map(([id, name, tagline]) => ({ id, label: `${name} (3D)`, tagline })),
     ],
     samplePrompts: [
       "Build a clean SaaS product website for SyncDesk, a lightweight client portal for freelance agencies with clear workflows and FAQs.",
