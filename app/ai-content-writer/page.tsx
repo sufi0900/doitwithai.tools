@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ClipboardList, FileText, Globe2, PackageCheck, Search } from "lucide-react";
+import { ArrowRight, FileText, Globe2 } from "lucide-react";
+import AnimatedPipelineSection from "@/features/writer-landing/AnimatedPipelineSection";
+import WorkflowComparisonDiagram from "@/features/writer-landing/WorkflowComparisonDiagram";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import WriterPreviews from "@/features/writer-landing/WriterPreviews";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
@@ -20,20 +22,6 @@ export const metadata: Metadata = {
 };
 
 const summary = "Do It With AI Content Writer turns a target keyword into a research brief, article outline, and editable long-form draft. It brings search sources, keyword tracking, readability checks, and inline infographics into one workspace. Start with a free preview, or connect your website to find relevant internal links and write in your brand voice.";
-
-const pipeline = [
-  { icon: Search, title: "SERP research", text: "Review available search sources and the questions your audience is asking." },
-  { icon: ClipboardList, title: "Structured brief", text: "Choose what the draft should cover and organize it into a clear outline." },
-  { icon: FileText, title: "Editing & live score", text: "Check structure and term coverage. Use Article AI to revise individual passages." },
-  { icon: PackageCheck, title: "Publishing Kit", text: "Export the article or use it to prepare social posts and a newsletter." },
-];
-
-const comparison = [
-  { task: "Plan an article", chat: "Supply the brief and organize the research in a conversation.", writer: "Start with a keyword, inspect the search brief, then review the outline." },
-  { task: "Edit with SEO feedback", chat: "Ask for feedback and transfer edits to your document.", writer: "See exact term matches, structure checks, and suggested edits alongside the draft." },
-  { task: "Link to your site", chat: "Provide the relevant URLs or ask the chatbot to find them.", writer: "Connect a sitemap to surface relevant links from your own website." },
-  { task: "Prepare to publish", chat: "Request each format or reusable asset as a separate task.", writer: "Export document formats and move into the social or newsletter workspace." },
-];
 
 const faqs = [
   {
@@ -127,6 +115,9 @@ export default function AiContentWriterPage() {
           <p>{summary}</p>
         </section>
 
+        <AnimatedPipelineSection />
+        <WorkflowComparisonDiagram />
+
         <section className={s.section} aria-labelledby="writer-paths">
           <h2 id="writer-paths">Two ways to write</h2>
           <div className={s.paths}>
@@ -144,26 +135,6 @@ export default function AiContentWriterPage() {
               <ul><li>Sitemap-based link suggestions</li><li>Website and brand voice context</li><li>Social and newsletter repurposing</li></ul>
               <Link href="/studio/onboarding" prefetch={false}>Connect your website <ArrowRight size={16} /></Link>
             </article>
-          </div>
-        </section>
-
-        <section className={s.section} aria-labelledby="writer-workflow">
-          <h2 id="writer-workflow">From search research to publishing</h2>
-          <ol className={s.workflow}>{pipeline.map(({ icon: Icon, title, text }) => (
-            <li key={title}><Icon size={21} aria-hidden="true" /><h3>{title}</h3><p>{text}</p></li>
-          ))}</ol>
-        </section>
-
-        <section className={s.section} aria-labelledby="writer-comparison">
-          <h2 id="writer-comparison">AI chatbots and Content Writer compared</h2>
-          <p className={s.lede}>A chat tool works well for brainstorming and one-off writing tasks. Studio brings recurring editorial steps into the same workspace.</p>
-          <div className={s.tableFrame}>
-            <table>
-              <thead><tr><th scope="col">Workflow</th><th scope="col">General AI chatbots<br /><span>ChatGPT or Claude</span></th><th scope="col">Do It With AI Content Writer</th></tr></thead>
-              <tbody>{comparison.map(({ task, chat, writer }) => (
-                <tr key={task}><th scope="row">{task}</th><td>{chat}</td><td>{writer}</td></tr>
-              ))}</tbody>
-            </table>
           </div>
         </section>
 
