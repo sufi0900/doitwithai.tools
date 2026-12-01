@@ -89,7 +89,22 @@ export function ensureComposableSite(
   projectId: string,
 ): ComposableSiteDocument {
   const existing = getComposableSite(projectId);
-  if (existing) return existing;
+  if (existing) {
+    if (projectId === "demo") {
+      const demo = getDemoComposableSiteDocument();
+      const existingSlugs = new Set(existing.pages.map((page) => page.slug));
+      const missingShowcasePages = demo.pages.filter(
+        (page) => !existingSlugs.has(page.slug),
+      );
+      if (missingShowcasePages.length > 0) {
+        return saveComposableSite({
+          ...existing,
+          pages: [...existing.pages, ...missingShowcasePages],
+        });
+      }
+    }
+    return existing;
+  }
 
   const starter =
     projectId === "demo"

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Puck, type Data } from "@puckeditor/core";
 import "@puckeditor/core/dist/index.css";
-import { ArrowLeft, ExternalLink, Layers, Plus } from "lucide-react";
+import { ArrowLeft, ExternalLink, Layers, Moon, Plus, Sun } from "lucide-react";
 import { composableEditorConfig } from "./editor-config";
 import {
   addComposablePage,
@@ -15,6 +15,18 @@ import {
   sanitizePuckData,
   type ComposableSiteDocument,
 } from "./schema";
+
+function stripTransientRootProps(data: Data): Data {
+  const rootProps =
+    data.root && typeof data.root === "object" && "props" in data.root
+      ? { ...(data.root.props as Record<string, unknown>) }
+      : {};
+  delete rootProps.themeMode;
+  return {
+    ...data,
+    root: { props: rootProps },
+  };
+}
 
 export function ComposableStudioClient({
   projectId,
@@ -49,8 +61,21 @@ export function ComposableStudioClient({
       ? `/c/${site.slug}`
       : `/c/${site.slug}/${activePage.slug}`;
 
+  const isDarkTheme = site.theme.mode === "dark";
+
+  const editorData = {
+    content: activePage.data.content,
+    zones: activePage.data.zones,
+    root: {
+      props: {
+        ...(activePage.data.root?.props ?? {}),
+        themeMode: isDarkTheme ? "dark" : "light",
+      },
+    },
+  } as Data;
+
   const handlePuckChange = (nextData: Data) => {
-    const sanitized = sanitizePuckData(nextData);
+    const sanitized = sanitizePuckData(stripTransientRootProps(nextData));
     const currentSerialized = JSON.stringify(activePage.data);
     const nextSerialized = JSON.stringify(sanitized);
     if (currentSerialized === nextSerialized) return;
@@ -68,7 +93,7 @@ export function ComposableStudioClient({
   };
 
   const handlePuckPublish = (nextData: Data) => {
-    const sanitized = sanitizePuckData(nextData);
+    const sanitized = sanitizePuckData(stripTransientRootProps(nextData));
     const updatedPages = site.pages.map((page) =>
       page.slug === activePage.slug ? { ...page, data: sanitized } : page,
     );
@@ -90,6 +115,21 @@ export function ComposableStudioClient({
     setSite(saved);
   };
 
+  const handleToggleThemeMode = () => {
+    const nextMode = isDarkTheme ? "light" : "dark";
+    const saved = saveComposableSite({
+      ...site,
+      theme: {
+        ...site.theme,
+        mode: nextMode,
+      },
+    });
+    setSite(saved);
+    setStatusLabel(
+      `Theme: ${nextMode === "dark" ? "Dark" : "Light"} · Rev ${saved.revision}`,
+    );
+  };
+
   const handleCreatePage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPageTitle.trim()) return;
@@ -101,7 +141,13 @@ export function ComposableStudioClient({
   };
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-white text-slate-900 dark:bg-[#0F1116] dark:text-slate-100">
+    <div
+      className={`flex h-dvh flex-col overflow-hidden ${
+        isDarkTheme
+          ? "dark bg-[#0F1116] text-slate-100"
+          : "bg-white text-slate-900 dark:bg-[#0F1116] dark:text-slate-100"
+      }`}
+    >
       <header className="flex h-13 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
@@ -150,6 +196,26 @@ export function ComposableStudioClient({
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Page</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleThemeMode}
+            aria-label={isDarkTheme ? "Switch canvas to Light mode" : "Switch canvas to Dark mode"}
+            title={isDarkTheme ? "Canvas: Dark Mode (Click for Light)" : "Canvas: Light Mode (Click for Dark)"}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#1A1E27] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+          >
+            {isDarkTheme ? (
+              <>
+                <Sun className="h-3.5 w-3.5 text-amber-400" />
+                <span className="hidden sm:inline">Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-3.5 w-3.5 text-slate-600" />
+                <span className="hidden sm:inline">Dark</span>
+              </>
+            )}
           </button>
 
           <span className="hidden text-xs font-medium text-slate-500 dark:text-slate-400 md:inline">
@@ -206,9 +272,9 @@ export function ComposableStudioClient({
 
       <div className="min-h-0 flex-1 overflow-hidden">
         <Puck
-          key={activePage.slug}
+          key={`${activePage.slug}-${isDarkTheme ? "dark" : "light"}`}
           config={composableEditorConfig}
-          data={activePage.data as Data}
+          data={editorData}
           headerTitle={site.name}
           headerPath={`/${activePage.slug === "home" ? "" : activePage.slug}`}
           height="100%"

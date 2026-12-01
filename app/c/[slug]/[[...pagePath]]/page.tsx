@@ -67,9 +67,20 @@ export default async function ComposablePublicSitePage({
     site.pages.find((candidate) => candidate.slug === pageSlug) ??
     site.pages[0];
   const safeData = sanitizePuckData(page.data);
+  const hasExplicitHeader = safeData.content.some(
+    (block) => block.type === "SiteHeader",
+  );
+  const hasExplicitFooter = safeData.content.some(
+    (block) => block.type === "SiteFooter",
+  );
 
   return (
-    <ComposableSiteChrome site={site} activePageSlug={page.slug}>
+    <ComposableSiteChrome
+      site={site}
+      activePageSlug={page.slug}
+      hideDefaultHeader={hasExplicitHeader}
+      hideDefaultFooter={hasExplicitFooter}
+    >
       <Render config={composableRenderConfig} data={safeData as Data} />
     </ComposableSiteChrome>
   );

@@ -18,11 +18,51 @@ export const COMPOSABLE_RADIUS_OPTIONS = ["sharp", "soft", "rounded"] as const;
 
 export const COMPOSABLE_THEME_MODES = ["light", "dark", "auto"] as const;
 
+export const PHASE_C2_BLOCK_CATEGORIES = {
+  toolWebsite: [
+    "ToolHubHeroBlock",
+    "ToolDirectoryGridBlock",
+    "SingleToolHeroWorkspaceBlock",
+    "ToolCategorySpotlightBlock",
+    "ToolComparisonMatrixBlock",
+    "SyncedWriterBlogGridBlock",
+  ],
+  heroes: [
+    "HeroSplitMedia",
+    "HeroCenteredEditorial",
+    "HeroMatteDarkPrompt",
+    "HeroProductShowcase",
+    "HeroMinimalTypographic",
+  ],
+  marketing: [
+    "FeatureBentoGrid",
+    "IconCardGrid",
+    "PricingTierTable",
+    "TestimonialCarousel",
+    "LogoCloud",
+    "ComparisonTable",
+    "TimelineSteps",
+    "FaqAccordion",
+    "RichTextArticle",
+    "CtaBanner",
+  ],
+  layout: [
+    "SiteHeader",
+    "SiteFooter",
+    "ContainerSection",
+    "TwoColumnSplit",
+    "GridColumns",
+    "SpacerDivider",
+  ],
+  legacyCompat: ["HeroSection", "FeatureGrid", "RichTextBlock"],
+} as const;
+
 export const REGISTERED_COMPOSABLE_BLOCK_TYPES = [
-  "HeroSection",
-  "FeatureGrid",
-  "RichTextBlock",
-  "CtaBanner",
+  ...PHASE_C2_BLOCK_CATEGORIES.layout,
+  ...PHASE_C2_BLOCK_CATEGORIES.heroes,
+  ...PHASE_C2_BLOCK_CATEGORIES.marketing,
+  ...PHASE_C2_BLOCK_CATEGORIES.toolWebsite,
+  ...PHASE_C2_BLOCK_CATEGORIES.legacyCompat,
 ] as const;
 
 export type RegisteredComposableBlockType =
@@ -399,9 +439,413 @@ export function createDefaultComposableSiteDocument({
 }
 
 export function getDemoComposableSiteDocument(): ComposableSiteDocument {
-  return createDefaultComposableSiteDocument({
+  const base = createDefaultComposableSiteDocument({
     projectId: "demo",
     name: "DoItWithAI Composable Demo",
     slug: DEMO_COMPOSABLE_SLUG,
   });
+
+  const toolsPage: ComposablePageRecord = {
+    slug: "tools",
+    title: "Tools Hub",
+    seoDescription:
+      "Composable Multi-Tool and Single-Tool workspace blocks connected to authentic /tools/[slug] pages.",
+    data: {
+      root: { props: { title: `${base.name} — Tools Hub` } },
+      content: [
+        {
+          type: "ToolHubHeroBlock",
+          props: {
+            id: "toolhub-hero-1",
+            variant: "split-live-mini",
+            eyebrow: "CATEGORY 7 · TOOL WEBSITE BLOCKS",
+            heading: "Launch Your Own Multi-Tool SEO & AI Hub",
+            subheading:
+              "Every tool card links directly to its full authentic workspace with platform-default API credentials and optional BYOK.",
+            searchPlaceholder: "Filter SEO analyzers, meta generators, schema builders...",
+            primaryCtaLabel: "Open Featured Tool",
+            primaryCtaHref: "/tools/on-page-ai-seo-analyzer",
+            toolSlugsCsv:
+              "on-page-ai-seo-analyzer,meta-title-generator,schema-markup-generator,keyword-clustering-tool,readability-checker,ai-faq-generator",
+            maxQuickTools: 6,
+          },
+        },
+        {
+          type: "ToolDirectoryGridBlock",
+          props: {
+            id: "tool-dir-grid-1",
+            variant: "clean-4-element",
+            columns: 3,
+            surface: "crisp-light",
+            border: "hairline",
+            shadow: "soft",
+            heading: "Interactive Tool Directory",
+            subheading:
+              "Search by keyword or filter by category. Switch card styles anytime in the visual inspector.",
+            categorySlug: "all",
+            toolSlugsCsv: "",
+            maxItems: 9,
+            showSearch: true,
+          },
+        },
+        {
+          type: "SingleToolHeroWorkspaceBlock",
+          props: {
+            id: "single-tool-workspace-1",
+            layout: "overlapping-card",
+            surface: "warm-paper",
+            toolSlug: "on-page-ai-seo-analyzer",
+            eyebrow: "SINGLE-TOOL WORKSPACE BLOCK",
+            heading: "On-Page AI SEO Analyzer Preview",
+            subheading:
+              "Test quick inputs inline or launch the complete full-page workspace on /tools/on-page-ai-seo-analyzer.",
+            inputLabel: "Enter keyword, URL, or article section",
+            defaultInput: "technical seo audit checklist for b2b saas pages",
+            runButtonLabel: "Run Quick Preview",
+          },
+        },
+        {
+          type: "ToolCategorySpotlightBlock",
+          props: {
+            id: "tool-spotlight-1",
+            columns: 3,
+            surface: "crisp-light",
+            border: "hairline",
+            shadow: "soft",
+            categorySlug: "content-writing",
+            heading: "Content Writing & Clarity Spotlight",
+            subheading:
+              "Structured planning and readability tools pulled directly from the verified catalog.",
+            maxItems: 3,
+            ctaLabel: "Browse Content Writing Tools",
+          },
+        },
+        {
+          type: "ToolComparisonMatrixBlock",
+          props: {
+            id: "tool-compare-1",
+            surface: "warm-paper",
+            border: "hairline",
+            heading: "Compare Flagship Tool Capabilities",
+            subheading:
+              "Side-by-side overview with direct links into each interactive /tools/[slug] workspace.",
+            toolSlugsCsv:
+              "on-page-ai-seo-analyzer,meta-title-generator,schema-markup-generator",
+            maxTools: 3,
+          },
+        },
+        {
+          type: "SyncedWriterBlogGridBlock",
+          props: {
+            id: "synced-writer-blog-1",
+            variant: "editorial-cards",
+            columns: 3,
+            surface: "crisp-light",
+            border: "hairline",
+            shadow: "soft",
+            heading: "Synced Editorial Guides & Tool Playbooks",
+            subheading:
+              "Articles authored in AI Content Writer automatically surface cleanly beside your tool hub.",
+            posts: [],
+          },
+        },
+      ],
+    },
+  };
+
+  const showcasePage: ComposablePageRecord = {
+    slug: "showcase",
+    title: "Blocks Showcase",
+    seoDescription:
+      "Complete showcase of Phase C2 layout, hero, and conversion marketing blocks.",
+    data: {
+      root: { props: { title: `${base.name} — Blocks Showcase` } },
+      content: [
+        {
+          type: "HeroSplitMedia",
+          props: {
+            id: "showcase-hero-split-1",
+            variant: "crisp-light",
+            mediaPosition: "right",
+            eyebrow: "PHASE C2 · COMPOSABLE BLOCK SYSTEM",
+            heading: "Modular Layout, Hero & Marketing Building Blocks",
+            subheading:
+              "Designed around strict surface contrast, single primary actions, and zero raw JSX codegen.",
+            primaryCtaLabel: "Inspect Tools Hub",
+            primaryCtaHref: `/c/${base.slug}/tools`,
+            secondaryCtaLabel: "Open Visual Studio",
+            secondaryCtaHref: `/ai-website-builder/custom/${base.projectId}`,
+            imageUrl: "",
+            imageAlt: "Modular system preview",
+            highlightTitle: "Verified Block Telemetry",
+            metricValue: "27",
+            metricLabel: "Core C2 Blocks",
+            highlights: [
+              { label: "Discrete surface & border enums protect Tailwind CSS purge safety" },
+              { label: "Embla Carousel & FAQ islands run cleanly inside RSC trees" },
+              { label: "Zero changes required to existing signature templates" },
+            ],
+          },
+        },
+        {
+          type: "LogoCloud",
+          props: {
+            id: "showcase-logos-1",
+            surface: "warm-paper",
+            variant: "row",
+            heading: "Built on Permissive Open-Source Primitives",
+            logos: [
+              { name: "Puck Core", category: "MIT Visual AST" },
+              { name: "Embla Carousel", category: "MIT Slider" },
+              { name: "Lucide Icons", category: "ISC Vector Icons" },
+              { name: "Zod Schema", category: "MIT Validation" },
+              { name: "Next.js RSC", category: "Edge SSR" },
+            ],
+          },
+        },
+        {
+          type: "FeatureBentoGrid",
+          props: {
+            id: "showcase-bento-1",
+            surface: "crisp-light",
+            border: "hairline",
+            shadow: "soft",
+            heading: "Bento Feature Architecture",
+            subheading: "Combine an asymmetric lead highlight with concise capability tiles.",
+            leadBadge: "Zero-Build Composition",
+            leadTitle: "One Schema Shared Between Studio Drag-and-Drop & Edge HTML",
+            leadDescription:
+              "Every block validates against a lazy Zod AST so AI generation, manual inspector changes, and public edge delivery read the exact same structure.",
+            leadMetric: "< 5 ms Edge Hit",
+            items: [
+              {
+                icon: "layers",
+                badge: "Puck Categories",
+                title: "Organized Component Drawer",
+                description: "Group tool blocks, heroes, marketing sections, and layouts cleanly.",
+              },
+              {
+                icon: "shield",
+                badge: "Error Boundaries",
+                title: "Per-Block Fault Isolation",
+                description: "Malformed fields degrade gracefully without blanking the page.",
+              },
+              {
+                icon: "zap",
+                badge: "Tailwind Native",
+                title: "Strict Discrete Variants",
+                description: "Crushed contrast bugs via fixed Light & Dark surface maps.",
+              },
+              {
+                icon: "code",
+                badge: "URL Sanitized",
+                title: "Safe Href Enforcement",
+                description: "Blocks strip unsafe javascript: or data: URIs automatically.",
+              },
+            ],
+          },
+        },
+        {
+          type: "TimelineSteps",
+          props: {
+            id: "showcase-timeline-1",
+            surface: "warm-paper",
+            border: "hairline",
+            layout: "horizontal",
+            heading: "How Prompt-to-Website Stays Fast & Reliable",
+            subheading: "Four predictable stages from clean intent to cached HTML.",
+            steps: [
+              {
+                stepNumber: "01",
+                duration: "Schema",
+                title: "Pick Verified Blocks",
+                description: "Select from structured hero, tool hub, pricing, and editorial primitives.",
+              },
+              {
+                stepNumber: "02",
+                duration: "Visual",
+                title: "Drag & Refine in Puck",
+                description: "Reorder sections, switch surfaces, and preview mobile viewports live.",
+              },
+              {
+                stepNumber: "03",
+                duration: "Tools",
+                title: "Connect RealCatalog Tools",
+                description: "Embed tool directories and quick runners backed by Platform Default keys.",
+              },
+              {
+                stepNumber: "04",
+                duration: "Publish",
+                title: "Serve Edge-Cached RSC",
+                description: "Stream clean static-cached HTML on Cloudflare Workers at minimal CPU.",
+              },
+            ],
+          },
+        },
+        {
+          type: "PricingTierTable",
+          props: {
+            id: "showcase-pricing-1",
+            surface: "crisp-light",
+            heading: "Simple Tiers for Builders & Agencies",
+            subheading: "Manual visual editing costs zero AI tokens on every plan.",
+            tiers: [
+              {
+                name: "Free Starter",
+                price: "$0",
+                period: "/ month",
+                description: "Explore visual editing and static composable pages.",
+                badge: "Always Free",
+                highlighted: false,
+                ctaLabel: "Start Editing",
+                ctaHref: `/ai-website-builder/custom/${base.projectId}`,
+                features: [
+                  { text: "Unlimited manual visual drag-and-drop edits" },
+                  { text: "Access to all 27 core composable blocks" },
+                  { text: "Platform Default API on linked tool pages" },
+                ],
+              },
+              {
+                name: "Pro Creator",
+                price: "$12",
+                period: "/ month",
+                description: "Ideal for multi-tool publishers and boutique SaaS builders.",
+                badge: "Recommended",
+                highlighted: true,
+                ctaLabel: "Upgrade to Pro",
+                ctaHref: "/pricing",
+                features: [
+                  { text: "AI Website Agent incremental page edits" },
+                  { text: "Unlimited multi-page composable sites" },
+                  { text: "Synced AI Content Writer publishing workflow" },
+                ],
+              },
+              {
+                name: "Agency Scale",
+                price: "$29",
+                period: "/ month",
+                description: "Built for teams shipping client hubs and analytics suites.",
+                badge: "Multi-Site",
+                highlighted: false,
+                ctaLabel: "Compare Plans",
+                ctaHref: "/pricing",
+                features: [
+                  { text: "Priority LLM routing & bulk updates" },
+                  { text: "Multi-site export & custom client workspaces" },
+                  { text: "Dedicated tool comparison & directory blocks" },
+                ],
+              },
+            ],
+          },
+        },
+        {
+          type: "ComparisonTable",
+          props: {
+            id: "showcase-compare-1",
+            surface: "warm-paper",
+            border: "hairline",
+            heading: "Composable Block AST vs Raw Codegen",
+            subheading: "Why structured visual trees outperform brittle raw JSX generation.",
+            primaryColumnLabel: "Composable AST",
+            secondaryColumnLabel: "Raw Codegen",
+            rows: [
+              {
+                feature: "Bidirectional Visual + AI Edits",
+                primaryValue: "Lossless JSON + Undo",
+                secondaryValue: "Breaks when edited manually",
+              },
+              {
+                feature: "Cloudflare Workers Runtime",
+                primaryValue: "Zero runtime build (< 5ms RSC)",
+                secondaryValue: "Requires heavy WebContainers",
+              },
+              {
+                feature: "Interactive Tool Handoff",
+                primaryValue: "Direct authentic /tools/[slug] links",
+                secondaryValue: "Generic mock forms",
+              },
+            ],
+          },
+        },
+        {
+          type: "TestimonialCarousel",
+          props: {
+            id: "showcase-testimonials-1",
+            surface: "crisp-light",
+            border: "hairline",
+            shadow: "soft",
+            heading: "What Teams Notice Immediately",
+            subheading: "Powered by MIT Embla Carousel with responsive 1/2/3 column snaps.",
+            items: [
+              {
+                metric: "3x Faster Iteration",
+                quote:
+                  "Swapping tool directory styles from a 4-element grid to compact icon rows took one inspector click.",
+                author: "Maya Lin",
+                role: "Growth Lead",
+                company: "Northstar SEO",
+              },
+              {
+                metric: "0 Hydration Warnings",
+                quote:
+                  "Pages stream cleanly from server components while still giving editors full visual reorder controls.",
+                author: "Daniel Brooks",
+                role: "Principal Engineer",
+                company: "Verge Labs",
+              },
+              {
+                metric: "Direct Tool Conversions",
+                quote:
+                  "Clicking any directory card lands visitors straight inside the real interactive workspace without friction.",
+                author: "Sana Patel",
+                role: "Content Strategist",
+                company: "RankCraft",
+              },
+              {
+                metric: "Predictable Contrast",
+                quote:
+                  "Switching the studio between Light and Dark surfaces keeps every border and CTA readable automatically.",
+                author: "Liam Carter",
+                role: "Product Designer",
+                company: "MetricGrid",
+              },
+            ],
+          },
+        },
+        {
+          type: "FaqAccordion",
+          props: {
+            id: "showcase-faq-1",
+            surface: "warm-paper",
+            border: "hairline",
+            heading: "Composable Engine FAQ",
+            subheading: "Common engineering and publishing questions.",
+            defaultOpenFirst: true,
+            items: [
+              {
+                question: "Does this affect the 16 existing Signature & 3D templates?",
+                answer:
+                  "No. Mode A Signature templates remain completely isolated and untouched. Composable sites live under their own engine and routes.",
+              },
+              {
+                question: "How do the interactive tool blocks stay authentic?",
+                answer:
+                  "Tool blocks read live catalog slugs and route directly into your existing /tools/[slug] workspaces with Platform Default API credentials.",
+              },
+              {
+                question: "Are all Phase C2 dependencies commercially safe?",
+                answer:
+                  "Yes. Puck core, Embla Carousel, Lucide icons, Zod, and Next.js primitives all use permissive MIT or ISC licenses.",
+              },
+            ],
+          },
+        },
+      ],
+    },
+  };
+
+  return {
+    ...base,
+    pages: [base.pages[0], toolsPage, showcasePage, base.pages[1]],
+  };
 }
