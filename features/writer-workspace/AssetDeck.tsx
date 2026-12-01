@@ -14,6 +14,7 @@ import {
   Check,
   Upload,
   RotateCcw,
+  Wand2,
 } from "lucide-react";
 import JSZip from "jszip";
 import {
@@ -21,6 +22,10 @@ import {
   generateBlogInfographicSvg,
 } from "@/lib/blog-infographic-studio/canvas-renderer";
 import { serializeBlogProjectToJson } from "@/lib/blog-writer/project-storage-db";
+import {
+  exportHybridVisualToPngDataUrl,
+  HybridAiVisualRenderer,
+} from "./ai-images/HybridAiVisualRenderer";
 import type { Project } from "./types";
 import {
   articleRevision,
@@ -49,11 +54,19 @@ export default function AssetDeck({
   onChange,
   onEditVisual,
   onInsertVisual,
+  onReplaceSectionWithAi,
+  onRestoreSectionAi,
 }: {
   project: Project;
   onChange: (f: (p: Project) => Project) => unknown;
   onEditVisual: (id: string) => void;
   onInsertVisual: (id: string) => void;
+  onReplaceSectionWithAi?: (section: {
+    id: string;
+    heading: string;
+    summary: string;
+  }) => void;
+  onRestoreSectionAi?: (sectionId: string) => void;
 }) {
   const [tab, setTab] = useState("images"),
     [busy, setBusy] = useState(""),
@@ -280,7 +293,8 @@ export default function AssetDeck({
                 </p>
                 <div className={styles.imageGrid}>
                   {p.sections.map((s, i) => {
-                    const customOverride = w.sectionVisualOverrides?.[s.id],
+                    const aiVisual = w.sectionAiImages?.[s.id] || null,
+                      customOverride = w.sectionVisualOverrides?.[s.id],
                       overrideSrc = customOverride?.dataUrl
                         ? safeImageSrc(customOverride.dataUrl)
                         : "",
@@ -288,8 +302,12 @@ export default function AssetDeck({
                         ? buildInfographicScene(s.infographicConfig)
                         : null,
                       stale = w.visualRevisions?.[s.id] !== hash(bodyOf(s)),
-                      available = Boolean(overrideSrc) || Boolean(scene && !scene.issues.length),
+                      available =
+                        Boolean(aiVisual) ||
+                        Boolean(overrideSrc) ||
+                        Boolean(scene && !scene.issues.length),
                       altTextVal =
+                        aiVisual?.overlay?.altText ||
                         customOverride?.altText ||
                         w.sectionAltTexts?.[s.id]?.altText ||
                         s.infographicConfig.altText ||
@@ -298,7 +316,13 @@ export default function AssetDeck({
                     return (
                       <article className={styles.imageCard} key={s.id}>
                         <div className={styles.imageCanvas}>
-                          {overrideSrc ? (
+                          {aiVisual ? (
+                            <HybridAiVisualRenderer
+                              record={aiVisual}
+                              showToolbar={false}
+                              className="w-full"
+                            />
+                          ) : overrideSrc ? (
                             <img src={overrideSrc} alt={altTextVal} />
                           ) : available && scene ? (
                             <img
@@ -317,8 +341,8 @@ export default function AssetDeck({
                         </div>
                         <div className={styles.imageInfo}>
                           <p className={styles.eyebrow}>
-                            Section {i + 1} · {overrideSrc ? "Custom image" : "Infographic"} · Alt Score {altEval.score}/100
-                            {!overrideSrc && stale && scene ? " · Review after edits" : ""}
+                            Section {i + 1} · {aiVisual ? "AI Visual" : overrideSrc ? "Custom image" : "Infographic"} · Alt Score {altEval.score}/100
+                            {!aiVisual && !overrideSrc && stale && scene ? " · Review after edits" : ""}
                           </p>
                           <h3>{s.h2Text}</h3>
                           <label className={styles.inlineAltBox}>
@@ -373,6 +397,30 @@ export default function AssetDeck({
                             />
                           </label>
                           <div className={styles.buttonRow}>
+                            {onReplaceSectionWithAi ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onReplaceSectionWithAi({
+                                    id: s.id,
+                                    heading: s.h2Text,
+                                    summary: bodyOf(s).slice(0, 600),
+                                  })
+                                }
+                              >
+                                <Wand2 size={14} />
+                                {aiVisual ? "Regenerate AI Visual" : "Replace with AI Image"}
+                              </button>
+                            ) : null}
+                            {aiVisual && onRestoreSectionAi ? (
+                              <button
+                                type="button"
+                                onClick={() => onRestoreSectionAi(s.id)}
+                              >
+                                <RotateCcw size={14} />
+                                Restore Original
+                              </button>
+                            ) : null}
                             <button
                               type="button"
                               onClick={() => {
@@ -381,7 +429,7 @@ export default function AssetDeck({
                               }}
                             >
                               <Upload size={14} />
-                              {overrideSrc ? "Swap Image" : "Replace with Image"}
+                              {overrideSrc ? "Swap Image" : "Upload Image"}
                             </button>
                             {overrideSrc ? (
                               <button
@@ -402,7 +450,7 @@ export default function AssetDeck({
                                 <RotateCcw size={14} />
                                 Restore Infographic
                               </button>
-                            ) : (
+                            ) : !aiVisual ? (
                               <>
                                 <button
                                   type="button"
@@ -420,7 +468,7 @@ export default function AssetDeck({
                                   <ArrowUpRight size={14} />
                                 </button>
                               </>
-                            )}
+                            ) : null}
                           </div>
                           <div className={styles.buttonRow}>
                             <button
@@ -428,6 +476,15 @@ export default function AssetDeck({
                               disabled={!available || Boolean(busy)}
                               onClick={() =>
                                 void run("Downloading image", async () => {
+                                  if (aiVisual) {
+                                    const pngUrl =
+                                      await exportHybridVisualToPngDataUrl(aiVisual);
+                                    saveBlob(
+                                      await (await fetch(pngUrl)).blob(),
+                                      `section-${i + 1}-ai.png`,
+                                    );
+                                    return;
+                                  }
                                   if (overrideSrc) {
                                     saveBlob(
                                       await (await fetch(overrideSrc)).blob(),

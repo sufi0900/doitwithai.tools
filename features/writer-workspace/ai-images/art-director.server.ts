@@ -117,6 +117,7 @@ export async function directWriterVisualPrompt(
 ): Promise<ArtDirectionPlan> {
   const fallback = buildDeterministicArtDirection(input);
   const apiKey =
+    process.env.STUDIO_GEMINI_API_KEY?.trim() ||
     process.env.GEMINI_API_KEY?.trim() ||
     process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
     "";

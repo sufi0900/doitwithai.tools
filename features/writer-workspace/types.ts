@@ -1,4 +1,5 @@
 import type { CanonicalBlogProjectState } from "@/lib/blog-writer/canonical-state";
+import type { WriterAiImageRecord } from "./ai-images/types";
 import type { WriterRefreshSource } from "./refresh-source";
 export type RichNode = {
   type: string;
@@ -283,6 +284,8 @@ export interface WriterWorkspaceState {
     string,
     { dataUrl: string; altText: string; caption?: string }
   >;
+  featuredAiImage?: WriterAiImageRecord | null;
+  sectionAiImages?: Record<string, WriterAiImageRecord>;
   visualRevisions?: Record<string, string>;
   email?: { subject: string; body: string; sourceRevision: string };
   quizQuestions?: ComprehensionQuizQuestion[];

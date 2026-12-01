@@ -92,6 +92,12 @@ import {
 } from "./LeftStudioPanel";
 import { SearchAppearancePanel } from "./SearchAppearancePanel";
 import { FeaturedBannerArtwork } from "./FeaturedBannerArtwork";
+import { WriterAiImageModal } from "./ai-images/WriterAiImageModal";
+import type {
+  WriterAiImageMode,
+  WriterAiImageRecord,
+  WriterAiImageTarget,
+} from "./ai-images/types";
 import { BriefSettingsModal } from "./BriefSettingsModal";
 import { ContentScorePanel } from "./ContentScorePanel";
 import { cmsArticleHtml, cmsArticlePayload, downloadArticle, saveBlob } from "./assets";
@@ -203,6 +209,13 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     [importVoiceSample, setImportVoiceSample] = useState(false),
     [sourceBusy, setSourceBusy] = useState(false),
     [visualId, setVisualId] = useState<string | null>(null),
+    [aiImageModal, setAiImageModal] = useState<{
+      target: WriterAiImageTarget;
+      sectionKey?: string;
+      sectionHeading?: string;
+      sectionSummary?: string;
+      initialMode: WriterAiImageMode;
+    } | null>(null),
     [menu, setMenu] = useState(false),
     [connectedWebsites, setConnectedWebsites] = useState<
       ConnectedWebsiteSummary[]
@@ -1886,6 +1899,19 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
                 <>
                   <FeaturedBannerArtwork
                     project={p}
+                    onReplaceWithAi={() =>
+                      setAiImageModal({
+                        target: "featured",
+                        initialMode: "featured-banner",
+                        sectionSummary:
+                          p.metaPack.metaDescription ||
+                          p.rawUserBriefOrSourceText.slice(0, 600),
+                      })
+                    }
+                    onRestoreOriginalAi={() => {
+                      update((now) => patchWorkspace(now, { featuredAiImage: null }));
+                      setMessage("Restored original featured artwork.");
+                    }}
                     onOptimizeAllAltTexts={() => {
                       let count = 0;
                       update((now) => {
@@ -1926,6 +1952,23 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
                     project={p}
                     onChange={update}
                     onEditVisual={openVisual}
+                    onReplaceSectionWithAi={(sec) =>
+                      setAiImageModal({
+                        target: "section",
+                        sectionKey: sec.id,
+                        sectionHeading: sec.heading,
+                        sectionSummary: sec.summary,
+                        initialMode: "hybrid-infographic",
+                      })
+                    }
+                    onRestoreSectionAi={(sid) => {
+                      update((now) => {
+                        const nextAi = { ...(workspace(now).sectionAiImages || {}) };
+                        delete nextAi[sid];
+                        return patchWorkspace(now, { sectionAiImages: nextAi });
+                      });
+                      setMessage("Restored original section visual.");
+                    }}
                     onInsertVisual={(sid) => {
                       setWorkspaceMode("editor");
                       requestAnimationFrame(() => {
@@ -1986,6 +2029,19 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
                       update((now) => syncDocument(now, doc))
                     }
                     onUpdateProject={update}
+                    onOpenFeaturedAiImage={() =>
+                      setAiImageModal({
+                        target: "featured",
+                        initialMode: "featured-banner",
+                        sectionSummary:
+                          p.metaPack.metaDescription ||
+                          p.rawUserBriefOrSourceText.slice(0, 600),
+                      })
+                    }
+                    onRestoreFeaturedAiImage={() => {
+                      update((now) => patchWorkspace(now, { featuredAiImage: null }));
+                      setMessage("Restored original featured artwork.");
+                    }}
                     onEditVisual={openVisual}
                     onSelection={() => {}}
                     onReady={() => {
@@ -2329,6 +2385,43 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
           </div>,
           document.body,
         )}
+
+      <WriterAiImageModal
+        key={
+          aiImageModal
+            ? `${aiImageModal.target}:${aiImageModal.sectionKey || "featured"}:${aiImageModal.initialMode}`
+            : "closed"
+        }
+        open={Boolean(aiImageModal)}
+        articleTitle={
+          p.metaPack.h1Title ||
+          p.projectTitle ||
+          p.keywordCluster.primaryKeyword ||
+          "Untitled SEO Article"
+        }
+        sectionHeading={aiImageModal?.sectionHeading}
+        sectionSummary={aiImageModal?.sectionSummary}
+        target={aiImageModal?.target ?? "featured"}
+        sectionKey={aiImageModal?.sectionKey}
+        initialMode={aiImageModal?.initialMode ?? "featured-banner"}
+        onClose={() => setAiImageModal(null)}
+        onApply={(record: WriterAiImageRecord) => {
+          update((now) => {
+            if (record.target === "featured") {
+              return patchWorkspace(now, { featuredAiImage: record });
+            }
+            const key = record.sectionKey || aiImageModal?.sectionKey;
+            if (!key) return now;
+            return patchWorkspace(now, {
+              sectionAiImages: {
+                ...(workspace(now).sectionAiImages || {}),
+                [key]: record,
+              },
+            });
+          });
+          setMessage("AI visual applied. Click Restore Original anytime to revert.");
+        }}
+      />
     </div>
   );
 }

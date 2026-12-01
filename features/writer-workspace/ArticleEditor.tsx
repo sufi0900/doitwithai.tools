@@ -71,6 +71,7 @@ import {
 import { termMatcher } from "./term-matches";
 import { normalizeAiMarkdown } from "./instant-edits";
 import type { ReadabilityHighlightToggles } from "./LeftStudioPanel";
+import { FeaturedBannerArtwork } from "./FeaturedBannerArtwork";
 import type { Project, RichNode } from "./types";
 import styles from "./workspace.module.css";
 
@@ -215,6 +216,8 @@ type Props = {
   onChange: (doc: RichNode) => void;
   onEditVisual: (id: string) => void;
   onUpdateProject?: (updater: (p: Project) => Project) => void;
+  onOpenFeaturedAiImage?: () => void;
+  onRestoreFeaturedAiImage?: () => void;
   highlights: boolean;
   highlightToggles?: ReadabilityHighlightToggles;
   targetGrade?: number;
@@ -2468,6 +2471,16 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
             setAiPanelOpen(true);
           }}
         >
+          {props.onOpenFeaturedAiImage ? (
+            <div className="px-6 pt-5 sm:px-12 max-w-full overflow-hidden">
+              <FeaturedBannerArtwork
+                project={props.project}
+                compact
+                onReplaceWithAi={props.onOpenFeaturedAiImage}
+                onRestoreOriginalAi={props.onRestoreFeaturedAiImage}
+              />
+            </div>
+          ) : null}
           <EditorContent editor={editor} />
         </div>
       </div>

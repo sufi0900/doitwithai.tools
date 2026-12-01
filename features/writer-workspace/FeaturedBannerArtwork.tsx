@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
-import { Download, Image as ImageIcon, ShieldCheck, Sparkles } from "lucide-react";
+import { Download, Image as ImageIcon, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
 import { brandColors } from "@/lib/blog-infographic-studio/appearance";
+import { HybridAiVisualRenderer } from "./ai-images/HybridAiVisualRenderer";
 import {
   defaultFeaturedBanner,
   evaluateAltText,
@@ -32,15 +33,22 @@ export function FeaturedBannerArtwork({
   project,
   onUpdateBanner,
   onOptimizeAllAltTexts,
+  compact = false,
+  onReplaceWithAi,
+  onRestoreOriginalAi,
 }: {
   project: Project;
-  onUpdateBanner: (patch: Partial<FeaturedBannerState>) => void;
+  onUpdateBanner?: (patch: Partial<FeaturedBannerState>) => void;
   onOptimizeAllAltTexts?: () => void;
+  compact?: boolean;
+  onReplaceWithAi?: () => void;
+  onRestoreOriginalAi?: () => void;
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const uid = useId().replace(/:/g, "");
   const [editingAlt, setEditingAlt] = useState(false);
   const w = workspace(project);
+  const featuredAi = w.featuredAiImage || null;
   const banner = useMemo(() => defaultFeaturedBanner(project), [project]);
   const palette = brandColors(banner.theme || w.brand.color);
   const accent = palette[0] || "#4f46e5";
@@ -94,6 +102,41 @@ export function FeaturedBannerArtwork({
     } catch {}
   }
 
+  if (featuredAi) {
+    return (
+      <div className={s.featuredBannerCard}>
+        {!compact ? (
+          <div className={s.featuredBannerBar}>
+            <div className={s.featuredBannerTitleGroup}>
+              <ImageIcon className="w-4 h-4" aria-hidden />
+              <strong>Featured Image (AI Hybrid)</strong>
+              <span className={s.dimBadge}>1200 × 630 px</span>
+              <span className={s.altScoreGood}>
+                <ShieldCheck className="w-3.5 h-3.5 inline mr-1" aria-hidden />
+                {featuredAi.mode}
+              </span>
+            </div>
+          </div>
+        ) : null}
+
+        <HybridAiVisualRenderer
+          record={featuredAi}
+          onReplaceClick={onReplaceWithAi}
+          onRestoreOriginal={onRestoreOriginalAi}
+        />
+
+        {!compact && featuredAi.overlay?.altText ? (
+          <div className={s.altAgentStrip}>
+            <div className={s.altAgentRow}>
+              <strong>WCAG Alt Text:</strong>
+              <span>{featuredAi.overlay.altText}</span>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className={s.featuredBannerCard}>
       <div className={s.featuredBannerBar}>
@@ -101,17 +144,29 @@ export function FeaturedBannerArtwork({
           <ImageIcon className="w-4 h-4" aria-hidden />
           <strong>Featured Image</strong>
           <span className={s.dimBadge}>1200 × 630 px</span>
-          <span
-            className={altEval.score >= 80 ? s.altScoreGood : s.altScoreWarn}
-            title={altEval.verdict}
-          >
-            <ShieldCheck className="w-3.5 h-3.5 inline mr-1" aria-hidden />
-            Alt Score {altEval.score}/100
-          </span>
+          {!compact ? (
+            <span
+              className={altEval.score >= 80 ? s.altScoreGood : s.altScoreWarn}
+              title={altEval.verdict}
+            >
+              <ShieldCheck className="w-3.5 h-3.5 inline mr-1" aria-hidden />
+              Alt Score {altEval.score}/100
+            </span>
+          ) : null}
         </div>
 
         <div className={s.featuredBannerActions}>
-          {onOptimizeAllAltTexts ? (
+          {onReplaceWithAi ? (
+            <button
+              type="button"
+              className={s.inlineToggleBtn}
+              onClick={onReplaceWithAi}
+            >
+              <Wand2 className="w-3.5 h-3.5" aria-hidden />
+              Replace with AI Image
+            </button>
+          ) : null}
+          {!compact && onOptimizeAllAltTexts ? (
             <button
               type="button"
               className={s.inlineToggleBtn}
@@ -122,14 +177,16 @@ export function FeaturedBannerArtwork({
               Auto-Optimize All Alt Texts
             </button>
           ) : null}
-          <button
-            type="button"
-            className={s.inlineToggleBtn}
-            onClick={() => setEditingAlt((v) => !v)}
-          >
-            <Sparkles className="w-3.5 h-3.5" aria-hidden />
-            {editingAlt ? "Hide Banner Settings" : "Edit Headline & Alt Text"}
-          </button>
+          {!compact && onUpdateBanner ? (
+            <button
+              type="button"
+              className={s.inlineToggleBtn}
+              onClick={() => setEditingAlt((v) => !v)}
+            >
+              <Sparkles className="w-3.5 h-3.5" aria-hidden />
+              {editingAlt ? "Hide Banner Settings" : "Edit Headline & Alt Text"}
+            </button>
+          ) : null}
           <button
             type="button"
             className={s.inlineToggleBtn}
@@ -276,17 +333,19 @@ export function FeaturedBannerArtwork({
         </svg>
       </div>
 
-      <div className={s.altAgentStrip}>
-        <div className={s.altAgentRow}>
-          <strong>WCAG Alt Text:</strong>
-          <span>{banner.altText}</span>
+      {!compact ? (
+        <div className={s.altAgentStrip}>
+          <div className={s.altAgentRow}>
+            <strong>WCAG Alt Text:</strong>
+            <span>{banner.altText}</span>
+          </div>
+          <div className={s.altAgentVerdict}>
+            {altEval.verdict} · {altEval.count} chars ({altEval.words} words)
+          </div>
         </div>
-        <div className={s.altAgentVerdict}>
-          {altEval.verdict} · {altEval.count} chars ({altEval.words} words)
-        </div>
-      </div>
+      ) : null}
 
-      {editingAlt ? (
+      {!compact && onUpdateBanner && editingAlt ? (
         <div className={s.bannerEditDrawer}>
           <div className={s.onboardingGrid2}>
             <div>
