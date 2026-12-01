@@ -3,6 +3,8 @@ import Link from "next/link";
 import ToolCatalog from "@/features/tool-catalog/ToolCatalog";
 import { collectionSchema, tools } from "@/features/tool-catalog/catalog";
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title:
     "Free AI SEO, Content Writing & Digital Marketing Tools | Do It With AI Tools",

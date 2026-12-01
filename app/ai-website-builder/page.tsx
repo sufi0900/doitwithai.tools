@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { WebsiteBuilderFlagshipLanding } from "@/features/website-builder/start/WebsiteBuilderFlagshipLanding";
 import { WEBSITE_BUILDER_FAQS } from "@/features/website-builder/start/website-builder-faqs";
 
+export const revalidate = 3600;
+
 const pageUrl = "https://doitwithai.tools/ai-website-builder";
 const title =
   "AI Website Builder for Tool Hubs, Blogs & Portfolios | DoItWithAI";

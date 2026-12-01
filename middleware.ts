@@ -15,6 +15,7 @@ const CORS_HEADERS: Record<string, string> = {
 const NOINDEX_HEADERS: Record<string, string> = {
   "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet, noimageindex",
   "Cache-Control": "private, no-store, no-cache, must-revalidate",
+  "CDN-Cache-Control": "private, no-store",
 };
 
 export function middleware(request: NextRequest) {
@@ -41,6 +42,17 @@ export function middleware(request: NextRequest) {
     pathname === "/studio" ||
     pathname.startsWith("/studio/") ||
     pathname.startsWith("/api/studio") ||
+    pathname === "/ai-website-builder/studio" ||
+    pathname.startsWith("/ai-website-builder/studio/") ||
+    pathname === "/ai-website-builder/start" ||
+    pathname === "/ai-website-builder/claim" ||
+    pathname === "/do-it-ai/website-studio" ||
+    pathname.startsWith("/do-it-ai/website-studio/") ||
+    pathname.startsWith("/s/") ||
+    pathname.startsWith("/api/website-builder") ||
+    pathname.startsWith("/api/projects") ||
+    pathname.startsWith("/api/billing") ||
+    pathname.startsWith("/api/writer-workspace") ||
     pathname === "/auth" ||
     pathname.startsWith("/auth/")
   ) {
@@ -68,6 +80,17 @@ export const config = {
     "/studio",
     "/studio/:path*",
     "/api/studio/:path*",
+    "/ai-website-builder/studio",
+    "/ai-website-builder/studio/:path*",
+    "/ai-website-builder/start",
+    "/ai-website-builder/claim",
+    "/do-it-ai/website-studio",
+    "/do-it-ai/website-studio/:path*",
+    "/s/:path*",
+    "/api/website-builder/:path*",
+    "/api/projects/:path*",
+    "/api/billing/:path*",
+    "/api/writer-workspace/:path*",
     "/auth",
     "/auth/:path*",
     "/founder-hub",

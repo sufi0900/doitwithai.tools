@@ -3,7 +3,7 @@ import { LocalPublicWebsiteFallback } from "@/features/website-builder/public/Lo
 import { PublicProjectsIndex } from "@/features/website-builder/public/public-projects-index";
 import { getPublicationSnapshot } from "@/features/website-builder/lib/publication-snapshot";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,

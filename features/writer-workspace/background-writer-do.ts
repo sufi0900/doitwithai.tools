@@ -1,19 +1,47 @@
 // @ts-ignore Cloudflare provides this module at runtime.
 import { DurableObject } from "cloudflare:workers";
-import { createGenerationHandler } from "./generation.server";
-import { createResearchHandler } from "./research.server";
-import {
-  checkStudioRateLimit, executeStudioGroundedSearch, getStudioGeminiClient, isStudioAiConfigured,
-} from "@/lib/studio/studio-llm-gateway.server";
 import { isWriterJobActive, summarizeWriterJob, type WriterJobStatus, type WriterJobSummary, type WriterJobView, type WriterStep } from "./background-writer";
 import { pendingSections } from "./jobs";
 import { patchWorkspace, workspace } from "./model";
 import type { Project } from "./types";
-import { createWriterPipeline } from "./writer-pipeline";
 
-const deps = { generate: getStudioGeminiClient, configured: isStudioAiConfigured, limit: checkStudioRateLimit };
-const generate = createGenerationHandler({ ...deps, search: executeStudioGroundedSearch });
-const research = createResearchHandler({ ...deps, groundedSearch: executeStudioGroundedSearch });
+let handlersPromise:
+  | Promise<{
+      generate: (request: Request) => Promise<Response>;
+      research: (request: Request) => Promise<Response>;
+      createWriterPipeline: typeof import("./writer-pipeline").createWriterPipeline;
+    }>
+  | null = null;
+
+function loadWriterHandlers() {
+  if (!handlersPromise) {
+    handlersPromise = Promise.all([
+      import("./generation.server"),
+      import("./research.server"),
+      import("@/lib/studio/studio-llm-gateway.server"),
+      import("./writer-pipeline"),
+    ]).then(([genMod, resMod, gwMod, pipeMod]) => {
+      const deps = {
+        generate: gwMod.getStudioGeminiClient,
+        configured: gwMod.isStudioAiConfigured,
+        limit: gwMod.checkStudioRateLimit,
+      };
+      return {
+        generate: genMod.createGenerationHandler({
+          ...deps,
+          search: gwMod.executeStudioGroundedSearch,
+        }),
+        research: resMod.createResearchHandler({
+          ...deps,
+          groundedSearch: gwMod.executeStudioGroundedSearch,
+        }),
+        createWriterPipeline: pipeMod.createWriterPipeline,
+      };
+    });
+  }
+  return handlersPromise;
+}
+
 const jobKey = (id: string) => `job:${id}`;
 const summaryKey = (id: string) => `summary:${id}`;
 
@@ -183,6 +211,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         const stored = await this.storage.get<Job>(jobKey(id));
         return !abort.signal.aborted && stored?.revision === revision && stored.status === "running";
       };
+      const { generate, research, createWriterPipeline } = await loadWriterHandlers();
       const engine = createWriterPipeline({
         current,
         update: (patch) => {

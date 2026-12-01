@@ -2,6 +2,8 @@ import React from 'react'
 import AboutPageContent from '@/features/about/AboutPageContent'
 import Script from "next/script";
 
+export const revalidate = 3600;
+
 // Enhanced utility functions
 function getBaseUrl() {
   // For production, always use your custom domain

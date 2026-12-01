@@ -12,6 +12,8 @@ import WriterPreviews from "@/features/writer-landing/WriterPreviews";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import s from "@/features/writer-landing/writer-landing.module.css";
 
+export const revalidate = 3600;
+
 const pageUrl = "https://doitwithai.tools/ai-content-writer";
 const title = "AI Content Writer for SEO & AI Search | Do It With AI Tools";
 const description = "Start with a free search brief and outline. Draft, edit, and export SEO articles with live scoring, Article AI, and inline infographics.";

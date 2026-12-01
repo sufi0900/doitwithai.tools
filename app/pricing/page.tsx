@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import PricingPageClient from "@/features/studio/PricingPageClient";
 import ToolFaq from "@/features/tool-ui/ToolFaq";
 
+export const revalidate = 3600;
+
 const pageUrl = "https://doitwithai.tools/pricing";
 const title =
   "Pricing — Free DIY AI SEO Tools vs. Pro Creator ($12/mo) & Pro Plus | DoItWithAI";

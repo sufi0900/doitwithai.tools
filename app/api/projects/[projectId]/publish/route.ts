@@ -51,8 +51,18 @@ export async function DELETE(_: Request, { params }: { params: { projectId: stri
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { data: livePub } = await supabase
+    .from("website_publications")
+    .select("slug")
+    .eq("project_id", projectId)
+    .eq("owner_id", user.id)
+    .is("superseded_at", null)
+    .maybeSingle();
   const { error } = await supabase.rpc("unpublish_website", { p_project_id: projectId });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (livePub?.slug) {
+    revalidatePath(`/p/${livePub.slug}`, "layout");
+  }
   return NextResponse.json({ unpublished: true });
 }
 
