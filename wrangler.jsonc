@@ -8,11 +8,18 @@
     "global_fetch_strictly_public"
   ],
   "upload_source_maps": false,
+  "keep_vars": true,
+  "ai": {
+    "binding": "AI"
+  },
   "durable_objects": {
     "bindings": [{ "name": "WRITER_JOBS", "class_name": "WriterJobs" }]
   },
   "migrations": [{ "tag": "writer-jobs-v1", "new_sqlite_classes": ["WriterJobs"] }],
   "previews": {
+    "ai": {
+      "binding": "AI"
+    },
     "durable_objects": {
       "bindings": [{ "name": "WRITER_JOBS", "class_name": "WriterJobs" }]
     },

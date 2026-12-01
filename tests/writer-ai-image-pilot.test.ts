@@ -140,3 +140,120 @@ test("Cloudflare preview runtime bindings supply CLOUDFLARE_ACCOUNT_ID and CLOUD
   assert.equal(output.modelUsed, "@cf/leonardo/lucid-origin");
   assert.ok(output.imageDataUrl.startsWith("data:image/png;base64,"));
 });
+
+test("generateCloudflareWorkersImage uses native Workers env.AI binding ({ image } JSON and fallback) without REST credentials", async () => {
+  const { generateCloudflareWorkersImage } = await import(
+    "../features/writer-workspace/ai-images/cloudflare-image.server"
+  );
+  const cfSymbol = Symbol.for("__cloudflare-context__");
+  const globalRecord = globalThis as Record<PropertyKey, unknown>;
+  const prevCfContext = globalRecord[cfSymbol];
+  const prevAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const prevAiToken = process.env.CLOUDFLARE_AI_API_TOKEN;
+  const prevApiToken = process.env.CLOUDFLARE_API_TOKEN;
+
+  delete process.env.CLOUDFLARE_ACCOUNT_ID;
+  delete process.env.CLOUDFLARE_AI_API_TOKEN;
+  delete process.env.CLOUDFLARE_API_TOKEN;
+
+  const calls: Array<{ model: string; inputs: Record<string, unknown> }> = [];
+  const sampleBase64 = Buffer.from("fake-png-bytes").toString("base64");
+
+  globalRecord[cfSymbol] = {
+    env: {
+      AI: {
+        async run(model: string, inputs: Record<string, unknown>) {
+          calls.push({ model, inputs });
+          if (model === "@cf/leonardo/lucid-origin") {
+            throw new Error("Transient model error");
+          }
+          return { image: sampleBase64 };
+        },
+      },
+    },
+  };
+
+  try {
+    const output = await generateCloudflareWorkersImage({
+      prompt: "Minimalist studio desk scene, no text",
+      preferredModel: "lucid-origin",
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].model, "@cf/leonardo/lucid-origin");
+    assert.equal(calls[1].model, "@cf/black-forest-labs/flux-1-schnell");
+    assert.equal(calls[1].inputs.steps, 8);
+    assert.equal(output.provider, "cloudflare-free");
+    assert.equal(output.modelUsed, "@cf/black-forest-labs/flux-1-schnell");
+    assert.equal(output.width, 1024);
+    assert.equal(output.height, 1024);
+    assert.equal(output.imageDataUrl, `data:image/png;base64,${sampleBase64}`);
+  } finally {
+    if (prevCfContext === undefined) {
+      delete globalRecord[cfSymbol];
+    } else {
+      globalRecord[cfSymbol] = prevCfContext;
+    }
+    if (prevAccountId === undefined) delete process.env.CLOUDFLARE_ACCOUNT_ID;
+    else process.env.CLOUDFLARE_ACCOUNT_ID = prevAccountId;
+    if (prevAiToken === undefined) delete process.env.CLOUDFLARE_AI_API_TOKEN;
+    else process.env.CLOUDFLARE_AI_API_TOKEN = prevAiToken;
+    if (prevApiToken === undefined) delete process.env.CLOUDFLARE_API_TOKEN;
+    else process.env.CLOUDFLARE_API_TOKEN = prevApiToken;
+  }
+});
+
+test("generateCloudflareWorkersImage uses native Workers env.AI binding returning raw Uint8Array PNG bytes", async () => {
+  const { generateCloudflareWorkersImage } = await import(
+    "../features/writer-workspace/ai-images/cloudflare-image.server"
+  );
+  const cfSymbol = Symbol.for("__cloudflare-context__");
+  const globalRecord = globalThis as Record<PropertyKey, unknown>;
+  const prevCfContext = globalRecord[cfSymbol];
+  const prevAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const prevAiToken = process.env.CLOUDFLARE_AI_API_TOKEN;
+  const prevApiToken = process.env.CLOUDFLARE_API_TOKEN;
+
+  delete process.env.CLOUDFLARE_ACCOUNT_ID;
+  delete process.env.CLOUDFLARE_AI_API_TOKEN;
+  delete process.env.CLOUDFLARE_API_TOKEN;
+
+  const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  globalRecord[cfSymbol] = {
+    env: {
+      AI: {
+        async run() {
+          return pngBytes;
+        },
+      },
+    },
+  };
+
+  try {
+    const output = await generateCloudflareWorkersImage({
+      prompt: "Clean architectural editorial illustration, no text",
+      preferredModel: "lucid-origin",
+      width: 1152,
+      height: 640,
+    });
+    assert.equal(output.provider, "cloudflare-free");
+    assert.equal(output.modelUsed, "@cf/leonardo/lucid-origin");
+    assert.equal(output.width, 1152);
+    assert.equal(output.height, 640);
+    assert.equal(
+      output.imageDataUrl,
+      `data:image/png;base64,${Buffer.from(pngBytes).toString("base64")}`,
+    );
+  } finally {
+    if (prevCfContext === undefined) {
+      delete globalRecord[cfSymbol];
+    } else {
+      globalRecord[cfSymbol] = prevCfContext;
+    }
+    if (prevAccountId === undefined) delete process.env.CLOUDFLARE_ACCOUNT_ID;
+    else process.env.CLOUDFLARE_ACCOUNT_ID = prevAccountId;
+    if (prevAiToken === undefined) delete process.env.CLOUDFLARE_AI_API_TOKEN;
+    else process.env.CLOUDFLARE_AI_API_TOKEN = prevAiToken;
+    if (prevApiToken === undefined) delete process.env.CLOUDFLARE_API_TOKEN;
+    else process.env.CLOUDFLARE_API_TOKEN = prevApiToken;
+  }
+});

@@ -47,16 +47,234 @@ export interface CloudflareImageOutput {
   provider: "cloudflare-free";
 }
 
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
+function arrayBufferToBase64(data: ArrayBuffer | Uint8Array): string {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   if (typeof Buffer !== "undefined") {
-    return Buffer.from(buffer).toString("base64");
+    return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString(
+      "base64",
+    );
   }
-  const bytes = new Uint8Array(buffer);
   let binary = "";
   for (let i = 0; i < bytes.byteLength; i += 1) {
     binary += String.fromCharCode(bytes[i]);
   }
   return btoa(binary);
+}
+
+interface CloudflareAiBinding {
+  run: (model: string, inputs: Record<string, unknown>) => Promise<unknown>;
+}
+
+/**
+ * Returns the native Cloudflare Workers AI binding (`env.AI`) when deployed on
+ * Workers or running inside Miniflare/Wrangler preview, or `null` otherwise.
+ */
+export function getCloudflareAiBinding(): CloudflareAiBinding | null {
+  try {
+    const cfEnv = getCloudflareContext().env as
+      | Record<string, unknown>
+      | undefined;
+    const binding = cfEnv?.AI as CloudflareAiBinding | undefined;
+    if (binding && typeof binding.run === "function") {
+      return binding;
+    }
+  } catch {
+    // Node dev / unit tests fall back cleanly to REST env vars.
+  }
+  return null;
+}
+
+function buildCloudflareImageInputs({
+  modelId,
+  prompt,
+  width,
+  height,
+}: {
+  modelId: string;
+  prompt: string;
+  width: number;
+  height: number;
+}): Record<string, unknown> {
+  return modelId === ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS["flux-1-schnell"]
+    ? { prompt, steps: 8 }
+    : { prompt, width, height };
+}
+
+function formatCloudflareImageOutput({
+  b64OrDataUrl,
+  modelId,
+  width,
+  height,
+  contentTypeHint,
+}: {
+  b64OrDataUrl: string;
+  modelId: string;
+  width: number;
+  height: number;
+  contentTypeHint?: string;
+}): CloudflareImageOutput {
+  const trimmed = b64OrDataUrl.trim();
+  if (!trimmed) {
+    throw new Error(`Empty image payload from Cloudflare AI (${modelId}).`);
+  }
+
+  const imageDataUrl = trimmed.startsWith("data:")
+    ? trimmed
+    : `data:${
+        contentTypeHint?.includes("jpeg") || trimmed.startsWith("/9j/")
+          ? "image/jpeg"
+          : contentTypeHint?.includes("webp") || trimmed.startsWith("UklGR")
+            ? "image/webp"
+            : "image/png"
+      };base64,${trimmed}`;
+
+  return {
+    imageDataUrl,
+    modelUsed: modelId,
+    width: modelId.includes("flux-1-schnell") ? 1024 : width,
+    height: modelId.includes("flux-1-schnell") ? 1024 : height,
+    provider: "cloudflare-free",
+  };
+}
+
+async function runNativeCloudflareAiBinding({
+  ai,
+  modelId,
+  prompt,
+  width,
+  height,
+}: {
+  ai: CloudflareAiBinding;
+  modelId: string;
+  prompt: string;
+  width: number;
+  height: number;
+}): Promise<CloudflareImageOutput> {
+  const inputs = buildCloudflareImageInputs({ modelId, prompt, width, height });
+  const result = await ai.run(modelId, inputs);
+
+  if (typeof Response !== "undefined" && result instanceof Response) {
+    if (!result.ok) {
+      const errText = await result.text().catch(() => "");
+      throw new Error(
+        `Cloudflare Workers AI (${modelId}) HTTP ${result.status}${
+          errText ? `: ${errText.slice(0, 160)}` : ""
+        }`,
+      );
+    }
+    const contentType = result.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) {
+      const json = (await result.json()) as {
+        image?: string;
+        result?: { image?: string };
+        errors?: Array<{ message?: string }>;
+      };
+      const b64 = (json.image ?? json.result?.image)?.trim();
+      if (!b64) {
+        throw new Error(
+          json.errors?.[0]?.message ||
+            `Empty image payload from Cloudflare AI (${modelId}).`,
+        );
+      }
+      return formatCloudflareImageOutput({
+        b64OrDataUrl: b64,
+        modelId,
+        width,
+        height,
+      });
+    }
+    const buffer = await result.arrayBuffer();
+    return formatCloudflareImageOutput({
+      b64OrDataUrl: arrayBufferToBase64(buffer),
+      modelId,
+      width,
+      height,
+      contentTypeHint: contentType,
+    });
+  }
+
+  if (
+    result &&
+    typeof result === "object" &&
+    "getReader" in result &&
+    typeof (result as ReadableStream).getReader === "function"
+  ) {
+    const buffer = await new Response(result as ReadableStream).arrayBuffer();
+    return formatCloudflareImageOutput({
+      b64OrDataUrl: arrayBufferToBase64(buffer),
+      modelId,
+      width,
+      height,
+    });
+  }
+
+  if (result instanceof ArrayBuffer || ArrayBuffer.isView(result)) {
+    const bytes =
+      result instanceof ArrayBuffer
+        ? new Uint8Array(result)
+        : new Uint8Array(result.buffer, result.byteOffset, result.byteLength);
+    return formatCloudflareImageOutput({
+      b64OrDataUrl: arrayBufferToBase64(bytes),
+      modelId,
+      width,
+      height,
+    });
+  }
+
+  if (typeof result === "string") {
+    return formatCloudflareImageOutput({
+      b64OrDataUrl: result,
+      modelId,
+      width,
+      height,
+    });
+  }
+
+  if (result && typeof result === "object") {
+    const obj = result as {
+      image?: string;
+      result?: { image?: string };
+      errors?: Array<{ message?: string }>;
+    };
+    const b64 = (obj.image ?? obj.result?.image)?.trim();
+    if (b64) {
+      return formatCloudflareImageOutput({
+        b64OrDataUrl: b64,
+        modelId,
+        width,
+        height,
+      });
+    }
+    if (obj.errors?.[0]?.message) {
+      throw new Error(obj.errors[0].message);
+    }
+  }
+
+  throw new Error(
+    `Unexpected output format from Cloudflare Workers AI (${modelId}).`,
+  );
+}
+
+async function runWithModelFallback(
+  preferredModel: AllowedCloudflareFreeImageModelKey,
+  runner: (modelId: string) => Promise<CloudflareImageOutput>,
+): Promise<CloudflareImageOutput> {
+  const primaryKey: AllowedCloudflareFreeImageModelKey =
+    preferredModel in ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS
+      ? preferredModel
+      : "lucid-origin";
+  const fallbackKey: AllowedCloudflareFreeImageModelKey =
+    primaryKey === "lucid-origin" ? "flux-1-schnell" : "lucid-origin";
+
+  try {
+    return await runner(ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS[primaryKey]);
+  } catch (primaryErr) {
+    try {
+      return await runner(ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS[fallbackKey]);
+    } catch {
+      throw primaryErr;
+    }
+  }
 }
 
 async function runSingleCloudflareModel({
@@ -78,10 +296,7 @@ async function runSingleCloudflareModel({
     accountId,
   )}/ai/run/${modelId}`;
 
-  const body =
-    modelId === ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS["flux-1-schnell"]
-      ? { prompt, steps: 8 }
-      : { prompt, width, height };
+  const body = buildCloudflareImageInputs({ modelId, prompt, width, height });
 
   const response = await fetch(endpoint, {
     method: "POST",
@@ -115,14 +330,12 @@ async function runSingleCloudflareModel({
       const msg = json.errors?.[0]?.message || "Empty image payload from Cloudflare AI.";
       throw new Error(msg);
     }
-    const mime = b64.startsWith("/9j/") ? "image/jpeg" : "image/png";
-    return {
-      imageDataUrl: `data:${mime};base64,${b64}`,
-      modelUsed: modelId,
-      width: modelId.includes("flux-1-schnell") ? 1024 : width,
-      height: modelId.includes("flux-1-schnell") ? 1024 : height,
-      provider: "cloudflare-free",
-    };
+    return formatCloudflareImageOutput({
+      b64OrDataUrl: b64,
+      modelId,
+      width,
+      height,
+    });
   }
 
   const buffer = await response.arrayBuffer();
@@ -153,6 +366,19 @@ export async function generateCloudflareWorkersImage({
   width?: number;
   height?: number;
 }): Promise<CloudflareImageOutput> {
+  const aiBinding = getCloudflareAiBinding();
+  if (aiBinding) {
+    return runWithModelFallback(preferredModel, (modelId) =>
+      runNativeCloudflareAiBinding({
+        ai: aiBinding,
+        modelId,
+        prompt,
+        width,
+        height,
+      }),
+    );
+  }
+
   const accountId = readCloudflareRuntimeEnv(["CLOUDFLARE_ACCOUNT_ID"]);
   const apiToken = readCloudflareRuntimeEnv([
     "CLOUDFLARE_AI_API_TOKEN",
@@ -165,34 +391,14 @@ export async function generateCloudflareWorkersImage({
     );
   }
 
-  const primaryKey: AllowedCloudflareFreeImageModelKey =
-    preferredModel in ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS
-      ? preferredModel
-      : "lucid-origin";
-  const fallbackKey: AllowedCloudflareFreeImageModelKey =
-    primaryKey === "lucid-origin" ? "flux-1-schnell" : "lucid-origin";
-
-  try {
-    return await runSingleCloudflareModel({
+  return runWithModelFallback(preferredModel, (modelId) =>
+    runSingleCloudflareModel({
       accountId,
       apiToken,
-      modelId: ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS[primaryKey],
+      modelId,
       prompt,
       width,
       height,
-    });
-  } catch (primaryErr) {
-    try {
-      return await runSingleCloudflareModel({
-        accountId,
-        apiToken,
-        modelId: ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS[fallbackKey],
-        prompt,
-        width,
-        height,
-      });
-    } catch {
-      throw primaryErr;
-    }
-  }
+    }),
+  );
 }
