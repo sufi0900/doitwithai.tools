@@ -85,7 +85,7 @@ export default function MetaTitleForm({
   onLoadSample,
 }: Props) {
   const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
-  const [form, setForm] = useState<MetaTitleInput>(embedded ? emptyForm : sampleForm);
+  const [form, setForm] = useState<MetaTitleInput>(sampleForm);
   const [secondaryText, setSecondaryText] = useState(() =>
     joinList(form.secondaryKeywords),
   );
@@ -96,7 +96,7 @@ export default function MetaTitleForm({
     joinList(form.prohibitedTerms),
   );
   // Open Advanced controls by default so Brand Name, Page URL, and Secondary Keywords are never hidden
-  const [advanced, setAdvanced] = useState(!embedded);
+  const [advanced, setAdvanced] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const readiness = useMemo(() => {
@@ -189,7 +189,6 @@ export default function MetaTitleForm({
             <div className="flex gap-2">
               <button
                 type="button"
-                data-wb-workspace-intro
                 onClick={loadSample}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#5271ff]/20 bg-[#5271ff]/5 px-3 py-2 text-xs font-bold text-[#4662df] transition hover:bg-[#5271ff]/10"
               >
@@ -207,7 +206,7 @@ export default function MetaTitleForm({
             </div>
           </div>
 
-          {!embedded && urlImporter}
+          {urlImporter}
 
           <FormField
             label="Page topic or content summary"
@@ -227,13 +226,6 @@ export default function MetaTitleForm({
               {form.topicSummary.length.toLocaleString()} / 5,000
             </div>
           </FormField>
-
-          {embedded && (
-            <details>
-              <summary className="cursor-pointer text-sm font-medium">Import from a URL</summary>
-              <div className="mt-3">{urlImporter}</div>
-            </details>
-          )}
 
           <div className="grid gap-5 md:grid-cols-2">
             <FormField

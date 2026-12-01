@@ -7,6 +7,8 @@ import {
   geminiTextFormat,
   geminiFailure,
 } from "@/lib/ai-tools/gemini";
+import { extractJsonText } from "@/lib/ai-tools/request-body";
+import { extractOptionalByokKey } from "@/features/website-builder/tools/tool-api-key-resolver";
 import { checkMetaTitleRateLimit } from "@/lib/ai-tools/rate-limit";
 import {
   metaTitleInputSchema,
@@ -111,7 +113,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!isAiConfigured(getGeminiModel("META_TITLE"))) {
+  const byokKey = extractOptionalByokKey(
+    request.headers,
+    typeof rawBody === "object" && rawBody ? (rawBody as Record<string, unknown>) : null,
+  );
+  const useByokGemini = Boolean(byokKey && byokKey.startsWith("AIza"));
+
+  if (!useByokGemini && !isAiConfigured(getGeminiModel("META_TITLE"))) {
     return errorResponse(
       "The generator has not been connected to its AI provider yet.",
       503,
@@ -139,21 +147,69 @@ export async function POST(request: NextRequest) {
   };
 
   try {
-    // Generate from the supplied brief without search grounding or automatic retries.
-    const response = await getGeminiClient().generate(baseRequest);
+    let parsedOutput: unknown;
+    let usedModel = model;
 
-    if (!response.output_parsed) {
-      throw new Error("No structured output was returned");
+    if (useByokGemini && byokKey) {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": byokKey,
+          },
+          cache: "no-store",
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: META_TITLE_SYSTEM_PROMPT }] },
+            contents: [{ role: "user", parts: [{ text: buildMetaTitleUserPrompt(inputResult.data) }] }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseJsonSchema: baseRequest.text.format.schema,
+              candidateCount: 1,
+              maxOutputTokens: 6_500,
+            },
+          }),
+        },
+      );
+      if (!geminiRes.ok) {
+        return errorResponse(
+          `Custom Gemini API key request failed with status ${geminiRes.status}.`,
+          geminiRes.status === 401 || geminiRes.status === 403 ? 401 : 502,
+          "BYOK_REQUEST_FAILED",
+        );
+      }
+      const payload = (await geminiRes.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = payload.candidates
+        ?.flatMap((c) => c.content?.parts ?? [])
+        .map((p) => p.text ?? "")
+        .join("")
+        .trim();
+      if (!text) {
+        throw new Error("No structured output was returned");
+      }
+      parsedOutput = baseRequest.text.format.parse(JSON.parse(extractJsonText(text)));
+      usedModel = `${model} (byok)`;
+    } else {
+      // Generate from the supplied brief using the platform default key without search grounding.
+      const response = await getGeminiClient().generate(baseRequest);
+      if (!response.output_parsed) {
+        throw new Error("No structured output was returned");
+      }
+      parsedOutput = response.output_parsed;
+      usedModel = response.model || model;
     }
 
-    const result = validateLensOrder(response.output_parsed);
+    const result = validateLensOrder(parsedOutput);
 
     return NextResponse.json(
       {
         result,
         meta: {
           generatedAt: new Date().toISOString(),
-          model: response.model || model,
+          model: usedModel,
           remaining: limit.remaining,
         },
       },

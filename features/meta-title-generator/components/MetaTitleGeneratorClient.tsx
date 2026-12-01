@@ -293,9 +293,9 @@ export default function MetaTitleGeneratorClient() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<MetaTitleApiResponse | null>(
-    embedded ? null : INITIAL_SAMPLE_RESPONSE,
+    INITIAL_SAMPLE_RESPONSE,
   );
-  const [lastInput, setLastInput] = useState<MetaTitleInput | null>(embedded ? null : sampleForm);
+  const [lastInput, setLastInput] = useState<MetaTitleInput | null>(sampleForm);
   const resultRef = useRef<HTMLDivElement>(null);
 
   async function run(input: MetaTitleInput) {

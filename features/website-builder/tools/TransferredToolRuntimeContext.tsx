@@ -29,6 +29,9 @@ export interface TransferredToolRuntimeValue {
   accentHex?: string;
   backgroundHex?: string;
   themeMode?: "light" | "dark";
+  byokApiKey?: string | null;
+  apiKeySource?: "byok" | "platform-default";
+  onSaveByokKey?: (key: string | null) => void;
 }
 
 const TransferredToolRuntimeContext = createContext<TransferredToolRuntimeValue | null>(null);

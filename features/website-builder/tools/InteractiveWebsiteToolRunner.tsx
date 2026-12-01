@@ -12,7 +12,6 @@ import {
   Sparkles,
   Wand2,
   Wrench,
-  X,
 } from "lucide-react";
 import {
   getCatalogToolBySlug,
@@ -22,6 +21,9 @@ import {
 import type { ToolGradientPreset, ToolPageEdits } from "@/features/website-builder/domain/tool-page-properties";
 import { getEmbeddedToolWorkspace } from "./embedded-tool-workspaces";
 import { TransferredToolRuntimeProvider, type EmbeddedToolSampleRequest } from "./TransferredToolRuntimeContext";
+import { getAuthenticToolTransferProfile } from "./authentic-tool-transfer-config";
+import { AuthenticToolKpiStrip } from "./AuthenticToolKpiStrip";
+import { ToolApiKeyStatusBadge } from "./ToolApiKeyStatusBadge";
 import {
   getTransferredToolComponent,
   hasTransferredToolComponent,
@@ -972,15 +974,20 @@ function TransferredCatalogToolFrame(props: {
 
   const [isClientMounted, setIsClientMounted] = useState(false);
   const [storedApiKey, setStoredApiKey] = useState("");
-  const [apiKeyDraft, setApiKeyDraft] = useState("");
-  const [apiModalOpen, setApiModalOpen] = useState(false);
-  const [apiKeySavedToast, setApiKeySavedToast] = useState(false);
+  const transferProfile = useMemo(
+    () => getAuthenticToolTransferProfile(resolvedSlug),
+    [resolvedSlug],
+  );
 
   useEffect(() => {
     setIsClientMounted(true);
-    const existing = readStoredGeminiKey();
-    setStoredApiKey(existing);
-    setApiKeyDraft(existing);
+    setStoredApiKey(readStoredGeminiKey());
+  }, []);
+
+  const handleSaveByokKey = useCallback((nextKey: string | null) => {
+    const cleaned = nextKey?.trim() ?? "";
+    saveStoredGeminiKey(cleaned);
+    setStoredApiKey(cleaned);
   }, []);
 
   useEffect(() => {
@@ -1007,7 +1014,14 @@ function TransferredCatalogToolFrame(props: {
       const headers = new Headers(
         init?.headers ?? (input instanceof Request ? input.headers : undefined),
       );
-      if (!headers.has("x-gemini-api-key") && !headers.has("x-goog-api-key")) {
+      if (!headers.has("x-user-api-key")) {
+        headers.set("x-user-api-key", trimmedKey);
+      }
+      if (
+        !trimmedKey.startsWith("sk-") &&
+        !headers.has("x-gemini-api-key") &&
+        !headers.has("x-goog-api-key")
+      ) {
         headers.set("x-gemini-api-key", trimmedKey);
       }
       return originalFetch(input, { ...init, headers });
@@ -1178,6 +1192,9 @@ function TransferredCatalogToolFrame(props: {
         accentHex: effectiveAccent,
         backgroundHex: effectiveBackground,
         themeMode: effectiveThemeMode,
+        byokApiKey: storedApiKey.trim() || null,
+        apiKeySource: storedApiKey.trim() ? "byok" : "platform-default",
+        onSaveByokKey: handleSaveByokKey,
       }}
     >
       <div
@@ -1257,36 +1274,16 @@ function TransferredCatalogToolFrame(props: {
               zIndex: 45,
             }}
           >
-            <button
-              type="button"
-              onClick={() => {
-                setApiKeyDraft(storedApiKey);
-                setApiModalOpen(true);
-              }}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 13px",
-                borderRadius: "999px",
-                border: `1px solid ${
-                  storedApiKey ? "rgba(52, 211, 153, 0.5)" : hexToRgba(effectiveAccent, 0.45)
-                }`,
-                background:
-                  effectiveThemeMode === "dark"
-                    ? "rgba(8, 14, 30, 0.92)"
-                    : "rgba(255, 255, 255, 0.95)",
-                color: effectiveThemeMode === "dark" ? "#f8fafc" : "#0f172a",
-                fontSize: "12px",
-                fontWeight: 700,
-                cursor: "pointer",
-                boxShadow: "0 10px 26px rgba(2, 6, 23, 0.28)",
-                backdropFilter: "blur(8px)",
-              }}
-            >
-              <KeyRound size={13} color={storedApiKey ? "#34d399" : effectiveAccent} />
-              {storedApiKey ? "Gemini Key Saved" : "API Key"}
-            </button>
+            <ToolApiKeyStatusBadge
+              byokKey={storedApiKey.trim() || null}
+              onSaveByokKey={handleSaveByokKey}
+            />
+          </div>
+        )}
+
+        {!workspaceOnly && transferProfile.kpiStats.length > 0 && (
+          <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
+            <AuthenticToolKpiStrip stats={transferProfile.kpiStats} />
           </div>
         )}
 
@@ -1327,18 +1324,11 @@ function TransferredCatalogToolFrame(props: {
         )}
 
         {workspaceOnly && (
-          <div data-wb-runtime-controls="true" className="border-t border-slate-200 px-3 py-2 dark:border-white/10 sm:px-5">
-            <button
-              type="button"
-              className="inline-flex min-h-8 items-center gap-1.5 text-xs font-medium text-slate-600 hover:underline dark:text-slate-300"
-              onClick={() => {
-                setApiKeyDraft(storedApiKey);
-                setApiModalOpen(true);
-              }}
-            >
-              <KeyRound size={13} aria-hidden="true" />
-              Gemini API key settings
-            </button>
+          <div data-wb-runtime-controls="true" className="flex items-center justify-end border-t border-slate-200 px-3 py-2 dark:border-white/10 sm:px-5">
+            <ToolApiKeyStatusBadge
+              byokKey={storedApiKey.trim() || null}
+              onSaveByokKey={handleSaveByokKey}
+            />
           </div>
         )}
 
@@ -1552,141 +1542,6 @@ function TransferredCatalogToolFrame(props: {
           </section>
         )}
 
-        {/* API Key Modal */}
-        {apiModalOpen && (
-          <div
-            data-wb-runtime-controls="true"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Gemini API Key Settings"
-            style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 60,
-              display: "grid",
-              placeItems: "center",
-              padding: "16px",
-              background: "rgba(2, 6, 23, 0.72)",
-              backdropFilter: "blur(6px)",
-            }}
-          >
-            <div
-              style={{
-                width: "100%",
-                maxWidth: "440px",
-                borderRadius: "18px",
-                padding: "20px",
-                background: "#0b1324",
-                border: `1px solid ${hexToRgba(effectiveAccent, 0.45)}`,
-                color: "#f8fafc",
-                boxShadow: "0 24px 60px rgba(0, 0, 0, 0.55)",
-                display: "grid",
-                gap: "12px",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: "12px",
-                }}
-              >
-                <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontWeight: 800, fontSize: "15px" }}>
-                  <KeyRound size={16} color={effectiveAccent} />
-                  Gemini API Key (Optional BYOK)
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setApiModalOpen(false)}
-                  aria-label="Close API Key settings"
-                  style={{
-                    background: "transparent",
-                    border: 0,
-                    color: "#94a3b8",
-                    cursor: "pointer",
-                    padding: "4px",
-                  }}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              <p style={{ margin: 0, fontSize: "12.5px", lineHeight: 1.55, color: "#cbd5e1" }}>
-                Stored privately in your browser localStorage and sent via secure header on AI tool
-                requests inside this site. Leave blank to use built-in defaults.
-              </p>
-              <input
-                type="password"
-                value={apiKeyDraft}
-                onChange={(e) => setApiKeyDraft(e.target.value)}
-                placeholder="AIzaSy... (Google Gemini API Key)"
-                style={{
-                  width: "100%",
-                  borderRadius: "10px",
-                  border: "1px solid rgba(148, 163, 184, 0.3)",
-                  background: "#050b18",
-                  color: "#f8fafc",
-                  padding: "10px 12px",
-                  fontSize: "13px",
-                }}
-              />
-              {apiKeySavedToast && (
-                <div style={{ fontSize: "12px", color: "#34d399", fontWeight: 700 }}>
-                  API Key saved locally for this browser session.
-                </div>
-              )}
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                {storedApiKey && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      saveStoredGeminiKey("");
-                      setStoredApiKey("");
-                      setApiKeyDraft("");
-                      setApiModalOpen(false);
-                    }}
-                    style={{
-                      padding: "8px 12px",
-                      borderRadius: "10px",
-                      border: "1px solid rgba(248, 113, 113, 0.35)",
-                      background: "rgba(248, 113, 113, 0.12)",
-                      color: "#fecaca",
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Clear Key
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    saveStoredGeminiKey(apiKeyDraft);
-                    setStoredApiKey(apiKeyDraft.trim());
-                    setApiKeySavedToast(true);
-                    window.setTimeout(() => {
-                      setApiKeySavedToast(false);
-                      setApiModalOpen(false);
-                    }, 600);
-                  }}
-                  style={{
-                    padding: "8px 16px",
-                    borderRadius: "10px",
-                    border: 0,
-                    background: effectiveAccent,
-                    color: isLightColorHex(effectiveAccent) ? "#04101c" : "#ffffff",
-                    fontSize: "12.5px",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                  }}
-                >
-                  Save Key
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </TransferredToolRuntimeProvider>
   );

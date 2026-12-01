@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { generateWithGemini } from "@/features/website-builder/lib/gemini";
+import {
+  extractOptionalByokKey,
+  resolveWebsiteToolApiCredential,
+} from "@/features/website-builder/tools/tool-api-key-resolver";
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +90,41 @@ async function generateWithCustomKey(apiKey: string, system: string, prompt: str
     if (response.status !== 404) break;
   }
   throw new Error(`Custom Gemini key request failed with status ${lastStatus}`);
+}
+
+async function generateWithOpenAICompatible(
+  endpoint: string,
+  apiKey: string,
+  model: string,
+  system: string,
+  prompt: string,
+): Promise<string> {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${apiKey.trim()}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: prompt },
+      ],
+      response_format: { type: "json_object" },
+      max_tokens: 1600,
+      temperature: 0.25,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`OpenAI-compatible request failed with status ${response.status}`);
+  }
+  const payload = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const text = payload.choices?.[0]?.message?.content?.trim();
+  if (!text) throw new Error("Empty model response");
+  return text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
 }
 
 function buildDeterministicFallback(input: Required<Omit<RunToolRequest, "customApiKey">>): RunToolResponse {
@@ -509,15 +548,64 @@ export async function POST(request: Request) {
     extraParameters: normalized.secondaryInput,
   });
 
+  const userApiKey = extractOptionalByokKey(
+    request.headers,
+    body as Record<string, unknown>,
+  );
+  const credential = resolveWebsiteToolApiCredential({ userApiKey });
+
   try {
-    const rawJson = body.customApiKey?.trim()
-      ? await generateWithCustomKey(body.customApiKey.trim(), systemPrompt, userPrompt)
-      : await generateWithGemini({
+    let rawJson: string | null = null;
+    if (credential.ok && credential.apiKey) {
+      if (credential.source === "byok") {
+        if (credential.provider === "gemini") {
+          rawJson = await generateWithCustomKey(credential.apiKey, systemPrompt, userPrompt);
+        } else if (credential.provider === "openai") {
+          rawJson = await generateWithOpenAICompatible(
+            "https://api.openai.com/v1/chat/completions",
+            credential.apiKey,
+            "gpt-4o-mini",
+            systemPrompt,
+            userPrompt,
+          );
+        } else {
+          rawJson = await generateWithOpenAICompatible(
+            "https://openrouter.ai/api/v1/chat/completions",
+            credential.apiKey,
+            "openrouter/free",
+            systemPrompt,
+            userPrompt,
+          );
+        }
+      } else if (credential.provider === "gemini") {
+        rawJson = await generateWithGemini({
           system: systemPrompt,
           prompt: userPrompt,
           maxOutputTokens: 1500,
           timeoutMs: 14_000,
         });
+      } else if (credential.provider === "openai") {
+        rawJson = await generateWithOpenAICompatible(
+          "https://api.openai.com/v1/chat/completions",
+          credential.apiKey,
+          "gpt-4o-mini",
+          systemPrompt,
+          userPrompt,
+        );
+      } else {
+        rawJson = await generateWithOpenAICompatible(
+          "https://openrouter.ai/api/v1/chat/completions",
+          credential.apiKey,
+          "openrouter/free",
+          systemPrompt,
+          userPrompt,
+        );
+      }
+    }
+
+    if (!rawJson) {
+      return NextResponse.json(fallbackResult satisfies RunToolResponse);
+    }
 
     const parsed = JSON.parse(rawJson) as {
       summary?: string;

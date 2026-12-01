@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import type { SiteDocument } from "../domain/site-document";
 import { createEmbeddedToolSampleRequest, type EmbeddedToolSampleRequest } from "../tools/TransferredToolRuntimeContext";
 import { getEmbeddedToolWorkspace } from "../tools/embedded-tool-workspaces";
+import { getAuthenticToolTransferProfile } from "../tools/authentic-tool-transfer-config";
 import { InteractiveWebsiteToolRunner, resolveCatalogToolSlug } from "../tools/InteractiveWebsiteToolRunner";
 import { V2SingleToolLandingHero } from "./V2SingleToolLandingHero";
 
@@ -37,6 +38,7 @@ export function V2ToolLandingSection({
   const [sampleRequest, setSampleRequest] = useState<EmbeddedToolSampleRequest>();
   const resolvedSlug = resolveCatalogToolSlug(tool);
   const workspace = getEmbeddedToolWorkspace(resolvedSlug);
+  const transferProfile = getAuthenticToolTransferProfile(resolvedSlug);
   const sampleLabel = workspace?.label ?? (resolvedSlug ? undefined : "Example inputs");
 
   const runnerNode = (
@@ -57,6 +59,7 @@ export function V2ToolLandingSection({
     <V2SingleToolLandingHero
       h1Title={h1Title || tool.title}
       subtitle={subtitle !== undefined ? subtitle : tool.summary}
+      kpiStats={transferProfile.kpiStats}
       backLabel={backLabel}
       onBack={onBack}
       sampleLabel={sampleLabel}

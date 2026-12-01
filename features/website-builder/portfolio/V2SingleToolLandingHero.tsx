@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
+import { AuthenticToolKpiStrip } from "../tools/AuthenticToolKpiStrip";
+import type { ToolTransferKpiStat } from "../tools/authentic-tool-transfer-config";
 import styles from "./tool-landing-workspace.module.css";
 
 export interface V2SingleToolFaq {
@@ -13,6 +15,8 @@ export interface V2SingleToolLandingHeroProps {
   /** Single-string H1 title (prevents missing-space JSX bugs) */
   h1Title: string;
   subtitle: string;
+  /** Optional authentic 4-stat KPI strip mirroring `/tools/[slug]` */
+  kpiStats?: ToolTransferKpiStat[];
   /** Optional back breadcrumb when opened from a Multi-Tool Directory */
   backLabel?: string;
   onBack?: () => void;
@@ -27,6 +31,7 @@ export interface V2SingleToolLandingHeroProps {
 export function V2SingleToolLandingHero({
   h1Title,
   subtitle,
+  kpiStats,
   backLabel,
   onBack,
   sampleLabel,
@@ -83,6 +88,11 @@ export function V2SingleToolLandingHero({
               </button>
             </div>
           )}
+          {kpiStats && kpiStats.length > 0 ? (
+            <div className="px-3 pt-4 sm:px-6 sm:pt-5">
+              <AuthenticToolKpiStrip stats={kpiStats} />
+            </div>
+          ) : null}
           {children}
         </div>
 
