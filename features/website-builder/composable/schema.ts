@@ -57,12 +57,42 @@ export const PHASE_C2_BLOCK_CATEGORIES = {
   legacyCompat: ["HeroSection", "FeatureGrid", "RichTextBlock"],
 } as const;
 
+export const COMPOSABLE_BLOCK_CATEGORIES = {
+  ...PHASE_C2_BLOCK_CATEGORIES,
+  mediaInteractive: [
+    "ImageGalleryCarousel",
+    "BeforeAfterSlider",
+    "VideoEmbedCard",
+    "TabsShowcase",
+    "ModalDialogTrigger",
+    "InteractiveStatsRow",
+  ],
+  dataCharts: [
+    "SortableDataGrid",
+    "BarLineAreaChart",
+    "PieDonutChart",
+    "FunnelChartBlock",
+    "HeatmapChartBlock",
+    "KpiMetricStrip",
+  ],
+  formsConversion: [
+    "ContactLeadForm",
+    "NewsletterSubscribeBar",
+    "WaitlistCaptureCard",
+    "BookingLinkBanner",
+    "CustomHtmlEmbed",
+  ],
+} as const;
+
 export const REGISTERED_COMPOSABLE_BLOCK_TYPES = [
-  ...PHASE_C2_BLOCK_CATEGORIES.layout,
-  ...PHASE_C2_BLOCK_CATEGORIES.heroes,
-  ...PHASE_C2_BLOCK_CATEGORIES.marketing,
-  ...PHASE_C2_BLOCK_CATEGORIES.toolWebsite,
-  ...PHASE_C2_BLOCK_CATEGORIES.legacyCompat,
+  ...COMPOSABLE_BLOCK_CATEGORIES.layout,
+  ...COMPOSABLE_BLOCK_CATEGORIES.heroes,
+  ...COMPOSABLE_BLOCK_CATEGORIES.marketing,
+  ...COMPOSABLE_BLOCK_CATEGORIES.mediaInteractive,
+  ...COMPOSABLE_BLOCK_CATEGORIES.dataCharts,
+  ...COMPOSABLE_BLOCK_CATEGORIES.formsConversion,
+  ...COMPOSABLE_BLOCK_CATEGORIES.toolWebsite,
+  ...COMPOSABLE_BLOCK_CATEGORIES.legacyCompat,
 ] as const;
 
 export type RegisteredComposableBlockType =
@@ -844,8 +874,308 @@ export function getDemoComposableSiteDocument(): ComposableSiteDocument {
     },
   };
 
+  const dataPage: ComposablePageRecord = {
+    slug: "data",
+    title: "Data & Forms",
+    seoDescription:
+      "Phase C3 Data Grids, Recharts & Apache ECharts analytics, interactive media, and conversion forms.",
+    data: {
+      root: { props: { title: `${base.name} — Data & Forms` } },
+      content: [
+        {
+          type: "KpiMetricStrip",
+          props: {
+            id: "data-kpi-1",
+            surface: "crisp-light",
+            border: "hairline",
+            shadow: "soft",
+            heading: "Phase C3 Analytics, Media & Conversion Suite",
+            subheading:
+              "Heavy data grid and chart libraries lazy-load asynchronously without slowing initial marketing page renders.",
+            metrics: [
+              { label: "Total Registered Blocks", value: "44", delta: "7 categories", trend: "up", note: "MIT / Apache-2.0 / ISC" },
+              { label: "Lazy Chart Chunks", value: "5", delta: "ssr: false", trend: "up", note: "Zero marketing bloat" },
+              { label: "Mobile Grid Mode", value: "Auto List", delta: "390px safe", trend: "neutral", note: "Zero overflow" },
+              { label: "Sanitized Embeds", value: "100%", delta: "0 scripts", trend: "up", note: "Strict tag allowlist" },
+            ],
+          },
+        },
+        {
+          type: "SortableDataGrid",
+          props: {
+            id: "data-grid-1",
+            surface: "warm-paper",
+            border: "hairline",
+            shadow: "soft",
+            heading: "Sortable Tool Performance Matrix (TanStack Table v9)",
+            subheading:
+              "Sort columns alphabetically or numerically, filter globally, or inspect the automatic mobile list view.",
+            primaryColumnLabel: "Catalog Tool",
+            metricColumnLabel: "Quality Score",
+            pageSize: 5,
+            rows: [
+              { label: "On-page AI SEO Analyzer", category: "AI SEO", metric: 96, metricUnit: "pts", delta: "+14%", status: "positive" },
+              { label: "Meta Title Generator", category: "On-Page", metric: 93, metricUnit: "pts", delta: "+11%", status: "positive" },
+              { label: "Schema Markup Generator", category: "Technical", metric: 91, metricUnit: "pts", delta: "+9%", status: "positive" },
+              { label: "Readability & E-E-A-T", category: "Content Writing", metric: 86, metricUnit: "pts", delta: "+5%", status: "neutral" },
+              { label: "Keyword Clustering Tool", category: "Keywords", metric: 79, metricUnit: "pts", delta: "-2%", status: "warning" },
+              { label: "AI FAQ Generator", category: "AEO", metric: 90, metricUnit: "pts", delta: "+8%", status: "positive" },
+            ],
+          },
+        },
+        {
+          type: "BarLineAreaChart",
+          props: {
+            id: "data-bar-1",
+            surface: "crisp-light",
+            border: "hairline",
+            shadow: "soft",
+            chartType: "bar",
+            heading: "Weekly Tool Sessions vs Exports (Recharts)",
+            subheading: "Responsive SVG bar/line/area chart with clean grid hairlines.",
+            primaryLabel: "Workspace Runs",
+            secondaryLabel: "Exports Saved",
+            points: [
+              { label: "Week 1", primary: 1420, secondary: 510 },
+              { label: "Week 2", primary: 1960, secondary: 720 },
+              { label: "Week 3", primary: 2490, secondary: 980 },
+              { label: "Week 4", primary: 3180, secondary: 1340 },
+            ],
+          },
+        },
+        {
+          type: "PieDonutChart",
+          props: {
+            id: "data-donut-1",
+            surface: "warm-paper",
+            border: "hairline",
+            shadow: "soft",
+            variant: "donut",
+            heading: "Workflow Share by Category (Recharts)",
+            subheading: "Proportional distribution with accessible tabular breakdown.",
+            slices: [
+              { name: "AI SEO Audits", value: 46 },
+              { name: "Metadata & SERP", value: 24 },
+              { name: "JSON-LD Schema", value: 18 },
+              { name: "Writing & AEO", value: 12 },
+            ],
+          },
+        },
+        {
+          type: "FunnelChartBlock",
+          props: {
+            id: "data-funnel-1",
+            surface: "crisp-light",
+            border: "hairline",
+            shadow: "soft",
+            heading: "User Conversion Funnel (Apache ECharts SVG)",
+            subheading: "Tree-shaken ECharts SVG funnel with responsive ResizeObserver.",
+            stages: [
+              { stage: "Landing Visitors", value: 10000 },
+              { stage: "Directory Search", value: 6200 },
+              { stage: "Interactive Run", value: 3800 },
+              { stage: "Published Export", value: 1900 },
+            ],
+          },
+        },
+        {
+          type: "HeatmapChartBlock",
+          props: {
+            id: "data-heatmap-1",
+            surface: "warm-paper",
+            border: "hairline",
+            shadow: "soft",
+            heading: "Engagement Activity Heatmap (Apache ECharts SVG)",
+            subheading: "Weekly publishing intensity by day and window.",
+            cells: [
+              { xLabel: "Mon", yLabel: "Morning", value: 36 },
+              { xLabel: "Tue", yLabel: "Morning", value: 52 },
+              { xLabel: "Wed", yLabel: "Morning", value: 68 },
+              { xLabel: "Thu", yLabel: "Morning", value: 61 },
+              { xLabel: "Fri", yLabel: "Morning", value: 45 },
+              { xLabel: "Mon", yLabel: "Afternoon", value: 60 },
+              { xLabel: "Tue", yLabel: "Afternoon", value: 78 },
+              { xLabel: "Wed", yLabel: "Afternoon", value: 92 },
+              { xLabel: "Thu", yLabel: "Afternoon", value: 84 },
+              { xLabel: "Fri", yLabel: "Afternoon", value: 67 },
+            ],
+          },
+        },
+        {
+          type: "TabsShowcase",
+          props: {
+            id: "media-tabs-1",
+            surface: "crisp-light",
+            border: "hairline",
+            shadow: "soft",
+            heading: "Interactive Workflow Tabs",
+            subheading: "Switch product views cleanly without cluttering the fold.",
+            tabs: [
+              {
+                id: "seo",
+                label: "Technical Audit",
+                title: "Automated 28-Point SEO Inspection",
+                description:
+                  "Verify title tags, H1–H6 hierarchy, internal links, and AI search readiness inside one clean pane.",
+                metricValue: "28 Checks",
+                metricLabel: "Per Page Audit",
+                bullets: [
+                  { text: "Zero setup required with Platform Default credentials" },
+                  { text: "Direct link to /tools/on-page-ai-seo-analyzer" },
+                ],
+                ctaLabel: "Open SEO Analyzer",
+                ctaHref: "/tools/on-page-ai-seo-analyzer",
+              },
+              {
+                id: "schema",
+                label: "JSON-LD Builder",
+                title: "Connected Entity Structured Data",
+                description:
+                  "Generate valid Schema.org JSON-LD blocks ready for rich results verification.",
+                metricValue: "@graph",
+                metricLabel: "Validated Markup",
+                bullets: [
+                  { text: "Supports Article, FAQPage, and SoftwareApplication" },
+                  { text: "1-click copy & validator routing" },
+                ],
+                ctaLabel: "Open Schema Generator",
+                ctaHref: "/tools/schema-markup-generator",
+              },
+            ],
+          },
+        },
+        {
+          type: "BeforeAfterSlider",
+          props: {
+            id: "media-before-after-1",
+            surface: "warm-paper",
+            border: "hairline",
+            heading: "Before & After Edge Caching",
+            subheading: "Slide between legacy dynamic rendering and static-cached Composable RSC.",
+            beforeLabel: "Before",
+            beforeTitle: "Uncached Root SSR",
+            beforeMetric: "122 ms CPU",
+            beforeDescription: "Every public request re-ran dynamic server logic unnecessarily.",
+            afterLabel: "After",
+            afterTitle: "Cached Edge RSC",
+            afterMetric: "< 5 ms CPU",
+            afterDescription: "Clean HTML streams globally from edge caches with private routes excluded.",
+            initialPosition: 65,
+          },
+        },
+        {
+          type: "ImageGalleryCarousel",
+          props: {
+            id: "media-gallery-1",
+            surface: "crisp-light",
+            border: "hairline",
+            shadow: "soft",
+            heading: "System Surface Gallery (Embla)",
+            subheading: "Responsive horizontal slider cleanly contained across desktop and mobile.",
+            items: [
+              { tag: "Studio", title: "Puck Drag & Drop Composer", caption: "7 clean component categories." },
+              { tag: "Tools", title: "Live Catalog Bridge", caption: "Direct links into interactive /tools/[slug]." },
+              { tag: "Edge", title: "RSC HTML Streaming", caption: "Fast public delivery with CDN headers." },
+            ],
+          },
+        },
+        {
+          type: "ModalDialogTrigger",
+          props: {
+            id: "media-modal-1",
+            surface: "warm-paper",
+            border: "hairline",
+            heading: "Architecture Safeguard Summary",
+            description: "Inspect the licensing, sanitization, and bundle-split rules inside a clean modal dialog.",
+            triggerLabel: "Open Architecture Notes",
+            modalTitle: "Phase C3 Safeguards",
+            modalBody: "All interactive data grids, charts, videos, and HTML embeds enforce strict security and bundle-splitting guardrails.",
+            modalPoints: [
+              { text: "TanStack Table v9, Recharts, and tree-shaken ECharts load lazily (ssr: false)." },
+              { text: "CustomHtmlEmbed strips <script>, <iframe>, and event handlers." },
+              { text: "VideoEmbedCard restricts embeds strictly to YouTube, Vimeo, and Loom." },
+            ],
+            ctaLabel: "Explore Live Tools",
+            ctaHref: "/tools",
+          },
+        },
+        {
+          type: "InteractiveStatsRow",
+          props: {
+            id: "media-stats-row-1",
+            surface: "crisp-light",
+            border: "hairline",
+            heading: "Interactive Telemetry Switcher",
+            subheading: "Toggle views cleanly to inspect architecture vs catalog capacity.",
+            segments: [
+              {
+                id: "blocks",
+                label: "Block System",
+                stats: [
+                  { value: "44", label: "Core Composable Blocks", note: "7 structured categories" },
+                  { value: "5", label: "Lazy Data Modules", note: "Zero bloat on Home" },
+                  { value: "0", label: "MUI Commercial Locks", note: "100% MIT/Apache/ISC" },
+                  { value: "16", label: "Signature Templates", note: "100% untouched" },
+                ],
+              },
+              {
+                id: "edge",
+                label: "Cloudflare Budget",
+                stats: [
+                  { value: "< 5 ms", label: "Cached Edge CPU", note: "Public RSC routes" },
+                  { value: "3600s", label: "ISR Revalidation", note: "SWR 86400s header" },
+                  { value: "no-store", label: "Studio Privacy", note: "noindex + private" },
+                  { value: "4.6.7", label: "Lazy Zod Engine", note: "Worker memory safe" },
+                ],
+              },
+            ],
+          },
+        },
+        {
+          type: "NewsletterSubscribeBar",
+          props: {
+            id: "form-newsletter-1",
+            surface: "warm-paper",
+            border: "hairline",
+            heading: "Get Weekly SEO & Composable Builder Notes",
+            subheading: "Short engineering playbooks — unsubscribe anytime.",
+            placeholder: "you@company.com",
+            buttonLabel: "Subscribe",
+            privacyNote: "Zero tracking bloat. Validated inline.",
+            successMessage: "Subscribed — weekly notes confirmed.",
+          },
+        },
+        {
+          type: "ContactLeadForm",
+          props: {
+            id: "form-contact-1",
+            surface: "crisp-light",
+            border: "hairline",
+            shadow: "soft",
+            heading: "Request a Custom Integration",
+            subheading: "Validate form fields cleanly client-side with zero page reload.",
+            submitLabel: "Send Inquiry",
+            successMessage: "Thanks — your message has been captured cleanly.",
+            privacyNote: "We never share your email.",
+          },
+        },
+        {
+          type: "CustomHtmlEmbed",
+          props: {
+            id: "form-html-embed-1",
+            surface: "warm-paper",
+            border: "hairline",
+            heading: "Sanitized Editorial HTML Embed",
+            caption: "Tags allowlisted cleanly; scripts and inline handlers stripped automatically.",
+            html: "<h3>Verified Release Summary</h3><p>Composable engine sites separate static <strong>editorial prose</strong> from interactive blocks, keeping pages fast and secure.</p><ul><li>Allowed links: <a href=\"/tools\">Browse Catalog Tools</a></li><li>Blocked automatically: scripts, iframes, and unsafe handlers</li></ul>",
+          },
+        },
+      ],
+    },
+  };
+
   return {
     ...base,
-    pages: [base.pages[0], toolsPage, showcasePage, base.pages[1]],
+    pages: [base.pages[0], toolsPage, showcasePage, dataPage, base.pages[1]],
   };
 }

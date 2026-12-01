@@ -18,12 +18,27 @@ import {
   toolRenderComponents,
   type ToolBlockComponents,
 } from "./blocks/tool-blocks";
+import {
+  mediaRenderComponents,
+  type MediaBlockComponents,
+} from "./blocks/media-blocks";
+import {
+  dataRenderComponents,
+  type DataBlockComponents,
+} from "./blocks/data-blocks";
+import {
+  formRenderComponents,
+  type FormBlockComponents,
+} from "./blocks/form-blocks";
 
 export { safeHref } from "./tokens";
 
 export type ComposableBlockComponents = LayoutBlockComponents &
   HeroBlockComponents &
   MarketingBlockComponents &
+  MediaBlockComponents &
+  DataBlockComponents &
+  FormBlockComponents &
   ToolBlockComponents;
 
 export const composableRenderConfig: Config<ComposableBlockComponents> = {
@@ -31,6 +46,9 @@ export const composableRenderConfig: Config<ComposableBlockComponents> = {
     ...layoutRenderComponents,
     ...heroRenderComponents,
     ...marketingRenderComponents,
+    ...mediaRenderComponents,
+    ...dataRenderComponents,
+    ...formRenderComponents,
     ...toolRenderComponents,
   },
 };
