@@ -1,3 +1,4 @@
+import { readCloudflareRuntimeEnv } from "./cloudflare-image.server";
 import type {
   WriterAiImageGenerateRequest,
   WriterAiImageOverlay,
@@ -116,17 +117,20 @@ export async function directWriterVisualPrompt(
   input: WriterAiImageGenerateRequest,
 ): Promise<ArtDirectionPlan> {
   const fallback = buildDeterministicArtDirection(input);
-  const apiKey =
-    process.env.STUDIO_GEMINI_API_KEY?.trim() ||
-    process.env.GEMINI_API_KEY?.trim() ||
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
-    "";
+  const apiKey = readCloudflareRuntimeEnv([
+    "STUDIO_GEMINI_API_KEY",
+    "AUTONOMOUS_AUTOMATION_GEMINI_KEY",
+    "GEMINI_API_KEY",
+    "GOOGLE_GENERATIVE_AI_API_KEY",
+  ]);
 
   if (!apiKey) {
     return fallback;
   }
 
-  const model = process.env.WRITER_ART_DIRECTOR_MODEL || "gemini-2.5-flash-lite";
+  const model =
+    readCloudflareRuntimeEnv(["WRITER_ART_DIRECTOR_MODEL"]) ||
+    "gemini-2.5-flash-lite";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model,
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;

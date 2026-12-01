@@ -200,7 +200,7 @@ export function WriterAiImageModal({
               onChange={(e) =>
                 setModel(e.target.value as "lucid-origin" | "flux-1-schnell")
               }
-              className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs dark:border-white/15 dark:bg-[#11141B]"
+              className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs leading-normal text-slate-900 dark:border-white/15 dark:bg-[#11141B] dark:text-slate-100"
             >
               <option value="lucid-origin">Leonardo Lucid Origin (1152×640)</option>
               <option value="flux-1-schnell">FLUX.1 Schnell (1024×1024)</option>

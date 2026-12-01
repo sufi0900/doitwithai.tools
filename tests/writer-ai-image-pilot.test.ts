@@ -95,3 +95,48 @@ test("HybridAiVisualRenderer renders cleanly across all 3 visual modes with WCAG
     }
   }
 });
+
+test("Cloudflare preview runtime bindings supply CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_API_TOKEN", async (t) => {
+  const { generateCloudflareWorkersImage } = await import(
+    "../features/writer-workspace/ai-images/cloudflare-image.server"
+  );
+  const runtime = Symbol.for("__cloudflare-context__");
+  const globals = globalThis as typeof globalThis & Record<symbol, unknown>;
+  const original = globals[runtime];
+
+  globals[runtime] = {
+    env: {
+      CLOUDFLARE_ACCOUNT_ID: "cf-preview-account-id",
+      CLOUDFLARE_AI_API_TOKEN: "cf-preview-ai-token",
+    },
+  };
+  t.after(() => {
+    if (original === undefined) delete globals[runtime];
+    else globals[runtime] = original;
+  });
+
+  const dummyBytes = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.ok(
+      url.startsWith(
+        "https://api.cloudflare.com/client/v4/accounts/cf-preview-account-id/ai/run/@cf/",
+      ),
+    );
+    assert.equal(
+      new Headers(init.headers).get("authorization"),
+      "Bearer cf-preview-ai-token",
+    );
+    return new Response(dummyBytes, {
+      status: 200,
+      headers: { "Content-Type": "image/png" },
+    });
+  });
+
+  const output = await generateCloudflareWorkersImage({
+    prompt: "Editorial photography of a workspace, no text",
+    preferredModel: "lucid-origin",
+  });
+  assert.equal(output.provider, "cloudflare-free");
+  assert.equal(output.modelUsed, "@cf/leonardo/lucid-origin");
+  assert.ok(output.imageDataUrl.startsWith("data:image/png;base64,"));
+});

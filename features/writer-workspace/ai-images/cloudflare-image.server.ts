@@ -1,3 +1,31 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+
+/**
+ * Reads runtime variables/secrets from Cloudflare Workers (`getCloudflareContext().env`)
+ * first, then falls back cleanly to `process.env` in local Node/dev test environments.
+ */
+export function readCloudflareRuntimeEnv(keys: string[]): string {
+  try {
+    const cfEnv = getCloudflareContext().env as
+      | Record<string, unknown>
+      | undefined;
+    if (cfEnv) {
+      for (const key of keys) {
+        const val = cfEnv[key];
+        if (typeof val === "string" && val.trim()) return val.trim();
+      }
+    }
+  } catch {
+    // Node dev / unit tests fall back cleanly to process.env.
+  }
+
+  for (const key of keys) {
+    const val = process.env[key];
+    if (typeof val === "string" && val.trim()) return val.trim();
+  }
+  return "";
+}
+
 /**
  * Strict allowlist of Cloudflare-hosted (@cf/...) text-to-image models covered
  * by the 10,000 FREE Neurons/day allocation on Workers Paid.
@@ -125,11 +153,11 @@ export async function generateCloudflareWorkersImage({
   width?: number;
   height?: number;
 }): Promise<CloudflareImageOutput> {
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim() || "";
-  const apiToken =
-    process.env.CLOUDFLARE_AI_API_TOKEN?.trim() ||
-    process.env.CLOUDFLARE_API_TOKEN?.trim() ||
-    "";
+  const accountId = readCloudflareRuntimeEnv(["CLOUDFLARE_ACCOUNT_ID"]);
+  const apiToken = readCloudflareRuntimeEnv([
+    "CLOUDFLARE_AI_API_TOKEN",
+    "CLOUDFLARE_API_TOKEN",
+  ]);
 
   if (!accountId || !apiToken) {
     throw new Error(
