@@ -42,12 +42,13 @@ begin
     create policy "Users can view own composable AI credit ledger"
       on public.composable_ai_credit_ledger
       for select
-      using (auth.uid() = user_id);
+      to authenticated
+      using ((select auth.uid()) = user_id);
   end if;
 end
 $$;
 
--- Atomic monthly credit debit helper (invoked by server-side service role).
+-- Atomic monthly credit debit helper (invoked by server-side service role only).
 create or replace function public.debit_composable_ai_credits(
   p_user_id uuid,
   p_project_id text,
@@ -65,15 +66,16 @@ returns table (
 )
 language plpgsql
 security definer
+set search_path = ''
 as $$
 declare
-  v_month_start timestamptz := date_trunc('month', now());
+  v_month_start timestamptz := pg_catalog.date_trunc('month', pg_catalog.now());
   v_used integer := 0;
   v_remaining integer := 0;
 begin
-  perform pg_advisory_xact_lock(hashtext(p_user_id::text || ':composable_credits'));
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(p_user_id::text || ':composable_credits'));
 
-  select coalesce(sum(abs(credits_delta)), 0)::integer
+  select coalesce(pg_catalog.sum(pg_catalog.abs(credits_delta)), 0)::integer
     into v_used
   from public.composable_ai_credit_ledger
   where user_id = p_user_id
@@ -111,3 +113,6 @@ begin
   return query select true, (v_used + greatest(p_credits_cost, 0)), v_remaining;
 end;
 $$;
+
+revoke all on function public.debit_composable_ai_credits(uuid, text, text, text, integer, integer, text, jsonb) from public, anon, authenticated;
+grant execute on function public.debit_composable_ai_credits(uuid, text, text, text, integer, integer, text, jsonb) to service_role;
