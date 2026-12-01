@@ -44,6 +44,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/api/studio") ||
     pathname === "/ai-website-builder/studio" ||
     pathname.startsWith("/ai-website-builder/studio/") ||
+    pathname === "/ai-website-builder/custom" ||
+    pathname.startsWith("/ai-website-builder/custom/") ||
     pathname === "/ai-website-builder/start" ||
     pathname === "/ai-website-builder/claim" ||
     pathname === "/do-it-ai/website-studio" ||
@@ -82,6 +84,8 @@ export const config = {
     "/api/studio/:path*",
     "/ai-website-builder/studio",
     "/ai-website-builder/studio/:path*",
+    "/ai-website-builder/custom",
+    "/ai-website-builder/custom/:path*",
     "/ai-website-builder/start",
     "/ai-website-builder/claim",
     "/do-it-ai/website-studio",

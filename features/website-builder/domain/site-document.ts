@@ -16,6 +16,8 @@ export const templateOptions = ["doitwithai-flagship", "authority-niche-blog", "
 export const sceneFamilyOptions = ["doitwithai-editorial-grid", "orbital-showcase", "constellation-field", "kinetic-gallery", "velocity-roadster", "professional-2d"] as const;
 export const cvFactKindOptions = ["name", "role", "intro", "skill", "education", "experience"] as const;
 export const portfolioSectionOptions = ["about", "experience", "skills", "projects", "contact"] as const;
+export const websiteEngineOptions = ["signature", "composable"] as const;
+export type WebsiteEngine = (typeof websiteEngineOptions)[number];
 export const structuredBlockTypeOptions = ["heading", "paragraph", "quote", "list", "ordered-list", "image"] as const;
 export const socialPlatformOptions = ["facebook", "instagram", "linkedin", "x", "youtube", "tiktok", "github", "reddit", "quora", "website", "medium", "pinterest"] as const;
 export const opportunityStatusOptions = ["canonical", "draft", "review", "published", "archived"] as const;
@@ -246,6 +248,8 @@ export const siteDocumentSchema = z.object({
   projectId: z.string().min(1),
   revision: z.number().int().nonnegative(),
   updatedAt: z.string(),
+  engine: z.enum(websiteEngineOptions).optional(),
+  composable: z.unknown().optional(),
   identity: z.object({
     name: z.string().trim().min(1).max(60),
     role: z.string().trim().min(1).max(80),
@@ -344,6 +348,12 @@ export const DEFAULT_SITE_DOCUMENT: SiteDocument = {
   visitor: { enabled: false, facts: [] },
   opportunity: { status: "canonical", canonicalProjectId: null, variantOfProjectId: null, sourceRevision: null, name: "", type: "custom", title: "", brief: "", audience: "", objective: "", deadline: null, confidentiality: "private", visibility: "private", slug: "", includedProjectIds: [], approvalNotes: "", heroOverride: "", projectOrder: [], sourceSnapshot: { name: "", role: "", intro: "", aboutHeading: "", aboutBody: "", projectIds: [] } },
 };
+
+export function getSiteEngine(
+  doc: Pick<SiteDocument, "engine"> | null | undefined,
+): WebsiteEngine {
+  return doc?.engine === "composable" ? "composable" : "signature";
+}
 
 export function validateSiteDocument(value: unknown): SiteDocument {
   return siteDocumentSchema.parse(value);

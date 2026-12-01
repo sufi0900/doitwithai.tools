@@ -195,6 +195,7 @@ const nextConfig = {
       '/terms-and-conditions',
       '/what-our-ai-tool-can-do',
       '/author/:path*',
+      '/c/:path*',
       '/sitemap.xml',
       '/image-sitemap.xml',
     ];
@@ -204,6 +205,8 @@ const nextConfig = {
       '/studio/:path*',
       '/ai-website-builder/studio',
       '/ai-website-builder/studio/:path*',
+      '/ai-website-builder/custom',
+      '/ai-website-builder/custom/:path*',
       '/ai-website-builder/start',
       '/ai-website-builder/claim',
       '/do-it-ai/website-studio',
