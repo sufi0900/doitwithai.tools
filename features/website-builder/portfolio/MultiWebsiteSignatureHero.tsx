@@ -1,9 +1,12 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, CheckCircle2, ShieldCheck, Wrench } from "lucide-react";
 import type { SiteDocument } from "@/features/website-builder/domain/site-document";
 import type { MultiWebsiteSignatureContract } from "@/features/website-builder/domain/multi-website-signature-templates";
+import { FlagshipMultiToolHeroShowcase } from "./FlagshipMultiToolHeroShowcase";
+import { toFlagshipToolCardItems } from "./V2MultiToolDirectoryHub";
 
 export function MultiWebsiteSignatureHero({
   document,
@@ -12,6 +15,9 @@ export function MultiWebsiteSignatureHero({
   navigate,
   onOpenTool,
   onOpenPost,
+  isPreviewMode = false,
+  isDemoMode = false,
+  onCustomizeTool,
 }: {
   document: SiteDocument;
   contract: MultiWebsiteSignatureContract;
@@ -19,13 +25,50 @@ export function MultiWebsiteSignatureHero({
   navigate?: (section: "projects" | "contact" | "blog") => void;
   onOpenTool?: (id: string) => void;
   onOpenPost?: (id: string) => void;
+  isPreviewMode?: boolean;
+  isDemoMode?: boolean;
+  onCustomizeTool?: (id: string) => void;
 }) {
+  const router = useRouter();
   const { palette, typography } = contract;
   const tools = document.content.projects;
   const posts = document.publishing.posts
     .filter((post) => !publicBasePath || post.status === "published")
     .slice(0, 4);
   const Title = publicBasePath ? "h1" : "h2";
+
+  if (contract.layoutVariant === "saas-command-hub" || contract.id === "crisp-saas-utility-hub") {
+    return (
+      <div className="w-full bg-white dark:bg-[#14171D]">
+        <FlagshipMultiToolHeroShowcase
+          brandName={document.identity.name}
+          title={document.identity.name}
+          subtitle={document.identity.intro || document.identity.role || contract.tagline}
+          tools={toFlagshipToolCardItems(document, publicBasePath)}
+          onOpenTool={(tool) => {
+            if (publicBasePath) {
+              router.push(tool.href ?? `${publicBasePath}/projects/${tool.id}`);
+            } else {
+              onOpenTool?.(tool.id);
+            }
+          }}
+          onQuickLaunchTool={(tool) => {
+            if (publicBasePath) {
+              router.push(tool.href ?? `${publicBasePath}/projects/${tool.id}`);
+            } else {
+              onOpenTool?.(tool.id);
+            }
+          }}
+          isStudioEditMode={!isPreviewMode && !isDemoMode && !publicBasePath}
+          onCustomizeTool={
+            !isPreviewMode && !isDemoMode && !publicBasePath && onCustomizeTool
+              ? (tool) => onCustomizeTool(tool.id)
+              : undefined
+          }
+        />
+      </div>
+    );
+  }
 
   function renderToolAction(toolId: string, toolSlug: string, label: string) {
     const sharedStyle: React.CSSProperties = {

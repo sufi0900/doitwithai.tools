@@ -235,6 +235,18 @@ export function V2MultiToolDirectoryHub({
   );
 }
 
+export function toFlagshipToolCardItems(document: SiteDocument, publicBasePath?: string): V2DirectoryToolCardItem[] {
+  const source = publicBasePath ? projectsForPresentation(document) : document.content.projects;
+  return source.map((tool) => ({
+    id: tool.id,
+    title: tool.title,
+    description: tool.summary,
+    keywords: tool.technologies,
+    category: (tool.role || "Utility").replace(/^TOOL\s*\d+\s*[·•-]\s*/i, "").trim(),
+    href: publicBasePath ? `${publicBasePath}/projects/${tool.caseStudySlug || tool.id}` : undefined,
+  }));
+}
+
 export function V2WebsiteToolDirectory({
   document,
   publicBasePath,
@@ -248,14 +260,7 @@ export function V2WebsiteToolDirectory({
   onOpenTool?: (id: string) => void;
   onCustomizeTool?: (id: string) => void;
 }) {
-  const tools = (publicBasePath ? projectsForPresentation(document) : document.content.projects).map((tool) => ({
-    id: tool.id,
-    title: tool.title,
-    description: tool.summary,
-    keywords: tool.technologies,
-    category: (tool.role || "Utility").replace(/^TOOL\s*\d+\s*[·•-]\s*/i, "").trim(),
-    href: publicBasePath ? `${publicBasePath}/projects/${tool.caseStudySlug || tool.id}` : undefined,
-  }));
+  const tools = toFlagshipToolCardItems(document, publicBasePath);
 
   return (
     <V2MultiToolDirectoryHub

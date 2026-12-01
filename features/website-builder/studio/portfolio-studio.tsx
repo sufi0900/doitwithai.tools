@@ -37,7 +37,8 @@ import {
   unpublishLocalWebsiteProject,
 } from "@/features/website-builder/lib/local-websites-store";
 import { FlagshipSiteHeader, type FlagshipPage } from "../portfolio/FlagshipSiteHeader";
-import { V2WebsiteToolDirectory } from "../portfolio/V2MultiToolDirectoryHub";
+import { toFlagshipToolCardItems } from "../portfolio/V2MultiToolDirectoryHub";
+import { FlagshipMultiToolHeroShowcase } from "../portfolio/FlagshipMultiToolHeroShowcase";
 import { ToolPageCanvasEditor } from "./tool-page-canvas-editor";
 import { V2ToolLandingSection } from "../portfolio/V2ToolLandingSection";
 import { TemplateDemoPreviewBar, type DemoTemplateOption } from "../start/TemplateDemoPreviewBar";
@@ -781,12 +782,24 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
         />,
       );
     }
+    const studioEditable = !isPreviewMode && !isDemoMode;
     return renderCanvas(
-      <V2WebsiteToolDirectory
-        document={document}
-        onOpenTool={(itemId) => onNavigate({ section: "projects", itemId })}
-        onCustomizeTool={!isPreviewMode && !isDemoMode ? (itemId) => onNavigate({ section: "projects", itemId, property: "title" }) : undefined}
-      />,
+      <div className="w-full bg-white dark:bg-[#14171D]">
+        <FlagshipMultiToolHeroShowcase
+          brandName={document.identity.name}
+          title="Tools"
+          subtitle="Find a tool by name, task, or category."
+          tools={toFlagshipToolCardItems(document)}
+          onOpenTool={(tool) => onNavigate({ section: "projects", itemId: tool.id })}
+          onQuickLaunchTool={(tool) => onNavigate({ section: "projects", itemId: tool.id })}
+          isStudioEditMode={studioEditable}
+          onCustomizeTool={
+            studioEditable
+              ? (tool) => onNavigate({ section: "projects", itemId: tool.id, property: "title" })
+              : undefined
+          }
+        />
+      </div>,
     );
   }
   if (target.section === "projects" && target.itemId && target.itemId !== "__index__") {
@@ -938,6 +951,7 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
           onOpenToolsIndex={() => onNavigate({ section: "projects", itemId: "__index__" })}
           onSelectToolProperty={(itemId, property) => onNavigate({ section: "projects", itemId, property })}
           isPreviewMode={isPreviewMode}
+          isDemoMode={isDemoMode}
         />
       ) : isCollectionTemplate(document.design.template) ? (
         <CollectionHero document={document} navigate={navigateSection} />

@@ -57,6 +57,7 @@ export function FlagshipMultiToolHeroShowcase({
   }, [tools, selectedQuickToolId]);
 
   useEffect(() => {
+    const view = searchInputRef.current?.ownerDocument?.defaultView ?? window;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const isTyping =
@@ -65,11 +66,12 @@ export function FlagshipMultiToolHeroShowcase({
         target?.isContentEditable;
       if (e.key === "/" && !isTyping) {
         e.preventDefault();
+        e.stopPropagation();
         searchInputRef.current?.focus();
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    view.addEventListener("keydown", onKeyDown);
+    return () => view.removeEventListener("keydown", onKeyDown);
   }, []);
 
   const categoryBuckets = useMemo(() => {
@@ -265,7 +267,7 @@ export function FlagshipMultiToolHeroShowcase({
                       e.stopPropagation();
                       onCustomizeTool(tool);
                     }}
-                    className="absolute top-3.5 right-3.5 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white/95 px-2 py-1 text-[11px] font-medium text-slate-600 opacity-0 transition-opacity hover:border-[#3B5BDB] hover:text-[#3B5BDB] group-hover:opacity-100 focus:opacity-100 dark:border-white/12 dark:bg-[#14171D] dark:text-slate-300 dark:hover:border-[#4F6BFF] dark:hover:text-[#8BA3FF]"
+                    className="absolute top-3.5 right-3.5 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white/95 px-2 py-1 text-[11px] font-medium text-slate-600 opacity-90 transition-opacity hover:opacity-100 hover:border-[#3B5BDB] hover:text-[#3B5BDB] focus:opacity-100 dark:border-white/12 dark:bg-[#14171D] dark:text-slate-300 dark:hover:border-[#4F6BFF] dark:hover:text-[#8BA3FF]"
                   >
                     <SlidersHorizontal className="h-3 w-3" />
                     <span>Customize</span>

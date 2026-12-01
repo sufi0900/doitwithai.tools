@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   BookOpen,
@@ -28,7 +29,8 @@ import { getMultiWebsiteSignatureContract } from "@/features/website-builder/dom
 import { MultiWebsiteSignatureHero } from "./MultiWebsiteSignatureHero";
 import { getSingleWebsiteSignatureContract } from "@/features/website-builder/domain/single-website-signature-templates";
 import { SingleWebsiteSignatureHero } from "./SingleWebsiteSignatureHero";
-import { V2WebsiteToolDirectory } from "./V2MultiToolDirectoryHub";
+import { toFlagshipToolCardItems } from "./V2MultiToolDirectoryHub";
+import { FlagshipMultiToolHeroShowcase } from "./FlagshipMultiToolHeroShowcase";
 import { V2ToolLandingSection } from "./V2ToolLandingSection";
 
 import { EditorialShowcaseHero, isEditorialShowcase } from "./editorial-showcase";
@@ -236,6 +238,7 @@ export function EditorialFlagshipHero({
   onOpenToolsIndex,
   onSelectToolProperty,
   isPreviewMode = false,
+  isDemoMode = false,
 }: {
   document: SiteDocument;
   publicBasePath?: string;
@@ -245,7 +248,9 @@ export function EditorialFlagshipHero({
   onOpenToolsIndex?: () => void;
   onSelectToolProperty?: (toolId: string, property: ToolPageField) => void;
   isPreviewMode?: boolean;
+  isDemoMode?: boolean;
 }) {
+  const router = useRouter();
   const template = document.design.template;
   const accentTheme = ACCENT_PALETTE[document.design.accent] ?? ACCENT_PALETTE.indigo;
   const bgTheme = BG_SURFACE[document.design.background] ?? BG_SURFACE.midnight;
@@ -302,6 +307,9 @@ export function EditorialFlagshipHero({
         navigate={navigate}
         onOpenTool={onOpenTool}
         onOpenPost={onOpenPost}
+        isPreviewMode={isPreviewMode}
+        isDemoMode={isDemoMode}
+        onCustomizeTool={onSelectToolProperty ? (id) => onSelectToolProperty(id, "title") : undefined}
       />
     );
   }
@@ -366,14 +374,35 @@ export function EditorialFlagshipHero({
 
   // 2. MULTI-TOOL FLAGSHIP DIRECTORY & PUBLICATION (doitwithai-flagship)
   if (template === "doitwithai-flagship") {
+    const flagshipTools = toFlagshipToolCardItems(document, publicBasePath);
+    const studioEditable = !isPreviewMode && !isDemoMode && !publicBasePath;
     return (
-      <section id="hero" className="w-full">
-        <V2WebsiteToolDirectory
-          document={document}
-          homepage
-          publicBasePath={publicBasePath}
-          onOpenTool={onOpenTool}
-          onCustomizeTool={!isPreviewMode && onSelectToolProperty ? (id) => onSelectToolProperty(id, "title") : undefined}
+      <section id="hero" className="w-full bg-white dark:bg-[#14171D]">
+        <FlagshipMultiToolHeroShowcase
+          brandName={document.identity.name}
+          title={document.identity.name}
+          subtitle={document.identity.intro || document.identity.role}
+          tools={flagshipTools}
+          onOpenTool={(tool) => {
+            if (publicBasePath) {
+              router.push(tool.href ?? `${publicBasePath}/projects/${tool.id}`);
+            } else {
+              onOpenTool?.(tool.id);
+            }
+          }}
+          onQuickLaunchTool={(tool) => {
+            if (publicBasePath) {
+              router.push(tool.href ?? `${publicBasePath}/projects/${tool.id}`);
+            } else {
+              onOpenTool?.(tool.id);
+            }
+          }}
+          isStudioEditMode={studioEditable}
+          onCustomizeTool={
+            studioEditable && onSelectToolProperty
+              ? (tool) => onSelectToolProperty(tool.id, "title")
+              : undefined
+          }
         />
       </section>
     );

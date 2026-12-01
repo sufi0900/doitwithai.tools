@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { SiteDocument } from "@/features/website-builder/domain/site-document";
 import { PortfolioNavigation, PortfolioSections } from "@/features/website-builder/portfolio/portfolio-sections";
 import { SceneRenderer } from "@/features/website-builder/scene/scene-renderer";
@@ -11,7 +12,8 @@ import { EditorialFlagshipHero, isEditorialFlagshipTemplate } from "@/features/w
 import { ProfessionalHeroAside } from "@/features/website-builder/portfolio/professional-hero-aside";
 import { FlagshipSiteHeader } from "../portfolio/FlagshipSiteHeader";
 import { V2ToolLandingSection } from "../portfolio/V2ToolLandingSection";
-import { V2WebsiteToolDirectory } from "../portfolio/V2MultiToolDirectoryHub";
+import { toFlagshipToolCardItems } from "../portfolio/V2MultiToolDirectoryHub";
+import { FlagshipMultiToolHeroShowcase } from "../portfolio/FlagshipMultiToolHeroShowcase";
 import { VisitorVox } from "./visitor-vox";
 
 const backgroundClass: Record<SiteDocument["design"]["background"], string> = {
@@ -30,6 +32,7 @@ export function PublicPortfolio({
   shareToken,
   isShared,
 }: { document: SiteDocument; slug: string; basePath?: string; shareToken?: string; isShared?: boolean }) {
+  const router = useRouter();
   const path = basePath ?? `/p/${slug}`;
   const [reducedMotion, setReducedMotion] = useState(false);
   useEffect(() => {
@@ -69,8 +72,16 @@ export function PublicPortfolio({
       )}
       <div className="portfolio-preview" aria-label={`${document.identity.name}'s website`}>
         {isFlagship ? (
-          <section id="hero">
-            <V2WebsiteToolDirectory document={document} publicBasePath={path} homepage />
+          <section id="hero" className="w-full bg-white dark:bg-[#14171D]">
+            <FlagshipMultiToolHeroShowcase
+              brandName={document.identity.name}
+              title={document.identity.name}
+              subtitle={document.identity.intro || document.identity.role}
+              tools={toFlagshipToolCardItems(document, path)}
+              onOpenTool={(tool) => router.push(tool.href ?? `${path}/projects/${tool.id}`)}
+              onQuickLaunchTool={(tool) => router.push(tool.href ?? `${path}/projects/${tool.id}`)}
+              isStudioEditMode={false}
+            />
           </section>
         ) : launchpadTool ? (
           <section id="hero">

@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { isCollectionTemplate, isLightTemplate } from "@/features/website-builder/domain/template-contracts";
 import { ArrowLeft, ArrowUpRight, Search } from "lucide-react";
 import Image from "next/image";
 import type { SiteDocument } from "@/features/website-builder/domain/site-document";
 import { projectsForPresentation } from "@/features/website-builder/domain/opportunity";
 import { FlagshipSiteHeader } from "../portfolio/FlagshipSiteHeader";
-import { V2WebsiteToolDirectory } from "../portfolio/V2MultiToolDirectoryHub";
+import { toFlagshipToolCardItems } from "../portfolio/V2MultiToolDirectoryHub";
+import { FlagshipMultiToolHeroShowcase } from "../portfolio/FlagshipMultiToolHeroShowcase";
 
 export function PublicProjectsIndex({
   document,
@@ -18,6 +20,7 @@ export function PublicProjectsIndex({
   portfolioSlug: string;
   basePath?: string;
 }) {
+  const router = useRouter();
   const path = basePath ?? `/p/${portfolioSlug}`;
   const projects = projectsForPresentation(document);
   const template = document.design.template;
@@ -36,7 +39,15 @@ export function PublicProjectsIndex({
     return (
       <main className="website-builder-scope min-h-screen bg-white dark:bg-[#14171D]">
         <FlagshipSiteHeader document={document} publicBasePath={path} activePage="tools" />
-        <V2WebsiteToolDirectory document={document} publicBasePath={path} />
+        <FlagshipMultiToolHeroShowcase
+          brandName={document.identity.name}
+          title="Tools"
+          subtitle="Find a tool by name, task, or category."
+          tools={toFlagshipToolCardItems(document, path)}
+          onOpenTool={(tool) => router.push(tool.href ?? `${path}/projects/${tool.id}`)}
+          onQuickLaunchTool={(tool) => router.push(tool.href ?? `${path}/projects/${tool.id}`)}
+          isStudioEditMode={false}
+        />
       </main>
     );
   }

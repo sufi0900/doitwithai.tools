@@ -2072,6 +2072,18 @@ body.public-site.light-theme {
 .bg-obsidian,
 .portfolio-preview.bg-obsidian { background:#050816; }
 
+.portfolio-preview:not(.light-theme) {
+  color-scheme: dark;
+  --panel: rgba(10,16,31,.82);
+  --line: rgba(255,255,255,.1);
+  --muted: #aab6ca;
+  --text: #f7f9ff;
+  color: var(--text);
+}
+.portfolio-preview:not(.light-theme) .portfolio-copy h2 {
+  color: var(--text);
+}
+
 .website-builder-scope.light-theme,
 .portfolio-preview.light-theme,
 .published-content-page.light-theme,
