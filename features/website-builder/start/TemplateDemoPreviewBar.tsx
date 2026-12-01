@@ -49,6 +49,12 @@ export function TemplateDemoPreviewBar({
   onEditThisWebsite,
   backHref = "/ai-website-builder",
 }: TemplateDemoPreviewBarProps) {
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const grouped = templates.reduce<Record<string, DemoTemplateOption[]>>(
     (acc, tpl) => {
       if (!acc[tpl.group]) acc[tpl.group] = [];
@@ -143,7 +149,7 @@ export function TemplateDemoPreviewBar({
             aria-label="Switch theme"
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/[0.06]"
           >
-            {themeMode === "dark" ? (
+            {mounted && themeMode === "dark" ? (
               <Sun className="h-3.5 w-3.5" />
             ) : (
               <Moon className="h-3.5 w-3.5" />

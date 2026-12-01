@@ -41,10 +41,12 @@ const Hero = () => {
 
 // Replace the first useEffect (line ~20) with this:
 useEffect(() => {
+  const heroEl = heroRef.current;
+  if (!heroEl) return;
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   
   // CRITICAL: Ensure these elements are NEVER hidden by initial CSS animations
-  const criticalElements = document.querySelectorAll(`${criticalContentSelectors.mainHeading}, ${criticalContentSelectors.primarySubheading}, ${criticalContentSelectors.primaryCTA}`);
+  const criticalElements = heroEl.querySelectorAll(`${criticalContentSelectors.mainHeading}, ${criticalContentSelectors.primarySubheading}, ${criticalContentSelectors.primaryCTA}`);
   criticalElements.forEach(el => {
     (el as HTMLElement).style.opacity = '1';
     (el as HTMLElement).style.transform = 'none';
@@ -58,7 +60,7 @@ useEffect(() => {
       if (prefersReducedMotion) {
         heroRef.current.classList.add('reduced-motion');
         // Make all animated items instantly visible for reduced motion
-        document.querySelectorAll('.audience-badge, .ai-benefit-card, .value-indicator, .press-button-secondary, .background-svg-container').forEach(el => {
+        heroEl.querySelectorAll('.audience-badge, .ai-benefit-card, .value-indicator, .press-button-secondary, .background-svg-container').forEach(el => {
           const htmlEl = el as HTMLElement;
           htmlEl.style.opacity = '1';
           htmlEl.style.transform = 'none';
@@ -79,10 +81,12 @@ useEffect(() => {
   // IntersectionObserver for continuous background animations (SVGs, shimmer)
   // This useEffect will now primarily *pause* and *resume* animations, not trigger initial render.
   useEffect(() => {
+    const heroEl = heroRef.current;
+    if (!heroEl) return;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) {
       // In reduced motion, we want to ensure SVGs don't animate at all
-      document.querySelectorAll('svg circle, svg path, svg rect, svg polygon').forEach(el => {
+      heroEl.querySelectorAll('svg circle, svg path, svg rect, svg polygon').forEach(el => {
         el.classList.remove('animate-svg'); // Remove classes that apply animations
         (el as HTMLElement).style.animation = 'none'; // Directly disable any inline animations
       });
@@ -111,7 +115,7 @@ useEffect(() => {
       });
     }, { threshold: 0.1 });
 
-    const elementsToObserve = document.querySelectorAll(
+    const elementsToObserve = heroEl.querySelectorAll(
       '.svg-animated-element,' +
       '[style*="animation"],' +
       '.animate-pulse,' +
@@ -127,7 +131,9 @@ useEffect(() => {
   // THIS useEffect for pausing animations when tab is not active (essential for continuous animations)
   useEffect(() => {
     const handleVisibilityChange = () => {
-      const animatedElements = document.querySelectorAll(
+      const heroEl = heroRef.current;
+      if (!heroEl) return;
+      const animatedElements = heroEl.querySelectorAll(
         '[style*="animation"],.animate-pulse,.animate-shimmer-custom,.svg-animated-element,.ai-benefit-card'
       );
       animatedElements.forEach(el => {

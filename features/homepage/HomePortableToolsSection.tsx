@@ -21,7 +21,7 @@ export default function HomePortableToolsSection() {
         <div className="rounded-3xl border border-slate-200/90 bg-slate-50/80 p-6 shadow-lg dark:border-slate-800 dark:bg-[#161F30] sm:p-10">
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             {/* Left Content */}
-            <div className="lg:col-span-7">
+            <div className="min-w-0 lg:col-span-7">
               <p className="home-eyebrow inline-flex items-center gap-1.5">
                 <Sparkles size={14} className="text-[#5271ff]" />
                 <span>Zero Terminal Commands · Standalone Web Apps</span>
@@ -114,7 +114,7 @@ export default function HomePortableToolsSection() {
             </div>
 
             {/* Right Visual Package Preview */}
-            <div className="lg:col-span-5">
+            <div className="min-w-0 lg:col-span-5">
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700/80 dark:bg-[#0B1120]">
                 <div className="flex items-center justify-between border-b border-slate-200/80 pb-3 dark:border-slate-800">
                   <div className="flex items-center gap-2">
@@ -132,7 +132,7 @@ export default function HomePortableToolsSection() {
 
                 <div className="mt-4 space-y-3 font-mono text-xs">
                   <div className="rounded-xl border border-slate-200/90 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950/90">
-                    <p className="text-[11px] font-bold text-[#5271FF] dark:text-[#9aabff]">
+                    <p className="break-all text-[11px] font-bold text-[#5271FF] dark:text-[#9aabff]">
                       📦 on-page-ai-seo-analyzer-portable-pack.zip
                     </p>
                     <ul className="mt-2 space-y-1.5 text-[11px] text-slate-600 dark:text-slate-400">
