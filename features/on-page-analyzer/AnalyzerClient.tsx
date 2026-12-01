@@ -117,7 +117,10 @@ function Badge({ status }: { status: Status }) {
   );
 }
 export default function AnalyzerClient() {
-  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
+  const transferredRuntime = useTransferredToolRuntime();
+  const embedded = Boolean(transferredRuntime?.workspaceOnly);
+  const isTransferred = Boolean(transferredRuntime?.isTransferredTool);
+  const suppressUrlHash = embedded || isTransferred;
   const [source, setSource] = useState<"url" | "paste">("url"),
     [url, setUrl] = useState(""),
     [html, setHtml] = useState("");
@@ -209,7 +212,7 @@ export default function AnalyzerClient() {
   function navigateSection(next: Section, updateHistory = true) {
     if (importScroll.current) clearTimeout(importScroll.current);
     setFilter("all");
-    if (!embedded && updateHistory && window.location.hash !== sectionHash(next))
+    if (!suppressUrlHash && updateHistory && window.location.hash !== sectionHash(next))
       window.history.pushState(window.history.state, "", sectionHash(next));
     if (next === section) {
       requestAnimationFrame(() => scrollToCategory(next));
@@ -224,7 +227,7 @@ export default function AnalyzerClient() {
     scrollToCategory(section);
   }, [section, active]);
   useEffect(() => {
-    if (embedded) return;
+    if (suppressUrlHash) return;
     const restore = () => {
       const next = sectionFromHash(window.location.hash) || "overview";
       pendingNavigation.current = true;
@@ -239,7 +242,7 @@ export default function AnalyzerClient() {
       window.removeEventListener("popstate", restore);
       window.removeEventListener("hashchange", restore);
     };
-  }, [embedded]);
+  }, [suppressUrlHash]);
 
   // Auto-load ?url= & ?keyword= from query params or pre-load sample audit on initial mount
   useEffect(() => {
@@ -344,7 +347,7 @@ export default function AnalyzerClient() {
         );
       setPage(data.result);
       setChanges([]);
-      setSection(embedded ? "overview" : sectionFromHash(window.location.hash) || "overview");
+      setSection(suppressUrlHash ? "overview" : sectionFromHash(window.location.hash) || "overview");
       setMode("audit");
       setFilter("all");
       setReview(null);
@@ -365,7 +368,7 @@ export default function AnalyzerClient() {
         importScroll.current = setTimeout(
           () =>
             scrollToCategory(
-              embedded ? "overview" : sectionFromHash(window.location.hash) || "overview",
+              suppressUrlHash ? "overview" : sectionFromHash(window.location.hash) || "overview",
             ),
           80,
         );

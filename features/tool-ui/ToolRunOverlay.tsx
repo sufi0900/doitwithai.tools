@@ -50,7 +50,12 @@ export function ToolRunOverlay({
   cancelLabel?: string;
   hint?: string;
 }) {
-  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
+  const transferredRuntime = useTransferredToolRuntime();
+  const embedded = Boolean(
+    transferredRuntime?.workspaceOnly ||
+      transferredRuntime?.suppressBlockingModals ||
+      transferredRuntime?.isTransferredTool,
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();

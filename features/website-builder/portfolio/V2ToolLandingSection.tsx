@@ -6,6 +6,7 @@ import { createEmbeddedToolSampleRequest, type EmbeddedToolSampleRequest } from 
 import { getEmbeddedToolWorkspace } from "../tools/embedded-tool-workspaces";
 import { getAuthenticToolTransferProfile } from "../tools/authentic-tool-transfer-config";
 import { InteractiveWebsiteToolRunner, resolveCatalogToolSlug } from "../tools/InteractiveWebsiteToolRunner";
+import { hasTransferredToolComponent } from "../tools/transferred-tool-registry";
 import { V2SingleToolLandingHero } from "./V2SingleToolLandingHero";
 
 export interface V2ToolLandingSectionProps {
@@ -37,6 +38,32 @@ export function V2ToolLandingSection({
 }: V2ToolLandingSectionProps) {
   const [sampleRequest, setSampleRequest] = useState<EmbeddedToolSampleRequest>();
   const resolvedSlug = resolveCatalogToolSlug(tool);
+  const isAuthenticCatalogTool = Boolean(
+    resolvedSlug && hasTransferredToolComponent(resolvedSlug),
+  );
+
+  if (isAuthenticCatalogTool) {
+    const runnerNode = (
+      <InteractiveWebsiteToolRunner
+        key={tool.id}
+        tool={tool}
+        sampleRequest={sampleRequest}
+        siteName={siteName}
+        siteSlug={siteSlug}
+        publicBasePath={publicBasePath}
+        siteAccent={siteAccent}
+        siteBackground={siteBackground}
+        displayMode="full-landing"
+        h1Title={h1Title}
+        subtitle={subtitle}
+        backLabel={backLabel}
+        onBack={onBack}
+      />
+    );
+
+    return <>{wrapRunner ? wrapRunner(runnerNode) : runnerNode}</>;
+  }
+
   const workspace = getEmbeddedToolWorkspace(resolvedSlug);
   const transferProfile = getAuthenticToolTransferProfile(resolvedSlug);
   const sampleLabel = workspace?.label ?? (resolvedSlug ? undefined : "Example inputs");

@@ -50,7 +50,7 @@ export function V2SingleToolLandingHero({
     <div className="w-full bg-white dark:bg-[#14171D]">
       {/* Matte Charcoal Compact Hero Band */}
       <section className="w-full bg-[#14171D] px-4 pt-5 pb-12 text-white sm:px-8 sm:pt-8 sm:pb-16">
-        <div className="mx-auto max-w-4xl">
+        <div className="mx-auto max-w-6xl">
           {backLabel && onBack ? (
             <button
               type="button"
@@ -73,7 +73,7 @@ export function V2SingleToolLandingHero({
         </div>
       </section>
 
-      <section className="relative mx-auto -mt-6 max-w-4xl px-3 pb-8 sm:-mt-9 sm:px-8">
+      <section className="relative mx-auto -mt-6 max-w-6xl px-3 pb-8 sm:-mt-9 sm:px-8">
         <div className={`${styles.workspace} rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#181C24]`}>
           {sampleLabel && onSelectSample && (
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-slate-200 px-3 py-1.5 dark:border-white/10 sm:px-5">

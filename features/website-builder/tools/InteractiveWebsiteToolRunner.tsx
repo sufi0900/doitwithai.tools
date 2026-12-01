@@ -432,6 +432,7 @@ function buildNativeToolScopeCss(params: {
   effectiveThemeMode: "dark" | "light";
   hasCustomBackground: boolean;
   workspaceOnly: boolean;
+  hasExplicitToolTheme?: boolean;
 }) {
   const {
     scopeClass,
@@ -442,6 +443,7 @@ function buildNativeToolScopeCss(params: {
     effectiveThemeMode,
     hasCustomBackground,
     workspaceOnly,
+    hasExplicitToolTheme = false,
   } = params;
   const isDark = effectiveThemeMode === "dark";
   const accentFg = isLightColorHex(effectiveAccent) ? "#04101c" : "#ffffff";
@@ -474,6 +476,20 @@ function buildNativeToolScopeCss(params: {
         background: ${effectiveAccent};
         color: ${accentFg};
       }
+    `;
+  }
+  if (!hasExplicitToolTheme) {
+    return `
+      .${scopeClass} {
+        container-type: inline-size;
+        min-width: 0;
+        overflow-x: clip;
+      }
+      .${scopeClass} [data-portable-hero-bar="true"],
+      .${scopeClass} aside[aria-label="Supporting guides and related tools"] {
+        display: none !important;
+      }
+      .${scopeClass} h1 { overflow-wrap: anywhere; }
     `;
   }
   const heroBg = hasCustomBackground
@@ -609,9 +625,9 @@ function applyNativeToolOverrides(params: {
   const baseHref = siteSlug ? `/p/${siteSlug}` : "#";
   const toolsHref = siteSlug ? `/p/${siteSlug}/projects` : "#projects";
 
-  // 1. Safe non-destructive breadcrumb update (text-only + href attr)
+  // 1. Safe non-destructive breadcrumb update (text-only + href attr for legacy non-ToolLandingHero pages)
   const breadcrumb = container.querySelector<HTMLElement>('nav[aria-label="Breadcrumb"]');
-  if (breadcrumb) {
+  if (breadcrumb && breadcrumb.querySelector('a[href="/tools"]')) {
     const links = breadcrumb.querySelectorAll<HTMLAnchorElement>("a");
     if (links[0]) {
       updateElementTextNodePreservingIcons(links[0], cleanBrand);
@@ -629,6 +645,7 @@ function applyNativeToolOverrides(params: {
 
   // 2. Hero overrides & universal [data-wb-property] annotations
   const h1 = container.querySelector<HTMLElement>("h1");
+  const h1ManagedByToolLandingHero = Boolean(h1 && h1.dataset.wbProperty === "title" && displayMode === "full-landing");
   const heroContainer = h1?.closest<HTMLElement>("section, div.relative");
   const heroGrid = heroContainer?.querySelector<HTMLElement>(".grid");
   const heroLeftCol = h1?.parentElement;
@@ -661,7 +678,7 @@ function applyNativeToolOverrides(params: {
       !heroGrid.querySelector("input, textarea, select, form") ? "none" : "";
   }
 
-  if (h1 && overrides.title && tool.title.trim() && h1.dataset.wbTitleApplied !== tool.title) {
+  if (h1 && !h1ManagedByToolLandingHero && overrides.title && tool.title.trim() && h1.dataset.wbTitleApplied !== tool.title) {
     h1.dataset.wbTitleApplied = tool.title;
     h1.textContent = tool.title;
   }
@@ -685,7 +702,7 @@ function applyNativeToolOverrides(params: {
       }
     }
 
-    if (leadEl && overrides.summary && tool.summary?.trim()) {
+    if (leadEl && !h1ManagedByToolLandingHero && overrides.summary && tool.summary?.trim()) {
       if (leadEl.textContent !== tool.summary.trim()) {
         leadEl.textContent = tool.summary.trim();
       }
@@ -942,6 +959,10 @@ function TransferredCatalogToolFrame(props: {
   sampleRequest?: EmbeddedToolSampleRequest;
   allTools?: WebsiteToolSpec[];
   onSelectTool?: (tool: WebsiteToolSpec) => void;
+  h1Title?: string;
+  subtitle?: string;
+  backLabel?: string;
+  onBack?: () => void;
 }) {
   const {
     tool,
@@ -957,6 +978,10 @@ function TransferredCatalogToolFrame(props: {
     sampleRequest,
     allTools,
     onSelectTool,
+    h1Title,
+    subtitle,
+    backLabel,
+    onBack,
   } = props;
 
   const router = useRouter();
@@ -978,6 +1003,34 @@ function TransferredCatalogToolFrame(props: {
     () => getAuthenticToolTransferProfile(resolvedSlug),
     [resolvedSlug],
   );
+  const catalogTool = useMemo(() => getCatalogToolBySlug(resolvedSlug), [resolvedSlug]);
+  const hasExplicitToolTheme = Boolean(
+    isValidHex(tool.toolAccentHex) ||
+      isValidHex(tool.toolBackgroundHex) ||
+      isValidHex(tool.toolSurfaceHex) ||
+      (tool.toolGradientPreset && tool.toolGradientPreset !== "auto") ||
+      (tool.toolThemeMode && tool.toolThemeMode !== "auto"),
+  );
+  const heroOverrides = useMemo(
+    () => shouldApplyHeroOverride(tool, catalogTool),
+    [tool, catalogTool],
+  );
+  const hasExplicitFieldEdit = (field: string) =>
+    Boolean(
+      tool.toolPageEdits?.baseline &&
+        Object.prototype.hasOwnProperty.call(tool.toolPageEdits.baseline, field),
+    );
+  const heroTitleOverride = h1Title?.trim()
+    ? h1Title.trim()
+    : heroOverrides.title || hasExplicitFieldEdit("title")
+      ? tool.title.trim()
+      : undefined;
+  const heroDescriptionOverride =
+    subtitle !== undefined && subtitle.trim().length > 0
+      ? subtitle.trim()
+      : heroOverrides.summary || hasExplicitFieldEdit("summary")
+        ? tool.summary.trim()
+        : undefined;
 
   useEffect(() => {
     setIsClientMounted(true);
@@ -1061,6 +1114,7 @@ function TransferredCatalogToolFrame(props: {
         effectiveThemeMode,
         hasCustomBackground,
         workspaceOnly,
+        hasExplicitToolTheme,
       }),
     [
       scopeClass,
@@ -1071,8 +1125,15 @@ function TransferredCatalogToolFrame(props: {
       effectiveThemeMode,
       hasCustomBackground,
       workspaceOnly,
+      hasExplicitToolTheme,
     ],
   );
+  const activeRuntimeThemeMode: "light" | "dark" =
+    hasExplicitToolTheme && !workspaceOnly
+      ? effectiveThemeMode
+      : isClientMounted && resolvedTheme === "dark"
+        ? "dark"
+        : "light";
 
   const hasManifestEntry = hasTransferredToolComponent(resolvedSlug);
 
@@ -1136,11 +1197,19 @@ function TransferredCatalogToolFrame(props: {
 
       event.preventDefault();
       if (href === "/") {
-        router.push(resolvedBaseHref);
+        if (!publicBasePath && onBack) {
+          onBack();
+        } else {
+          router.push(resolvedBaseHref);
+        }
         return;
       }
       if (href === "/tools" || href.startsWith("/tools/categories")) {
-        router.push(toolsHref);
+        if (!publicBasePath && onBack) {
+          onBack();
+        } else {
+          router.push(toolsHref);
+        }
         return;
       }
       if (href.startsWith("/tools/")) {
@@ -1158,25 +1227,44 @@ function TransferredCatalogToolFrame(props: {
           router.push(`${resolvedBaseHref}/projects/${installedMatch.caseStudySlug}`);
           return;
         }
-        router.push(toolsHref);
+        if (!publicBasePath && onBack) {
+          onBack();
+        } else {
+          router.push(toolsHref);
+        }
         return;
       }
       if (href.startsWith("/guides") || href.startsWith("/do-it-ai")) {
-        router.push(toolsHref);
+        if (!publicBasePath && onBack) {
+          onBack();
+        } else {
+          router.push(toolsHref);
+        }
       }
     },
-    [router, resolvedBaseHref, toolsHref, allTools, onSelectTool],
+    [router, resolvedBaseHref, toolsHref, allTools, onSelectTool, publicBasePath, onBack],
   );
 
   if (!hasManifestEntry && !NativeWorkspace) {
     return <FallbackGenericToolRunner {...props} displayMode={displayMode} />;
   }
 
+  const hasExplicitMethodologyEdit =
+    hasExplicitFieldEdit("challenge") ||
+    hasExplicitFieldEdit("approach") ||
+    hasExplicitFieldEdit("outcome");
   const hasCustomMethodology = Boolean(
     !tool.hideEducationSection &&
       displayMode !== "workspace-only" &&
+      (!hasManifestEntry || hasExplicitMethodologyEdit) &&
       (tool.challenge?.trim() || tool.approach?.trim() || tool.outcome?.trim()),
   );
+  const customCardSurface = hasExplicitToolTheme
+    ? effectiveSurface
+    : activeRuntimeThemeMode === "dark"
+      ? "#0f172a"
+      : "#ffffff";
+  const customCardAccent = hasExplicitToolTheme ? effectiveAccent : "#3B5BDB";
 
   return (
     <TransferredToolRuntimeProvider
@@ -1191,10 +1279,15 @@ function TransferredCatalogToolFrame(props: {
         projectTitle: tool.title,
         accentHex: effectiveAccent,
         backgroundHex: effectiveBackground,
-        themeMode: effectiveThemeMode,
+        themeMode: activeRuntimeThemeMode,
         byokApiKey: storedApiKey.trim() || null,
         apiKeySource: storedApiKey.trim() ? "byok" : "platform-default",
         onSaveByokKey: handleSaveByokKey,
+        backLabel,
+        onBack,
+        heroTitleOverride,
+        heroDescriptionOverride,
+        suppressBlockingModals: true,
       }}
     >
       <div
@@ -1202,17 +1295,25 @@ function TransferredCatalogToolFrame(props: {
         id="tool-workspace"
         data-wb-embedded={workspaceOnly || undefined}
         onClickCapture={handleSurfaceClickCapture}
-        className={`wb-native-tool-surface ${scopeClass} ${!workspaceOnly && effectiveThemeMode === "dark" ? "dark" : ""}`}
-        style={{
-          position: "relative",
-          width: "100%",
-          background: workspaceOnly ? undefined : effectiveBackground,
-          borderRadius: compact ? "18px" : "0",
-          border: compact ? `1px solid ${hexToRgba(effectiveAccent, 0.32)}` : "none",
-          overflow: compact ? "hidden" : "visible",
-          color: workspaceOnly ? undefined : effectiveThemeMode === "dark" ? "#f8fafc" : "#0f172a",
-          textAlign: "left",
-        }}
+        className={`wb-native-tool-surface ${scopeClass} ${hasExplicitToolTheme && !workspaceOnly && effectiveThemeMode === "dark" ? "dark" : ""}`}
+        style={
+          workspaceOnly || !hasExplicitToolTheme
+            ? {
+                position: "relative",
+                width: "100%",
+                textAlign: "left",
+              }
+            : {
+                position: "relative",
+                width: "100%",
+                background: effectiveBackground,
+                borderRadius: compact ? "18px" : "0",
+                border: compact ? `1px solid ${hexToRgba(effectiveAccent, 0.32)}` : "none",
+                overflow: compact ? "hidden" : "visible",
+                color: effectiveThemeMode === "dark" ? "#f8fafc" : "#0f172a",
+                textAlign: "left",
+              }
+        }
       >
         {/* Style is raw text in HTML, so escaped selectors would differ during hydration. */}
         <style dangerouslySetInnerHTML={{ __html: scopeCss.replace(/</g, "\\3c ") }} />
@@ -1264,24 +1365,7 @@ function TransferredCatalogToolFrame(props: {
           </div>
         )}
 
-        {!workspaceOnly && (
-          <div
-            data-wb-runtime-controls="true"
-            style={{
-              position: "fixed",
-              right: "18px",
-              bottom: "18px",
-              zIndex: 45,
-            }}
-          >
-            <ToolApiKeyStatusBadge
-              byokKey={storedApiKey.trim() || null}
-              onSaveByokKey={handleSaveByokKey}
-            />
-          </div>
-        )}
-
-        {!workspaceOnly && transferProfile.kpiStats.length > 0 && (
+        {!hasManifestEntry && !workspaceOnly && transferProfile.kpiStats.length > 0 && (
           <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
             <AuthenticToolKpiStrip stats={transferProfile.kpiStats} />
           </div>
@@ -1332,6 +1416,25 @@ function TransferredCatalogToolFrame(props: {
           </div>
         )}
 
+        {!workspaceOnly && (
+          <div
+            data-wb-runtime-controls="true"
+            className="border-t border-slate-200 bg-white/95 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/95"
+          >
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 sm:px-2 lg:px-4">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {storedApiKey.trim()
+                  ? "Running with your custom API key override."
+                  : "Built-in platform API defaults active · Optional custom key supported."}
+              </span>
+              <ToolApiKeyStatusBadge
+                byokKey={storedApiKey.trim() || null}
+                onSaveByokKey={handleSaveByokKey}
+              />
+            </div>
+          </div>
+        )}
+
         {/* Editable Methodology & Use-Case Playbook Cards (when configured in Studio) */}
         {hasCustomMethodology && (
           <section
@@ -1361,7 +1464,7 @@ function TransferredCatalogToolFrame(props: {
                   margin: 0,
                   fontSize: "clamp(20px, 2.8vw, 26px)",
                   fontWeight: 800,
-                  color: effectiveThemeMode === "dark" ? "#f8fafc" : "#0f172a",
+                  color: activeRuntimeThemeMode === "dark" ? "#f8fafc" : "#0f172a",
                 }}
               >
                 How {tool.title} Optimizes Your Workflow
@@ -1381,8 +1484,8 @@ function TransferredCatalogToolFrame(props: {
                   style={{
                     padding: "18px",
                     borderRadius: "16px",
-                    background: effectiveSurface,
-                    border: `1px solid ${hexToRgba(effectiveAccent, 0.26)}`,
+                    background: customCardSurface,
+                    border: `1px solid ${hexToRgba(customCardAccent, 0.26)}`,
                     display: "grid",
                     gap: "8px",
                   }}
@@ -1392,7 +1495,7 @@ function TransferredCatalogToolFrame(props: {
                       fontSize: "10.5px",
                       fontWeight: 800,
                       letterSpacing: "0.1em",
-                      color: effectiveAccent,
+                      color: customCardAccent,
                     }}
                   >
                     01 · PROBLEM &amp; USE CASE
@@ -1402,7 +1505,7 @@ function TransferredCatalogToolFrame(props: {
                       margin: 0,
                       fontSize: "13.5px",
                       lineHeight: 1.65,
-                      color: effectiveThemeMode === "dark" ? "#cbd5e1" : "#334155",
+                      color: activeRuntimeThemeMode === "dark" ? "#cbd5e1" : "#334155",
                     }}
                   >
                     {tool.challenge}
@@ -1416,7 +1519,7 @@ function TransferredCatalogToolFrame(props: {
                   style={{
                     padding: "18px",
                     borderRadius: "16px",
-                    background: effectiveSurface,
+                    background: customCardSurface,
                     border: `1px solid ${hexToRgba(effectiveSecondaryAccent, 0.28)}`,
                     display: "grid",
                     gap: "8px",
@@ -1437,7 +1540,7 @@ function TransferredCatalogToolFrame(props: {
                       margin: 0,
                       fontSize: "13.5px",
                       lineHeight: 1.65,
-                      color: effectiveThemeMode === "dark" ? "#cbd5e1" : "#334155",
+                      color: activeRuntimeThemeMode === "dark" ? "#cbd5e1" : "#334155",
                     }}
                   >
                     {tool.approach}
@@ -1451,8 +1554,8 @@ function TransferredCatalogToolFrame(props: {
                   style={{
                     padding: "18px",
                     borderRadius: "16px",
-                    background: effectiveSurface,
-                    border: `1px solid ${hexToRgba(effectiveAccent, 0.26)}`,
+                    background: customCardSurface,
+                    border: `1px solid ${hexToRgba(customCardAccent, 0.26)}`,
                     display: "grid",
                     gap: "8px",
                   }}
@@ -1472,7 +1575,7 @@ function TransferredCatalogToolFrame(props: {
                       margin: 0,
                       fontSize: "13.5px",
                       lineHeight: 1.65,
-                      color: effectiveThemeMode === "dark" ? "#cbd5e1" : "#334155",
+                      color: activeRuntimeThemeMode === "dark" ? "#cbd5e1" : "#334155",
                     }}
                   >
                     {tool.outcome}
@@ -1499,7 +1602,7 @@ function TransferredCatalogToolFrame(props: {
                 fontSize: "24px",
                 fontWeight: 800,
                 marginBottom: "16px",
-                color: effectiveThemeMode === "dark" ? "#f8fafc" : "#0f172a",
+                color: activeRuntimeThemeMode === "dark" ? "#f8fafc" : "#0f172a",
               }}
             >
               Frequently Asked Questions
@@ -1511,8 +1614,8 @@ function TransferredCatalogToolFrame(props: {
                   data-wb-surface-card="true"
                   style={{
                     borderRadius: "16px",
-                    border: `1px solid ${hexToRgba(effectiveAccent, 0.24)}`,
-                    background: effectiveSurface,
+                    border: `1px solid ${hexToRgba(customCardAccent, 0.24)}`,
+                    background: customCardSurface,
                     padding: "16px 20px",
                   }}
                 >
@@ -1521,7 +1624,7 @@ function TransferredCatalogToolFrame(props: {
                       cursor: "pointer",
                       fontSize: "15px",
                       fontWeight: 700,
-                      color: effectiveThemeMode === "dark" ? "#f8fafc" : "#0f172a",
+                      color: activeRuntimeThemeMode === "dark" ? "#f8fafc" : "#0f172a",
                     }}
                   >
                     {faq.question}
@@ -1531,7 +1634,7 @@ function TransferredCatalogToolFrame(props: {
                       marginTop: "10px",
                       fontSize: "14px",
                       lineHeight: 1.65,
-                      color: effectiveThemeMode === "dark" ? "#cbd5e1" : "#475569",
+                      color: activeRuntimeThemeMode === "dark" ? "#cbd5e1" : "#475569",
                     }}
                   >
                     {faq.answer}
@@ -1650,6 +1753,10 @@ export function InteractiveWebsiteToolRunner(props: {
   sampleRequest?: EmbeddedToolSampleRequest;
   allTools?: WebsiteToolSpec[];
   onSelectTool?: (tool: WebsiteToolSpec) => void;
+  h1Title?: string;
+  subtitle?: string;
+  backLabel?: string;
+  onBack?: () => void;
 }) {
   const resolvedSlug = resolveCatalogToolSlug(props.tool);
 
@@ -1669,6 +1776,10 @@ export function InteractiveWebsiteToolRunner(props: {
         sampleRequest={props.sampleRequest}
         allTools={props.allTools}
         onSelectTool={props.onSelectTool}
+        h1Title={props.h1Title}
+        subtitle={props.subtitle}
+        backLabel={props.backLabel}
+        onBack={props.onBack}
       />
     );
   }

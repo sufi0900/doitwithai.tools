@@ -9,6 +9,7 @@ import {
 } from "@/lib/ai-tools/gemini";
 import { extractJsonText } from "@/lib/ai-tools/request-body";
 import { extractOptionalByokKey } from "@/features/website-builder/tools/tool-api-key-resolver";
+import { runWithRequestByok } from "@/lib/ai-tools/request-byok";
 import { checkMetaTitleRateLimit } from "@/lib/ai-tools/rate-limit";
 import {
   metaTitleInputSchema,
@@ -52,7 +53,7 @@ function validateLensOrder(result: unknown) {
   return parsed;
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 30_000) {
     return errorResponse(
@@ -231,4 +232,8 @@ export async function POST(request: NextRequest) {
       "GENERATION_FAILED",
     );
   }
+}
+
+export function POST(request: NextRequest) {
+  return runWithRequestByok(request, () => handlePost(request));
 }

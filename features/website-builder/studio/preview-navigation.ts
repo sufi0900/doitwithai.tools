@@ -11,7 +11,7 @@ export function previewSectionId(target: PreviewTarget): PortfolioSection | "her
 }
 
 export function scrollPreviewContainer(container: HTMLElement, target: PreviewTarget, behavior: ScrollBehavior = "smooth", sectionOffset = 44) {
-  const ownerWin = container.ownerDocument.defaultView;
+  const ownerWin = container.ownerDocument?.defaultView;
   // Standalone pages reuse the scroll container; never inherit the previous tool's position.
   if ((target.section === "projects" && target.itemId) || target.section === "site pages" || target.section === "blog posts") {
     container.scrollTo({ top: 0, behavior: "auto" });
@@ -25,7 +25,7 @@ export function scrollPreviewContainer(container: HTMLElement, target: PreviewTa
     return;
   }
   const destination = section ? container.querySelector<HTMLElement>(`#${section}`) : null;
-  if (destination && container.scrollHeight > container.clientHeight + 4) {
+  if (destination && (!Number.isFinite(container.scrollHeight) || container.scrollHeight > container.clientHeight + 4)) {
     const containerTop = container.getBoundingClientRect().top;
     const destinationTop = destination.getBoundingClientRect().top;
     container.scrollTo({ top: Math.max(0, container.scrollTop + destinationTop - containerTop - sectionOffset), behavior });

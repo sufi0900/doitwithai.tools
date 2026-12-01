@@ -8,7 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, x-user-api-key, x-gemini-api-key, x-goog-api-key",
   "Access-Control-Max-Age": "86400",
 };
 

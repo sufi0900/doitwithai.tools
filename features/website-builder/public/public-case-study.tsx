@@ -62,15 +62,27 @@ export function PublicCaseStudy({
   }, [effectiveMetaTitle, effectiveMetaDescription]);
 
   const palette = resolveToolVisualPalette(project, siteDoc.design.accent, siteDoc.design.background);
+  const hasExplicitToolTheme = Boolean(
+    project.toolAccentHex ||
+      project.toolBackgroundHex ||
+      project.toolSurfaceHex ||
+      (project.toolGradientPreset && project.toolGradientPreset !== "auto") ||
+      (project.toolThemeMode && project.toolThemeMode !== "auto"),
+  );
+  const keepAuthenticToolTheme = isTransferredCatalogTool && !hasExplicitToolTheme;
 
   return (
     <main
-      className={`website-builder-scope case-study-page bg-${siteDoc.design.background} template-${siteDoc.design.template} ${isCollectionTemplate(siteDoc.design.template) ? "collection-theme" : ""} ${isLightTemplate(siteDoc.design.template) || palette.isLight ? "light-theme" : ""}`}
+      className={`website-builder-scope case-study-page bg-${siteDoc.design.background} template-${siteDoc.design.template} ${isCollectionTemplate(siteDoc.design.template) ? "collection-theme" : ""} ${isLightTemplate(siteDoc.design.template) || (!keepAuthenticToolTheme && palette.isLight) ? "light-theme" : ""}`}
       data-accent={siteDoc.design.accent}
-      style={{
-        background: palette.backgroundHex,
-        color: palette.textPrimary,
-      }}
+      style={
+        keepAuthenticToolTheme
+          ? undefined
+          : {
+              background: palette.backgroundHex,
+              color: palette.textPrimary,
+            }
+      }
     >
       {template === "doitwithai-flagship" ? (
         <FlagshipSiteHeader document={siteDoc} publicBasePath={path} />

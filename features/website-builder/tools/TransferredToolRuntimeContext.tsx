@@ -32,6 +32,11 @@ export interface TransferredToolRuntimeValue {
   byokApiKey?: string | null;
   apiKeySource?: "byok" | "platform-default";
   onSaveByokKey?: (key: string | null) => void;
+  backLabel?: string;
+  onBack?: () => void;
+  heroTitleOverride?: string;
+  heroDescriptionOverride?: string;
+  suppressBlockingModals?: boolean;
 }
 
 const TransferredToolRuntimeContext = createContext<TransferredToolRuntimeValue | null>(null);
