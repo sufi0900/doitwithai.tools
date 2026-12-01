@@ -37,6 +37,9 @@ function loadWriterHandlers() {
         }),
         createWriterPipeline: pipeMod.createWriterPipeline,
       };
+    }).catch((error) => {
+      handlersPromise = null;
+      throw error;
     });
   }
   return handlersPromise;
@@ -89,13 +92,25 @@ export class WriterJobs extends DurableObject implements WriterJobService {
 
   async list() {
     const summaries = await this.summaries();
-    return summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, 100).map(({ runAfter, ...summary }) => summary);
+    return summaries
+      .filter(
+        (summary): summary is StoredSummary =>
+          Boolean(
+            summary &&
+              typeof summary === "object" &&
+              typeof summary.projectId === "string" &&
+              summary.projectId.length > 0,
+          ),
+      )
+      .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""))
+      .slice(0, 100)
+      .map(({ runAfter, ...summary }) => summary);
   }
 
   async get(projectId: string) {
     const job = await this.storage.get<Job>(jobKey(projectId));
-    return job ? view(job) : null;
+    if (!job || typeof job !== "object" || !job.project) return null;
+    return view(job);
   }
 
   private async wakeAt(time: number) {

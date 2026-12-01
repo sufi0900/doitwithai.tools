@@ -17,6 +17,7 @@ import {
   Search,
   Share2,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   STUDIO_TOKENS,
@@ -27,12 +28,22 @@ import {
   StudioTableShell,
 } from "./ui";
 import { calendarDateKey } from "./planner-calendar";
+import { useWorkspace as useAccount } from "@/features/tools-workspace/WorkspaceProvider";
 import writerStyles from "@/features/writer-workspace/workspace.module.css";
 import WriterWorkspace from "@/features/writer-workspace/WriterWorkspace";
 import RecentUrlsProvider from "@/features/tool-ui/recent-urls/RecentUrlsProvider";
-import { changeWriterJob, listWriterJobs, readWriterJob } from "@/features/writer-workspace/background-writer-client";
+import {
+  resolveArticleOpen,
+  type ArticleOpenErrorKind,
+} from "@/features/writer-workspace/article-open";
+import {
+  changeWriterJob,
+  listWriterJobs,
+  readWriterJob,
+  WriterJobApiError,
+} from "@/features/writer-workspace/background-writer-client";
 import { isWriterJobActive, writerStepLabels, type WriterJobSummary, type WriterJobView } from "@/features/writer-workspace/background-writer";
-import { blankProject, patchWorkspace, workspace } from "@/features/writer-workspace/model";
+import { blankProject } from "@/features/writer-workspace/model";
 import { standaloneTopic } from "@/features/writer-workspace/standalone";
 import type { Project } from "@/features/writer-workspace/types";
 import progressStyles from "@/features/writer-workspace/writing-progress.module.css";
@@ -100,12 +111,13 @@ function articleUrl(projectId: string, source?: keyof typeof studioOrigins) {
 }
 
 type ArticleOpening =
-  | { id: string; project: Project; job: WriterJobView | null }
-  | { id: string; error: string };
+  | { id: string; project: Project; job: WriterJobView | null; notice?: string }
+  | { id: string; kind: ArticleOpenErrorKind; error: string };
 
 export default function StudioWriterClient() {
   const router = useRouter();
   const params = useSearchParams();
+  const account = useAccount();
   const mode = params.get("mode");
   const articleId = mode === "editor" ? params.get("articleId") : null;
   const from = params.get("from");
@@ -117,19 +129,20 @@ export default function StudioWriterClient() {
     createDefaultStudioState,
   );
   const [unlimitedTesting, setUnlimitedTesting] = useState(true);
-  const [jobsReady, setJobsReady] = useState(false);
   const [localReady, setLocalReady] = useState(false);
-  const libraryReady = jobsReady && localReady;
+  const [jobsSyncState, setJobsSyncState] = useState<"syncing" | "ok" | "offline" | "auth">("syncing");
+  const libraryReady = localReady;
   const [libraryError, setLibraryError] = useState("");
   const [writingJobs, setWritingJobs] = useState<WriterJobSummary[]>([]);
   const [creating, setCreating] = useState(false);
   const [opening, setOpening] = useState<ArticleOpening | null>(null);
   const [openingAttempt, setOpeningAttempt] = useState(0);
+  const [dismissedNoticeId, setDismissedNoticeId] = useState("");
   const [defaultView, setDefaultView] = useState<"table" | "editor" | null>(null);
   const viewMode = explicitView || defaultView || "table";
   const currentOpening = opening?.id === articleId ? opening : null;
   const selected = currentOpening && "project" in currentOpening ? currentOpening : null;
-  const openingError = currentOpening && "error" in currentOpening ? currentOpening.error : "";
+  const openingFailure = currentOpening && "error" in currentOpening ? currentOpening : null;
   const listScroll = useRef(0);
   const [localArticles, setLocalArticles] = useState<StudioArticleEntry[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string>("");
@@ -224,20 +237,43 @@ export default function StudioWriterClient() {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let reading = false;
+    let consecutiveFailures = 0;
     const refreshJobs = async () => {
       if (reading) return;
       reading = true;
       clearTimeout(timer);
+      let nextDelayMs: number | null = null;
       try {
         const jobs = await listWriterJobs(controller.signal);
-        if (!controller.signal.aborted) setWritingJobs(jobs);
-      } catch {
-        // Keep the last known checkpoint during a transient connection failure.
+        if (!controller.signal.aborted) {
+          consecutiveFailures = 0;
+          setWritingJobs(jobs);
+          setJobsSyncState("ok");
+          if (viewMode === "table") {
+            nextDelayMs = jobs.some((j) => isWriterJobActive(j.status))
+              ? 3_000
+              : 20_000;
+          }
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          if (error instanceof WriterJobApiError && error.isAuthError) {
+            setJobsSyncState("auth");
+          } else {
+            consecutiveFailures++;
+            setJobsSyncState("offline");
+            if (viewMode === "table") {
+              nextDelayMs = Math.min(
+                60_000,
+                10_000 * 2 ** Math.min(consecutiveFailures - 1, 3),
+              );
+            }
+          }
+        }
       } finally {
         reading = false;
-        if (!controller.signal.aborted) {
-          setJobsReady(true);
-          if (viewMode === "table") timer = setTimeout(refreshJobs, 3_000);
+        if (!controller.signal.aborted && nextDelayMs !== null) {
+          timer = setTimeout(refreshJobs, nextDelayMs);
         }
       }
     };
@@ -277,21 +313,45 @@ export default function StudioWriterClient() {
     }
     const controller = new AbortController();
     setOpening(null);
-    void Promise.all([
-      loadBlogProjectById(articleId).catch(() => null),
-      readWriterJob(articleId, controller.signal),
-    ]).then(([local, job]) => {
+    setDismissedNoticeId("");
+    void resolveArticleOpen({
+      articleId,
+      signal: controller.signal,
+      loadLocal: (id) => loadBlogProjectById(id).catch(() => null),
+      readJob: readWriterJob,
+      localCloudWaitMs: 2_000,
+    }).then((result) => {
       if (controller.signal.aborted) return;
-      const project = job?.status === "done" && (!local || workspace(local).backgroundCheckpoint !== job.updatedAt)
-        ? patchWorkspace(job.project, { backgroundCheckpoint: job.updatedAt })
-        : local || job?.project;
-      if (!project || project.projectId !== articleId) throw new Error("Article unavailable");
-      setActiveWriterProject(articleId);
-      setActiveProjectId(articleId);
-      setOpening({ id: articleId, project, job });
+      if ("project" in result) {
+        if (result.shouldPersistCloudCheckpoint) {
+          void saveBlogProject(result.project)
+            .then(() => {
+              if (!controller.signal.aborted) notifyStudioArticlesChanged();
+            })
+            .catch(() => {});
+        }
+        setActiveWriterProject(articleId);
+        setActiveProjectId(articleId);
+        setOpening({
+          id: articleId,
+          project: result.project,
+          job: result.job,
+          notice: result.notice,
+        });
+      } else {
+        setOpening({
+          id: articleId,
+          kind: result.kind,
+          error: result.error,
+        });
+      }
     }).catch(() => {
       if (!controller.signal.aborted) {
-        setOpening({ id: articleId, error: "Couldn’t open this article. It may be unavailable or the writing service may be temporarily offline." });
+        setOpening({
+          id: articleId,
+          kind: "service_unavailable",
+          error: "Couldn’t open this article right now. Please try again in a moment.",
+        });
       }
     });
     return () => controller.abort();
@@ -387,11 +447,16 @@ export default function StudioWriterClient() {
   };
 
   const handleDeleteArticle = async (article: StudioArticleEntry) => {
+    setLibraryError("");
     if (article.job) {
       try {
         await changeWriterJob(article.projectId, "delete");
         setWritingJobs((previous) => previous.filter((job) => job.projectId !== article.projectId));
-      } catch {
+      } catch (error) {
+        if (error instanceof WriterJobApiError && error.isAuthError) {
+          setLibraryError("Sign in to delete the cloud-synced copy of this article.");
+          return;
+        }
         setLibraryError("Could not delete the server copy. Try again.");
         return;
       }
@@ -402,7 +467,12 @@ export default function StudioWriterClient() {
       setActiveWriterProject(nextId);
       setActiveProjectId(nextId);
     }
-    await deleteBlogProject(article.projectId);
+    try {
+      await deleteBlogProject(article.projectId);
+    } catch {
+      setLibraryError("Could not remove this article from browser storage. Try again.");
+      return;
+    }
     notifyStudioArticlesChanged();
   };
 
@@ -456,13 +526,46 @@ export default function StudioWriterClient() {
     return (
       <StudioPageCanvas>
         {documentNavigation}
-        {openingError ? (
-          <div className="mt-5 space-y-3">
-            <p role="alert">{openingError}</p>
-            <button type="button" className={STUDIO_TOKENS.secondaryBtn} onClick={() => {
-              setOpening(null);
-              setOpeningAttempt((count) => count + 1);
-            }}>Try again</button>
+        {openingFailure ? (
+          <div className="mt-5 max-w-xl space-y-3 rounded-2xl border border-slate-200 bg-white/80 p-5 text-sm shadow-sm dark:border-white/10 dark:bg-white/[0.03]">
+            <p role="alert" className="font-medium text-slate-800 dark:text-slate-100">{openingFailure.error}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              {openingFailure.kind === "auth" && account && (
+                <button
+                  type="button"
+                  className={STUDIO_TOKENS.primaryBtn}
+                  onClick={() => account.signIn(window.location.pathname + window.location.search)}
+                >
+                  Sign in with Google
+                </button>
+              )}
+              {openingFailure.kind !== "not_found" && (
+                <button
+                  type="button"
+                  className={STUDIO_TOKENS.secondaryBtn}
+                  onClick={() => {
+                    setOpening(null);
+                    setOpeningAttempt((count) => count + 1);
+                  }}
+                >
+                  Try again
+                </button>
+              )}
+              <button type="button" className={STUDIO_TOKENS.secondaryBtn} onClick={backFromArticle}>
+                Back to {backTarget.label}
+              </button>
+              {openingFailure.kind === "not_found" && (
+                <button
+                  type="button"
+                  className={STUDIO_TOKENS.primaryBtn}
+                  onClick={handleStartNewArticle}
+                  disabled={creating}
+                >
+                  <Plus size={14} />
+                  <span>Write New Article</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <p role="status" className="mt-5 flex items-center gap-2 text-sm">
@@ -482,32 +585,42 @@ export default function StudioWriterClient() {
             title="Content Writer & Articles"
             subtitle="Manage drafted, completed, and published SEO articles, track metadata, or repurpose into social and newsletter editions."
             meta={
-              activeSite ? (
-                <>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: activeSite.brandColorHex }}
-                    />
-                    <Globe size={12} />
-                    <span className="font-medium text-slate-700 dark:text-slate-200">
-                      {activeSite.name}
+              <>
+                {activeSite ? (
+                  <>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: activeSite.brandColorHex }}
+                      />
+                      <Globe size={12} />
+                      <span className="font-medium text-slate-700 dark:text-slate-200">
+                        {activeSite.name}
+                      </span>
                     </span>
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 tabular-nums">
-                    <Link2 size={12} className="text-emerald-500" />
-                    {activeSite.sitemapUrls.length} internal links
-                  </span>
-                </>
-              ) : (
-                <Link
-                  href="/studio"
-                  className="inline-flex items-center gap-1 font-medium text-[#3B5BDB] hover:underline dark:text-[#4F6BFF]"
-                >
-                  <Plus size={12} /> Connect Website
-                </Link>
-              )
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <Link2 size={12} className="text-emerald-500" />
+                      {activeSite.sitemapUrls.length} internal links
+                    </span>
+                  </>
+                ) : (
+                  <Link
+                    href="/studio"
+                    className="inline-flex items-center gap-1 font-medium text-[#3B5BDB] hover:underline dark:text-[#4F6BFF]"
+                  >
+                    <Plus size={12} /> Connect Website
+                  </Link>
+                )}
+                {jobsSyncState === "offline" && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-amber-700 dark:text-amber-300" title="Showing local saved articles while cloud background sync reconnects">
+                      Local articles loaded · Cloud sync reconnecting
+                    </span>
+                  </>
+                )}
+              </>
             }
             actions={
               <>
@@ -782,6 +895,22 @@ export default function StudioWriterClient() {
       ) : (
         <div className="space-y-4">
           {libraryError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{libraryError}</p>}
+          {selected?.notice && dismissedNoticeId !== selected.id && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-400/30 dark:bg-amber-950/35 dark:text-amber-100"
+            >
+              <span>{selected.notice}</span>
+              <button
+                type="button"
+                aria-label="Dismiss sync notice"
+                onClick={() => setDismissedNoticeId(selected.id)}
+                className="rounded-md p-1 text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-200"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
           {/* Only render Free Upgrade Banner when NOT in Unlimited Testing Mode */}
           {overFreePreview && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-5 py-3.5 text-xs">

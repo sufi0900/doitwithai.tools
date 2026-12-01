@@ -271,16 +271,31 @@ export function isIndexedDbAvailable(): boolean {
   }
 }
 
+const INDEXED_DB_OPEN_TIMEOUT_MS = 3_000;
+
 function openBlogStudioDb(): Promise<IDBDatabase | null> {
   if (!isIndexedDbAvailable()) return Promise.resolve(null);
   if (dbPromise) return dbPromise;
 
   dbPromise = new Promise<IDBDatabase | null>((resolve) => {
+    let settled = false;
+    const finish = (db: IDBDatabase | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (!db) dbPromise = null;
+      resolve(db);
+    };
+
+    const timer = setTimeout(() => {
+      finish(null);
+    }, INDEXED_DB_OPEN_TIMEOUT_MS);
+
     let request: IDBOpenDBRequest;
     try {
       request = window.indexedDB.open(BLOG_STUDIO_DB_NAME, BLOG_STUDIO_DB_VERSION);
     } catch {
-      resolve(null);
+      finish(null);
       return;
     }
     request.onupgradeneeded = () => {
@@ -292,14 +307,21 @@ function openBlogStudioDb(): Promise<IDBDatabase | null> {
     };
     request.onsuccess = () => {
       const db = request.result;
+      if (settled) {
+        db.close();
+        return;
+      }
       db.onversionchange = () => {
         db.close();
         dbPromise = null;
       };
-      resolve(db);
+      db.onclose = () => {
+        dbPromise = null;
+      };
+      finish(db);
     };
-    request.onerror = () => resolve(null);
-    request.onblocked = () => resolve(null);
+    request.onerror = () => finish(null);
+    request.onblocked = () => finish(null);
   });
 
   return dbPromise;
@@ -333,20 +355,34 @@ export async function getBlogStorageBackend(): Promise<"indexeddb" | "memory"> {
 
 /** Lists saved projects (newest first). Reconciles the localStorage index with IndexedDB. */
 export async function listSavedBlogProjects(): Promise<BlogProjectMetaSummary[]> {
+  const fromMemory = [...memoryStore.values()].map(buildBlogProjectMetaSummary);
+  const mergeWithMemory = (items: BlogProjectMetaSummary[]): BlogProjectMetaSummary[] => {
+    const byId = new Map<string, BlogProjectMetaSummary>();
+    for (const item of items) {
+      byId.set(item.projectId, item);
+    }
+    for (const mem of fromMemory) {
+      const existing = byId.get(mem.projectId);
+      if (!existing || (mem.updatedAtIso || "") > (existing.updatedAtIso || "")) {
+        byId.set(mem.projectId, mem);
+      }
+    }
+    return [...byId.values()].sort((a, b) => (b.updatedAtIso || "").localeCompare(a.updatedAtIso || ""));
+  };
+
   const db = await openBlogStudioDb();
   if (!db) {
-    const fromMemory = [...memoryStore.values()].map(buildBlogProjectMetaSummary);
-    return fromMemory.length ? fromMemory.sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso)) : readBlogProjectIndex();
+    return fromMemory.length
+      ? fromMemory.sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso))
+      : readBlogProjectIndex();
   }
   try {
     const all = await runStoreRequest<CanonicalBlogProjectState[]>(db, "readonly", (s) => s.getAll());
-    const summaries = all
-      .map(buildBlogProjectMetaSummary)
-      .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+    const summaries = mergeWithMemory(all.map(buildBlogProjectMetaSummary));
     writeBlogProjectIndex(summaries);
     return summaries;
   } catch {
-    return readBlogProjectIndex();
+    return mergeWithMemory(readBlogProjectIndex());
   }
 }
 
@@ -365,7 +401,8 @@ export async function loadBlogProjectById(projectId: string): Promise<CanonicalB
     } catch {
       found = undefined;
     }
-  } else {
+  }
+  if (!found) {
     found = memoryStore.get(projectId);
   }
   if (found) return normalizeBlogProjectState(found);
@@ -383,11 +420,14 @@ export async function saveBlogProject(
   project: CanonicalBlogProjectState
 ): Promise<CanonicalBlogProjectState> {
   const scored = withFreshScorecard(project);
+  memoryStore.set(scored.projectId, deepClone(scored));
   const db = await openBlogStudioDb();
   if (db) {
-    await runStoreRequest(db, "readwrite", (s) => s.put(scored));
-  } else {
-    memoryStore.set(scored.projectId, deepClone(scored));
+    try {
+      await runStoreRequest(db, "readwrite", (s) => s.put(scored));
+    } catch {
+      /* In-memory fallback retains the saved project when IndexedDB write fails. */
+    }
   }
   upsertIndexEntry(buildBlogProjectMetaSummary(scored));
   writeActiveProjectId(scored.projectId);

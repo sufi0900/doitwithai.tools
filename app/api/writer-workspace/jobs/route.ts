@@ -4,12 +4,12 @@ import { z } from "zod";
 import { normalizeBlogProjectState } from "@/lib/blog-writer/project-state";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
 import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
+import { resolveWriterJobsBinding } from "@/features/writer-workspace/background-writer";
 import type { WriterJobService } from "@/features/writer-workspace/background-writer-do";
 import { requireWriterAccount } from "@/features/writer-workspace/writer-auth.server";
 
 export const dynamic = "force-dynamic";
 
-type JobsBinding = { getByName(name: string): WriterJobService };
 const projectId = z.string().regex(/^[\w-]{1,100}$/);
 const object = z.object({}).passthrough();
 const sectionShape = z.object({
@@ -39,14 +39,23 @@ const actionRequest = z.discriminatedUnion("action", [
 const json = (value: unknown, status = 200) =>
   NextResponse.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
 
-function writerJobs(owner: string) {
-  const { env } = getCloudflareContext();
-  return (env as { WRITER_JOBS?: JobsBinding }).WRITER_JOBS?.getByName(owner);
+function writerJobs(owner: string): WriterJobService | undefined {
+  try {
+    const { env } = getCloudflareContext();
+    return resolveWriterJobsBinding<WriterJobService>(env as Record<string, unknown>, owner);
+  } catch {
+    return undefined;
+  }
 }
 
 function unavailable(action: string, message: string, error?: unknown) {
   const reference = crypto.randomUUID();
-  globalThis.console.warn("Writer job request failed", { action, reference, kind: error instanceof Error ? error.name : "Unavailable" });
+  globalThis.console.warn("Writer job request failed", {
+    action,
+    reference,
+    kind: error instanceof Error ? error.name : "Unavailable",
+    detail: error instanceof Error ? error.message.slice(0, 160) : String(error ?? ""),
+  });
   return json({ code: "writer_jobs_unavailable", error: message, reference }, 503);
 }
 

@@ -152,17 +152,6 @@ const nextConfig = {
         value: 'public, s-maxage=3600, stale-while-revalidate=86400',
       },
     ];
-    const PRIVATE_NO_STORE_HEADERS = [
-      {
-        key: 'Cache-Control',
-        value: 'private, no-store, no-cache, must-revalidate',
-      },
-      {
-        key: 'CDN-Cache-Control',
-        value: 'private, no-store',
-      },
-    ];
-
     const publicRoutes = [
       '/',
       '/tools',
@@ -200,30 +189,6 @@ const nextConfig = {
       '/image-sitemap.xml',
     ];
 
-    const privateRoutes = [
-      '/studio',
-      '/studio/:path*',
-      '/ai-website-builder/studio',
-      '/ai-website-builder/studio/:path*',
-      '/ai-website-builder/custom',
-      '/ai-website-builder/custom/:path*',
-      '/ai-website-builder/start',
-      '/ai-website-builder/claim',
-      '/do-it-ai/website-studio',
-      '/do-it-ai/website-studio/:path*',
-      '/founder-hub',
-      '/founder-hub/:path*',
-      '/auth',
-      '/auth/:path*',
-      '/s/:path*',
-      '/api/studio/:path*',
-      '/api/founder-hub/:path*',
-      '/api/website-builder/:path*',
-      '/api/projects/:path*',
-      '/api/billing/:path*',
-      '/api/writer-workspace/:path*',
-    ];
-
     return [
       {
         source: '/images/sanity-archive/:path*',
@@ -247,10 +212,9 @@ const nextConfig = {
         source,
         headers: PUBLIC_HTML_CACHE_HEADERS,
       })),
-      ...privateRoutes.map((source) => ({
-        source,
-        headers: PRIVATE_NO_STORE_HEADERS,
-      })),
+      // Private & API routes receive Cache-Control, CDN-Cache-Control, and X-Robots-Tag
+      // from middleware.ts (NOINDEX_HEADERS) as the single authoritative source to avoid
+      // duplicate Cache-Control headers.
     ];
   },
 

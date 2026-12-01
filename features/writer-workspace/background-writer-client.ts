@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { writerAuthorizedFetch } from "./writer-auth-client";
+import { WriterAuthClientError, writerAuthorizedFetch } from "./writer-auth-client";
 import { notifyStudioArticlesChanged } from "@/lib/studio/article-library";
 import { isWriterJobActive, type WriterJobSummary, type WriterJobView } from "./background-writer";
 import { patchWorkspace, workspace } from "./model";
@@ -9,20 +9,96 @@ import type { useWorkspace } from "./useWorkspace";
 
 const endpoint = "/api/writer-workspace/jobs";
 
-async function writerRequest(path: string, init?: RequestInit) {
-  const response = await writerAuthorizedFetch(endpoint + path, { cache: "no-store", ...init });
+export class WriterJobApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly retryable: boolean;
+
+  constructor(
+    message: string,
+    status: number,
+    code: string,
+    retryable = status === 0 || status >= 500 || status === 429,
+  ) {
+    super(message);
+    this.name = "WriterJobApiError";
+    this.status = status;
+    this.code = code;
+    this.retryable = retryable;
+  }
+
+  get isAuthError(): boolean {
+    return (
+      this.status === 401 ||
+      this.code === "writer_session_missing" ||
+      this.code === "writer_session_expired"
+    );
+  }
+
+  get isUnavailable(): boolean {
+    return (
+      this.status === 503 ||
+      this.status === 502 ||
+      this.status === 504 ||
+      this.status === 429 ||
+      this.status === 0 ||
+      this.code === "writer_jobs_unavailable" ||
+      this.code === "writer_auth_unavailable" ||
+      this.code === "writer_timeout"
+    );
+  }
+}
+
+async function writerRequest(path: string, init?: RequestInit, timeoutMs?: number) {
+  let response: Response;
+  try {
+    response = await writerAuthorizedFetch(
+      endpoint + path,
+      { cache: "no-store", ...init },
+      undefined,
+      timeoutMs !== undefined ? { timeoutMs } : undefined,
+    );
+  } catch (error) {
+    if (init?.signal?.aborted) throw error;
+    if (error instanceof WriterAuthClientError) {
+      throw new WriterJobApiError(error.message, error.status, error.code, error.retryable);
+    }
+    throw new WriterJobApiError(
+      "The background writing service timed out or could not be reached.",
+      0,
+      "writer_timeout",
+      true,
+    );
+  }
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || "Could not reach the writing service.");
+  if (!response.ok) {
+    const code =
+      typeof body.code === "string" && body.code
+        ? body.code
+        : `http_${response.status}`;
+    const message =
+      typeof body.error === "string" && body.error
+        ? body.error
+        : "Could not reach the writing service.";
+    throw new WriterJobApiError(message, response.status, code);
+  }
   return body;
 }
 
-export async function listWriterJobs(signal?: AbortSignal): Promise<WriterJobSummary[]> {
-  const data = await writerRequest("", { signal });
+export async function listWriterJobs(
+  signal?: AbortSignal,
+  timeoutMs = 8_000,
+): Promise<WriterJobSummary[]> {
+  const data = await writerRequest("", { signal }, timeoutMs);
   return data.jobs;
 }
 
-export async function readWriterJob(id: string, signal?: AbortSignal): Promise<WriterJobView | null> {
-  const data = await writerRequest(`?id=${encodeURIComponent(id)}`, { signal });
+export async function readWriterJob(
+  id: string,
+  signal?: AbortSignal,
+  timeoutMs = 8_000,
+): Promise<WriterJobView | null> {
+  const data = await writerRequest(`?id=${encodeURIComponent(id)}`, { signal }, timeoutMs);
   return data.job;
 }
 
@@ -50,14 +126,28 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
     if (!enabled || !ready) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
     const poll = async () => {
-      const next = await readWriterJob(id, controller.signal).catch(() => undefined);
+      let next: WriterJobView | null | undefined;
+      try {
+        next = await readWriterJob(id, controller.signal);
+        failures = 0;
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (err instanceof WriterJobApiError && err.isAuthError) {
+          return;
+        }
+        failures++;
+      }
       if (controller.signal.aborted) return;
       if (next !== undefined) {
         setJob((previous) => previous?.projectId === id && next && previous.updatedAt > next.updatedAt ? previous : next);
       }
-      if (next === undefined || isWriterJobActive(next?.status)) {
-        timer = setTimeout(poll, next === undefined ? 6_000 : 2_500);
+      if (next === undefined) {
+        const delayMs = Math.min(60_000, 5_000 * 2 ** Math.min(failures - 1, 4));
+        timer = setTimeout(poll, delayMs);
+      } else if (isWriterJobActive(next?.status)) {
+        timer = setTimeout(poll, 2_500);
       }
     };
     void poll();

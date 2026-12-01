@@ -24,6 +24,30 @@ export type WriterJobSummary = {
 
 export type WriterJobView = WriterJobSummary & { project: Project };
 
+export type WriterJobsNamespace<TService> = {
+  getByName?: (name: string) => TService;
+  idFromName?: (name: string) => unknown;
+  get?: (id: unknown) => TService;
+};
+
+/**
+ * Resolves a Durable Object stub using either `getByName` (Workers RPC sugar)
+ * or standard `idFromName` + `get` fallback for full compatibility across
+ * local dev, preview deployments, and older Workers runtimes.
+ */
+export function resolveWriterJobsBinding<TService>(
+  env: Record<string, unknown> | undefined,
+  owner: string,
+): TService | undefined {
+  const ns = env?.WRITER_JOBS as WriterJobsNamespace<TService> | undefined;
+  if (!ns) return undefined;
+  if (typeof ns.getByName === "function") return ns.getByName(owner);
+  if (typeof ns.idFromName === "function" && typeof ns.get === "function") {
+    return ns.get(ns.idFromName(owner));
+  }
+  return undefined;
+}
+
 export const isWriterJobActive = (status?: WriterJobStatus) => status === "queued" || status === "running";
 
 export const writerStepLabels: Record<WriterStep, string> = {
