@@ -8,9 +8,10 @@ import {
   INSPECTOR_TEXTAREA_CLASS,
   InspectorFieldGroup,
   InspectorSectionDivider,
-  WebsiteStudioInspectorShell,
   type StudioInspectorSectionId,
 } from "./WebsiteStudioInspectorShell";
+import { TemplateAwareInspectorShell } from "./TemplateAwareInspectorShell";
+import { getTemplateStudioCapabilities } from "../domain/template-studio-capabilities";
 import {
   V2ToolPageInspectorFields,
   type V2ToolPageConfig,
@@ -29,7 +30,6 @@ import { CatalogToolInstaller } from "./CatalogToolInstaller";
 import { getCatalogToolBySlug, resolveCatalogToolSlug, shouldApplyHeroOverride } from "@/features/website-builder/domain/catalog-tool-resolver";
 import { getTransferredToolManifestEntry } from "@/features/website-builder/tools/transferred-tool-manifest";
 import { deriveImageAlt } from "@/features/website-builder/domain/media";
-import { getTemplatesByCategory, type WebsiteTemplateCategory } from "@/features/website-builder/ecosystem-bridge";
 import { getTemplateContract, isFlatTemplate } from "@/features/website-builder/domain/template-contracts";
 import { reviewOpportunity } from "@/features/website-builder/domain/opportunity-review";
 import { OpportunityPlanner } from "./opportunity-planner";
@@ -75,10 +75,11 @@ export function ManualControls({
   publicSiteSlug,
 }: Props) {
   const activeTemplate = getTemplateContract(document.design.template);
+  const templateCaps = getTemplateStudioCapabilities(document.design.template);
   const flat = isFlatTemplate(document.design.template);
   const [newSkill, setNewSkill] = useState("");
   const [focusedToolId, setFocusedToolId] = useState<string | null>(null);
-  const [themeSubTab, setThemeSubTab] = useState<"palette" | "typography" | "templates">("palette");
+  const [themeSubTab, setThemeSubTab] = useState<"palette" | "typography">("palette");
   const [showFullBlogEditor, setShowFullBlogEditor] = useState(false);
 
   const contentSection = previewTarget?.section ?? "hero";
@@ -173,11 +174,12 @@ export function ManualControls({
   }
 
   return (
-    <WebsiteStudioInspectorShell
+    <TemplateAwareInspectorShell
+      templateId={document.design.template}
       activeSection={activeSection}
       onSelectSection={handleSelectSection}
       drilldownTitle={focusedTool ? focusedTool.title : undefined}
-      drilldownBackLabel="← Tools"
+      drilldownBackLabel={`← ${templateCaps.collectionPageLabel ?? "Back"}`}
       onDrilldownBack={focusedTool ? () => setFocusedToolId(null) : undefined}
     >
       {activeSection === "hero" && (
@@ -506,13 +508,12 @@ export function ManualControls({
           <div
             role="tablist"
             aria-label="Design and theme settings"
-            className="grid grid-cols-3 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-[#0F1116]"
+            className="grid grid-cols-2 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-[#0F1116]"
           >
             {(
               [
-                { id: "palette", label: "Palette" },
+                { id: "palette", label: "Palette & Mode" },
                 { id: "typography", label: "Typography" },
-                { id: "templates", label: "Templates" },
               ] as const
             ).map((tab) => {
               const active = themeSubTab === tab.id;
@@ -570,7 +571,7 @@ export function ManualControls({
               <InspectorSectionDivider />
               <div className="space-y-2">
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Active Template: <strong className="text-slate-800 dark:text-slate-200">{activeTemplate.name}</strong>
+                  Locked Template: <strong className="text-slate-800 dark:text-slate-200">{activeTemplate.name}</strong>
                 </p>
                 <button
                   type="button"
@@ -601,54 +602,9 @@ export function ManualControls({
               </p>
             </div>
           )}
-
-          {themeSubTab === "templates" && (
-            <div className="space-y-4">
-              {(
-                [
-                  ["blog-editorial", "Blogging & SEO"],
-                  ["personal-brand", "Personal Brand"],
-                  ["startup-saas", "SaaS & AI Tools"],
-                  ["interactive-3d-portfolio", "Interactive 3D"],
-                ] as readonly [WebsiteTemplateCategory, string][]
-              ).map(([catId, catTitle]) => {
-                const items = getTemplatesByCategory(catId);
-                return (
-                  <div key={catId} className="space-y-1.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                      {catTitle} ({items.length})
-                    </p>
-                    <div className="divide-y divide-slate-200/80 rounded-lg border border-slate-200 dark:divide-white/[0.06] dark:border-white/10">
-                      {items.map((template) => {
-                        const selected = document.design.template === template.id;
-                        return (
-                          <button
-                            key={template.id}
-                            type="button"
-                            aria-pressed={selected}
-                            onClick={() => execute({ type: "design.setTemplate", value: template.id })}
-                            className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
-                              selected
-                                ? "bg-[#3B5BDB]/10 font-semibold text-[#3B5BDB] dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]"
-                                : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.04]"
-                            }`}
-                          >
-                            <span className="truncate">{template.name}</span>
-                            {selected ? (
-                              <span className="shrink-0 text-[10px] font-semibold">Active</span>
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </div>
       )}
-    </WebsiteStudioInspectorShell>
+    </TemplateAwareInspectorShell>
   );
 }
 

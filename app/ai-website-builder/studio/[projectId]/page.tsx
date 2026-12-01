@@ -22,6 +22,7 @@ export default function WebsiteStudioPage({
         initialDocument={chosen!.document}
         projectName={chosen!.name || "Interactive Flagship Demo"}
         persistence="local"
+        isDemoMode={true}
       />
     );
   }

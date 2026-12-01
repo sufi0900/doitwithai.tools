@@ -41,9 +41,10 @@ function isNonCvTemplate(template: string): boolean {
 
 export function PortfolioNavigation({ document, publicBasePath, onNavigateSection, onNavigatePage, onNavigateBlog, onNavigateTools }: { document: SiteDocument; publicBasePath?: string; onNavigateSection?: (section: PortfolioSection) => void; onNavigatePage?: (pageId: string) => void; onNavigateBlog?: () => void; onNavigateTools?: () => void }) {
   const hideCvSections = isNonCvTemplate(document.design.template);
-  const isToolSite = document.design.template === "doitwithai-flagship" || document.design.template === "micro-saas-launchpad" || document.design.template === "swiss-editorial-directory" || document.design.template === "crisp-saas-utility-hub" || document.design.template === "trusted-local-service-pro";
+  const isSingleTool = document.design.template === "micro-saas-launchpad";
+  const isToolSite = document.design.template === "doitwithai-flagship" || document.design.template === "swiss-editorial-directory" || document.design.template === "crisp-saas-utility-hub" || document.design.template === "trusted-local-service-pro";
   return <nav className="portfolio-site-nav" aria-label="Site navigation">
-    {document.content.order.filter((section) => document.content.visibility[section] && (!hideCvSections || (section !== "experience" && section !== "skills"))).map((section) => <a key={section} href={publicBasePath && section === "projects" ? `${publicBasePath}/projects` : `#${section}`} onClick={section === "projects" && isToolSite && onNavigateTools ? (event) => { event.preventDefault(); onNavigateTools(); } : onNavigateSection ? (event) => { event.preventDefault(); onNavigateSection(section); } : undefined}>{section === "projects" && isToolSite ? `Tools (${document.content.projects.length})` : sectionLabels[section]}</a>)}
+    {document.content.order.filter((section) => document.content.visibility[section] && (!hideCvSections || (section !== "experience" && section !== "skills")) && !(isSingleTool && section === "projects")).map((section) => <a key={section} href={publicBasePath && section === "projects" && isToolSite ? `${publicBasePath}/projects` : `#${section}`} onClick={section === "projects" && isToolSite && onNavigateTools ? (event) => { event.preventDefault(); onNavigateTools(); } : onNavigateSection ? (event) => { event.preventDefault(); onNavigateSection(section); } : undefined}>{section === "projects" && isToolSite ? `Tools (${document.content.projects.length})` : sectionLabels[section]}</a>)}
     {publicBasePath && document.publishing.pages.filter((page) => page.status === "published").map((page) => <a key={page.id} href={`${publicBasePath}/pages/${page.slug}`}>{page.navigationLabel}</a>)}
     {publicBasePath && document.publishing.posts.some((post) => post.status === "published") && <a href={`${publicBasePath}/blog`}>Blog</a>}
     {!publicBasePath && onNavigatePage && document.publishing.pages.map((page) => <button type="button" key={page.id} onClick={() => onNavigatePage(page.id)}>{page.navigationLabel}</button>)}
@@ -108,7 +109,7 @@ function Section({ section, document, editing, cinematic, publicBasePath, onOpen
     return <section id="skills" className="portfolio-section"><SectionHeading eyebrow="CAPABILITIES" title="Core skills" kind="skills" cinematic={cinematic} template={document.design.template} /><div className="capability-grid">{document.skills.map((skill) => <article key={skill.id}><span>{String(skill.level).padStart(2, "0")}/05</span><h3>{skill.label}</h3><div><i style={{ width: `${skill.level * 20}%` }} /></div></article>)}</div></section>;
   }
   if (section === "projects") {
-    if (document.design.template === "doitwithai-flagship") return null;
+    if (document.design.template === "doitwithai-flagship" || document.design.template === "micro-saas-launchpad") return null;
     const selectedProjects = projectsForPresentation(document);
     if (!selectedProjects.length && !editing) return null;
     const projects = publicBasePath ? selectedProjects.slice(0, 4) : selectedProjects;

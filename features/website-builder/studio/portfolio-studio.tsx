@@ -22,12 +22,14 @@ import { StructuredContent } from "@/features/website-builder/public/public-cont
 import Image from "next/image";
 import { scrollPreviewContainer } from "./preview-navigation";
 import { SceneRenderer } from "@/features/website-builder/scene/scene-renderer";
-import { isFlatTemplate, isCollectionTemplate, isLightTemplate } from "@/features/website-builder/domain/template-contracts";
+import { isFlatTemplate, isCollectionTemplate, isLightTemplate, TEMPLATE_CONTRACTS, type TemplateId } from "@/features/website-builder/domain/template-contracts";
 import { getTemplate } from "@/features/website-builder/domain/templates";
+import { DEFAULT_WEBSITE_TEMPLATE_ID } from "@/features/website-builder/ecosystem-bridge";
 import { CollectionHero } from "@/features/website-builder/portfolio/collection-templates";
 import { EditorialFlagshipHero, isEditorialFlagshipTemplate } from "@/features/website-builder/portfolio/editorial-flagship-hero";
 import { ProfessionalHeroAside } from "@/features/website-builder/portfolio/professional-hero-aside";
 import {
+  createLocalWebsiteProject,
   DEMO_STUDIO_STORAGE_KEY,
   isLocalPreviewAuthBypassEnabled,
   publishLocalWebsiteProject,
@@ -38,6 +40,11 @@ import { FlagshipSiteHeader, type FlagshipPage } from "../portfolio/FlagshipSite
 import { V2WebsiteToolDirectory } from "../portfolio/V2MultiToolDirectoryHub";
 import { ToolPageCanvasEditor } from "./tool-page-canvas-editor";
 import { V2ToolLandingSection } from "../portfolio/V2ToolLandingSection";
+import { TemplateDemoPreviewBar, type DemoTemplateOption } from "../start/TemplateDemoPreviewBar";
+import { getTemplateStudioCapabilities } from "../domain/template-studio-capabilities";
+import { buildCleanTemplateSwitchState, sanitizePageForTemplate } from "../domain/template-route-guard";
+import { LockedTemplatePreviewFallback } from "./LockedTemplatePreviewFallback";
+import { navigateOrScrollToTemplateSection } from "../portfolio/template-section-scroll";
 import {
   WebsiteStudioDirectorDrawer,
   type HeldOnboardingItem,
@@ -49,7 +56,7 @@ import styles from "./website-studio.module.css";
 
 type Publication = { slug: string; revision: number; published_at: string; document?: SiteDocument };
 
-export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio", persistence = "local", initialPublication, authenticated = false, userEmail, welcomeFromVox = false }: { initialDocument?: SiteDocument; projectName?: string; persistence?: "local" | "server"; initialPublication?: Publication; authenticated?: boolean; userEmail?: string; welcomeFromVox?: boolean }) {
+export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio", persistence = "local", initialPublication, authenticated = false, userEmail, welcomeFromVox = false, isDemoMode = false }: { initialDocument?: SiteDocument; projectName?: string; persistence?: "local" | "server"; initialPublication?: Publication; authenticated?: boolean; userEmail?: string; welcomeFromVox?: boolean; isDemoMode?: boolean }) {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const voiceEnabled = isWebsiteVoiceAgentEnabled();
@@ -78,7 +85,8 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     } catch {}
   }, [contextReady, projectId]);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [previewOnly, setPreviewOnly] = useState(false);
+  const [previewOnly, setPreviewOnly] = useState(isDemoMode);
+  const effectivePreviewOnly = isDemoMode || previewOnly;
   const [publishOpen, setPublishOpen] = useState(false);
   const publishBusy = useRef(false);
   const [publishing, setPublishing] = useState(false);
@@ -107,10 +115,23 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     () => getTemplate(state.present.design.template),
     [state.present.design.template],
   );
+  const templateCaps = useMemo(
+    () => getTemplateStudioCapabilities(state.present.design.template),
+    [state.present.design.template],
+  );
+  const demoTemplateOptions: DemoTemplateOption[] = useMemo(
+    () =>
+      TEMPLATE_CONTRACTS.map((t) => ({
+        id: t.id,
+        label: t.name,
+        group: t.categoryLabel,
+      })),
+    [],
+  );
 
   const displayedProjectName = useMemo(() => {
     if (
-      persistence === "local" ||
+      isDemoMode ||
       state.present.projectId === "demo-portfolio" ||
       state.present.projectId === "demo-local-site"
     ) {
@@ -123,25 +144,89 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     }
     return projectName || state.present.identity.name || "My Website";
   }, [
-    persistence,
+    isDemoMode,
     state.present.projectId,
-    state.present.design.template,
     activeTemplate,
     state.present.identity.name,
     projectName,
   ]);
 
+  const handleSelectDemoTemplate = useCallback((nextTemplateId: string) => {
+    const clean = buildCleanTemplateSwitchState(nextTemplateId);
+    const tpl =
+      getTemplate(clean.templateId) ??
+      getTemplate(DEFAULT_WEBSITE_TEMPLATE_ID);
+    if (tpl) {
+      dispatch({ type: "hydrate", document: tpl.document });
+    }
+    setPreviewTarget({ section: "hero" });
+    setMobileView("canvas");
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("template", tpl?.id ?? clean.templateId);
+      window.history.replaceState(null, "", url.toString());
+    }
+  }, []);
+
+  const handleEditThisWebsite = useCallback(
+    (templateId: string) => {
+      const tpl =
+        getTemplate(templateId) ??
+        getTemplate(state.present.design.template) ??
+        getTemplate(DEFAULT_WEBSITE_TEMPLATE_ID);
+      const chosenId = (tpl?.id ?? DEFAULT_WEBSITE_TEMPLATE_ID) as TemplateId;
+      const doc =
+        tpl?.id === state.present.design.template
+          ? state.present
+          : tpl?.document ?? state.present;
+      const created = createLocalWebsiteProject({
+        name: tpl?.name || doc.identity.name || "My AI Website",
+        templateId: chosenId,
+        creationMode: "template",
+        document: doc,
+        autoPublish: true,
+      });
+      router.push(`/ai-website-builder/studio/${created.id}`);
+    },
+    [router, state.present],
+  );
+
   const selectPreviewTarget = useCallback((next: PreviewTarget) => {
-    setPreviewTarget(next);
-    // Only exit preview mode and open inspector if NOT in preview mode
-    if (!previewOnly && next.section === "projects" && next.itemId && next.itemId !== "__index__" && next.property) {
+    let resolved = next;
+    if (
+      next.section === "projects" &&
+      next.itemId === "__index__" &&
+      !templateCaps.hasToolsDirectory
+    ) {
+      const sanitized = sanitizePageForTemplate(
+        state.present.design.template,
+        "tools",
+        next.itemId,
+      );
+      resolved = sanitized.activePage === "home" ? { section: "hero" } : next;
+    } else if (
+      next.section === "projects" &&
+      !next.itemId &&
+      !templateCaps.allowedStaticPages.includes("projects")
+    ) {
+      resolved = { section: "hero" };
+    } else if (
+      next.section === "blog posts" &&
+      !templateCaps.allowedStaticPages.includes("blog")
+    ) {
+      resolved = { section: "hero" };
+    }
+
+    setPreviewTarget(resolved);
+    // Only exit preview mode and open inspector if NOT in preview/demo mode
+    if (!effectivePreviewOnly && resolved.section === "projects" && resolved.itemId && resolved.itemId !== "__index__" && resolved.property) {
       setPreviewOnly(false);
       dispatch({ type: "selectPanel", panel: "content" });
       if (typeof window !== "undefined" && window.innerWidth <= 900) {
         setMobileView("editor");
       }
     }
-  }, [previewOnly]);
+  }, [effectivePreviewOnly, state.present.design.template, templateCaps.allowedStaticPages, templateCaps.hasToolsDirectory]);
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -162,7 +247,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
 
   useEffect(() => {
     if (!state.hydrated) return;
-    if (persistence === "local") {
+    if (persistence === "local" && !isDemoMode) {
       try {
         localStorage.setItem(DEMO_STUDIO_STORAGE_KEY, JSON.stringify(state.present));
       } catch {
@@ -172,7 +257,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
         saveLocalWebsiteDraft(state.present.projectId, state.present, displayedProjectName);
       }
     }
-  }, [persistence, displayedProjectName, state.hydrated, state.present]);
+  }, [persistence, isDemoMode, displayedProjectName, state.hydrated, state.present]);
 
   useEffect(() => {
     const existing = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -396,15 +481,41 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   const localPublishing = isLocalPreviewAuthBypassEnabled();
   const canPublishInStudio = persistence === "server" || localPublishing;
   const hasWorkspace = authenticated || localPublishing;
-  const pages: { id: string; label: string; target: PreviewTarget }[] = [
-    { id: "home", label: "Home", target: { section: "hero" } },
-    { id: "about", label: "About", target: { section: "about" } },
-    { id: "tools", label: "Tools", target: { section: "projects", itemId: "__index__" } },
-    { id: "blog", label: "Blog", target: { section: "blog posts", itemId: "__index__" } },
-    ...state.present.content.projects.map(({ id, title }) => ({ id: `tool:${id}`, label: title, target: { section: "projects", itemId: id } })),
-    ...state.present.publishing.pages.map(({ id, title }) => ({ id: `page:${id}`, label: title, target: { section: "site pages", itemId: id } })),
-    ...state.present.publishing.posts.map(({ id, title }) => ({ id: `post:${id}`, label: title, target: { section: "blog posts", itemId: id } })),
-  ];
+  const pages = useMemo(() => {
+    const allowed = new Set(templateCaps.allowedStaticPages);
+    const list: { id: string; label: string; target: PreviewTarget }[] = [
+      { id: "home", label: "Home", target: { section: "hero" } },
+    ];
+    if (allowed.has("about")) {
+      list.push({ id: "about", label: "About", target: { section: "about" } });
+    }
+    if (allowed.has("tools")) {
+      list.push({
+        id: "tools",
+        label: templateCaps.collectionPageLabel ?? "Tools",
+        target: { section: "projects", itemId: "__index__" },
+      });
+      for (const { id, title } of state.present.content.projects) {
+        list.push({ id: `tool:${id}`, label: title, target: { section: "projects", itemId: id } });
+      }
+    } else if (allowed.has("projects")) {
+      list.push({
+        id: "projects",
+        label: templateCaps.collectionPageLabel ?? "Projects",
+        target: { section: "projects" },
+      });
+    }
+    if (allowed.has("blog")) {
+      list.push({ id: "blog", label: "Blog", target: { section: "blog posts", itemId: "__index__" } });
+      for (const { id, title } of state.present.publishing.posts) {
+        list.push({ id: `post:${id}`, label: title, target: { section: "blog posts", itemId: id } });
+      }
+    }
+    for (const { id, title } of state.present.publishing.pages) {
+      list.push({ id: `page:${id}`, label: title, target: { section: "site pages", itemId: id } });
+    }
+    return list;
+  }, [templateCaps, state.present.content.projects, state.present.publishing.posts, state.present.publishing.pages]);
   const activePage = pages.find(({ target }) =>
     target.section === previewTarget.section && target.itemId === previewTarget.itemId,
   )?.id ?? "home";
@@ -415,49 +526,66 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   })}`;
 
   return (
-    <main className={`website-builder-scope studio studio-workspace ${styles.studioRoot} ${previewOnly ? "preview-only" : ""} ${isLightTemplate(state.present.design.template) ? "light-theme" : ""}`} data-accent={state.present.design.accent} data-mobile-view={mobileView}>
-      {voiceEnabled && contextReady && showVoiceWelcome && <div className="vox-studio-welcome" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="vox-welcome-title"><div className="vox-celebration" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span></div><p className="eyebrow">{welcomeFromVox ? "YOUR PRIVATE DRAFT IS READY" : "WELCOME BACK TO YOUR STUDIO"}</p><h2 id="vox-welcome-title">{welcomeFromVox ? "Congratulations! Your private draft is ready." : "Continue your website with Do It AI Agent"}</h2><p>{welcomeFromVox ? "Your website is saved privately. Explore the editor on the left, your live canvas in the center and Do It AI Agent on the right." : "Do It AI Agent can help with the section you are viewing. Start the microphone to give it permission, or continue editing on your own."}</p>{voice.error && <p role="alert">{voice.error}</p>}<div className="vox-welcome-actions"><button className="primary-action" type="button" disabled={voice.status === "connecting"} onClick={() => { if (welcomeFromVox && "speechSynthesis" in window) window.speechSynthesis.cancel(); setDirectorOpen(true); if (!voice.active || voice.status === "error") void voice.start(); else setShowVoiceWelcome(false); }}>{voice.status === "connecting" ? "Connecting AI Agent…" : "Continue with Do It AI Agent 🎙"}</button><button className="secondary-action" type="button" onClick={() => setShowVoiceWelcome(false)}>Explore Studio</button></div><small>Microphone access starts only when you press Continue with Do It AI Agent. Publishing publicly is a separate step.</small></section></div>}
-      <WebsiteStudioTopBar
-        projectName={displayedProjectName}
-        saveStatus={saveError ? "error" : saved ? "saved" : "saving"}
-        revisionNumber={state.present.revision}
-        backHref={hasWorkspace ? "/do-it-ai" : "/do-it-ai?signin=1"}
-        backLabel={hasWorkspace ? "My Websites" : "Sign in"}
-        accountEmail={authenticated ? userEmail : undefined}
-        onOpenHistory={persistence === "server" ? () => setHistoryOpen(true) : undefined}
-        device={device}
-        onDeviceChange={(nextDevice) => { setDevice(nextDevice); setMobileView("canvas"); }}
-        pages={pages}
-        activePageId={activePage}
-        onPageChange={(id) => {
-          const page = pages.find((option) => option.id === id);
-          if (!page) return;
-          setMobileView("canvas");
-          selectPreviewTarget(page.target);
-        }}
-        canUndo={state.past.length > 0}
-        canRedo={state.future.length > 0}
-        onUndo={() => dispatch({ type: "undo", source: "manual" })}
-        onRedo={() => dispatch({ type: "redo" })}
-        isPreviewMode={previewOnly}
-        onTogglePreview={() => {
-          setDirectorOpen(false);
-          setPreviewOnly(!previewOnly);
-        }}
-        isDirectorOpen={isDirectorOpen}
-        onToggleDirector={() => {
-          setPreviewOnly(false);
-          setDirectorOpen(!isDirectorOpen);
-        }}
-        writeBlogHref={writeBlogHref}
-        onToggleTheme={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-        isPublishing={publishing}
-        publishLabel={canPublishInStudio ? "Publish" : "Save & publish"}
-        publishStatus={publication ? (portfolioHasUnpublishedChanges ? "Unpublished changes" : `Live at /p/${publication.slug}`) : undefined}
-        onPublish={() => canPublishInStudio ? openPublication() : router.push(guestClaimPath(authenticated))}
-      />
+    <main className={`website-builder-scope studio studio-workspace ${styles.studioRoot} ${effectivePreviewOnly ? "preview-only" : ""} ${isLightTemplate(state.present.design.template) ? "light-theme" : ""}`} data-accent={state.present.design.accent} data-mobile-view={mobileView}>
+      {!isDemoMode && voiceEnabled && contextReady && showVoiceWelcome && <div className="vox-studio-welcome" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="vox-welcome-title"><div className="vox-celebration" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span></div><p className="eyebrow">{welcomeFromVox ? "YOUR PRIVATE DRAFT IS READY" : "WELCOME BACK TO YOUR STUDIO"}</p><h2 id="vox-welcome-title">{welcomeFromVox ? "Congratulations! Your private draft is ready." : "Continue your website with Do It AI Agent"}</h2><p>{welcomeFromVox ? "Your website is saved privately. Explore the editor on the left, your live canvas in the center and Do It AI Agent on the right." : "Do It AI Agent can help with the section you are viewing. Start the microphone to give it permission, or continue editing on your own."}</p>{voice.error && <p role="alert">{voice.error}</p>}<div className="vox-welcome-actions"><button className="primary-action" type="button" disabled={voice.status === "connecting"} onClick={() => { if (welcomeFromVox && "speechSynthesis" in window) window.speechSynthesis.cancel(); setDirectorOpen(true); if (!voice.active || voice.status === "error") void voice.start(); else setShowVoiceWelcome(false); }}>{voice.status === "connecting" ? "Connecting AI Agent…" : "Continue with Do It AI Agent 🎙"}</button><button className="secondary-action" type="button" onClick={() => setShowVoiceWelcome(false)}>Explore Studio</button></div><small>Microphone access starts only when you press Continue with Do It AI Agent. Publishing publicly is a separate step.</small></section></div>}
+      {isDemoMode ? (
+        <TemplateDemoPreviewBar
+          templates={demoTemplateOptions}
+          activeTemplateId={state.present.design.template}
+          onSelectTemplate={handleSelectDemoTemplate}
+          device={device}
+          onDeviceChange={(nextDevice) => {
+            setDevice(nextDevice);
+            setMobileView("canvas");
+          }}
+          themeMode={resolvedTheme === "dark" ? "dark" : "light"}
+          onToggleTheme={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+          onEditThisWebsite={handleEditThisWebsite}
+          backHref="/ai-website-builder"
+        />
+      ) : (
+        <WebsiteStudioTopBar
+          projectName={displayedProjectName}
+          saveStatus={saveError ? "error" : saved ? "saved" : "saving"}
+          revisionNumber={state.present.revision}
+          backHref={hasWorkspace ? "/do-it-ai" : "/do-it-ai?signin=1"}
+          backLabel={hasWorkspace ? "My Websites" : "Sign in"}
+          accountEmail={authenticated ? userEmail : undefined}
+          onOpenHistory={persistence === "server" ? () => setHistoryOpen(true) : undefined}
+          device={device}
+          onDeviceChange={(nextDevice) => { setDevice(nextDevice); setMobileView("canvas"); }}
+          pages={pages}
+          activePageId={activePage}
+          onPageChange={(id) => {
+            const page = pages.find((option) => option.id === id);
+            if (!page) return;
+            setMobileView("canvas");
+            selectPreviewTarget(page.target);
+          }}
+          canUndo={state.past.length > 0}
+          canRedo={state.future.length > 0}
+          onUndo={() => dispatch({ type: "undo", source: "manual" })}
+          onRedo={() => dispatch({ type: "redo" })}
+          isPreviewMode={previewOnly}
+          onTogglePreview={() => {
+            setDirectorOpen(false);
+            setPreviewOnly(!previewOnly);
+          }}
+          isDirectorOpen={isDirectorOpen}
+          onToggleDirector={() => {
+            setPreviewOnly(false);
+            setDirectorOpen(!isDirectorOpen);
+          }}
+          writeBlogHref={writeBlogHref}
+          onToggleTheme={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+          isPublishing={publishing}
+          publishLabel={canPublishInStudio ? "Publish" : "Save & publish"}
+          publishStatus={publication ? (portfolioHasUnpublishedChanges ? "Unpublished changes" : `Live at /p/${publication.slug}`) : undefined}
+          onPublish={() => canPublishInStudio ? openPublication() : router.push(guestClaimPath(authenticated))}
+        />
+      )}
 
-      {!previewOnly && (
+      {!effectivePreviewOnly && (
         <nav className={styles.mobileNav} aria-label="Mobile Studio workspace">
           <button type="button" aria-pressed={mobileView === "canvas"} onClick={() => setMobileView("canvas")}>Canvas</button>
           <button type="button" aria-pressed={mobileView === "editor"} onClick={() => setMobileView("editor")}>Edit</button>
@@ -465,45 +593,47 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
       )}
       <div className={styles.studioBody}>
         <div className={styles.workspaceGrid} style={{ "--editor-width": `${editorWidth}px` } as CSSProperties}>
-          <aside className="editor-panel" ref={editorPanelRef} style={{ padding: 0, gap: 0, overflow: "hidden" }}>
-            {state.lastCommandError && <p className="form-message m-2" role="alert">{state.lastCommandError}</p>}
-            <div className="min-h-0 flex-1 flex">
-              <ManualControls
-                ensureSaved={flush}
-                document={state.present}
-                publishedDocument={publishedDocument}
-                execute={executeManual}
-                panel={state.selectedPanel}
-                onSelectPanel={(panel) => dispatch({ type: "selectPanel", panel })}
-                canUploadMedia={persistence === "server" && authenticated}
-                previewTarget={previewTarget}
-                onPreviewTarget={selectPreviewTarget}
-                onPublishItem={publishItem}
-                publishingItemId={publishingItemId || (publishing ? "__snapshot__" : "")}
-                itemPublishError={itemPublishError}
-                canDirectPublish={canPublishInStudio && slug.length >= 3}
-                blogNotesSeed={blogNotesSeed}
-                publicSiteSlug={publication?.slug || slug}
-              />
-            </div>
-            {persistence !== "server" && (
-              <div className="border-t border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                  onClick={() => {
-                    if (window.confirm("Reset this draft? You can undo this action.")) {
-                      dispatch({ type: "reset" });
-                    }
-                  }}
-                >
-                  <RotateCcw size={12} /> Reset demo
-                </button>
+          {!isDemoMode && (
+            <aside className="editor-panel" ref={editorPanelRef} style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+              {state.lastCommandError && <p className="form-message m-2" role="alert">{state.lastCommandError}</p>}
+              <div className="min-h-0 flex-1 flex">
+                <ManualControls
+                  ensureSaved={flush}
+                  document={state.present}
+                  publishedDocument={publishedDocument}
+                  execute={executeManual}
+                  panel={state.selectedPanel}
+                  onSelectPanel={(panel) => dispatch({ type: "selectPanel", panel })}
+                  canUploadMedia={persistence === "server" && authenticated}
+                  previewTarget={previewTarget}
+                  onPreviewTarget={selectPreviewTarget}
+                  onPublishItem={publishItem}
+                  publishingItemId={publishingItemId || (publishing ? "__snapshot__" : "")}
+                  itemPublishError={itemPublishError}
+                  canDirectPublish={canPublishInStudio && slug.length >= 3}
+                  blogNotesSeed={blogNotesSeed}
+                  publicSiteSlug={publication?.slug || slug}
+                />
               </div>
-            )}
-          </aside>
+              {persistence !== "server" && (
+                <div className="border-t border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                    onClick={() => {
+                      if (window.confirm("Reset this draft? You can undo this action.")) {
+                        dispatch({ type: "reset" });
+                      }
+                    }}
+                  >
+                    <RotateCcw size={12} /> Reset demo
+                  </button>
+                </div>
+              )}
+            </aside>
+          )}
 
-          {!previewOnly && (
+          {!effectivePreviewOnly && (
             <button
               type="button"
               className={`panel-resizer editor-resizer ${styles.editorResizer}`}
@@ -513,32 +643,34 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
           )}
           <section className="preview-shell" data-device={device} aria-label="Live portfolio preview">
             <StudioResponsiveViewportFrame device={device} themeMode={resolvedTheme === "dark" ? "dark" : "light"}>
-              <StudioPreview document={state.present} target={previewTarget} focusedSkill={focusedSkill} execute={executeManual} reducedMotion={reducedMotion} onNavigate={selectPreviewTarget} isPreviewMode={previewOnly} />
+              <StudioPreview document={state.present} target={previewTarget} focusedSkill={focusedSkill} execute={executeManual} reducedMotion={reducedMotion} onNavigate={selectPreviewTarget} isPreviewMode={effectivePreviewOnly} isDemoMode={isDemoMode} />
             </StudioResponsiveViewportFrame>
           </section>
         </div>
 
-        <WebsiteStudioDirectorDrawer
-          open={isDirectorOpen}
-          onClose={() => setDirectorOpen(false)}
-          heldItems={heldItems}
-          onDismissHeldItems={() => {
-            setHeldItems([]);
-            try {
-              const pid = state.present.projectId;
-              sessionStorage.removeItem(`wb_held_items:${pid}`);
-              localStorage.removeItem(`wb_held_items:${pid}`);
-            } catch {}
-          }}
-        >
-          {contextReady && <VoicePanel
-            {...voice}
-            embedded
-            contextHint={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Tell Do It AI Agent your article idea or open it directly in the AI Content Writer Studio for deep SEO generation." : state.selectedPanel === "opportunity" ? "Do It AI Agent can explain this opportunity variant and open its source review." : state.selectedPanel === "design" ? "Describe the visual mood or template category you want. Do It AI Agent can switch templates and accents." : state.selectedPanel === "content" && previewTarget.section === "site pages" ? "Do It AI Agent can help structure your page and navigate to the details you want to edit." : undefined}
-            suggestedRequest={state.selectedPanel === "opportunity" ? "Show the opportunity source review" : state.selectedPanel === "design" ? "Show the design panel" : state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Open in AI Content Writer" : undefined}
-            onUseConversationNotes={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? () => { const notes = voice.transcript.filter(item => item.speaker === "user" && item.final).slice(-8).map(item => item.text).join("\n").slice(0, 3000); if (notes) setBlogNotesSeed({ id: Date.now(), text: notes }); } : undefined}
-          />}
-        </WebsiteStudioDirectorDrawer>
+        {!isDemoMode && (
+          <WebsiteStudioDirectorDrawer
+            open={isDirectorOpen}
+            onClose={() => setDirectorOpen(false)}
+            heldItems={heldItems}
+            onDismissHeldItems={() => {
+              setHeldItems([]);
+              try {
+                const pid = state.present.projectId;
+                sessionStorage.removeItem(`wb_held_items:${pid}`);
+                localStorage.removeItem(`wb_held_items:${pid}`);
+              } catch {}
+            }}
+          >
+            {contextReady && <VoicePanel
+              {...voice}
+              embedded
+              contextHint={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Tell Do It AI Agent your article idea or open it directly in the AI Content Writer Studio for deep SEO generation." : state.selectedPanel === "opportunity" ? "Do It AI Agent can explain this opportunity variant and open its source review." : state.selectedPanel === "design" ? "Describe the visual mood or template category you want. Do It AI Agent can switch templates and accents." : state.selectedPanel === "content" && previewTarget.section === "site pages" ? "Do It AI Agent can help structure your page and navigate to the details you want to edit." : undefined}
+              suggestedRequest={state.selectedPanel === "opportunity" ? "Show the opportunity source review" : state.selectedPanel === "design" ? "Show the design panel" : state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Open in AI Content Writer" : undefined}
+              onUseConversationNotes={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? () => { const notes = voice.transcript.filter(item => item.speaker === "user" && item.final).slice(-8).map(item => item.text).join("\n").slice(0, 3000); if (notes) setBlogNotesSeed({ id: Date.now(), text: notes }); } : undefined}
+            />}
+          </WebsiteStudioDirectorDrawer>
+        )}
       </div>
       {visibleError && visibleError !== dismissedError && <div className="studio-error-toast" role="alert"><strong>Action needs attention</strong><button type="button" aria-label="Dismiss notification" onClick={() => setDismissedError(visibleError)}>Dismiss</button><p>{visibleError}</p>{saveError && <button type="button" onClick={() => void flush().catch(() => undefined)}>Retry saving</button>}</div>}
       {publishOpen && <div className="publish-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { voiceReviewRef.current = null; setPublishOpen(false); } }}>
@@ -560,14 +692,22 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   );
 }
 
-function StudioPreview({ document, target, focusedSkill, execute, reducedMotion, onNavigate, isPreviewMode = false }: { document: SiteDocument; target: PreviewTarget; focusedSkill?: SiteDocument["skills"][number]; execute: (command: SiteCommand) => void; reducedMotion: boolean; onNavigate: (target: PreviewTarget) => void; isPreviewMode?: boolean }) {
+function StudioPreview({ document, target, focusedSkill, execute, reducedMotion, onNavigate, isPreviewMode = false, isDemoMode = false }: { document: SiteDocument; target: PreviewTarget; focusedSkill?: SiteDocument["skills"][number]; execute: (command: SiteCommand) => void; reducedMotion: boolean; onNavigate: (target: PreviewTarget) => void; isPreviewMode?: boolean; isDemoMode?: boolean }) {
   const previewRef = useRef<HTMLDivElement>(null);
+  const templateCaps = useMemo(
+    () => getTemplateStudioCapabilities(document.design.template),
+    [document.design.template],
+  );
+  const templateLabel = useMemo(
+    () => getTemplate(document.design.template)?.name || document.identity.name || "Website",
+    [document.design.template, document.identity.name],
+  );
   const currentModeKey =
     target.section === "site pages" || target.section === "blog posts"
-      ? `standalone:${target.section}:${target.itemId ?? ""}`
+      ? `${document.design.template}:standalone:${target.section}:${target.itemId ?? ""}`
       : target.section === "projects" && target.itemId
-        ? `tool:${target.itemId}`
-        : "home";
+        ? `${document.design.template}:tool:${target.itemId}`
+        : `${document.design.template}:home`;
   const previousPreviewMode = useRef(currentModeKey);
   const isFlagship = document.design.template === "doitwithai-flagship";
   const flagshipTargets: Record<FlagshipPage, PreviewTarget> = {
@@ -587,7 +727,7 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
     return (
       <div
         ref={previewRef}
-        className={`portfolio-preview ${templateClasses} ${viewClass} ${isFlagship ? styles.flagshipCanvas : ""}`}
+        className={`portfolio-preview ${styles.studioPreviewCanvas} ${templateClasses} ${viewClass} ${isFlagship ? styles.flagshipCanvas : ""}`}
         data-accent={document.design.accent}
       >
         {isFlagship && (
@@ -607,9 +747,10 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
     if (!container) return;
     const changedRoute = previousPreviewMode.current !== currentModeKey;
     previousPreviewMode.current = currentModeKey;
-    if (currentModeKey.startsWith("tool:")) {
+    if (currentModeKey.includes(":tool:")) {
       if (changedRoute) {
         container.scrollTo({ top: 0, behavior: "auto" });
+        container.ownerDocument.defaultView?.scrollTo({ top: 0, behavior: "auto" });
       }
       return;
     }
@@ -630,11 +771,21 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
     return renderCanvas(<StudioBlogIndex document={document} onNavigate={onNavigate} />, "studio-blog-index");
   }
   if (target.section === "projects" && target.itemId === "__index__") {
+    if (!templateCaps.hasToolsDirectory) {
+      return renderCanvas(
+        <LockedTemplatePreviewFallback
+          templateName={templateLabel}
+          sectionLabel={templateCaps.collectionPageLabel ?? "Overview"}
+          isStudioEditMode={!isPreviewMode && !isDemoMode}
+          onReturnHome={() => onNavigate({ section: "hero" })}
+        />,
+      );
+    }
     return renderCanvas(
       <V2WebsiteToolDirectory
         document={document}
         onOpenTool={(itemId) => onNavigate({ section: "projects", itemId })}
-        onCustomizeTool={!isPreviewMode ? (itemId) => onNavigate({ section: "projects", itemId, property: "title" }) : undefined}
+        onCustomizeTool={!isPreviewMode && !isDemoMode ? (itemId) => onNavigate({ section: "projects", itemId, property: "title" }) : undefined}
       />,
     );
   }
@@ -713,7 +864,13 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
           )}
         />
       ) : (
-        <div className="portfolio-empty-state">Add or install a tool to preview its landing page here.</div>
+        <LockedTemplatePreviewFallback
+          templateName={templateLabel}
+          sectionLabel={templateCaps.collectionPageLabel ?? "Tools"}
+          isStudioEditMode={!isPreviewMode && !isDemoMode}
+          onReturnHome={() => onNavigate({ section: "hero" })}
+          onAddFirstItem={!isPreviewMode && !isDemoMode ? () => onNavigate({ section: "hero" }) : undefined}
+        />
       ),
       "focused-tool-preview",
     );
@@ -732,13 +889,35 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
           <StructuredContent document={document} blocks={item.blocks} richContent={item.richContent} />
         </article>
       ) : (
-        <div className="portfolio-empty-state">Create an item to preview it here.</div>
+        <LockedTemplatePreviewFallback
+          templateName={templateLabel}
+          sectionLabel={target.section === "blog posts" ? "Blog Post" : "Site Page"}
+          isStudioEditMode={!isPreviewMode && !isDemoMode}
+          onReturnHome={() => onNavigate({ section: "hero" })}
+          onAddFirstItem={!isPreviewMode && !isDemoMode ? () => onNavigate({ section: "hero" }) : undefined}
+        />
       ),
       "content-draft-preview",
     );
   }
 
-  const navigateSection = (section: PortfolioSection) => onNavigate({ section });
+  const navigateSection = (section: PortfolioSection) => {
+    onNavigate({ section });
+    navigateOrScrollToTemplateSection({
+      sectionId: section,
+      containerElement: previewRef.current,
+      onFallbackPageNavigate: (normalized) => {
+        if (normalized === "home") onNavigate({ section: "hero" });
+        else if (normalized === "blog" && templateCaps.allowedStaticPages.includes("blog")) {
+          onNavigate({ section: "blog posts", itemId: "__index__" });
+        } else if (normalized === "tools" && templateCaps.hasToolsDirectory) {
+          onNavigate({ section: "projects", itemId: "__index__" });
+        } else {
+          onNavigate({ section: normalized as PortfolioSection });
+        }
+      },
+    });
+  };
   const sceneHint = document.scene.family === "kinetic-gallery" ? "Move to shift perspective · Select a skill" : document.scene.family === "velocity-roadster" ? "Move to steer the light · Watch the road flow" : document.scene.family === "professional-2d" || document.scene.family === "doitwithai-editorial-grid" ? "" : "Drag to orbit · Scroll to zoom · Select a skill";
 
   return renderCanvas(
@@ -747,8 +926,8 @@ function StudioPreview({ document, target, focusedSkill, execute, reducedMotion,
         document={document}
         onNavigateSection={navigateSection}
         onNavigatePage={(itemId) => onNavigate({ section: "site pages", itemId })}
-        onNavigateBlog={() => onNavigate({ section: "blog posts", itemId: "__index__" })}
-        onNavigateTools={() => onNavigate({ section: "projects", itemId: "__index__" })}
+        onNavigateBlog={templateCaps.allowedStaticPages.includes("blog") ? () => onNavigate({ section: "blog posts", itemId: "__index__" }) : undefined}
+        onNavigateTools={templateCaps.hasToolsDirectory ? () => onNavigate({ section: "projects", itemId: "__index__" }) : undefined}
       />}
       {isEditorialFlagshipTemplate(document.design.template) ? (
         <EditorialFlagshipHero

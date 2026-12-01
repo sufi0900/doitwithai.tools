@@ -19,7 +19,8 @@ export function CinemaRoot({ enabled, template, motion, intensity, children }: {
   useEffect(() => {
     const root = ref.current;
     if (!enabled || !root || motion === "still") return;
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const ownerWindow = root.ownerDocument.defaultView ?? window;
+    const preference = ownerWindow.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let generation = 0;
     let cleanup: (() => void) | undefined;
