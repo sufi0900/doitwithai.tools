@@ -57,6 +57,7 @@ import {
   runMasterAeoAndReadinessPolish,
   hash,
   id,
+  makeSection,
   markdownNodes,
   parseBrief,
   parseBriefDirectives,
@@ -100,6 +101,7 @@ import type {
 } from "./ai-images/types";
 import { BriefSettingsModal } from "./BriefSettingsModal";
 import { ContentScorePanel } from "./ContentScorePanel";
+import type { MissingTermsSuggestion } from "./competitor-tools/serp-benchmark";
 import { cmsArticleHtml, cmsArticlePayload, downloadArticle, saveBlob } from "./assets";
 import { CmsWebhookDialog } from "./CmsWebhookDialog";
 import styles from "./workspace.module.css";
@@ -1040,6 +1042,25 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     researchNotice,
     onRunResearch: () => void refreshResearchPacket(),
     researchBusy,
+    onInsertBlock: (suggestion: MissingTermsSuggestion) => {
+      const cleanBody = suggestion.markdownBlock
+        .replace(/^##\s+[^\n]+\n?/, "")
+        .trim();
+      update((now) => {
+        const nextSection = {
+          ...makeSection(
+            { heading: suggestion.heading, subheadings: [] },
+            now.sections.length,
+          ),
+          bodyMarkdown: cleanBody,
+          actualWordCount: cleanBody.split(/\s+/).filter(Boolean).length,
+        };
+        return {
+          ...now,
+          sections: [...now.sections, nextSection],
+        };
+      });
+    },
   };
   const assistantPanel = assistant && <ArticleAssistant key={p.projectId} projectId={p.projectId} embedded={isStudioEmbedded}
     title={p.metaPack.h1Title || p.projectTitle} launch={assistant} dark={darkStudio}

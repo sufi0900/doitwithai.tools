@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Plus, Trash2, Upload, X, RefreshCw } from "lucide-react";
 import { id, makeSection, workspace } from "./model";
 import type { Project } from "./types";
+import { BrandVoiceDnaCard } from "./competitor-tools/BrandVoiceDnaCard";
+import type { BrandVoiceProfile as DnaVoiceProfile } from "./competitor-tools/brand-voice-dna";
 import s from "./workspace.module.css";
 
 export function BriefSettingsModal({
@@ -39,8 +42,36 @@ export function BriefSettingsModal({
   onDraftMissing: () => void;
   busy: boolean;
 }) {
+  const [activeVoiceId, setActiveVoiceId] = useState<string | null>(null);
   if (!open || typeof document === "undefined") return null;
   const w = workspace(project);
+
+  const handleSelectBrandVoice = (profile: DnaVoiceProfile | null) => {
+    setActiveVoiceId(profile?.id ?? null);
+    const cleanedBrief = project.rawUserBriefOrSourceText
+      .replace(/\n?\[Brand Voice DNA\]:[^\n]*/g, "")
+      .trim();
+
+    if (!profile) {
+      onPatchWorkspace({ brandVoiceOverride: undefined });
+      onPatchProject({ rawUserBriefOrSourceText: cleanedBrief });
+      return;
+    }
+
+    const nextBrief = cleanedBrief
+      ? `${cleanedBrief}\n[Brand Voice DNA]: ${profile.promptDirective}`
+      : `[Brand Voice DNA]: ${profile.promptDirective}`;
+
+    onPatchWorkspace({
+      brandVoiceOverride: {
+        voiceSummary: `${profile.name}: ${profile.toneDescriptors.join(", ")} (${profile.pov}, ${profile.sentenceRhythm}, avg ${profile.avgWordsPerSentence}w/sentence)`,
+        pointOfView: profile.pov,
+        sentenceRhythm: profile.sentenceRhythm,
+        avoidPhrases: profile.avoidCliches,
+      },
+    });
+    onPatchProject({ rawUserBriefOrSourceText: nextBrief });
+  };
 
   return createPortal(
     <div
@@ -198,6 +229,12 @@ export function BriefSettingsModal({
                 />
               </div>
             </div>
+
+            <BrandVoiceDnaCard
+              activeVoiceId={activeVoiceId}
+              onSelectVoice={handleSelectBrandVoice}
+              className="mt-2"
+            />
 
             <div className={s.briefModalSectionBlock}>
               <div className={s.seoBlockHeader}>

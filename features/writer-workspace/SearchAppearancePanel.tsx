@@ -25,6 +25,7 @@ import {
   workspace,
 } from "./model";
 import type { Project } from "./types";
+import { AiCitationSnippetPreview } from "./competitor-tools/AiCitationSnippetPreview";
 import s from "./workspace.module.css";
 
 export function SearchAppearancePanel({
@@ -118,6 +119,16 @@ export function SearchAppearancePanel({
   const schemaString = useMemo(
     () => JSON.stringify(schemaData.combinedGraph, null, 2),
     [schemaData],
+  );
+  const plainArticleText = useMemo(
+    () =>
+      project.sections
+        .map((sec) => `${sec.h2Text}\n${sec.bodyMarkdown || ""}`)
+        .join("\n\n")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    [project.sections],
   );
 
   const faqPreview = useMemo(
@@ -334,6 +345,20 @@ export function SearchAppearancePanel({
           ) : null}
         </div>
       ) : null}
+
+      <AiCitationSnippetPreview
+        articleTitle={
+          title ||
+          project.metaPack.h1Title ||
+          project.keywordCluster.primaryKeyword ||
+          "Article title"
+        }
+        articleText={plainArticleText}
+        metaDescription={description}
+        domainLabel={hostLabel}
+        slug={slug || "article"}
+        className="mt-4"
+      />
 
       {showSchema ? (
         <div className={s.schemaDrawer}>

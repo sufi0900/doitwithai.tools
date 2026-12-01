@@ -28,6 +28,10 @@ import {
 import { StudioPlannerCalendar } from "./StudioPlannerCalendar";
 import { calendarDateKey } from "./planner-calendar";
 import { seedKeywordIntoWriterStudio } from "@/lib/studio/writer-bridge";
+import {
+  BatchTopicQueuePanel,
+  type BatchTopicQueueItem,
+} from "@/features/writer-workspace/competitor-tools/BatchTopicQueuePanel";
 import type {
   EditorialPlannerItem,
   EditorialTaskStatus,
@@ -113,6 +117,29 @@ export default function StudioPlannerClient() {
     });
     setTitleInput("");
     setKeywordInput("");
+  };
+
+  const handleQueueBatchTopic = async (item: BatchTopicQueueItem) => {
+    const cleanTitle = item.keyword.trim();
+    if (!cleanTitle) return;
+    addPlannerItemOptimistic({
+      id: `plan-${Date.now()}-${item.id}`,
+      siteId: activeSite?.id || "general",
+      title: cleanTitle,
+      targetKeyword: cleanTitle.toLowerCase(),
+      dueDate: dueDateInput,
+      status: "idea",
+      checklist: {
+        keywordLocked: true,
+        outlineReviewed: false,
+        eeatAdded: false,
+        infographicReady: false,
+        internalLinksChecked: false,
+        publishedManually: false,
+      },
+      notes: `Queued via Batch Topic Queue (${item.language} · ${item.intent})`,
+      updatedAtIso: new Date().toISOString(),
+    });
   };
 
   const handleUpdateStatus = (id: string, status: EditorialTaskStatus) => {
@@ -234,6 +261,11 @@ export default function StudioPlannerClient() {
           </button>
         </form>
       </div>
+
+      <BatchTopicQueuePanel
+        defaultLanguage="English"
+        onQueueTopic={handleQueueBatchTopic}
+      />
 
       <StudioFilterBar
         tabs={[{ id: "list", label: "List" }, { id: "calendar", label: "Calendar" }]}

@@ -26,6 +26,11 @@ import { normalizeTrackedTerm } from "./term-matches";
 import { writerCitationReadiness } from "./citation-readiness";
 import { documentHeadings } from "./WriterInspector";
 import type { Project } from "./types";
+import { CompetitorBenchmarkBar } from "./competitor-tools/CompetitorBenchmarkBar";
+import type {
+  MissingTermsSuggestion,
+  SerpBenchmarkInput,
+} from "./competitor-tools/serp-benchmark";
 import styles from "./workspace.module.css";
 
 type Props = {
@@ -43,6 +48,7 @@ type Props = {
   onPlanTerm?: (term: string) => void;
   onUpdateTrackedTerms?: (update: (terms: string[]) => string[]) => void;
   onFixWithAi?: (label: string, detail: string) => void;
+  onInsertBlock?: (suggestion: MissingTermsSuggestion) => void;
 };
 
 type ScoreTab = "keywords" | "headings" | "fixes" | "brief_log";
@@ -104,6 +110,7 @@ export function ContentScorePanel({
   onOpenTerms,
   onPlanTerm,
   onUpdateTrackedTerms,
+  onInsertBlock,
 }: Props) {
   const [tab, setActiveTab] = useState<ScoreTab>("keywords");
   const [filter, setFilter] = useState<"all" | "missing" | "done">("all");
@@ -132,6 +139,47 @@ export function ContentScorePanel({
   };
   const activeTab = inspectorView === "score" || !inspectorView ? tab : inspectorView;
   const scorecard = useMemo(() => computeContentScorecard(project), [project]);
+  const missingTerms = useMemo(
+    () =>
+      scorecard.terms
+        .filter((term) => term.actual < term.min)
+        .map((term) => term.term),
+    [scorecard.terms],
+  );
+  const benchmarkInput = useMemo<SerpBenchmarkInput>(() => {
+    const coveredTerms = scorecard.terms.filter((t) => t.actual >= t.min).length;
+    return {
+      draftWords: scorecard.structure.words.actual,
+      draftHeadings: scorecard.structure.headings.actual,
+      draftImages: scorecard.structure.images.actual,
+      coveredTerms,
+      totalTerms: scorecard.terms.length,
+      competitorAvgWords: Math.round(
+        (scorecard.structure.words.min + scorecard.structure.words.max) / 2,
+      ),
+      competitorAvgHeadings: Math.round(
+        (scorecard.structure.headings.min + scorecard.structure.headings.max) / 2,
+      ),
+      competitorAvgImages: Math.round(
+        (scorecard.structure.images.min + scorecard.structure.images.max) / 2,
+      ),
+    };
+  }, [scorecard]);
+  const draftExcerpt = useMemo(
+    () =>
+      project.sections
+        .map((sec) => sec.bodyMarkdown || "")
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 600),
+    [project.sections],
+  );
+  const benchmarkTitle =
+    project.metaPack.h1Title ||
+    project.projectTitle ||
+    project.keywordCluster.primaryKeyword ||
+    "Untitled Article";
   const citation = useMemo(() => inspectorView === "score" ? writerCitationReadiness(project) : null, [project, inspectorView]);
   const w = workspace(project);
   const headings = useMemo(() => inspectorView === "score" ? documentHeadings(project) : [], [project, inspectorView]);
@@ -264,6 +312,14 @@ export function ContentScorePanel({
           </button>}
           {researchNotice && <p className={styles.researchNotice} role="status">{researchNotice}</p>}
         </details>
+        <CompetitorBenchmarkBar
+          articleTitle={benchmarkTitle}
+          currentExcerpt={draftExcerpt}
+          missingTerms={missingTerms}
+          benchmarkInput={benchmarkInput}
+          onInsertBlock={onInsertBlock}
+          className="my-2.5"
+        />
         {citation && <details className={styles.citationReadiness}>
           <summary>
             <span>AI citation readiness</span>
@@ -340,6 +396,15 @@ export function ContentScorePanel({
         ) : null}
         {researchNotice && <p className={styles.researchNotice} role="status">{researchNotice}</p>}
       </div>
+
+      <CompetitorBenchmarkBar
+        articleTitle={benchmarkTitle}
+        currentExcerpt={draftExcerpt}
+        missingTerms={missingTerms}
+        benchmarkInput={benchmarkInput}
+        onInsertBlock={onInsertBlock}
+        className="my-2.5"
+      />
 
       {/* 2x2 Structure Grid */}
       <div className={styles.scoreSectionHead}>
