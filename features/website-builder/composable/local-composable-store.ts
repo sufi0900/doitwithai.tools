@@ -1,5 +1,6 @@
 "use client";
 
+import { browserAccounts } from "@/features/tools-workspace/supabase";
 import {
   DEMO_COMPOSABLE_SLUG,
   createDefaultComposableSiteDocument,
@@ -13,6 +14,79 @@ import {
 } from "./schema";
 
 export const COMPOSABLE_SITES_STORAGE_KEY = "doitwithai-composable-sites-v1";
+export const COMPOSABLE_CREDITS_STORAGE_KEY = "doitwithai-composable-credits-v1";
+
+export interface ComposableUsageState {
+  monthKey: string;
+  creditsUsed: number;
+  freeDraftsUsed: number;
+}
+
+function currentMonthKey(): string {
+  return new Date().toISOString().slice(0, 7);
+}
+
+export function loadComposableUsageState(): ComposableUsageState {
+  const monthKey = currentMonthKey();
+  if (typeof window === "undefined") {
+    return { monthKey, creditsUsed: 0, freeDraftsUsed: 0 };
+  }
+  try {
+    const raw = window.localStorage.getItem(COMPOSABLE_CREDITS_STORAGE_KEY);
+    if (!raw) return { monthKey, creditsUsed: 0, freeDraftsUsed: 0 };
+    const parsed = JSON.parse(raw) as Partial<ComposableUsageState>;
+    if (parsed.monthKey !== monthKey) {
+      return { monthKey, creditsUsed: 0, freeDraftsUsed: 0 };
+    }
+    return {
+      monthKey,
+      creditsUsed: Math.max(0, Math.floor(Number(parsed.creditsUsed) || 0)),
+      freeDraftsUsed: Math.max(0, Math.floor(Number(parsed.freeDraftsUsed) || 0)),
+    };
+  } catch {
+    return { monthKey, creditsUsed: 0, freeDraftsUsed: 0 };
+  }
+}
+
+export function recordComposableUsageDelta(delta: {
+  credits?: number;
+  isDraft?: boolean;
+}): ComposableUsageState {
+  const current = loadComposableUsageState();
+  const next: ComposableUsageState = {
+    monthKey: current.monthKey,
+    creditsUsed: current.creditsUsed + Math.max(0, Math.floor(delta.credits || 0)),
+    freeDraftsUsed: current.freeDraftsUsed + (delta.isDraft ? 1 : 0),
+  };
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(
+        COMPOSABLE_CREDITS_STORAGE_KEY,
+        JSON.stringify(next),
+      );
+    } catch {
+      // Ignore storage quota errors cleanly.
+    }
+  }
+  return next;
+}
+
+export async function getComposableRequestHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  try {
+    const client = await browserAccounts();
+    const result = await client?.auth.getSession();
+    const token = result?.data?.session?.access_token;
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {
+    // Unauthenticated preview sessions work cleanly without Bearer auth.
+  }
+  return headers;
+}
 
 export function listComposableSites(): ComposableSiteDocument[] {
   if (typeof window === "undefined") return [];

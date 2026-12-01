@@ -14,6 +14,11 @@ import {
   buildComposableAgentSystemPrompt,
   serializeCompactPageOutline,
 } from "@/features/website-builder/composable/ai/agent-prompt-cache";
+import {
+  enforceComposableMetering,
+  extractComposableMeteringMeta,
+  resolveComposableGeminiApiKey,
+} from "@/features/website-builder/composable/ai/metering.server";
 
 export const dynamic = "force-dynamic";
 
@@ -163,7 +168,7 @@ export async function POST(request: Request) {
   const site = siteCheck.data;
   const activePageSlug = parsedReq.data.activePageSlug || site.activePageSlug;
 
-  // 1. Zero-LLM deterministic shortcut check (<1ms, 0 credits)
+  // 1. Zero-LLM deterministic shortcut check (<1ms, 0 credits — free on all plans)
   const shortcut = tryDeterministicAgentShortcut(
     parsedReq.data.instruction,
     site,
@@ -196,19 +201,41 @@ export async function POST(request: Request) {
     );
   }
 
-  const apiKey =
-    process.env.GEMINI_API_KEY?.trim() ||
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
-    "";
+  // 2. Paid LLM Agent path: enforce rate limits + credit policy + pause-and-confirm
+  const meteringMeta = extractComposableMeteringMeta(rawBody);
+  const metering = await enforceComposableMetering({
+    request,
+    projectId: site.projectId,
+    action: "agent_section_edit",
+    meta: meteringMeta,
+  });
+
+  if ("body" in metering) {
+    return NextResponse.json(metering.body, {
+      status: metering.status,
+      headers: {
+        ...PRIVATE_HEADERS,
+        ...metering.headers,
+      },
+    });
+  }
+
+  const apiKey = resolveComposableGeminiApiKey();
 
   if (parsedReq.data.deterministicOnly || !apiKey) {
     return NextResponse.json(
       {
         ok: false,
         error:
-          "This custom edit requires an AI model key (GEMINI_API_KEY), or try a quick command like 'switch to dark mode', 'add FAQ section', or 'add pricing page'.",
+          "This custom edit requires a Studio or Gemini AI key, or try an instant 0-token command like 'switch to dark mode', 'add FAQ section', or 'add pricing page'.",
       },
-      { status: 422, headers: PRIVATE_HEADERS },
+      {
+        status: 422,
+        headers: {
+          ...PRIVATE_HEADERS,
+          ...metering.rateLimitHeaders,
+        },
+      },
     );
   }
 
@@ -225,6 +252,15 @@ export async function POST(request: Request) {
       activePageSlug,
     );
 
+    await metering.recordDebit({
+      modelUsed: planned.modelUsed,
+      metadata: {
+        toolCount: planned.toolCalls.length,
+        changedPageSlug: applied.changedPageSlug,
+        affectedSectionId: applied.affectedSectionId,
+      },
+    });
+
     return NextResponse.json(
       {
         ok: true,
@@ -237,18 +273,33 @@ export async function POST(request: Request) {
           changedPageSlug: applied.changedPageSlug,
           affectedSectionId: applied.affectedSectionId,
           warnings: applied.warnings,
-          creditsCost: 1,
+          creditsCost: metering.decision.creditsRequired,
+          remainingCredits: metering.decision.remainingAfter,
+          planTier: metering.planTier,
+          unlimitedTesting: metering.unlimitedTesting,
           latencyMs: Date.now() - startedAt,
         },
       },
-      { status: 200, headers: PRIVATE_HEADERS },
+      {
+        status: 200,
+        headers: {
+          ...PRIVATE_HEADERS,
+          ...metering.rateLimitHeaders,
+        },
+      },
     );
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "AI Website Agent request failed.";
     return NextResponse.json(
       { ok: false, error: message },
-      { status: 500, headers: PRIVATE_HEADERS },
+      {
+        status: 500,
+        headers: {
+          ...PRIVATE_HEADERS,
+          ...metering.rateLimitHeaders,
+        },
+      },
     );
   }
 }

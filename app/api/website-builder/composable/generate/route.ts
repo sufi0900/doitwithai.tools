@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { getGenerateRequestSchema } from "@/features/website-builder/composable/ai/ast-validator";
+import {
+  enforceComposableMetering,
+  extractComposableMeteringMeta,
+} from "@/features/website-builder/composable/ai/metering.server";
 import { generateComposableSiteFromPrompt } from "@/features/website-builder/composable/ai/prompt-to-site-blueprint";
 
 export const dynamic = "force-dynamic";
@@ -35,22 +39,67 @@ export async function POST(request: Request) {
     );
   }
 
+  const meteringMeta = extractComposableMeteringMeta(rawBody);
+  const metering = await enforceComposableMetering({
+    request,
+    projectId: parsed.data.projectId || "composable-draft",
+    action: "prompt_to_site_generate",
+    meta: meteringMeta,
+  });
+
+  if ("body" in metering) {
+    return NextResponse.json(metering.body, {
+      status: metering.status,
+      headers: {
+        ...PRIVATE_HEADERS,
+        ...metering.headers,
+      },
+    });
+  }
+
   try {
     const result = await generateComposableSiteFromPrompt(parsed.data);
+    await metering.recordDebit({
+      modelUsed: result.meta.modelUsed,
+      metadata: {
+        archetype: result.meta.archetype,
+        source: result.meta.source,
+        pageCount: result.site.pages.length,
+      },
+    });
+
     return NextResponse.json(
       {
         ok: true,
         site: result.site,
-        meta: result.meta,
+        meta: {
+          ...result.meta,
+          creditsCost: metering.decision.creditsRequired,
+          remainingCredits: metering.decision.remainingAfter,
+          planTier: metering.planTier,
+          unlimitedTesting: metering.unlimitedTesting,
+        },
       },
-      { status: 200, headers: PRIVATE_HEADERS },
+      {
+        status: 200,
+        headers: {
+          ...PRIVATE_HEADERS,
+          ...metering.rateLimitHeaders,
+        },
+      },
     );
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Failed to generate composable site.";
     return NextResponse.json(
       { ok: false, error: message },
-      { status: 500, headers: PRIVATE_HEADERS },
+      {
+        status: 500,
+        headers: {
+          ...PRIVATE_HEADERS,
+          ...metering.rateLimitHeaders,
+        },
+      },
     );
   }
 }

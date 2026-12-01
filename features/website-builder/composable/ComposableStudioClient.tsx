@@ -4,11 +4,32 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Puck, type Data } from "@puckeditor/core";
 import "@puckeditor/core/dist/index.css";
-import { ArrowLeft, ExternalLink, Layers, Moon, Plus, Sun } from "lucide-react";
+import {
+  ArrowLeft,
+  ExternalLink,
+  Layers,
+  Moon,
+  Plus,
+  Sparkles,
+  Sun,
+  Wand2,
+} from "lucide-react";
+import {
+  normalizeComposablePlanTier,
+  type ComposablePlanTier,
+} from "./ai/credit-policy";
+import { ComposableAiAgentPanel } from "./ComposableAiAgentPanel";
+import {
+  ComposableConfirmDebitModal,
+  ComposableCreditMeterBar,
+} from "./ComposableCreditMeterBar";
+import { ComposablePromptModal } from "./ComposablePromptModal";
 import { composableEditorConfig } from "./editor-config";
 import {
   addComposablePage,
   ensureComposableSite,
+  loadComposableUsageState,
+  recordComposableUsageDelta,
   saveComposableSite,
 } from "./local-composable-store";
 import {
@@ -28,6 +49,13 @@ function stripTransientRootProps(data: Data): Data {
   };
 }
 
+interface PendingConfirmationState {
+  title: string;
+  message: string;
+  creditsRequired: number;
+  onConfirm: () => void;
+}
+
 export function ComposableStudioClient({
   projectId,
 }: {
@@ -38,10 +66,52 @@ export function ComposableStudioClient({
   const [newPageTitle, setNewPageTitle] = useState("");
   const [statusLabel, setStatusLabel] = useState("Saved");
 
+  const [agentOpen, setAgentOpen] = useState(true);
+  const [promptModalOpen, setPromptModalOpen] = useState(false);
+  const [editorVersion, setEditorVersion] = useState(0);
+  const [undoStack, setUndoStack] = useState<ComposableSiteDocument[]>([]);
+  const [planTier, setPlanTier] = useState<ComposablePlanTier>("free");
+  const [creditsUsed, setCreditsUsed] = useState(0);
+  const [freeDraftsUsed, setFreeDraftsUsed] = useState(0);
+  const [pendingConfirm, setPendingConfirm] =
+    useState<PendingConfirmationState | null>(null);
+
   useEffect(() => {
     const loaded = ensureComposableSite(projectId);
     setSite(loaded);
     setStatusLabel(`Saved · Rev ${loaded.revision}`);
+
+    const usage = loadComposableUsageState();
+    setCreditsUsed(usage.creditsUsed);
+    setFreeDraftsUsed(usage.freeDraftsUsed);
+
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setAgentOpen(false);
+    }
+
+    const controller = new AbortController();
+    fetch("/api/billing/quota", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            tier?: string;
+            unlimitedTesting?: boolean;
+            composableCredits?: { planTier?: string };
+          } | null,
+        ) => {
+          if (!data || controller.signal.aborted) return;
+          const resolvedTier =
+            data.composableCredits?.planTier ||
+            (data.unlimitedTesting ? "pro_plus" : data.tier);
+          setPlanTier(normalizeComposablePlanTier(resolvedTier));
+        },
+      )
+      .catch(() => {
+        // Fallback smoothly to Free policy on transient network/offline errors.
+      });
+
+    return () => controller.abort();
   }, [projectId]);
 
   if (!site) {
@@ -73,6 +143,33 @@ export function ComposableStudioClient({
       },
     },
   } as Data;
+
+  const applyExternalSiteUpdate = (
+    nextSite: ComposableSiteDocument,
+    summary: string,
+    recordUndo = true,
+  ) => {
+    if (recordUndo) {
+      setUndoStack((prev) => [site, ...prev].slice(0, 15));
+    }
+    const saved = saveComposableSite({
+      ...nextSite,
+      projectId: site.projectId,
+    });
+    setSite(saved);
+    setEditorVersion((v) => v + 1);
+    setStatusLabel(`${summary} · Rev ${saved.revision}`);
+  };
+
+  const handleStudioUndo = () => {
+    const [previous, ...rest] = undoStack;
+    if (!previous) return;
+    setUndoStack(rest);
+    const restored = saveComposableSite(previous);
+    setSite(restored);
+    setEditorVersion((v) => v + 1);
+    setStatusLabel(`Reverted edit · Rev ${restored.revision}`);
+  };
 
   const handlePuckChange = (nextData: Data) => {
     const sanitized = sanitizePuckData(stripTransientRootProps(nextData));
@@ -125,6 +222,7 @@ export function ComposableStudioClient({
       },
     });
     setSite(saved);
+    setEditorVersion((v) => v + 1);
     setStatusLabel(
       `Theme: ${nextMode === "dark" ? "Dark" : "Light"} · Rev ${saved.revision}`,
     );
@@ -140,19 +238,25 @@ export function ComposableStudioClient({
     setStatusLabel(`Added page · Rev ${updated.revision}`);
   };
 
+  const handleCreditsConsumed = (credits: number, isDraft = false) => {
+    const next = recordComposableUsageDelta({ credits, isDraft });
+    setCreditsUsed(next.creditsUsed);
+    setFreeDraftsUsed(next.freeDraftsUsed);
+  };
+
   return (
     <div
-      className={`flex h-dvh flex-col overflow-hidden ${
+      className={`flex h-dvh flex-col overflow-x-hidden overflow-y-hidden ${
         isDarkTheme
           ? "dark bg-[#0F1116] text-slate-100"
           : "bg-white text-slate-900 dark:bg-[#0F1116] dark:text-slate-100"
       }`}
     >
-      <header className="flex h-13 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
+        <div className="flex min-w-0 items-center gap-2">
           <Link
             href="/ai-website-builder"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Builder</span>
@@ -161,17 +265,40 @@ export function ComposableStudioClient({
           <span className="h-4 w-px bg-slate-200 dark:bg-white/10" aria-hidden />
 
           <div className="flex min-w-0 items-center gap-2">
-            <strong className="truncate text-sm font-semibold">
+            <strong className="max-w-[140px] truncate text-sm font-semibold sm:max-w-[220px]">
               {site.name}
             </strong>
-            <span className="hidden items-center gap-1 rounded-md border border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:text-blue-300 sm:inline-flex">
+            <span className="hidden items-center gap-1 rounded-md border border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:text-blue-300 xl:inline-flex">
               <Layers className="h-3 w-3" />
               Composable Engine
             </span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setPromptModalOpen(true)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#3B5BDB]/10 px-2.5 text-xs font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/20 dark:bg-[#7892FF]/15 dark:text-[#93A8FF] dark:hover:bg-[#7892FF]/25"
+          >
+            <Wand2 className="h-3.5 w-3.5" aria-hidden />
+            <span>Generate with AI</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAgentOpen((prev) => !prev)}
+            aria-pressed={agentOpen}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition ${
+              agentOpen
+                ? "border-[#3B5BDB] bg-[#3B5BDB] text-white"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-[#1A1E27] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden />
+            <span>AI Agent</span>
+          </button>
+
           <label htmlFor="composable-page-select" className="sr-only">
             Active page
           </label>
@@ -180,11 +307,11 @@ export function ComposableStudioClient({
             aria-label="Active page"
             value={activePage.slug}
             onChange={(e) => handleSelectPage(e.target.value)}
-            className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-800 outline-none focus:border-[#3B5BDB] dark:border-white/10 dark:bg-[#1A1E27] dark:text-slate-100"
+            className="h-8 max-w-[145px] rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-medium text-slate-800 outline-none focus:border-[#3B5BDB] dark:border-white/10 dark:bg-[#1A1E27] dark:text-slate-100 sm:max-w-[200px]"
           >
             {site.pages.map((page) => (
               <option key={page.slug} value={page.slug}>
-                Page: {page.title} (/{page.slug === "home" ? "" : page.slug})
+                {page.title} (/{page.slug === "home" ? "" : page.slug})
               </option>
             ))}
           </select>
@@ -195,30 +322,36 @@ export function ComposableStudioClient({
             className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#1A1E27] dark:text-slate-200 dark:hover:bg-white/[0.08]"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Add Page</span>
+            <span className="hidden sm:inline">Add Page</span>
           </button>
 
           <button
             type="button"
             onClick={handleToggleThemeMode}
-            aria-label={isDarkTheme ? "Switch canvas to Light mode" : "Switch canvas to Dark mode"}
-            title={isDarkTheme ? "Canvas: Dark Mode (Click for Light)" : "Canvas: Light Mode (Click for Dark)"}
+            aria-label={
+              isDarkTheme ? "Switch canvas to Light mode" : "Switch canvas to Dark mode"
+            }
+            title={
+              isDarkTheme
+                ? "Canvas: Dark Mode (Click for Light)"
+                : "Canvas: Light Mode (Click for Dark)"
+            }
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#1A1E27] dark:text-slate-200 dark:hover:bg-white/[0.08]"
           >
             {isDarkTheme ? (
               <>
                 <Sun className="h-3.5 w-3.5 text-amber-400" />
-                <span className="hidden sm:inline">Light</span>
+                <span className="hidden md:inline">Light</span>
               </>
             ) : (
               <>
                 <Moon className="h-3.5 w-3.5 text-slate-600" />
-                <span className="hidden sm:inline">Dark</span>
+                <span className="hidden md:inline">Dark</span>
               </>
             )}
           </button>
 
-          <span className="hidden text-xs font-medium text-slate-500 dark:text-slate-400 md:inline">
+          <span className="hidden text-xs font-medium text-slate-500 dark:text-slate-400 2xl:inline">
             {statusLabel}
           </span>
 
@@ -233,6 +366,14 @@ export function ComposableStudioClient({
           </Link>
         </div>
       </header>
+
+      <div className="shrink-0 border-b border-slate-200 bg-white px-3 py-1.5 dark:border-white/[0.08] dark:bg-[#14171D]">
+        <ComposableCreditMeterBar
+          planTier={planTier}
+          creditsUsedThisMonth={creditsUsed}
+          freeInitialDraftsUsed={freeDraftsUsed}
+        />
+      </div>
 
       {addingPage ? (
         <form
@@ -270,23 +411,91 @@ export function ComposableStudioClient({
         </form>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-hidden">
-        <Puck
-          key={`${activePage.slug}-${isDarkTheme ? "dark" : "light"}`}
-          config={composableEditorConfig}
-          data={editorData}
-          headerTitle={site.name}
-          headerPath={`/${activePage.slug === "home" ? "" : activePage.slug}`}
-          height="100%"
-          iframe={{
-            enabled: true,
-            syncHostStyles: true,
-            waitForStyles: true,
-          }}
-          onChange={handlePuckChange}
-          onPublish={handlePuckPublish}
-        />
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
+          <Puck
+            key={`${activePage.slug}-${isDarkTheme ? "dark" : "light"}-v${editorVersion}`}
+            config={composableEditorConfig}
+            data={editorData}
+            headerTitle={site.name}
+            headerPath={`/${activePage.slug === "home" ? "" : activePage.slug}`}
+            height="100%"
+            iframe={{
+              enabled: true,
+              syncHostStyles: true,
+              waitForStyles: true,
+            }}
+            onChange={handlePuckChange}
+            onPublish={handlePuckPublish}
+          />
+        </div>
+
+        {agentOpen ? (
+          <>
+            <div className="hidden h-full w-80 shrink-0 lg:block xl:w-[340px]">
+              <ComposableAiAgentPanel
+                site={site}
+                activePageSlug={activePage.slug}
+                onApplySite={(nextSite, summary) =>
+                  applyExternalSiteUpdate(nextSite, summary, true)
+                }
+                onPuckUndo={handleStudioUndo}
+                canPuckUndo={undoStack.length > 0}
+                planTier={planTier}
+                creditsUsedThisMonth={creditsUsed}
+                onCreditsConsumed={(credits) => handleCreditsConsumed(credits, false)}
+                onRequestConfirmation={(req) => setPendingConfirm(req)}
+                onClose={() => setAgentOpen(false)}
+              />
+            </div>
+
+            <div className="fixed inset-y-0 right-0 z-[100] flex w-full max-w-xs shadow-2xl lg:hidden">
+              <ComposableAiAgentPanel
+                site={site}
+                activePageSlug={activePage.slug}
+                onApplySite={(nextSite, summary) =>
+                  applyExternalSiteUpdate(nextSite, summary, true)
+                }
+                onPuckUndo={handleStudioUndo}
+                canPuckUndo={undoStack.length > 0}
+                planTier={planTier}
+                creditsUsedThisMonth={creditsUsed}
+                onCreditsConsumed={(credits) => handleCreditsConsumed(credits, false)}
+                onRequestConfirmation={(req) => setPendingConfirm(req)}
+                onClose={() => setAgentOpen(false)}
+                className="w-full"
+              />
+            </div>
+          </>
+        ) : null}
       </div>
+
+      <ComposablePromptModal
+        open={promptModalOpen}
+        currentSite={site}
+        planTier={planTier}
+        creditsUsedThisMonth={creditsUsed}
+        freeInitialDraftsUsed={freeDraftsUsed}
+        onClose={() => setPromptModalOpen(false)}
+        onSiteGenerated={(nextSite, meta) => {
+          handleCreditsConsumed(meta.creditsCost, true);
+          applyExternalSiteUpdate(nextSite, meta.summary, true);
+        }}
+        onRequestConfirmation={(req) => setPendingConfirm(req)}
+      />
+
+      <ComposableConfirmDebitModal
+        open={Boolean(pendingConfirm)}
+        title={pendingConfirm?.title}
+        message={pendingConfirm?.message || ""}
+        creditsRequired={pendingConfirm?.creditsRequired ?? 1}
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={() => {
+          const run = pendingConfirm?.onConfirm;
+          setPendingConfirm(null);
+          run?.();
+        }}
+      />
     </div>
   );
 }

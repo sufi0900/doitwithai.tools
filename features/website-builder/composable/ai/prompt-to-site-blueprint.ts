@@ -95,7 +95,11 @@ function inferSiteNameFromPrompt(prompt: string, explicitName?: string): string 
     /(?:called|named|for|brand)\s+["']?([A-Z][A-Za-z0-9&.\-\s]{2,40})["']?/,
   );
   if (namedMatch?.[1]) {
-    return namedMatch[1].trim().replace(/[.,;:!?]+$/, "");
+    const cleaned = namedMatch[1]
+      .split(/\s+(?:with|that|featuring|including|using|having|and|for)\b/i)[0]
+      .trim()
+      .replace(/[.,;:!?]+$/, "");
+    if (cleaned.length >= 2) return cleaned;
   }
   const words = prompt
     .replace(/[^A-Za-z0-9\s-]/g, " ")
@@ -827,6 +831,7 @@ export async function generateComposableSiteFromPrompt(
     `composable-${normalizeComposableSiteSlug(intent.inferredSiteName)}-${Date.now().toString(36)}`;
 
   const apiKey =
+    process.env.STUDIO_GEMINI_API_KEY?.trim() ||
     process.env.GEMINI_API_KEY?.trim() ||
     process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
     "";

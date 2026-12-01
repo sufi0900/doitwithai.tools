@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import {
+  COMPOSABLE_CREDIT_COSTS,
+  COMPOSABLE_PLAN_POLICIES,
+  normalizeComposablePlanTier,
+} from "@/features/website-builder/composable/ai/credit-policy";
+import {
   PLAN_ENTITLEMENTS,
   UNLIMITED_TESTING_ENTITLEMENTS,
   enforceStudioQuota,
@@ -13,12 +18,28 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const tier = normalizePlanTier(url.searchParams.get("tier"));
   const unlimitedTesting = isStudioUnlimitedTesting();
+  const composableTier = normalizeComposablePlanTier(
+    unlimitedTesting ? "pro_plus" : tier,
+  );
+  const composablePolicy = COMPOSABLE_PLAN_POLICIES[composableTier];
+
   return NextResponse.json({
     tier,
     unlimitedTesting,
     entitlements: unlimitedTesting
       ? UNLIMITED_TESTING_ENTITLEMENTS
       : PLAN_ENTITLEMENTS[tier],
+    composableCredits: {
+      planTier: composablePolicy.tier,
+      label: composablePolicy.label,
+      monthlyCredits: composablePolicy.monthlyCredits,
+      initialDraftFreeAllowance: composablePolicy.initialDraftFreeAllowance,
+      manualEditingUnlimited: composablePolicy.manualEditingUnlimited,
+      zeroTokenShortcutsUnlimited: composablePolicy.zeroTokenShortcutsUnlimited,
+      allowLlmAgentEdits: composablePolicy.allowLlmAgentEdits,
+      actionCosts: COMPOSABLE_CREDIT_COSTS,
+      unlimitedTesting,
+    },
   });
 }
 

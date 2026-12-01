@@ -1,15 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
-import { RotateCcw, Send, Sparkles, Zap } from "lucide-react";
+import { RotateCcw, Send, Sparkles, X, Zap } from "lucide-react";
 import type { ComposableSiteDocument } from "./schema";
 import type { ComposableAgentToolCall } from "./ai/agent-tools";
+import type { ComposablePlanTier } from "./ai/credit-policy";
+import { getComposableRequestHeaders } from "./local-composable-store";
 
 interface AgentHistoryEntry {
   id: string;
   instruction: string;
   summary: string;
   source: "deterministic-shortcut" | "llm-tool-call";
+  creditsCost: number;
   toolNames: string[];
   previousSite: ComposableSiteDocument;
 }
@@ -29,6 +32,11 @@ export function ComposableAiAgentPanel({
   onApplySite,
   onPuckUndo,
   canPuckUndo = false,
+  planTier = "free",
+  creditsUsedThisMonth = 0,
+  onCreditsConsumed,
+  onRequestConfirmation,
+  onClose,
   className = "",
 }: {
   site: ComposableSiteDocument;
@@ -36,6 +44,16 @@ export function ComposableAiAgentPanel({
   onApplySite: (nextSite: ComposableSiteDocument, summary: string) => void;
   onPuckUndo?: () => void;
   canPuckUndo?: boolean;
+  planTier?: ComposablePlanTier;
+  creditsUsedThisMonth?: number;
+  onCreditsConsumed?: (credits: number) => void;
+  onRequestConfirmation?: (req: {
+    title: string;
+    message: string;
+    creditsRequired: number;
+    onConfirm: () => void;
+  }) => void;
+  onClose?: () => void;
   className?: string;
 }) {
   const [instruction, setInstruction] = useState("");
@@ -43,7 +61,7 @@ export function ComposableAiAgentPanel({
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<AgentHistoryEntry[]>([]);
 
-  const runInstruction = async (rawText: string) => {
+  const runInstruction = async (rawText: string, confirmedByUser = false) => {
     const trimmed = rawText.trim();
     if (!trimmed || loading) return;
 
@@ -51,40 +69,74 @@ export function ComposableAiAgentPanel({
     setError(null);
 
     try {
+      const headers = await getComposableRequestHeaders();
       const response = await fetch("/api/website-builder/composable/agent", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           instruction: trimmed,
           site,
           activePageSlug,
+          planTier,
+          creditsUsedThisMonth,
+          confirmedByUser,
         }),
       });
 
       const payload = (await response.json()) as {
         ok?: boolean;
         error?: string;
+        requiresConfirmation?: boolean;
+        confirmationMessage?: string;
+        creditsRequired?: number;
         site?: ComposableSiteDocument;
         summary?: string;
         toolCalls?: ComposableAgentToolCall[];
-        meta?: { source?: "deterministic-shortcut" | "llm-tool-call" };
+        meta?: {
+          source?: "deterministic-shortcut" | "llm-tool-call";
+          creditsCost?: number;
+        };
       };
+
+      if (
+        response.status === 409 &&
+        payload.requiresConfirmation &&
+        onRequestConfirmation
+      ) {
+        onRequestConfirmation({
+          title: "Confirm AI Agent Credits",
+          message:
+            payload.confirmationMessage ||
+            payload.error ||
+            "Confirm AI credit usage to apply this edit.",
+          creditsRequired: payload.creditsRequired ?? 1,
+          onConfirm: () => {
+            void runInstruction(trimmed, true);
+          },
+        });
+        return;
+      }
 
       if (!response.ok || !payload.ok || !payload.site) {
         setError(payload.error || "Could not apply edit instruction.");
         return;
       }
 
+      const creditsCost = payload.meta?.creditsCost ?? 0;
       const entry: AgentHistoryEntry = {
         id: `edit-${Date.now().toString(36)}`,
         instruction: trimmed,
         summary: payload.summary || "Applied layout update.",
         source: payload.meta?.source || "llm-tool-call",
+        creditsCost,
         toolNames: (payload.toolCalls ?? []).map((t) => t.tool),
         previousSite: site,
       };
 
       setHistory((prev) => [entry, ...prev].slice(0, 12));
+      if (creditsCost > 0) {
+        onCreditsConsumed?.(creditsCost);
+      }
       onApplySite(payload.site, entry.summary);
       setInstruction("");
     } catch (err) {
@@ -98,6 +150,7 @@ export function ComposableAiAgentPanel({
 
   const handleUndo = () => {
     if (onPuckUndo && canPuckUndo) {
+      setHistory((prev) => prev.slice(1));
       onPuckUndo();
       return;
     }
@@ -126,16 +179,28 @@ export function ComposableAiAgentPanel({
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleUndo}
-          disabled={!hasUndo || loading}
-          title="Undo last AI edit"
-          className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-40 dark:border-white/12 dark:text-slate-200 dark:hover:bg-white/10"
-        >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-          <span>Undo</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={!hasUndo || loading}
+            title="Undo last AI edit"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-40 dark:border-white/12 dark:text-slate-200 dark:hover:bg-white/10"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+            <span>Undo</span>
+          </button>
+          {onClose ? (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close AI Website Agent"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/12 dark:text-slate-300 dark:hover:bg-white/10"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <div className="border-b border-slate-200 px-4 py-3 dark:border-white/[0.08]">
@@ -182,7 +247,11 @@ export function ComposableAiAgentPanel({
                       : "bg-blue-500/15 text-blue-700 dark:text-blue-300"
                   }`}
                 >
-                  {item.source === "deterministic-shortcut" ? "0 tokens" : "AI tool"}
+                  {item.source === "deterministic-shortcut"
+                    ? "0 credits"
+                    : item.creditsCost > 0
+                      ? `AI · ${item.creditsCost} cr`
+                      : "AI tool"}
                 </span>
               </div>
               <p className="mt-1 text-slate-600 dark:text-slate-300">
