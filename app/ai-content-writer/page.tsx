@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import AnimatedPipelineSection from "@/features/writer-landing/AnimatedPipelineSection";
-import WorkflowComparisonDiagram from "@/features/writer-landing/WorkflowComparisonDiagram";
 import ScoreAndFixSection from "@/features/writer-landing/ScoreAndFixSection";
-import ArticleAiPreviewSection from "@/features/writer-landing/ArticleAiPreviewSection";
 import FinishedPageAnatomySection from "@/features/writer-landing/FinishedPageAnatomySection";
 import WriterResources from "@/features/writer-landing/WriterResources";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
-import WriterPreviews from "@/features/writer-landing/WriterPreviews";
+import { PlatformTrustStrip } from "@/features/writer-landing/v2/PlatformTrustStrip";
+import { FlagshipStudioSimulatorV2 } from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
+import { AnimatedPipelineV2 } from "@/features/writer-landing/v2/AnimatedPipelineV2";
+import { CitationBenchmarkChartV2 } from "@/features/writer-landing/v2/CitationBenchmarkChartV2";
+import { ArticleAiDiffSimulatorV2 } from "@/features/writer-landing/v2/ArticleAiDiffSimulatorV2";
+import { HybridVisualShowcaseV2 } from "@/features/writer-landing/v2/HybridVisualShowcaseV2";
+import { CmsEcosystemStripV2 } from "@/features/writer-landing/v2/CmsEcosystemStripV2";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import s from "@/features/writer-landing/writer-landing.module.css";
 
@@ -111,27 +114,26 @@ export default function AiContentWriterPage() {
             <h1 id="writer-title">AI Content Writer Built to Rank on Google &amp; AI Search</h1>
             <p>Draft from search research, track keyword coverage with a live Content Score, and add inline infographics.</p>
             <WriterHeroActions />
-            <div className={s.searchPlatforms}>
-              <span>Write for search and AI discovery</span>
-              <ul aria-label="Search and AI discovery platforms">
-                <li>Google</li><li>ChatGPT</li><li>Gemini</li><li>Perplexity</li>
-              </ul>
-            </div>
+            <PlatformTrustStrip className="mt-6 border-t border-white/10 pt-5" />
           </div>
         </div>
       </section>
       <div className={s.container}>
-        <WriterPreviews />
+        <FlagshipStudioSimulatorV2 className="relative z-10 -mt-10 sm:-mt-12" />
         <section className={s.answer} aria-labelledby="writer-summary">
           <h2 id="writer-summary">What is the Do It With AI Content Writer?</h2>
           <p>{summary}</p>
         </section>
 
-        <AnimatedPipelineSection />
-        <WorkflowComparisonDiagram />
-        <ScoreAndFixSection />
-        <ArticleAiPreviewSection />
-        <FinishedPageAnatomySection />
+        <div className="space-y-10 sm:space-y-14">
+          <AnimatedPipelineV2 />
+          <CitationBenchmarkChartV2 />
+          <ScoreAndFixSection />
+          <ArticleAiDiffSimulatorV2 />
+          <HybridVisualShowcaseV2 />
+          <FinishedPageAnatomySection />
+          <CmsEcosystemStripV2 />
+        </div>
 
         <WriterResources />
 

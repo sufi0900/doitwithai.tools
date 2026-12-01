@@ -1,18 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, Braces, FileCode2, FileText, Globe2, Webhook } from "lucide-react";
+import { ArrowRight, FileText, Globe2 } from "lucide-react";
 import { tools, toolPath } from "@/features/tool-catalog/catalog";
 import { writerLanguages } from "@/features/writer-workspace/writer-languages";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import WriterToolsExplorer from "./WriterToolsExplorer";
 import s from "./writer-resources.module.css";
-
-const exportsList = [
-  { label: "Clean HTML", detail: "Copy to your CMS", icon: FileCode2 },
-  { label: "Markdown", detail: "Export with frontmatter", icon: FileText },
-  { label: "DOCX and PDF", detail: "Edit or share a file", icon: FileText },
-  { label: "Article JSON", detail: "Download structured data", icon: Braces },
-  { label: "Webhook", detail: "Zapier, Make, or n8n Cloud", icon: Webhook },
-];
 
 const featuredLocaleOrder = ["en", "es", "fr", "de", "pt-BR", "it", "ar", "hi", "ur", "zh-Hans", "ja", "ko"];
 const featuredLocales = featuredLocaleOrder.flatMap((tag) => writerLanguages.filter(([item]) => item === tag));
@@ -57,12 +49,6 @@ export default function WriterResources() {
             <ul><li>Sitemap-based link suggestions</li><li>Website and brand voice context</li><li>Planning and publishing workspaces</li></ul>
             <Link href="/studio/onboarding" prefetch={false}>Connect your website <ArrowRight size={15} aria-hidden="true" /></Link>
           </article>
-        </div>
-        <div className={s.exportStrip}>
-          <h3>Take the draft where you publish</h3>
-          <ul>{exportsList.map(({ label, detail, icon: Icon }) => (
-            <li key={label}><Icon size={16} aria-hidden="true" /><span><strong>{label}</strong><small>{detail}</small></span></li>
-          ))}</ul>
         </div>
       </section>
       <section className={s.section} aria-labelledby="writer-languages">
