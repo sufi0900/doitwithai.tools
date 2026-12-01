@@ -118,6 +118,8 @@ export function workspace(p: Project): WriterWorkspaceState {
     verificationLog: raw?.verificationLog,
     customImages: raw?.customImages || {},
     sectionVisualOverrides: raw?.sectionVisualOverrides || {},
+    featuredAiImage: raw?.featuredAiImage ?? null,
+    sectionAiImages: raw?.sectionAiImages || {},
     visualRevisions: raw?.visualRevisions || {},
     email: raw?.email,
     document: raw?.document,

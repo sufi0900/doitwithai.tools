@@ -257,3 +257,112 @@ test("generateCloudflareWorkersImage uses native Workers env.AI binding returnin
     else process.env.CLOUDFLARE_API_TOKEN = prevApiToken;
   }
 });
+
+test("workspace() and patchWorkspace() preserve featuredAiImage and sectionAiImages across reads/restores", async () => {
+  const { patchWorkspace, workspace } = await import(
+    "../features/writer-workspace/model"
+  );
+  const { DEFAULT_FLAGSHIP_BLOG_PROJECT } = await import(
+    "../lib/blog-writer/canonical-state"
+  );
+
+  const sampleRecord = {
+    id: "ai-img-1",
+    target: "featured" as const,
+    mode: "featured-banner" as const,
+    provider: "cloudflare-free" as const,
+    modelUsed: "@cf/leonardo/lucid-origin",
+    imageDataUrl: "data:image/png;base64,ZmFrZQ==",
+    promptUsed: "clean backdrop",
+    artDirectionSummary: "editorial",
+    width: 1152,
+    height: 640,
+    createdAt: "2026-12-02T00:00:00.000Z",
+    overlay: {
+      headline: "Traditional SEO vs. AI SEO",
+      points: [],
+      altText: "Traditional SEO versus AI SEO",
+      theme: "dark" as const,
+    },
+  };
+
+  const withFeatured = patchWorkspace(DEFAULT_FLAGSHIP_BLOG_PROJECT, {
+    featuredAiImage: sampleRecord,
+    sectionAiImages: {
+      "sec-1": { ...sampleRecord, id: "ai-sec-1", target: "section", sectionKey: "sec-1" },
+    },
+  });
+
+  assert.equal(workspace(withFeatured).featuredAiImage?.id, "ai-img-1");
+  assert.equal(workspace(withFeatured).sectionAiImages?.["sec-1"]?.id, "ai-sec-1");
+
+  const rePatched = patchWorkspace(withFeatured, { language: "English" });
+  assert.equal(workspace(rePatched).featuredAiImage?.id, "ai-img-1");
+  assert.equal(workspace(rePatched).sectionAiImages?.["sec-1"]?.id, "ai-sec-1");
+
+  const restored = patchWorkspace(rePatched, { featuredAiImage: null });
+  assert.equal(workspace(restored).featuredAiImage, null);
+  assert.equal(workspace(restored).sectionAiImages?.["sec-1"]?.id, "ai-sec-1");
+});
+
+test("buildDeterministicArtDirection turns comparison userPrompt into zero-text backdrop + structured split columns", async () => {
+  const { buildDeterministicArtDirection } = await import(
+    "../features/writer-workspace/ai-images/art-director.server"
+  );
+
+  const plan = buildDeterministicArtDirection({
+    articleTitle: "What Is AI SEO? Definition, Core Technologies & Workflow Guide",
+    target: "featured",
+    mode: "hybrid-infographic",
+    userPrompt: "comparisons infographic about traditional seo and AI SEO",
+  });
+
+  assert.equal(plan.overlay.layout, "comparison");
+  assert.equal(plan.overlay.headline, "Traditional SEO vs. AI SEO");
+  assert.ok(plan.overlay.comparison?.left.title.includes("Traditional SEO"));
+  assert.ok(plan.overlay.comparison?.right.title.includes("AI SEO"));
+  assert.ok(!/\binfographic\b/i.test(plan.imagePrompt));
+  assert.ok(/absolutely no text/i.test(plan.imagePrompt));
+});
+
+test("HybridAiVisualRenderer renders comparison and steps layouts cleanly via SSR", async () => {
+  const React = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { HybridAiVisualRenderer } = await import(
+    "../features/writer-workspace/ai-images/HybridAiVisualRenderer"
+  );
+
+  const cmpHtml = renderToStaticMarkup(
+    React.createElement(HybridAiVisualRenderer, {
+      record: {
+        id: "cmp-1",
+        target: "featured",
+        mode: "hybrid-infographic",
+        provider: "cloudflare-free",
+        modelUsed: "@cf/leonardo/lucid-origin",
+        imageDataUrl: "data:image/png;base64,ZmFrZQ==",
+        promptUsed: "split studio lighting",
+        artDirectionSummary: "split comparison",
+        width: 1152,
+        height: 640,
+        createdAt: "2026-12-02T00:00:00.000Z",
+        overlay: {
+          layout: "comparison",
+          eyebrow: "SIDE-BY-SIDE COMPARISON",
+          headline: "Traditional SEO vs. AI SEO",
+          points: [],
+          comparison: {
+            left: { title: "Traditional SEO", badge: "Baseline", points: ["Manual keyword checks"] },
+            right: { title: "AI SEO", badge: "Next-Gen", points: ["Entity & intent mapping"] },
+          },
+          altText: "Traditional SEO vs AI SEO",
+          theme: "dark",
+        },
+      },
+    }),
+  );
+
+  assert.ok(cmpHtml.includes("Traditional SEO vs. AI SEO"));
+  assert.ok(cmpHtml.includes("Manual keyword checks"));
+  assert.ok(cmpHtml.includes("Entity &amp; intent mapping"));
+});

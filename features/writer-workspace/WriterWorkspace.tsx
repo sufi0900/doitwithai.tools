@@ -2063,6 +2063,23 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
                       update((now) => patchWorkspace(now, { featuredAiImage: null }));
                       setMessage("Restored original featured artwork.");
                     }}
+                    onOpenSectionAiImage={(sectionId, heading, summary) =>
+                      setAiImageModal({
+                        target: "section",
+                        sectionKey: sectionId,
+                        sectionHeading: heading,
+                        sectionSummary: summary.slice(0, 600),
+                        initialMode: "hybrid-infographic",
+                      })
+                    }
+                    onRestoreSectionAiImage={(sectionId) => {
+                      update((now) => {
+                        const nextAi = { ...(workspace(now).sectionAiImages || {}) };
+                        delete nextAi[sectionId];
+                        return patchWorkspace(now, { sectionAiImages: nextAi });
+                      });
+                      setMessage("Restored original section infographic.");
+                    }}
                     onEditVisual={openVisual}
                     onSelection={() => {}}
                     onReady={() => {

@@ -13,11 +13,24 @@ export type WriterAiImageTarget = (typeof WRITER_AI_IMAGE_TARGETS)[number];
 
 export type WriterAiImageProvider = "cloudflare-free" | "gemini-paid-hold";
 
+export type WriterAiOverlayLayout = "split-left" | "comparison" | "steps";
+
+export interface WriterAiComparisonColumn {
+  title: string;
+  badge?: string;
+  points: string[];
+}
+
 export interface WriterAiImageOverlay {
+  layout?: WriterAiOverlayLayout;
   eyebrow?: string;
   headline: string;
   subheading?: string;
   points: string[];
+  comparison?: {
+    left: WriterAiComparisonColumn;
+    right: WriterAiComparisonColumn;
+  };
   altText: string;
   theme: "dark" | "light";
 }

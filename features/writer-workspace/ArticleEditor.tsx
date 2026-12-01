@@ -55,6 +55,7 @@ import {
   scoreSentences,
 } from "@/features/readability/engine";
 import { buildInfographicScene } from "@/lib/blog-infographic-studio/canvas-renderer";
+import { HybridAiVisualRenderer } from "./ai-images/HybridAiVisualRenderer";
 import {
   compressUploadedImageFile,
   id as createWriterId,
@@ -218,6 +219,12 @@ type Props = {
   onUpdateProject?: (updater: (p: Project) => Project) => void;
   onOpenFeaturedAiImage?: () => void;
   onRestoreFeaturedAiImage?: () => void;
+  onOpenSectionAiImage?: (
+    sectionId: string,
+    heading: string,
+    summary: string,
+  ) => void;
+  onRestoreSectionAiImage?: (sectionId: string) => void;
   highlights: boolean;
   highlightToggles?: ReadabilityHighlightToggles;
   targetGrade?: number;
@@ -275,6 +282,14 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
     const uploadImgInputRef = useRef<HTMLInputElement | null>(null);
     const skipOnChangeRef = useRef(false);
     const suppressFloatingRef = useRef(false);
+    const visualListenersRef = useRef<Set<() => void>>(new Set());
+    useEffect(() => {
+      visualListenersRef.current.forEach((fn) => fn());
+    }, [
+      props.project.writerWorkspace?.sectionAiImages,
+      props.project.writerWorkspace?.sectionVisualOverrides,
+      props.project.sections,
+    ]);
 
     const [notice, setNotice] = useState("");
     const [floating, setFloating] = useState<FloatingToolbarState | null>(null);
@@ -453,8 +468,10 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
             useEffect(() => {
               const changed = () => redraw((n) => n + 1);
               editor.on("transaction", changed);
+              visualListenersRef.current.add(changed);
               return () => {
                 editor.off("transaction", changed);
+                visualListenersRef.current.delete(changed);
               };
             }, [editor]);
 
@@ -462,6 +479,8 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
             const section = latest.current.project.sections.find(
               (s) => s.id === node.attrs.sectionId,
             );
+            const sid = String(node.attrs.sectionId || "");
+            const aiVisual = sid ? w.sectionAiImages?.[sid] || null : null;
             const override = w.sectionVisualOverrides?.[node.attrs.sectionId];
             const overrideSrc = override?.dataUrl ? safeImageSrc(override.dataUrl) : "";
             const scene = section?.infographicConfig.nodes.length
@@ -533,12 +552,42 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                   <div className={styles.visualBar}>
                     <ImageIcon size={15} />
                     <strong>
-                      {overrideSrc
-                        ? "Custom section image"
-                        : "Section infographic"}
+                      {aiVisual
+                        ? "AI section visual"
+                        : overrideSrc
+                          ? "Custom section image"
+                          : "Section infographic"}
                     </strong>
                     <div className={styles.visualBarActions}>
-                      {latest.current.onUpdateProject ? (
+                      {latest.current.onOpenSectionAiImage && sid ? (
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() =>
+                            latest.current.onOpenSectionAiImage?.(
+                              sid,
+                              section?.h2Text || "",
+                              section?.bodyMarkdown || "",
+                            )
+                          }
+                        >
+                          <Sparkles size={12} />
+                          Replace with AI Image
+                        </button>
+                      ) : null}
+                      {aiVisual && latest.current.onRestoreSectionAiImage && sid ? (
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() =>
+                            latest.current.onRestoreSectionAiImage?.(sid)
+                          }
+                        >
+                          <RotateCcw size={12} />
+                          Restore Original
+                        </button>
+                      ) : null}
+                      {!aiVisual && latest.current.onUpdateProject ? (
                         <button
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
@@ -548,7 +597,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                           {overrideSrc ? "Swap Image" : "Upload Image"}
                         </button>
                       ) : null}
-                      {overrideSrc && latest.current.onUpdateProject ? (
+                      {!aiVisual && overrideSrc && latest.current.onUpdateProject ? (
                         <button
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
@@ -557,7 +606,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                           <RotateCcw size={12} />
                           Restore Infographic
                         </button>
-                      ) : (
+                      ) : !aiVisual ? (
                         <button
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
@@ -567,10 +616,16 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                         >
                           Customize
                         </button>
-                      )}
+                      ) : null}
                     </div>
                   </div>
-                  {overrideSrc ? (
+                  {aiVisual ? (
+                    <HybridAiVisualRenderer
+                      record={aiVisual}
+                      showToolbar={false}
+                      className="m-2"
+                    />
+                  ) : overrideSrc ? (
                     <img
                       src={overrideSrc}
                       alt={override?.altText || section?.h2Text || "Section image"}

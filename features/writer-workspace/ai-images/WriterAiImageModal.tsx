@@ -187,7 +187,7 @@ export function WriterAiImageModal({
             rows={3}
             value={userPrompt}
             onChange={(e) => setUserPrompt(e.target.value)}
-            placeholder={`e.g. Modern editorial workspace representing "${sectionHeading || articleTitle}" with warm window light...`}
+            placeholder={`e.g. Comparison of Traditional SEO vs AI SEO, 3 workflow steps, or warm minimalist studio desk for "${sectionHeading || articleTitle}"...`}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 outline-none focus:border-[#3B5BDB] dark:border-white/15 dark:bg-[#11141B] dark:text-white"
           />
         </div>
