@@ -31,10 +31,10 @@ import {
   type FormBlockComponents,
 } from "./blocks/form-blocks";
 import {
-  V4_PUCK_RENDER_REGISTRY,
+  V4_LIGHTWEIGHT_RENDER_REGISTRY,
   ComposableSiteThemeScope,
-  type V4BlockTypeName,
-} from "./v4-unified-extension";
+  type V4RuntimeBlockTypeName,
+} from "./v4-render-registry";
 
 export { safeHref } from "./tokens";
 
@@ -45,7 +45,7 @@ export type ComposableBlockComponents = LayoutBlockComponents &
   DataBlockComponents &
   FormBlockComponents &
   ToolBlockComponents &
-  Record<V4BlockTypeName, Record<string, unknown>>;
+  Record<V4RuntimeBlockTypeName, Record<string, unknown>>;
 
 export const composableRenderConfig: Config<ComposableBlockComponents> = {
   components: {
@@ -56,9 +56,9 @@ export const composableRenderConfig: Config<ComposableBlockComponents> = {
     ...dataRenderComponents,
     ...formRenderComponents,
     ...toolRenderComponents,
-    ...(V4_PUCK_RENDER_REGISTRY as unknown as Pick<
+    ...(V4_LIGHTWEIGHT_RENDER_REGISTRY as unknown as Pick<
       Config<ComposableBlockComponents>["components"],
-      V4BlockTypeName
+      V4RuntimeBlockTypeName
     >),
   },
 };

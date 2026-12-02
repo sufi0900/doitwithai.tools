@@ -1,4 +1,4 @@
-import { ComposableStudioClient } from "@/features/website-builder/composable/ComposableStudioClient";
+import { ComposableStudioLoader } from "@/features/website-builder/composable/ComposableStudioLoader";
 
 export const dynamic = "force-dynamic";
 
@@ -7,5 +7,5 @@ export default function ComposableWebsiteStudioPage({
 }: {
   params: { projectId: string };
 }) {
-  return <ComposableStudioClient projectId={params.projectId} />;
+  return <ComposableStudioLoader projectId={params.projectId} />;
 }
