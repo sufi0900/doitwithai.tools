@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { compositionFormats, type CompositionFormat, type CompositionSource } from "./composition";
 
 export const WRITER_AI_IMAGE_MODES = [
   "editorial-photo",
@@ -11,7 +12,7 @@ export type WriterAiImageMode = (typeof WRITER_AI_IMAGE_MODES)[number];
 export const WRITER_AI_IMAGE_TARGETS = ["featured", "section"] as const;
 export type WriterAiImageTarget = (typeof WRITER_AI_IMAGE_TARGETS)[number];
 
-export type WriterAiImageProvider = "cloudflare-free" | "gemini-paid-hold";
+export type WriterAiImageProvider = "cloudflare-free" | "gemini-paid-hold" | "writer-rendered";
 
 export const WRITER_AI_OVERLAY_LAYOUTS = [
   "auto",
@@ -27,7 +28,8 @@ export type WriterAiOverlayLayout = Exclude<
   "auto"
 >;
 
-export type RequestedOverlayLayout = (typeof WRITER_AI_OVERLAY_LAYOUTS)[number];
+const requestedLayouts = [...WRITER_AI_OVERLAY_LAYOUTS, "mixed", "statistical", "flowchart"] as const;
+export type RequestedOverlayLayout = (typeof requestedLayouts)[number];
 
 export type InfographicStageIconKey =
   | "search"
@@ -96,6 +98,10 @@ export interface WriterAiImageRecord {
   promptUsed: string;
   artDirectionSummary: string;
   overlay?: WriterAiImageOverlay;
+  composition?: {
+    format: CompositionFormat;
+    sources: CompositionSource[];
+  };
   width: number;
   height: number;
   createdAt: string;
@@ -112,13 +118,18 @@ export interface WriterAiImageGenerateRequest {
   requestedLayout?: RequestedOverlayLayout;
   userPrompt?: string;
   previewPromptOnly?: boolean;
+  compositionFormat?: CompositionFormat;
+  includeArtwork?: boolean;
+  sourceUrl?: string;
   preferredModel?: "lucid-origin" | "flux-1-schnell";
 }
 
 export interface WriterAiImageGenerateResponse {
   ok: true;
   previewOnly?: boolean;
-  artDirection: {
+  plan?: { layout: RequestedOverlayLayout; research: boolean };
+  notice?: string;
+  artDirection?: {
     imagePrompt: string;
     artDirectionSummary: string;
     overlay: WriterAiImageOverlay;
@@ -156,9 +167,12 @@ export function getGenerateWriterImageSchema(): z.ZodType<WriterAiImageGenerateR
     target: z.enum(WRITER_AI_IMAGE_TARGETS).default("featured"),
     sectionKey: z.string().trim().max(120).optional(),
     mode: z.enum(WRITER_AI_IMAGE_MODES).default("featured-banner"),
-    requestedLayout: z.enum(WRITER_AI_OVERLAY_LAYOUTS).optional(),
+    requestedLayout: z.enum(requestedLayouts).optional(),
     userPrompt: z.string().trim().max(800).optional(),
     previewPromptOnly: z.boolean().optional(),
+    compositionFormat: z.enum(compositionFormats).optional(),
+    includeArtwork: z.boolean().optional(),
+    sourceUrl: z.string().trim().max(2048).url().optional(),
     preferredModel: z.enum(["lucid-origin", "flux-1-schnell"]).optional(),
   });
 

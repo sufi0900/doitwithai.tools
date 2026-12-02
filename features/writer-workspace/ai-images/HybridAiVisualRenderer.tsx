@@ -151,8 +151,7 @@ function drawCanvasFunnelTier(
 }
 
 /**
- * Flattens the Cloudflare AI backdrop + crisp Vector Funnel/Timeline/Comparison/Steps
- * diagram + Gemini-filled slot typography into a publish-ready 1200x630 PNG.
+ * Rasterizes a composition from its preview SVG, or flattens a legacy visual.
  */
 export async function exportHybridVisualToPngDataUrl(
   record: WriterAiImageRecord,
@@ -163,7 +162,7 @@ export async function exportHybridVisualToPngDataUrl(
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return record.imageDataUrl;
+  if (!ctx) throw new Error("PNG export is unavailable in this browser.");
 
   const img = new Image();
   img.crossOrigin = "anonymous";
@@ -172,6 +171,14 @@ export async function exportHybridVisualToPngDataUrl(
     img.onerror = () => reject(new Error("Could not load AI image for export."));
     img.src = record.imageDataUrl;
   });
+
+  if (record.composition) {
+    const scale = Math.min(2, 3600 / Math.max(img.naturalWidth, img.naturalHeight));
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/png");
+  }
 
   const scale = Math.max(width / img.width, height / img.height);
   const drawW = img.width * scale;
@@ -624,7 +631,7 @@ function FunnelInfographicOverlay({
               </div>
               <div className="min-w-0 flex-1">
                 <div
-                  className="truncate text-[11px] font-extrabold tracking-tight sm:text-xs"
+                  className="break-words text-[11px] font-extrabold tracking-tight sm:text-xs"
                   style={{ color: stage.colorHex }}
                 >
                   {stage.title}
@@ -909,16 +916,23 @@ export function HybridAiVisualRenderer({
   className?: string;
 }) {
   const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState(false);
+  const composition = record.composition;
+  const sources = composition?.sources.filter(({ url }) => /^https?:\/\//i.test(url)) || [];
+  const downloadName = composition ? `${record.target}-infographic-${composition.format}` : `${record.target}-${record.mode}-1200x630`;
 
   const handleDownload = async () => {
     if (downloading) return;
     setDownloading(true);
+    setDownloadError(false);
     try {
       const pngUrl = await exportHybridVisualToPngDataUrl(record);
       const a = document.createElement("a");
       a.href = pngUrl;
-      a.download = `${record.target}-${record.mode}-1200x630.png`;
+      a.download = `${downloadName}.png`;
       a.click();
+    } catch {
+      setDownloadError(true);
     } finally {
       setDownloading(false);
     }
@@ -949,6 +963,15 @@ export function HybridAiVisualRenderer({
     <figure
       className={`group relative overflow-hidden rounded-2xl border border-slate-200 bg-[#0B0F19] dark:border-white/[0.12] ${className}`}
     >
+      {composition ? (
+        <img
+          src={record.imageDataUrl}
+          alt={record.artDirectionSummary}
+          width={record.width}
+          height={record.height}
+          className="mx-auto block h-auto max-w-full"
+        />
+      ) : (
       <div className="relative min-h-[280px] sm:min-h-[360px] w-full overflow-hidden">
         <img
           src={record.imageDataUrl}
@@ -1088,6 +1111,21 @@ export function HybridAiVisualRenderer({
         )}
       </div>
 
+      )}
+
+      {sources.length > 0 && (
+        <details className="border-t border-white/10 px-4 py-3 text-xs text-slate-200">
+          <summary className="cursor-pointer font-semibold">Sources ({sources.length})</summary>
+          <ol className="mt-2 list-decimal space-y-2 pl-5">
+            {sources.map((source) => (
+              <li key={source.id}>
+                <a className="break-words underline underline-offset-2" href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+
       {overlay?.messengerTrace ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] bg-[#0F1420] px-4 py-2 text-[11px] text-slate-300">
           <div className="flex items-center gap-1.5">
@@ -1108,10 +1146,10 @@ export function HybridAiVisualRenderer({
         <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] bg-[#14171D] px-4 py-2.5 text-xs text-slate-300">
           <div className="flex items-center gap-2">
             <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-              AI Visual · {record.mode}
+              {composition ? "Infographic" : `AI Visual · ${record.mode}`}
             </span>
             <span className="hidden text-[11px] text-slate-400 sm:inline">
-              {record.modelUsed.replace("@cf/", "")}
+              {composition ? `${record.width} × ${record.height}` : record.modelUsed.replace("@cf/", "")}
             </span>
           </div>
 
@@ -1133,8 +1171,17 @@ export function HybridAiVisualRenderer({
               className="inline-flex h-7 items-center gap-1 rounded-md border border-white/15 px-2.5 text-[11px] font-medium text-slate-200 transition hover:bg-white/10 disabled:opacity-40"
             >
               <Download className="h-3 w-3" aria-hidden />
-              <span>{downloading ? "Exporting..." : "1200×630 PNG"}</span>
+              <span>{downloading ? "Exporting…" : composition ? "PNG" : "1200×630 PNG"}</span>
             </button>
+            {composition && record.imageDataUrl.startsWith("data:image/svg+xml;base64,") && (
+              <a
+                href={record.imageDataUrl}
+                download={`${downloadName}.svg`}
+                className="inline-flex h-7 items-center rounded-md border border-white/15 px-2.5 text-[11px] font-medium text-slate-200 hover:bg-white/10"
+              >
+                SVG
+              </a>
+            )}
             {onRestoreOriginal ? (
               <button
                 type="button"
@@ -1148,6 +1195,7 @@ export function HybridAiVisualRenderer({
           </div>
         </figcaption>
       ) : null}
+      {downloadError && <p className="px-4 pb-3 text-xs text-rose-200" role="alert">PNG export failed. Try again or download SVG.</p>}
     </figure>
   );
 }

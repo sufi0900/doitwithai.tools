@@ -307,7 +307,7 @@ export default function AssetDeck({
                         Boolean(overrideSrc) ||
                         Boolean(scene && !scene.issues.length),
                       altTextVal =
-                        aiVisual?.overlay?.altText ||
+                        (aiVisual?.composition ? aiVisual.artDirectionSummary : aiVisual?.overlay?.altText) ||
                         customOverride?.altText ||
                         w.sectionAltTexts?.[s.id]?.altText ||
                         s.infographicConfig.altText ||
@@ -509,7 +509,7 @@ export default function AssetDeck({
                             >
                               {overrideSrc ? "Download Image" : "PNG"}
                             </button>
-                            {!overrideSrc && (
+                            {!overrideSrc && !aiVisual && (
                               <button
                                 type="button"
                                 disabled={!scene || Boolean(scene?.issues.length)}
