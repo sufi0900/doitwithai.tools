@@ -1,11 +1,24 @@
 "use client";
 
 import React, { useState } from "react";
-import { Loader2, Sparkles, Wand2, X } from "lucide-react";
 import {
-  HybridAiVisualRenderer,
-} from "./HybridAiVisualRenderer";
+  Camera,
+  CheckCircle2,
+  Cpu,
+  Filter,
+  GitCompare,
+  LayoutGrid,
+  LayoutTemplate,
+  Loader2,
+  Milestone,
+  Network,
+  Sparkles,
+  Wand2,
+  X,
+} from "lucide-react";
+import { HybridAiVisualRenderer } from "./HybridAiVisualRenderer";
 import type {
+  RequestedOverlayLayout,
   WriterAiImageGenerateResponse,
   WriterAiImageMode,
   WriterAiImageRecord,
@@ -15,22 +28,68 @@ import type {
 const MODE_OPTIONS: Array<{
   value: WriterAiImageMode;
   label: string;
+  badge: string;
   hint: string;
+  icon: React.ComponentType<{ className?: string }>;
 }> = [
   {
-    value: "featured-banner",
-    label: "AI Featured Banner",
-    hint: "AI editorial photo + crisp typo-free headline overlay",
+    value: "hybrid-infographic",
+    label: "AI Infographic & Diagram",
+    badge: "Gemini + Visual Skeleton",
+    hint: "Visual engine draws a Funnel, Timeline, Comparison, or Process skeleton; Gemini researches & fills every slot.",
+    icon: Network,
   },
   {
-    value: "hybrid-infographic",
-    label: "Hybrid AI Infographic",
-    hint: "AI visual backdrop + crisp Gemini-structured key points",
+    value: "featured-banner",
+    label: "Blog Hero Banner",
+    badge: "Title + AI Backdrop",
+    hint: "Cinematic AI backdrop with a crisp, typo-free article headline & category eyebrow.",
+    icon: LayoutTemplate,
   },
   {
     value: "editorial-photo",
-    label: "Editorial Photo",
-    hint: "Clean full-bleed AI photo with zero text overlay",
+    label: "Realistic AI Photo (No Text)",
+    badge: "100% Text-Free Photo",
+    hint: "Photorealistic studio or real-world photography with zero text or graphics overlay.",
+    icon: Camera,
+  },
+];
+
+const INFOGRAPHIC_LAYOUT_OPTIONS: Array<{
+  value: RequestedOverlayLayout;
+  label: string;
+  sublabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  {
+    value: "auto",
+    label: "Auto-Detect",
+    sublabel: "Matches prompt",
+    icon: Sparkles,
+  },
+  {
+    value: "funnel",
+    label: "5-Stage Funnel",
+    sublabel: "TOFU → BOFU",
+    icon: Filter,
+  },
+  {
+    value: "timeline",
+    label: "Timeline Roadmap",
+    sublabel: "5 Milestones",
+    icon: Milestone,
+  },
+  {
+    value: "comparison",
+    label: "Vs. Comparison",
+    sublabel: "Side-by-Side",
+    icon: GitCompare,
+  },
+  {
+    value: "steps",
+    label: "4-Step Process",
+    sublabel: "2×2 Bento Grid",
+    icon: LayoutGrid,
   },
 ];
 
@@ -41,7 +100,7 @@ export function WriterAiImageModal({
   sectionSummary,
   target,
   sectionKey,
-  initialMode = "featured-banner",
+  initialMode = "hybrid-infographic",
   onClose,
   onApply,
 }: {
@@ -56,12 +115,17 @@ export function WriterAiImageModal({
   onApply: (record: WriterAiImageRecord) => void;
 }) {
   const [mode, setMode] = useState<WriterAiImageMode>(initialMode);
+  const [requestedLayout, setRequestedLayout] =
+    useState<RequestedOverlayLayout>("auto");
   const [userPrompt, setUserPrompt] = useState("");
-  const [model, setModel] = useState<"lucid-origin" | "flux-1-schnell">("lucid-origin");
+  const [model, setModel] = useState<"lucid-origin" | "flux-1-schnell">(
+    "lucid-origin",
+  );
   const [loading, setLoading] = useState(false);
   const [directing, setDirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [previewRecord, setPreviewRecord] = useState<WriterAiImageRecord | null>(null);
+  const [previewRecord, setPreviewRecord] =
+    useState<WriterAiImageRecord | null>(null);
 
   if (!open) return null;
 
@@ -81,15 +145,18 @@ export function WriterAiImageModal({
           target,
           sectionKey,
           mode,
+          requestedLayout:
+            mode === "hybrid-infographic" ? requestedLayout : undefined,
           userPrompt: userPrompt.trim() || undefined,
           previewPromptOnly,
           preferredModel: model,
         }),
       });
 
-      const payload = (await response.json()) as Partial<WriterAiImageGenerateResponse> & {
-        error?: string;
-      };
+      const payload =
+        (await response.json()) as Partial<WriterAiImageGenerateResponse> & {
+          error?: string;
+        };
 
       if (!response.ok || !payload.ok) {
         setError(payload.error || "Image generation failed.");
@@ -103,7 +170,9 @@ export function WriterAiImageModal({
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Network error generating AI visual.",
+        err instanceof Error
+          ? err.message
+          : "Network error generating AI visual.",
       );
     } finally {
       setDirecting(false);
@@ -113,7 +182,7 @@ export function WriterAiImageModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/75 px-4 pb-8 pt-14 backdrop-blur-xs sm:pt-16"
       onClick={(e) => {
         if (e.target === e.currentTarget && !loading) onClose();
       }}
@@ -121,142 +190,267 @@ export function WriterAiImageModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl dark:border-white/15 dark:bg-[#14171D] dark:text-slate-100"
+        aria-label="AI Infographic & Visual Studio"
+        className="relative flex max-h-[86vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-white/15 dark:bg-[#121620] dark:text-slate-100"
       >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#3B5BDB] dark:text-[#7892FF]" aria-hidden />
-              <h2 className="text-base font-bold tracking-tight">
-                Replace with AI Image (Free Hybrid Engine)
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur-md dark:border-white/10 dark:bg-[#121620]/95">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#3B5BDB]/15 text-[#3B5BDB] dark:bg-[#7892FF]/15 dark:text-[#7892FF]">
+                <Sparkles className="h-4 w-4" aria-hidden />
+              </span>
+              <h2 className="text-base font-extrabold tracking-tight">
+                AI Visual &amp; Infographic Co-Pilot
               </h2>
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
+                Visual-Text Messenger V2
+              </span>
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Free Gemini Art Director + Cloudflare Workers AI (10,000 free Neurons/day) + crisp typo-free overlay.
+              Visual Engine renders the diagram skeleton &amp; photorealistic backdrop while Gemini researches your topic &amp; fills every text slot.
             </p>
           </div>
+
           <button
             type="button"
             onClick={onClose}
             aria-label="Close AI image modal"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-white/10 dark:text-slate-400 dark:hover:bg-white/10"
+            title="Close modal (Esc)"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-slate-100 text-slate-700 shadow-xs transition hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:border-rose-400/60 dark:hover:bg-rose-500/20 dark:hover:text-rose-200"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4 stroke-[2.5]" />
           </button>
         </div>
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-3">
-          {MODE_OPTIONS.map((opt) => {
-            const active = mode === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setMode(opt.value)}
-                className={`rounded-xl border p-3 text-left transition ${
-                  active
-                    ? "border-[#3B5BDB] bg-[#3B5BDB]/10 dark:border-[#7892FF]"
-                    : "border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/[0.04]"
-                }`}
-              >
-                <div className="text-xs font-bold">{opt.label}</div>
-                <div className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-                  {opt.hint}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        <div className="flex-1 space-y-4 overflow-y-auto p-6">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {MODE_OPTIONS.map((opt) => {
+              const active = mode === opt.value;
+              const Icon = opt.icon;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setMode(opt.value)}
+                  className={`group relative flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all ${
+                    active
+                      ? "border-[#3B5BDB] bg-[#3B5BDB]/12 shadow-sm ring-1 ring-[#3B5BDB]/40 dark:border-[#7892FF] dark:bg-[#3B5BDB]/20"
+                      : "border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-slate-100/70 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-white/20 dark:hover:bg-white/[0.05]"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${
+                          active
+                            ? "border-[#3B5BDB]/40 bg-[#3B5BDB] text-white dark:border-[#7892FF]/50"
+                            : "border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          active
+                            ? "bg-[#3B5BDB]/20 text-[#3B5BDB] dark:bg-[#7892FF]/20 dark:text-[#93C5FD]"
+                            : "bg-slate-200/70 text-slate-600 dark:bg-white/10 dark:text-slate-400"
+                        }`}
+                      >
+                        {opt.badge}
+                      </span>
+                    </div>
 
-        <div className="mt-4 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <label className="text-xs font-semibold">
-              Visual Prompt (Optional — leave blank to auto-direct from article)
-            </label>
-            <button
-              type="button"
-              disabled={directing || loading}
-              onClick={() => void callApi(true)}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B5BDB] hover:underline disabled:opacity-40 dark:text-[#7892FF]"
-            >
-              <Wand2 className="h-3 w-3" aria-hidden />
-              <span>{directing ? "Directing..." : "Auto-Write Prompt (Gemini)"}</span>
-            </button>
-          </div>
-          <textarea
-            rows={3}
-            value={userPrompt}
-            onChange={(e) => setUserPrompt(e.target.value)}
-            placeholder={`e.g. Comparison of Traditional SEO vs AI SEO, 3 workflow steps, or warm minimalist studio desk for "${sectionHeading || articleTitle}"...`}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 outline-none focus:border-[#3B5BDB] dark:border-white/15 dark:bg-[#11141B] dark:text-white"
-          />
-        </div>
+                    <div className="mt-2.5 flex items-center gap-1.5 text-xs font-extrabold">
+                      <span>{opt.label}</span>
+                      {active ? (
+                        <CheckCircle2
+                          className="h-3.5 w-3.5 shrink-0 text-[#3B5BDB] dark:text-[#7892FF]"
+                          aria-hidden
+                        />
+                      ) : null}
+                    </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-500 dark:text-slate-400">Model:</span>
-            <select
-              value={model}
-              onChange={(e) =>
-                setModel(e.target.value as "lucid-origin" | "flux-1-schnell")
-              }
-              className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs leading-normal text-slate-900 dark:border-white/15 dark:bg-[#11141B] dark:text-slate-100"
-            >
-              <option value="lucid-origin">Leonardo Lucid Origin (1152×640)</option>
-              <option value="flux-1-schnell">FLUX.1 Schnell (1024×1024)</option>
-            </select>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                      {opt.hint}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
-          <button
-            type="button"
-            disabled={loading || directing}
-            onClick={() => void callApi(false)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-4 text-xs font-semibold text-white transition hover:bg-[#324EC2] disabled:opacity-40"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                <span>Generating...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                <span>Generate AI Visual</span>
-              </>
-            )}
-          </button>
-        </div>
+          {mode === "hybrid-infographic" ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-[#0D111A]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Infographic Diagram Structure (Visual Skeleton)
+                </span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Gemini automatically researches &amp; fills all diagram slots
+                </span>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {INFOGRAPHIC_LAYOUT_OPTIONS.map((lay) => {
+                  const isSelected = requestedLayout === lay.value;
+                  const LayIcon = lay.icon;
+                  return (
+                    <button
+                      key={lay.value}
+                      type="button"
+                      onClick={() => setRequestedLayout(lay.value)}
+                      className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
+                        isSelected
+                          ? "border-sky-400 bg-sky-500/15 text-sky-900 dark:text-white"
+                          : "border-slate-200 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.07]"
+                      }`}
+                    >
+                      <LayIcon
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          isSelected ? "text-sky-400" : "text-slate-400"
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <div className="truncate text-[11px] font-bold">
+                          {lay.label}
+                        </div>
+                        <div className="truncate text-[9px] text-slate-500 dark:text-slate-400">
+                          {lay.sublabel}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
 
-        {error ? (
-          <p role="alert" className="mt-3 text-xs font-medium text-rose-600 dark:text-rose-400">
-            {error}
-          </p>
-        ) : null}
-
-        {previewRecord ? (
-          <div className="mt-5 space-y-3">
-            <HybridAiVisualRenderer record={previewRecord} showToolbar={false} />
-            <div className="flex items-center justify-end gap-2">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-bold">
+                {mode === "hybrid-infographic"
+                  ? "Infographic Topic or Prompt (Gemini researches this topic & fills all diagram slots)"
+                  : mode === "editorial-photo"
+                    ? "Photo Scene Direction (Leave blank for auto-directed studio photography)"
+                    : "Banner Topic or Visual Prompt (Optional)"}
+              </label>
               <button
                 type="button"
-                onClick={onClose}
-                className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
+                disabled={directing || loading}
+                onClick={() => void callApi(true)}
+                className="inline-flex items-center gap-1 rounded-md border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2.5 py-1 text-[11px] font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/20 disabled:opacity-40 dark:border-[#7892FF]/30 dark:text-[#93C5FD]"
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onApply(previewRecord);
-                  onClose();
-                }}
-                className="inline-flex h-9 items-center rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-700"
-              >
-                Apply to Article
+                <Wand2 className="h-3 w-3" aria-hidden />
+                <span>
+                  {directing
+                    ? "Previewing Backdrop Prompt..."
+                    : "Preview Visual Backdrop Prompt"}
+                </span>
               </button>
             </div>
+            <textarea
+              rows={3}
+              value={userPrompt}
+              onChange={(e) => setUserPrompt(e.target.value)}
+              placeholder={
+                mode === "hybrid-infographic"
+                  ? "e.g. Create a funnel infographic about content writing optimization, or comparison of Traditional SEO vs AI SEO..."
+                  : mode === "editorial-photo"
+                    ? "e.g. Editorial photograph of a content strategist analyzing search analytics on a modern studio desk with natural morning light..."
+                    : `e.g. Modern editorial workspace representing "${sectionHeading || articleTitle}"...`
+              }
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 outline-none focus:border-[#3B5BDB] dark:border-white/15 dark:bg-[#0D1017] dark:text-white"
+            />
           </div>
-        ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/[0.02]">
+            <div className="flex items-center gap-2 text-xs">
+              <Cpu className="h-3.5 w-3.5 text-sky-400" aria-hidden />
+              <span className="font-medium text-slate-600 dark:text-slate-300">
+                Visual Engine:
+              </span>
+              <select
+                value={model}
+                onChange={(e) =>
+                  setModel(e.target.value as "lucid-origin" | "flux-1-schnell")
+                }
+                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs leading-normal text-slate-900 dark:border-white/15 dark:bg-[#11141B] dark:text-slate-100"
+              >
+                <option value="lucid-origin">
+                  Leonardo Lucid Origin (1152×640 Widescreen)
+                </option>
+                <option value="flux-1-schnell">
+                  FLUX.1 Schnell (1024×1024 High-Detail)
+                </option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              disabled={loading || directing}
+              onClick={() => void callApi(false)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#324EC2] disabled:opacity-40"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                  <span>
+                    {mode === "hybrid-infographic"
+                      ? "Building Skeleton & Filling Gemini Slots..."
+                      : "Generating AI Visual..."}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                  <span>
+                    {mode === "hybrid-infographic"
+                      ? "Generate AI Infographic"
+                      : mode === "editorial-photo"
+                        ? "Generate Realistic Photo"
+                        : "Generate Hero Banner"}
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-300"
+            >
+              {error}
+            </p>
+          ) : null}
+
+          {previewRecord ? (
+            <div className="space-y-3 pt-2">
+              <HybridAiVisualRenderer
+                record={previewRecord}
+                showToolbar={false}
+              />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onApply(previewRecord);
+                    onClose();
+                  }}
+                  className="inline-flex h-9 items-center rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white transition hover:bg-emerald-700"
+                >
+                  Apply to Article
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );

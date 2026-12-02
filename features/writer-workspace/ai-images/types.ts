@@ -13,7 +13,42 @@ export type WriterAiImageTarget = (typeof WRITER_AI_IMAGE_TARGETS)[number];
 
 export type WriterAiImageProvider = "cloudflare-free" | "gemini-paid-hold";
 
-export type WriterAiOverlayLayout = "split-left" | "comparison" | "steps";
+export const WRITER_AI_OVERLAY_LAYOUTS = [
+  "auto",
+  "funnel",
+  "timeline",
+  "comparison",
+  "steps",
+  "split-left",
+] as const;
+
+export type WriterAiOverlayLayout = Exclude<
+  (typeof WRITER_AI_OVERLAY_LAYOUTS)[number],
+  "auto"
+>;
+
+export type RequestedOverlayLayout = (typeof WRITER_AI_OVERLAY_LAYOUTS)[number];
+
+export type InfographicStageIconKey =
+  | "search"
+  | "file-text"
+  | "settings"
+  | "target"
+  | "trending-up"
+  | "layers"
+  | "zap"
+  | "shield";
+
+export interface WriterAiInfographicStageSlot {
+  slotId: string;
+  stepNumber: number;
+  title: string;
+  tag?: string;
+  detail: string;
+  metricBadge?: string;
+  iconKey: InfographicStageIconKey;
+  colorHex: string;
+}
 
 export interface WriterAiComparisonColumn {
   title: string;
@@ -21,16 +56,31 @@ export interface WriterAiComparisonColumn {
   points: string[];
 }
 
+export interface VisualMessengerProtocolTrace {
+  protocolVersion: "v2-slot-messenger";
+  detectedArchetype: WriterAiOverlayLayout;
+  slotCount: number;
+  visualSkeletonSummary: string;
+  textStrategistSource:
+    | "gemini-free"
+    | "cloudflare-llama-70b"
+    | "domain-semantic-synthesizer";
+  filledSlotIds: string[];
+}
+
 export interface WriterAiImageOverlay {
   layout?: WriterAiOverlayLayout;
   eyebrow?: string;
   headline: string;
+  headlineAccent?: string;
   subheading?: string;
   points: string[];
+  stages?: WriterAiInfographicStageSlot[];
   comparison?: {
     left: WriterAiComparisonColumn;
     right: WriterAiComparisonColumn;
   };
+  messengerTrace?: VisualMessengerProtocolTrace;
   altText: string;
   theme: "dark" | "light";
 }
@@ -59,6 +109,7 @@ export interface WriterAiImageGenerateRequest {
   target: WriterAiImageTarget;
   sectionKey?: string;
   mode: WriterAiImageMode;
+  requestedLayout?: RequestedOverlayLayout;
   userPrompt?: string;
   previewPromptOnly?: boolean;
   preferredModel?: "lucid-origin" | "flux-1-schnell";
@@ -71,7 +122,10 @@ export interface WriterAiImageGenerateResponse {
     imagePrompt: string;
     artDirectionSummary: string;
     overlay: WriterAiImageOverlay;
-    directorSource: "gemini-free" | "deterministic-director";
+    directorSource:
+      | "gemini-free"
+      | "cloudflare-llama-70b"
+      | "deterministic-director";
   };
   image?: WriterAiImageRecord;
   meta: {
@@ -102,6 +156,7 @@ export function getGenerateWriterImageSchema(): z.ZodType<WriterAiImageGenerateR
     target: z.enum(WRITER_AI_IMAGE_TARGETS).default("featured"),
     sectionKey: z.string().trim().max(120).optional(),
     mode: z.enum(WRITER_AI_IMAGE_MODES).default("featured-banner"),
+    requestedLayout: z.enum(WRITER_AI_OVERLAY_LAYOUTS).optional(),
     userPrompt: z.string().trim().max(800).optional(),
     previewPromptOnly: z.boolean().optional(),
     preferredModel: z.enum(["lucid-origin", "flux-1-schnell"]).optional(),
