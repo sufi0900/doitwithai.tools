@@ -1,26 +1,25 @@
-import type { Metadata } from "next";
-import { UnifiedWebsiteOnboardingV5 } from "@/features/website-builder/composable/onboarding/UnifiedWebsiteOnboardingV5";
-
-export const metadata: Metadata = {
-  title: "Start Building | Unified AI Website Builder",
-  description:
-    "Prompt-first AI Website Builder with instant multi-page composition, responsive container previews, and eCommerce storefront blocks.",
-};
+import { redirect } from "next/navigation";
 
 export default async function AiWebsiteBuilderStartPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ prompt?: string }> | { prompt?: string };
+  searchParams?: Promise<{ prompt?: string; template?: string; type?: string }> | {
+    prompt?: string;
+    template?: string;
+    type?: string;
+  };
 }) {
   const resolved = searchParams ? await Promise.resolve(searchParams) : {};
-  const prompt = typeof resolved?.prompt === "string" ? resolved.prompt : "";
-
-  return (
-    <div className="min-h-screen bg-[#0B0E14]">
-      <UnifiedWebsiteOnboardingV5
-        initialPrompt={prompt}
-        autoStart={Boolean(prompt.trim())}
-      />
-    </div>
-  );
+  const qs = new URLSearchParams();
+  if (typeof resolved?.prompt === "string" && resolved.prompt.trim()) {
+    qs.set("prompt", resolved.prompt.trim());
+  }
+  if (typeof resolved?.template === "string" && resolved.template.trim()) {
+    qs.set("template", resolved.template.trim());
+  }
+  if (typeof resolved?.type === "string" && resolved.type.trim()) {
+    qs.set("type", resolved.type.trim());
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  redirect(`/studio/website-builder${suffix}`);
 }
