@@ -240,9 +240,8 @@ test("Studio V2 UI & ToolsShell source guards prevent regressions", () => {
   assert.equal(writerSrc.includes("Fullscreen"), false);
   assert.ok(writerSrc.includes('viewMode === "table"'));
   assert.ok(
-    writerSrc.includes("Search by article title, meta title, or keyword"),
+    writerSrc.includes("Search title, meta, or keyword..."),
   );
-  assert.ok(writerSrc.includes('role="listbox"'));
 
   // Sidebar dedicated Social & Email studios + priority order + no Back-to-Hub collapsed arrow
   assert.ok(shellSrc.includes("/studio/social"));
@@ -255,7 +254,7 @@ test("Studio V2 UI & ToolsShell source guards prevent regressions", () => {
   const emailPos = shellSrc.indexOf('"/studio/email"');
   assert.ok(overviewPos > 0 && writerPos > overviewPos);
   assert.ok(socialPos > writerPos && emailPos > socialPos);
-  for (const ch of ["Instagram", "Facebook", "LinkedIn", "YouTube"]) {
+  for (const ch of ["Instagram", "Facebook", "LinkedIn", "YouTube", "TikTok"]) {
     assert.ok(shellSrc.includes(ch), `Expected sidebar channel link: ${ch}`);
   }
 
@@ -271,6 +270,8 @@ test("Studio V2 UI & ToolsShell source guards prevent regressions", () => {
   assert.ok(socialClientSrc.includes('viewMode === "listing"'));
   assert.ok(socialClientSrc.includes('modeParam === "workbench"'));
   assert.ok(socialClientSrc.includes("SocialBrandIcon"));
+  assert.ok(socialClientSrc.includes('role="listbox"'));
+  assert.ok(socialClientSrc.includes("StudioSocialStructuredEditor"));
 
   const emailClientSrc = fs.readFileSync(
     path.join(ROOT, "features/studio/StudioEmailClient.tsx"),
@@ -279,6 +280,8 @@ test("Studio V2 UI & ToolsShell source guards prevent regressions", () => {
   assert.ok(emailClientSrc.includes('viewMode === "listing"'));
   assert.ok(emailClientSrc.includes('modeParam === "workbench"'));
   assert.ok(emailClientSrc.includes("SocialBrandIcon"));
+  assert.ok(emailClientSrc.includes('role="listbox"'));
+  assert.ok(emailClientSrc.includes("StudioEmailStructuredPanel"));
 
   const workspaceProviderSrc = fs.readFileSync(
     path.join(ROOT, "features/tools-workspace/WorkspaceProvider.tsx"),

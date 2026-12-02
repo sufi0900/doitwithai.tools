@@ -71,6 +71,7 @@ const SOCIAL_PLATFORM_SUBLINKS: Array<{ channel: string; label: string }> = [
   { channel: "Threads", label: "Threads" },
   { channel: "Pinterest", label: "Pinterest" },
   { channel: "YouTube", label: "YouTube & Video" },
+  { channel: "TikTok", label: "TikTok" },
   { channel: "Reddit", label: "Reddit" },
   { channel: "Quora", label: "Quora" },
 ];

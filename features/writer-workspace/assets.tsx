@@ -49,6 +49,7 @@ export const CHANNELS = [
   "Reddit",
   "Quora",
   "YouTube",
+  "TikTok",
 ] as const;
 export type Channel = (typeof CHANNELS)[number];
 export const sizes: Record<Channel, [number, number]> = {
@@ -61,6 +62,7 @@ export const sizes: Record<Channel, [number, number]> = {
   Reddit: [SOCIAL_VISUAL_REGISTRY.Reddit.width, SOCIAL_VISUAL_REGISTRY.Reddit.height],
   Quora: [SOCIAL_VISUAL_REGISTRY.Quora.width, SOCIAL_VISUAL_REGISTRY.Quora.height],
   YouTube: [SOCIAL_VISUAL_REGISTRY.YouTube.width, SOCIAL_VISUAL_REGISTRY.YouTube.height],
+  TikTok: [SOCIAL_VISUAL_REGISTRY.TikTok.width, SOCIAL_VISUAL_REGISTRY.TikTok.height],
 };
 const plain = (s: string) =>
   s
@@ -192,7 +194,15 @@ export function socialDrafts(p: Project) {
               : []),
             { label: "Long-form script", content: video("youtube") },
           ]
-        : channel === "X"
+        : channel === "TikTok"
+          ? [
+              ...(w.videoScripts?.shortForm
+                ? [{ label: "Short Video Hook", content: w.videoScripts.shortForm }]
+                : []),
+              { label: "30–60s TikTok Script", content: video("shorts") },
+              { label: "Key takeaways", content: takeaways },
+            ]
+          : channel === "X"
           ? [
               {
                 label: "Thread",

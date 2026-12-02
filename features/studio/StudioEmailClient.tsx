@@ -62,6 +62,7 @@ import {
 } from "@/lib/studio/store";
 import type { StudioWorkspaceState } from "@/lib/studio/types";
 import { SocialBrandIcon } from "./SocialBrandIcon";
+import StudioEmailStructuredPanel from "./StudioEmailStructuredPanel";
 import {
   STUDIO_TOKENS,
   StudioExportMenu,
@@ -1347,6 +1348,17 @@ export default function StudioEmailClient() {
 
               {/* Right Column: Subject + Body Editor / HTML Preview */}
               <div className="space-y-4 lg:col-span-7">
+                <StudioEmailStructuredPanel
+                  source={selectedSource}
+                  brandName={activeSite?.name}
+                  onApplyToEditor={({ subject, previewText, body }) => {
+                    setSubjectText(subject);
+                    setBodyText(
+                      previewText ? `Preview: ${previewText}\n\n${body}` : body,
+                    );
+                  }}
+                />
+
                 <div className={`space-y-4 p-4 ${STUDIO_TOKENS.card}`}>
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Subject Line

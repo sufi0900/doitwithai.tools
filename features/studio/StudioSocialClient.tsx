@@ -62,7 +62,9 @@ import {
   loadStudioState,
   subscribeStudioState,
 } from "@/lib/studio/store";
+import type { StructuredSocialPayload } from "@/lib/studio/social-prompts";
 import type { StudioWorkspaceState } from "@/lib/studio/types";
+import StudioSocialStructuredEditor from "./StudioSocialStructuredEditor";
 import { SocialBrandIcon } from "./SocialBrandIcon";
 import {
   STUDIO_TOKENS,
@@ -165,6 +167,8 @@ export default function StudioSocialClient() {
   const [visualHeadline, setVisualHeadline] = useState("");
   const [visualSubheadline, setVisualSubheadline] = useState("");
   const [captionText, setCaptionText] = useState("");
+  const [structuredPayload, setStructuredPayload] =
+    useState<StructuredSocialPayload | null>(null);
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exportBusy, setExportBusy] = useState("");
@@ -602,6 +606,12 @@ export default function StudioSocialClient() {
     try {
       const zip = new JSZip();
       zip.file("caption.txt", captionText);
+      if (structuredPayload) {
+        zip.file(
+          "platform-pack.json",
+          JSON.stringify(structuredPayload, null, 2),
+        );
+      }
       zip.file("infographic.svg", activePreview.svg);
       const pngUri = await svgRaster(activePreview.svg, "png");
       zip.file("infographic.png", await (await fetch(pngUri)).blob());
@@ -1415,85 +1425,29 @@ export default function StudioSocialClient() {
                 </div>
               </div>
 
-              {/* Right: Caption Editor, Angle Presets, Slide Outline */}
+              {/* Right: Structured Platform Workbench & Slide Outline */}
               <div className="space-y-4 lg:col-span-6">
-                <div className={`space-y-4 p-4 ${STUDIO_TOKENS.card}`}>
-                  {selectedDraft && selectedDraft.variants.length > 0 && (
-                    <div>
-                      <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        {channel === "YouTube"
-                          ? "Video Script Angle"
-                          : "Caption Angle Presets"}
-                      </span>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {selectedDraft.variants.map((variant, i) => {
-                          const isCurrent = captionText === variant.content;
-                          return (
-                            <button
-                              key={i}
-                              type="button"
-                              onClick={() => setCaptionText(variant.content)}
-                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-                                isCurrent
-                                  ? "border-[#3B5BDB] bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#4F6BFF] dark:bg-[#4F6BFF]/15 dark:text-white"
-                                  : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#14171D] dark:text-slate-300 dark:hover:border-white/20"
-                              }`}
-                            >
-                              {isCurrent && <Check size={11} />}
-                              <span>{variant.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
+                <StudioSocialStructuredEditor
+                  channel={channel}
+                  source={selectedSource}
+                  brandName={activeSite?.name}
+                  onSyncCaptionText={setCaptionText}
+                  onApplyVisualOverlay={(headline, subheadline) => {
+                    setVisualHeadline(headline);
+                    if (subheadline) setVisualSubheadline(subheadline);
+                  }}
+                  onPayloadChange={setStructuredPayload}
+                />
 
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-700 dark:text-slate-300">
-                        {channel === "YouTube"
-                          ? "YouTube / Short-Form Script"
-                          : `${channelMeta.shortLabel} Post Caption`}
-                      </span>
-                      <span className="tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
-                        {captionText.length} / {channelSpec.safeCharLimit} chars
-                      </span>
-                    </div>
-                    <textarea
-                      rows={12}
-                      value={captionText}
-                      onChange={(e) => setCaptionText(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-900 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-slate-100 dark:focus:border-[#4F6BFF]"
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCopyCaption}
-                      className={STUDIO_TOKENS.secondaryBtn}
-                    >
-                      {copiedCaption ? (
-                        <>
-                          <Check size={13} /> Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={13} /> Copy{" "}
-                          {channel === "YouTube" ? "Script" : "Caption"}
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setCreatorOpen((prev) => !prev)}
-                      className={STUDIO_TOKENS.ghostBtn}
-                    >
-                      <Plus size={13} />
-                      <span>New {channelMeta.shortLabel} Post</span>
-                    </button>
-                  </div>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCreatorOpen((prev) => !prev)}
+                    className={STUDIO_TOKENS.ghostBtn}
+                  >
+                    <Plus size={13} />
+                    <span>New {channelMeta.shortLabel} Post</span>
+                  </button>
                 </div>
 
                 {channelSpec.supportsCarousel && (
