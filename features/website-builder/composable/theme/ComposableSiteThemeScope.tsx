@@ -149,7 +149,7 @@ export function ComposableSiteThemeScope({
         resolvedMode === "dark" ? "dark" : "light"
       } ${className}`}
     >
-      <style dangerouslySetInnerHTML={{ __html: SCOPED_V5_CANVAS_CSS }} />
+      <style>{SCOPED_V5_CANVAS_CSS}</style>
       {children}
     </div>
   );

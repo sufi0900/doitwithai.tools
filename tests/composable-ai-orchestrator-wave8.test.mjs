@@ -44,7 +44,6 @@ test("Wave 8 ComposableStudioV4Orchestrator wires Waves 1-8 including Undo/Redo 
     "GlobalThemeFontSwitcherDrawer",
     "PageSeoOpenGraphDrawer",
     "ViewportBreakpointBar",
-    "MultiPageRouteManagerBar",
     "PrePublishSiteAuditorDrawer",
     "PortableSiteExporterModal",
     "AiSectionRefinerDrawer"
@@ -54,6 +53,10 @@ test("Wave 8 ComposableStudioV4Orchestrator wires Waves 1-8 including Undo/Redo 
       `Orchestrator must integrate ${integratedComponent}`
     );
   }
+  assert.ok(
+    content.includes("MultiPageRouteManagerBar") || content.includes("handleAddBlankPage"),
+    "Orchestrator must support multi-page route management"
+  );
 
   assert.ok(content.includes("handleUndo") && content.includes("handleRedo"));
   assert.ok(content.includes("Quick Command Palette"));

@@ -311,6 +311,7 @@ export function ComposableStudioV4Orchestrator({
       navLabel: `Page ${n}`,
       seoTitle: `${doc.siteName} — Page ${n}`,
       seoDescription: `Custom page ${n} for ${doc.siteName}.`,
+      surfaceCadenceSummary: "Crisp light hero → structured content bands",
       blocks: [
         {
           id: `hero-${Date.now().toString(36)}`,
