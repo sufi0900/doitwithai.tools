@@ -12,6 +12,15 @@ import {
 } from "lucide-react";
 import type { BlueprintPageSpec } from "../blueprints/pro-industry-blueprints-v4";
 
+export function escapeXmlV4(raw: unknown): string {
+  return String(raw ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 /**
  * Generates server-renderable Schema.org @graph JSON-LD directly from visible page blocks
  * (Organization, WebSite, BreadcrumbList, and FAQPage when FAQ items exist).
@@ -101,7 +110,9 @@ export function generateServerJsonLdGraphV4(
     },
     null,
     2
-  );
+  )
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e");
 }
 
 /**
@@ -117,7 +128,7 @@ export function generateXmlSitemapV4(
       const loc = `${baseUrl}${p.slug === "/" ? "" : p.slug}`;
       const priority = p.slug === "/" ? "1.0" : "0.8";
       return `  <url>
-    <loc>${loc}</loc>
+    <loc>${escapeXmlV4(loc)}</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>${priority}</priority>

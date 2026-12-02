@@ -16,6 +16,15 @@ import {
   type ThemeModeV4
 } from "../theme/theme-surface-contrast-v4";
 
+export function escapeHtmlV4(raw: unknown): string {
+  return String(raw ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /**
  * Generates clean, deployable Next.js App Router + Tailwind v4 TypeScript source code
  * for the selected page using ComposableSiteThemeScope and V4_UNIFIED_BLOCK_REGISTRY.
@@ -80,10 +89,11 @@ export function generateStandaloneHtmlBundleV4(
 
   const sectionsHtml = page.blocks
     .map((b) => {
-      const heading = typeof b.props?.heading === "string" ? b.props.heading : b.type;
-      const subheading = typeof b.props?.subheading === "string" ? b.props.subheading : "";
-      const surface = typeof b.props?.surface === "string" ? b.props.surface : "crisp-light";
-      return `    <section data-composable-block="${b.type}" data-surface="${surface}" class="cw-section">
+      const heading = escapeHtmlV4(typeof b.props?.heading === "string" ? b.props.heading : b.type);
+      const subheading = typeof b.props?.subheading === "string" ? escapeHtmlV4(b.props.subheading) : "";
+      const surface = escapeHtmlV4(typeof b.props?.surface === "string" ? b.props.surface : "crisp-light");
+      const safeType = escapeHtmlV4(b.type);
+      return `    <section data-composable-block="${safeType}" data-surface="${surface}" class="cw-section">
       <div class="cw-container">
         <h2>${heading}</h2>
         ${subheading ? `<p>${subheading}</p>` : ""}
@@ -93,14 +103,14 @@ export function generateStandaloneHtmlBundleV4(
     .join("\n\n");
 
   return `<!DOCTYPE html>
-<html lang="en" data-site-theme-preset="${presetId}" data-site-theme-mode="${mode}">
+<html lang="en" data-site-theme-preset="${escapeHtmlV4(presetId)}" data-site-theme-mode="${escapeHtmlV4(mode)}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${page.seoTitle || page.title}</title>
-  <meta name="description" content="${page.seoDescription || ""}" />
-  <meta property="og:title" content="${page.seoTitle || page.title}" />
-  <meta property="og:description" content="${page.seoDescription || ""}" />
+  <title>${escapeHtmlV4(page.seoTitle || page.title)}</title>
+  <meta name="description" content="${escapeHtmlV4(page.seoDescription || "")}" />
+  <meta property="og:title" content="${escapeHtmlV4(page.seoTitle || page.title)}" />
+  <meta property="og:description" content="${escapeHtmlV4(page.seoDescription || "")}" />
   <meta property="og:image" content="/og/default-1200x630.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />

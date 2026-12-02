@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, Suspense, lazy } from "react";
 import {
   LayoutGrid,
   Palette,
@@ -23,31 +23,52 @@ import {
   type MultiPageIndustryBlueprint,
   type BlueprintPageSpec
 } from "../blueprints/pro-industry-blueprints-v4";
-import { ComposableBlueprintPickerModal } from "../blueprints/ComposableBlueprintPickerModal";
-import {
-  SectionQuickActionsToolbar
-} from "./SectionQuickActionsToolbar";
-import {
-  GlobalThemeFontSwitcherDrawer,
-  CURATED_FONT_PAIRINGS_V4
-} from "./GlobalThemeFontSwitcherDrawer";
-import {
-  PageSeoOpenGraphDrawer,
-  type PageSeoMetadataV4
-} from "./PageSeoOpenGraphDrawer";
+import { SectionQuickActionsToolbar } from "./SectionQuickActionsToolbar";
+import { CURATED_FONT_PAIRINGS_V4 } from "./GlobalThemeFontSwitcherDrawer";
+import type { PageSeoMetadataV4 } from "./PageSeoOpenGraphDrawer";
 import {
   ViewportBreakpointBar,
   STUDIO_VIEWPORT_SPECS_V4,
   type StudioViewportBreakpoint
 } from "./ViewportBreakpointBar";
 import { MultiPageRouteManagerBar } from "./MultiPageRouteManagerBar";
+import { runPrePublishSiteAuditV4 } from "./PrePublishSiteAuditorDrawer";
 import {
-  PrePublishSiteAuditorDrawer,
-  runPrePublishSiteAuditV4
-} from "./PrePublishSiteAuditorDrawer";
-import { PortableSiteExporterModal } from "./PortableSiteExporterModal";
-import { AiSectionRefinerDrawer } from "./AiSectionRefinerDrawer";
-import { V4_UNIFIED_BLOCK_REGISTRY } from "../v4-unified-extension";
+  V4_UNIFIED_BLOCK_REGISTRY,
+  renderV4BlockSafe
+} from "../v4-unified-extension";
+
+// Code-split heavy Studio drawers & modals on demand to prevent client bundle bloat & initial lag
+const ComposableBlueprintPickerModal = lazy(() =>
+  import("../blueprints/ComposableBlueprintPickerModal").then((m) => ({
+    default: m.ComposableBlueprintPickerModal
+  }))
+);
+const GlobalThemeFontSwitcherDrawer = lazy(() =>
+  import("./GlobalThemeFontSwitcherDrawer").then((m) => ({
+    default: m.GlobalThemeFontSwitcherDrawer
+  }))
+);
+const PageSeoOpenGraphDrawer = lazy(() =>
+  import("./PageSeoOpenGraphDrawer").then((m) => ({
+    default: m.PageSeoOpenGraphDrawer
+  }))
+);
+const PrePublishSiteAuditorDrawer = lazy(() =>
+  import("./PrePublishSiteAuditorDrawer").then((m) => ({
+    default: m.PrePublishSiteAuditorDrawer
+  }))
+);
+const PortableSiteExporterModal = lazy(() =>
+  import("./PortableSiteExporterModal").then((m) => ({
+    default: m.PortableSiteExporterModal
+  }))
+);
+const AiSectionRefinerDrawer = lazy(() =>
+  import("./AiSectionRefinerDrawer").then((m) => ({
+    default: m.AiSectionRefinerDrawer
+  }))
+);
 
 export interface StudioV4DocumentState {
   blueprintId: string;
@@ -62,10 +83,6 @@ export interface StudioV4DocumentState {
 export interface ComposableStudioV4OrchestratorProps {
   initialBlueprintId?: string;
   onDocumentChange?: (state: StudioV4DocumentState) => void;
-  /**
-   * Optional custom block renderer callback so the existing 44 blocks in registry.tsx
-   * render seamlessly alongside the 19 new V4 blocks.
-   */
   renderExistingBlockFallback?: (
     blockType: string,
     props: Record<string, unknown>
@@ -474,12 +491,7 @@ export function ComposableStudioV4Orchestrator({
         >
           <ComposableSiteThemeScope presetId={doc.presetId} mode={doc.mode}>
             {activePage?.blocks.map((block, idx) => {
-              const V4Component = (
-                V4_UNIFIED_BLOCK_REGISTRY as Record<
-                  string,
-                  React.ComponentType<Record<string, unknown>>
-                >
-              )[block.type];
+              const hasV4Block = block.type in V4_UNIFIED_BLOCK_REGISTRY;
               const isSelected = idx === selectedBlockIndex;
               const currentSurf = (block.props?.surface as SurfaceVariantV4) || "crisp-light";
 
@@ -513,13 +525,13 @@ export function ComposableStudioV4Orchestrator({
                     />
                   </div>
 
-                  {/* Render V4 Block or Existing 44-Block Fallback */}
-                  {V4Component ? (
-                    <V4Component
-                      {...block.props}
-                      themePresetId={doc.presetId}
-                      themeMode={doc.mode}
-                    />
+                  {/* Render V4 Block safely (handles both Puck { render } descriptors and React.FC) */}
+                  {hasV4Block ? (
+                    renderV4BlockSafe(block.type, {
+                      ...block.props,
+                      themePresetId: doc.presetId,
+                      themeMode: doc.mode
+                    })
                   ) : renderExistingBlockFallback ? (
                     renderExistingBlockFallback(block.type, {
                       ...block.props,
@@ -598,106 +610,116 @@ export function ComposableStudioV4Orchestrator({
         </div>
       )}
 
-      {/* Mounted Studio V4 Modals & Drawers */}
-      <ComposableBlueprintPickerModal
-        isOpen={isBlueprintModalOpen}
-        activeBlueprintId={doc.blueprintId}
-        onClose={() => setBlueprintModalOpen(false)}
-        onSelectBlueprint={(bp: MultiPageIndustryBlueprint) =>
-          commitDocUpdate((prev) => ({
-            ...prev,
-            blueprintId: bp.id,
-            siteName: bp.name,
-            presetId: bp.recommendedPresetId,
-            mode: bp.defaultMode,
-            pages: bp.pages,
-            activePageId: bp.pages[0].id
-          }))
-        }
-      />
+      {/* Lazy-Loaded Studio V4 Modals & Drawers (mounted on demand for zero initial lag) */}
+      <Suspense fallback={null}>
+        {isBlueprintModalOpen && (
+          <ComposableBlueprintPickerModal
+            isOpen={isBlueprintModalOpen}
+            activeBlueprintId={doc.blueprintId}
+            onClose={() => setBlueprintModalOpen(false)}
+            onSelectBlueprint={(bp: MultiPageIndustryBlueprint) =>
+              commitDocUpdate((prev) => ({
+                ...prev,
+                blueprintId: bp.id,
+                siteName: bp.name,
+                presetId: bp.recommendedPresetId,
+                mode: bp.defaultMode,
+                pages: bp.pages,
+                activePageId: bp.pages[0].id
+              }))
+            }
+          />
+        )}
 
-      <GlobalThemeFontSwitcherDrawer
-        isOpen={isThemeDrawerOpen}
-        activePresetId={doc.presetId}
-        activeMode={doc.mode}
-        activeFontPairingId={doc.fontPairingId}
-        onClose={() => setThemeDrawerOpen(false)}
-        onSelectPreset={(presetId) =>
-          commitDocUpdate((prev) => ({ ...prev, presetId }))
-        }
-        onSelectMode={(mode) => commitDocUpdate((prev) => ({ ...prev, mode }))}
-        onSelectFontPairing={(fontPairingId) =>
-          commitDocUpdate((prev) => ({ ...prev, fontPairingId }))
-        }
-      />
+        {isThemeDrawerOpen && (
+          <GlobalThemeFontSwitcherDrawer
+            isOpen={isThemeDrawerOpen}
+            activePresetId={doc.presetId}
+            activeMode={doc.mode}
+            activeFontPairingId={doc.fontPairingId}
+            onClose={() => setThemeDrawerOpen(false)}
+            onSelectPreset={(presetId) =>
+              commitDocUpdate((prev) => ({ ...prev, presetId }))
+            }
+            onSelectMode={(mode) => commitDocUpdate((prev) => ({ ...prev, mode }))}
+            onSelectFontPairing={(fontPairingId) =>
+              commitDocUpdate((prev) => ({ ...prev, fontPairingId }))
+            }
+          />
+        )}
 
-      {activePage && (
-        <PageSeoOpenGraphDrawer
-          isOpen={isSeoDrawerOpen}
-          brandName={doc.siteName}
-          pageTitle={activePage.title}
-          metadata={{
-            title: activePage.seoTitle,
-            description: activePage.seoDescription,
-            slug: activePage.slug,
-            ogImageUrl: "/og/default-1200x630.png"
-          }}
-          pageBlocks={activePage.blocks}
-          onClose={() => setSeoDrawerOpen(false)}
-          onChangeMetadata={(meta: PageSeoMetadataV4) =>
-            commitDocUpdate((prev) => ({
-              ...prev,
-              pages: prev.pages.map((p) =>
-                p.id === activePage.id
-                  ? {
-                      ...p,
-                      seoTitle: meta.title,
-                      seoDescription: meta.description,
-                      slug: meta.slug
-                    }
-                  : p
+        {isSeoDrawerOpen && activePage && (
+          <PageSeoOpenGraphDrawer
+            isOpen={isSeoDrawerOpen}
+            brandName={doc.siteName}
+            pageTitle={activePage.title}
+            metadata={{
+              title: activePage.seoTitle,
+              description: activePage.seoDescription,
+              slug: activePage.slug,
+              ogImageUrl: "/og/default-1200x630.png"
+            }}
+            pageBlocks={activePage.blocks}
+            onClose={() => setSeoDrawerOpen(false)}
+            onChangeMetadata={(meta: PageSeoMetadataV4) =>
+              commitDocUpdate((prev) => ({
+                ...prev,
+                pages: prev.pages.map((p) =>
+                  p.id === activePage.id
+                    ? {
+                        ...p,
+                        seoTitle: meta.title,
+                        seoDescription: meta.description,
+                        slug: meta.slug
+                      }
+                    : p
+                )
+              }))
+            }
+          />
+        )}
+
+        {isAuditorDrawerOpen && (
+          <PrePublishSiteAuditorDrawer
+            isOpen={isAuditorDrawerOpen}
+            pages={doc.pages}
+            presetId={doc.presetId}
+            mode={doc.mode}
+            onClose={() => setAuditorDrawerOpen(false)}
+            onJumpToPage={(pageId) =>
+              commitDocUpdate((prev) => ({ ...prev, activePageId: pageId }))
+            }
+          />
+        )}
+
+        {isExporterModalOpen && (
+          <PortableSiteExporterModal
+            isOpen={isExporterModalOpen}
+            pages={doc.pages}
+            activePageId={doc.activePageId}
+            presetId={doc.presetId}
+            mode={doc.mode}
+            onClose={() => setExporterModalOpen(false)}
+          />
+        )}
+
+        {isAiRefinerOpen && selectedBlock && (
+          <AiSectionRefinerDrawer
+            isOpen={isAiRefinerOpen}
+            blockId={selectedBlock.id}
+            blockType={selectedBlock.type}
+            currentProps={selectedBlock.props}
+            onClose={() => setAiRefinerOpen(false)}
+            onApplyProps={(targetBlockId, nextProps) =>
+              updateActivePageBlocks((blocks) =>
+                blocks.map((b) =>
+                  b.id === targetBlockId ? { ...b, props: nextProps } : b
+                )
               )
-            }))
-          }
-        />
-      )}
-
-      <PrePublishSiteAuditorDrawer
-        isOpen={isAuditorDrawerOpen}
-        pages={doc.pages}
-        presetId={doc.presetId}
-        mode={doc.mode}
-        onClose={() => setAuditorDrawerOpen(false)}
-        onJumpToPage={(pageId) =>
-          commitDocUpdate((prev) => ({ ...prev, activePageId: pageId }))
-        }
-      />
-
-      <PortableSiteExporterModal
-        isOpen={isExporterModalOpen}
-        pages={doc.pages}
-        activePageId={doc.activePageId}
-        presetId={doc.presetId}
-        mode={doc.mode}
-        onClose={() => setExporterModalOpen(false)}
-      />
-
-      {selectedBlock && (
-        <AiSectionRefinerDrawer
-          isOpen={isAiRefinerOpen}
-          blockId={selectedBlock.id}
-          blockType={selectedBlock.type}
-          currentProps={selectedBlock.props}
-          onClose={() => setAiRefinerOpen(false)}
-          onApplyProps={(targetBlockId, nextProps) =>
-            updateActivePageBlocks((blocks) =>
-              blocks.map((b) =>
-                b.id === targetBlockId ? { ...b, props: nextProps } : b
-              )
-            )
-          }
-        />
-      )}
+            }
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

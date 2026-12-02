@@ -2,11 +2,11 @@
  * Composable AI Website Builder V4 — Unified Drop-in Extension Module (Waves 1–9)
  *
  * Centralizes all 19 new V4 high-craft blocks (expanding the Composable catalog from 44 -> 63 blocks),
- * Puck editor field configurations, surface token options, multi-page blueprints, and Studio V4 orchestrator
- * so Antigravity can wire Waves 1–10 into `registry.tsx`, `schema.ts`, `puck-editor-config.tsx`,
- * and `ComposableWebsiteWorkspace.tsx` with a single clean import.
+ * Puck editor field configurations, surface token options, multi-page blueprints, and uniform
+ * React/Puck render normalizers (`renderV4BlockSafe`, `V4_PUCK_RENDER_REGISTRY`).
  */
 
+import React, { type ReactElement } from "react";
 import { PRO_LAYOUT_BLOCKS } from "./blocks/pro-layout-blocks";
 import { CONVERSION_INTERACTIVE_BLOCKS } from "./blocks/conversion-interactive-blocks";
 import { ENTERPRISE_DISCOVERY_BLOCKS } from "./blocks/enterprise-discovery-blocks";
@@ -450,12 +450,54 @@ export const V4_PUCK_COMPONENT_CONFIGS: Record<
   }
 };
 
+type PuckDescriptorOrComponent =
+  | React.ComponentType<Record<string, unknown>>
+  | { render: (props: Record<string, unknown>) => ReactElement };
+
+/**
+ * Safely renders any of the 19 V4 blocks regardless of whether it was authored as a
+ * Puck `{ render }` descriptor (Waves 2–3) or a direct React component (Waves 6 & 9).
+ */
+export function renderV4BlockSafe(
+  blockType: string,
+  props: Record<string, unknown>
+): ReactElement | null {
+  const entry = (
+    V4_UNIFIED_BLOCK_REGISTRY as Record<string, PuckDescriptorOrComponent | undefined>
+  )[blockType];
+  if (!entry) return null;
+  if (typeof entry === "function") {
+    const Component = entry;
+    return React.createElement(Component, props);
+  }
+  if (typeof entry === "object" && typeof entry.render === "function") {
+    return entry.render(props);
+  }
+  return null;
+}
+
+/**
+ * Uniform Puck `{ render }` registry map for all 19 V4 blocks (drop-in for registry.tsx / puck-editor-config.tsx).
+ */
+export const V4_PUCK_RENDER_REGISTRY: Record<
+  V4BlockTypeName,
+  { render: (props: Record<string, unknown>) => ReactElement }
+> = Object.fromEntries(
+  V4_BLOCK_TYPE_NAMES.map((name) => [
+    name,
+    {
+      render: (props: Record<string, unknown>) =>
+        renderV4BlockSafe(name, props) ?? React.createElement("div")
+    }
+  ])
+) as Record<V4BlockTypeName, { render: (props: Record<string, unknown>) => ReactElement }>;
+
 export function mergeV4ComposableCatalog<T extends Record<string, unknown>>(
   existingRegistry: T
-): T & typeof V4_UNIFIED_BLOCK_REGISTRY {
+): T & typeof V4_PUCK_RENDER_REGISTRY {
   return {
     ...existingRegistry,
-    ...V4_UNIFIED_BLOCK_REGISTRY
+    ...V4_PUCK_RENDER_REGISTRY
   };
 }
 
