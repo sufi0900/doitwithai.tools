@@ -258,7 +258,6 @@ async function runNativeCloudflareAiBinding({
 async function runWithModelFallback(
   preferredModel: AllowedCloudflareFreeImageModelKey,
   runner: (modelId: string) => Promise<CloudflareImageOutput>,
-  signal?: AbortSignal,
 ): Promise<CloudflareImageOutput> {
   const primaryKey: AllowedCloudflareFreeImageModelKey =
     preferredModel in ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS
@@ -267,22 +266,11 @@ async function runWithModelFallback(
   const fallbackKey: AllowedCloudflareFreeImageModelKey =
     primaryKey === "lucid-origin" ? "flux-1-schnell" : "lucid-origin";
 
-  const run = (modelId: string) => {
-    signal?.throwIfAborted();
-    if (!signal) return runner(modelId);
-    return new Promise<CloudflareImageOutput>((resolve, reject) => {
-      const abort = () => reject(signal.reason);
-      signal.addEventListener("abort", abort, { once: true });
-      runner(modelId).then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
-    });
-  };
-
   try {
-    return await run(ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS[primaryKey]);
+    return await runner(ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS[primaryKey]);
   } catch (primaryErr) {
-    signal?.throwIfAborted();
     try {
-      return await run(ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS[fallbackKey]);
+      return await runner(ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS[fallbackKey]);
     } catch {
       throw primaryErr;
     }
@@ -296,7 +284,6 @@ async function runSingleCloudflareModel({
   prompt,
   width,
   height,
-  signal,
 }: {
   accountId: string;
   apiToken: string;
@@ -304,7 +291,6 @@ async function runSingleCloudflareModel({
   prompt: string;
   width: number;
   height: number;
-  signal?: AbortSignal;
 }): Promise<CloudflareImageOutput> {
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(
     accountId,
@@ -318,7 +304,7 @@ async function runSingleCloudflareModel({
       Authorization: `Bearer ${apiToken}`,
       "Content-Type": "application/json",
     },
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(25_000)]) : AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(25_000),
     body: JSON.stringify(body),
   });
 
@@ -374,13 +360,11 @@ export async function generateCloudflareWorkersImage({
   preferredModel = "lucid-origin",
   width = 1152,
   height = 640,
-  signal,
 }: {
   prompt: string;
   preferredModel?: AllowedCloudflareFreeImageModelKey;
   width?: number;
   height?: number;
-  signal?: AbortSignal;
 }): Promise<CloudflareImageOutput> {
   const aiBinding = getCloudflareAiBinding();
   if (aiBinding) {
@@ -392,7 +376,6 @@ export async function generateCloudflareWorkersImage({
         width,
         height,
       }),
-      signal,
     );
   }
 
@@ -416,8 +399,6 @@ export async function generateCloudflareWorkersImage({
       prompt,
       width,
       height,
-      signal,
     }),
-    signal,
   );
 }

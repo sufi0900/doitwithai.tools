@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { compositionFormats, compositionSchema, type Composition, type CompositionFormat, type CompositionSource } from "./composition";
 
 export const WRITER_AI_IMAGE_MODES = [
   "editorial-photo",
@@ -12,7 +11,7 @@ export type WriterAiImageMode = (typeof WRITER_AI_IMAGE_MODES)[number];
 export const WRITER_AI_IMAGE_TARGETS = ["featured", "section"] as const;
 export type WriterAiImageTarget = (typeof WRITER_AI_IMAGE_TARGETS)[number];
 
-export type WriterAiImageProvider = "cloudflare-free" | "gemini-paid-hold" | "writer-rendered";
+export type WriterAiImageProvider = "cloudflare-free" | "gemini-paid-hold";
 
 export const WRITER_AI_OVERLAY_LAYOUTS = [
   "auto",
@@ -28,8 +27,7 @@ export type WriterAiOverlayLayout = Exclude<
   "auto"
 >;
 
-const requestedLayouts = [...WRITER_AI_OVERLAY_LAYOUTS, "mixed", "statistical", "flowchart"] as const;
-export type RequestedOverlayLayout = (typeof requestedLayouts)[number];
+export type RequestedOverlayLayout = (typeof WRITER_AI_OVERLAY_LAYOUTS)[number];
 
 export type InfographicStageIconKey =
   | "search"
@@ -98,22 +96,9 @@ export interface WriterAiImageRecord {
   promptUsed: string;
   artDirectionSummary: string;
   overlay?: WriterAiImageOverlay;
-  composition?: {
-    format: CompositionFormat;
-    sources: CompositionSource[];
-    scene?: Composition;
-  };
   width: number;
   height: number;
   createdAt: string;
-}
-
-export type EditableCompositionRecord = WriterAiImageRecord & {
-  composition: NonNullable<WriterAiImageRecord["composition"]> & { scene: Composition };
-};
-
-export function isEditableComposition(record?: WriterAiImageRecord | null): record is EditableCompositionRecord {
-  return Boolean(record?.composition?.scene && compositionSchema.safeParse(record.composition.scene).success);
 }
 
 export interface WriterAiImageGenerateRequest {
@@ -127,19 +112,13 @@ export interface WriterAiImageGenerateRequest {
   requestedLayout?: RequestedOverlayLayout;
   userPrompt?: string;
   previewPromptOnly?: boolean;
-  compositionFormat?: CompositionFormat;
-  includeArtwork?: boolean;
-  conceptualOnly?: boolean;
-  sourceUrl?: string;
   preferredModel?: "lucid-origin" | "flux-1-schnell";
 }
 
 export interface WriterAiImageGenerateResponse {
   ok: true;
   previewOnly?: boolean;
-  plan?: { layout: RequestedOverlayLayout; research: boolean };
-  notice?: string;
-  artDirection?: {
+  artDirection: {
     imagePrompt: string;
     artDirectionSummary: string;
     overlay: WriterAiImageOverlay;
@@ -177,13 +156,9 @@ export function getGenerateWriterImageSchema(): z.ZodType<WriterAiImageGenerateR
     target: z.enum(WRITER_AI_IMAGE_TARGETS).default("featured"),
     sectionKey: z.string().trim().max(120).optional(),
     mode: z.enum(WRITER_AI_IMAGE_MODES).default("featured-banner"),
-    requestedLayout: z.enum(requestedLayouts).optional(),
+    requestedLayout: z.enum(WRITER_AI_OVERLAY_LAYOUTS).optional(),
     userPrompt: z.string().trim().max(800).optional(),
     previewPromptOnly: z.boolean().optional(),
-    compositionFormat: z.enum(compositionFormats).optional(),
-    includeArtwork: z.boolean().optional(),
-    conceptualOnly: z.boolean().optional(),
-    sourceUrl: z.string().trim().max(2048).url().optional(),
     preferredModel: z.enum(["lucid-origin", "flux-1-schnell"]).optional(),
   });
 

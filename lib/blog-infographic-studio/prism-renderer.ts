@@ -301,7 +301,7 @@ function widthOf(text: string, size: number, bold = false) {
   widths.set(key, result);
   return result;
 }
-export function wrap(
+function wrap(
   text: string,
   width: number,
   size: number,

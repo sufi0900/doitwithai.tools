@@ -3,8 +3,6 @@
 import React, { useState } from "react";
 import {
   Camera,
-  ChartNoAxesColumn,
-  PanelsTopLeft,
   CheckCircle2,
   Cpu,
   Filter,
@@ -18,7 +16,6 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import type { CompositionFormat } from "./composition";
 import { HybridAiVisualRenderer } from "./HybridAiVisualRenderer";
 import type {
   RequestedOverlayLayout,
@@ -38,8 +35,8 @@ const MODE_OPTIONS: Array<{
   {
     value: "hybrid-infographic",
     label: "AI Infographic & Diagram",
-    badge: "Charts & diagrams",
-    hint: "Build sourced charts, diagrams, or a mix in one visual.",
+    badge: "Gemini + Visual Skeleton",
+    hint: "Visual engine draws a Funnel, Timeline, Comparison, or Process skeleton; Gemini researches & fills every slot.",
     icon: Network,
   },
   {
@@ -70,31 +67,28 @@ const INFOGRAPHIC_LAYOUT_OPTIONS: Array<{
     sublabel: "Matches prompt",
     icon: Sparkles,
   },
-  { value: "mixed", label: "Mixed", sublabel: "Combine blocks", icon: PanelsTopLeft },
-  { value: "statistical", label: "Statistical", sublabel: "Charts & metrics", icon: ChartNoAxesColumn },
-  { value: "flowchart", label: "Flowchart", sublabel: "Branching paths", icon: Network },
   {
     value: "funnel",
-    label: "Funnel",
-    sublabel: "Narrowing stages",
+    label: "5-Stage Funnel",
+    sublabel: "TOFU → BOFU",
     icon: Filter,
   },
   {
     value: "timeline",
     label: "Timeline Roadmap",
-    sublabel: "Dated events",
+    sublabel: "5 Milestones",
     icon: Milestone,
   },
   {
     value: "comparison",
-    label: "Comparison",
-    sublabel: "Table",
+    label: "Vs. Comparison",
+    sublabel: "Side-by-Side",
     icon: GitCompare,
   },
   {
     value: "steps",
-    label: "Steps",
-    sublabel: "Linear process",
+    label: "4-Step Process",
+    sublabel: "2×2 Bento Grid",
     icon: LayoutGrid,
   },
 ];
@@ -107,8 +101,6 @@ export function WriterAiImageModal({
   target,
   sectionKey,
   initialMode = "hybrid-infographic",
-  initialPrompt = "",
-  previousComposition = false,
   onClose,
   onApply,
 }: {
@@ -119,41 +111,28 @@ export function WriterAiImageModal({
   target: WriterAiImageTarget;
   sectionKey?: string;
   initialMode?: WriterAiImageMode;
-  initialPrompt?: string;
-  previousComposition?: boolean;
   onClose: () => void;
   onApply: (record: WriterAiImageRecord) => void;
 }) {
   const [mode, setMode] = useState<WriterAiImageMode>(initialMode);
   const [requestedLayout, setRequestedLayout] =
     useState<RequestedOverlayLayout>("auto");
-  const [userPrompt, setUserPrompt] = useState(() => initialPrompt.slice(0, 800));
-  const [compositionFormat, setCompositionFormat] = useState<CompositionFormat>("portrait");
-  const [includeArtwork, setIncludeArtwork] = useState(false);
-  const [sourceUrl, setSourceUrl] = useState("");
-  const [previewMessage, setPreviewMessage] = useState("");
-  const [notice, setNotice] = useState("");
-  const hybrid = mode === "hybrid-infographic";
+  const [userPrompt, setUserPrompt] = useState("");
   const [model, setModel] = useState<"lucid-origin" | "flux-1-schnell">(
     "lucid-origin",
   );
   const [loading, setLoading] = useState(false);
   const [directing, setDirecting] = useState(false);
-  const [error, setError] = useState<{ message: string; canMakeOverview?: boolean } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [previewRecord, setPreviewRecord] =
     useState<WriterAiImageRecord | null>(null);
 
   if (!open) return null;
 
-  const callApi = async (previewPromptOnly: boolean, conceptualOnly = false) => {
+  const callApi = async (previewPromptOnly: boolean) => {
     setError(null);
-    setPreviewMessage("");
-    setNotice("");
     if (previewPromptOnly) setDirecting(true);
-    else {
-      setPreviewRecord(null);
-      setLoading(true);
-    }
+    else setLoading(true);
 
     try {
       const response = await fetch("/api/writer-workspace/generate-image", {
@@ -166,11 +145,8 @@ export function WriterAiImageModal({
           target,
           sectionKey,
           mode,
-          requestedLayout: hybrid ? requestedLayout : undefined,
-          compositionFormat: hybrid ? compositionFormat : undefined,
-          includeArtwork: hybrid ? includeArtwork : undefined,
-          conceptualOnly: hybrid && conceptualOnly ? true : undefined,
-          sourceUrl: hybrid ? sourceUrl.trim() || undefined : undefined,
+          requestedLayout:
+            mode === "hybrid-infographic" ? requestedLayout : undefined,
           userPrompt: userPrompt.trim() || undefined,
           previewPromptOnly,
           preferredModel: model,
@@ -180,25 +156,24 @@ export function WriterAiImageModal({
       const payload =
         (await response.json()) as Partial<WriterAiImageGenerateResponse> & {
           error?: string;
-          code?: string;
         };
 
       if (!response.ok || !payload.ok) {
-        setError({ message: payload.error || "Image generation failed.", canMakeOverview: payload.code === "evidence_unavailable" });
+        setError(payload.error || "Image generation failed.");
         return;
       }
 
-      if (previewPromptOnly) {
-        const label = INFOGRAPHIC_LAYOUT_OPTIONS.find((option) => option.value === payload.plan?.layout)?.label;
-        setPreviewMessage(payload.plan
-          ? `${label || "Infographic"} · ${payload.plan.research ? "Publisher research planned" : "Prompt and article context"}`
-          : payload.artDirection?.imagePrompt || "");
+      if (previewPromptOnly && payload.artDirection?.imagePrompt) {
+        setUserPrompt(payload.artDirection.imagePrompt);
       } else if (payload.image) {
         setPreviewRecord(payload.image);
-        setNotice(payload.notice || "");
       }
     } catch (err) {
-      setError({ message: err instanceof Error ? err.message : "Network error generating AI visual." });
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Network error generating AI visual.",
+      );
     } finally {
       setDirecting(false);
       setLoading(false);
@@ -227,9 +202,12 @@ export function WriterAiImageModal({
               <h2 className="text-base font-extrabold tracking-tight">
                 AI Visual &amp; Infographic Co-Pilot
               </h2>
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
+                Visual-Text Messenger V2
+              </span>
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Create a sourced infographic, a diagram, or artwork for your article.
+              Visual Engine renders the diagram skeleton &amp; photorealistic backdrop while Gemini researches your topic &amp; fills every text slot.
             </p>
           </div>
 
@@ -245,11 +223,6 @@ export function WriterAiImageModal({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-6">
-          {previousComposition && (
-            <p className="rounded-lg border border-slate-200 p-3 text-xs dark:border-white/15">
-              This infographic was saved in an earlier format. Generate an editable version from its original prompt.
-            </p>
-          )}
           <div className="grid gap-3 sm:grid-cols-3">
             {MODE_OPTIONS.map((opt) => {
               const active = mode === opt.value;
@@ -258,9 +231,7 @@ export function WriterAiImageModal({
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => { setMode(opt.value); setPreviewRecord(null); setPreviewMessage(""); setNotice(""); }}
-                  aria-pressed={active}
-                  disabled={loading || directing}
+                  onClick={() => setMode(opt.value)}
                   className={`group relative flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all ${
                     active
                       ? "border-[#3B5BDB] bg-[#3B5BDB]/12 shadow-sm ring-1 ring-[#3B5BDB]/40 dark:border-[#7892FF] dark:bg-[#3B5BDB]/20"
@@ -312,13 +283,13 @@ export function WriterAiImageModal({
             <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-[#0D111A]">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Visual format
+                  Infographic Diagram Structure (Visual Skeleton)
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Choose a format or let the prompt guide it.
+                  Gemini automatically researches &amp; fills all diagram slots
                 </span>
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {INFOGRAPHIC_LAYOUT_OPTIONS.map((lay) => {
                   const isSelected = requestedLayout === lay.value;
                   const LayIcon = lay.icon;
@@ -326,9 +297,7 @@ export function WriterAiImageModal({
                     <button
                       key={lay.value}
                       type="button"
-                      onClick={() => { setRequestedLayout(lay.value); setPreviewMessage(""); }}
-                      aria-pressed={isSelected}
-                      disabled={loading || directing}
+                      onClick={() => setRequestedLayout(lay.value)}
                       className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
                         isSelected
                           ? "border-sky-400 bg-sky-500/15 text-sky-900 dark:text-white"
@@ -357,9 +326,9 @@ export function WriterAiImageModal({
 
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="writer-visual-prompt" className="text-xs font-bold">
+              <label className="text-xs font-bold">
                 {mode === "hybrid-infographic"
-                  ? "What should the infographic show?"
+                  ? "Infographic Topic or Prompt (Gemini researches this topic & fills all diagram slots)"
                   : mode === "editorial-photo"
                     ? "Photo Scene Direction (Leave blank for auto-directed studio photography)"
                     : "Banner Topic or Visual Prompt (Optional)"}
@@ -373,22 +342,18 @@ export function WriterAiImageModal({
                 <Wand2 className="h-3 w-3" aria-hidden />
                 <span>
                   {directing
-                    ? "Planning…"
-                    : hybrid ? "Preview plan" : "Preview backdrop prompt"}
+                    ? "Previewing Backdrop Prompt..."
+                    : "Preview Visual Backdrop Prompt"}
                 </span>
               </button>
             </div>
             <textarea
-              id="writer-visual-prompt"
               rows={3}
-              maxLength={800}
-              disabled={loading || directing}
-              dir="auto"
               value={userPrompt}
-              onChange={(e) => { setUserPrompt(e.target.value); setPreviewMessage(""); }}
+              onChange={(e) => setUserPrompt(e.target.value)}
               placeholder={
                 mode === "hybrid-infographic"
-                  ? "e.g. Compare click-through rates from a published study, then add a timeline of key changes."
+                  ? "e.g. Create a funnel infographic about content writing optimization, or comparison of Traditional SEO vs AI SEO..."
                   : mode === "editorial-photo"
                     ? "e.g. Editorial photograph of a content strategist analyzing search analytics on a modern studio desk with natural morning light..."
                     : `e.g. Modern editorial workspace representing "${sectionHeading || articleTitle}"...`
@@ -397,66 +362,27 @@ export function WriterAiImageModal({
             />
           </div>
 
-          {hybrid && (
-            <fieldset className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]" disabled={loading || directing}>
-              <label className="block min-w-0 text-xs">
-                <span className="font-semibold">Source URL <span className="font-normal text-slate-500 dark:text-slate-400">(optional)</span></span>
-                <input
-                  type="url"
-                  value={sourceUrl}
-                  maxLength={2048}
-                  onChange={(event) => { setSourceUrl(event.target.value); setPreviewMessage(""); }}
-                  placeholder="https://publisher.com/study"
-                  className="mt-1 block h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 dark:border-white/15 dark:bg-[#0D1017]"
-                />
-              </label>
-              <div className="flex flex-wrap items-center gap-3 text-xs">
-                <label className="flex items-center gap-2">
-                  Orientation
-                  <select
-                    value={compositionFormat}
-                    onChange={(event) => setCompositionFormat(event.target.value as CompositionFormat)}
-                    className="h-9 rounded-lg border border-slate-200 bg-white px-2 dark:border-white/15 dark:bg-[#0D1017]"
-                  >
-                    <option value="portrait">Portrait</option>
-                    <option value="landscape">Landscape</option>
-                  </select>
-                </label>
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={includeArtwork} onChange={(event) => setIncludeArtwork(event.target.checked)} />
-                  Add artwork
-                </label>
-              </div>
-            </fieldset>
-          )}
-
-          {previewMessage && <p role="status" className="rounded-lg border border-slate-200 p-3 text-xs dark:border-white/15">{previewMessage}</p>}
-
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/[0.02]">
-            {(!hybrid || includeArtwork) && (
-            <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+            <div className="flex items-center gap-2 text-xs">
               <Cpu className="h-3.5 w-3.5 text-sky-400" aria-hidden />
               <span className="font-medium text-slate-600 dark:text-slate-300">
-                Artwork model
+                Visual Engine:
               </span>
               <select
-                aria-label="Artwork model"
-                disabled={loading || directing}
                 value={model}
                 onChange={(e) =>
                   setModel(e.target.value as "lucid-origin" | "flux-1-schnell")
                 }
-                className="h-9 min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs leading-normal text-slate-900 dark:border-white/15 dark:bg-[#11141B] dark:text-slate-100"
+                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs leading-normal text-slate-900 dark:border-white/15 dark:bg-[#11141B] dark:text-slate-100"
               >
                 <option value="lucid-origin">
-                  Leonardo Lucid Origin
+                  Leonardo Lucid Origin (1152×640 Widescreen)
                 </option>
                 <option value="flux-1-schnell">
-                  FLUX.1 Schnell
+                  FLUX.1 Schnell (1024×1024 High-Detail)
                 </option>
               </select>
             </div>
-            )}
 
             <button
               type="button"
@@ -469,7 +395,7 @@ export function WriterAiImageModal({
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                   <span>
                     {mode === "hybrid-infographic"
-                      ? "Preparing infographic…"
+                      ? "Building Skeleton & Filling Gemini Slots..."
                       : "Generating AI Visual..."}
                   </span>
                 </>
@@ -488,29 +414,20 @@ export function WriterAiImageModal({
             </button>
           </div>
 
-          {error && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
-              <p role="alert">{error.message}</p>
-              {hybrid && error.canMakeOverview && (
-                <button
-                  type="button"
-                  disabled={loading || directing}
-                  onClick={() => void callApi(false, true)}
-                  className="mt-2 rounded-lg border border-current px-3 py-1.5 font-semibold"
-                >
-                  Create a visual overview
-                </button>
-              )}
-            </div>
-          )}
-
-          {notice && <p role="status" className="text-xs text-slate-600 dark:text-slate-300">{notice}</p>}
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-300"
+            >
+              {error}
+            </p>
+          ) : null}
 
           {previewRecord ? (
             <div className="space-y-3 pt-2">
               <HybridAiVisualRenderer
                 record={previewRecord}
-                showToolbar={Boolean(previewRecord.composition)}
+                showToolbar={false}
               />
               <div className="flex items-center justify-end gap-2">
                 <button

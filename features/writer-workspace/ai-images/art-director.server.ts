@@ -102,7 +102,7 @@ export function detectRequestedLayout(
   >,
 ): WriterAiOverlayLayout {
   if (input.mode !== "hybrid-infographic") return "split-left";
-  if (input.requestedLayout && input.requestedLayout !== "auto" && input.requestedLayout !== "mixed" && input.requestedLayout !== "statistical" && input.requestedLayout !== "flowchart") {
+  if (input.requestedLayout && input.requestedLayout !== "auto") {
     return input.requestedLayout;
   }
 
@@ -867,7 +867,7 @@ export async function directWriterVisualPrompt(
     const layout: WriterAiOverlayLayout =
       input.mode !== "hybrid-infographic"
         ? "split-left"
-        : input.requestedLayout && input.requestedLayout !== "auto" && input.requestedLayout !== "mixed" && input.requestedLayout !== "statistical" && input.requestedLayout !== "flowchart"
+        : input.requestedLayout && input.requestedLayout !== "auto"
           ? input.requestedLayout
           : rawLayout === "funnel" ||
               rawLayout === "timeline" ||

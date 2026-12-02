@@ -5,7 +5,6 @@ import "../styles/index.css";
 import { Inter } from "next/font/google";
 import Script from "next/script";
 import ClientLayoutShell from "./ClientLayoutShell";
-import { writerAssetRecoveryScript } from "@/features/writer-workspace/refresh-recovery";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -26,7 +25,6 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
-        <script id="writer-asset-recovery" dangerouslySetInnerHTML={{ __html: writerAssetRecoveryScript }} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta
           name="google-adsense-account"

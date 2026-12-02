@@ -94,7 +94,6 @@ import {
 import { SearchAppearancePanel } from "./SearchAppearancePanel";
 import { FeaturedBannerArtwork } from "./FeaturedBannerArtwork";
 import { WriterAiImageModal } from "./ai-images/WriterAiImageModal";
-import { isEditableComposition } from "./ai-images/types";
 import type {
   WriterAiImageMode,
   WriterAiImageRecord,
@@ -113,14 +112,6 @@ import WriterInspector, { WriterOutline, type InspectorTab } from "./WriterInspe
 import assistantStyles from "./article-assistant.module.css";
 import { ArticleAssistant, type AssistantLaunch } from "./ArticleAssistant";
 import { articleDownloads, type AssistantReply, type Passage, type SavedProposal } from "./article-assistant";
-
-const CompositionEditor = dynamic(
-  () => import("./ai-images/CompositionEditor").then((module) => module.CompositionEditor),
-  {
-    ssr: false,
-    loading: () => <div role="status" className="fixed inset-0 z-[100] grid place-items-center bg-black/70 text-sm text-white">Opening infographic editor…</div>,
-  },
-);
 
 const InfographicStudio = dynamic(
   () => import("@/features/blog-infographic-studio/BlogInfographicStudio"),
@@ -226,7 +217,6 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       sectionHeading?: string;
       sectionSummary?: string;
       initialMode: WriterAiImageMode;
-      startNewVersion?: boolean;
     } | null>(null),
     [menu, setMenu] = useState(false),
     [connectedWebsites, setConnectedWebsites] = useState<
@@ -351,7 +341,6 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     pendingEditorAction.current = null;
     setResearchNotice("");
     setVisualId(null);
-    setAiImageModal(null);
     setImportVoiceSample(false);
     setAssistant(null);
     setAssistantExpanded(false);
@@ -1322,37 +1311,6 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       researchNotice={researchNotice}
     />
   );
-
-  const savedAiVisual = aiImageModal?.target === "featured"
-    ? w.featuredAiImage : aiImageModal?.sectionKey ? w.sectionAiImages?.[aiImageModal.sectionKey] : undefined;
-  const editableAiVisual = isEditableComposition(savedAiVisual) ? savedAiVisual : undefined;
-  const visualDestinations = editableAiVisual ? [
-    ...(editableAiVisual.target !== "featured" && !w.featuredAiImage ? [{ id: "featured", label: "Featured artwork" }] : []),
-    ...p.sections.filter((section) => section.id !== editableAiVisual.sectionKey &&
-      !w.sectionAiImages?.[section.id] && !w.sectionVisualOverrides?.[section.id])
-      .map((section) => ({ id: `section:${section.id}`, label: section.h2Text || "Untitled section" })),
-  ] : [];
-
-  function saveEditedVisual(record: WriterAiImageRecord, destination: string) {
-    if (destination && !visualDestinations.some(({ id }) => id === destination)) return false;
-    const featured = destination ? destination === "featured" : record.target === "featured";
-    const key = featured ? undefined : destination ? destination.slice("section:".length) : record.sectionKey;
-    const saved: WriterAiImageRecord = {
-      ...record, id: `ai-img-${crypto.randomUUID()}`, target: featured ? "featured" : "section", sectionKey: key,
-    };
-    const now = current.current;
-    if (now.projectId !== p.projectId) return false;
-    const latestWorkspace = workspace(now);
-    const existing = featured ? latestWorkspace.featuredAiImage : key ? latestWorkspace.sectionAiImages?.[key] : undefined;
-    const occupied = Boolean(existing || (key && latestWorkspace.sectionVisualOverrides?.[key]));
-    if (destination ? occupied : existing?.id !== record.id) return false;
-    if (!featured && (!key || !now.sections.some((section) => section.id === key))) return false;
-    update(featured
-      ? patchWorkspace(now, { featuredAiImage: saved })
-      : patchWorkspace(now, { sectionAiImages: { ...latestWorkspace.sectionAiImages, [key!]: saved } }));
-    setMessage(destination ? "Infographic copied to the selected location." : "Infographic saved.");
-    return true;
-  }
 
   return (
     <div
@@ -2466,55 +2424,42 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
           document.body,
         )}
 
-      {aiImageModal && editableAiVisual && !aiImageModal.startNewVersion ? (
-        <CompositionEditor
-          key={`${p.projectId}:${editableAiVisual.id}`}
-          record={editableAiVisual}
-          destinations={visualDestinations}
-          onSave={saveEditedVisual}
-          onRegenerate={() => setAiImageModal((current) => current ? { ...current, startNewVersion: true } : null)}
-          onClose={() => setAiImageModal(null)}
-        />
-      ) : (
-        <WriterAiImageModal
-          key={
-            aiImageModal
-              ? `${p.projectId}:${aiImageModal.target}:${aiImageModal.sectionKey || "featured"}:${aiImageModal.initialMode}`
-              : "closed"
-          }
-          open={Boolean(aiImageModal)}
-          articleTitle={
-            p.metaPack.h1Title ||
-            p.projectTitle ||
-            p.keywordCluster.primaryKeyword ||
-            "Untitled SEO Article"
-          }
-          sectionHeading={aiImageModal?.sectionHeading}
-          sectionSummary={aiImageModal?.sectionSummary}
-          target={aiImageModal?.target ?? "featured"}
-          sectionKey={aiImageModal?.sectionKey}
-          initialMode={savedAiVisual?.composition ? "hybrid-infographic" : aiImageModal?.initialMode ?? "featured-banner"}
-          initialPrompt={savedAiVisual?.composition ? savedAiVisual.promptUsed : undefined}
-          previousComposition={Boolean(savedAiVisual?.composition && !editableAiVisual)}
-          onClose={() => setAiImageModal(null)}
-          onApply={(record: WriterAiImageRecord) => {
-            update((now) => {
-              if (record.target === "featured") {
-                return patchWorkspace(now, { featuredAiImage: record });
-              }
-              const key = record.sectionKey || aiImageModal?.sectionKey;
-              if (!key) return now;
-              return patchWorkspace(now, {
-                sectionAiImages: {
-                  ...(workspace(now).sectionAiImages || {}),
-                  [key]: record,
-                },
-              });
+      <WriterAiImageModal
+        key={
+          aiImageModal
+            ? `${aiImageModal.target}:${aiImageModal.sectionKey || "featured"}:${aiImageModal.initialMode}`
+            : "closed"
+        }
+        open={Boolean(aiImageModal)}
+        articleTitle={
+          p.metaPack.h1Title ||
+          p.projectTitle ||
+          p.keywordCluster.primaryKeyword ||
+          "Untitled SEO Article"
+        }
+        sectionHeading={aiImageModal?.sectionHeading}
+        sectionSummary={aiImageModal?.sectionSummary}
+        target={aiImageModal?.target ?? "featured"}
+        sectionKey={aiImageModal?.sectionKey}
+        initialMode={aiImageModal?.initialMode ?? "featured-banner"}
+        onClose={() => setAiImageModal(null)}
+        onApply={(record: WriterAiImageRecord) => {
+          update((now) => {
+            if (record.target === "featured") {
+              return patchWorkspace(now, { featuredAiImage: record });
+            }
+            const key = record.sectionKey || aiImageModal?.sectionKey;
+            if (!key) return now;
+            return patchWorkspace(now, {
+              sectionAiImages: {
+                ...(workspace(now).sectionAiImages || {}),
+                [key]: record,
+              },
             });
-            setMessage("AI visual applied. Click Restore Original anytime to revert.");
-          }}
-        />
-      )}
+          });
+          setMessage("AI visual applied. Click Restore Original anytime to revert.");
+        }}
+      />
     </div>
   );
 }

@@ -648,8 +648,7 @@ export function projectDocument(p: Project): RichNode {
     );
     if (
       s.infographicConfig.nodes.length ||
-      workspace(p).sectionVisualOverrides?.[s.id]?.dataUrl ||
-      workspace(p).sectionAiImages?.[s.id]?.composition
+      workspace(p).sectionVisualOverrides?.[s.id]?.dataUrl
     )
       content.push({ type: "sectionVisual", attrs: { sectionId: s.id } });
   }
@@ -850,14 +849,7 @@ export function articleModel(p: Project): Article {
     if (n.type === "sectionVisual") {
       const section = p.sections.find((s) => s.id === n.attrs?.sectionId);
       const customVisual = section ? w.sectionVisualOverrides?.[section.id] : undefined;
-      const aiVisual = section ? w.sectionAiImages?.[section.id] : undefined;
-      if (section && aiVisual?.composition) {
-        blocks.push({
-          id: `visual-${section.id}`, kind: "image", included: true, text: "",
-          src: `writer-visual:${section.id}`,
-          alt: aiVisual.artDirectionSummary || section.h2Text,
-        });
-      } else if (section && customVisual?.dataUrl) {
+      if (section && customVisual?.dataUrl) {
         blocks.push({
           id: `visual-${section.id}`,
           kind: "image",
