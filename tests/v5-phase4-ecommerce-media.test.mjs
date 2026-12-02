@@ -2,11 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const baseDir =
-  "/working_dir/c_774b13ae7fa27e30/artifacts/file_generation/ttl=63d/output/staged_website_builder_v4";
-
-const read = (rel) => fs.readFileSync(path.join(baseDir, rel), "utf8");
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
 test("V5 Phase 4 provides MediaSlotField WebP upload, E-Commerce block suite, and 4-page Storefront Blueprint", () => {
   const media = read(
@@ -25,14 +24,12 @@ test("V5 Phase 4 provides MediaSlotField WebP upload, E-Commerce block suite, an
     "features/website-builder/composable/studio/ComposableStudioV4Orchestrator.tsx",
   );
 
-  // MediaSlotField checks
   assert.ok(media.includes("compressLocalImageToWebpDataUrl"));
   assert.ok(media.includes("Upload from Computer"));
   assert.ok(media.includes("Curated Presets"));
   assert.ok(media.includes("Generate AI Photo"));
   assert.ok(media.includes("/api/studio/ai-image"));
 
-  // E-Commerce & Media Blocks checks
   assert.ok(blocks.includes("export function HeroSplitMediaBlock"));
   assert.ok(blocks.includes("export function EcommerceProductGridBlock"));
   assert.ok(blocks.includes("export function FeaturedProductSpotlightBlock"));
@@ -41,7 +38,6 @@ test("V5 Phase 4 provides MediaSlotField WebP upload, E-Commerce block suite, an
   assert.ok(blocks.includes("var(--cw-bg)"));
   assert.ok(blocks.includes("@[820px]/site:grid-cols-12"));
 
-  // Blueprint + Architect + Orchestrator wiring
   assert.ok(blueprint.includes("HeroSplitMediaBlock"));
   assert.ok(blueprint.includes("EcommerceProductGridBlock"));
   assert.ok(blueprint.includes("FeaturedProductSpotlightBlock"));

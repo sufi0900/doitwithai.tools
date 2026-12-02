@@ -2,11 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const baseDir =
-  "/working_dir/c_774b13ae7fa27e30/artifacts/file_generation/ttl=63d/output/staged_website_builder_v4";
-
-const read = (rel) => fs.readFileSync(path.join(baseDir, rel), "utf8");
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
 test("V5 Phase 3 classifies eCommerce prompts without Multi-Tool Directory hijack and includes 16:9 shimmer stage", () => {
   const architect = read(
