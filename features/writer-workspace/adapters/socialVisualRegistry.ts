@@ -7,12 +7,14 @@ export type SocialVisualChannel =
   | "Threads"
   | "Reddit"
   | "Quora"
-  | "YouTube";
+  | "YouTube"
+  | "TikTok";
 
 export type SocialVisualVariantId =
   | "portrait-4-5"
   | "square-1-1"
   | "pin-2-3"
+  | "vertical-9-16"
   | "landscape-16-9"
   | "wide-1200-630"
   | "thumbnail-16-9"
@@ -46,7 +48,7 @@ export const SOCIAL_VISUAL_REGISTRY: Record<
     supportsCarousel: false,
     layoutStyle: "editorial-wide",
     ctaLabel: "Share discussion post + 1200×630 graphic",
-    safeCharLimit: 500,
+    safeCharLimit: 2000,
   },
   Instagram: {
     id: "Instagram",
@@ -70,7 +72,7 @@ export const SOCIAL_VISUAL_REGISTRY: Record<
     supportsCarousel: true,
     layoutStyle: "carousel-deck",
     ctaLabel: "Export executive carousel slides",
-    safeCharLimit: 1300,
+    safeCharLimit: 2600,
   },
   X: {
     id: "X",
@@ -118,7 +120,7 @@ export const SOCIAL_VISUAL_REGISTRY: Record<
     supportsCarousel: false,
     layoutStyle: "editorial-wide",
     ctaLabel: "Value-first summary (no promotional fluff)",
-    safeCharLimit: 1800,
+    safeCharLimit: 4000,
   },
   Quora: {
     id: "Quora",
@@ -130,20 +132,33 @@ export const SOCIAL_VISUAL_REGISTRY: Record<
     supportsCarousel: false,
     layoutStyle: "editorial-wide",
     ctaLabel: "Direct expert explanation",
-    safeCharLimit: 1800,
+    safeCharLimit: 3500,
   },
   YouTube: {
     id: "YouTube",
     label: "YouTube",
-    aspectLabel: "1280 × 720 Thumbnail + Video Scripts",
+    aspectLabel: "1280 × 720 Thumbnail + Long & Short Scripts",
     defaultVariant: "thumbnail-16-9",
     width: 1280,
     height: 720,
     supportsCarousel: false,
     isVideoChannel: true,
     layoutStyle: "thumbnail-bold",
-    ctaLabel: "1280×720 Thumbnail + Short/Long Scripts",
-    safeCharLimit: 1200,
+    ctaLabel: "1280×720 Thumbnail + Long/Short Scripts & SEO Pack",
+    safeCharLimit: 5000,
+  },
+  TikTok: {
+    id: "TikTok",
+    label: "TikTok",
+    aspectLabel: "1080 × 1920 (9:16 Vertical Script + Cover)",
+    defaultVariant: "vertical-9-16",
+    width: 1080,
+    height: 1920,
+    supportsCarousel: false,
+    isVideoChannel: true,
+    layoutStyle: "tall-pin",
+    ctaLabel: "9:16 Vertical Cover + 30-60s TikTok SEO Script",
+    safeCharLimit: 2200,
   },
 };
 
