@@ -1,73 +1,87 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback, Suspense, lazy } from "react";
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import {
-  LayoutGrid,
-  Palette,
-  Globe,
-  ShieldCheck,
+  ChevronDown,
   Code2,
-  Wand2,
-  Undo2,
-  Redo2,
   Command,
-  Search
+  Globe,
+  Layers,
+  LayoutGrid,
+  Monitor,
+  Moon,
+  MoreHorizontal,
+  Palette,
+  Plus,
+  Redo2,
+  Search,
+  ShieldCheck,
+  Smartphone,
+  Sun,
+  Tablet,
+  Undo2,
+  Wand2,
 } from "lucide-react";
 import { ComposableSiteThemeScope } from "../theme/ComposableSiteThemeScope";
 import type {
   SurfaceVariantV4,
-  ThemeModeV4
+  ThemeModeV4,
 } from "../theme/theme-surface-contrast-v4";
 import {
   PRO_INDUSTRY_BLUEPRINTS_V4,
+  type BlueprintPageSpec,
   type MultiPageIndustryBlueprint,
-  type BlueprintPageSpec
 } from "../blueprints/pro-industry-blueprints-v4";
 import { SectionQuickActionsToolbar } from "./SectionQuickActionsToolbar";
 import { CURATED_FONT_PAIRINGS_V4 } from "./GlobalThemeFontSwitcherDrawer";
 import type { PageSeoMetadataV4 } from "./PageSeoOpenGraphDrawer";
 import {
-  ViewportBreakpointBar,
   STUDIO_VIEWPORT_SPECS_V4,
-  type StudioViewportBreakpoint
+  type StudioViewportBreakpoint,
 } from "./ViewportBreakpointBar";
-import { MultiPageRouteManagerBar } from "./MultiPageRouteManagerBar";
 import { runPrePublishSiteAuditV4 } from "./PrePublishSiteAuditorDrawer";
 import {
   V4_UNIFIED_BLOCK_REGISTRY,
-  renderV4BlockSafe
+  renderV4BlockSafe,
 } from "../v4-unified-extension";
 
-// Code-split heavy Studio drawers & modals on demand to prevent client bundle bloat & initial lag
+// Code-split heavy Studio drawers & modals on demand for fast initial load
 const ComposableBlueprintPickerModal = lazy(() =>
   import("../blueprints/ComposableBlueprintPickerModal").then((m) => ({
-    default: m.ComposableBlueprintPickerModal
-  }))
+    default: m.ComposableBlueprintPickerModal,
+  })),
 );
 const GlobalThemeFontSwitcherDrawer = lazy(() =>
   import("./GlobalThemeFontSwitcherDrawer").then((m) => ({
-    default: m.GlobalThemeFontSwitcherDrawer
-  }))
+    default: m.GlobalThemeFontSwitcherDrawer,
+  })),
 );
 const PageSeoOpenGraphDrawer = lazy(() =>
   import("./PageSeoOpenGraphDrawer").then((m) => ({
-    default: m.PageSeoOpenGraphDrawer
-  }))
+    default: m.PageSeoOpenGraphDrawer,
+  })),
 );
 const PrePublishSiteAuditorDrawer = lazy(() =>
   import("./PrePublishSiteAuditorDrawer").then((m) => ({
-    default: m.PrePublishSiteAuditorDrawer
-  }))
+    default: m.PrePublishSiteAuditorDrawer,
+  })),
 );
 const PortableSiteExporterModal = lazy(() =>
   import("./PortableSiteExporterModal").then((m) => ({
-    default: m.PortableSiteExporterModal
-  }))
+    default: m.PortableSiteExporterModal,
+  })),
 );
 const AiSectionRefinerDrawer = lazy(() =>
   import("./AiSectionRefinerDrawer").then((m) => ({
-    default: m.AiSectionRefinerDrawer
-  }))
+    default: m.AiSectionRefinerDrawer,
+  })),
 );
 
 export interface StudioV4DocumentState {
@@ -85,14 +99,19 @@ export interface ComposableStudioV4OrchestratorProps {
   onDocumentChange?: (state: StudioV4DocumentState) => void;
   renderExistingBlockFallback?: (
     blockType: string,
-    props: Record<string, unknown>
+    props: Record<string, unknown>,
   ) => React.ReactNode;
 }
 
+/**
+ * Calm Unified Studio Shell (V5 Phase 2):
+ * Replaces the noisy 3-row toolbar clutter with a single 52px Linear/Framer-grade
+ * top bar, an optional clean Section Layers rail, and lazy-loaded slide-over drawers.
+ */
 export function ComposableStudioV4Orchestrator({
   initialBlueprintId = "b2b-saas-enterprise-v4",
   onDocumentChange,
-  renderExistingBlockFallback
+  renderExistingBlockFallback,
 }: ComposableStudioV4OrchestratorProps) {
   const initialBp =
     PRO_INDUSTRY_BLUEPRINTS_V4.find((b) => b.id === initialBlueprintId) ||
@@ -105,10 +124,9 @@ export function ComposableStudioV4Orchestrator({
     mode: initialBp.defaultMode,
     fontPairingId: CURATED_FONT_PAIRINGS_V4[0].id,
     pages: initialBp.pages,
-    activePageId: initialBp.pages[0].id
+    activePageId: initialBp.pages[0].id,
   });
 
-  // 30-step immutable Undo / Redo history stack
   const [pastStack, setPastStack] = useState<StudioV4DocumentState[]>([]);
   const [futureStack, setFutureStack] = useState<StudioV4DocumentState[]>([]);
 
@@ -122,7 +140,7 @@ export function ComposableStudioV4Orchestrator({
         return next;
       });
     },
-    [onDocumentChange]
+    [onDocumentChange],
   );
 
   const handleUndo = useCallback(() => {
@@ -141,12 +159,13 @@ export function ComposableStudioV4Orchestrator({
     setDoc(nextState);
   }, [futureStack, doc]);
 
-  // Viewport & zoom state
   const [viewport, setViewport] = useState<StudioViewportBreakpoint>("desktop");
-  const [canvasZoom, setCanvasZoom] = useState<100 | 85 | 75>(100);
   const [selectedBlockIndex, setSelectedBlockIndex] = useState<number>(0);
+  const [showLayersRail, setShowLayersRail] = useState<boolean>(true);
+  const [isPageMenuOpen, setPageMenuOpen] = useState(false);
+  const [isMoreMenuOpen, setMoreMenuOpen] = useState(false);
 
-  // Drawers & Modals state
+  // Lazy-loaded drawers & modals
   const [isBlueprintModalOpen, setBlueprintModalOpen] = useState(false);
   const [isThemeDrawerOpen, setThemeDrawerOpen] = useState(false);
   const [isSeoDrawerOpen, setSeoDrawerOpen] = useState(false);
@@ -156,7 +175,6 @@ export function ComposableStudioV4Orchestrator({
   const [isCommandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
 
-  // Keyboard shortcuts: Cmd/Ctrl+K (Command Bar), Cmd/Ctrl+Z (Undo), Cmd/Ctrl+Shift+Z (Redo)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const isCmdOrCtrl = e.metaKey || e.ctrlKey;
@@ -169,6 +187,10 @@ export function ComposableStudioV4Orchestrator({
       } else if (isCmdOrCtrl && !e.shiftKey && e.key.toLowerCase() === "z") {
         e.preventDefault();
         handleUndo();
+      } else if (e.key === "Escape") {
+        setPageMenuOpen(false);
+        setMoreMenuOpen(false);
+        setCommandPaletteOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -177,7 +199,7 @@ export function ComposableStudioV4Orchestrator({
 
   const activePage = useMemo(
     () => doc.pages.find((p) => p.id === doc.activePageId) || doc.pages[0],
-    [doc.pages, doc.activePageId]
+    [doc.pages, doc.activePageId],
   );
 
   const selectedBlock =
@@ -185,20 +207,26 @@ export function ComposableStudioV4Orchestrator({
 
   const liveAuditReport = useMemo(
     () => runPrePublishSiteAuditV4(doc.pages, doc.presetId, doc.mode),
-    [doc.pages, doc.presetId, doc.mode]
+    [doc.pages, doc.presetId, doc.mode],
   );
 
-  // Section manipulation handlers
+  const activeFont = useMemo(
+    () =>
+      CURATED_FONT_PAIRINGS_V4.find((f) => f.id === doc.fontPairingId) ||
+      CURATED_FONT_PAIRINGS_V4[0],
+    [doc.fontPairingId],
+  );
+
   const updateActivePageBlocks = (
     blockUpdater: (
-      blocks: BlueprintPageSpec["blocks"]
-    ) => BlueprintPageSpec["blocks"]
+      blocks: BlueprintPageSpec["blocks"],
+    ) => BlueprintPageSpec["blocks"],
   ) => {
     commitDocUpdate((prev) => ({
       ...prev,
       pages: prev.pages.map((p) =>
-        p.id === activePage.id ? { ...p, blocks: blockUpdater(p.blocks) } : p
-      )
+        p.id === activePage.id ? { ...p, blocks: blockUpdater(p.blocks) } : p,
+      ),
     }));
   };
 
@@ -206,9 +234,7 @@ export function ComposableStudioV4Orchestrator({
     if (idx <= 0) return;
     updateActivePageBlocks((blocks) => {
       const copy = [...blocks];
-      const temp = copy[idx - 1];
-      copy[idx - 1] = copy[idx];
-      copy[idx] = temp;
+      [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
       return copy;
     });
     setSelectedBlockIndex(idx - 1);
@@ -218,9 +244,7 @@ export function ComposableStudioV4Orchestrator({
     if (!activePage || idx >= activePage.blocks.length - 1) return;
     updateActivePageBlocks((blocks) => {
       const copy = [...blocks];
-      const temp = copy[idx + 1];
-      copy[idx + 1] = copy[idx];
-      copy[idx] = temp;
+      [copy[idx + 1], copy[idx]] = [copy[idx], copy[idx + 1]];
       return copy;
     });
     setSelectedBlockIndex(idx + 1);
@@ -233,7 +257,7 @@ export function ComposableStudioV4Orchestrator({
       const cloned = {
         id: `${source.id}-clone-${Date.now().toString(36)}`,
         type: source.type,
-        props: { ...source.props }
+        props: { ...source.props },
       };
       const copy = [...blocks];
       copy.splice(idx + 1, 0, cloned);
@@ -243,342 +267,508 @@ export function ComposableStudioV4Orchestrator({
 
   const handleChangeSectionSurface = (
     idx: number,
-    nextSurface: SurfaceVariantV4
+    nextSurface: SurfaceVariantV4,
   ) => {
     updateActivePageBlocks((blocks) =>
       blocks.map((b, i) =>
-        i === idx ? { ...b, props: { ...b.props, surface: nextSurface } } : b
-      )
+        i === idx ? { ...b, props: { ...b.props, surface: nextSurface } } : b,
+      ),
     );
   };
 
   const handleDeleteSection = (idx: number) => {
     updateActivePageBlocks((blocks) => blocks.filter((_, i) => i !== idx));
-    setSelectedBlockIndex(0);
+    setSelectedBlockIndex(Math.max(0, idx - 1));
   };
 
-  const commandActions = [
-    {
-      id: "cmd-blueprints",
-      label: "Switch Multi-Page Industry Blueprint (5 Blueprints)",
-      run: () => setBlueprintModalOpen(true)
-    },
-    {
-      id: "cmd-theme",
-      label: "Open Global Theme, Light/Dark Mode & Typography Drawer",
-      run: () => setThemeDrawerOpen(true)
-    },
-    {
-      id: "cmd-seo",
-      label: "Inspect Page SEO, SERP Width & 1200×630 OpenGraph Card",
-      run: () => setSeoDrawerOpen(true)
-    },
-    {
-      id: "cmd-ai-refiner",
-      label: "Open Section Brand-Voice Copy & Surface Refiner",
-      run: () => setAiRefinerOpen(true)
-    },
-    {
-      id: "cmd-audit",
-      label: `Run Pre-Publish Site Audit (Current Score: ${liveAuditReport.score}/100)`,
-      run: () => setAuditorDrawerOpen(true)
-    },
-    {
-      id: "cmd-export",
-      label: "Export Portable Next.js TSX, Semantic HTML5, or JSON AST",
-      run: () => setExporterModalOpen(true)
-    },
-    {
-      id: "cmd-toggle-mode",
-      label: `Toggle Site Canvas Mode (Currently ${doc.mode.toUpperCase()})`,
-      run: () =>
-        commitDocUpdate((prev) => ({
-          ...prev,
-          mode: prev.mode === "dark" ? "light" : "dark"
-        }))
-    }
-  ];
+  const handleAddBlankPage = () => {
+    const n = doc.pages.length + 1;
+    const newPage: BlueprintPageSpec = {
+      id: `page-${Date.now().toString(36)}`,
+      slug: `/page-${n}`,
+      title: `Page ${n}`,
+      navLabel: `Page ${n}`,
+      seoTitle: `${doc.siteName} — Page ${n}`,
+      seoDescription: `Custom page ${n} for ${doc.siteName}.`,
+      blocks: [
+        {
+          id: `hero-${Date.now().toString(36)}`,
+          type: "SplitHeroFeature",
+          props: {
+            eyebrow: "NEW PAGE",
+            heading: `New Page ${n}`,
+            subheading: "Click Refine with AI or add sections to build out this page.",
+          },
+        },
+      ],
+    };
+    commitDocUpdate((prev) => ({
+      ...prev,
+      pages: [...prev.pages, newPage],
+      activePageId: newPage.id,
+    }));
+    setSelectedBlockIndex(0);
+    setPageMenuOpen(false);
+  };
 
-  const filteredCommands = commandActions.filter((c) =>
-    c.label.toLowerCase().includes(commandQuery.trim().toLowerCase())
+  const quickCommands = useMemo(
+    () => [
+      {
+        id: "cmd-bp",
+        label: "Switch Industry Blueprint",
+        run: () => setBlueprintModalOpen(true),
+      },
+      {
+        id: "cmd-theme",
+        label: "Open Theme & Brand Palette",
+        run: () => setThemeDrawerOpen(true),
+      },
+      {
+        id: "cmd-mode",
+        label: `Switch Canvas to ${doc.mode === "dark" ? "Light" : "Dark"} Mode`,
+        run: () =>
+          commitDocUpdate((prev) => ({
+            ...prev,
+            mode: prev.mode === "dark" ? "light" : "dark",
+          })),
+      },
+      {
+        id: "cmd-seo",
+        label: "Edit Page SEO & OpenGraph",
+        run: () => setSeoDrawerOpen(true),
+      },
+      {
+        id: "cmd-audit",
+        label: `View Site Audit (${liveAuditReport.score}/100)`,
+        run: () => setAuditorDrawerOpen(true),
+      },
+      {
+        id: "cmd-ai",
+        label: "Refine Selected Section with AI",
+        run: () => setAiRefinerOpen(true),
+      },
+      {
+        id: "cmd-export",
+        label: "Export Portable Site Code",
+        run: () => setExporterModalOpen(true),
+      },
+    ],
+    [doc.mode, liveAuditReport.score, commitDocUpdate],
   );
 
-  const activeFont =
-    CURATED_FONT_PAIRINGS_V4.find((f) => f.id === doc.fontPairingId) ||
-    CURATED_FONT_PAIRINGS_V4[0];
+  const filteredCommands = useMemo(() => {
+    const q = commandQuery.trim().toLowerCase();
+    if (!q) return quickCommands;
+    return quickCommands.filter((c) => c.label.toLowerCase().includes(q));
+  }, [commandQuery, quickCommands]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
-      {/* Row 1: Unified Studio V4 Top Action & Command Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-4 py-2.5">
-        <div className="flex items-center gap-3">
+    <div
+      data-testid="calm-unified-studio-shell"
+      className="flex h-full min-h-[680px] flex-col bg-[#0B0E14] text-slate-100"
+    >
+      {/* Single Calm 52px Top Bar (replaces 3 stacked cluttered toolbars) */}
+      <header className="relative z-40 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-white/[0.08] bg-[#10141D] px-3.5">
+        {/* Left: Layers toggle + Page Switcher dropdown + Undo/Redo */}
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
-            onClick={() => setBlueprintModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+            onClick={() => setShowLayersRail((v) => !v)}
+            title="Toggle section outline"
+            aria-pressed={showLayersRail}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs transition ${
+              showLayersRail
+                ? "border-sky-500/40 bg-sky-500/15 text-sky-300"
+                : "border-white/10 text-slate-400 hover:bg-white/5 hover:text-white"
+            }`}
           >
-            <LayoutGrid className="h-3.5 w-3.5" />
-            <span>Blueprints</span>
+            <Layers className="h-3.5 w-3.5" />
           </button>
 
-          <div>
-            <div className="text-xs font-bold text-white">{doc.siteName}</div>
-            <div className="text-[10px] text-slate-400">
-              Preset: {doc.presetId} · {doc.pages.length} Pages
-            </div>
-          </div>
-
-          {/* Undo / Redo Buttons */}
-          <div className="ml-2 flex items-center gap-1 border-l border-slate-800 pl-3">
+          <div className="relative">
             <button
               type="button"
-              disabled={pastStack.length === 0}
+              onClick={() => {
+                setPageMenuOpen((v) => !v);
+                setMoreMenuOpen(false);
+              }}
+              className="inline-flex h-8 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 text-xs font-semibold text-white transition hover:bg-white/[0.07]"
+            >
+              <span className="max-w-[140px] truncate">{doc.siteName}</span>
+              <span className="text-slate-500">/</span>
+              <span className="font-mono text-[11px] text-sky-300">
+                {activePage?.navLabel || "Home"}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            </button>
+
+            {isPageMenuOpen ? (
+              <div className="absolute left-0 top-10 z-50 w-60 rounded-xl border border-white/12 bg-[#141923] p-1.5 shadow-2xl">
+                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Pages ({doc.pages.length})
+                </div>
+                {doc.pages.map((p) => {
+                  const active = p.id === doc.activePageId;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        commitDocUpdate((prev) => ({
+                          ...prev,
+                          activePageId: p.id,
+                        }));
+                        setSelectedBlockIndex(0);
+                        setPageMenuOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                        active
+                          ? "bg-sky-500/15 font-semibold text-sky-200"
+                          : "text-slate-300 hover:bg-white/5"
+                      }`}
+                    >
+                      <span className="truncate">{p.navLabel}</span>
+                      <span className="font-mono text-[10px] text-slate-500">
+                        {p.slug}
+                      </span>
+                    </button>
+                  );
+                })}
+                <div className="mt-1 border-t border-white/10 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleAddBlankPage}
+                    className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add New Page</span>
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="hidden items-center gap-0.5 border-l border-white/10 pl-2 sm:flex">
+            <button
+              type="button"
               onClick={handleUndo}
-              className="rounded-lg border border-slate-800 bg-slate-950 p-1.5 text-slate-300 hover:text-white disabled:opacity-35"
-              title="Undo (Ctrl+Z / Cmd+Z)"
-              aria-label="Undo"
+              disabled={pastStack.length === 0}
+              title="Undo (Ctrl+Z)"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-white/5 hover:text-white disabled:opacity-30"
             >
               <Undo2 className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
-              disabled={futureStack.length === 0}
               onClick={handleRedo}
-              className="rounded-lg border border-slate-800 bg-slate-950 p-1.5 text-slate-300 hover:text-white disabled:opacity-35"
-              title="Redo (Ctrl+Shift+Z / Cmd+Shift+Z)"
-              aria-label="Redo"
+              disabled={futureStack.length === 0}
+              title="Redo (Ctrl+Shift+Z)"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-white/5 hover:text-white disabled:opacity-30"
             >
               <Redo2 className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Center: Cmd+K Quick Command Trigger */}
-        <button
-          type="button"
-          onClick={() => setCommandPaletteOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-1.5 text-xs text-slate-400 transition hover:border-slate-700 hover:text-white"
-        >
-          <Command className="h-3.5 w-3.5 text-emerald-400" />
-          <span>Quick Command Palette...</span>
-          <kbd className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-            ⌘K
-          </kbd>
-        </button>
+        {/* Center: Clean Viewport Switcher (Desktop / Tablet / Mobile) + Canvas Light/Dark */}
+        <div className="flex items-center gap-1.5">
+          <div
+            role="group"
+            aria-label="Viewport size"
+            className="inline-flex items-center rounded-lg border border-white/10 bg-[#0B0E14] p-0.5"
+          >
+            {(
+              [
+                { id: "desktop", label: "Desktop", Icon: Monitor },
+                { id: "tablet", label: "Tablet", Icon: Tablet },
+                { id: "mobile", label: "Mobile", Icon: Smartphone },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const active = viewport === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  title={`${label} (${STUDIO_VIEWPORT_SPECS_V4[id].cssWidth})`}
+                  aria-pressed={active}
+                  onClick={() => setViewport(id)}
+                  className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-semibold transition ${
+                    active
+                      ? "bg-[#3B5BDB] text-white"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">{label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Right: Studio V4 Inspectors & Export */}
-        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              commitDocUpdate((prev) => ({
+                ...prev,
+                mode: prev.mode === "dark" ? "light" : "dark",
+              }))
+            }
+            title="Toggle Canvas Light / Dark Mode"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 text-[11px] font-semibold text-slate-200 transition hover:bg-white/[0.08]"
+          >
+            {doc.mode === "dark" ? (
+              <Moon className="h-3.5 w-3.5 text-sky-400" />
+            ) : (
+              <Sun className="h-3.5 w-3.5 text-amber-400" />
+            )}
+            <span className="hidden sm:inline">
+              {doc.mode === "dark" ? "Dark" : "Light"}
+            </span>
+          </button>
+        </div>
+
+        {/* Right: Calm 4-button action group (Theme, AI Refine, More menu, Export) */}
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setThemeDrawerOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-700"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.08]"
           >
-            <Palette className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Theme & Fonts</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSeoDrawerOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-700"
-          >
-            <Globe className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Page SEO & OG</span>
+            <Palette className="h-3.5 w-3.5 text-sky-400" />
+            <span className="hidden lg:inline">Theme</span>
           </button>
 
           <button
             type="button"
             onClick={() => setAiRefinerOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-700"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/12 px-2.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20"
           >
-            <Wand2 className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Refine Section</span>
+            <Wand2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">AI Refine</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setAuditorDrawerOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Audit ({liveAuditReport.score}/100)</span>
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              aria-label="More studio tools"
+              onClick={() => {
+                setMoreMenuOpen((v) => !v);
+                setPageMenuOpen(false);
+              }}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-slate-300 transition hover:bg-white/[0.08] hover:text-white"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+
+            {isMoreMenuOpen ? (
+              <div className="absolute right-0 top-10 z-50 w-56 rounded-xl border border-white/12 bg-[#141923] p-1.5 shadow-2xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    setBlueprintModalOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-200 hover:bg-white/5"
+                >
+                  <LayoutGrid className="h-3.5 w-3.5 text-sky-400" />
+                  <span>Switch Blueprint</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    setSeoDrawerOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-200 hover:bg-white/5"
+                >
+                  <Globe className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Page SEO &amp; OpenGraph</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    setAuditorDrawerOpen(true);
+                  }}
+                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs text-slate-200 hover:bg-white/5"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                    <span>Site Audit</span>
+                  </span>
+                  <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                    {liveAuditReport.score}/100
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    setCommandPaletteOpen(true);
+                  }}
+                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs text-slate-200 hover:bg-white/5"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Command className="h-3.5 w-3.5 text-slate-400" />
+                    <span>Command Palette</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-500">⌘K</span>
+                </button>
+              </div>
+            ) : null}
+          </div>
 
           <button
             type="button"
             onClick={() => setExporterModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-sm hover:bg-emerald-400"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3 text-xs font-bold text-white transition hover:bg-[#324EC2]"
           >
             <Code2 className="h-3.5 w-3.5" />
-            <span>Export Code</span>
+            <span>Export</span>
           </button>
         </div>
       </header>
 
-      {/* Row 2: Multi-Page Route Manager + Responsive Viewport Switcher */}
-      <div className="space-y-2 border-b border-slate-800/80 bg-slate-950 px-4 py-2.5">
-        <MultiPageRouteManagerBar
-          pages={doc.pages}
-          activePageId={doc.activePageId}
-          onSelectPage={(pageId) => {
-            commitDocUpdate((prev) => ({ ...prev, activePageId: pageId }));
-            setSelectedBlockIndex(0);
-          }}
-          onCreatePage={(newPage) =>
-            commitDocUpdate((prev) => ({
-              ...prev,
-              pages: [...prev.pages, newPage],
-              activePageId: newPage.id
-            }))
-          }
-          onDuplicatePage={(sourceId) => {
-            const src = doc.pages.find((p) => p.id === sourceId);
-            if (!src) return;
-            const clonedSlug = `${src.slug === "/" ? "/home" : src.slug}-copy`;
-            const clonedPage: BlueprintPageSpec = {
-              ...src,
-              id: `${src.id}-copy-${Date.now().toString(36)}`,
-              slug: clonedSlug,
-              title: `${src.title} (Copy)`,
-              navLabel: `${src.navLabel} Copy`,
-              blocks: src.blocks.map((b) => ({
-                ...b,
-                id: `${b.id}-copy-${Date.now().toString(36)}`,
-                props: { ...b.props }
-              }))
-            };
-            commitDocUpdate((prev) => ({
-              ...prev,
-              pages: [...prev.pages, clonedPage],
-              activePageId: clonedPage.id
-            }));
-          }}
-          onDeletePage={(pageId) => {
-            commitDocUpdate((prev) => {
-              const remaining = prev.pages.filter((p) => p.id !== pageId);
-              return {
-                ...prev,
-                pages: remaining,
-                activePageId: remaining[0]?.id || prev.activePageId
-              };
-            });
-          }}
-        />
-
-        <ViewportBreakpointBar
-          activeViewport={viewport}
-          canvasZoom={canvasZoom}
-          siteThemeMode={doc.mode}
-          onSelectViewport={setViewport}
-          onSelectZoom={setCanvasZoom}
-          onToggleSiteThemeMode={(nextMode) =>
-            commitDocUpdate((prev) => ({ ...prev, mode: nextMode }))
-          }
-        />
-      </div>
-
-      {/* Main Responsive Scoped Website Canvas */}
-      <main className="flex flex-1 justify-center overflow-y-auto bg-slate-950/90 p-4 md:p-8">
-        <div
-          className="transition-all duration-200"
-          style={{
-            width: STUDIO_VIEWPORT_SPECS_V4[viewport].cssWidth,
-            maxWidth: "100%",
-            transform: canvasZoom !== 100 ? `scale(${canvasZoom / 100})` : undefined,
-            transformOrigin: "top center",
-            fontFamily: activeFont.bodyFont
-          }}
-        >
-          <ComposableSiteThemeScope presetId={doc.presetId} mode={doc.mode}>
-            {activePage?.blocks.map((block, idx) => {
-              const hasV4Block = block.type in V4_UNIFIED_BLOCK_REGISTRY;
-              const isSelected = idx === selectedBlockIndex;
-              const currentSurf = (block.props?.surface as SurfaceVariantV4) || "crisp-light";
-
-              return (
-                <div
-                  key={block.id}
-                  onClick={() => setSelectedBlockIndex(idx)}
-                  className={`group relative transition ${
-                    isSelected ? "ring-2 ring-emerald-500/80 ring-inset" : ""
-                  }`}
-                >
-                  {/* Floating On-Canvas Section Quick-Actions Toolbar */}
-                  <div
-                    className={`sticky top-3 z-30 flex justify-end px-4 pt-2 transition-opacity ${
-                      isSelected
-                        ? "opacity-100"
-                        : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100"
+      {/* Main Workspace: Optional Clean Section Rail + Centered Live Responsive Canvas */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {showLayersRail ? (
+          <aside className="hidden w-56 shrink-0 flex-col border-r border-white/[0.07] bg-[#0F131C] p-3 lg:flex">
+            <div className="mb-2 flex items-center justify-between px-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Sections ({activePage?.blocks.length || 0})
+              </span>
+              <button
+                type="button"
+                onClick={() => setBlueprintModalOpen(true)}
+                className="text-[10px] font-semibold text-sky-400 hover:underline"
+              >
+                Blueprints
+              </button>
+            </div>
+            <div className="flex-1 space-y-1 overflow-y-auto pr-1">
+              {activePage?.blocks.map((block, idx) => {
+                const active = idx === selectedBlockIndex;
+                return (
+                  <button
+                    key={block.id}
+                    type="button"
+                    onClick={() => setSelectedBlockIndex(idx)}
+                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition ${
+                      active
+                        ? "bg-[#3B5BDB]/20 font-semibold text-white ring-1 ring-[#3B5BDB]/50"
+                        : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200"
                     }`}
                   >
-                    <SectionQuickActionsToolbar
-                      blockId={block.id}
-                      blockType={block.type}
-                      index={idx}
-                      totalBlocks={activePage.blocks.length}
-                      currentSurface={currentSurf}
-                      onMoveUp={handleMoveUp}
-                      onMoveDown={handleMoveDown}
-                      onDuplicate={handleDuplicateSection}
-                      onChangeSurface={handleChangeSectionSurface}
-                      onDelete={handleDeleteSection}
-                    />
+                    <span className="truncate">{block.type}</span>
+                    <span className="font-mono text-[10px] opacity-60">
+                      0{idx + 1}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+        ) : null}
+
+        <main className="flex flex-1 justify-center overflow-y-auto bg-[#080B10] p-4 md:p-6">
+          <div
+            className="h-fit overflow-hidden rounded-xl border border-white/10 shadow-2xl transition-all duration-200"
+            style={{
+              width: STUDIO_VIEWPORT_SPECS_V4[viewport].cssWidth,
+              maxWidth: "100%",
+              fontFamily: activeFont.bodyFont,
+            }}
+          >
+            <ComposableSiteThemeScope presetId={doc.presetId} mode={doc.mode}>
+              {activePage?.blocks.map((block, idx) => {
+                const hasV4Block = block.type in V4_UNIFIED_BLOCK_REGISTRY;
+                const isSelected = idx === selectedBlockIndex;
+                const currentSurf =
+                  (block.props?.surface as SurfaceVariantV4) || "crisp-light";
+
+                return (
+                  <div
+                    key={block.id}
+                    onClick={() => setSelectedBlockIndex(idx)}
+                    className={`group relative transition ${
+                      isSelected ? "ring-2 ring-sky-500/70 ring-inset" : ""
+                    }`}
+                  >
+                    <div
+                      className={`sticky top-2 z-30 flex justify-end px-3 pt-1.5 transition-opacity ${
+                        isSelected
+                          ? "opacity-100"
+                          : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100"
+                      }`}
+                    >
+                      <SectionQuickActionsToolbar
+                        blockId={block.id}
+                        blockType={block.type}
+                        index={idx}
+                        totalBlocks={activePage.blocks.length}
+                        currentSurface={currentSurf}
+                        onMoveUp={handleMoveUp}
+                        onMoveDown={handleMoveDown}
+                        onDuplicate={handleDuplicateSection}
+                        onChangeSurface={handleChangeSectionSurface}
+                        onDelete={handleDeleteSection}
+                      />
+                    </div>
+
+                    {hasV4Block ? (
+                      renderV4BlockSafe(block.type, {
+                        ...block.props,
+                        themePresetId: doc.presetId,
+                        themeMode: doc.mode,
+                      })
+                    ) : renderExistingBlockFallback ? (
+                      renderExistingBlockFallback(block.type, {
+                        ...block.props,
+                        themePresetId: doc.presetId,
+                        themeMode: doc.mode,
+                      })
+                    ) : (
+                      <section className="mx-auto max-w-5xl px-6 py-14">
+                        <div className="rounded-2xl border border-slate-500/20 p-6">
+                          <span className="font-mono text-xs text-sky-400">
+                            {block.type}
+                          </span>
+                          <h3 className="mt-1 text-xl font-bold">
+                            {String(block.props?.heading || block.type)}
+                          </h3>
+                          {typeof block.props?.subheading === "string" && (
+                            <p className="mt-2 text-sm opacity-80">
+                              {block.props.subheading}
+                            </p>
+                          )}
+                        </div>
+                      </section>
+                    )}
                   </div>
+                );
+              })}
+            </ComposableSiteThemeScope>
+          </div>
+        </main>
+      </div>
 
-                  {/* Render V4 Block safely (handles both Puck { render } descriptors and React.FC) */}
-                  {hasV4Block ? (
-                    renderV4BlockSafe(block.type, {
-                      ...block.props,
-                      themePresetId: doc.presetId,
-                      themeMode: doc.mode
-                    })
-                  ) : renderExistingBlockFallback ? (
-                    renderExistingBlockFallback(block.type, {
-                      ...block.props,
-                      themePresetId: doc.presetId,
-                      themeMode: doc.mode
-                    })
-                  ) : (
-                    <section className="mx-auto max-w-5xl px-6 py-14">
-                      <div className="rounded-2xl border border-slate-500/20 p-6">
-                        <span className="font-mono text-xs text-emerald-500">
-                          {block.type}
-                        </span>
-                        <h3 className="mt-1 text-xl font-bold">
-                          {String(block.props?.heading || block.type)}
-                        </h3>
-                        {typeof block.props?.subheading === "string" && (
-                          <p className="mt-2 text-sm opacity-80">
-                            {block.props.subheading}
-                          </p>
-                        )}
-                      </div>
-                    </section>
-                  )}
-                </div>
-              );
-            })}
-          </ComposableSiteThemeScope>
-        </div>
-      </main>
-
-      {/* Cmd+K Quick Command Palette Modal */}
+      {/* Cmd+K Quick Command Palette */}
       {isCommandPaletteOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/75 pt-24 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/75 p-4 pt-24 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-label="Quick command palette"
         >
           <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
             <div className="flex items-center gap-2 border-b border-slate-800 px-4 py-3">
-              <Search className="h-4 w-4 text-emerald-400" />
+              <Search className="h-4 w-4 text-sky-400" />
               <input
                 type="search"
                 autoFocus
                 value={commandQuery}
                 onChange={(e) => setCommandQuery(e.target.value)}
-                placeholder="Type a Studio action (e.g. blueprint, audit, export, dark mode)..."
+                placeholder="Type an action (theme, blueprint, SEO, audit, export)..."
                 className="w-full bg-transparent text-xs text-white focus:outline-none"
               />
               <button
@@ -599,10 +789,12 @@ export function ComposableStudioV4Orchestrator({
                     setCommandQuery("");
                     cmd.run();
                   }}
-                  className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs text-slate-200 transition hover:bg-emerald-500/15 hover:text-emerald-300"
+                  className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs text-slate-200 transition hover:bg-sky-500/15 hover:text-sky-200"
                 >
                   <span>{cmd.label}</span>
-                  <span className="font-mono text-[10px] text-slate-500">Run</span>
+                  <span className="font-mono text-[10px] text-slate-500">
+                    Run
+                  </span>
                 </button>
               ))}
             </div>
@@ -610,7 +802,7 @@ export function ComposableStudioV4Orchestrator({
         </div>
       )}
 
-      {/* Lazy-Loaded Studio V4 Modals & Drawers (mounted on demand for zero initial lag) */}
+      {/* Lazy-Loaded Studio Slide-Over Drawers & Modals */}
       <Suspense fallback={null}>
         {isBlueprintModalOpen && (
           <ComposableBlueprintPickerModal
@@ -625,7 +817,7 @@ export function ComposableStudioV4Orchestrator({
                 presetId: bp.recommendedPresetId,
                 mode: bp.defaultMode,
                 pages: bp.pages,
-                activePageId: bp.pages[0].id
+                activePageId: bp.pages[0].id,
               }))
             }
           />
@@ -641,7 +833,9 @@ export function ComposableStudioV4Orchestrator({
             onSelectPreset={(presetId) =>
               commitDocUpdate((prev) => ({ ...prev, presetId }))
             }
-            onSelectMode={(mode) => commitDocUpdate((prev) => ({ ...prev, mode }))}
+            onSelectMode={(mode) =>
+              commitDocUpdate((prev) => ({ ...prev, mode }))
+            }
             onSelectFontPairing={(fontPairingId) =>
               commitDocUpdate((prev) => ({ ...prev, fontPairingId }))
             }
@@ -657,7 +851,7 @@ export function ComposableStudioV4Orchestrator({
               title: activePage.seoTitle,
               description: activePage.seoDescription,
               slug: activePage.slug,
-              ogImageUrl: "/og/default-1200x630.png"
+              ogImageUrl: "/og/default-1200x630.png",
             }}
             pageBlocks={activePage.blocks}
             onClose={() => setSeoDrawerOpen(false)}
@@ -670,10 +864,10 @@ export function ComposableStudioV4Orchestrator({
                         ...p,
                         seoTitle: meta.title,
                         seoDescription: meta.description,
-                        slug: meta.slug
+                        slug: meta.slug,
                       }
-                    : p
-                )
+                    : p,
+                ),
               }))
             }
           />
@@ -713,8 +907,8 @@ export function ComposableStudioV4Orchestrator({
             onApplyProps={(targetBlockId, nextProps) =>
               updateActivePageBlocks((blocks) =>
                 blocks.map((b) =>
-                  b.id === targetBlockId ? { ...b, props: nextProps } : b
-                )
+                  b.id === targetBlockId ? { ...b, props: nextProps } : b,
+                ),
               )
             }
           />
