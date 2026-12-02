@@ -25,6 +25,8 @@ import { defaults } from "@/features/article-conversion/model";
 import { cmsArticleMarkdown, cmsDocument, cmsFaqs, cmsMetadata } from "./cms-export";
 import { SOCIAL_VISUAL_REGISTRY } from "./adapters/socialVisualRegistry";
 import type { Project, SocialOverride, RichNode } from "./types";
+import { compositionSvgFromDataUrl } from "./ai-images/composition-svg";
+import { exportHybridVisualToPngDataUrl } from "./ai-images/HybridAiVisualRenderer";
 import {
   buildArticleSchemaJsonLd,
   projectDocument,
@@ -419,6 +421,10 @@ function renderArticleBody(p: Project, document: RichNode, fragment = false) {
     if (n.type === "sectionVisual") {
       const s = p.sections.find((sec) => sec.id === n.attrs?.sectionId);
       if (!s) return "";
+      const aiVisual = w.sectionAiImages?.[s.id];
+      if (aiVisual?.composition && aiVisual.imageDataUrl.startsWith("data:image/svg+xml;base64,")) {
+        return `<figure><img alt="${escapeHtml(aiVisual.artDirectionSummary || s.h2Text)}" src="${escapeHtml(aiVisual.imageDataUrl)}" /></figure>`;
+      }
       const override = w.sectionVisualOverrides?.[s.id];
       const overrideSrc = override?.dataUrl ? safeImageSrc(override.dataUrl) : "";
       if (overrideSrc) {
@@ -512,7 +518,10 @@ async function imageResources(p: Project) {
       } else if (b.src?.startsWith("writer-visual:")) {
         const sectionId = b.src.slice("writer-visual:".length);
         const s = p.sections.find((sec) => sec.id === sectionId);
-        if (s) {
+        const aiVisual = w.sectionAiImages?.[sectionId];
+        if (s && aiVisual?.composition) {
+          images[b.id] = await exportHybridVisualToPngDataUrl(aiVisual);
+        } else if (s) {
           images[b.id] = await svgRaster(
             generateBlogInfographicSvg(s.infographicConfig),
           );
@@ -583,10 +592,9 @@ export async function epubBytes(p: Project) {
           const section = p.sections.find((s) => s.id === sectionId);
           if (!section) return "";
           const file = `images/section-${index + 1}.svg`;
-          zip.file(
-            `OEBPS/${file}`,
-            generateBlogInfographicSvg(section.infographicConfig),
-          );
+          const aiVisual = w.sectionAiImages?.[section.id];
+          const svg = aiVisual?.composition ? compositionSvgFromDataUrl(aiVisual.imageDataUrl) : undefined;
+          zip.file(`OEBPS/${file}`, svg || generateBlogInfographicSvg(section.infographicConfig));
           images.push(
             `<item id="image-${index + 1}" href="${file}" media-type="image/svg+xml"/>`,
           );
@@ -909,6 +917,17 @@ export async function downloadBundle(
   const w = workspace(p);
   for (let i = 0; i < p.sections.length; i++) {
     const s = p.sections[i];
+    const aiVisual = w.sectionAiImages?.[s.id];
+    if (aiVisual?.composition) {
+      try {
+        const svg = compositionSvgFromDataUrl(aiVisual.imageDataUrl);
+        if (svg) add(`visuals/section-${i + 1}.svg`, svg);
+        add(`visuals/section-${i + 1}.png`, uriBytes(await exportHybridVisualToPngDataUrl(aiVisual)));
+      } catch {
+        manifest.warnings.push(`Section ${i + 1} infographic needs review.`);
+      }
+      continue;
+    }
     const override = w.sectionVisualOverrides?.[s.id];
     const overrideMeta = override?.dataUrl ? dataImageMeta(override.dataUrl) : null;
     if (overrideMeta) {

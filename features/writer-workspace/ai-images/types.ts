@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { compositionFormats, type CompositionFormat, type CompositionSource } from "./composition";
+import { compositionFormats, type Composition, type CompositionFormat, type CompositionSource } from "./composition";
 
 export const WRITER_AI_IMAGE_MODES = [
   "editorial-photo",
@@ -101,6 +101,7 @@ export interface WriterAiImageRecord {
   composition?: {
     format: CompositionFormat;
     sources: CompositionSource[];
+    scene?: Composition;
   };
   width: number;
   height: number;

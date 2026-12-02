@@ -13,7 +13,8 @@ import {
   publicCompositionSource,
   readCompositionSources,
 } from "@/features/writer-workspace/ai-images/composition.server";
-import { isCompositionArtwork, renderComposition } from "@/features/writer-workspace/ai-images/composition-svg";
+import { createCompositionArtifact } from "@/features/writer-workspace/ai-images/composition-svg";
+import { generateCompositionArtwork } from "@/features/writer-workspace/ai-images/composition-artwork.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -88,28 +89,18 @@ export async function POST(request: Request) {
       if (input.includeArtwork) {
         try {
           if (!composition.artworkPrompt) throw new Error("Missing artwork direction");
-          const generated = await generateCloudflareWorkersImage({
-            prompt: `${composition.artworkPrompt}. Decorative raster artwork only. No letters, words, numbers, logos or charts.`,
-            preferredModel: input.preferredModel,
-            width: 832,
-            height: 512,
-            signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
-          });
-          if (!isCompositionArtwork(generated.imageDataUrl)) throw new Error("Unsupported artwork");
-          artwork = generated.imageDataUrl;
+          artwork = await generateCompositionArtwork(composition.artworkPrompt, input.preferredModel, signal);
         } catch {
           notice = "Artwork was unavailable. The infographic is ready without it.";
         }
       }
       const format = input.compositionFormat || "portrait";
-      const { svg, width, height, altText } = renderComposition(composition, sources, format, artwork);
+      const artifact = createCompositionArtifact(composition, sources, format, artwork);
       return success({
         plan: { layout: intent.layout, research: intent.research }, notice,
         image: {
-          ...baseImage, width, height, provider: "writer-rendered", modelUsed: "writer-composition",
-          imageDataUrl: `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`,
-          composition: { format, sources },
-          promptUsed: input.userPrompt || intent.topic, artDirectionSummary: altText,
+          ...baseImage, ...artifact, provider: "writer-rendered", modelUsed: "writer-composition",
+          promptUsed: input.userPrompt || intent.topic,
         },
       }, "writer-rendered", "writer-composition");
     }

@@ -107,6 +107,8 @@ export function WriterAiImageModal({
   target,
   sectionKey,
   initialMode = "hybrid-infographic",
+  initialPrompt = "",
+  previousComposition = false,
   onClose,
   onApply,
 }: {
@@ -117,13 +119,15 @@ export function WriterAiImageModal({
   target: WriterAiImageTarget;
   sectionKey?: string;
   initialMode?: WriterAiImageMode;
+  initialPrompt?: string;
+  previousComposition?: boolean;
   onClose: () => void;
   onApply: (record: WriterAiImageRecord) => void;
 }) {
   const [mode, setMode] = useState<WriterAiImageMode>(initialMode);
   const [requestedLayout, setRequestedLayout] =
     useState<RequestedOverlayLayout>("auto");
-  const [userPrompt, setUserPrompt] = useState("");
+  const [userPrompt, setUserPrompt] = useState(() => initialPrompt.slice(0, 800));
   const [compositionFormat, setCompositionFormat] = useState<CompositionFormat>("portrait");
   const [includeArtwork, setIncludeArtwork] = useState(false);
   const [sourceUrl, setSourceUrl] = useState("");
@@ -243,6 +247,11 @@ export function WriterAiImageModal({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-6">
+          {previousComposition && (
+            <p className="rounded-lg border border-slate-200 p-3 text-xs dark:border-white/15">
+              This infographic was saved in an earlier format. Generate an editable version from its original prompt.
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-3">
             {MODE_OPTIONS.map((opt) => {
               const active = mode === opt.value;

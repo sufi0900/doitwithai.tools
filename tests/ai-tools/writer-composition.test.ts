@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import JSZip from "jszip";
 import { POST } from "@/app/api/writer-workspace/generate-image/route";
+import { POST as replaceArtwork } from "@/app/api/writer-workspace/infographic-artwork/route";
+import { importBlogProjectJsonFile, serializeBlogProjectToJson } from "@/lib/blog-writer/project-storage-db";
+import { epubBytes, htmlArticle } from "@/features/writer-workspace/assets";
+import { blankProject, makeSection, patchWorkspace, workspace } from "@/features/writer-workspace/model";
 import { compositionSchema, figureValue, verifyComposition, type Composition } from "@/features/writer-workspace/ai-images/composition";
-import { renderComposition } from "@/features/writer-workspace/ai-images/composition-svg";
+import {
+  compositionSvgFromDataUrl, createCompositionArtifact, extractCompositionArtwork, renderComposition,
+} from "@/features/writer-workspace/ai-images/composition-svg";
+import { isEditableComposition } from "@/features/writer-workspace/ai-images/CompositionEditor";
 import { baselineCompositionIntent } from "@/features/writer-workspace/ai-images/composition.server";
-import type { WriterAiImageGenerateRequest } from "@/features/writer-workspace/ai-images/types";
+import type { WriterAiImageGenerateRequest, WriterAiImageRecord } from "@/features/writer-workspace/ai-images/types";
 
 const input: WriterAiImageGenerateRequest = {
   mode: "hybrid-infographic", target: "section", articleTitle: "AI search guides",
@@ -133,9 +141,11 @@ test("API reads real page content before generation and returns the same scene w
 
   let artworkFails = false;
   let pageUnavailable = false;
+  const destinations: string[] = [];
   let providerCalls = 0;
   t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
     providerCalls++;
+    destinations.push(new URL(url).hostname);
     if (url === page.url) return new Response(`<html><head><title>${page.title}</title></head><body><article><p>${first}</p><p>${second}</p></article></body></html>`, {
       status: pageUnavailable ? 404 : 200, headers: { "Content-Type": "text/html" },
     });
@@ -164,8 +174,21 @@ test("API reads real page content before generation and returns the same scene w
   assert.match(svg, /15%/);
   assert.doesNotMatch(svg, /99%/);
   assert.equal(body.image.composition.sources[0].url, page.url);
+  assert.equal(body.image.composition.scene.blocks[0].values[0].quote, first);
+  assert.ok(isEditableComposition(body.image));
+
+  destinations.length = 0;
+  const updateArt = (prompt: string) => replaceArtwork(new Request("https://example.org/api/writer-workspace/infographic-artwork", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }),
+  }));
+  assert.equal((await updateArt("")).status, 400);
+  const updatedArtwork = await updateArt("Draw a simple pastel telescope on a rooftop");
+  assert.equal(updatedArtwork.status, 200);
+  assert.equal((await updatedArtwork.json()).artwork, pixel);
+  assert.deepEqual(destinations, ["api.cloudflare.com"]);
 
   artworkFails = true;
+  assert.equal((await updateArt("Another artwork attempt")).status, 502);
   const partial = await run({ includeArtwork: true });
   const withoutArt = await partial.json();
   assert.equal(partial.status, 200);
@@ -175,4 +198,46 @@ test("API reads real page content before generation and returns the same scene w
   pageUnavailable = true;
   assert.equal((await run({})).status, 422);
   assert.equal((await run({ sourceUrl: "http://127.0.0.1/feed" })).status, 400);
+});
+
+
+test("keeps the editable scene, evidence, and original artwork through project backups and independent edits", async () => {
+  const evidence = verifyComposition(visual, [page]);
+  const scene = evidence.composition;
+  const original = createCompositionArtifact(scene, evidence.sources, "portrait", pixel);
+  const edited = createCompositionArtifact({
+    ...scene, title: "Revised headline — بدلی ہوئی سرخی",
+    blocks: [scene.blocks[2], scene.blocks[0], scene.blocks[1], scene.blocks[3]],
+  }, evidence.sources, "landscape", extractCompositionArtwork(original.imageDataUrl));
+  assert.equal(extractCompositionArtwork(edited.imageDataUrl), pixel);
+  assert.deepEqual(edited.composition.scene.blocks[1], scene.blocks[0]);
+  assert.deepEqual(edited.composition.sources, original.composition.sources);
+  assert.match(compositionSvgFromDataUrl(edited.imageDataUrl), /Revised headline/);
+  assert.ok(edited.width > edited.height);
+  const withoutArt = createCompositionArtifact(edited.composition.scene, edited.composition.sources, edited.composition.format);
+  assert.equal(extractCompositionArtwork(withoutArt.imageDataUrl), undefined);
+  assert.deepEqual(withoutArt.composition, edited.composition);
+
+  const section = makeSection({ heading: "Search results and measurement", subheadings: [] }, 0);
+  const record: WriterAiImageRecord = {
+    id: "editable-composition", target: "section", sectionKey: section.id, mode: "hybrid-infographic",
+    provider: "writer-rendered", modelUsed: "writer-composition", createdAt: new Date().toISOString(),
+    promptUsed: "Create a sourced infographic", ...edited,
+  };
+  const legacy: WriterAiImageRecord = { ...record, composition: { format: "portrait", sources: evidence.sources } };
+  assert.equal(isEditableComposition(legacy), false);
+
+  const project = patchWorkspace({ ...blankProject(), sections: [section] }, {
+    sectionAiImages: { [section.id]: record },
+  });
+  const restored = importBlogProjectJsonFile(serializeBlogProjectToJson(project));
+  const stored = workspace(restored).sectionAiImages?.[section.id];
+  assert.ok(isEditableComposition(stored));
+  assert.deepEqual(stored, JSON.parse(JSON.stringify(record)));
+  assert.ok(htmlArticle(restored).includes(record.imageDataUrl));
+  const { bytes } = await epubBytes(restored);
+  const book = await JSZip.loadAsync(bytes);
+  const svgFile = Object.keys(book.files).find((path) => path.startsWith("OEBPS/images/section-") && path.endsWith(".svg"));
+  assert.ok(svgFile);
+  assert.equal(await book.file(svgFile)?.async("string"), compositionSvgFromDataUrl(record.imageDataUrl));
 });

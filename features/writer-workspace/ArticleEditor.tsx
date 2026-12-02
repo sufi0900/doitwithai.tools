@@ -572,7 +572,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                           }
                         >
                           <Sparkles size={12} />
-                          Replace with AI Image
+                          {aiVisual?.composition?.scene ? "Edit infographic" : aiVisual?.composition ? "Create editable version" : "Replace with AI Image"}
                         </button>
                       ) : null}
                       {aiVisual && latest.current.onRestoreSectionAiImage && sid ? (

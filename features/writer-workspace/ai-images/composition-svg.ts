@@ -1,6 +1,8 @@
 import { jsx, renderSVG, wrap, type JSXNode } from "@/lib/blog-infographic-studio/prism-renderer";
 import { figureValue, type Composition, type CompositionBlock, type CompositionFormat, type CompositionSource } from "./composition";
 
+const svgPrefix = "data:image/svg+xml;base64,";
+
 const colors = { bg: "#14171D", panel: "#1D2330", ink: "#F8FAFC", muted: "#C0CADD", line: "#3A465B", accent: "#96ACFF" };
 const padding = 24;
 const rtlScript = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
@@ -172,4 +174,37 @@ export function renderComposition(
     jsx("g", { transform: `translate(${(canvasWidth - width) / 2} 0)` }, nodes),
   ]), { width: canvasWidth, height, "aria-label": altText });
   return { svg, width: canvasWidth, height, altText };
+}
+
+/** The SVG also carries the optional raster layer so saved projects store its bytes once. */
+export function createCompositionArtifact(
+  scene: Composition, sources: CompositionSource[], format: CompositionFormat, artwork?: string,
+) {
+  const { svg, width, height, altText } = renderComposition(scene, sources, format, artwork);
+  const bytes = new TextEncoder().encode(svg);
+  let binary = "";
+  for (let start = 0; start < bytes.length; start += 32768) {
+    binary += String.fromCharCode(...bytes.subarray(start, start + 32768));
+  }
+  return {
+    width, height, artDirectionSummary: altText,
+    imageDataUrl: svgPrefix + btoa(binary),
+    composition: { format, sources, scene },
+  };
+}
+
+export function compositionSvgFromDataUrl(url: string) {
+  if (!url.startsWith(svgPrefix) || url.length > 4_000_000) return;
+  try {
+    const raw = atob(url.slice(svgPrefix.length));
+    return new TextDecoder().decode(Uint8Array.from(raw, (byte) => byte.charCodeAt(0)));
+  } catch {
+    return;
+  }
+}
+
+export function extractCompositionArtwork(url: string) {
+  const svg = compositionSvgFromDataUrl(url);
+  const image = svg?.match(/<image\b[^>]*?\shref="(data:image\/(?:png|jpeg|webp);base64,[a-z\d+/]+={0,2})"/i)?.[1];
+  return isCompositionArtwork(image) ? image : undefined;
 }

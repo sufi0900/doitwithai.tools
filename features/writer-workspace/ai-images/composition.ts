@@ -106,6 +106,9 @@ export function verifyComposition(draft: Composition, pages: SourcePage[]) {
   }
   const sourceIds = new Set(blocks.map(({ sourceId }) => sourceId));
   const sources = pages.filter(({ id }) => sourceIds.has(id)).map(({ id, title, url }) => ({ id, title, url }));
-  const note = [draft.note, figuresOmitted && "Some figures could not be confirmed and were omitted."].filter(Boolean).join(" ");
+  const omittedNotice = "Some figures could not be confirmed and were omitted.";
+  const note = figuresOmitted
+    ? [draft.note?.slice(0, 179 - omittedNotice.length).trimEnd(), omittedNotice].filter(Boolean).join(" ")
+    : draft.note;
   return { composition: { ...draft, blocks, note: note || undefined }, sources };
 }

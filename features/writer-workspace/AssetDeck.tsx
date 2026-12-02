@@ -409,7 +409,7 @@ export default function AssetDeck({
                                 }
                               >
                                 <Wand2 size={14} />
-                                {aiVisual ? "Regenerate AI Visual" : "Replace with AI Image"}
+                                {aiVisual?.composition?.scene ? "Edit infographic" : aiVisual?.composition ? "Create editable version" : aiVisual ? "Regenerate AI Visual" : "Replace with AI Image"}
                               </button>
                             ) : null}
                             {aiVisual && onRestoreSectionAi ? (
@@ -509,6 +509,9 @@ export default function AssetDeck({
                             >
                               {overrideSrc ? "Download Image" : "PNG"}
                             </button>
+                            {aiVisual?.composition && aiVisual.imageDataUrl.startsWith("data:image/svg+xml;base64,") && (
+                              <a href={aiVisual.imageDataUrl} download={`section-${i + 1}.svg`}>SVG</a>
+                            )}
                             {!overrideSrc && !aiVisual && (
                               <button
                                 type="button"

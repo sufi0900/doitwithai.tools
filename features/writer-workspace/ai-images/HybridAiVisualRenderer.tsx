@@ -1161,7 +1161,7 @@ export function HybridAiVisualRenderer({
                 className="inline-flex h-7 items-center gap-1 rounded-md bg-[#3B5BDB] px-2.5 text-[11px] font-semibold text-white transition hover:bg-[#324EC2]"
               >
                 <Sparkles className="h-3 w-3" aria-hidden />
-                <span>Replace with AI Image</span>
+                <span>{composition?.scene ? "Edit infographic" : composition ? "Create editable version" : "Replace with AI Image"}</span>
               </button>
             ) : null}
             <button
