@@ -3,7 +3,7 @@
  * ----------------------------------------
  * Unified bridge connecting Content Writer articles AND standalone keyword/prompt
  * campaigns to the 25-template Blog Section Infographic engine (`canvas-renderer.ts`)
- * and platform-native copy/script generators (`assets.tsx`).
+ * and platform-native copy/script generators (`assets.tsx` & `social-prompts.ts`).
  */
 
 import type {
@@ -87,8 +87,8 @@ export const STUDIO_SOCIAL_CHANNELS: StudioSocialChannelMeta[] = [
     label: "Pinterest",
     shortLabel: "Pinterest",
     studioTitle: "Pinterest Tall Infographic Pin Studio",
-    subtitle: "Vertical 9:16 step-by-step roadmaps, checklists, and evergreen resource pins.",
-    aspectLabel: "1080 × 1920 (9:16)",
+    subtitle: "Vertical 2:3 / 9:16 step-by-step roadmaps, SEO titles, boards, and evergreen resource pins.",
+    aspectLabel: "1000 × 1500 (2:3)",
     defaultTemplateId: 2,
     defaultPaletteId: "rose-editorial",
   },
@@ -96,11 +96,22 @@ export const STUDIO_SOCIAL_CHANNELS: StudioSocialChannelMeta[] = [
     id: "YouTube",
     label: "YouTube & Video",
     shortLabel: "YouTube",
-    studioTitle: "YouTube Thumbnail & Video Script Studio",
-    subtitle: "Widescreen video cover graphics alongside Short/Reel and Long-Form scripts.",
+    studioTitle: "YouTube Full Video Package & Script Studio",
+    subtitle: "Long-form + Shorts scripts, 3 A/B titles, Studio description, thumbnail concept, and tags.",
     aspectLabel: "1600 × 900 (16:9)",
     defaultTemplateId: 25,
     defaultPaletteId: "amber-executive",
+    isVideo: true,
+  },
+  {
+    id: "TikTok",
+    label: "TikTok",
+    shortLabel: "TikTok",
+    studioTitle: "TikTok Short-Form Script & SEO Studio",
+    subtitle: "3-second hook variants, 30–60s beat-by-beat shootable scripts, on-screen text, and TikTok SEO captions.",
+    aspectLabel: "1080 × 1920 (9:16)",
+    defaultTemplateId: 2,
+    defaultPaletteId: "indigo-cyber",
     isVideo: true,
   },
   {
@@ -108,7 +119,7 @@ export const STUDIO_SOCIAL_CHANNELS: StudioSocialChannelMeta[] = [
     label: "Threads",
     shortLabel: "Threads",
     studioTitle: "Threads Story & Takeaway Studio",
-    subtitle: "Conversational takeaway hooks with portrait infographic visuals.",
+    subtitle: "Conversational takeaway hooks, Topic Tags, and 90-second self-reply follow-ups.",
     aspectLabel: "1080 × 1350 (4:5)",
     defaultTemplateId: 12,
     defaultPaletteId: "violet-saas",
@@ -118,7 +129,7 @@ export const STUDIO_SOCIAL_CHANNELS: StudioSocialChannelMeta[] = [
     label: "Reddit",
     shortLabel: "Reddit",
     studioTitle: "Reddit TL;DR Breakdown Studio",
-    subtitle: "Zero-fluff community breakdowns paired with clear do's/don'ts visuals.",
+    subtitle: "Zero-fluff community posts with subreddit targeting, TL;DR, and shadowban-safe discussion prompts.",
     aspectLabel: "1600 × 900 (16:9)",
     defaultTemplateId: 10,
     defaultPaletteId: "emerald-growth",
@@ -128,7 +139,7 @@ export const STUDIO_SOCIAL_CHANNELS: StudioSocialChannelMeta[] = [
     label: "Quora",
     shortLabel: "Quora",
     studioTitle: "Quora Expert Answer Studio",
-    subtitle: "Structured comparison explanations with visual reference cards.",
+    subtitle: "Target question framing, 2-sentence direct answer leads, and structured proof explanations.",
     aspectLabel: "1600 × 900 (16:9)",
     defaultTemplateId: 23,
     defaultPaletteId: "slate-minimal",
@@ -399,11 +410,15 @@ export function buildSocialInfographicConfigFromProject(
     siteHost ||
     "DoItWithAI Studio";
 
-  const isVerticalChannel = ["Instagram", "LinkedIn", "Pinterest", "Threads"].includes(
-    channelMeta.id,
-  );
+  const isVerticalChannel = [
+    "Instagram",
+    "LinkedIn",
+    "Pinterest",
+    "Threads",
+    "TikTok",
+  ].includes(channelMeta.id);
   const aspectRatio: BlogInfographicConfig["aspectRatio"] =
-    channelMeta.id === "Pinterest"
+    channelMeta.id === "Pinterest" || channelMeta.id === "TikTok"
       ? "9:16"
       : isVerticalChannel
         ? "4:5"
@@ -662,7 +677,7 @@ export function setChannelAssetStatus(
 
 /**
  * Loads every article project + standalone keyword campaign for the connected website
- * so Instagram, Facebook, LinkedIn, X, Pinterest, YouTube, and Email studios stay synced.
+ * so Instagram, Facebook, LinkedIn, X, Pinterest, YouTube, TikTok, and Email studios stay synced.
  */
 export async function loadStudioCampaignSources(
   site: ConnectedStudioSite | null,
