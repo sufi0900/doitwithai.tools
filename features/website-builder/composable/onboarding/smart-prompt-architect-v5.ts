@@ -4,6 +4,7 @@ import {
   type IndustryBlueprintCategory,
 } from "../blueprints/pro-industry-blueprints-v4";
 import type { ThemeModeV4 } from "../theme/theme-surface-contrast-v4";
+import { buildEcommerceStorefrontPagesV5 } from "../blueprints/ecommerce-storefront-blueprint-v5";
 
 export type V5PromptIntentCategory =
   | IndustryBlueprintCategory
@@ -152,7 +153,7 @@ export function classifyWebsitePromptIntentV5(
     targetAudience = "Online shoppers looking for curated products and fast checkout";
     primaryCtaLabel = "Shop Collection";
     reasoningSummary =
-      "Detected eCommerce storefront intent — composing Home, Shop Catalog, About, and Contact without tool-directory hijack.";
+      "Detected eCommerce storefront intent — composing Home, Shop Catalog, Product, and About without tool-directory hijack.";
   } else if (DIRECTORY_KEYWORDS.some((kw) => lower.includes(kw))) {
     category = "ai-tool-hub";
     matchedBlueprintId =
@@ -212,165 +213,6 @@ export function classifyWebsitePromptIntentV5(
   };
 }
 
-function buildEcommercePagesV5(
-  brandName: string,
-  prompt: string,
-): BlueprintPageSpec[] {
-  const shortSummary =
-    prompt.length > 140 ? `${prompt.slice(0, 137).trim()}...` : prompt;
-
-  return [
-    {
-      id: "ecom-home",
-      slug: "/",
-      title: `${brandName} — Storefront`,
-      navLabel: "Home",
-      seoTitle: `${brandName} | Curated Online Store`,
-      seoDescription: shortSummary,
-      surfaceCadenceSummary:
-        "Crisp Light Header -> Warm Paper Hero -> Crisp Light Product Showcase -> Brand Tint Comparison -> Midnight Footer",
-      blocks: [
-        {
-          id: "ecom-home-header",
-          type: "MegaHeaderBlock",
-          props: {
-            brandName,
-            brandBadge: "STORE",
-            surface: "crisp-light",
-            stickyBlur: true,
-            showThemeToggle: true,
-            primaryCtaLabel: "Shop Now",
-            primaryCtaHref: "/shop",
-            secondaryCtaLabel: "Collections",
-            secondaryCtaHref: "/shop",
-          },
-        },
-        {
-          id: "ecom-home-hero",
-          type: "SplitHeroBlock",
-          props: {
-            eyebrow: "NEW SEASON COLLECTION",
-            heading: `${brandName}: ${shortSummary}`,
-            subheading:
-              "Crafted for everyday durability with transparent materials, fast shipping, and 30-day hassle-free returns.",
-            primaryCtaLabel: "Shop Collection",
-            primaryCtaHref: "/shop",
-            secondaryCtaLabel: "Our Craft",
-            secondaryCtaHref: "/about",
-            surface: "warm-paper",
-            layoutVariant: "asymmetric-left",
-          },
-        },
-        {
-          id: "ecom-home-bento",
-          type: "AsymmetricBentoShowcase",
-          props: {
-            eyebrow: "FEATURED CATEGORIES",
-            heading: "Designed for daily carry and lasting utility",
-            subheading:
-              "Explore our core product lines with verified customer ratings and modular accessories.",
-            surface: "crisp-light",
-          },
-        },
-        {
-          id: "ecom-home-footer",
-          type: "RichMultiColumnFooterBlock",
-          props: {
-            brandName,
-            tagline: shortSummary,
-            surface: "midnight-dark",
-          },
-        },
-      ],
-    },
-    {
-      id: "ecom-shop",
-      slug: "/shop",
-      title: `${brandName} — Shop Catalog`,
-      navLabel: "Shop",
-      seoTitle: `Shop All Products | ${brandName}`,
-      seoDescription: `Browse the complete ${brandName} catalog with transparent pricing and specifications.`,
-      surfaceCadenceSummary: "Crisp Light Header -> Catalog Matrix -> Midnight Footer",
-      blocks: [
-        {
-          id: "ecom-shop-header",
-          type: "MegaHeaderBlock",
-          props: {
-            brandName,
-            brandBadge: "CATALOG",
-            surface: "crisp-light",
-            stickyBlur: true,
-            primaryCtaLabel: "View Cart",
-            primaryCtaHref: "/shop",
-          },
-        },
-        {
-          id: "ecom-shop-matrix",
-          type: "CategorizedComparisonMatrixBlock",
-          props: {
-            eyebrow: "PRODUCT CATALOG",
-            heading: "Compare flagship editions",
-            subheading:
-              "Side-by-side materials, warranty coverage, and fulfillment specs.",
-            surface: "warm-paper",
-          },
-        },
-        {
-          id: "ecom-shop-footer",
-          type: "RichMultiColumnFooterBlock",
-          props: {
-            brandName,
-            tagline: shortSummary,
-            surface: "midnight-dark",
-          },
-        },
-      ],
-    },
-    {
-      id: "ecom-about",
-      slug: "/about",
-      title: `About ${brandName}`,
-      navLabel: "About",
-      seoTitle: `About ${brandName}`,
-      seoDescription: `Learn how ${brandName} designs, tests, and ships every order.`,
-      surfaceCadenceSummary: "Crisp Light Header -> Brand Story -> Midnight Footer",
-      blocks: [
-        {
-          id: "ecom-about-header",
-          type: "MegaHeaderBlock",
-          props: {
-            brandName,
-            brandBadge: "STORY",
-            surface: "crisp-light",
-            stickyBlur: true,
-          },
-        },
-        {
-          id: "ecom-about-hero",
-          type: "SplitHeroBlock",
-          props: {
-            eyebrow: "OUR STANDARD",
-            heading: `Built to last beyond seasonal trends.`,
-            subheading: `Every ${brandName} release undergoes multi-stage quality inspection before leaving our studio.`,
-            primaryCtaLabel: "Explore Shop",
-            primaryCtaHref: "/shop",
-            surface: "crisp-light",
-          },
-        },
-        {
-          id: "ecom-about-footer",
-          type: "RichMultiColumnFooterBlock",
-          props: {
-            brandName,
-            tagline: shortSummary,
-            surface: "midnight-dark",
-          },
-        },
-      ],
-    },
-  ];
-}
-
 export const ARCHITECT_PIPELINE_STEPS_V5: ArchitectPipelineStepV5[] = [
   {
     id: "analyzing-intent",
@@ -395,7 +237,7 @@ export const ARCHITECT_PIPELINE_STEPS_V5: ArchitectPipelineStepV5[] = [
 ];
 
 /**
- * Hybrid AI Architect (V5 Phase 3):
+ * Hybrid AI Architect (V5 Phase 3 & 4):
  * Runs intent classification + multi-page AST synthesis cleanly without forcing
  * a secondary Multi-Tool Directory screen.
  */
@@ -413,7 +255,7 @@ export function runHybridAiArchitectV5(input: {
       siteName: intent.inferredBrandName,
       presetId: intent.recommendedPresetId,
       mode,
-      pages: buildEcommercePagesV5(intent.inferredBrandName, intent.cleanedPrompt),
+      pages: buildEcommerceStorefrontPagesV5(intent.inferredBrandName, intent.cleanedPrompt),
     };
   }
 

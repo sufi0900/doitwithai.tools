@@ -51,6 +51,7 @@ import {
   V4_UNIFIED_BLOCK_REGISTRY,
   renderV4BlockSafe,
 } from "../v4-unified-extension";
+import { ECOMMERCE_MEDIA_BLOCKS_V5 } from "../blocks/ecommerce-media-blocks";
 
 // Code-split heavy Studio drawers & modals on demand for fast initial load
 const ComposableBlueprintPickerModal = lazy(() =>
@@ -110,7 +111,7 @@ export interface ComposableStudioV4OrchestratorProps {
 }
 
 /**
- * Calm Unified Studio Shell (V5 Phase 2):
+ * Calm Unified Studio Shell (V5 Phase 2–4):
  * Replaces the noisy 3-row toolbar clutter with a single 52px Linear/Framer-grade
  * top bar, an optional clean Section Layers rail, and lazy-loaded slide-over drawers.
  */
@@ -702,6 +703,12 @@ export function ComposableStudioV4Orchestrator({
             <ComposableSiteThemeScope presetId={doc.presetId} mode={doc.mode}>
               {activePage?.blocks.map((block, idx) => {
                 const hasV4Block = block.type in V4_UNIFIED_BLOCK_REGISTRY;
+                const V5EcomComponent = (
+                  ECOMMERCE_MEDIA_BLOCKS_V5 as Record<
+                    string,
+                    React.ComponentType<Record<string, unknown>> | undefined
+                  >
+                )[block.type];
                 const isSelected = idx === selectedBlockIndex;
                 const currentSurf =
                   (block.props?.surface as SurfaceVariantV4) || "crisp-light";
@@ -735,7 +742,13 @@ export function ComposableStudioV4Orchestrator({
                       />
                     </div>
 
-                    {hasV4Block ? (
+                    {V5EcomComponent ? (
+                      <V5EcomComponent
+                        {...block.props}
+                        themePresetId={doc.presetId}
+                        themeMode={doc.mode}
+                      />
+                    ) : hasV4Block ? (
                       renderV4BlockSafe(block.type, {
                         ...block.props,
                         themePresetId: doc.presetId,
