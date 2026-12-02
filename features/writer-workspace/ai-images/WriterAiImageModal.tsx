@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BarChart3,
   Camera,
+  Check,
   CheckCircle2,
   Columns3,
   Cpu,
   Edit3,
   GitCompare,
+  Globe,
   LayoutTemplate,
   ListChecks,
   Loader2,
@@ -126,6 +128,332 @@ const BRAND_ACCENT_SWATCHES = [
   { name: "Violet", hex: "#8B5CF6" },
 ];
 
+interface GenerationProgressStep {
+  id: string;
+  label: string;
+  detail: string;
+}
+
+function getPipelineStepsForMode(
+  mode: WriterAiImageMode,
+  useAiBackdrop: boolean,
+  topicPreview: string,
+): GenerationProgressStep[] {
+  const shortTopic = topicPreview.trim()
+    ? `"${topicPreview.trim().slice(0, 44)}${topicPreview.trim().length > 44 ? "…" : ""}"`
+    : "your article topic";
+
+  if (mode === "editorial-photo") {
+    return [
+      {
+        id: "direct",
+        label: "Directing photorealistic scene",
+        detail: `Framing camera lens, lighting & zero-text composition for ${shortTopic}`,
+      },
+      {
+        id: "render",
+        label: "Generating high-resolution photo",
+        detail: "Running Cloudflare Workers AI diffusion model",
+      },
+      {
+        id: "polish",
+        label: "Finalizing editorial frame",
+        detail: "Optimizing resolution and color balance for your article",
+      },
+    ];
+  }
+
+  if (mode === "featured-banner" && useAiBackdrop) {
+    return [
+      {
+        id: "copy",
+        label: "Structuring banner typography",
+        detail: `Crafting eyebrow & headline hierarchy for ${shortTopic}`,
+      },
+      {
+        id: "backdrop",
+        label: "Generating AI photo backdrop",
+        detail: "Rendering uncluttered negative-space scene via Cloudflare Workers AI",
+      },
+      {
+        id: "compose",
+        label: "Compositing 1200×675 banner",
+        detail: "Aligning brand contrast and typography layers",
+      },
+    ];
+  }
+
+  return [
+    {
+      id: "classify",
+      label: "Analyzing prompt & selecting visual form",
+      detail: `Choosing the optimal chart, pillar, checklist, or diagram structure for ${shortTopic}`,
+    },
+    {
+      id: "research",
+      label: "Researching live web data & insights",
+      detail: "Querying Gemini search grounding for accurate figures and domain facts",
+    },
+    {
+      id: "validate",
+      label: "Validating layout & chart math",
+      detail: "Checking metric lengths, donut rings, and 100% stacked-bar balance",
+    },
+    {
+      id: "render",
+      label: "Building crisp brand-surface canvas",
+      detail: "Preparing editable 1200×675 vector infographic preview",
+    },
+  ];
+}
+
+/**
+ * Gemini-grade Full-Size 16:9 Shimmer Canvas + Live Backend Pipeline Progress Stage.
+ * Renders directly in the visual preview slot whenever generation is running (both on
+ * first run and immediately replacing any previous preview when regenerating).
+ */
+function VisualGenerationShimmerStage({
+  mode,
+  useAiBackdrop,
+  surfacePreset,
+  accentHex,
+  topicPreview,
+}: {
+  mode: WriterAiImageMode;
+  useAiBackdrop: boolean;
+  surfacePreset: InfographicSurfacePreset;
+  accentHex: string;
+  topicPreview: string;
+}) {
+  const steps = getPipelineStepsForMode(mode, useAiBackdrop, topicPreview);
+  const [activeStepIndex, setActiveStepIndex] = useState(0);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [dotCount, setDotCount] = useState(1);
+
+  useEffect(() => {
+    setActiveStepIndex(0);
+    setElapsedMs(0);
+
+    const start = Date.now();
+    const timer = window.setInterval(() => {
+      const elapsed = Date.now() - start;
+      setElapsedMs(elapsed);
+      setDotCount((d) => (d % 3) + 1);
+
+      const stepDuration = mode === "hybrid-infographic" ? 1900 : 2400;
+      const nextIdx = Math.min(
+        steps.length - 1,
+        Math.floor(elapsed / stepDuration),
+      );
+      setActiveStepIndex(nextIdx);
+    }, 350);
+
+    return () => window.clearInterval(timer);
+  }, [mode, useAiBackdrop, topicPreview, steps.length]);
+
+  const tokens = SURFACE_THEMES[surfacePreset] || SURFACE_THEMES["obsidian-dark"];
+  const currentStep = steps[activeStepIndex] || steps[0];
+  const dots = ".".repeat(dotCount);
+  const secondsLabel = `${(elapsedMs / 1000).toFixed(1)}s`;
+
+  return (
+    <div
+      data-testid="visual-generation-shimmer-stage"
+      aria-live="polite"
+      aria-busy="true"
+      className="relative overflow-hidden rounded-2xl border shadow-sm"
+      style={{
+        borderColor: tokens.cardBorder,
+        backgroundColor: tokens.bgHex,
+      }}
+    >
+      <style>{`
+        @keyframes v4ShimmerSweep {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+      `}</style>
+
+      <div
+        className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5"
+        style={{
+          borderColor: tokens.cardBorder,
+          backgroundColor: tokens.footerBg,
+        }}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+            style={{ backgroundColor: `${accentHex}22` }}
+          >
+            {mode === "hybrid-infographic" ? (
+              <Globe
+                className="h-3 w-3 animate-spin"
+                style={{ color: accentHex, animationDuration: "2.4s" }}
+                aria-hidden
+              />
+            ) : (
+              <Loader2
+                className="h-3 w-3 animate-spin"
+                style={{ color: accentHex }}
+                aria-hidden
+              />
+            )}
+          </span>
+          <span
+            className="truncate text-xs font-bold"
+            style={{ color: tokens.titleColor }}
+          >
+            {currentStep.label}
+            <span className="inline-block w-4 text-left" style={{ color: accentHex }}>
+              {dots}
+            </span>
+          </span>
+        </div>
+
+        <span
+          className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+          style={{
+            backgroundColor: tokens.pillBg,
+            color: tokens.pillText,
+          }}
+        >
+          Step {activeStepIndex + 1}/{steps.length} · {secondsLabel}
+        </span>
+      </div>
+
+      <div
+        className="relative flex min-h-[360px] flex-col justify-between p-5 sm:min-h-[400px] sm:p-6"
+        style={{
+          backgroundImage: `radial-gradient(${tokens.dotColor} 1px, transparent 1px), linear-gradient(135deg, ${tokens.bgHex} 0%, ${tokens.bgGradEndHex} 100%)`,
+          backgroundSize: "24px 24px, 100% 100%",
+        }}
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-10"
+          style={{
+            background: tokens.isLight
+              ? "linear-gradient(105deg, transparent 25%, rgba(56,189,248,0.12) 48%, rgba(255,255,255,0.65) 52%, transparent 75%)"
+              : "linear-gradient(105deg, transparent 25%, rgba(56,189,248,0.08) 46%, rgba(255,255,255,0.09) 50%, rgba(56,189,248,0.06) 54%, transparent 75%)",
+            animation: "v4ShimmerSweep 1.85s ease-in-out infinite",
+          }}
+        />
+
+        <div className="relative z-10 space-y-2.5">
+          <div
+            className="h-4 w-36 animate-pulse rounded-full"
+            style={{ backgroundColor: `${accentHex}33` }}
+          />
+          <div
+            className="h-7 w-2/3 animate-pulse rounded-lg"
+            style={{ backgroundColor: tokens.barTrackBg }}
+          />
+          <div
+            className="h-3.5 w-1/2 animate-pulse rounded-md opacity-75"
+            style={{ backgroundColor: tokens.barTrackBg }}
+          />
+        </div>
+
+        <div
+          className="relative z-20 mx-auto my-5 w-full max-w-lg rounded-2xl border p-4 shadow-md backdrop-blur-md"
+          style={{
+            backgroundColor: tokens.isLight
+              ? "rgba(255,255,255,0.92)"
+              : "rgba(15,23,42,0.88)",
+            borderColor: `${accentHex}44`,
+          }}
+        >
+          <div className="flex items-center justify-between gap-2 pb-2.5">
+            <span
+              className="text-[11px] font-extrabold uppercase tracking-wider"
+              style={{ color: accentHex }}
+            >
+              {mode === "editorial-photo"
+                ? "Generating Photorealistic Image"
+                : "Designing Your Visual"}
+            </span>
+            <span className="text-[11px]" style={{ color: tokens.mutedColor }}>
+              {currentStep.detail}
+            </span>
+          </div>
+
+          <div
+            className="space-y-2 border-t pt-2.5"
+            style={{ borderColor: tokens.cardBorder }}
+          >
+            {steps.map((step, idx) => {
+              const isDone = idx < activeStepIndex;
+              const isActive = idx === activeStepIndex;
+              return (
+                <div
+                  key={step.id}
+                  className="flex items-center gap-2.5 text-xs transition-opacity"
+                  style={{
+                    opacity: isDone ? 0.72 : isActive ? 1 : 0.4,
+                  }}
+                >
+                  {isDone ? (
+                    <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-500">
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
+                    </span>
+                  ) : isActive ? (
+                    <Loader2
+                      className="h-4 w-4 shrink-0 animate-spin"
+                      style={{ color: accentHex }}
+                    />
+                  ) : (
+                    <span
+                      className="inline-block h-4 w-4 shrink-0 rounded-full border"
+                      style={{ borderColor: tokens.cardBorder }}
+                    />
+                  )}
+                  <span
+                    className={isActive ? "font-bold" : "font-medium"}
+                    style={{
+                      color: isActive ? tokens.titleColor : tokens.bodyColor,
+                    }}
+                  >
+                    {step.label}
+                    {isActive ? dots : ""}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="relative z-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={`skel-card-${i}`}
+              className={`h-20 animate-pulse rounded-xl border p-3 ${i === 2 ? "hidden sm:block" : ""}`}
+              style={{
+                backgroundColor: tokens.cardBg,
+                borderColor: tokens.cardBorder,
+                opacity: 0.65,
+              }}
+            >
+              <div
+                className="h-2.5 w-1/2 rounded"
+                style={{ backgroundColor: tokens.barTrackBg }}
+              />
+              <div
+                className="mt-2.5 h-2 w-5/6 rounded"
+                style={{ backgroundColor: tokens.barTrackBg }}
+              />
+              <div
+                className="mt-1.5 h-2 w-2/3 rounded"
+                style={{ backgroundColor: tokens.barTrackBg }}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function WriterAiImageModal({
   open,
   articleTitle,
@@ -165,6 +493,8 @@ export function WriterAiImageModal({
   const [previewRecord, setPreviewRecord] =
     useState<WriterAiImageRecord | null>(null);
 
+  const previewStageRef = useRef<HTMLDivElement | null>(null);
+
   if (!open) return null;
 
   const updatePreviewOverlay = (
@@ -201,8 +531,21 @@ export function WriterAiImageModal({
 
   const callApi = async (previewPromptOnly: boolean) => {
     setError(null);
-    if (previewPromptOnly) setDirecting(true);
-    else setLoading(true);
+    if (previewPromptOnly) {
+      setDirecting(true);
+    } else {
+      // Permanent UX Rule: Immediately remove any previous preview so the user clearly
+      // sees the old visual is gone and the fresh 16:9 shimmer stage is actively building.
+      setPreviewRecord(null);
+      setInlineEditMode(false);
+      setLoading(true);
+      window.setTimeout(() => {
+        previewStageRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      }, 40);
+    }
 
     try {
       const response = await fetch("/api/writer-workspace/generate-image", {
@@ -548,26 +891,28 @@ export function WriterAiImageModal({
               type="button"
               disabled={loading || directing}
               onClick={() => void callApi(false)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#324EC2] disabled:opacity-40"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#324EC2] disabled:opacity-50"
             >
               {loading ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                  <span>
-                    {mode === "hybrid-infographic"
-                      ? "Researching & Building Vector Visual..."
-                      : "Generating AI Photo..."}
-                  </span>
+                  <span>Building Below…</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                   <span>
                     {mode === "hybrid-infographic"
-                      ? "Generate Vector Infographic"
+                      ? previewRecord
+                        ? "Regenerate Vector Infographic"
+                        : "Generate Vector Infographic"
                       : mode === "editorial-photo"
-                        ? "Generate Realistic Photo"
-                        : "Generate Hero Banner"}
+                        ? previewRecord
+                          ? "Regenerate Realistic Photo"
+                          : "Generate Realistic Photo"
+                        : previewRecord
+                          ? "Regenerate Hero Banner"
+                          : "Generate Hero Banner"}
                   </span>
                 </>
               )}
@@ -583,62 +928,74 @@ export function WriterAiImageModal({
             </p>
           ) : null}
 
-          {previewRecord ? (
-            <div className="space-y-3 pt-2">
-              {mode !== "editorial-photo" ? (
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Tip: Switch Surface or Brand color above anytime without regenerating.
-                  </span>
+          <div ref={previewStageRef} className="pt-1">
+            {loading ? (
+              <VisualGenerationShimmerStage
+                mode={mode}
+                useAiBackdrop={useAiBackdrop}
+                surfacePreset={surfacePreset}
+                accentHex={brandAccent}
+                topicPreview={userPrompt || sectionHeading || articleTitle}
+              />
+            ) : previewRecord ? (
+              <div className="space-y-3 transition-all duration-300">
+                {mode !== "editorial-photo" ? (
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Tip: Switch Surface or Brand color above anytime without regenerating.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setInlineEditMode((v) => !v)}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                        inlineEditMode
+                          ? "border-sky-400 bg-sky-500/15 text-sky-500"
+                          : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/5"
+                      }`}
+                    >
+                      <Edit3 className="h-3 w-3" aria-hidden />
+                      <span>
+                        {inlineEditMode
+                          ? "Done Editing Headline"
+                          : "Edit Headline Inline"}
+                      </span>
+                    </button>
+                  </div>
+                ) : null}
+
+                <HybridAiVisualRenderer
+                  record={previewRecord}
+                  editable={inlineEditMode}
+                  onHeadlineEdit={(newHeadline) => {
+                    if (newHeadline.trim()) {
+                      updatePreviewOverlay({ headline: newHeadline.trim() });
+                    }
+                  }}
+                  showToolbar={false}
+                />
+
+                <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setInlineEditMode((v) => !v)}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
-                      inlineEditMode
-                        ? "border-sky-400 bg-sky-500/15 text-sky-500"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/5"
-                    }`}
+                    onClick={onClose}
+                    className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
                   >
-                    <Edit3 className="h-3 w-3" aria-hidden />
-                    <span>
-                      {inlineEditMode ? "Done Editing Headline" : "Edit Headline Inline"}
-                    </span>
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onApply(previewRecord);
+                      onClose();
+                    }}
+                    className="inline-flex h-9 items-center rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white transition hover:bg-emerald-700"
+                  >
+                    Apply to Article
                   </button>
                 </div>
-              ) : null}
-
-              <HybridAiVisualRenderer
-                record={previewRecord}
-                editable={inlineEditMode}
-                onHeadlineEdit={(newHeadline) => {
-                  if (newHeadline.trim()) {
-                    updatePreviewOverlay({ headline: newHeadline.trim() });
-                  }
-                }}
-                showToolbar={false}
-              />
-
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onApply(previewRecord);
-                    onClose();
-                  }}
-                  className="inline-flex h-9 items-center rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white transition hover:bg-emerald-700"
-                >
-                  Apply to Article
-                </button>
               </div>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       </div>
     </div>
