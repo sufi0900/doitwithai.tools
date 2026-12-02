@@ -139,13 +139,13 @@ export function WriterAiImageModal({
   );
   const [loading, setLoading] = useState(false);
   const [directing, setDirecting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; canMakeOverview?: boolean } | null>(null);
   const [previewRecord, setPreviewRecord] =
     useState<WriterAiImageRecord | null>(null);
 
   if (!open) return null;
 
-  const callApi = async (previewPromptOnly: boolean) => {
+  const callApi = async (previewPromptOnly: boolean, conceptualOnly = false) => {
     setError(null);
     setPreviewMessage("");
     setNotice("");
@@ -169,6 +169,7 @@ export function WriterAiImageModal({
           requestedLayout: hybrid ? requestedLayout : undefined,
           compositionFormat: hybrid ? compositionFormat : undefined,
           includeArtwork: hybrid ? includeArtwork : undefined,
+          conceptualOnly: hybrid && conceptualOnly ? true : undefined,
           sourceUrl: hybrid ? sourceUrl.trim() || undefined : undefined,
           userPrompt: userPrompt.trim() || undefined,
           previewPromptOnly,
@@ -179,10 +180,11 @@ export function WriterAiImageModal({
       const payload =
         (await response.json()) as Partial<WriterAiImageGenerateResponse> & {
           error?: string;
+          code?: string;
         };
 
       if (!response.ok || !payload.ok) {
-        setError(payload.error || "Image generation failed.");
+        setError({ message: payload.error || "Image generation failed.", canMakeOverview: payload.code === "evidence_unavailable" });
         return;
       }
 
@@ -196,11 +198,7 @@ export function WriterAiImageModal({
         setNotice(payload.notice || "");
       }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Network error generating AI visual.",
-      );
+      setError({ message: err instanceof Error ? err.message : "Network error generating AI visual." });
     } finally {
       setDirecting(false);
       setLoading(false);
@@ -490,14 +488,21 @@ export function WriterAiImageModal({
             </button>
           </div>
 
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-300"
-            >
-              {error}
-            </p>
-          ) : null}
+          {error && (
+            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
+              <p role="alert">{error.message}</p>
+              {hybrid && error.canMakeOverview && (
+                <button
+                  type="button"
+                  disabled={loading || directing}
+                  onClick={() => void callApi(false, true)}
+                  className="mt-2 rounded-lg border border-current px-3 py-1.5 font-semibold"
+                >
+                  Create a visual overview
+                </button>
+              )}
+            </div>
+          )}
 
           {notice && <p role="status" className="text-xs text-slate-600 dark:text-slate-300">{notice}</p>}
 

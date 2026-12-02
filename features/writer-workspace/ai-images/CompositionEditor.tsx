@@ -4,24 +4,16 @@ import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "r
 import { ArrowDown, ArrowUp, Loader2, X } from "lucide-react";
 import { compressUploadedImageFile } from "../model";
 import { CompositionCopyFields, CopyField, blockLabels, replaceAt } from "./CompositionCopyFields";
-import { compositionSchema, type Composition } from "./composition";
+import { compositionSchema } from "./composition";
 import { createCompositionArtifact, extractCompositionArtwork, isCompositionArtwork } from "./composition-svg";
 import { HybridAiVisualRenderer } from "./HybridAiVisualRenderer";
-import type { WriterAiImageRecord } from "./types";
-
-type EditableRecord = WriterAiImageRecord & {
-  composition: NonNullable<WriterAiImageRecord["composition"]> & { scene: Composition };
-};
-
-export function isEditableComposition(record?: WriterAiImageRecord | null): record is EditableRecord {
-  return Boolean(record?.composition?.scene && compositionSchema.safeParse(record.composition.scene).success);
-}
+import type { EditableCompositionRecord, WriterAiImageRecord } from "./types";
 
 const action = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-40 dark:border-white/20";
 const panels = ["Copy", "Layout", "Artwork"] as const;
 
 export function CompositionEditor({ record, destinations, onSave, onRegenerate, onClose }: {
-  record: EditableRecord;
+  record: EditableCompositionRecord;
   destinations: { id: string; label: string }[];
   onSave: (record: WriterAiImageRecord, destination: string) => boolean;
   onRegenerate: () => void;

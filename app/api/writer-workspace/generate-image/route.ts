@@ -14,6 +14,7 @@ import {
   readCompositionSources,
 } from "@/features/writer-workspace/ai-images/composition.server";
 import { createCompositionArtifact } from "@/features/writer-workspace/ai-images/composition-svg";
+import { paidOrganicReference } from "@/features/writer-workspace/ai-images/composition-reference.server";
 import { generateCompositionArtwork } from "@/features/writer-workspace/ai-images/composition-artwork.server";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +25,8 @@ const PRIVATE_HEADERS = {
   "X-Robots-Tag": "noindex, nofollow",
 };
 
-function failure(error: string, status: number, headers?: Record<string, string>) {
-  return NextResponse.json({ ok: false, error }, { status, headers: { ...PRIVATE_HEADERS, ...headers } });
+function failure(error: string, status: number, headers?: Record<string, string>, code?: string) {
+  return NextResponse.json({ ok: false, error, code }, { status, headers: { ...PRIVATE_HEADERS, ...headers } });
 }
 
 export async function POST(request: Request) {
@@ -66,32 +67,57 @@ export async function POST(request: Request) {
       "Retry-After": String(limit.retryAfterSeconds),
     });
 
-    const intent = input.mode === "hybrid-infographic" ? await planWriterComposition(input, signal) : undefined;
+    const planned = input.mode === "hybrid-infographic" ? await planWriterComposition(input, signal) : undefined;
+    const intent = planned && input.conceptualOnly ? {
+      ...planned, layout: planned.layout === "statistical" || planned.layout === "mixed" ? "comparison" as const : planned.layout,
+      research: false, figures: false, queries: [],
+    } : planned;
     signal.throwIfAborted();
     const plan = intent ? { layout: intent.layout, research: intent.research } : undefined;
     if (input.previewPromptOnly && plan) return success({ previewOnly: true, plan }, "writer-rendered", "visual-plan-preview");
 
     const useSplit = input.requestedLayout === "split-left" && !intent?.research && !input.compositionFormat;
     if (intent && !useSplit) {
-      const pages = intent.research ? await readCompositionSources(input, intent, signal) : [];
+      const reference = intent.figures && !input.sourceUrl && !/https?:\/\//i.test(input.userPrompt || "")
+        ? paidOrganicReference(input.userPrompt || intent.topic)
+        : undefined;
+      const pages = intent.research ? await readCompositionSources(input, intent, signal, reference?.leads) : [];
       signal.throwIfAborted();
-      if (intent.research && !pages.length) return failure("I couldn’t read a publisher source for this visual. Try a narrower question or add a direct source URL.", 422);
-      const verified = await buildWriterComposition(input, intent, pages, signal);
+      const canBuild = !intent.research || pages.length > 0;
+      let verified: Awaited<ReturnType<typeof buildWriterComposition>>;
+      if (canBuild) {
+        try {
+          const draftSignal = reference ? AbortSignal.any([signal, AbortSignal.timeout(13_000)]) : signal;
+          verified = await buildWriterComposition(input, intent, pages, draftSignal);
+        } catch (error) {
+          if (!reference) throw error;
+        }
+      }
+      const usedReference = !verified && Boolean(reference);
+      verified ||= reference?.fallback;
       if (!verified) {
-        return failure(intent.figures
-          ? "I couldn’t verify enough figures for this layout. Try a narrower question or provide the original study URL."
-          : "I couldn’t assemble the requested layout. Try a more specific prompt or choose a different visual format.", 422);
+        if (intent.research) {
+          return failure(pages.length
+            ? "The sources I could read didn’t support the requested facts. Add a study URL or make a visual overview."
+            : "Live sources couldn’t be opened. Add a publisher URL or make a visual overview.",
+          422, undefined, "evidence_unavailable");
+        }
+        return failure("I couldn’t assemble the requested layout. Try a more specific prompt or choose a different visual format.", 422);
       }
 
       const { composition, sources } = verified;
       let artwork: string | undefined;
-      let notice: string | undefined;
+      let notice = usedReference ? "This chart uses Google’s published 2012 study on incremental ad clicks."
+        : input.conceptualOnly ? "Visual overview. Verified statistics are not included." : "";
+      if (input.conceptualOnly) {
+        composition.note = "Visual overview. No verified statistics are included.";
+      }
       if (input.includeArtwork) {
         try {
           if (!composition.artworkPrompt) throw new Error("Missing artwork direction");
           artwork = await generateCompositionArtwork(composition.artworkPrompt, input.preferredModel, signal);
         } catch {
-          notice = "Artwork was unavailable. The infographic is ready without it.";
+          notice = [notice, "Artwork was unavailable. The infographic is ready."].filter(Boolean).join(" ");
         }
       }
       const format = input.compositionFormat || "portrait";

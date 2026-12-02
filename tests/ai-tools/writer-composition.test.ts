@@ -10,8 +10,10 @@ import { compositionSchema, figureValue, verifyComposition, type Composition } f
 import {
   compositionSvgFromDataUrl, createCompositionArtifact, extractCompositionArtwork, renderComposition,
 } from "@/features/writer-workspace/ai-images/composition-svg";
-import { isEditableComposition } from "@/features/writer-workspace/ai-images/CompositionEditor";
-import { baselineCompositionIntent } from "@/features/writer-workspace/ai-images/composition.server";
+import { isEditableComposition } from "@/features/writer-workspace/ai-images/types";
+import { claimWriterAssetReload, writerAssetRecoveryScript } from "@/features/writer-workspace/refresh-recovery";
+import { paidOrganicReference } from "@/features/writer-workspace/ai-images/composition-reference.server";
+import { baselineCompositionIntent, readCompositionSources } from "@/features/writer-workspace/ai-images/composition.server";
 import type { WriterAiImageGenerateRequest, WriterAiImageRecord } from "@/features/writer-workspace/ai-images/types";
 
 const input: WriterAiImageGenerateRequest = {
@@ -121,6 +123,56 @@ test("rejects invalid branch links and misaligned comparison rows", () => {
   assert.equal(checked.composition.blocks[0].kind === "comparison" && checked.composition.blocks[0].rows.length, 2);
 });
 
+test("uses real publisher text from a grounded link without requiring a search snippet", async () => {
+  const found = await readCompositionSources(input, baselineCompositionIntent(input), new AbortController().signal, [],
+    async ({ requireUsableSources }) => {
+      assert.equal(requireUsableSources, false);
+      return { searchQueries: [], groundedSummary: "", provider: "gemini-google-search", groundedSources: [
+        { url: page.url, title: "Publisher", snippet: "" },
+      ] };
+    },
+    async (url) => ({
+      url, status: 200, headers: {}, redirects: [],
+      html: `<html><head><title>Publisher &amp; study</title></head><body><article><p>Preview teaser.</p></article><div role="main"><p>${first}</p><p>${second}</p><p hidden>Not part of the article.</p></div></body></html>`,
+    }),
+  );
+  assert.equal(found[0].title, "Publisher & study");
+  assert.ok(found[0].text.includes(first));
+  assert.ok(found[0].text.includes(second));
+  assert.doesNotMatch(found[0].text, /Preview teaser|Not part of the article/);
+});
+
+test("a failing Writer asset can trigger a single recovery reload without reloading unrelated errors", () => {
+  const items = new Map<string, string>();
+  const storage = { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => { items.set(key, value); } };
+  const asset = { name: "ChunkLoadError", message: "Loading chunk 501 failed." };
+  assert.equal(claimWriterAssetReload(new TypeError("Selection was out of range"), storage, 100), false);
+  assert.equal(claimWriterAssetReload(asset, storage, 100), true);
+  assert.equal(claimWriterAssetReload(asset, storage, 101), false);
+  assert.equal(claimWriterAssetReload(asset, storage, 60_101), true);
+  assert.equal(claimWriterAssetReload(asset, { ...storage, getItem: () => { throw new Error("Unavailable"); } }), false);
+});
+
+test("the early Writer script reloads only for its own missing Next assets", () => {
+  class Script { constructor(readonly src: string) {} }
+  class Link { constructor(readonly href: string, readonly rel: string) {} }
+  const stored = new Map<string, string>();
+  const storage = { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value); } };
+  let listener: ((event: { target: unknown }) => void) | undefined;
+  let reloads = 0;
+  const page = { pathname: "/studio/writer", origin: "https://example.org", reload: () => { reloads++; } };
+  const install = new Function("location", "window", "sessionStorage", "HTMLScriptElement", "HTMLLinkElement", "setTimeout", writerAssetRecoveryScript);
+  install(page, { addEventListener: (_name: string, handler: typeof listener) => { listener = handler; } }, storage, Script, Link,
+    (callback: () => void) => callback());
+  assert.ok(listener);
+  listener({ target: new Script("https://example.org/analytics.js") });
+  listener({ target: new Script("https://another.example/_next/static/chunks/test.js") });
+  assert.equal(reloads, 0);
+  listener({ target: new Script("https://example.org/_next/static/chunks/test.js") });
+  listener({ target: new Link("https://example.org/_next/static/test.css", "stylesheet") });
+  assert.equal(reloads, 1);
+});
+
 test("API reads real page content before generation and returns the same scene with or without optional artwork", async (t) => {
   const env = {
     STUDIO_GEMINI_API_KEY: "fixture-studio-key", SERPER_API_KEY: "fixture-search-key",
@@ -153,7 +205,13 @@ test("API reads real page content before generation and returns the same scene w
     if (new URL(url).hostname === "api.cloudflare.com") return artworkFails
       ? Response.json({}, { status: 503 }) : Response.json({ result: { image: pixel.split(",")[1] } });
     if (new URL(url).hostname === "generativelanguage.googleapis.com") {
-      const data = String(init?.body).includes("publisherPages") ? {
+      const payload = String(init?.body);
+      if (payload.includes("Explain this topic qualitatively")) {
+        return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
+          title: "A visual overview", blocks: [comparison],
+        }) }] } }] });
+      }
+      const data = payload.includes("publisherPages") ? {
         ...visual, artworkPrompt: "A neutral editorial illustration of a person observing search analytics",
       } : { layout: "mixed", topic: "AI search", research: true, figures: true, queries: ["original study AI search clicks"] };
       return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(data) }] } }] });
@@ -196,7 +254,24 @@ test("API reads real page content before generation and returns the same scene w
   assert.doesNotMatch(Buffer.from(withoutArt.image.imageDataUrl.split(",")[1], "base64").toString("utf8"), /data-block="artwork"/);
 
   pageUnavailable = true;
-  assert.equal((await run({})).status, 422);
+  const unreadable = await run({});
+  assert.equal(unreadable.status, 422);
+  assert.equal((await unreadable.json()).code, "evidence_unavailable");
+  const paidPrompt = "create an image of statistical data about paid vs organic ranking effects";
+  const fallback = await run({ userPrompt: paidPrompt });
+  const fallbackBody = await fallback.json();
+  assert.equal(fallback.status, 200, JSON.stringify({ error: fallbackBody.error }));
+  assert.match(fallbackBody.notice, /published 2012 study/);
+  assert.match(fallbackBody.image.composition.sources[0].url, /research\.google/);
+  const figures = fallbackBody.image.composition.scene.blocks[0];
+  assert.deepEqual(figures.values.map((value) => value.reported), ["50%", "100%"]);
+  assert.equal(paidOrganicReference(paidPrompt + " latest studies"), undefined);
+
+  const overview = await run({ conceptualOnly: true });
+  const overviewBody = await overview.json();
+  assert.equal(overview.status, 200);
+  assert.match(overviewBody.image.composition.scene.note, /No verified statistics/);
+  assert.deepEqual(overviewBody.image.composition.sources, []);
   assert.equal((await run({ sourceUrl: "http://127.0.0.1/feed" })).status, 400);
 });
 

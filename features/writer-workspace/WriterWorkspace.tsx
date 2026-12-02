@@ -94,7 +94,7 @@ import {
 import { SearchAppearancePanel } from "./SearchAppearancePanel";
 import { FeaturedBannerArtwork } from "./FeaturedBannerArtwork";
 import { WriterAiImageModal } from "./ai-images/WriterAiImageModal";
-import { CompositionEditor, isEditableComposition } from "./ai-images/CompositionEditor";
+import { isEditableComposition } from "./ai-images/types";
 import type {
   WriterAiImageMode,
   WriterAiImageRecord,
@@ -113,6 +113,14 @@ import WriterInspector, { WriterOutline, type InspectorTab } from "./WriterInspe
 import assistantStyles from "./article-assistant.module.css";
 import { ArticleAssistant, type AssistantLaunch } from "./ArticleAssistant";
 import { articleDownloads, type AssistantReply, type Passage, type SavedProposal } from "./article-assistant";
+
+const CompositionEditor = dynamic(
+  () => import("./ai-images/CompositionEditor").then((module) => module.CompositionEditor),
+  {
+    ssr: false,
+    loading: () => <div role="status" className="fixed inset-0 z-[100] grid place-items-center bg-black/70 text-sm text-white">Opening infographic editor…</div>,
+  },
+);
 
 const InfographicStudio = dynamic(
   () => import("@/features/blog-infographic-studio/BlogInfographicStudio"),

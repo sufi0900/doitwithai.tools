@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { compositionFormats, type Composition, type CompositionFormat, type CompositionSource } from "./composition";
+import { compositionFormats, compositionSchema, type Composition, type CompositionFormat, type CompositionSource } from "./composition";
 
 export const WRITER_AI_IMAGE_MODES = [
   "editorial-photo",
@@ -108,6 +108,14 @@ export interface WriterAiImageRecord {
   createdAt: string;
 }
 
+export type EditableCompositionRecord = WriterAiImageRecord & {
+  composition: NonNullable<WriterAiImageRecord["composition"]> & { scene: Composition };
+};
+
+export function isEditableComposition(record?: WriterAiImageRecord | null): record is EditableCompositionRecord {
+  return Boolean(record?.composition?.scene && compositionSchema.safeParse(record.composition.scene).success);
+}
+
 export interface WriterAiImageGenerateRequest {
   articleTitle: string;
   sectionHeading?: string;
@@ -121,6 +129,7 @@ export interface WriterAiImageGenerateRequest {
   previewPromptOnly?: boolean;
   compositionFormat?: CompositionFormat;
   includeArtwork?: boolean;
+  conceptualOnly?: boolean;
   sourceUrl?: string;
   preferredModel?: "lucid-origin" | "flux-1-schnell";
 }
@@ -173,6 +182,7 @@ export function getGenerateWriterImageSchema(): z.ZodType<WriterAiImageGenerateR
     previewPromptOnly: z.boolean().optional(),
     compositionFormat: z.enum(compositionFormats).optional(),
     includeArtwork: z.boolean().optional(),
+    conceptualOnly: z.boolean().optional(),
     sourceUrl: z.string().trim().max(2048).url().optional(),
     preferredModel: z.enum(["lucid-origin", "flux-1-schnell"]).optional(),
   });
