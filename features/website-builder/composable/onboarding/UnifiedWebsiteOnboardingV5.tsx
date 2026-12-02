@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -30,6 +30,7 @@ const PROMPT_EXAMPLES = [
 
 export interface UnifiedWebsiteOnboardingV5Props {
   initialPrompt?: string;
+  autoStart?: boolean;
 }
 
 /**
@@ -40,7 +41,9 @@ export interface UnifiedWebsiteOnboardingV5Props {
  */
 export function UnifiedWebsiteOnboardingV5({
   initialPrompt = "",
+  autoStart = false,
 }: UnifiedWebsiteOnboardingV5Props) {
+  const autoStartedRef = useRef(false);
   const [prompt, setPrompt] = useState(initialPrompt);
   const [brandName, setBrandName] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
@@ -74,6 +77,14 @@ export function UnifiedWebsiteOnboardingV5({
     setAssembledSite(result);
     setIsGenerating(false);
   };
+
+  useEffect(() => {
+    if (autoStart && initialPrompt.trim() && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      void handleGenerateFromPrompt();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, initialPrompt]);
 
   const handleOpenBlueprint = (bp: MultiPageIndustryBlueprint) => {
     setAssembledSite(null);
@@ -294,13 +305,13 @@ export function UnifiedWebsiteOnboardingV5({
                   <ShoppingBag className="h-3 w-3" />
                   E-Commerce
                 </span>
-                <span className="font-mono text-[10px] text-slate-400">3 Pages</span>
+                <span className="font-mono text-[10px] text-slate-400">4 Pages</span>
               </div>
               <h3 className="mt-2.5 text-sm font-bold text-white">
                 E-Commerce Storefront
               </h3>
               <p className="mt-1 text-xs text-slate-400">
-                Storefront home, product catalog, and brand story ready for customization.
+                Storefront home, shop catalog, product spotlight, and brand story with live cart preview.
               </p>
             </div>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-300">
