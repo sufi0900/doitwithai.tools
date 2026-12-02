@@ -96,6 +96,12 @@ export interface StudioV4DocumentState {
 
 export interface ComposableStudioV4OrchestratorProps {
   initialBlueprintId?: string;
+  initialAssembledSite?: {
+    siteName: string;
+    presetId: string;
+    mode: ThemeModeV4;
+    pages: BlueprintPageSpec[];
+  };
   onDocumentChange?: (state: StudioV4DocumentState) => void;
   renderExistingBlockFallback?: (
     blockType: string,
@@ -110,6 +116,7 @@ export interface ComposableStudioV4OrchestratorProps {
  */
 export function ComposableStudioV4Orchestrator({
   initialBlueprintId = "b2b-saas-enterprise-v4",
+  initialAssembledSite,
   onDocumentChange,
   renderExistingBlockFallback,
 }: ComposableStudioV4OrchestratorProps) {
@@ -117,14 +124,27 @@ export function ComposableStudioV4Orchestrator({
     PRO_INDUSTRY_BLUEPRINTS_V4.find((b) => b.id === initialBlueprintId) ||
     PRO_INDUSTRY_BLUEPRINTS_V4[0];
 
-  const [doc, setDoc] = useState<StudioV4DocumentState>({
-    blueprintId: initialBp.id,
-    siteName: initialBp.name,
-    presetId: initialBp.recommendedPresetId,
-    mode: initialBp.defaultMode,
-    fontPairingId: CURATED_FONT_PAIRINGS_V4[0].id,
-    pages: initialBp.pages,
-    activePageId: initialBp.pages[0].id,
+  const [doc, setDoc] = useState<StudioV4DocumentState>(() => {
+    if (initialAssembledSite && initialAssembledSite.pages.length > 0) {
+      return {
+        blueprintId: "custom-assembled-v5",
+        siteName: initialAssembledSite.siteName,
+        presetId: initialAssembledSite.presetId,
+        mode: initialAssembledSite.mode,
+        fontPairingId: CURATED_FONT_PAIRINGS_V4[0].id,
+        pages: initialAssembledSite.pages,
+        activePageId: initialAssembledSite.pages[0].id,
+      };
+    }
+    return {
+      blueprintId: initialBp.id,
+      siteName: initialBp.name,
+      presetId: initialBp.recommendedPresetId,
+      mode: initialBp.defaultMode,
+      fontPairingId: CURATED_FONT_PAIRINGS_V4[0].id,
+      pages: initialBp.pages,
+      activePageId: initialBp.pages[0].id,
+    };
   });
 
   const [pastStack, setPastStack] = useState<StudioV4DocumentState[]>([]);
