@@ -98,6 +98,33 @@ export const REGISTERED_COMPOSABLE_BLOCK_TYPES = [
 export type RegisteredComposableBlockType =
   (typeof REGISTERED_COMPOSABLE_BLOCK_TYPES)[number];
 
+export const V4_SANITIZABLE_BLOCK_TYPES = [
+  "MegaHeaderBlock",
+  "RichMultiColumnFooterBlock",
+  "AsymmetricBentoShowcase",
+  "CaseStudySpotlightBlock",
+  "StickyDocsSidebarLayout",
+  "InteractiveRoiCalculatorBlock",
+  "MultiStepLeadWizardBlock",
+  "CategorizedComparisonMatrixBlock",
+  "ProductChangelogTimelineBlock",
+  "TeamFounderGridBlock",
+  "AnnouncementRibbonBlock",
+  "InteractiveFaqCommandSearchBlock",
+  "IntegrationEcosystemGridBlock",
+  "LiveArchitectureSlaStatusBlock",
+  "InteractivePlanRecommenderQuizBlock",
+  "InteractiveProductTourTabsBlock",
+  "BeforeAfterArchitectureSliderBlock",
+  "ArchitectureDiagramFlowBlock",
+  "PersonaAdaptiveHeroSwitcherBlock",
+] as const;
+
+export const ALL_SANITIZABLE_COMPOSABLE_BLOCK_TYPES = [
+  ...REGISTERED_COMPOSABLE_BLOCK_TYPES,
+  ...V4_SANITIZABLE_BLOCK_TYPES,
+] as const;
+
 export interface ComposableThemeTokens {
   mode: (typeof COMPOSABLE_THEME_MODES)[number];
   surface: (typeof COMPOSABLE_SURFACE_OPTIONS)[number];
@@ -253,7 +280,7 @@ function normalizeBlockList(
  */
 export function sanitizePuckData(
   input: unknown,
-  allowedTypes: readonly string[] = REGISTERED_COMPOSABLE_BLOCK_TYPES,
+  allowedTypes: readonly string[] = ALL_SANITIZABLE_COMPOSABLE_BLOCK_TYPES,
 ): ComposablePuckData {
   const allowedSet = new Set(allowedTypes);
   const record =

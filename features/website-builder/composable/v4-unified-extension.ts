@@ -463,7 +463,10 @@ export function renderV4BlockSafe(
   props: Record<string, unknown>
 ): ReactElement | null {
   const entry = (
-    V4_UNIFIED_BLOCK_REGISTRY as Record<string, PuckDescriptorOrComponent | undefined>
+    V4_UNIFIED_BLOCK_REGISTRY as unknown as Record<
+      string,
+      PuckDescriptorOrComponent | undefined
+    >
   )[blockType];
   if (!entry) return null;
   if (typeof entry === "function") {

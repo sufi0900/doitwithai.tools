@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Puck, type Data } from "@puckeditor/core";
 import "@puckeditor/core/dist/index.css";
@@ -13,7 +14,17 @@ import {
   Sparkles,
   Sun,
   Wand2,
+  X,
 } from "lucide-react";
+import { ComposableSiteThemeScope } from "./v4-unified-extension";
+
+const ComposableStudioV4Orchestrator = dynamic(
+  () =>
+    import("./studio/ComposableStudioV4Orchestrator").then(
+      (m) => m.ComposableStudioV4Orchestrator,
+    ),
+  { ssr: false },
+);
 import {
   normalizeComposablePlanTier,
   type ComposablePlanTier,
@@ -68,6 +79,7 @@ export function ComposableStudioClient({
 
   const [agentOpen, setAgentOpen] = useState(true);
   const [promptModalOpen, setPromptModalOpen] = useState(false);
+  const [v4OrchestratorOpen, setV4OrchestratorOpen] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
   const [undoStack, setUndoStack] = useState<ComposableSiteDocument[]>([]);
   const [planTier, setPlanTier] = useState<ComposablePlanTier>("free");
@@ -287,6 +299,15 @@ export function ComposableStudioClient({
 
           <button
             type="button"
+            onClick={() => setV4OrchestratorOpen(true)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#1A1E27] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+          >
+            <Layers className="h-3.5 w-3.5 text-[#3B5BDB] dark:text-[#7892FF]" aria-hidden />
+            <span className="hidden sm:inline">V4 Pro Studio</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setAgentOpen((prev) => !prev)}
             aria-pressed={agentOpen}
             className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition ${
@@ -412,7 +433,11 @@ export function ComposableStudioClient({
       ) : null}
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
+        <ComposableSiteThemeScope
+          presetId="cobalt-slate"
+          mode={isDarkTheme ? "dark" : "light"}
+          className="min-h-0 min-w-0 flex-1 overflow-hidden"
+        >
           <Puck
             key={`${activePage.slug}-${isDarkTheme ? "dark" : "light"}-v${editorVersion}`}
             config={composableEditorConfig}
@@ -428,7 +453,7 @@ export function ComposableStudioClient({
             onChange={handlePuckChange}
             onPublish={handlePuckPublish}
           />
-        </div>
+        </ComposableSiteThemeScope>
 
         {agentOpen ? (
           <>
@@ -496,6 +521,32 @@ export function ComposableStudioClient({
           run?.();
         }}
       />
+
+      {v4OrchestratorOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Composable V4 Pro Studio"
+          className="fixed inset-0 z-[120] flex flex-col bg-white dark:bg-[#0F1116]"
+        >
+          <div className="flex h-11 shrink-0 items-center justify-between border-b border-slate-200 px-4 dark:border-white/10">
+            <span className="text-xs font-bold tracking-tight text-slate-900 dark:text-white">
+              Composable V4 Pro Studio (63-Block Blueprints, Theme, Auditor &amp; Exporter)
+            </span>
+            <button
+              type="button"
+              onClick={() => setV4OrchestratorOpen(false)}
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden />
+              <span>Close</span>
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-auto">
+            <ComposableStudioV4Orchestrator />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

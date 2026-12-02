@@ -158,7 +158,7 @@ export async function enforceComposableMetering(params: {
         ok: false,
         code: "rate_limited",
         error:
-          "Too many AI builder requests in a short window. Please wait a moment and try again.",
+          "Too many AI builder requests in a short period — please wait a moment and try again.",
         retryAfterSeconds: rateLimit.retryAfterSeconds,
         planTier: effectivePlanTier,
       },

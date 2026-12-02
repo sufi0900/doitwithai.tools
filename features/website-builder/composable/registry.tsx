@@ -30,6 +30,11 @@ import {
   formRenderComponents,
   type FormBlockComponents,
 } from "./blocks/form-blocks";
+import {
+  V4_PUCK_RENDER_REGISTRY,
+  ComposableSiteThemeScope,
+  type V4BlockTypeName,
+} from "./v4-unified-extension";
 
 export { safeHref } from "./tokens";
 
@@ -39,7 +44,8 @@ export type ComposableBlockComponents = LayoutBlockComponents &
   MediaBlockComponents &
   DataBlockComponents &
   FormBlockComponents &
-  ToolBlockComponents;
+  ToolBlockComponents &
+  Record<V4BlockTypeName, Record<string, unknown>>;
 
 export const composableRenderConfig: Config<ComposableBlockComponents> = {
   components: {
@@ -50,8 +56,20 @@ export const composableRenderConfig: Config<ComposableBlockComponents> = {
     ...dataRenderComponents,
     ...formRenderComponents,
     ...toolRenderComponents,
+    ...(V4_PUCK_RENDER_REGISTRY as unknown as Pick<
+      Config<ComposableBlockComponents>["components"],
+      V4BlockTypeName
+    >),
   },
 };
+
+function resolvePresetFromTheme(theme: ComposableSiteDocument["theme"]): string {
+  if (theme.accent === "emerald") return "emerald-fintech";
+  if (theme.accent === "indigo") return "indigo-studio";
+  if (theme.surface === "warm-paper") return "editorial-paper";
+  if (theme.mode === "dark" && theme.surface === "matte-dark") return "obsidian-noir";
+  return "cobalt-slate";
+}
 
 export function ComposableSiteChrome({
   site,
@@ -67,16 +85,14 @@ export function ComposableSiteChrome({
   children: ReactNode;
 }) {
   const isDark = site.theme.mode === "dark";
+  const presetId = resolvePresetFromTheme(site.theme);
 
   return (
-    <div
-      data-composable-site={site.slug}
-      className={
-        isDark
-          ? "dark bg-[#0F1116] text-slate-100"
-          : "bg-white text-slate-900 dark:bg-[#0F1116] dark:text-slate-100"
-      }
+    <ComposableSiteThemeScope
+      presetId={presetId}
+      mode={isDark ? "dark" : "light"}
     >
+      <div data-composable-site={site.slug}>
       {!hideDefaultHeader ? (
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-white/[0.08] dark:bg-[#14171D]/95">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8">
@@ -145,6 +161,7 @@ export function ComposableSiteChrome({
           </div>
         </footer>
       ) : null}
-    </div>
+      </div>
+    </ComposableSiteThemeScope>
   );
 }

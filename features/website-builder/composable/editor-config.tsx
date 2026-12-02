@@ -14,6 +14,13 @@ import {
   SHADOW_SELECT_OPTIONS,
   SURFACE_SELECT_OPTIONS,
 } from "./tokens";
+import {
+  V4_PUCK_COMPONENT_CONFIGS,
+  V4_BLOCK_CATEGORIES,
+  V4_PUCK_RENDER_REGISTRY,
+  ComposableSiteThemeScope,
+  type V4BlockTypeName,
+} from "./v4-unified-extension";
 
 function wrapWithEditorBoundary<T extends { id?: string }>(
   blockType: keyof ComposableBlockComponents,
@@ -84,15 +91,12 @@ export const composableEditorConfig: Config<
       title: { type: "text", label: "Page Title" },
     },
     render: ({ children, themeMode }) => (
-      <div
-        className={
-          themeMode === "dark"
-            ? "dark min-h-full bg-[#0F1116] text-slate-100"
-            : "min-h-full bg-white text-slate-900"
-        }
+      <ComposableSiteThemeScope
+        presetId="cobalt-slate"
+        mode={themeMode === "dark" ? "dark" : "light"}
       >
         {children}
-      </div>
+      </ComposableSiteThemeScope>
     ),
   },
 
@@ -131,6 +135,26 @@ export const composableEditorConfig: Config<
       title: "Forms & Conversion",
       defaultExpanded: false,
       components: [...COMPOSABLE_BLOCK_CATEGORIES.formsConversion],
+    },
+    v4Navigation: {
+      title: "Pro Navigation & Structure",
+      defaultExpanded: false,
+      components: [...V4_BLOCK_CATEGORIES.navigationAndStructure],
+    },
+    v4Showcase: {
+      title: "Pro Showcase & Diagrams",
+      defaultExpanded: false,
+      components: [...V4_BLOCK_CATEGORIES.showcaseAndLayout],
+    },
+    v4Conversion: {
+      title: "Pro Conversion & Quizzes",
+      defaultExpanded: false,
+      components: [...V4_BLOCK_CATEGORIES.conversionAndInteractive],
+    },
+    v4Trust: {
+      title: "Pro Trust & Authority",
+      defaultExpanded: false,
+      components: [...V4_BLOCK_CATEGORIES.trustAndAuthority],
     },
     other: {
       visible: false,
@@ -2133,5 +2157,22 @@ export const composableEditorConfig: Config<
       },
       render: wrapRender("CustomHtmlEmbed"),
     },
+    ...(Object.fromEntries(
+      (Object.keys(V4_PUCK_COMPONENT_CONFIGS) as V4BlockTypeName[]).map((key) => [
+        key,
+        {
+          ...V4_PUCK_COMPONENT_CONFIGS[key],
+          render: wrapWithEditorBoundary(
+            key,
+            V4_PUCK_RENDER_REGISTRY[key].render as (
+              props: Record<string, unknown>,
+            ) => React.ReactElement,
+          ),
+        },
+      ]),
+    ) as unknown as Pick<
+      Config<ComposableBlockComponents>["components"],
+      V4BlockTypeName
+    >),
   },
 };
