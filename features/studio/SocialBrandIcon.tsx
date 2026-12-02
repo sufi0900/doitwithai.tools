@@ -41,6 +41,12 @@ export const SOCIAL_BRAND_META: Record<string, SocialBrandStyleMeta> = {
     tintBg: "rgba(255, 0, 0, 0.14)",
     borderTint: "rgba(255, 0, 0, 0.38)",
   },
+  TikTok: {
+    color: "#FE2C55",
+    tintBg: "rgba(254, 44, 85, 0.14)",
+    borderTint: "rgba(254, 44, 85, 0.38)",
+    gradientCss: "linear-gradient(135deg, #25F4EE 0%, #000000 45%, #FE2C55 100%)",
+  },
   Threads: {
     color: "#A855F7",
     tintBg: "rgba(168, 85, 247, 0.14)",
@@ -223,6 +229,22 @@ export function SocialBrandIcon({
             <path d="M10 9.1L15.8 12 10 14.9V9.1Z" fill={iconColor} />
           </svg>
         );
+      case "TikTok":
+        return (
+          <svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className={className}
+          >
+            <path
+              d="M14.8 3.5v10.2a3.8 3.8 0 1 1-2.8-3.67V7.4a6.4 6.4 0 1 0 5.4 6.3V8.6a6.8 6.8 0 0 0 3.6 1.05V7.1a4.3 4.3 0 0 1-3.6-3.6h-2.6Z"
+              fill={iconColor}
+            />
+          </svg>
+        );
       case "Threads":
         return (
           <svg
@@ -257,6 +279,25 @@ export function SocialBrandIcon({
             <circle cx="9.6" cy="13" r="1" fill={iconColor} />
             <circle cx="14.4" cy="13" r="1" fill={iconColor} />
             <path d="M9.7 16c.7.6 1.5.9 2.3.9s1.6-.3 2.3-.9" stroke={iconColor} strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        );
+      case "Quora":
+        return (
+          <svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className={className}
+          >
+            <circle cx="11.5" cy="11.2" r="7.2" stroke={iconColor} strokeWidth="2.1" />
+            <path
+              d="M14.2 14.8l4.3 4.7"
+              stroke={iconColor}
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
           </svg>
         );
       case "Email":
