@@ -2,11 +2,24 @@
 
 import React, { useState } from "react";
 import {
+  Activity,
+  ArrowRight,
+  Award,
+  BarChart3,
+  BookOpen,
+  CheckCircle2,
+  Code,
+  Compass,
   Cpu,
+  Database,
   Download,
   FileText,
   Globe,
   Layers,
+  Lightbulb,
+  Link2,
+  Lock,
+  Rocket,
   RotateCcw,
   Search,
   Settings,
@@ -14,15 +27,131 @@ import {
   Sparkles,
   Target,
   TrendingUp,
+  Users,
   Zap,
 } from "lucide-react";
 import type {
   InfographicStageIconKey,
+  InfographicSurfacePreset,
   WriterAiImageOverlay,
   WriterAiImageRecord,
   WriterAiInfographicStageSlot,
   WriterAiStatCard,
 } from "./types";
+
+export interface SurfaceThemeTokens {
+  label: string;
+  isLight: boolean;
+  bgHex: string;
+  bgGradEndHex: string;
+  dotColor: string;
+  cardBg: string;
+  cardBorder: string;
+  titleColor: string;
+  subtitleColor: string;
+  bodyColor: string;
+  mutedColor: string;
+  pillBg: string;
+  pillText: string;
+  footerBg: string;
+  barTrackBg: string;
+}
+
+export const SURFACE_THEMES: Record<InfographicSurfacePreset, SurfaceThemeTokens> = {
+  "obsidian-dark": {
+    label: "Obsidian Dark",
+    isLight: false,
+    bgHex: "#090E1A",
+    bgGradEndHex: "#0F172A",
+    dotColor: "rgba(148, 163, 184, 0.12)",
+    cardBg: "#111827",
+    cardBorder: "rgba(148, 163, 184, 0.18)",
+    titleColor: "#F8FAFC",
+    subtitleColor: "#94A3B8",
+    bodyColor: "#CBD5E1",
+    mutedColor: "#94A3B8",
+    pillBg: "rgba(30, 41, 59, 0.9)",
+    pillText: "#CBD5E1",
+    footerBg: "rgba(15, 23, 42, 0.95)",
+    barTrackBg: "rgba(51, 65, 85, 0.78)",
+  },
+  "editorial-white": {
+    label: "Editorial White",
+    isLight: true,
+    bgHex: "#FFFFFF",
+    bgGradEndHex: "#F8FAFC",
+    dotColor: "rgba(15, 23, 42, 0.07)",
+    cardBg: "#FFFFFF",
+    cardBorder: "#E2E8F0",
+    titleColor: "#0F172A",
+    subtitleColor: "#475569",
+    bodyColor: "#334155",
+    mutedColor: "#64748B",
+    pillBg: "#F1F5F9",
+    pillText: "#334155",
+    footerBg: "#F8FAFC",
+    barTrackBg: "#E2E8F0",
+  },
+  "warm-paper": {
+    label: "Warm Paper",
+    isLight: true,
+    bgHex: "#FAF7F2",
+    bgGradEndHex: "#F3EDE2",
+    dotColor: "rgba(120, 113, 108, 0.10)",
+    cardBg: "#FFFFFF",
+    cardBorder: "#E7E0D4",
+    titleColor: "#1C1917",
+    subtitleColor: "#57534E",
+    bodyColor: "#44403C",
+    mutedColor: "#78716C",
+    pillBg: "#F5F0E6",
+    pillText: "#44403C",
+    footerBg: "#F3EDE2",
+    barTrackBg: "#E7E0D4",
+  },
+  "midnight-navy": {
+    label: "Midnight Navy",
+    isLight: false,
+    bgHex: "#060B18",
+    bgGradEndHex: "#0C1933",
+    dotColor: "rgba(56, 189, 248, 0.11)",
+    cardBg: "#0E172C",
+    cardBorder: "rgba(56, 189, 248, 0.22)",
+    titleColor: "#FFFFFF",
+    subtitleColor: "#93C5FD",
+    bodyColor: "#E2E8F0",
+    mutedColor: "#94A3B8",
+    pillBg: "rgba(15, 23, 42, 0.92)",
+    pillText: "#BAE6FD",
+    footerBg: "rgba(10, 18, 36, 0.95)",
+    barTrackBg: "rgba(30, 58, 138, 0.45)",
+  },
+  "soft-slate": {
+    label: "Soft Slate",
+    isLight: false,
+    bgHex: "#111622",
+    bgGradEndHex: "#1A2234",
+    dotColor: "rgba(203, 213, 225, 0.09)",
+    cardBg: "#1E2638",
+    cardBorder: "rgba(203, 213, 225, 0.16)",
+    titleColor: "#F8FAFC",
+    subtitleColor: "#94A3B8",
+    bodyColor: "#E2E8F0",
+    mutedColor: "#94A3B8",
+    pillBg: "rgba(30, 41, 59, 0.85)",
+    pillText: "#E2E8F0",
+    footerBg: "rgba(15, 23, 42, 0.9)",
+    barTrackBg: "rgba(71, 85, 105, 0.65)",
+  },
+};
+
+function getSurfaceTokens(overlay?: WriterAiImageOverlay): SurfaceThemeTokens {
+  const key: InfographicSurfacePreset =
+    overlay?.surfacePreset && overlay.surfacePreset in SURFACE_THEMES
+      ? overlay.surfacePreset
+      : "obsidian-dark";
+  return SURFACE_THEMES[key];
+}
 
 function wrapCanvasText(
   ctx: CanvasRenderingContext2D,
@@ -58,7 +187,7 @@ function drawRoundedPanel(
   r: number,
   fill: string,
   stroke: string,
-  lineWidth = 1.5,
+  lineWidth = 1.4,
 ) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
@@ -69,15 +198,43 @@ function drawRoundedPanel(
   ctx.stroke();
 }
 
+function drawCleanBrandSurfaceCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  tokens: SurfaceThemeTokens,
+  accentHex: string,
+) {
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  grad.addColorStop(0, tokens.bgHex);
+  grad.addColorStop(1, tokens.bgGradEndHex);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = tokens.dotColor;
+  for (let gx = 24; gx < width; gx += 28) {
+    for (let gy = 24; gy < height; gy += 28) {
+      ctx.beginPath();
+      ctx.arc(gx, gy, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(0, 0, width, 4);
+}
+
 function StageIconSvg({
   iconKey,
   colorHex,
+  sizeClass = "h-4 w-4",
 }: {
   iconKey: InfographicStageIconKey;
   colorHex: string;
+  sizeClass?: string;
 }) {
   const props = {
-    className: "h-4 w-4 shrink-0",
+    className: `${sizeClass} shrink-0`,
     style: { color: colorHex },
     "aria-hidden": true as const,
   };
@@ -98,94 +255,62 @@ function StageIconSvg({
       return <Zap {...props} />;
     case "shield":
       return <Shield {...props} />;
+    case "cpu":
+      return <Cpu {...props} />;
+    case "globe":
+      return <Globe {...props} />;
+    case "bar-chart":
+      return <BarChart3 {...props} />;
+    case "check-circle":
+      return <CheckCircle2 {...props} />;
+    case "compass":
+      return <Compass {...props} />;
+    case "database":
+      return <Database {...props} />;
+    case "code":
+      return <Code {...props} />;
+    case "users":
+      return <Users {...props} />;
+    case "lock":
+      return <Lock {...props} />;
+    case "rocket":
+      return <Rocket {...props} />;
+    case "award":
+      return <Award {...props} />;
+    case "book-open":
+      return <BookOpen {...props} />;
+    case "link":
+      return <Link2 {...props} />;
+    case "lightbulb":
+      return <Lightbulb {...props} />;
+    case "activity":
+      return <Activity {...props} />;
     default:
       return <Sparkles {...props} />;
   }
 }
 
-function drawCanvasFunnelTier(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  topY: number,
-  bottomY: number,
-  topRx: number,
-  bottomRx: number,
-  ry: number,
-  colorHex: string,
-) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(cx - topRx, topY);
-  ctx.lineTo(cx + topRx, topY);
-  ctx.lineTo(cx + bottomRx, bottomY);
-  ctx.lineTo(cx - bottomRx, bottomY);
-  ctx.closePath();
-
-  const bodyGrad = ctx.createLinearGradient(cx - topRx, topY, cx + topRx, bottomY);
-  bodyGrad.addColorStop(0, `${colorHex}55`);
-  bodyGrad.addColorStop(0.5, `${colorHex}CC`);
-  bodyGrad.addColorStop(1, `${colorHex}44`);
-  ctx.fillStyle = bodyGrad;
-  ctx.fill();
-  ctx.strokeStyle = colorHex;
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.ellipse(cx, bottomY, bottomRx, ry * 0.72, 0, 0, Math.PI * 2);
-  ctx.fillStyle = `${colorHex}88`;
-  ctx.fill();
-  ctx.strokeStyle = colorHex;
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.ellipse(cx, topY, topRx, ry, 0, 0, Math.PI * 2);
-  ctx.fillStyle = `${colorHex}33`;
-  ctx.fill();
-  ctx.strokeStyle = "#FFFFFF";
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-  ctx.restore();
-}
-
-/**
- * Draws a single Stat Card on the 1200x675 Canvas2D export matching the live
- * `StatsDashboardInfographicOverlay` component (Donut Ring, Dual Bar, Stacked Split, Before->After).
- */
 function drawCanvasStatCard(
   ctx: CanvasRenderingContext2D,
   card: WriterAiStatCard,
+  tokens: SurfaceThemeTokens,
   x: number,
   y: number,
   w: number,
   h: number,
 ) {
-  drawRoundedPanel(
-    ctx,
-    x,
-    y,
-    w,
-    h,
-    14,
-    "rgba(15, 23, 42, 0.90)",
-    "rgba(148, 163, 184, 0.24)",
-    1.2,
-  );
+  drawRoundedPanel(ctx, x, y, w, h, 14, tokens.cardBg, tokens.cardBorder, 1.2);
 
-  // Top colored accent bar
   ctx.fillStyle = card.accentHex;
-  ctx.fillRect(x + 14, y, w - 28, 3);
+  ctx.fillRect(x + 16, y, w - 32, 3);
 
-  // Title & subtitle
-  ctx.fillStyle = "#F8FAFC";
-  ctx.font = "800 17px Inter, system-ui, sans-serif";
-  ctx.fillText(`${card.cardNumber}. ${card.title}`.slice(0, 38), x + 20, y + 32);
+  ctx.fillStyle = tokens.titleColor;
+  ctx.font = "800 16px Inter, system-ui, sans-serif";
+  ctx.fillText(`${card.cardNumber}. ${card.title}`.slice(0, 36), x + 20, y + 32);
 
-  // Source badge top-right
-  const badgeText = card.sourceBadge.slice(0, 26);
+  const badgeText = card.sourceBadge.slice(0, 24);
   ctx.font = "600 11px Inter, system-ui, sans-serif";
-  const badgeW = Math.min(185, ctx.measureText(badgeText).width + 18);
+  const badgeW = Math.min(175, ctx.measureText(badgeText).width + 18);
   drawRoundedPanel(
     ctx,
     x + w - badgeW - 16,
@@ -193,34 +318,31 @@ function drawCanvasStatCard(
     badgeW,
     22,
     11,
-    "rgba(30, 41, 59, 0.92)",
-    "rgba(148, 163, 184, 0.28)",
+    tokens.pillBg,
+    tokens.cardBorder,
     1,
   );
-  ctx.fillStyle = "#CBD5E1";
+  ctx.fillStyle = tokens.pillText;
   ctx.fillText(badgeText, x + w - badgeW - 7, y + 29);
 
-  ctx.fillStyle = "#94A3B8";
+  ctx.fillStyle = tokens.subtitleColor;
   ctx.font = "500 12px Inter, system-ui, sans-serif";
-  ctx.fillText(card.subtitle.slice(0, 68), x + 20, y + 52);
+  ctx.fillText(card.subtitle.slice(0, 64), x + 20, y + 52);
 
-  // Left column: Hero metric + explanation
   ctx.fillStyle = card.accentHex;
-  ctx.font = "900 32px Inter, system-ui, sans-serif";
-  ctx.fillText(card.heroMetric.slice(0, 16), x + 20, y + 106);
+  ctx.font = "900 30px Inter, system-ui, sans-serif";
+  ctx.fillText(card.heroMetric.slice(0, 12), x + 20, y + 104);
 
-  ctx.fillStyle = "#CBD5E1";
-  ctx.font = "400 13px Inter, system-ui, sans-serif";
-  const expLines = wrapCanvasText(ctx, card.explanation, 225, 4);
-  let ey = y + 130;
-  for (const line of expLines) {
+  ctx.fillStyle = tokens.bodyColor;
+  ctx.font = "400 12.5px Inter, system-ui, sans-serif";
+  let ey = y + 128;
+  for (const line of wrapCanvasText(ctx, card.explanation, 220, 4)) {
     ctx.fillText(line, x + 20, ey);
-    ey += 18;
+    ey += 17;
   }
 
-  // Right column: Chart visualization
-  const chartX = x + 265;
-  const chartW = w - 285;
+  const chartX = x + 262;
+  const chartW = w - 282;
 
   if (card.chartType === "donut-ring") {
     const cx = chartX + chartW / 2;
@@ -230,30 +352,44 @@ function drawCanvasStatCard(
 
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(51, 65, 85, 0.85)";
-    ctx.lineWidth = 12;
+    ctx.strokeStyle = tokens.barTrackBg;
+    ctx.lineWidth = 11;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
     ctx.strokeStyle = card.accentHex;
-    ctx.lineWidth = 12;
+    ctx.lineWidth = 11;
     ctx.lineCap = "round";
     ctx.stroke();
 
     ctx.textAlign = "center";
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "800 18px Inter, system-ui, sans-serif";
-    ctx.fillText(card.donutCenterValue || `${Math.round(pct * 100)}%`, cx, cy + 4);
-    ctx.fillStyle = "#94A3B8";
-    ctx.font = "700 9px Inter, system-ui, sans-serif";
-    ctx.fillText((card.donutCenterLabel || "SHARE").toUpperCase(), cx, cy + 20);
+    ctx.fillStyle = tokens.titleColor;
+    ctx.font = "800 17px Inter, system-ui, sans-serif";
+    ctx.fillText(
+      (card.donutCenterValue || `${Math.round(pct * 100)}%`).slice(0, 7),
+      cx,
+      cy + 3,
+    );
+    ctx.fillStyle = tokens.mutedColor;
+    ctx.font = "700 8.5px Inter, system-ui, sans-serif";
+    ctx.fillText(
+      (card.donutCenterLabel || "SHARE").toUpperCase().slice(0, 10),
+      cx,
+      cy + 18,
+    );
     ctx.textAlign = "left";
-  } else if (card.chartType === "stacked-split" && card.bars && card.bars.length >= 2) {
+  } else if (
+    card.chartType === "stacked-split" &&
+    card.bars &&
+    card.bars.length >= 2
+  ) {
     const b0 = card.bars[0];
     const b1 = card.bars[1];
     const total = Math.max(1, b0.percent + b1.percent);
-    const w0 = Math.round((b0.percent / total) * chartW);
+    const pct0 = Math.round((b0.percent / total) * 100);
+    const pct1 = 100 - pct0;
+    const w0 = Math.round((pct0 / 100) * chartW);
     const barY = y + 96;
     const barH = 26;
 
@@ -264,52 +400,50 @@ function drawCanvasStatCard(
 
     ctx.fillStyle = b1.colorHex || "#475569";
     ctx.beginPath();
-    ctx.roundRect(chartX + w0, barY, Math.max(24, chartW - w0), barH, [0, 6, 6, 0]);
+    ctx.roundRect(
+      chartX + w0,
+      barY,
+      Math.max(24, chartW - w0),
+      barH,
+      [0, 6, 6, 0],
+    );
     ctx.fill();
 
     ctx.fillStyle = "#0F172A";
     ctx.font = "800 11px Inter, system-ui, sans-serif";
-    ctx.fillText(b0.valueText, chartX + 10, barY + 17);
+    ctx.fillText(`${pct0}%`, chartX + 10, barY + 17);
 
-    ctx.fillStyle = "#F8FAFC";
-    ctx.fillText(b1.valueText, chartX + w0 + 8, barY + 17);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(`${pct1}%`, chartX + w0 + 8, barY + 17);
 
-    // Legend
-    ctx.fillStyle = "#CBD5E1";
+    ctx.fillStyle = tokens.bodyColor;
     ctx.font = "500 11px Inter, system-ui, sans-serif";
     ctx.fillText(`● ${b0.label}   ● ${b1.label}`, chartX, barY + 46);
-    if (card.footnote) {
-      ctx.fillStyle = "#94A3B8";
-      ctx.font = "400 11px Inter, system-ui, sans-serif";
-      const fnLines = wrapCanvasText(ctx, card.footnote, chartW, 2);
-      let fy = barY + 66;
-      for (const fl of fnLines) {
-        ctx.fillText(fl, chartX, fy);
-        fy += 15;
-      }
-    }
   } else if (card.bars && card.bars.length >= 2) {
     let by = y + 92;
     for (const bar of card.bars.slice(0, 2)) {
-      ctx.fillStyle = "#E2E8F0";
+      ctx.fillStyle = tokens.bodyColor;
       ctx.font = "600 12px Inter, system-ui, sans-serif";
-      ctx.fillText(bar.label.slice(0, 26), chartX, by);
+      ctx.fillText(bar.label.slice(0, 24), chartX, by);
 
       ctx.textAlign = "right";
       ctx.fillStyle = bar.colorHex || card.accentHex;
       ctx.font = "700 12px Inter, system-ui, sans-serif";
-      ctx.fillText(bar.valueText, chartX + chartW, by);
+      ctx.fillText(bar.valueText.slice(0, 16), chartX + chartW, by);
       ctx.textAlign = "left";
 
-      ctx.fillStyle = "rgba(51, 65, 85, 0.75)";
+      ctx.fillStyle = tokens.barTrackBg;
       ctx.beginPath();
-      ctx.roundRect(chartX, by + 8, chartW, 14, 7);
+      ctx.roundRect(chartX, by + 8, chartW, 13, 6.5);
       ctx.fill();
 
-      const fillW = Math.max(14, Math.round((Math.min(100, bar.percent) / 100) * chartW));
+      const fillW = Math.max(
+        14,
+        Math.round((Math.min(100, bar.percent) / 100) * chartW),
+      );
       ctx.fillStyle = bar.colorHex || card.accentHex;
       ctx.beginPath();
-      ctx.roundRect(chartX, by + 8, fillW, 14, 7);
+      ctx.roundRect(chartX, by + 8, fillW, 13, 6.5);
       ctx.fill();
 
       by += 48;
@@ -318,9 +452,7 @@ function drawCanvasStatCard(
 }
 
 /**
- * Flattens the Cloudflare AI backdrop + Universal V3 Vector Infographic
- * (Stats Dashboard, Custom SVG, Funnel, Timeline, Comparison, Steps, or Banner)
- * into a publish-ready 1200×675 PNG directly in the browser.
+ * Exports any V4 Clean Brand Surface Infographic or Photo Visual to a crisp 1200×675 PNG.
  */
 export async function exportHybridVisualToPngDataUrl(
   record: WriterAiImageRecord,
@@ -333,132 +465,268 @@ export async function exportHybridVisualToPngDataUrl(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D context unavailable.");
 
-  const baseImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Failed to load base AI image."));
-    img.src = record.imageDataUrl;
-  });
+  const overlay = record.overlay;
+  const tokens = getSurfaceTokens(overlay);
+  const accentHex = overlay?.brandAccentHex || "#38BDF8";
 
-  const scale = Math.max(width / baseImg.width, height / baseImg.height);
-  const drawW = baseImg.width * scale;
-  const drawH = baseImg.height * scale;
-  ctx.drawImage(baseImg, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
+  if (record.imageDataUrl && record.mode !== "hybrid-infographic") {
+    const baseImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("Failed to load base AI image."));
+      img.src = record.imageDataUrl;
+    });
+    const scale = Math.max(width / baseImg.width, height / baseImg.height);
+    const drawW = baseImg.width * scale;
+    const drawH = baseImg.height * scale;
+    ctx.drawImage(
+      baseImg,
+      (width - drawW) / 2,
+      (height - drawH) / 2,
+      drawW,
+      drawH,
+    );
+  } else {
+    drawCleanBrandSurfaceCanvas(ctx, width, height, tokens, accentHex);
+  }
 
-  if (record.mode !== "editorial-photo" && record.overlay) {
-    const overlay = record.overlay;
-    const layout = overlay.layout || "steps";
+  if (record.mode !== "editorial-photo" && overlay) {
+    const layout = overlay.layout || "pillar-anatomy";
     const stages = overlay.stages || [];
 
-    // 1. STATS DASHBOARD (2x2 Mixed Data-Visualization Intelligence Grid)
     if (
       record.mode === "hybrid-infographic" &&
       layout === "stats-dashboard" &&
       overlay.statsCards &&
       overlay.statsCards.length >= 2
     ) {
-      ctx.fillStyle = "rgba(6, 11, 24, 0.88)";
-      ctx.fillRect(0, 0, width, height);
+      const eyebrowText = (
+        overlay.eyebrow || "DATA INTELLIGENCE REPORT"
+      ).toUpperCase();
+      ctx.font = "700 11px Inter, system-ui, sans-serif";
+      const ew = Math.min(420, ctx.measureText(eyebrowText).width + 24);
+      drawRoundedPanel(ctx, 40, 22, ew, 24, 12, tokens.pillBg, accentHex, 1);
+      ctx.fillStyle = accentHex;
+      ctx.fillText(eyebrowText, 52, 38);
 
-      // Eyebrow pill
-      const eyebrowText = (overlay.eyebrow || "DATA INTELLIGENCE REPORT").toUpperCase();
-      ctx.font = "700 12px Inter, system-ui, sans-serif";
-      const ew = Math.min(420, ctx.measureText(eyebrowText).width + 26);
-      drawRoundedPanel(
-        ctx,
-        40,
-        24,
-        ew,
-        26,
-        13,
-        "rgba(56, 189, 248, 0.14)",
-        "rgba(56, 189, 248, 0.35)",
-        1,
-      );
-      ctx.fillStyle = "#38BDF8";
-      ctx.fillText(eyebrowText, 53, 41);
-
-      // Headline & subheading
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "900 32px Inter, system-ui, sans-serif";
-      ctx.fillText(overlay.headline.slice(0, 56), 40, 86);
+      ctx.fillStyle = tokens.titleColor;
+      ctx.font = "900 30px Inter, system-ui, sans-serif";
+      ctx.fillText(overlay.headline.slice(0, 56), 40, 82);
 
       if (overlay.subheading) {
-        ctx.fillStyle = "#94A3B8";
-        ctx.font = "500 14px Inter, system-ui, sans-serif";
-        ctx.fillText(overlay.subheading.slice(0, 102), 40, 110);
+        ctx.fillStyle = tokens.subtitleColor;
+        ctx.font = "500 13.5px Inter, system-ui, sans-serif";
+        ctx.fillText(overlay.subheading.slice(0, 100), 40, 106);
       }
 
-      // Strategic Pivot badge top-right
       if (overlay.strategicPivotBadge) {
         drawRoundedPanel(
           ctx,
-          width - 280,
-          36,
-          240,
+          width - 275,
+          30,
+          235,
           56,
           12,
-          "rgba(16, 185, 129, 0.12)",
-          "rgba(16, 185, 129, 0.48)",
+          tokens.cardBg,
+          accentHex,
           1.4,
         );
         ctx.textAlign = "right";
-        ctx.fillStyle = "#6EE7B7";
-        ctx.font = "700 11px Inter, system-ui, sans-serif";
-        ctx.fillText(overlay.strategicPivotBadge.label, width - 56, 57);
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = "800 16px Inter, system-ui, sans-serif";
-        ctx.fillText(overlay.strategicPivotBadge.value.slice(0, 26), width - 56, 79);
+        ctx.fillStyle = accentHex;
+        ctx.font = "700 10.5px Inter, system-ui, sans-serif";
+        ctx.fillText(overlay.strategicPivotBadge.label, width - 54, 51);
+        ctx.fillStyle = tokens.titleColor;
+        ctx.font = "800 15px Inter, system-ui, sans-serif";
+        ctx.fillText(
+          overlay.strategicPivotBadge.value.slice(0, 26),
+          width - 54,
+          73,
+        );
         ctx.textAlign = "left";
       }
 
-      // 2x2 Stat Cards
       const cardW = 548;
       const cardH = 224;
       overlay.statsCards.slice(0, 4).forEach((card, idx) => {
         const col = idx % 2;
         const row = Math.floor(idx / 2);
-        const cx = 40 + col * (cardW + 24);
-        const cy = 132 + row * (cardH + 18);
-        drawCanvasStatCard(ctx, card, cx, cy, cardW, cardH);
+        drawCanvasStatCard(
+          ctx,
+          card,
+          tokens,
+          40 + col * (cardW + 24),
+          128 + row * (cardH + 18),
+          cardW,
+          cardH,
+        );
       });
 
-      // Bottom Key Takeaway & Sources Footer
-      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+      ctx.fillStyle = tokens.footerBg;
       ctx.fillRect(0, height - 46, width, 46);
-      ctx.fillStyle = "#FFFFFF";
+      ctx.fillStyle = tokens.titleColor;
       ctx.font = "700 12px Inter, system-ui, sans-serif";
-      const tk = overlay.keyTakeaway
-        ? `Key Takeaway: ${overlay.keyTakeaway.slice(0, 96)}`
-        : "";
-      ctx.fillText(tk, 40, height - 19);
-
+      if (overlay.keyTakeaway) {
+        ctx.fillText(
+          `Key Takeaway: ${overlay.keyTakeaway.slice(0, 96)}`,
+          40,
+          height - 19,
+        );
+      }
       if (overlay.sourcesLine) {
         ctx.textAlign = "right";
-        ctx.fillStyle = "#94A3B8";
+        ctx.fillStyle = tokens.mutedColor;
         ctx.font = "500 11px Inter, system-ui, sans-serif";
-        ctx.fillText(overlay.sourcesLine.slice(0, 74), width - 40, height - 19);
+        ctx.fillText(overlay.sourcesLine.slice(0, 72), width - 40, height - 19);
         ctx.textAlign = "left";
       }
-
       return canvas.toDataURL("image/png");
     }
 
-    // 2. CUSTOM SVG DIAGRAM EXPORT (rasterize SVG layer onto Canvas2D)
+    if (
+      record.mode === "hybrid-infographic" &&
+      layout === "pillar-anatomy" &&
+      overlay.pillarColumns &&
+      overlay.pillarColumns.length >= 2
+    ) {
+      ctx.fillStyle = accentHex;
+      ctx.font = "700 12px Inter, system-ui, sans-serif";
+      ctx.fillText(
+        (overlay.eyebrow || "STRATEGIC PILLAR BREAKDOWN").toUpperCase(),
+        44,
+        44,
+      );
+      ctx.fillStyle = tokens.titleColor;
+      ctx.font = "900 32px Inter, system-ui, sans-serif";
+      ctx.fillText(overlay.headline.slice(0, 58), 44, 84);
+      if (overlay.subheading) {
+        ctx.fillStyle = tokens.subtitleColor;
+        ctx.font = "500 14px Inter, system-ui, sans-serif";
+        ctx.fillText(overlay.subheading.slice(0, 108), 44, 110);
+      }
+
+      const cols = overlay.pillarColumns.slice(0, 3);
+      const colW = 356;
+      const gap = 22;
+      cols.forEach((col, idx) => {
+        const x = 44 + idx * (colW + gap);
+        const y = 138;
+        const h = 456;
+        drawRoundedPanel(ctx, x, y, colW, h, 16, tokens.cardBg, tokens.cardBorder);
+        ctx.fillStyle = col.colorHex;
+        ctx.fillRect(x + 18, y, colW - 36, 4);
+
+        ctx.fillStyle = col.colorHex;
+        ctx.font = "800 11px Inter, system-ui, sans-serif";
+        ctx.fillText(col.badge, x + 22, y + 34);
+
+        ctx.fillStyle = tokens.titleColor;
+        ctx.font = "800 20px Inter, system-ui, sans-serif";
+        let cy = y + 66;
+        for (const tl of wrapCanvasText(ctx, col.title, colW - 44, 2)) {
+          ctx.fillText(tl, x + 22, cy);
+          cy += 25;
+        }
+
+        ctx.fillStyle = tokens.subtitleColor;
+        ctx.font = "500 13.5px Inter, system-ui, sans-serif";
+        cy += 6;
+        for (const sl of wrapCanvasText(ctx, col.summary, colW - 44, 3)) {
+          ctx.fillText(sl, x + 22, cy);
+          cy += 19;
+        }
+
+        cy += 18;
+        ctx.fillStyle = tokens.bodyColor;
+        ctx.font = "500 14px Inter, system-ui, sans-serif";
+        for (const bullet of col.bullets.slice(0, 3)) {
+          for (const bl of wrapCanvasText(ctx, `▸ ${bullet}`, colW - 44, 3)) {
+            ctx.fillText(bl, x + 22, cy);
+            cy += 21;
+          }
+          cy += 12;
+        }
+      });
+
+      if (overlay.keyTakeaway) {
+        ctx.fillStyle = tokens.footerBg;
+        ctx.fillRect(0, height - 48, width, 48);
+        ctx.fillStyle = tokens.titleColor;
+        ctx.font = "700 13px Inter, system-ui, sans-serif";
+        ctx.fillText(
+          `Key Takeaway: ${overlay.keyTakeaway.slice(0, 115)}`,
+          44,
+          height - 19,
+        );
+      }
+      return canvas.toDataURL("image/png");
+    }
+
+    if (
+      record.mode === "hybrid-infographic" &&
+      layout === "checklist" &&
+      overlay.checklistItems &&
+      overlay.checklistItems.length >= 2
+    ) {
+      ctx.fillStyle = accentHex;
+      ctx.font = "700 12px Inter, system-ui, sans-serif";
+      ctx.fillText(
+        (overlay.eyebrow || "ACTIONABLE EXECUTION CHECKLIST").toUpperCase(),
+        44,
+        44,
+      );
+      ctx.fillStyle = tokens.titleColor;
+      ctx.font = "900 32px Inter, system-ui, sans-serif";
+      ctx.fillText(overlay.headline.slice(0, 58), 44, 84);
+
+      const items = overlay.checklistItems.slice(0, 6);
+      const cardW = 544;
+      const cardH = 148;
+      items.forEach((item, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const x = 44 + col * (cardW + 24);
+        const y = 118 + row * (cardH + 16);
+        drawRoundedPanel(ctx, x, y, cardW, cardH, 14, tokens.cardBg, tokens.cardBorder);
+
+        const pColor =
+          item.priority === "High Impact"
+            ? "#F43F5E"
+            : item.priority === "Quick Win"
+              ? "#10B981"
+              : "#38BDF8";
+        ctx.fillStyle = pColor;
+        ctx.font = "800 11px Inter, system-ui, sans-serif";
+        ctx.fillText(
+          `✓ ${item.category.toUpperCase()} · ${item.priority.toUpperCase()}`,
+          x + 20,
+          y + 30,
+        );
+
+        ctx.fillStyle = tokens.titleColor;
+        ctx.font = "800 18px Inter, system-ui, sans-serif";
+        ctx.fillText(item.title.slice(0, 44), x + 20, y + 60);
+
+        ctx.fillStyle = tokens.bodyColor;
+        ctx.font = "400 14px Inter, system-ui, sans-serif";
+        let dy = y + 88;
+        for (const dl of wrapCanvasText(ctx, item.detail, cardW - 40, 2)) {
+          ctx.fillText(dl, x + 20, dy);
+          dy += 20;
+        }
+      });
+      return canvas.toDataURL("image/png");
+    }
+
     if (
       record.mode === "hybrid-infographic" &&
       layout === "custom-svg" &&
       overlay.customSvg
     ) {
-      ctx.fillStyle = "rgba(7, 11, 25, 0.86)";
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.fillStyle = "#38BDF8";
-      ctx.font = "700 13px Inter, system-ui, sans-serif";
+      ctx.fillStyle = accentHex;
+      ctx.font = "700 12px Inter, system-ui, sans-serif";
       ctx.fillText((overlay.eyebrow || "CUSTOM VECTOR DIAGRAM").toUpperCase(), 44, 38);
-
-      ctx.fillStyle = "#FFFFFF";
+      ctx.fillStyle = tokens.titleColor;
       ctx.font = "800 28px Inter, system-ui, sans-serif";
       ctx.fillText(overlay.headline.slice(0, 62), 44, 72);
 
@@ -474,385 +742,81 @@ export async function exportHybridVisualToPngDataUrl(
         });
         ctx.drawImage(svgImg, 24, 86, width - 48, height - 134);
       } catch {
-        // Backdrop + header still preserved cleanly
+        // Keep clean surface + header
       }
-
-      if (overlay.keyTakeaway) {
-        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-        ctx.fillRect(0, height - 42, width, 42);
-        ctx.fillStyle = "#E2E8F0";
-        ctx.font = "600 12px Inter, system-ui, sans-serif";
-        ctx.fillText(`Key Takeaway: ${overlay.keyTakeaway.slice(0, 118)}`, 44, height - 17);
-      }
-
       return canvas.toDataURL("image/png");
     }
 
-    // 3. FUNNEL ARCHETYPE EXPORT
-    if (
-      record.mode === "hybrid-infographic" &&
-      layout === "funnel" &&
-      stages.length >= 3
-    ) {
-      ctx.fillStyle = "rgba(6, 10, 22, 0.84)";
-      ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = accentHex;
+    ctx.font = "700 13px Inter, system-ui, sans-serif";
+    ctx.fillText((overlay.eyebrow || "EDITORIAL VISUAL").toUpperCase(), 48, 52);
 
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#38BDF8";
-      ctx.font = "700 13px Inter, system-ui, sans-serif";
-      ctx.fillText(
-        (overlay.eyebrow || "5-STAGE OPTIMIZATION FUNNEL").toUpperCase(),
-        width / 2,
-        42,
-      );
+    ctx.fillStyle = tokens.titleColor;
+    ctx.font = "900 34px Inter, system-ui, sans-serif";
+    let hy = 94;
+    for (const line of wrapCanvasText(ctx, overlay.headline, width - 96, 2)) {
+      ctx.fillText(line, 48, hy);
+      hy += 42;
+    }
 
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "800 32px Inter, system-ui, sans-serif";
-      ctx.fillText(overlay.headline.toUpperCase().slice(0, 54), width / 2, 78);
-      ctx.textAlign = "left";
-
-      const funnelStages = stages.slice(0, 5);
-      const cx = width / 2;
-      const startY = 122;
-      const tierH = 98;
-      const radii = [
-        { top: 155, bottom: 122 },
-        { top: 122, bottom: 94 },
-        { top: 94, bottom: 68 },
-        { top: 68, bottom: 44 },
-        { top: 44, bottom: 24 },
-      ];
-
-      funnelStages.forEach((stage, idx) => {
-        const topY = startY + idx * tierH;
-        const bottomY = topY + tierH - 10;
-        const midY = (topY + bottomY) / 2;
-        const r = radii[idx] || { top: 44, bottom: 24 };
-
-        drawCanvasFunnelTier(ctx, cx, topY, bottomY, r.top, r.bottom, 13, stage.colorHex);
-
-        const leftBoxX = 44;
-        const leftBoxW = 335;
-        drawRoundedPanel(
-          ctx,
-          leftBoxX,
-          topY + 4,
-          leftBoxW,
-          tierH - 18,
-          12,
-          "rgba(15, 23, 42, 0.88)",
-          `${stage.colorHex}88`,
-        );
-
-        ctx.beginPath();
-        ctx.moveTo(leftBoxX + leftBoxW, midY);
-        ctx.lineTo(cx - (r.top + r.bottom) / 2 - 6, midY);
-        ctx.strokeStyle = stage.colorHex;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        ctx.fillStyle = stage.colorHex;
-        ctx.font = "800 15px Inter, system-ui, sans-serif";
-        const leftTitleLines = wrapCanvasText(ctx, stage.title, leftBoxW - 28, 2);
-        let ly = topY + 28;
-        for (const lLine of leftTitleLines) {
-          ctx.fillText(lLine, leftBoxX + 14, ly);
-          ly += 19;
-        }
-        if (stage.tag) {
-          ctx.fillStyle = "#94A3B8";
-          ctx.font = "700 11px Inter, system-ui, sans-serif";
-          ctx.fillText(`STAGE 0${idx + 1} · ${stage.tag}`, leftBoxX + 14, ly + 2);
-        }
-
-        const rightBoxX = 820;
-        const rightBoxW = 336;
-        ctx.beginPath();
-        ctx.moveTo(cx + (r.top + r.bottom) / 2 + 6, midY);
-        ctx.lineTo(rightBoxX, midY);
-        ctx.strokeStyle = stage.colorHex;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(rightBoxX, midY, 4, 0, Math.PI * 2);
-        ctx.fillStyle = stage.colorHex;
-        ctx.fill();
-
-        drawRoundedPanel(
-          ctx,
-          rightBoxX,
-          topY + 4,
-          rightBoxW,
-          tierH - 18,
-          12,
-          "rgba(15, 23, 42, 0.88)",
-          "rgba(148, 163, 184, 0.28)",
-        );
-
-        ctx.fillStyle = "#F1F5F9";
-        ctx.font = "500 14px Inter, system-ui, sans-serif";
-        const rightLines = wrapCanvasText(ctx, stage.detail, rightBoxW - 28, 3);
-        let ryText = topY + 26;
-        for (const rLine of rightLines) {
-          ctx.fillText(rLine, rightBoxX + 14, ryText);
-          ryText += 18;
+    if (layout === "comparison" && overlay.comparison) {
+      const cardTop = hy + 18;
+      const cardW = 536;
+      const cardH = height - cardTop - 44;
+      [overlay.comparison.left, overlay.comparison.right].forEach((col, i) => {
+        const x = 48 + i * (cardW + 32);
+        drawRoundedPanel(ctx, x, cardTop, cardW, cardH, 16, tokens.cardBg, tokens.cardBorder);
+        ctx.fillStyle = i === 0 ? "#38BDF8" : "#10B981";
+        ctx.fillRect(x + 18, cardTop, cardW - 36, 4);
+        ctx.fillStyle = tokens.titleColor;
+        ctx.font = "800 22px Inter, system-ui, sans-serif";
+        ctx.fillText(col.title.slice(0, 34), x + 26, cardTop + 48);
+        ctx.fillStyle = tokens.bodyColor;
+        ctx.font = "500 16px Inter, system-ui, sans-serif";
+        let py = cardTop + 92;
+        for (const pt of col.points.slice(0, 3)) {
+          for (const pl of wrapCanvasText(ctx, `• ${pt}`, cardW - 52, 3)) {
+            ctx.fillText(pl, x + 26, py);
+            py += 24;
+          }
+          py += 14;
         }
       });
-
-      return canvas.toDataURL("image/png");
-    }
-
-    // 4. TIMELINE / ROADMAP EXPORT
-    if (
-      record.mode === "hybrid-infographic" &&
-      layout === "timeline" &&
-      stages.length >= 3
-    ) {
-      ctx.fillStyle = "rgba(7, 11, 24, 0.85)";
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.fillStyle = "#38BDF8";
-      ctx.font = "700 14px Inter, system-ui, sans-serif";
-      ctx.fillText(
-        (overlay.eyebrow || "STRATEGIC EXECUTION TIMELINE").toUpperCase(),
-        52,
-        52,
-      );
-
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "800 34px Inter, system-ui, sans-serif";
-      ctx.fillText(overlay.headline.slice(0, 56), 52, 92);
-
-      const nodes = stages.slice(0, 5);
-      const trackY = 175;
-      ctx.beginPath();
-      ctx.moveTo(80, trackY);
-      ctx.lineTo(width - 80, trackY);
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      const cardW = 206;
+    } else if (stages.length >= 3) {
+      const count = Math.min(stages.length, layout === "timeline" || layout === "funnel" ? 5 : 4);
       const gap = 16;
-      nodes.forEach((node, idx) => {
-        const x = 52 + idx * (cardW + gap);
-        const centerX = x + cardW / 2;
-
-        ctx.beginPath();
-        ctx.arc(centerX, trackY, 16, 0, Math.PI * 2);
-        ctx.fillStyle = node.colorHex;
-        ctx.fill();
-
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = "800 13px Inter, system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(`0${idx + 1}`, centerX, trackY + 5);
-        ctx.textAlign = "left";
-
-        drawRoundedPanel(
-          ctx,
-          x,
-          216,
-          cardW,
-          395,
-          14,
-          "rgba(15, 23, 42, 0.90)",
-          `${node.colorHex}88`,
-        );
-
-        ctx.fillStyle = node.colorHex;
-        ctx.font = "700 12px Inter, system-ui, sans-serif";
-        ctx.fillText(node.tag || `PHASE 0${idx + 1}`, x + 16, 246);
-
-        ctx.fillStyle = "#FFFFFF";
+      const cardW = Math.floor((width - 96 - gap * (count - 1)) / count);
+      const cardY = hy + 28;
+      const cardH = height - cardY - 52;
+      stages.slice(0, count).forEach((st, idx) => {
+        const x = 48 + idx * (cardW + gap);
+        drawRoundedPanel(ctx, x, cardY, cardW, cardH, 14, tokens.cardBg, tokens.cardBorder);
+        ctx.fillStyle = st.colorHex;
+        ctx.fillRect(x + 14, cardY, cardW - 28, 4);
+        ctx.font = "800 12px Inter, system-ui, sans-serif";
+        ctx.fillText(st.tag || `STEP 0${idx + 1}`, x + 16, cardY + 34);
+        ctx.fillStyle = tokens.titleColor;
         ctx.font = "800 16px Inter, system-ui, sans-serif";
-        let ty = 274;
-        for (const line of wrapCanvasText(ctx, node.title, cardW - 32, 3)) {
-          ctx.fillText(line, x + 16, ty);
+        let ty = cardY + 64;
+        for (const tl of wrapCanvasText(ctx, st.title, cardW - 32, 3)) {
+          ctx.fillText(tl, x + 16, ty);
           ty += 21;
         }
-
-        ctx.fillStyle = "#CBD5E1";
-        ctx.font = "500 14px Inter, system-ui, sans-serif";
+        ctx.fillStyle = tokens.bodyColor;
+        ctx.font = "400 13.5px Inter, system-ui, sans-serif";
         ty += 12;
-        for (const line of wrapCanvasText(ctx, node.detail, cardW - 32, 7)) {
-          ctx.fillText(line, x + 16, ty);
-          ty += 20;
+        for (const dl of wrapCanvasText(ctx, st.detail, cardW - 32, 7)) {
+          ctx.fillText(dl, x + 16, ty);
+          ty += 19;
         }
       });
-
-      return canvas.toDataURL("image/png");
-    }
-
-    // 5. COMPARISON EXPORT
-    if (
-      record.mode === "hybrid-infographic" &&
-      layout === "comparison" &&
-      overlay.comparison
-    ) {
-      ctx.fillStyle = "rgba(8, 12, 22, 0.80)";
-      ctx.fillRect(0, 0, width, height);
-
-      let headerY = 62;
-      if (overlay.eyebrow) {
-        ctx.fillStyle = "#38BDF8";
-        ctx.font = "700 15px Inter, system-ui, sans-serif";
-        ctx.fillText(overlay.eyebrow.toUpperCase(), 56, headerY);
-        headerY += 40;
-      }
-
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "800 36px Inter, system-ui, sans-serif";
-      for (const line of wrapCanvasText(ctx, overlay.headline, width - 112, 2)) {
-        ctx.fillText(line, 56, headerY);
-        headerY += 44;
-      }
-
-      const cardTop = Math.max(170, headerY + 12);
-      const cardW = 524;
-      const cardH = height - cardTop - 42;
-      const cols = [
-        {
-          x: 56,
-          data: overlay.comparison.left,
-          fill: "rgba(15, 23, 42, 0.88)",
-          stroke: "rgba(96, 165, 250, 0.5)",
-          badgeColor: "#93C5FD",
-        },
-        {
-          x: 620,
-          data: overlay.comparison.right,
-          fill: "rgba(12, 28, 24, 0.88)",
-          stroke: "rgba(16, 185, 129, 0.55)",
-          badgeColor: "#6EE7B7",
-        },
-      ];
-
-      for (const col of cols) {
-        drawRoundedPanel(ctx, col.x, cardTop, cardW, cardH, 16, col.fill, col.stroke);
-        let cy = cardTop + 38;
-        if (col.data.badge) {
-          ctx.fillStyle = col.badgeColor;
-          ctx.font = "700 13px Inter, system-ui, sans-serif";
-          ctx.fillText(col.data.badge.toUpperCase(), col.x + 28, cy);
-          cy += 28;
-        }
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = "800 25px Inter, system-ui, sans-serif";
-        ctx.fillText(col.data.title.slice(0, 34), col.x + 28, cy);
-        cy += 40;
-
-        ctx.fillStyle = "#E2E8F0";
-        ctx.font = "500 18px Inter, system-ui, sans-serif";
-        for (const pt of col.data.points.slice(0, 3)) {
-          const lines = wrapCanvasText(ctx, `• ${pt}`, cardW - 56, 3);
-          for (const pl of lines) {
-            ctx.fillText(pl, col.x + 28, cy);
-            cy += 26;
-          }
-          cy += 14;
-        }
-      }
-
-      return canvas.toDataURL("image/png");
-    }
-
-    // 6. 4-STAGE PROCESS GRID (`steps`) EXPORT
-    if (
-      record.mode === "hybrid-infographic" &&
-      layout === "steps" &&
-      stages.length >= 3
-    ) {
-      ctx.fillStyle = "rgba(8, 12, 24, 0.82)";
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.fillStyle = "#38BDF8";
-      ctx.font = "700 14px Inter, system-ui, sans-serif";
-      ctx.fillText(
-        (overlay.eyebrow || "4-STAGE ARCHITECTURE WORKFLOW").toUpperCase(),
-        56,
-        54,
-      );
-
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "800 34px Inter, system-ui, sans-serif";
-      ctx.fillText(overlay.headline.slice(0, 58), 56, 94);
-
-      const gridStages = stages.slice(0, 4);
-      const cardW = 528;
-      const cardH = 232;
-      gridStages.forEach((st, idx) => {
-        const col = idx % 2;
-        const row = Math.floor(idx / 2);
-        const x = 56 + col * (cardW + 32);
-        const y = 136 + row * (cardH + 24);
-
-        drawRoundedPanel(
-          ctx,
-          x,
-          y,
-          cardW,
-          cardH,
-          16,
-          "rgba(15, 23, 42, 0.88)",
-          `${st.colorHex}88`,
-        );
-
-        ctx.fillStyle = st.colorHex;
-        ctx.font = "800 14px Inter, system-ui, sans-serif";
-        ctx.fillText(`STEP 0${idx + 1} · ${st.tag || "CORE"}`, x + 24, y + 36);
-
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = "800 20px Inter, system-ui, sans-serif";
-        let ty = y + 68;
-        for (const tl of wrapCanvasText(ctx, st.title, cardW - 48, 2)) {
-          ctx.fillText(tl, x + 24, ty);
-          ty += 25;
-        }
-
-        ctx.fillStyle = "#CBD5E1";
-        ctx.font = "500 16px Inter, system-ui, sans-serif";
-        let py = ty + 10;
-        for (const pl of wrapCanvasText(ctx, st.detail, cardW - 48, 4)) {
-          ctx.fillText(pl, x + 24, py);
-          py += 24;
-        }
-      });
-
-      return canvas.toDataURL("image/png");
-    }
-
-    // 7. FEATURED BANNER / SPLIT-LEFT EXPORT
-    const grad = ctx.createLinearGradient(0, 0, width * 0.88, 0);
-    grad.addColorStop(0, "rgba(11, 15, 25, 0.92)");
-    grad.addColorStop(0.6, "rgba(11, 15, 25, 0.76)");
-    grad.addColorStop(1, "rgba(11, 15, 25, 0.18)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
-
-    let y = 96;
-    if (overlay.eyebrow) {
-      ctx.fillStyle = "#38BDF8";
-      ctx.font = "700 18px Inter, system-ui, sans-serif";
-      ctx.fillText(overlay.eyebrow.toUpperCase(), 64, y);
-      y += 44;
-    }
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "800 44px Inter, system-ui, sans-serif";
-    for (const line of wrapCanvasText(ctx, overlay.headline, 680, 3)) {
-      ctx.fillText(line, 64, y);
-      y += 54;
-    }
-
-    if (overlay.subheading) {
-      y += 10;
-      ctx.fillStyle = "#CBD5E1";
+    } else if (overlay.subheading) {
+      ctx.fillStyle = tokens.bodyColor;
       ctx.font = "400 22px Inter, system-ui, sans-serif";
-      for (const line of wrapCanvasText(ctx, overlay.subheading, 640, 3)) {
-        ctx.fillText(line, 64, y);
-        y += 32;
+      let sy = hy + 18;
+      for (const sl of wrapCanvasText(ctx, overlay.subheading, 760, 4)) {
+        ctx.fillText(sl, 48, sy);
+        sy += 32;
       }
     }
   }
@@ -860,61 +824,64 @@ export async function exportHybridVisualToPngDataUrl(
   return canvas.toDataURL("image/png");
 }
 
-/**
- * Mini Vector Chart Renderer inside each card of the 2×2 Statistical Intelligence Dashboard.
- */
-function StatCardMiniChart({ card }: { card: WriterAiStatCard }) {
+function StatCardMiniChart({
+  card,
+  tokens,
+}: {
+  card: WriterAiStatCard;
+  tokens: SurfaceThemeTokens;
+}) {
   if (card.chartType === "donut-ring") {
     const pct = Math.max(5, Math.min(100, card.donutPercent ?? 45));
-    const r = 34;
+    const r = 40;
     const circ = 2 * Math.PI * r;
     const dash = (pct / 100) * circ;
     return (
       <div className="flex shrink-0 items-center justify-center">
         <svg
-          viewBox="0 0 92 92"
-          className="h-[88px] w-[88px]"
+          viewBox="0 0 112 112"
+          className="h-[96px] w-[96px]"
           role="img"
           aria-label={`${card.title}: ${card.donutCenterValue || `${pct}%`}`}
         >
           <circle
-            cx="46"
-            cy="46"
+            cx="56"
+            cy="56"
             r={r}
             fill="none"
-            stroke="rgba(51,65,85,0.85)"
-            strokeWidth="9"
+            stroke={tokens.barTrackBg}
+            strokeWidth="10"
           />
           <circle
-            cx="46"
-            cy="46"
+            cx="56"
+            cy="56"
             r={r}
             fill="none"
             stroke={card.accentHex}
-            strokeWidth="9"
+            strokeWidth="10"
             strokeDasharray={`${dash} ${circ}`}
             strokeLinecap="round"
-            transform="rotate(-90 46 46)"
+            transform="rotate(-90 56 56)"
           />
           <text
-            x="46"
-            y="45"
+            x="56"
+            y="54"
             textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="14"
+            fill={tokens.titleColor}
+            fontSize="15"
             fontWeight="800"
           >
-            {card.donutCenterValue || `${pct}%`}
+            {(card.donutCenterValue || `${pct}%`).slice(0, 7)}
           </text>
           <text
-            x="46"
-            y="59"
+            x="56"
+            y="69"
             textAnchor="middle"
-            fill="#94A3B8"
-            fontSize="7"
+            fill={tokens.mutedColor}
+            fontSize="7.5"
             fontWeight="700"
           >
-            {(card.donutCenterLabel || "SHARE").toUpperCase()}
+            {(card.donutCenterLabel || "SHARE").toUpperCase().slice(0, 10)}
           </text>
         </svg>
       </div>
@@ -929,7 +896,10 @@ function StatCardMiniChart({ card }: { card: WriterAiStatCard }) {
     const pct1 = 100 - pct0;
     return (
       <div className="flex-1 space-y-2">
-        <div className="flex h-6 w-full overflow-hidden rounded-md bg-slate-800 text-[10px] font-extrabold">
+        <div
+          className="flex h-6 w-full overflow-hidden rounded-md text-[10px] font-extrabold"
+          style={{ backgroundColor: tokens.barTrackBg }}
+        >
           <div
             className="flex items-center justify-center px-1.5 text-slate-950"
             style={{
@@ -937,36 +907,42 @@ function StatCardMiniChart({ card }: { card: WriterAiStatCard }) {
               backgroundColor: b0.colorHex || "#F59E0B",
             }}
           >
-            <span className="truncate">{b0.valueText}</span>
+            <span className="truncate">{pct0}%</span>
           </div>
           <div
-            className="flex items-center justify-center px-1.5 text-slate-100"
+            className="flex items-center justify-center px-1.5 text-white"
             style={{
               width: `${pct1}%`,
               backgroundColor: b1.colorHex || "#475569",
             }}
           >
-            <span className="truncate">{b1.valueText}</span>
+            <span className="truncate">{pct1}%</span>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-300">
+        <div
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]"
+          style={{ color: tokens.bodyColor }}
+        >
           <span className="inline-flex items-center gap-1">
             <span
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: b0.colorHex || "#F59E0B" }}
             />
-            {b0.label}
+            {b0.label} ({pct0}%)
           </span>
           <span className="inline-flex items-center gap-1">
             <span
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: b1.colorHex || "#475569" }}
             />
-            {b1.label}
+            {b1.label} ({pct1}%)
           </span>
         </div>
         {card.footnote ? (
-          <p className="text-[10px] leading-snug text-slate-400">
+          <p
+            className="text-[10px] leading-snug"
+            style={{ color: tokens.mutedColor }}
+          >
             {card.footnote}
           </p>
         ) : null}
@@ -974,14 +950,15 @@ function StatCardMiniChart({ card }: { card: WriterAiStatCard }) {
     );
   }
 
-  // dual-bar & before-after
   const bars = card.bars || [];
   return (
     <div className="flex-1 space-y-2.5">
       {bars.slice(0, 2).map((bar, idx) => (
         <div key={`${card.id}-bar-${idx}`} className="space-y-1">
           <div className="flex items-center justify-between gap-2 text-[10px]">
-            <span className="font-medium text-slate-200">{bar.label}</span>
+            <span className="font-medium" style={{ color: tokens.bodyColor }}>
+              {bar.label}
+            </span>
             <span
               className="shrink-0 font-bold"
               style={{ color: bar.colorHex || card.accentHex }}
@@ -989,7 +966,10 @@ function StatCardMiniChart({ card }: { card: WriterAiStatCard }) {
               {bar.valueText}
             </span>
           </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800/90">
+          <div
+            className="h-2.5 w-full overflow-hidden rounded-full"
+            style={{ backgroundColor: tokens.barTrackBg }}
+          >
             <div
               className="h-full rounded-full"
               style={{
@@ -1004,54 +984,91 @@ function StatCardMiniChart({ card }: { card: WriterAiStatCard }) {
   );
 }
 
-/**
- * Universal V3 2×2 Statistical Data-Visualization Dashboard Overlay
- * (Matches the Antigravity intelligence grid benchmark with Donut, Dual Bar,
- * Stacked Split, Before->After Delta, Strategic Pivot Pill, Key Takeaway & Sources).
- */
 function StatsDashboardInfographicOverlay({
   overlay,
+  tokens,
+  accentHex,
+  editable,
+  onHeadlineBlur,
 }: {
   overlay: WriterAiImageOverlay;
+  tokens: SurfaceThemeTokens;
+  accentHex: string;
+  editable?: boolean;
+  onHeadlineBlur?: (val: string) => void;
 }) {
   const cards = (overlay.statsCards || []).slice(0, 4);
   return (
     <div
-      className="relative z-10 flex min-h-[380px] flex-col justify-between bg-[#060B18]/88 p-4 text-white sm:p-6"
+      className="relative z-10 flex min-h-[380px] flex-col justify-between p-5 sm:p-6"
       data-testid="stats-dashboard-overlay"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-sky-300">
-            {overlay.eyebrow || "DATA INTELLIGENCE REPORT • 2025–2026"}
+          <span
+            className="inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em]"
+            style={{
+              borderColor: `${accentHex}55`,
+              backgroundColor: `${accentHex}18`,
+              color: accentHex,
+            }}
+          >
+            {overlay.eyebrow || "DATA INTELLIGENCE REPORT"}
           </span>
-          <h3 className="mt-1.5 text-lg font-black leading-tight tracking-tight text-white sm:text-2xl break-words">
+          <h3
+            contentEditable={editable}
+            suppressContentEditableWarning
+            onBlur={(e) => onHeadlineBlur?.(e.currentTarget.textContent || "")}
+            className={`mt-1.5 text-lg font-black leading-tight tracking-tight sm:text-2xl break-words ${
+              editable ? "rounded px-1 outline-dashed outline-1 outline-sky-400" : ""
+            }`}
+            style={{ color: tokens.titleColor }}
+          >
             {overlay.headline}
           </h3>
           {overlay.subheading ? (
-            <p className="mt-1 text-xs leading-snug text-slate-400 break-words">
+            <p
+              className="mt-1 text-xs leading-snug break-words"
+              style={{ color: tokens.subtitleColor }}
+            >
               {overlay.subheading}
             </p>
           ) : null}
         </div>
 
         {overlay.strategicPivotBadge ? (
-          <div className="shrink-0 rounded-xl border border-emerald-400/40 bg-emerald-500/12 px-3.5 py-2 text-right shadow-sm backdrop-blur-xs">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+          <div
+            className="shrink-0 rounded-xl border px-3.5 py-2 text-right shadow-xs"
+            style={{
+              borderColor: `${accentHex}55`,
+              backgroundColor: tokens.cardBg,
+            }}
+          >
+            <div
+              className="text-[10px] font-bold uppercase tracking-wider"
+              style={{ color: accentHex }}
+            >
               {overlay.strategicPivotBadge.label}
             </div>
-            <div className="mt-0.5 text-xs font-black text-white sm:text-sm">
+            <div
+              className="mt-0.5 text-xs font-black sm:text-sm"
+              style={{ color: tokens.titleColor }}
+            >
               {overlay.strategicPivotBadge.value}
             </div>
           </div>
         ) : null}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2">
         {cards.map((card) => (
           <div
             key={card.id}
-            className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-white/12 bg-[#0E1629]/90 p-3.5 shadow-sm backdrop-blur-xs"
+            className="relative flex flex-col justify-between overflow-hidden rounded-xl border p-4 shadow-xs"
+            style={{
+              backgroundColor: tokens.cardBg,
+              borderColor: tokens.cardBorder,
+            }}
           >
             <div
               className="absolute inset-x-3 top-0 h-[3px] rounded-b-full"
@@ -1059,46 +1076,76 @@ function StatsDashboardInfographicOverlay({
             />
             <div className="flex items-start justify-between gap-2 pt-0.5">
               <div className="min-w-0">
-                <h4 className="text-xs font-extrabold leading-snug text-white sm:text-sm break-words">
+                <h4
+                  className="text-xs font-extrabold leading-snug sm:text-sm break-words"
+                  style={{ color: tokens.titleColor }}
+                >
                   {card.cardNumber}. {card.title}
                 </h4>
-                <p className="mt-0.5 text-[10px] leading-snug text-slate-400 break-words">
+                <p
+                  className="mt-0.5 text-[10px] leading-snug break-words"
+                  style={{ color: tokens.subtitleColor }}
+                >
                   {card.subtitle}
                 </p>
               </div>
-              <span className="shrink-0 rounded-full border border-white/15 bg-slate-800/90 px-2 py-0.5 text-[9px] font-semibold text-slate-200">
+              <span
+                className="shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-semibold"
+                style={{
+                  borderColor: tokens.cardBorder,
+                  backgroundColor: tokens.pillBg,
+                  color: tokens.pillText,
+                }}
+              >
                 {card.sourceBadge}
               </span>
             </div>
 
-            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="sm:w-[44%] shrink-0">
+            <div className="mt-3.5 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="shrink-0 sm:w-[44%]">
                 <div
-                  className="text-xl font-black leading-none tracking-tight sm:text-2xl"
+                  className="whitespace-nowrap text-2xl font-black leading-none tracking-tight"
                   style={{ color: card.accentHex }}
                 >
                   {card.heroMetric}
                 </div>
-                <p className="mt-1.5 text-[11px] leading-snug text-slate-300 break-words">
+                <p
+                  className="mt-2 text-[11px] leading-snug break-words"
+                  style={{ color: tokens.bodyColor }}
+                >
                   {card.explanation}
                 </p>
               </div>
-              <StatCardMiniChart card={card} />
+              <StatCardMiniChart card={card} tokens={tokens} />
             </div>
           </div>
         ))}
       </div>
 
       {overlay.keyTakeaway || overlay.sourcesLine ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px]">
+        <div
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-[11px]"
+          style={{ borderColor: tokens.cardBorder }}
+        >
           {overlay.keyTakeaway ? (
-            <p className="min-w-0 flex-1 text-slate-200 break-words">
-              <span className="font-extrabold text-white">Key Takeaway: </span>
+            <p
+              className="min-w-0 flex-1 break-words"
+              style={{ color: tokens.bodyColor }}
+            >
+              <span
+                className="font-extrabold"
+                style={{ color: tokens.titleColor }}
+              >
+                Key Takeaway:{" "}
+              </span>
               {overlay.keyTakeaway}
             </p>
           ) : null}
           {overlay.sourcesLine ? (
-            <span className="shrink-0 text-[10px] text-slate-400">
+            <span
+              className="shrink-0 text-[10px]"
+              style={{ color: tokens.mutedColor }}
+            >
               {overlay.sourcesLine}
             </span>
           ) : null}
@@ -1108,70 +1155,420 @@ function StatsDashboardInfographicOverlay({
   );
 }
 
-/**
- * Universal V3 Open-Ended Bespoke SVG Diagram Overlay (Venn, SWOT, Flywheel, Architecture).
- */
-function CustomSvgInfographicOverlay({
+function PillarAnatomyInfographicOverlay({
   overlay,
+  tokens,
+  accentHex,
+  editable,
+  onHeadlineBlur,
 }: {
   overlay: WriterAiImageOverlay;
+  tokens: SurfaceThemeTokens;
+  accentHex: string;
+  editable?: boolean;
+  onHeadlineBlur?: (val: string) => void;
 }) {
+  const cols = (overlay.pillarColumns || []).slice(0, 3);
   return (
     <div
-      className="relative z-10 flex min-h-[380px] flex-col justify-between bg-[#070B19]/86 p-4 text-white sm:p-6"
-      data-testid="custom-svg-overlay"
+      className="relative z-10 flex min-h-[380px] flex-col justify-between p-5 sm:p-6"
+      data-testid="pillar-anatomy-overlay"
     >
       <div>
-        <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-sky-300">
-          {overlay.eyebrow || "CUSTOM VECTOR DIAGRAM"}
+        <span
+          className="inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em]"
+          style={{
+            borderColor: `${accentHex}55`,
+            backgroundColor: `${accentHex}18`,
+            color: accentHex,
+          }}
+        >
+          {overlay.eyebrow || "STRATEGIC PILLAR BREAKDOWN"}
         </span>
-        <h3 className="mt-1.5 text-lg font-black leading-tight text-white sm:text-xl break-words">
+        <h3
+          contentEditable={editable}
+          suppressContentEditableWarning
+          onBlur={(e) => onHeadlineBlur?.(e.currentTarget.textContent || "")}
+          className={`mt-1.5 text-lg font-black leading-tight tracking-tight sm:text-2xl break-words ${
+            editable ? "rounded px-1 outline-dashed outline-1 outline-sky-400" : ""
+          }`}
+          style={{ color: tokens.titleColor }}
+        >
           {overlay.headline}
         </h3>
         {overlay.subheading ? (
-          <p className="mt-0.5 text-xs text-slate-400 break-words">
+          <p
+            className="mt-1 text-xs leading-snug break-words"
+            style={{ color: tokens.subtitleColor }}
+          >
             {overlay.subheading}
           </p>
         ) : null}
       </div>
 
-      {overlay.customSvg ? (
-        <div
-          className="mt-3 w-full overflow-hidden rounded-xl border border-white/10 bg-[#0B1120]/70 p-2 [&_svg]:h-auto [&_svg]:w-full"
-          dangerouslySetInnerHTML={{ __html: overlay.customSvg }}
-        />
-      ) : null}
+      <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-3">
+        {cols.map((col) => (
+          <div
+            key={col.id}
+            className="relative flex flex-col justify-between overflow-hidden rounded-xl border p-4 shadow-xs"
+            style={{
+              backgroundColor: tokens.cardBg,
+              borderColor: tokens.cardBorder,
+            }}
+          >
+            <div
+              className="absolute inset-x-3 top-0 h-[3px] rounded-b-full"
+              style={{ backgroundColor: col.colorHex }}
+            />
+            <div>
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <span
+                  className="text-[10px] font-extrabold uppercase tracking-wider"
+                  style={{ color: col.colorHex }}
+                >
+                  {col.badge}
+                </span>
+                <span
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border"
+                  style={{
+                    backgroundColor: `${col.colorHex}18`,
+                    borderColor: `${col.colorHex}45`,
+                  }}
+                >
+                  <StageIconSvg iconKey={col.iconKey} colorHex={col.colorHex} />
+                </span>
+              </div>
 
-      {overlay.keyTakeaway || overlay.sourcesLine ? (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-[11px]">
-          {overlay.keyTakeaway ? (
-            <p className="min-w-0 flex-1 text-slate-200 break-words">
-              <span className="font-bold text-white">Key Takeaway: </span>
-              {overlay.keyTakeaway}
-            </p>
-          ) : null}
-          {overlay.sourcesLine ? (
-            <span className="shrink-0 text-[10px] text-slate-400">
-              {overlay.sourcesLine}
-            </span>
-          ) : null}
+              <h4
+                className="mt-2.5 text-sm font-black leading-snug break-words"
+                style={{ color: tokens.titleColor }}
+              >
+                {col.title}
+              </h4>
+              <p
+                className="mt-1 text-[11px] leading-snug break-words"
+                style={{ color: tokens.subtitleColor }}
+              >
+                {col.summary}
+              </p>
+
+              <ul className="mt-3 space-y-2 border-t pt-3" style={{ borderColor: tokens.cardBorder }}>
+                {col.bullets.slice(0, 3).map((b, idx) => (
+                  <li
+                    key={`${col.id}-b-${idx}`}
+                    className="flex items-start gap-2 text-[11px] leading-snug break-words"
+                    style={{ color: tokens.bodyColor }}
+                  >
+                    <span
+                      className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: col.colorHex }}
+                    />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {overlay.keyTakeaway ? (
+        <div
+          className="mt-4 border-t pt-2.5 text-[11px]"
+          style={{ borderColor: tokens.cardBorder, color: tokens.bodyColor }}
+        >
+          <span className="font-extrabold" style={{ color: tokens.titleColor }}>
+            Key Takeaway:{" "}
+          </span>
+          {overlay.keyTakeaway}
         </div>
       ) : null}
     </div>
   );
 }
 
-/**
- * Interactive 5-Tier 3D Conical Funnel Overlay (full word-wrapping — zero truncation).
- */
+function ChecklistInfographicOverlay({
+  overlay,
+  tokens,
+  accentHex,
+  editable,
+  onHeadlineBlur,
+}: {
+  overlay: WriterAiImageOverlay;
+  tokens: SurfaceThemeTokens;
+  accentHex: string;
+  editable?: boolean;
+  onHeadlineBlur?: (val: string) => void;
+}) {
+  const items = (overlay.checklistItems || []).slice(0, 6);
+  return (
+    <div
+      className="relative z-10 flex min-h-[380px] flex-col justify-between p-5 sm:p-6"
+      data-testid="checklist-overlay"
+    >
+      <div>
+        <span
+          className="inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em]"
+          style={{
+            borderColor: `${accentHex}55`,
+            backgroundColor: `${accentHex}18`,
+            color: accentHex,
+          }}
+        >
+          {overlay.eyebrow || "ACTIONABLE EXECUTION CHECKLIST"}
+        </span>
+        <h3
+          contentEditable={editable}
+          suppressContentEditableWarning
+          onBlur={(e) => onHeadlineBlur?.(e.currentTarget.textContent || "")}
+          className="mt-1.5 text-lg font-black leading-tight sm:text-2xl break-words"
+          style={{ color: tokens.titleColor }}
+        >
+          {overlay.headline}
+        </h3>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {items.map((item) => {
+          const badgeHex =
+            item.priority === "High Impact"
+              ? "#F43F5E"
+              : item.priority === "Quick Win"
+                ? "#10B981"
+                : accentHex;
+          return (
+            <div
+              key={item.id}
+              className="flex items-start gap-3 rounded-xl border p-3.5 shadow-xs"
+              style={{
+                backgroundColor: tokens.cardBg,
+                borderColor: tokens.cardBorder,
+              }}
+            >
+              <CheckCircle2
+                className="mt-0.5 h-4 w-4 shrink-0"
+                style={{ color: badgeHex }}
+                aria-hidden
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span
+                    className="text-xs font-extrabold leading-snug break-words"
+                    style={{ color: tokens.titleColor }}
+                  >
+                    {item.title}
+                  </span>
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[9px] font-bold uppercase"
+                    style={{
+                      backgroundColor: `${badgeHex}1F`,
+                      color: badgeHex,
+                    }}
+                  >
+                    {item.priority}
+                  </span>
+                </div>
+                <p
+                  className="mt-1 text-[11px] leading-snug break-words"
+                  style={{ color: tokens.bodyColor }}
+                >
+                  {item.detail}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ProcessFlowInfographicOverlay({
+  overlay,
+  tokens,
+  accentHex,
+}: {
+  overlay: WriterAiImageOverlay;
+  tokens: SurfaceThemeTokens;
+  accentHex: string;
+}) {
+  const steps = (overlay.stages || []).slice(0, 4);
+  return (
+    <div
+      className="relative z-10 flex min-h-[360px] flex-col justify-between p-5 sm:p-6"
+      data-testid="process-flow-overlay"
+    >
+      <div>
+        <span
+          className="inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em]"
+          style={{
+            borderColor: `${accentHex}55`,
+            backgroundColor: `${accentHex}18`,
+            color: accentHex,
+          }}
+        >
+          {overlay.eyebrow || "CONNECTED WORKFLOW"}
+        </span>
+        <h3
+          className="mt-1.5 text-lg font-black leading-tight sm:text-2xl break-words"
+          style={{ color: tokens.titleColor }}
+        >
+          {overlay.headline}
+        </h3>
+        {overlay.subheading ? (
+          <p
+            className="mt-1 text-xs leading-snug break-words"
+            style={{ color: tokens.subtitleColor }}
+          >
+            {overlay.subheading}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-4">
+        {steps.map((st, idx) => (
+          <div key={st.slotId} className="relative flex items-stretch">
+            <div
+              className="flex flex-1 flex-col justify-between rounded-xl border p-4 shadow-xs"
+              style={{
+                backgroundColor: tokens.cardBg,
+                borderColor: tokens.cardBorder,
+              }}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-black text-white"
+                    style={{ backgroundColor: st.colorHex }}
+                  >
+                    0{st.stepNumber}
+                  </span>
+                  <StageIconSvg iconKey={st.iconKey} colorHex={st.colorHex} />
+                </div>
+                <div
+                  className="mt-3 text-xs font-extrabold leading-snug break-words"
+                  style={{ color: st.colorHex }}
+                >
+                  {st.title}
+                </div>
+                <p
+                  className="mt-1.5 text-[11px] leading-relaxed break-words"
+                  style={{ color: tokens.bodyColor }}
+                >
+                  {st.detail}
+                </p>
+              </div>
+              {st.tag ? (
+                <div
+                  className="mt-3 border-t pt-2 text-[9px] font-bold uppercase tracking-wider"
+                  style={{
+                    borderColor: tokens.cardBorder,
+                    color: tokens.mutedColor,
+                  }}
+                >
+                  {st.tag}
+                </div>
+              ) : null}
+            </div>
+            {idx < steps.length - 1 ? (
+              <div className="hidden items-center justify-center pl-1 md:flex">
+                <ArrowRight
+                  className="h-4 w-4 shrink-0"
+                  style={{ color: tokens.mutedColor }}
+                  aria-hidden
+                />
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+
+      {overlay.keyTakeaway ? (
+        <div
+          className="mt-4 border-t pt-2.5 text-[11px]"
+          style={{ borderColor: tokens.cardBorder, color: tokens.bodyColor }}
+        >
+          <span className="font-extrabold" style={{ color: tokens.titleColor }}>
+            Key Takeaway:{" "}
+          </span>
+          {overlay.keyTakeaway}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function CustomSvgInfographicOverlay({
+  overlay,
+  tokens,
+  accentHex,
+}: {
+  overlay: WriterAiImageOverlay;
+  tokens: SurfaceThemeTokens;
+  accentHex: string;
+}) {
+  return (
+    <div
+      className="relative z-10 flex min-h-[380px] flex-col justify-between p-5 sm:p-6"
+      data-testid="custom-svg-overlay"
+    >
+      <div>
+        <span
+          className="inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em]"
+          style={{
+            borderColor: `${accentHex}55`,
+            backgroundColor: `${accentHex}18`,
+            color: accentHex,
+          }}
+        >
+          {overlay.eyebrow || "CUSTOM VECTOR DIAGRAM"}
+        </span>
+        <h3
+          className="mt-1.5 text-lg font-black leading-tight sm:text-xl break-words"
+          style={{ color: tokens.titleColor }}
+        >
+          {overlay.headline}
+        </h3>
+      </div>
+
+      {overlay.customSvg ? (
+        <div
+          className="mt-3 w-full overflow-hidden rounded-xl border p-2 [&_svg]:h-auto [&_svg]:w-full"
+          style={{
+            borderColor: tokens.cardBorder,
+            backgroundColor: tokens.cardBg,
+          }}
+          dangerouslySetInnerHTML={{ __html: overlay.customSvg }}
+        />
+      ) : null}
+
+      {overlay.keyTakeaway ? (
+        <div
+          className="mt-3 border-t pt-2 text-[11px]"
+          style={{ borderColor: tokens.cardBorder, color: tokens.bodyColor }}
+        >
+          <span className="font-bold" style={{ color: tokens.titleColor }}>
+            Key Takeaway:{" "}
+          </span>
+          {overlay.keyTakeaway}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function FunnelInfographicOverlay({
   eyebrow,
   headline,
   stages,
+  tokens,
+  accentHex,
 }: {
   eyebrow?: string;
   headline: string;
   stages: WriterAiInfographicStageSlot[];
+  tokens: SurfaceThemeTokens;
+  accentHex: string;
 }) {
   const funnelStages = stages.slice(0, 5);
   const tiers = [
@@ -1183,12 +1580,22 @@ function FunnelInfographicOverlay({
   ];
 
   return (
-    <div className="relative z-10 flex min-h-[360px] flex-col justify-between bg-[#060A17]/84 p-4 text-white sm:p-6">
+    <div className="relative z-10 flex min-h-[360px] flex-col justify-between p-4 sm:p-6">
       <div className="text-center">
-        <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-sky-300">
+        <span
+          className="inline-block rounded-full border px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em]"
+          style={{
+            borderColor: `${accentHex}55`,
+            backgroundColor: `${accentHex}18`,
+            color: accentHex,
+          }}
+        >
           {eyebrow || "5-STAGE OPTIMIZATION FUNNEL"}
         </span>
-        <h3 className="mt-1.5 text-base font-black uppercase tracking-wide text-white sm:text-xl break-words">
+        <h3
+          className="mt-1.5 text-base font-black uppercase tracking-wide sm:text-xl break-words"
+          style={{ color: tokens.titleColor }}
+        >
           {headline}
         </h3>
       </div>
@@ -1198,8 +1605,11 @@ function FunnelInfographicOverlay({
           {funnelStages.map((stage) => (
             <div
               key={stage.slotId}
-              className="flex items-start gap-2.5 rounded-xl border bg-[#0F172A]/90 px-3 py-2 shadow-sm backdrop-blur-xs"
-              style={{ borderColor: `${stage.colorHex}66` }}
+              className="flex items-start gap-2.5 rounded-xl border px-3 py-2 shadow-xs"
+              style={{
+                backgroundColor: tokens.cardBg,
+                borderColor: `${stage.colorHex}66`,
+              }}
             >
               <div
                 className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border"
@@ -1221,7 +1631,10 @@ function FunnelInfographicOverlay({
                   {stage.title}
                 </div>
                 {stage.tag ? (
-                  <div className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div
+                    className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider"
+                    style={{ color: tokens.mutedColor }}
+                  >
                     Stage 0{stage.stepNumber} · {stage.tag}
                   </div>
                 ) : null}
@@ -1233,27 +1646,10 @@ function FunnelInfographicOverlay({
         <div className="hidden md:col-span-4 md:flex md:items-center md:justify-center">
           <svg
             viewBox="0 0 260 296"
-            className="h-[275px] w-full max-w-[250px] drop-shadow-[0_0_24px_rgba(56,189,248,0.22)]"
+            className="h-[275px] w-full max-w-[250px]"
             role="img"
             aria-label="5-stage conical funnel diagram"
           >
-            <defs>
-              {funnelStages.map((st, idx) => (
-                <linearGradient
-                  key={`grad-${st.slotId}`}
-                  id={`funnel-tier-grad-${idx}`}
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="0%"
-                >
-                  <stop offset="0%" stopColor={st.colorHex} stopOpacity="0.42" />
-                  <stop offset="50%" stopColor={st.colorHex} stopOpacity="0.88" />
-                  <stop offset="100%" stopColor={st.colorHex} stopOpacity="0.42" />
-                </linearGradient>
-              ))}
-            </defs>
-
             {funnelStages.map((st, idx) => {
               const t = tiers[idx] || tiers[tiers.length - 1];
               const cx = 130;
@@ -1264,7 +1660,6 @@ function FunnelInfographicOverlay({
               const yTop = t.y;
               const yBot = t.y + t.h;
               const midY = (yTop + yBot) / 2;
-
               return (
                 <g key={`svg-tier-${st.slotId}`}>
                   <line
@@ -1276,7 +1671,6 @@ function FunnelInfographicOverlay({
                     strokeWidth="1.5"
                     strokeDasharray="3 2"
                   />
-                  <circle cx={6} cy={midY} r={3} fill={st.colorHex} />
                   <line
                     x1={x2Top - 6}
                     y1={midY}
@@ -1286,11 +1680,10 @@ function FunnelInfographicOverlay({
                     strokeWidth="1.5"
                     strokeDasharray="3 2"
                   />
-                  <circle cx={254} cy={midY} r={3} fill={st.colorHex} />
-
                   <polygon
                     points={`${x1Top},${yTop} ${x2Top},${yTop} ${x2Bot},${yBot} ${x1Bot},${yBot}`}
-                    fill={`url(#funnel-tier-grad-${idx})`}
+                    fill={st.colorHex}
+                    fillOpacity="0.72"
                     stroke={st.colorHex}
                     strokeWidth="1.5"
                   />
@@ -1300,9 +1693,7 @@ function FunnelInfographicOverlay({
                     rx={t.botW / 2}
                     ry={7}
                     fill={st.colorHex}
-                    fillOpacity="0.65"
-                    stroke={st.colorHex}
-                    strokeWidth="1.2"
+                    fillOpacity="0.88"
                   />
                   <ellipse
                     cx={cx}
@@ -1310,10 +1701,10 @@ function FunnelInfographicOverlay({
                     rx={t.topW / 2}
                     ry={9}
                     fill={st.colorHex}
-                    fillOpacity="0.28"
+                    fillOpacity="0.32"
                     stroke="#FFFFFF"
-                    strokeOpacity="0.8"
-                    strokeWidth="1.3"
+                    strokeOpacity="0.7"
+                    strokeWidth="1.2"
                   />
                   <text
                     x={cx}
@@ -1335,7 +1726,12 @@ function FunnelInfographicOverlay({
           {funnelStages.map((stage) => (
             <div
               key={`detail-${stage.slotId}`}
-              className="break-words rounded-xl border border-white/12 bg-[#0F172A]/88 px-3 py-2 text-[11px] leading-snug text-slate-100 shadow-sm backdrop-blur-xs"
+              className="break-words rounded-xl border px-3 py-2 text-[11px] leading-snug shadow-xs"
+              style={{
+                backgroundColor: tokens.cardBg,
+                borderColor: tokens.cardBorder,
+                color: tokens.bodyColor,
+              }}
             >
               <span
                 className="mr-1.5 inline-block h-2 w-2 rounded-full"
@@ -1353,116 +1749,105 @@ function FunnelInfographicOverlay({
 function TimelineInfographicOverlay({
   eyebrow,
   headline,
+  subheading,
   stages,
+  tokens,
+  accentHex,
 }: {
   eyebrow?: string;
   headline: string;
+  subheading?: string;
   stages: WriterAiInfographicStageSlot[];
+  tokens: SurfaceThemeTokens;
+  accentHex: string;
 }) {
   const nodes = stages.slice(0, 5);
   return (
-    <div className="relative z-10 flex min-h-[340px] flex-col justify-between bg-[#070B18]/86 p-5 text-white sm:p-6">
+    <div className="relative z-10 flex min-h-[360px] flex-col justify-between p-5 sm:p-6">
       <div>
-        <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.15em] text-sky-300">
+        <span
+          className="inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.15em]"
+          style={{
+            borderColor: `${accentHex}55`,
+            backgroundColor: `${accentHex}18`,
+            color: accentHex,
+          }}
+        >
           {eyebrow || "STRATEGIC EXECUTION ROADMAP"}
         </span>
-        <h3 className="mt-1.5 text-lg font-black tracking-tight text-white sm:text-xl break-words">
+        <h3
+          className="mt-1.5 text-lg font-black tracking-tight sm:text-2xl break-words"
+          style={{ color: tokens.titleColor }}
+        >
           {headline}
         </h3>
+        {subheading ? (
+          <p
+            className="mt-1 text-xs leading-snug break-words"
+            style={{ color: tokens.subtitleColor }}
+          >
+            {subheading}
+          </p>
+        ) : null}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-5">
-        {nodes.map((node) => (
-          <div
-            key={node.slotId}
-            className="flex flex-col justify-between rounded-xl border bg-[#0F172A]/90 p-3 backdrop-blur-xs"
-            style={{ borderColor: `${node.colorHex}66` }}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-1.5">
+      <div className="relative mt-5">
+        <div
+          className="hidden sm:block absolute left-6 right-6 top-3 h-[2px]"
+          style={{ backgroundColor: `${accentHex}44` }}
+          aria-hidden
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+          {nodes.map((node) => (
+            <div key={node.slotId} className="relative flex flex-col">
+              <div className="mb-2.5 flex items-center gap-2">
                 <span
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black text-white"
+                  className="relative z-10 inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black text-white shadow-xs"
                   style={{ backgroundColor: node.colorHex }}
                 >
                   0{node.stepNumber}
                 </span>
-                <StageIconSvg
-                  iconKey={node.iconKey}
-                  colorHex={node.colorHex}
-                />
+                {node.tag ? (
+                  <span
+                    className="text-[9px] font-bold uppercase tracking-wider"
+                    style={{ color: tokens.mutedColor }}
+                  >
+                    {node.tag}
+                  </span>
+                ) : null}
               </div>
+
               <div
-                className="mt-2 break-words text-xs font-extrabold leading-snug"
-                style={{ color: node.colorHex }}
+                className="flex flex-1 flex-col justify-between rounded-xl border p-3.5 shadow-xs"
+                style={{
+                  backgroundColor: tokens.cardBg,
+                  borderColor: `${node.colorHex}55`,
+                }}
               >
-                {node.title}
+                <div>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div
+                      className="break-words text-xs font-extrabold leading-snug"
+                      style={{ color: node.colorHex }}
+                    >
+                      {node.title}
+                    </div>
+                    <StageIconSvg
+                      iconKey={node.iconKey}
+                      colorHex={node.colorHex}
+                    />
+                  </div>
+                  <p
+                    className="mt-2 break-words text-[11px] leading-relaxed"
+                    style={{ color: tokens.bodyColor }}
+                  >
+                    {node.detail}
+                  </p>
+                </div>
               </div>
-              <p className="mt-1.5 break-words text-[11px] leading-relaxed text-slate-200">
-                {node.detail}
-              </p>
             </div>
-            {node.tag ? (
-              <div className="mt-2 border-t border-white/10 pt-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                {node.tag}
-              </div>
-            ) : null}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function StepsGridInfographicOverlay({
-  eyebrow,
-  headline,
-  stages,
-}: {
-  eyebrow?: string;
-  headline: string;
-  stages: WriterAiInfographicStageSlot[];
-}) {
-  const gridStages = stages.slice(0, 4);
-  return (
-    <div className="relative z-10 flex min-h-[340px] flex-col justify-between bg-[#070B18]/84 p-5 text-white sm:p-6">
-      <div>
-        <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.15em] text-sky-300">
-          {eyebrow || "4-STAGE ARCHITECTURE WORKFLOW"}
-        </span>
-        <h3 className="mt-1.5 text-lg font-black tracking-tight text-white sm:text-xl break-words">
-          {headline}
-        </h3>
-      </div>
-
-      <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {gridStages.map((st) => (
-          <div
-            key={st.slotId}
-            className="rounded-xl border bg-[#0F172A]/88 p-3.5 backdrop-blur-xs"
-            style={{ borderColor: `${st.colorHex}66` }}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-start gap-2">
-                <span
-                  className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-black text-white"
-                  style={{ backgroundColor: st.colorHex }}
-                >
-                  0{st.stepNumber}
-                </span>
-                <span
-                  className="break-words text-xs font-extrabold leading-snug"
-                  style={{ color: st.colorHex }}
-                >
-                  {st.title}
-                </span>
-              </div>
-              <StageIconSvg iconKey={st.iconKey} colorHex={st.colorHex} />
-            </div>
-            <p className="mt-2 break-words text-xs leading-snug text-slate-200">
-              {st.detail}
-            </p>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -1472,12 +1857,16 @@ export function HybridAiVisualRenderer({
   record,
   onReplaceClick,
   onRevertClick,
+  onHeadlineEdit,
+  editable = false,
   showToolbar = true,
   className = "",
 }: {
   record: WriterAiImageRecord;
   onReplaceClick?: () => void;
   onRevertClick?: () => void;
+  onHeadlineEdit?: (newHeadline: string) => void;
+  editable?: boolean;
   showToolbar?: boolean;
   className?: string;
 }) {
@@ -1497,13 +1886,27 @@ export function HybridAiVisualRenderer({
   };
 
   const overlay = record.overlay;
-  const layout = overlay?.layout || "steps";
+  const tokens = getSurfaceTokens(overlay);
+  const accentHex = overlay?.brandAccentHex || "#38BDF8";
+  const layout = overlay?.layout || "pillar-anatomy";
   const stages = overlay?.stages || [];
 
   const isStatsDashboard =
     record.mode === "hybrid-infographic" &&
     layout === "stats-dashboard" &&
     Boolean(overlay?.statsCards && overlay.statsCards.length >= 2);
+  const isPillarAnatomy =
+    record.mode === "hybrid-infographic" &&
+    layout === "pillar-anatomy" &&
+    Boolean(overlay?.pillarColumns && overlay.pillarColumns.length >= 2);
+  const isChecklist =
+    record.mode === "hybrid-infographic" &&
+    layout === "checklist" &&
+    Boolean(overlay?.checklistItems && overlay.checklistItems.length >= 2);
+  const isProcessFlow =
+    record.mode === "hybrid-infographic" &&
+    (layout === "process-flow" || layout === "steps") &&
+    stages.length >= 3;
   const isCustomSvg =
     record.mode === "hybrid-infographic" &&
     layout === "custom-svg" &&
@@ -1520,127 +1923,209 @@ export function HybridAiVisualRenderer({
     record.mode === "hybrid-infographic" &&
     layout === "comparison" &&
     Boolean(overlay?.comparison);
-  const isStepsGrid =
-    record.mode === "hybrid-infographic" &&
-    layout === "steps" &&
-    stages.length >= 3;
+
+  const showPhotoBackground =
+    Boolean(record.imageDataUrl) && record.mode !== "hybrid-infographic";
 
   return (
     <figure
-      className={`group relative overflow-hidden rounded-2xl border border-slate-200 bg-[#0B0F19] dark:border-white/[0.12] ${className}`}
+      className={`group relative overflow-hidden rounded-2xl border shadow-sm ${className}`}
+      style={{
+        borderColor: tokens.cardBorder,
+        backgroundColor: tokens.bgHex,
+      }}
     >
-      <div className="relative min-h-[280px] sm:min-h-[380px] w-full overflow-hidden">
-        <img
-          src={record.imageDataUrl}
-          alt={overlay?.altText || record.artDirectionSummary}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+      <div
+        className="relative min-h-[280px] sm:min-h-[380px] w-full overflow-hidden"
+        style={
+          showPhotoBackground
+            ? undefined
+            : {
+                backgroundImage: `radial-gradient(${tokens.dotColor} 1px, transparent 1px), linear-gradient(135deg, ${tokens.bgHex} 0%, ${tokens.bgGradEndHex} 100%)`,
+                backgroundSize: "24px 24px, 100% 100%",
+              }
+        }
+      >
+        {!showPhotoBackground && record.mode !== "editorial-photo" ? (
+          <div
+            className="h-[3px] w-full"
+            style={{ backgroundColor: accentHex }}
+          />
+        ) : null}
+
+        {showPhotoBackground ? (
+          <img
+            src={record.imageDataUrl}
+            alt={overlay?.altText || record.artDirectionSummary}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : null}
 
         {record.mode !== "editorial-photo" && overlay ? (
           isStatsDashboard ? (
-            <StatsDashboardInfographicOverlay overlay={overlay} />
+            <StatsDashboardInfographicOverlay
+              overlay={overlay}
+              tokens={tokens}
+              accentHex={accentHex}
+              editable={editable}
+              onHeadlineBlur={onHeadlineEdit}
+            />
+          ) : isPillarAnatomy ? (
+            <PillarAnatomyInfographicOverlay
+              overlay={overlay}
+              tokens={tokens}
+              accentHex={accentHex}
+              editable={editable}
+              onHeadlineBlur={onHeadlineEdit}
+            />
+          ) : isChecklist ? (
+            <ChecklistInfographicOverlay
+              overlay={overlay}
+              tokens={tokens}
+              accentHex={accentHex}
+              editable={editable}
+              onHeadlineBlur={onHeadlineEdit}
+            />
+          ) : isProcessFlow ? (
+            <ProcessFlowInfographicOverlay
+              overlay={overlay}
+              tokens={tokens}
+              accentHex={accentHex}
+            />
           ) : isCustomSvg ? (
-            <CustomSvgInfographicOverlay overlay={overlay} />
+            <CustomSvgInfographicOverlay
+              overlay={overlay}
+              tokens={tokens}
+              accentHex={accentHex}
+            />
           ) : isFunnel ? (
             <FunnelInfographicOverlay
               eyebrow={overlay.eyebrow}
               headline={overlay.headline}
               stages={stages}
+              tokens={tokens}
+              accentHex={accentHex}
             />
           ) : isTimeline ? (
             <TimelineInfographicOverlay
               eyebrow={overlay.eyebrow}
               headline={overlay.headline}
+              subheading={overlay.subheading}
               stages={stages}
-            />
-          ) : isStepsGrid ? (
-            <StepsGridInfographicOverlay
-              eyebrow={overlay.eyebrow}
-              headline={overlay.headline}
-              stages={stages}
+              tokens={tokens}
+              accentHex={accentHex}
             />
           ) : isComparison && overlay.comparison ? (
-            <div className="relative z-10 flex min-h-[280px] sm:min-h-[360px] flex-col justify-center bg-[#0B0F19]/78 p-5 text-white sm:p-8">
+            <div className="relative z-10 flex min-h-[340px] flex-col justify-center p-5 sm:p-7">
               {overlay.eyebrow ? (
-                <span className="inline-block text-[10px] font-bold uppercase tracking-[0.14em] text-sky-300">
+                <span
+                  className="inline-block text-[10px] font-bold uppercase tracking-[0.14em]"
+                  style={{ color: accentHex }}
+                >
                   {overlay.eyebrow}
                 </span>
               ) : null}
-              <h3 className="mt-1.5 text-lg font-extrabold leading-snug tracking-tight sm:text-2xl break-words">
+              <h3
+                className="mt-1.5 text-lg font-black leading-snug tracking-tight sm:text-2xl break-words"
+                style={{ color: tokens.titleColor }}
+              >
                 {overlay.headline}
               </h3>
 
-              <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-blue-400/30 bg-[#0F172A]/88 p-3.5 backdrop-blur-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-white sm:text-sm break-words">
-                      {overlay.comparison.left.title}
-                    </span>
-                    {overlay.comparison.left.badge ? (
-                      <span className="shrink-0 rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-blue-200">
-                        {overlay.comparison.left.badge}
-                      </span>
-                    ) : null}
-                  </div>
-                  <ul className="mt-2 space-y-1.5 text-xs leading-snug text-slate-200">
-                    {overlay.comparison.left.points.slice(0, 3).map((pt, idx) => (
-                      <li
-                        key={`cmp-left-${idx}`}
-                        className="flex items-start gap-1.5 break-words"
+              <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                {[
+                  { data: overlay.comparison.left, color: "#38BDF8" },
+                  { data: overlay.comparison.right, color: "#10B981" },
+                ].map(({ data, color }, colIdx) => (
+                  <div
+                    key={`cmp-col-${colIdx}`}
+                    className="relative overflow-hidden rounded-xl border p-4 shadow-xs"
+                    style={{
+                      backgroundColor: tokens.cardBg,
+                      borderColor: tokens.cardBorder,
+                    }}
+                  >
+                    <div
+                      className="absolute inset-x-3 top-0 h-[3px] rounded-b-full"
+                      style={{ backgroundColor: color }}
+                    />
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span
+                        className="text-sm font-extrabold break-words"
+                        style={{ color: tokens.titleColor }}
                       >
-                        <span
-                          className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400"
-                          aria-hidden
-                        />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="rounded-xl border border-emerald-400/30 bg-[#0C1D18]/88 p-3.5 backdrop-blur-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-white sm:text-sm break-words">
-                      {overlay.comparison.right.title}
-                    </span>
-                    {overlay.comparison.right.badge ? (
-                      <span className="shrink-0 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">
-                        {overlay.comparison.right.badge}
+                        {data.title}
                       </span>
-                    ) : null}
-                  </div>
-                  <ul className="mt-2 space-y-1.5 text-xs leading-snug text-slate-200">
-                    {overlay.comparison.right.points
-                      .slice(0, 3)
-                      .map((pt, idx) => (
+                      {data.badge ? (
+                        <span
+                          className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                          style={{
+                            backgroundColor: `${color}22`,
+                            color,
+                          }}
+                        >
+                          {data.badge}
+                        </span>
+                      ) : null}
+                    </div>
+                    <ul
+                      className="mt-3 space-y-2 text-xs leading-snug"
+                      style={{ color: tokens.bodyColor }}
+                    >
+                      {data.points.slice(0, 3).map((pt, idx) => (
                         <li
-                          key={`cmp-right-${idx}`}
-                          className="flex items-start gap-1.5 break-words"
+                          key={`cmp-${colIdx}-${idx}`}
+                          className="flex items-start gap-2 break-words"
                         >
                           <span
-                            className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400"
+                            className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: color }}
                             aria-hidden
                           />
                           <span>{pt}</span>
                         </li>
                       ))}
-                  </ul>
-                </div>
+                    </ul>
+                  </div>
+                ))}
               </div>
             </div>
           ) : (
-            <div className="relative z-10 flex min-h-[280px] sm:min-h-[360px] flex-col justify-center bg-gradient-to-r from-[#0B0F19]/92 via-[#0B0F19]/78 to-[#0B0F19]/20 p-5 text-white sm:p-8">
-              <div className="max-w-full sm:max-w-[68%]">
+            <div
+              className="relative z-10 flex min-h-[280px] sm:min-h-[360px] flex-col justify-center p-6 sm:p-10"
+              style={
+                showPhotoBackground
+                  ? {
+                      background:
+                        "linear-gradient(90deg, rgba(11,15,25,0.92) 0%, rgba(11,15,25,0.75) 58%, rgba(11,15,25,0.18) 100%)",
+                    }
+                  : undefined
+              }
+            >
+              <div className="max-w-full sm:max-w-[72%]">
                 {overlay.eyebrow ? (
-                  <span className="inline-block text-[11px] font-bold uppercase tracking-[0.14em] text-sky-400">
+                  <span
+                    className="inline-block text-[11px] font-bold uppercase tracking-[0.14em]"
+                    style={{ color: accentHex }}
+                  >
                     {overlay.eyebrow}
                   </span>
                 ) : null}
-                <h3 className="mt-2 text-xl font-extrabold leading-tight tracking-tight sm:text-2xl break-words">
+                <h3
+                  className="mt-2 text-xl font-black leading-tight tracking-tight sm:text-3xl break-words"
+                  style={{
+                    color: showPhotoBackground ? "#FFFFFF" : tokens.titleColor,
+                  }}
+                >
                   {overlay.headline}
                 </h3>
                 {overlay.subheading ? (
-                  <p className="mt-2 text-xs leading-relaxed text-slate-200 sm:text-sm break-words">
+                  <p
+                    className="mt-2.5 text-xs leading-relaxed sm:text-sm break-words"
+                    style={{
+                      color: showPhotoBackground ? "#E2E8F0" : tokens.bodyColor,
+                    }}
+                  >
                     {overlay.subheading}
                   </p>
                 ) : null}
@@ -1653,35 +2138,65 @@ export function HybridAiVisualRenderer({
       </div>
 
       {overlay?.messengerTrace ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] bg-[#0F1420] px-4 py-2 text-[11px] text-slate-300">
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-[11px]"
+          style={{
+            borderColor: tokens.cardBorder,
+            backgroundColor: tokens.footerBg,
+            color: tokens.bodyColor,
+          }}
+        >
           <div className="flex items-center gap-1.5">
             {overlay.messengerTrace.webResearchGrounded ? (
-              <Globe className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
+              <Globe className="h-3.5 w-3.5 text-emerald-500" aria-hidden />
             ) : (
-              <Cpu className="h-3.5 w-3.5 text-sky-400" aria-hidden />
+              <Sparkles className="h-3.5 w-3.5" style={{ color: accentHex }} aria-hidden />
             )}
-            <span className="font-semibold text-sky-300">
-              Universal Messenger V3:
+            <span className="font-semibold" style={{ color: tokens.titleColor }}>
+              Clean Vector Studio V4:
             </span>
             <span>{overlay.messengerTrace.visualSkeletonSummary}</span>
           </div>
-          <span className="rounded bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] text-sky-200">
-            {overlay.messengerTrace.webResearchGrounded
-              ? `Web-Researched (${overlay.messengerTrace.researchSourceCount || 1}+ sources) · `
-              : ""}
-            {overlay.messengerTrace.textStrategistSource}
+          <span
+            className="rounded px-2 py-0.5 font-mono text-[10px]"
+            style={{
+              backgroundColor: tokens.pillBg,
+              color: tokens.pillText,
+            }}
+          >
+            {overlay.messengerTrace.researchStatus === "live-web-grounded"
+              ? `Live Web Research (${overlay.messengerTrace.researchSourceCount || 1}+ sources)`
+              : overlay.messengerTrace.researchStatus === "ai-synthesis"
+                ? `AI Synthesis (${overlay.messengerTrace.textStrategistSource})`
+                : "Structured Framework"}
           </span>
         </div>
       ) : null}
 
       {showToolbar ? (
-        <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] bg-[#14171D] px-4 py-2.5 text-xs text-slate-300">
+        <figcaption
+          className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-xs"
+          style={{
+            borderColor: tokens.cardBorder,
+            backgroundColor: tokens.footerBg,
+            color: tokens.bodyColor,
+          }}
+        >
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-500">
               <Sparkles className="h-3 w-3" aria-hidden />
-              <span>AI Visual · {record.mode}</span>
+              <span>
+                {record.mode === "hybrid-infographic"
+                  ? "Vector Infographic"
+                  : record.mode === "editorial-photo"
+                    ? "AI Photo"
+                    : "Hero Banner"}
+              </span>
             </span>
-            <span className="hidden text-[11px] text-slate-400 sm:inline">
+            <span
+              className="hidden text-[11px] sm:inline"
+              style={{ color: tokens.mutedColor }}
+            >
               {record.modelUsed.replace("@cf/", "")}
             </span>
           </div>
@@ -1691,7 +2206,11 @@ export function HybridAiVisualRenderer({
               type="button"
               onClick={() => void handleDownloadPng()}
               disabled={exporting}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2.5 text-[11px] font-semibold text-white transition hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-[11px] font-semibold transition disabled:opacity-50"
+              style={{
+                borderColor: tokens.cardBorder,
+                color: tokens.titleColor,
+              }}
             >
               <Download className="h-3 w-3" aria-hidden />
               <span>{exporting ? "Exporting..." : "1200×675 PNG"}</span>
@@ -1700,7 +2219,7 @@ export function HybridAiVisualRenderer({
               <button
                 type="button"
                 onClick={onReplaceClick}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-[#7892FF]/40 bg-[#3B5BDB]/20 px-2.5 text-[11px] font-semibold text-[#C7D2FE] transition hover:bg-[#3B5BDB]/35"
+                className="inline-flex h-7 items-center gap-1 rounded-md bg-[#3B5BDB] px-2.5 text-[11px] font-semibold text-white transition hover:bg-[#324EC2]"
               >
                 <Sparkles className="h-3 w-3" aria-hidden />
                 <span>Regenerate</span>
@@ -1710,10 +2229,14 @@ export function HybridAiVisualRenderer({
               <button
                 type="button"
                 onClick={onRevertClick}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-white/15 bg-transparent px-2 text-[11px] font-medium text-slate-300 transition hover:bg-white/10"
+                className="inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition"
+                style={{
+                  borderColor: tokens.cardBorder,
+                  color: tokens.mutedColor,
+                }}
               >
                 <RotateCcw className="h-3 w-3" aria-hidden />
-                <span>Revert to SVG</span>
+                <span>Revert</span>
               </button>
             ) : null}
           </div>

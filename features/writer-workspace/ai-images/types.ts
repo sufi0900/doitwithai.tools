@@ -16,11 +16,14 @@ export type WriterAiImageProvider = "cloudflare-free" | "gemini-paid-hold";
 export const WRITER_AI_OVERLAY_LAYOUTS = [
   "auto",
   "stats-dashboard",
-  "custom-svg",
+  "pillar-anatomy",
+  "process-flow",
+  "checklist",
   "comparison",
   "timeline",
-  "steps",
   "funnel",
+  "custom-svg",
+  "steps",
   "split-left",
 ] as const;
 
@@ -31,6 +34,17 @@ export type WriterAiOverlayLayout = Exclude<
 
 export type RequestedOverlayLayout = (typeof WRITER_AI_OVERLAY_LAYOUTS)[number];
 
+export const INFOGRAPHIC_SURFACE_PRESETS = [
+  "obsidian-dark",
+  "editorial-white",
+  "warm-paper",
+  "midnight-navy",
+  "soft-slate",
+] as const;
+
+export type InfographicSurfacePreset =
+  (typeof INFOGRAPHIC_SURFACE_PRESETS)[number];
+
 export type InfographicStageIconKey =
   | "search"
   | "file-text"
@@ -39,7 +53,23 @@ export type InfographicStageIconKey =
   | "trending-up"
   | "layers"
   | "zap"
-  | "shield";
+  | "shield"
+  | "cpu"
+  | "globe"
+  | "bar-chart"
+  | "check-circle"
+  | "compass"
+  | "database"
+  | "code"
+  | "sparkles"
+  | "users"
+  | "lock"
+  | "rocket"
+  | "award"
+  | "book-open"
+  | "link"
+  | "lightbulb"
+  | "activity";
 
 export type StatCardChartType =
   | "donut-ring"
@@ -60,15 +90,33 @@ export interface WriterAiStatCard {
   title: string;
   subtitle: string;
   sourceBadge: string;
-  heroMetric: string;
+  heroMetric: string; // Strictly concise (<= 11 chars) to prevent multi-line overflow
   explanation: string;
   accentHex: string;
   chartType: StatCardChartType;
   donutPercent?: number; // 0..100 for donut-ring
   donutCenterValue?: string;
-  donutCenterLabel?: string;
-  bars?: WriterAiStatBarItem[]; // for dual-bar, stacked-split, before-after
+  donutCenterLabel?: string; // Strictly concise (<= 10 chars) to prevent SVG ring clipping
+  bars?: WriterAiStatBarItem[];
   footnote?: string;
+}
+
+export interface WriterAiPillarColumn {
+  id: string;
+  title: string;
+  badge: string;
+  summary: string;
+  bullets: string[];
+  iconKey: InfographicStageIconKey;
+  colorHex: string;
+}
+
+export interface WriterAiChecklistItem {
+  id: string;
+  title: string;
+  detail: string;
+  priority: "High Impact" | "Quick Win" | "Core";
+  category: string;
 }
 
 export interface WriterAiInfographicStageSlot {
@@ -89,7 +137,10 @@ export interface WriterAiComparisonColumn {
 }
 
 export interface VisualMessengerProtocolTrace {
-  protocolVersion: "v2-slot-messenger" | "v3-universal-research-messenger";
+  protocolVersion:
+    | "v2-slot-messenger"
+    | "v3-universal-research-messenger"
+    | "v4-clean-vector-studio";
   detectedArchetype: WriterAiOverlayLayout;
   slotCount: number;
   visualSkeletonSummary: string;
@@ -101,10 +152,13 @@ export interface VisualMessengerProtocolTrace {
   filledSlotIds: string[];
   webResearchGrounded?: boolean;
   researchSourceCount?: number;
+  researchStatus?: "live-web-grounded" | "ai-synthesis" | "fallback";
 }
 
 export interface WriterAiImageOverlay {
   layout?: WriterAiOverlayLayout;
+  surfacePreset?: InfographicSurfacePreset;
+  brandAccentHex?: string;
   eyebrow?: string;
   headline: string;
   headlineAccent?: string;
@@ -112,6 +166,8 @@ export interface WriterAiImageOverlay {
   points: string[];
   stages?: WriterAiInfographicStageSlot[];
   statsCards?: WriterAiStatCard[];
+  pillarColumns?: WriterAiPillarColumn[];
+  checklistItems?: WriterAiChecklistItem[];
   strategicPivotBadge?: {
     label: string;
     value: string;
@@ -135,7 +191,7 @@ export interface WriterAiImageRecord {
   mode: WriterAiImageMode;
   provider: WriterAiImageProvider;
   modelUsed: string;
-  imageDataUrl: string;
+  imageDataUrl: string; // Empty string "" for clean brand-surface infographics (zero muddy AI diffusion)
   promptUsed: string;
   artDirectionSummary: string;
   overlay?: WriterAiImageOverlay;
@@ -149,6 +205,8 @@ export interface WriterAiImageGenerateRequest {
   sectionHeading?: string;
   sectionSummary?: string;
   brandAccent?: string;
+  surfacePreset?: InfographicSurfacePreset;
+  useAiBackdrop?: boolean;
   target: WriterAiImageTarget;
   sectionKey?: string;
   mode: WriterAiImageMode;
@@ -192,6 +250,8 @@ export function getGenerateWriterImageSchema(): z.ZodType<WriterAiImageGenerateR
     sectionHeading: z.string().trim().max(200).optional(),
     sectionSummary: z.string().trim().max(1200).optional(),
     brandAccent: z.string().trim().max(40).optional(),
+    surfacePreset: z.enum(INFOGRAPHIC_SURFACE_PRESETS).optional(),
+    useAiBackdrop: z.boolean().optional(),
     target: z.enum(WRITER_AI_IMAGE_TARGETS).default("featured"),
     sectionKey: z.string().trim().max(120).optional(),
     mode: z.enum(WRITER_AI_IMAGE_MODES).default("featured-banner"),

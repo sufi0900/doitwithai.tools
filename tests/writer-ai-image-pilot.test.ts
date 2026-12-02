@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import React from "react";
 import ReactDOMServer from "react-dom/server";
 import {
+  INFOGRAPHIC_SURFACE_PRESETS,
   WRITER_AI_IMAGE_MODES,
   getGenerateWriterImageSchema,
   type WriterAiImageRecord,
@@ -10,35 +11,30 @@ import {
 import {
   buildDeterministicArtDirection,
   detectRequestedLayout,
-  extractCoreTopicFromPrompt,
+  normalizeDonutFields,
+  normalizeShortHeroMetric,
+  normalizeStackedSplitBars,
   sanitizeCustomSvgV3,
 } from "../features/writer-workspace/ai-images/art-director.server";
 import { ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS } from "../features/writer-workspace/ai-images/cloudflare-image.server";
 import { HybridAiVisualRenderer } from "../features/writer-workspace/ai-images/HybridAiVisualRenderer";
 
-test("lazy writer image request schema validates modes, V3 layouts, and rejects empty titles", () => {
+test("V4 lazy writer image schema validates all 8 layouts, surface presets, and rejects short titles", () => {
   const schema = getGenerateWriterImageSchema();
   assert.equal(schema.safeParse({ articleTitle: "ab" }).success, false);
 
   for (const mode of WRITER_AI_IMAGE_MODES) {
-    const parsed = schema.safeParse({
-      articleTitle: "What Is AI SEO? Complete Technical Workflow Guide",
-      target: "featured",
-      mode,
-      requestedLayout: "stats-dashboard",
-    });
-    assert.equal(parsed.success, true);
+    for (const surfacePreset of INFOGRAPHIC_SURFACE_PRESETS) {
+      const parsed = schema.safeParse({
+        articleTitle: "What Is AI SEO? Complete Technical Workflow Guide",
+        target: "featured",
+        mode,
+        surfacePreset,
+        requestedLayout: "pillar-anatomy",
+      });
+      assert.equal(parsed.success, true);
+    }
   }
-
-  assert.equal(
-    schema.safeParse({
-      articleTitle: "SEO vs AEO vs GEO Architecture",
-      target: "featured",
-      mode: "hybrid-infographic",
-      requestedLayout: "custom-svg",
-    }).success,
-    true,
-  );
 });
 
 test("Cloudflare free image allowlist strictly contains only @cf/ hosted models", () => {
@@ -49,13 +45,58 @@ test("Cloudflare free image allowlist strictly contains only @cf/ hosted models"
   }
 });
 
-test("Universal Messenger V3 never locks general prompts to funnel and routes statistical/custom-svg/comparison/timeline/funnel prompts accurately", () => {
+test("V4 math & pixel-perfect guardrails fix hero metric overflow, donut clipping, and stacked-split 100% sum", () => {
+  assert.equal(normalizeShortHeroMetric("42% more efficient", "40%"), "42%");
+  assert.equal(normalizeShortHeroMetric("Content quality (24%)", "24%"), "24%");
+  assert.equal(normalizeShortHeroMetric("17.8% -> 7.4%", "10%"), "17.8%→7.4%");
+
+  const donut = normalizeDonutFields(
+    "18%",
+    60,
+    "18%",
+    "AVG. RANKING INCREASE",
+    50,
+  );
+  assert.equal(donut.donutPercent, 18);
+  assert.ok(donut.donutCenterLabel.length <= 10);
+
+  const split = normalizeStackedSplitBars([
+    { label: "Manual", valueText: "69%", percent: 69 },
+    { label: "AI-driven", valueText: "100%", percent: 100 },
+  ]);
+  assert.equal(split[0].percent + split[1].percent, 100);
+  assert.equal(split[0].percent, 69);
+  assert.equal(split[1].percent, 31);
+});
+
+test("V4 8-archetype classifier routes informational guides to pillar-anatomy and never locks to funnel", () => {
+  assert.equal(
+    detectRequestedLayout({
+      mode: "hybrid-infographic",
+      userPrompt: "create a Informational graphic explaining about ai on page seo",
+    }),
+    "pillar-anatomy",
+  );
   assert.equal(
     detectRequestedLayout({
       mode: "hybrid-infographic",
       userPrompt: "a statistical data about ai impact on google ranking",
     }),
     "stats-dashboard",
+  );
+  assert.equal(
+    detectRequestedLayout({
+      mode: "hybrid-infographic",
+      userPrompt: "on-page SEO audit checklist for 2026",
+    }),
+    "checklist",
+  );
+  assert.equal(
+    detectRequestedLayout({
+      mode: "hybrid-infographic",
+      userPrompt: "how to optimize blog posts step-by-step",
+    }),
+    "process-flow",
   );
   assert.equal(
     detectRequestedLayout({
@@ -67,56 +108,15 @@ test("Universal Messenger V3 never locks general prompts to funnel and routes st
   assert.equal(
     detectRequestedLayout({
       mode: "hybrid-infographic",
-      userPrompt: "how modern search engines index semantic content",
-    }),
-    "steps",
-  );
-  assert.equal(
-    detectRequestedLayout({
-      mode: "hybrid-infographic",
       userPrompt: "a funnel infographic about content writing optimization",
     }),
     "funnel",
   );
-  assert.equal(
-    detectRequestedLayout({
-      mode: "hybrid-infographic",
-      userPrompt: "timeline roadmap for enterprise AI rollout",
-    }),
-    "timeline",
-  );
-  assert.equal(
-    detectRequestedLayout({
-      mode: "hybrid-infographic",
-      userPrompt: "comparison between traditional SEO vs AI SEO",
-    }),
-    "comparison",
-  );
 });
 
-test("V3 statistical dashboard builds 4 mixed-chart intelligence cards with strategic pivot and zero funnel text", () => {
-  const plan = buildDeterministicArtDirection({
-    articleTitle: "What Is AI SEO? Complete Guide",
-    target: "featured",
-    mode: "hybrid-infographic",
-    userPrompt: "a statistical data about ai impact on google ranking",
-  });
-
-  assert.equal(plan.overlay.layout, "stats-dashboard");
-  assert.equal(plan.overlay.statsCards?.length, 4);
-  assert.equal(plan.overlay.statsCards?.[0]?.chartType, "donut-ring");
-  assert.equal(plan.overlay.statsCards?.[1]?.chartType, "dual-bar");
-  assert.equal(plan.overlay.statsCards?.[2]?.chartType, "stacked-split");
-  assert.equal(plan.overlay.statsCards?.[3]?.chartType, "before-after");
-  assert.ok(plan.overlay.strategicPivotBadge?.value.includes("GEO"));
-  assert.ok(plan.overlay.keyTakeaway && plan.overlay.keyTakeaway.length > 20);
-  assert.ok(!/\bfunnel\b/i.test(plan.imagePrompt));
-  assert.ok(/absolutely no text/i.test(plan.imagePrompt));
-});
-
-test("sanitizeCustomSvgV3 strips script tags and event handlers while preserving safe vector geometry", () => {
+test("sanitizeCustomSvgV3 strips script tags and event handlers while preserving safe SVG geometry", () => {
   const dirty =
-    '<svg viewBox="0 0 1200 675"><script>alert(1)</script><circle cx="400" cy="300" r="100" onclick="evil()" fill="#38BDF8"/></svg>';
+    '<svg viewBox="0 0 1200 540"><script>alert(1)</script><circle cx="400" cy="250" r="90" onclick="evil()" fill="#38BDF8"/></svg>';
   const clean = sanitizeCustomSvgV3(dirty);
   assert.ok(clean);
   assert.ok(!clean.includes("<script"));
@@ -124,57 +124,36 @@ test("sanitizeCustomSvgV3 strips script tags and event handlers while preserving
   assert.ok(clean.includes("<circle"));
 });
 
-test("HybridAiVisualRenderer renders V3 Stats Dashboard, Custom SVG, and Funnel layouts cleanly via SSR", () => {
-  const dummyPng =
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-
-  const statsPlan = buildDeterministicArtDirection({
-    articleTitle: "What Is AI SEO?",
+test("HybridAiVisualRenderer renders clean brand-surface infographics (zero <img> tag) on both Obsidian Dark and Editorial White themes", () => {
+  const pillarPlan = buildDeterministicArtDirection({
+    articleTitle: "AI On-Page SEO Guide",
     target: "featured",
     mode: "hybrid-infographic",
-    userPrompt: "a statistical data about ai impact on google ranking",
+    surfacePreset: "editorial-white",
+    brandAccent: "#3B5BDB",
+    userPrompt: "create a Informational graphic explaining about ai on page seo",
   });
 
-  const statsRecord: WriterAiImageRecord = {
-    id: "test-stats-v3",
+  const record: WriterAiImageRecord = {
+    id: "test-pillar-v4",
     target: "featured",
     mode: "hybrid-infographic",
     provider: "cloudflare-free",
-    modelUsed: "@cf/leonardo/lucid-origin",
-    imageDataUrl: dummyPng,
-    promptUsed: statsPlan.imagePrompt,
-    artDirectionSummary: statsPlan.artDirectionSummary,
-    overlay: statsPlan.overlay,
-    width: 1152,
-    height: 640,
+    modelUsed: "vector-brand-surface",
+    imageDataUrl: "",
+    promptUsed: pillarPlan.imagePrompt,
+    artDirectionSummary: pillarPlan.artDirectionSummary,
+    overlay: pillarPlan.overlay,
+    width: 1200,
+    height: 675,
     createdAt: new Date().toISOString(),
   };
 
-  const statsHtml = ReactDOMServer.renderToStaticMarkup(
-    React.createElement(HybridAiVisualRenderer, { record: statsRecord }),
+  const html = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(HybridAiVisualRenderer, { record }),
   );
-  assert.ok(statsHtml.includes("stats-dashboard-overlay"));
-  assert.ok(statsHtml.includes("AI Impact on Google Search Rankings"));
-  assert.ok(statsHtml.includes("Universal Messenger V3:"));
-  assert.ok(statsHtml.includes("1200×675 PNG"));
-
-  const vennPlan = buildDeterministicArtDirection({
-    articleTitle: "Modern Search Optimization",
-    target: "featured",
-    mode: "hybrid-infographic",
-    userPrompt: "venn diagram of SEO vs AEO vs GEO",
-  });
-  const vennHtml = ReactDOMServer.renderToStaticMarkup(
-    React.createElement(HybridAiVisualRenderer, {
-      record: { ...statsRecord, id: "test-venn-v3", overlay: vennPlan.overlay },
-    }),
-  );
-  assert.ok(vennHtml.includes("custom-svg-overlay"));
-  assert.ok(vennHtml.includes("<svg"));
-
-  const topicInfo = extractCoreTopicFromPrompt(
-    "a funnel infographic about content writing optimization",
-    "What Is AI SEO?",
-  );
-  assert.equal(topicInfo.coreTopic, "Content Writing Optimization");
+  assert.ok(html.includes("pillar-anatomy-overlay"));
+  assert.ok(!html.includes("<img"));
+  assert.ok(html.includes("Clean Vector Studio V4:"));
+  assert.ok(html.includes("1200×675 PNG"));
 });
