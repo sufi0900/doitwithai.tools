@@ -2,9 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Render, type Data } from "@puckeditor/core";
 import { getComposableSiteBySlug } from "./local-composable-store";
-import { ComposableSiteChrome, composableRenderConfig } from "./registry";
+import { ComposableBlocksRenderer, ComposableSiteChrome } from "./registry";
 import { sanitizePuckData, type ComposableSiteDocument } from "./schema";
 
 export function LocalComposablePublicFallback({
@@ -69,7 +68,7 @@ export function LocalComposablePublicFallback({
 
   return (
     <ComposableSiteChrome site={site} activePageSlug={page.slug}>
-      <Render config={composableRenderConfig} data={safeData as Data} />
+      <ComposableBlocksRenderer data={safeData} />
     </ComposableSiteChrome>
   );
 }

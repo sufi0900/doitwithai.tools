@@ -10,6 +10,7 @@ const nextConfig = {
       "linkedom$": require.resolve("linkedom/package.json").replace(/package\.json$/, "worker.js"),
       ...(isServer
         ? {
+            "happy-dom": false,
             "@/features/website-builder/tools/transferred-tool-registry$": path.resolve(
               __dirname,
               "features/website-builder/tools/transferred-tool-registry.server-stub.ts",

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { Render, type Data } from "@puckeditor/core";
-import { ComposableSiteChrome, composableRenderConfig } from "@/features/website-builder/composable/registry";
+import {
+  ComposableBlocksRenderer,
+  ComposableSiteChrome,
+} from "@/features/website-builder/composable/registry";
 import { getPublishedComposableSite } from "@/features/website-builder/composable/publication-reader";
 import { LocalComposablePublicFallback } from "@/features/website-builder/composable/LocalComposablePublicFallback";
 import { sanitizePuckData } from "@/features/website-builder/composable/schema";
@@ -81,7 +83,7 @@ export default async function ComposablePublicSitePage({
       hideDefaultHeader={hasExplicitHeader}
       hideDefaultFooter={hasExplicitFooter}
     >
-      <Render config={composableRenderConfig} data={safeData as Data} />
+      <ComposableBlocksRenderer data={safeData} />
     </ComposableSiteChrome>
   );
 }

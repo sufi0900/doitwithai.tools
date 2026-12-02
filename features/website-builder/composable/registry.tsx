@@ -1,7 +1,7 @@
 import React, { type ReactNode } from "react";
 import Link from "next/link";
 import type { Config } from "@puckeditor/core";
-import type { ComposableSiteDocument } from "./schema";
+import type { ComposablePuckData, ComposableSiteDocument } from "./schema";
 import {
   layoutRenderComponents,
   type LayoutBlockComponents,
@@ -62,6 +62,35 @@ export const composableRenderConfig: Config<ComposableBlockComponents> = {
     >),
   },
 };
+
+export function ComposableBlocksRenderer({
+  data,
+}: {
+  data: ComposablePuckData;
+}) {
+  return (
+    <>
+      {data.content.map((block, index) => {
+        const entry = (
+          composableRenderConfig.components as Record<
+            string,
+            { render?: (props: Record<string, unknown>) => ReactNode } | undefined
+          >
+        )[block.type];
+        if (!entry?.render) return null;
+        const blockId =
+          typeof block.props?.id === "string" && block.props.id
+            ? block.props.id
+            : `${block.type}-${index}`;
+        return (
+          <React.Fragment key={blockId}>
+            {entry.render({ ...(block.props || {}), id: blockId })}
+          </React.Fragment>
+        );
+      })}
+    </>
+  );
+}
 
 function resolvePresetFromTheme(theme: ComposableSiteDocument["theme"]): string {
   if (theme.accent === "emerald") return "emerald-fintech";
