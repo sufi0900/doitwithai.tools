@@ -122,7 +122,7 @@ export function FeaturedBannerArtwork({
         <HybridAiVisualRenderer
           record={featuredAi}
           onReplaceClick={onReplaceWithAi}
-          onRestoreOriginal={onRestoreOriginalAi}
+          onRevertClick={onRestoreOriginalAi}
         />
 
         {!compact && featuredAi.overlay?.altText ? (
