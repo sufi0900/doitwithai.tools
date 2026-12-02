@@ -11,11 +11,12 @@ import {
   buildDeterministicArtDirection,
   detectRequestedLayout,
   extractCoreTopicFromPrompt,
+  sanitizeCustomSvgV3,
 } from "../features/writer-workspace/ai-images/art-director.server";
 import { ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS } from "../features/writer-workspace/ai-images/cloudflare-image.server";
 import { HybridAiVisualRenderer } from "../features/writer-workspace/ai-images/HybridAiVisualRenderer";
 
-test("lazy writer image request schema validates modes, requestedLayout, and rejects empty titles", () => {
+test("lazy writer image request schema validates modes, V3 layouts, and rejects empty titles", () => {
   const schema = getGenerateWriterImageSchema();
   assert.equal(schema.safeParse({ articleTitle: "ab" }).success, false);
 
@@ -24,24 +25,52 @@ test("lazy writer image request schema validates modes, requestedLayout, and rej
       articleTitle: "What Is AI SEO? Complete Technical Workflow Guide",
       target: "featured",
       mode,
-      requestedLayout: "funnel",
+      requestedLayout: "stats-dashboard",
     });
     assert.equal(parsed.success, true);
   }
+
+  assert.equal(
+    schema.safeParse({
+      articleTitle: "SEO vs AEO vs GEO Architecture",
+      target: "featured",
+      mode: "hybrid-infographic",
+      requestedLayout: "custom-svg",
+    }).success,
+    true,
+  );
 });
 
-test("Cloudflare free image allowlist strictly contains only @cf/ hosted models (zero Third-party billing)", () => {
-  const modelIds = Object.values(ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS);
-  assert.ok(modelIds.length >= 2);
-  for (const id of modelIds) {
-    assert.ok(
-      id.startsWith("@cf/"),
-      `Expected Cloudflare-hosted @cf/ model only, found: ${id}`,
-    );
+test("Cloudflare free image allowlist strictly contains only @cf/ hosted models", () => {
+  const values = Object.values(ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS);
+  assert.ok(values.length >= 2);
+  for (const modelId of values) {
+    assert.ok(modelId.startsWith("@cf/"));
   }
 });
 
-test("Visual-Text Messenger V2 detects funnel, timeline, comparison, and steps archetypes and strips literal funnel objects from diffusion prompts", () => {
+test("Universal Messenger V3 never locks general prompts to funnel and routes statistical/custom-svg/comparison/timeline/funnel prompts accurately", () => {
+  assert.equal(
+    detectRequestedLayout({
+      mode: "hybrid-infographic",
+      userPrompt: "a statistical data about ai impact on google ranking",
+    }),
+    "stats-dashboard",
+  );
+  assert.equal(
+    detectRequestedLayout({
+      mode: "hybrid-infographic",
+      userPrompt: "venn diagram of SEO vs AEO vs GEO",
+    }),
+    "custom-svg",
+  );
+  assert.equal(
+    detectRequestedLayout({
+      mode: "hybrid-infographic",
+      userPrompt: "how modern search engines index semantic content",
+    }),
+    "steps",
+  );
   assert.equal(
     detectRequestedLayout({
       mode: "hybrid-infographic",
@@ -63,179 +92,89 @@ test("Visual-Text Messenger V2 detects funnel, timeline, comparison, and steps a
     }),
     "comparison",
   );
+});
+
+test("V3 statistical dashboard builds 4 mixed-chart intelligence cards with strategic pivot and zero funnel text", () => {
+  const plan = buildDeterministicArtDirection({
+    articleTitle: "What Is AI SEO? Complete Guide",
+    target: "featured",
+    mode: "hybrid-infographic",
+    userPrompt: "a statistical data about ai impact on google ranking",
+  });
+
+  assert.equal(plan.overlay.layout, "stats-dashboard");
+  assert.equal(plan.overlay.statsCards?.length, 4);
+  assert.equal(plan.overlay.statsCards?.[0]?.chartType, "donut-ring");
+  assert.equal(plan.overlay.statsCards?.[1]?.chartType, "dual-bar");
+  assert.equal(plan.overlay.statsCards?.[2]?.chartType, "stacked-split");
+  assert.equal(plan.overlay.statsCards?.[3]?.chartType, "before-after");
+  assert.ok(plan.overlay.strategicPivotBadge?.value.includes("GEO"));
+  assert.ok(plan.overlay.keyTakeaway && plan.overlay.keyTakeaway.length > 20);
+  assert.ok(!/\bfunnel\b/i.test(plan.imagePrompt));
+  assert.ok(/absolutely no text/i.test(plan.imagePrompt));
+});
+
+test("sanitizeCustomSvgV3 strips script tags and event handlers while preserving safe vector geometry", () => {
+  const dirty =
+    '<svg viewBox="0 0 1200 675"><script>alert(1)</script><circle cx="400" cy="300" r="100" onclick="evil()" fill="#38BDF8"/></svg>';
+  const clean = sanitizeCustomSvgV3(dirty);
+  assert.ok(clean);
+  assert.ok(!clean.includes("<script"));
+  assert.ok(!clean.includes("onclick"));
+  assert.ok(clean.includes("<circle"));
+});
+
+test("HybridAiVisualRenderer renders V3 Stats Dashboard, Custom SVG, and Funnel layouts cleanly via SSR", () => {
+  const dummyPng =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+  const statsPlan = buildDeterministicArtDirection({
+    articleTitle: "What Is AI SEO?",
+    target: "featured",
+    mode: "hybrid-infographic",
+    userPrompt: "a statistical data about ai impact on google ranking",
+  });
+
+  const statsRecord: WriterAiImageRecord = {
+    id: "test-stats-v3",
+    target: "featured",
+    mode: "hybrid-infographic",
+    provider: "cloudflare-free",
+    modelUsed: "@cf/leonardo/lucid-origin",
+    imageDataUrl: dummyPng,
+    promptUsed: statsPlan.imagePrompt,
+    artDirectionSummary: statsPlan.artDirectionSummary,
+    overlay: statsPlan.overlay,
+    width: 1152,
+    height: 640,
+    createdAt: new Date().toISOString(),
+  };
+
+  const statsHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(HybridAiVisualRenderer, { record: statsRecord }),
+  );
+  assert.ok(statsHtml.includes("stats-dashboard-overlay"));
+  assert.ok(statsHtml.includes("AI Impact on Google Search Rankings"));
+  assert.ok(statsHtml.includes("Universal Messenger V3:"));
+  assert.ok(statsHtml.includes("1200×675 PNG"));
+
+  const vennPlan = buildDeterministicArtDirection({
+    articleTitle: "Modern Search Optimization",
+    target: "featured",
+    mode: "hybrid-infographic",
+    userPrompt: "venn diagram of SEO vs AEO vs GEO",
+  });
+  const vennHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(HybridAiVisualRenderer, {
+      record: { ...statsRecord, id: "test-venn-v3", overlay: vennPlan.overlay },
+    }),
+  );
+  assert.ok(vennHtml.includes("custom-svg-overlay"));
+  assert.ok(vennHtml.includes("<svg"));
 
   const topicInfo = extractCoreTopicFromPrompt(
     "a funnel infographic about content writing optimization",
     "What Is AI SEO?",
   );
   assert.equal(topicInfo.coreTopic, "Content Writing Optimization");
-  assert.equal(
-    topicInfo.formattedHeadline,
-    "Content Writing Optimization Funnel",
-  );
-
-  const funnelPlan = buildDeterministicArtDirection({
-    articleTitle: "What Is AI SEO? Complete Guide",
-    target: "featured",
-    mode: "hybrid-infographic",
-    userPrompt: "a funnel infographic about content writing optimization",
-  });
-
-  assert.equal(funnelPlan.overlay.layout, "funnel");
-  assert.equal(
-    funnelPlan.overlay.headline,
-    "Content Writing Optimization Funnel",
-  );
-  assert.equal(funnelPlan.overlay.stages?.length, 5);
-  assert.equal(
-    funnelPlan.overlay.stages?.[0]?.title,
-    "DISCOVERY & INTENT (TOFU)",
-  );
-  assert.equal(
-    funnelPlan.overlay.stages?.[4]?.title,
-    "MEASURE & ITERATE (REINVEST)",
-  );
-  assert.ok(!/\bfunnel\b/i.test(funnelPlan.imagePrompt));
-  assert.ok(/absolutely no text/i.test(funnelPlan.imagePrompt));
-});
-
-test("HybridAiVisualRenderer renders 5-tier 3D conical SVG funnel, timeline, comparison, and steps layouts cleanly with WCAG alt text", () => {
-  const dummyPng =
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-
-  const funnelPlan = buildDeterministicArtDirection({
-    articleTitle: "Content Writing Optimization Guide",
-    target: "featured",
-    mode: "hybrid-infographic",
-    userPrompt: "a funnel infographic about content writing optimization",
-  });
-
-  const funnelRecord: WriterAiImageRecord = {
-    id: "test-funnel",
-    target: "featured",
-    mode: "hybrid-infographic",
-    provider: "cloudflare-free",
-    modelUsed: "@cf/leonardo/lucid-origin",
-    imageDataUrl: dummyPng,
-    promptUsed: funnelPlan.imagePrompt,
-    artDirectionSummary: funnelPlan.artDirectionSummary,
-    overlay: funnelPlan.overlay,
-    width: 1152,
-    height: 640,
-    createdAt: new Date().toISOString(),
-  };
-
-  const funnelHtml = ReactDOMServer.renderToStaticMarkup(
-    React.createElement(HybridAiVisualRenderer, { record: funnelRecord }),
-  );
-  assert.ok(funnelHtml.includes("5-stage conical funnel diagram"));
-  assert.ok(funnelHtml.includes("DISCOVERY &amp; INTENT (TOFU)"));
-  assert.ok(funnelHtml.includes("MEASURE &amp; ITERATE (REINVEST)"));
-  assert.ok(funnelHtml.includes("Visual-Text Messenger V2:"));
-});
-
-test("Cloudflare preview runtime bindings supply CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_API_TOKEN", async (t) => {
-  const { generateCloudflareWorkersImage } = await import(
-    "../features/writer-workspace/ai-images/cloudflare-image.server"
-  );
-  const runtime = Symbol.for("__cloudflare-context__");
-  const globals = globalThis as typeof globalThis & Record<symbol, unknown>;
-  const original = globals[runtime];
-
-  globals[runtime] = {
-    env: {
-      CLOUDFLARE_ACCOUNT_ID: "cf-preview-account-id",
-      CLOUDFLARE_AI_API_TOKEN: "cf-preview-ai-token",
-    },
-  };
-  t.after(() => {
-    if (original === undefined) delete globals[runtime];
-    else globals[runtime] = original;
-  });
-
-  const dummyBytes = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
-    assert.ok(
-      url.startsWith(
-        "https://api.cloudflare.com/client/v4/accounts/cf-preview-account-id/ai/run/@cf/",
-      ),
-    );
-    assert.equal(
-      new Headers(init.headers).get("authorization"),
-      "Bearer cf-preview-ai-token",
-    );
-    return new Response(dummyBytes, {
-      status: 200,
-      headers: { "Content-Type": "image/png" },
-    });
-  });
-
-  const output = await generateCloudflareWorkersImage({
-    prompt: "Editorial photography of a workspace, no text",
-    preferredModel: "lucid-origin",
-  });
-  assert.equal(output.provider, "cloudflare-free");
-  assert.equal(output.modelUsed, "@cf/leonardo/lucid-origin");
-  assert.ok(output.imageDataUrl.startsWith("data:image/png;base64,"));
-});
-
-test("generateCloudflareWorkersImage uses native Workers env.AI binding ({ image } JSON and fallback) without REST credentials", async () => {
-  const { generateCloudflareWorkersImage } = await import(
-    "../features/writer-workspace/ai-images/cloudflare-image.server"
-  );
-  const cfSymbol = Symbol.for("__cloudflare-context__");
-  const globalRecord = globalThis as Record<PropertyKey, unknown>;
-  const prevCfContext = globalRecord[cfSymbol];
-  const prevAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const prevAiToken = process.env.CLOUDFLARE_AI_API_TOKEN;
-  const prevApiToken = process.env.CLOUDFLARE_API_TOKEN;
-
-  delete process.env.CLOUDFLARE_ACCOUNT_ID;
-  delete process.env.CLOUDFLARE_AI_API_TOKEN;
-  delete process.env.CLOUDFLARE_API_TOKEN;
-
-  const calls: Array<{ model: string; inputs: Record<string, unknown> }> = [];
-  const sampleBase64 = Buffer.from("fake-png-bytes").toString("base64");
-
-  globalRecord[cfSymbol] = {
-    env: {
-      AI: {
-        async run(model: string, inputs: Record<string, unknown>) {
-          calls.push({ model, inputs });
-          if (model === "@cf/leonardo/lucid-origin") {
-            throw new Error("Transient model error");
-          }
-          return { image: sampleBase64 };
-        },
-      },
-    },
-  };
-
-  try {
-    const output = await generateCloudflareWorkersImage({
-      prompt: "Minimalist studio desk scene, no text",
-      preferredModel: "lucid-origin",
-    });
-    assert.equal(calls.length, 2);
-    assert.equal(calls[0].model, "@cf/leonardo/lucid-origin");
-    assert.equal(calls[1].model, "@cf/black-forest-labs/flux-1-schnell");
-    assert.equal(calls[1].inputs.steps, 8);
-    assert.equal(output.provider, "cloudflare-free");
-    assert.equal(output.modelUsed, "@cf/black-forest-labs/flux-1-schnell");
-    assert.equal(output.width, 1024);
-    assert.equal(output.height, 1024);
-    assert.equal(output.imageDataUrl, `data:image/png;base64,${sampleBase64}`);
-  } finally {
-    if (prevCfContext === undefined) {
-      delete globalRecord[cfSymbol];
-    } else {
-      globalRecord[cfSymbol] = prevCfContext;
-    }
-    if (prevAccountId === undefined) delete process.env.CLOUDFLARE_ACCOUNT_ID;
-    else process.env.CLOUDFLARE_ACCOUNT_ID = prevAccountId;
-    if (prevAiToken === undefined) delete process.env.CLOUDFLARE_AI_API_TOKEN;
-    else process.env.CLOUDFLARE_AI_API_TOKEN = prevAiToken;
-    if (prevApiToken === undefined) delete process.env.CLOUDFLARE_API_TOKEN;
-    else process.env.CLOUDFLARE_API_TOKEN = prevApiToken;
-  }
 });

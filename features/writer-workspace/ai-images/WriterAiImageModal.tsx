@@ -2,16 +2,17 @@
 
 import React, { useState } from "react";
 import {
+  BarChart3,
   Camera,
   CheckCircle2,
   Cpu,
   Filter,
   GitCompare,
-  LayoutGrid,
   LayoutTemplate,
   Loader2,
   Milestone,
   Network,
+  Shapes,
   Sparkles,
   Wand2,
   X,
@@ -34,9 +35,9 @@ const MODE_OPTIONS: Array<{
 }> = [
   {
     value: "hybrid-infographic",
-    label: "AI Infographic & Diagram",
-    badge: "Gemini + Visual Skeleton",
-    hint: "Visual engine draws a Funnel, Timeline, Comparison, or Process skeleton; Gemini researches & fills every slot.",
+    label: "AI Research Infographic",
+    badge: "Web Research + Visual Form",
+    hint: "Researches live web data & automatically chooses the optimal chart grid, custom diagram, comparison, roadmap, or funnel.",
     icon: Network,
   },
   {
@@ -63,21 +64,21 @@ const INFOGRAPHIC_LAYOUT_OPTIONS: Array<{
 }> = [
   {
     value: "auto",
-    label: "Auto-Detect",
-    sublabel: "Matches prompt",
+    label: "Auto-Decide",
+    sublabel: "Best form for topic",
     icon: Sparkles,
   },
   {
-    value: "funnel",
-    label: "5-Stage Funnel",
-    sublabel: "TOFU → BOFU",
-    icon: Filter,
+    value: "stats-dashboard",
+    label: "Stats & Charts",
+    sublabel: "2×2 Data Grid",
+    icon: BarChart3,
   },
   {
-    value: "timeline",
-    label: "Timeline Roadmap",
-    sublabel: "5 Milestones",
-    icon: Milestone,
+    value: "custom-svg",
+    label: "Custom Diagram",
+    sublabel: "Venn / Matrix / Flow",
+    icon: Shapes,
   },
   {
     value: "comparison",
@@ -86,10 +87,16 @@ const INFOGRAPHIC_LAYOUT_OPTIONS: Array<{
     icon: GitCompare,
   },
   {
-    value: "steps",
-    label: "4-Step Process",
-    sublabel: "2×2 Bento Grid",
-    icon: LayoutGrid,
+    value: "timeline",
+    label: "Roadmap",
+    sublabel: "5 Milestones",
+    icon: Milestone,
+  },
+  {
+    value: "funnel",
+    label: "5-Stage Funnel",
+    sublabel: "TOFU → BOFU",
+    icon: Filter,
   },
 ];
 
@@ -191,7 +198,7 @@ export function WriterAiImageModal({
         role="dialog"
         aria-modal="true"
         aria-label="AI Infographic & Visual Studio"
-        className="relative flex max-h-[86vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-white/15 dark:bg-[#121620] dark:text-slate-100"
+        className="relative flex max-h-[86vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-white/15 dark:bg-[#121620] dark:text-slate-100"
       >
         <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur-md dark:border-white/10 dark:bg-[#121620]/95">
           <div className="min-w-0">
@@ -203,11 +210,11 @@ export function WriterAiImageModal({
                 AI Visual &amp; Infographic Co-Pilot
               </h2>
               <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
-                Visual-Text Messenger V2
+                Universal Messenger V3
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Visual Engine renders the diagram skeleton &amp; photorealistic backdrop while Gemini researches your topic &amp; fills every text slot.
+              Independently selects the best visual format (Charts, Venn/SWOT SVG, Comparison, Roadmap, or Funnel) &amp; researches live web data.
             </p>
           </div>
 
@@ -281,15 +288,15 @@ export function WriterAiImageModal({
 
           {mode === "hybrid-infographic" ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-[#0D111A]">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Infographic Diagram Structure (Visual Skeleton)
+                  Visual Form (Dual-Track Decision)
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Gemini automatically researches &amp; fills all diagram slots
+                  Leave on Auto-Decide to let AI pick the best chart or diagram for your prompt
                 </span>
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                 {INFOGRAPHIC_LAYOUT_OPTIONS.map((lay) => {
                   const isSelected = requestedLayout === lay.value;
                   const LayIcon = lay.icon;
@@ -328,7 +335,7 @@ export function WriterAiImageModal({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold">
                 {mode === "hybrid-infographic"
-                  ? "Infographic Topic or Prompt (Gemini researches this topic & fills all diagram slots)"
+                  ? "Topic or Visual Prompt (AI researches live web facts & selects the best visual form)"
                   : mode === "editorial-photo"
                     ? "Photo Scene Direction (Leave blank for auto-directed studio photography)"
                     : "Banner Topic or Visual Prompt (Optional)"}
@@ -353,7 +360,7 @@ export function WriterAiImageModal({
               onChange={(e) => setUserPrompt(e.target.value)}
               placeholder={
                 mode === "hybrid-infographic"
-                  ? "e.g. Create a funnel infographic about content writing optimization, or comparison of Traditional SEO vs AI SEO..."
+                  ? "e.g. A statistical data breakdown of AI impact on Google search rankings, Venn diagram of SEO vs AEO vs GEO, or a 5-stage funnel..."
                   : mode === "editorial-photo"
                     ? "e.g. Editorial photograph of a content strategist analyzing search analytics on a modern studio desk with natural morning light..."
                     : `e.g. Modern editorial workspace representing "${sectionHeading || articleTitle}"...`
@@ -395,7 +402,7 @@ export function WriterAiImageModal({
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                   <span>
                     {mode === "hybrid-infographic"
-                      ? "Building Skeleton & Filling Gemini Slots..."
+                      ? "Researching Web & Designing Visual..."
                       : "Generating AI Visual..."}
                   </span>
                 </>
@@ -404,7 +411,7 @@ export function WriterAiImageModal({
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                   <span>
                     {mode === "hybrid-infographic"
-                      ? "Generate AI Infographic"
+                      ? "Generate Research Infographic"
                       : mode === "editorial-photo"
                         ? "Generate Realistic Photo"
                         : "Generate Hero Banner"}

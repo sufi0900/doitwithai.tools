@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 export const WRITER_AI_IMAGE_MODES = [
-  "editorial-photo",
   "featured-banner",
   "hybrid-infographic",
+  "editorial-photo",
 ] as const;
 
 export type WriterAiImageMode = (typeof WRITER_AI_IMAGE_MODES)[number];
@@ -15,10 +15,12 @@ export type WriterAiImageProvider = "cloudflare-free" | "gemini-paid-hold";
 
 export const WRITER_AI_OVERLAY_LAYOUTS = [
   "auto",
-  "funnel",
-  "timeline",
+  "stats-dashboard",
+  "custom-svg",
   "comparison",
+  "timeline",
   "steps",
+  "funnel",
   "split-left",
 ] as const;
 
@@ -39,6 +41,36 @@ export type InfographicStageIconKey =
   | "zap"
   | "shield";
 
+export type StatCardChartType =
+  | "donut-ring"
+  | "dual-bar"
+  | "stacked-split"
+  | "before-after";
+
+export interface WriterAiStatBarItem {
+  label: string;
+  valueText: string;
+  percent: number; // 0..100 normalized bar fill
+  colorHex?: string;
+}
+
+export interface WriterAiStatCard {
+  id: string;
+  cardNumber: number;
+  title: string;
+  subtitle: string;
+  sourceBadge: string;
+  heroMetric: string;
+  explanation: string;
+  accentHex: string;
+  chartType: StatCardChartType;
+  donutPercent?: number; // 0..100 for donut-ring
+  donutCenterValue?: string;
+  donutCenterLabel?: string;
+  bars?: WriterAiStatBarItem[]; // for dual-bar, stacked-split, before-after
+  footnote?: string;
+}
+
 export interface WriterAiInfographicStageSlot {
   slotId: string;
   stepNumber: number;
@@ -57,15 +89,18 @@ export interface WriterAiComparisonColumn {
 }
 
 export interface VisualMessengerProtocolTrace {
-  protocolVersion: "v2-slot-messenger";
+  protocolVersion: "v2-slot-messenger" | "v3-universal-research-messenger";
   detectedArchetype: WriterAiOverlayLayout;
   slotCount: number;
   visualSkeletonSummary: string;
   textStrategistSource:
+    | "gemini-search-grounded"
     | "gemini-free"
     | "cloudflare-llama-70b"
     | "domain-semantic-synthesizer";
   filledSlotIds: string[];
+  webResearchGrounded?: boolean;
+  researchSourceCount?: number;
 }
 
 export interface WriterAiImageOverlay {
@@ -76,6 +111,14 @@ export interface WriterAiImageOverlay {
   subheading?: string;
   points: string[];
   stages?: WriterAiInfographicStageSlot[];
+  statsCards?: WriterAiStatCard[];
+  strategicPivotBadge?: {
+    label: string;
+    value: string;
+  };
+  keyTakeaway?: string;
+  sourcesLine?: string;
+  customSvg?: string;
   comparison?: {
     left: WriterAiComparisonColumn;
     right: WriterAiComparisonColumn;
@@ -117,12 +160,12 @@ export interface WriterAiImageGenerateRequest {
 
 export interface WriterAiImageGenerateResponse {
   ok: true;
-  previewOnly?: boolean;
   artDirection: {
     imagePrompt: string;
     artDirectionSummary: string;
     overlay: WriterAiImageOverlay;
     directorSource:
+      | "gemini-search-grounded"
       | "gemini-free"
       | "cloudflare-llama-70b"
       | "deterministic-director";
@@ -130,26 +173,22 @@ export interface WriterAiImageGenerateResponse {
   image?: WriterAiImageRecord;
   meta: {
     provider: WriterAiImageProvider;
-    modelUsed: string;
-    latencyMs: number;
+    modelUsed?: string;
+    costUsdEstimate: number;
+    generatedAt: string;
   };
 }
 
-let cachedRequestSchema: z.ZodType<WriterAiImageGenerateRequest> | null = null;
+let cachedGenerateRequestSchema: z.ZodType<WriterAiImageGenerateRequest> | null =
+  null;
 
 /**
- * Lazy Zod schema for POST /api/writer-workspace/generate-image
- * so Cloudflare Worker cold starts avoid top-level schema allocation.
+ * Lazy-initialized Zod schema (required for Cloudflare Workers cold-start safety).
  */
 export function getGenerateWriterImageSchema(): z.ZodType<WriterAiImageGenerateRequest> {
-  if (cachedRequestSchema) return cachedRequestSchema;
-
-  cachedRequestSchema = z.object({
-    articleTitle: z
-      .string()
-      .trim()
-      .min(3, "Article title is required to generate a relevant visual.")
-      .max(200),
+  if (cachedGenerateRequestSchema) return cachedGenerateRequestSchema;
+  cachedGenerateRequestSchema = z.object({
+    articleTitle: z.string().trim().min(3).max(220),
     sectionHeading: z.string().trim().max(200).optional(),
     sectionSummary: z.string().trim().max(1200).optional(),
     brandAccent: z.string().trim().max(40).optional(),
@@ -161,6 +200,5 @@ export function getGenerateWriterImageSchema(): z.ZodType<WriterAiImageGenerateR
     previewPromptOnly: z.boolean().optional(),
     preferredModel: z.enum(["lucid-origin", "flux-1-schnell"]).optional(),
   });
-
-  return cachedRequestSchema;
+  return cachedGenerateRequestSchema;
 }

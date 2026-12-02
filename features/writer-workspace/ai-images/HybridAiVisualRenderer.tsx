@@ -5,6 +5,7 @@ import {
   Cpu,
   Download,
   FileText,
+  Globe,
   Layers,
   RotateCcw,
   Search,
@@ -17,8 +18,10 @@ import {
 } from "lucide-react";
 import type {
   InfographicStageIconKey,
+  WriterAiImageOverlay,
   WriterAiImageRecord,
   WriterAiInfographicStageSlot,
+  WriterAiStatCard,
 } from "./types";
 
 function wrapCanvasText(
@@ -31,13 +34,13 @@ function wrapCanvasText(
   const lines: string[] = [];
   let current = "";
   for (const word of words) {
-    const test = current ? `${current} ${word}` : word;
-    if (ctx.measureText(test).width > maxWidth && current) {
-      lines.push(current);
-      current = word;
-      if (lines.length >= maxLines) break;
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
     } else {
-      current = test;
+      if (current) lines.push(current);
+      current = word;
+      if (lines.length >= maxLines - 1) break;
     }
   }
   if (current && lines.length < maxLines) {
@@ -100,10 +103,6 @@ function StageIconSvg({
   }
 }
 
-/**
- * Draws a glowing 3D conical funnel tier on the HTML5 2D Canvas for PNG export
- * matching the live SVG Funnel Infographic diagram.
- */
 function drawCanvasFunnelTier(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -151,39 +150,345 @@ function drawCanvasFunnelTier(
 }
 
 /**
- * Flattens the Cloudflare AI backdrop + crisp Vector Funnel/Timeline/Comparison/Steps
- * diagram + Gemini-filled slot typography into a publish-ready 1200x630 PNG.
+ * Draws a single Stat Card on the 1200x675 Canvas2D export matching the live
+ * `StatsDashboardInfographicOverlay` component (Donut Ring, Dual Bar, Stacked Split, Before->After).
+ */
+function drawCanvasStatCard(
+  ctx: CanvasRenderingContext2D,
+  card: WriterAiStatCard,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  drawRoundedPanel(
+    ctx,
+    x,
+    y,
+    w,
+    h,
+    14,
+    "rgba(15, 23, 42, 0.90)",
+    "rgba(148, 163, 184, 0.24)",
+    1.2,
+  );
+
+  // Top colored accent bar
+  ctx.fillStyle = card.accentHex;
+  ctx.fillRect(x + 14, y, w - 28, 3);
+
+  // Title & subtitle
+  ctx.fillStyle = "#F8FAFC";
+  ctx.font = "800 17px Inter, system-ui, sans-serif";
+  ctx.fillText(`${card.cardNumber}. ${card.title}`.slice(0, 38), x + 20, y + 32);
+
+  // Source badge top-right
+  const badgeText = card.sourceBadge.slice(0, 26);
+  ctx.font = "600 11px Inter, system-ui, sans-serif";
+  const badgeW = Math.min(185, ctx.measureText(badgeText).width + 18);
+  drawRoundedPanel(
+    ctx,
+    x + w - badgeW - 16,
+    y + 14,
+    badgeW,
+    22,
+    11,
+    "rgba(30, 41, 59, 0.92)",
+    "rgba(148, 163, 184, 0.28)",
+    1,
+  );
+  ctx.fillStyle = "#CBD5E1";
+  ctx.fillText(badgeText, x + w - badgeW - 7, y + 29);
+
+  ctx.fillStyle = "#94A3B8";
+  ctx.font = "500 12px Inter, system-ui, sans-serif";
+  ctx.fillText(card.subtitle.slice(0, 68), x + 20, y + 52);
+
+  // Left column: Hero metric + explanation
+  ctx.fillStyle = card.accentHex;
+  ctx.font = "900 32px Inter, system-ui, sans-serif";
+  ctx.fillText(card.heroMetric.slice(0, 16), x + 20, y + 106);
+
+  ctx.fillStyle = "#CBD5E1";
+  ctx.font = "400 13px Inter, system-ui, sans-serif";
+  const expLines = wrapCanvasText(ctx, card.explanation, 225, 4);
+  let ey = y + 130;
+  for (const line of expLines) {
+    ctx.fillText(line, x + 20, ey);
+    ey += 18;
+  }
+
+  // Right column: Chart visualization
+  const chartX = x + 265;
+  const chartW = w - 285;
+
+  if (card.chartType === "donut-ring") {
+    const cx = chartX + chartW / 2;
+    const cy = y + 128;
+    const r = 46;
+    const pct = Math.max(5, Math.min(100, card.donutPercent ?? 45)) / 100;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(51, 65, 85, 0.85)";
+    ctx.lineWidth = 12;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+    ctx.strokeStyle = card.accentHex;
+    ctx.lineWidth = 12;
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "800 18px Inter, system-ui, sans-serif";
+    ctx.fillText(card.donutCenterValue || `${Math.round(pct * 100)}%`, cx, cy + 4);
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "700 9px Inter, system-ui, sans-serif";
+    ctx.fillText((card.donutCenterLabel || "SHARE").toUpperCase(), cx, cy + 20);
+    ctx.textAlign = "left";
+  } else if (card.chartType === "stacked-split" && card.bars && card.bars.length >= 2) {
+    const b0 = card.bars[0];
+    const b1 = card.bars[1];
+    const total = Math.max(1, b0.percent + b1.percent);
+    const w0 = Math.round((b0.percent / total) * chartW);
+    const barY = y + 96;
+    const barH = 26;
+
+    ctx.fillStyle = b0.colorHex || "#F59E0B";
+    ctx.beginPath();
+    ctx.roundRect(chartX, barY, Math.max(24, w0), barH, [6, 0, 0, 6]);
+    ctx.fill();
+
+    ctx.fillStyle = b1.colorHex || "#475569";
+    ctx.beginPath();
+    ctx.roundRect(chartX + w0, barY, Math.max(24, chartW - w0), barH, [0, 6, 6, 0]);
+    ctx.fill();
+
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "800 11px Inter, system-ui, sans-serif";
+    ctx.fillText(b0.valueText, chartX + 10, barY + 17);
+
+    ctx.fillStyle = "#F8FAFC";
+    ctx.fillText(b1.valueText, chartX + w0 + 8, barY + 17);
+
+    // Legend
+    ctx.fillStyle = "#CBD5E1";
+    ctx.font = "500 11px Inter, system-ui, sans-serif";
+    ctx.fillText(`● ${b0.label}   ● ${b1.label}`, chartX, barY + 46);
+    if (card.footnote) {
+      ctx.fillStyle = "#94A3B8";
+      ctx.font = "400 11px Inter, system-ui, sans-serif";
+      const fnLines = wrapCanvasText(ctx, card.footnote, chartW, 2);
+      let fy = barY + 66;
+      for (const fl of fnLines) {
+        ctx.fillText(fl, chartX, fy);
+        fy += 15;
+      }
+    }
+  } else if (card.bars && card.bars.length >= 2) {
+    let by = y + 92;
+    for (const bar of card.bars.slice(0, 2)) {
+      ctx.fillStyle = "#E2E8F0";
+      ctx.font = "600 12px Inter, system-ui, sans-serif";
+      ctx.fillText(bar.label.slice(0, 26), chartX, by);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = bar.colorHex || card.accentHex;
+      ctx.font = "700 12px Inter, system-ui, sans-serif";
+      ctx.fillText(bar.valueText, chartX + chartW, by);
+      ctx.textAlign = "left";
+
+      ctx.fillStyle = "rgba(51, 65, 85, 0.75)";
+      ctx.beginPath();
+      ctx.roundRect(chartX, by + 8, chartW, 14, 7);
+      ctx.fill();
+
+      const fillW = Math.max(14, Math.round((Math.min(100, bar.percent) / 100) * chartW));
+      ctx.fillStyle = bar.colorHex || card.accentHex;
+      ctx.beginPath();
+      ctx.roundRect(chartX, by + 8, fillW, 14, 7);
+      ctx.fill();
+
+      by += 48;
+    }
+  }
+}
+
+/**
+ * Flattens the Cloudflare AI backdrop + Universal V3 Vector Infographic
+ * (Stats Dashboard, Custom SVG, Funnel, Timeline, Comparison, Steps, or Banner)
+ * into a publish-ready 1200×675 PNG directly in the browser.
  */
 export async function exportHybridVisualToPngDataUrl(
   record: WriterAiImageRecord,
 ): Promise<string> {
   const width = 1200;
-  const height = 630;
+  const height = 675;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return record.imageDataUrl;
+  if (!ctx) throw new Error("Canvas 2D context unavailable.");
 
-  const img = new Image();
-  img.crossOrigin = "anonymous";
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve();
-    img.onerror = () => reject(new Error("Could not load AI image for export."));
+  const baseImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Failed to load base AI image."));
     img.src = record.imageDataUrl;
   });
 
-  const scale = Math.max(width / img.width, height / img.height);
-  const drawW = img.width * scale;
-  const drawH = img.height * scale;
-  ctx.drawImage(img, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
+  const scale = Math.max(width / baseImg.width, height / baseImg.height);
+  const drawW = baseImg.width * scale;
+  const drawH = baseImg.height * scale;
+  ctx.drawImage(baseImg, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
 
   if (record.mode !== "editorial-photo" && record.overlay) {
     const overlay = record.overlay;
-    const layout = overlay.layout || "funnel";
+    const layout = overlay.layout || "steps";
     const stages = overlay.stages || [];
 
-    // 1. FUNNEL ARCHETYPE EXPORT (5-Tier 3D Conical Funnel + Left Titles + Right Callouts)
+    // 1. STATS DASHBOARD (2x2 Mixed Data-Visualization Intelligence Grid)
+    if (
+      record.mode === "hybrid-infographic" &&
+      layout === "stats-dashboard" &&
+      overlay.statsCards &&
+      overlay.statsCards.length >= 2
+    ) {
+      ctx.fillStyle = "rgba(6, 11, 24, 0.88)";
+      ctx.fillRect(0, 0, width, height);
+
+      // Eyebrow pill
+      const eyebrowText = (overlay.eyebrow || "DATA INTELLIGENCE REPORT").toUpperCase();
+      ctx.font = "700 12px Inter, system-ui, sans-serif";
+      const ew = Math.min(420, ctx.measureText(eyebrowText).width + 26);
+      drawRoundedPanel(
+        ctx,
+        40,
+        24,
+        ew,
+        26,
+        13,
+        "rgba(56, 189, 248, 0.14)",
+        "rgba(56, 189, 248, 0.35)",
+        1,
+      );
+      ctx.fillStyle = "#38BDF8";
+      ctx.fillText(eyebrowText, 53, 41);
+
+      // Headline & subheading
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 32px Inter, system-ui, sans-serif";
+      ctx.fillText(overlay.headline.slice(0, 56), 40, 86);
+
+      if (overlay.subheading) {
+        ctx.fillStyle = "#94A3B8";
+        ctx.font = "500 14px Inter, system-ui, sans-serif";
+        ctx.fillText(overlay.subheading.slice(0, 102), 40, 110);
+      }
+
+      // Strategic Pivot badge top-right
+      if (overlay.strategicPivotBadge) {
+        drawRoundedPanel(
+          ctx,
+          width - 280,
+          36,
+          240,
+          56,
+          12,
+          "rgba(16, 185, 129, 0.12)",
+          "rgba(16, 185, 129, 0.48)",
+          1.4,
+        );
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#6EE7B7";
+        ctx.font = "700 11px Inter, system-ui, sans-serif";
+        ctx.fillText(overlay.strategicPivotBadge.label, width - 56, 57);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "800 16px Inter, system-ui, sans-serif";
+        ctx.fillText(overlay.strategicPivotBadge.value.slice(0, 26), width - 56, 79);
+        ctx.textAlign = "left";
+      }
+
+      // 2x2 Stat Cards
+      const cardW = 548;
+      const cardH = 224;
+      overlay.statsCards.slice(0, 4).forEach((card, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const cx = 40 + col * (cardW + 24);
+        const cy = 132 + row * (cardH + 18);
+        drawCanvasStatCard(ctx, card, cx, cy, cardW, cardH);
+      });
+
+      // Bottom Key Takeaway & Sources Footer
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+      ctx.fillRect(0, height - 46, width, 46);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "700 12px Inter, system-ui, sans-serif";
+      const tk = overlay.keyTakeaway
+        ? `Key Takeaway: ${overlay.keyTakeaway.slice(0, 96)}`
+        : "";
+      ctx.fillText(tk, 40, height - 19);
+
+      if (overlay.sourcesLine) {
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#94A3B8";
+        ctx.font = "500 11px Inter, system-ui, sans-serif";
+        ctx.fillText(overlay.sourcesLine.slice(0, 74), width - 40, height - 19);
+        ctx.textAlign = "left";
+      }
+
+      return canvas.toDataURL("image/png");
+    }
+
+    // 2. CUSTOM SVG DIAGRAM EXPORT (rasterize SVG layer onto Canvas2D)
+    if (
+      record.mode === "hybrid-infographic" &&
+      layout === "custom-svg" &&
+      overlay.customSvg
+    ) {
+      ctx.fillStyle = "rgba(7, 11, 25, 0.86)";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = "#38BDF8";
+      ctx.font = "700 13px Inter, system-ui, sans-serif";
+      ctx.fillText((overlay.eyebrow || "CUSTOM VECTOR DIAGRAM").toUpperCase(), 44, 38);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "800 28px Inter, system-ui, sans-serif";
+      ctx.fillText(overlay.headline.slice(0, 62), 44, 72);
+
+      try {
+        const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+          overlay.customSvg,
+        )}`;
+        const svgImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error("SVG rasterization failed"));
+          img.src = svgDataUrl;
+        });
+        ctx.drawImage(svgImg, 24, 86, width - 48, height - 134);
+      } catch {
+        // Backdrop + header still preserved cleanly
+      }
+
+      if (overlay.keyTakeaway) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+        ctx.fillRect(0, height - 42, width, 42);
+        ctx.fillStyle = "#E2E8F0";
+        ctx.font = "600 12px Inter, system-ui, sans-serif";
+        ctx.fillText(`Key Takeaway: ${overlay.keyTakeaway.slice(0, 118)}`, 44, height - 17);
+      }
+
+      return canvas.toDataURL("image/png");
+    }
+
+    // 3. FUNNEL ARCHETYPE EXPORT
     if (
       record.mode === "hybrid-infographic" &&
       layout === "funnel" &&
@@ -196,7 +501,7 @@ export async function exportHybridVisualToPngDataUrl(
       ctx.fillStyle = "#38BDF8";
       ctx.font = "700 13px Inter, system-ui, sans-serif";
       ctx.fillText(
-        (overlay.eyebrow || "STEP-BY-STEP OPTIMIZATION FUNNEL").toUpperCase(),
+        (overlay.eyebrow || "5-STAGE OPTIMIZATION FUNNEL").toUpperCase(),
         width / 2,
         42,
       );
@@ -209,7 +514,7 @@ export async function exportHybridVisualToPngDataUrl(
       const funnelStages = stages.slice(0, 5);
       const cx = width / 2;
       const startY = 122;
-      const tierH = 88;
+      const tierH = 98;
       const radii = [
         { top: 155, bottom: 122 },
         { top: 122, bottom: 94 },
@@ -220,20 +525,11 @@ export async function exportHybridVisualToPngDataUrl(
 
       funnelStages.forEach((stage, idx) => {
         const topY = startY + idx * tierH;
-        const bottomY = topY + tierH - 8;
+        const bottomY = topY + tierH - 10;
         const midY = (topY + bottomY) / 2;
         const r = radii[idx] || { top: 44, bottom: 24 };
 
-        drawCanvasFunnelTier(
-          ctx,
-          cx,
-          topY,
-          bottomY,
-          r.top,
-          r.bottom,
-          13,
-          stage.colorHex,
-        );
+        drawCanvasFunnelTier(ctx, cx, topY, bottomY, r.top, r.bottom, 13, stage.colorHex);
 
         const leftBoxX = 44;
         const leftBoxW = 335;
@@ -242,7 +538,7 @@ export async function exportHybridVisualToPngDataUrl(
           leftBoxX,
           topY + 4,
           leftBoxW,
-          tierH - 16,
+          tierH - 18,
           12,
           "rgba(15, 23, 42, 0.88)",
           `${stage.colorHex}88`,
@@ -288,7 +584,7 @@ export async function exportHybridVisualToPngDataUrl(
           rightBoxX,
           topY + 4,
           rightBoxW,
-          tierH - 16,
+          tierH - 18,
           12,
           "rgba(15, 23, 42, 0.88)",
           "rgba(148, 163, 184, 0.28)",
@@ -307,7 +603,7 @@ export async function exportHybridVisualToPngDataUrl(
       return canvas.toDataURL("image/png");
     }
 
-    // 2. TIMELINE / ROADMAP ARCHETYPE EXPORT (5 Connected Milestone Nodes)
+    // 4. TIMELINE / ROADMAP EXPORT
     if (
       record.mode === "hybrid-infographic" &&
       layout === "timeline" &&
@@ -359,7 +655,7 @@ export async function exportHybridVisualToPngDataUrl(
           x,
           216,
           cardW,
-          360,
+          395,
           14,
           "rgba(15, 23, 42, 0.90)",
           `${node.colorHex}88`,
@@ -389,7 +685,7 @@ export async function exportHybridVisualToPngDataUrl(
       return canvas.toDataURL("image/png");
     }
 
-    // 3. COMPARISON ARCHETYPE EXPORT
+    // 5. COMPARISON EXPORT
     if (
       record.mode === "hybrid-infographic" &&
       layout === "comparison" &&
@@ -408,8 +704,7 @@ export async function exportHybridVisualToPngDataUrl(
 
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "800 36px Inter, system-ui, sans-serif";
-      const titleLines = wrapCanvasText(ctx, overlay.headline, width - 112, 2);
-      for (const line of titleLines) {
+      for (const line of wrapCanvasText(ctx, overlay.headline, width - 112, 2)) {
         ctx.fillText(line, 56, headerY);
         headerY += 44;
       }
@@ -435,16 +730,7 @@ export async function exportHybridVisualToPngDataUrl(
       ];
 
       for (const col of cols) {
-        drawRoundedPanel(
-          ctx,
-          col.x,
-          cardTop,
-          cardW,
-          cardH,
-          16,
-          col.fill,
-          col.stroke,
-        );
+        drawRoundedPanel(ctx, col.x, cardTop, cardW, cardH, 16, col.fill, col.stroke);
         let cy = cardTop + 38;
         if (col.data.badge) {
           ctx.fillStyle = col.badgeColor;
@@ -460,18 +746,19 @@ export async function exportHybridVisualToPngDataUrl(
         ctx.fillStyle = "#E2E8F0";
         ctx.font = "500 18px Inter, system-ui, sans-serif";
         for (const pt of col.data.points.slice(0, 3)) {
-          const lines = wrapCanvasText(ctx, `• ${pt}`, cardW - 56, 2);
+          const lines = wrapCanvasText(ctx, `• ${pt}`, cardW - 56, 3);
           for (const pl of lines) {
             ctx.fillText(pl, col.x + 28, cy);
             cy += 26;
           }
-          cy += 12;
+          cy += 14;
         }
       }
+
       return canvas.toDataURL("image/png");
     }
 
-    // 4. 4-STAGE PROCESS GRID (`steps`) EXPORT
+    // 6. 4-STAGE PROCESS GRID (`steps`) EXPORT
     if (
       record.mode === "hybrid-infographic" &&
       layout === "steps" &&
@@ -494,12 +781,12 @@ export async function exportHybridVisualToPngDataUrl(
 
       const gridStages = stages.slice(0, 4);
       const cardW = 528;
-      const cardH = 216;
+      const cardH = 232;
       gridStages.forEach((st, idx) => {
         const col = idx % 2;
         const row = Math.floor(idx / 2);
         const x = 56 + col * (cardW + 32);
-        const y = 132 + row * (cardH + 24);
+        const y = 136 + row * (cardH + 24);
 
         drawRoundedPanel(
           ctx,
@@ -517,22 +804,26 @@ export async function exportHybridVisualToPngDataUrl(
         ctx.fillText(`STEP 0${idx + 1} · ${st.tag || "CORE"}`, x + 24, y + 36);
 
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = "800 21px Inter, system-ui, sans-serif";
-        ctx.fillText(st.title.slice(0, 42), x + 24, y + 68);
+        ctx.font = "800 20px Inter, system-ui, sans-serif";
+        let ty = y + 68;
+        for (const tl of wrapCanvasText(ctx, st.title, cardW - 48, 2)) {
+          ctx.fillText(tl, x + 24, ty);
+          ty += 25;
+        }
 
         ctx.fillStyle = "#CBD5E1";
-        ctx.font = "500 17px Inter, system-ui, sans-serif";
-        let py = y + 104;
-        for (const pl of wrapCanvasText(ctx, st.detail, cardW - 48, 3)) {
+        ctx.font = "500 16px Inter, system-ui, sans-serif";
+        let py = ty + 10;
+        for (const pl of wrapCanvasText(ctx, st.detail, cardW - 48, 4)) {
           ctx.fillText(pl, x + 24, py);
-          py += 25;
+          py += 24;
         }
       });
 
       return canvas.toDataURL("image/png");
     }
 
-    // 5. FEATURED BANNER / SPLIT-LEFT EXPORT
+    // 7. FEATURED BANNER / SPLIT-LEFT EXPORT
     const grad = ctx.createLinearGradient(0, 0, width * 0.88, 0);
     grad.addColorStop(0, "rgba(11, 15, 25, 0.92)");
     grad.addColorStop(0.6, "rgba(11, 15, 25, 0.76)");
@@ -540,7 +831,7 @@ export async function exportHybridVisualToPngDataUrl(
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    let y = 88;
+    let y = 96;
     if (overlay.eyebrow) {
       ctx.fillStyle = "#38BDF8";
       ctx.font = "700 18px Inter, system-ui, sans-serif";
@@ -555,7 +846,7 @@ export async function exportHybridVisualToPngDataUrl(
       y += 54;
     }
 
-    if (overlay.subheading && record.mode === "featured-banner") {
+    if (overlay.subheading) {
       y += 10;
       ctx.fillStyle = "#CBD5E1";
       ctx.font = "400 22px Inter, system-ui, sans-serif";
@@ -570,8 +861,308 @@ export async function exportHybridVisualToPngDataUrl(
 }
 
 /**
- * Interactive 5-Tier 3D Conical Funnel Vector Diagram + Left Stage Icons + Right Callouts
- * (Modeled directly after the Gemini reference infographic in image_93b1bf.jpg).
+ * Mini Vector Chart Renderer inside each card of the 2×2 Statistical Intelligence Dashboard.
+ */
+function StatCardMiniChart({ card }: { card: WriterAiStatCard }) {
+  if (card.chartType === "donut-ring") {
+    const pct = Math.max(5, Math.min(100, card.donutPercent ?? 45));
+    const r = 34;
+    const circ = 2 * Math.PI * r;
+    const dash = (pct / 100) * circ;
+    return (
+      <div className="flex shrink-0 items-center justify-center">
+        <svg
+          viewBox="0 0 92 92"
+          className="h-[88px] w-[88px]"
+          role="img"
+          aria-label={`${card.title}: ${card.donutCenterValue || `${pct}%`}`}
+        >
+          <circle
+            cx="46"
+            cy="46"
+            r={r}
+            fill="none"
+            stroke="rgba(51,65,85,0.85)"
+            strokeWidth="9"
+          />
+          <circle
+            cx="46"
+            cy="46"
+            r={r}
+            fill="none"
+            stroke={card.accentHex}
+            strokeWidth="9"
+            strokeDasharray={`${dash} ${circ}`}
+            strokeLinecap="round"
+            transform="rotate(-90 46 46)"
+          />
+          <text
+            x="46"
+            y="45"
+            textAnchor="middle"
+            fill="#FFFFFF"
+            fontSize="14"
+            fontWeight="800"
+          >
+            {card.donutCenterValue || `${pct}%`}
+          </text>
+          <text
+            x="46"
+            y="59"
+            textAnchor="middle"
+            fill="#94A3B8"
+            fontSize="7"
+            fontWeight="700"
+          >
+            {(card.donutCenterLabel || "SHARE").toUpperCase()}
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (card.chartType === "stacked-split" && card.bars && card.bars.length >= 2) {
+    const b0 = card.bars[0];
+    const b1 = card.bars[1];
+    const total = Math.max(1, b0.percent + b1.percent);
+    const pct0 = Math.round((b0.percent / total) * 100);
+    const pct1 = 100 - pct0;
+    return (
+      <div className="flex-1 space-y-2">
+        <div className="flex h-6 w-full overflow-hidden rounded-md bg-slate-800 text-[10px] font-extrabold">
+          <div
+            className="flex items-center justify-center px-1.5 text-slate-950"
+            style={{
+              width: `${pct0}%`,
+              backgroundColor: b0.colorHex || "#F59E0B",
+            }}
+          >
+            <span className="truncate">{b0.valueText}</span>
+          </div>
+          <div
+            className="flex items-center justify-center px-1.5 text-slate-100"
+            style={{
+              width: `${pct1}%`,
+              backgroundColor: b1.colorHex || "#475569",
+            }}
+          >
+            <span className="truncate">{b1.valueText}</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-300">
+          <span className="inline-flex items-center gap-1">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: b0.colorHex || "#F59E0B" }}
+            />
+            {b0.label}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: b1.colorHex || "#475569" }}
+            />
+            {b1.label}
+          </span>
+        </div>
+        {card.footnote ? (
+          <p className="text-[10px] leading-snug text-slate-400">
+            {card.footnote}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  // dual-bar & before-after
+  const bars = card.bars || [];
+  return (
+    <div className="flex-1 space-y-2.5">
+      {bars.slice(0, 2).map((bar, idx) => (
+        <div key={`${card.id}-bar-${idx}`} className="space-y-1">
+          <div className="flex items-center justify-between gap-2 text-[10px]">
+            <span className="font-medium text-slate-200">{bar.label}</span>
+            <span
+              className="shrink-0 font-bold"
+              style={{ color: bar.colorHex || card.accentHex }}
+            >
+              {bar.valueText}
+            </span>
+          </div>
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800/90">
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${Math.max(8, Math.min(100, bar.percent))}%`,
+                backgroundColor: bar.colorHex || card.accentHex,
+              }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Universal V3 2×2 Statistical Data-Visualization Dashboard Overlay
+ * (Matches the Antigravity intelligence grid benchmark with Donut, Dual Bar,
+ * Stacked Split, Before->After Delta, Strategic Pivot Pill, Key Takeaway & Sources).
+ */
+function StatsDashboardInfographicOverlay({
+  overlay,
+}: {
+  overlay: WriterAiImageOverlay;
+}) {
+  const cards = (overlay.statsCards || []).slice(0, 4);
+  return (
+    <div
+      className="relative z-10 flex min-h-[380px] flex-col justify-between bg-[#060B18]/88 p-4 text-white sm:p-6"
+      data-testid="stats-dashboard-overlay"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-sky-300">
+            {overlay.eyebrow || "DATA INTELLIGENCE REPORT • 2025–2026"}
+          </span>
+          <h3 className="mt-1.5 text-lg font-black leading-tight tracking-tight text-white sm:text-2xl break-words">
+            {overlay.headline}
+          </h3>
+          {overlay.subheading ? (
+            <p className="mt-1 text-xs leading-snug text-slate-400 break-words">
+              {overlay.subheading}
+            </p>
+          ) : null}
+        </div>
+
+        {overlay.strategicPivotBadge ? (
+          <div className="shrink-0 rounded-xl border border-emerald-400/40 bg-emerald-500/12 px-3.5 py-2 text-right shadow-sm backdrop-blur-xs">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              {overlay.strategicPivotBadge.label}
+            </div>
+            <div className="mt-0.5 text-xs font-black text-white sm:text-sm">
+              {overlay.strategicPivotBadge.value}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+        {cards.map((card) => (
+          <div
+            key={card.id}
+            className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-white/12 bg-[#0E1629]/90 p-3.5 shadow-sm backdrop-blur-xs"
+          >
+            <div
+              className="absolute inset-x-3 top-0 h-[3px] rounded-b-full"
+              style={{ backgroundColor: card.accentHex }}
+            />
+            <div className="flex items-start justify-between gap-2 pt-0.5">
+              <div className="min-w-0">
+                <h4 className="text-xs font-extrabold leading-snug text-white sm:text-sm break-words">
+                  {card.cardNumber}. {card.title}
+                </h4>
+                <p className="mt-0.5 text-[10px] leading-snug text-slate-400 break-words">
+                  {card.subtitle}
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full border border-white/15 bg-slate-800/90 px-2 py-0.5 text-[9px] font-semibold text-slate-200">
+                {card.sourceBadge}
+              </span>
+            </div>
+
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="sm:w-[44%] shrink-0">
+                <div
+                  className="text-xl font-black leading-none tracking-tight sm:text-2xl"
+                  style={{ color: card.accentHex }}
+                >
+                  {card.heroMetric}
+                </div>
+                <p className="mt-1.5 text-[11px] leading-snug text-slate-300 break-words">
+                  {card.explanation}
+                </p>
+              </div>
+              <StatCardMiniChart card={card} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {overlay.keyTakeaway || overlay.sourcesLine ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px]">
+          {overlay.keyTakeaway ? (
+            <p className="min-w-0 flex-1 text-slate-200 break-words">
+              <span className="font-extrabold text-white">Key Takeaway: </span>
+              {overlay.keyTakeaway}
+            </p>
+          ) : null}
+          {overlay.sourcesLine ? (
+            <span className="shrink-0 text-[10px] text-slate-400">
+              {overlay.sourcesLine}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Universal V3 Open-Ended Bespoke SVG Diagram Overlay (Venn, SWOT, Flywheel, Architecture).
+ */
+function CustomSvgInfographicOverlay({
+  overlay,
+}: {
+  overlay: WriterAiImageOverlay;
+}) {
+  return (
+    <div
+      className="relative z-10 flex min-h-[380px] flex-col justify-between bg-[#070B19]/86 p-4 text-white sm:p-6"
+      data-testid="custom-svg-overlay"
+    >
+      <div>
+        <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-sky-300">
+          {overlay.eyebrow || "CUSTOM VECTOR DIAGRAM"}
+        </span>
+        <h3 className="mt-1.5 text-lg font-black leading-tight text-white sm:text-xl break-words">
+          {overlay.headline}
+        </h3>
+        {overlay.subheading ? (
+          <p className="mt-0.5 text-xs text-slate-400 break-words">
+            {overlay.subheading}
+          </p>
+        ) : null}
+      </div>
+
+      {overlay.customSvg ? (
+        <div
+          className="mt-3 w-full overflow-hidden rounded-xl border border-white/10 bg-[#0B1120]/70 p-2 [&_svg]:h-auto [&_svg]:w-full"
+          dangerouslySetInnerHTML={{ __html: overlay.customSvg }}
+        />
+      ) : null}
+
+      {overlay.keyTakeaway || overlay.sourcesLine ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-[11px]">
+          {overlay.keyTakeaway ? (
+            <p className="min-w-0 flex-1 text-slate-200 break-words">
+              <span className="font-bold text-white">Key Takeaway: </span>
+              {overlay.keyTakeaway}
+            </p>
+          ) : null}
+          {overlay.sourcesLine ? (
+            <span className="shrink-0 text-[10px] text-slate-400">
+              {overlay.sourcesLine}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Interactive 5-Tier 3D Conical Funnel Overlay (full word-wrapping — zero truncation).
  */
 function FunnelInfographicOverlay({
   eyebrow,
@@ -592,12 +1183,12 @@ function FunnelInfographicOverlay({
   ];
 
   return (
-    <div className="relative z-10 flex min-h-[340px] flex-col justify-between bg-[#060A17]/84 p-4 text-white sm:p-6">
+    <div className="relative z-10 flex min-h-[360px] flex-col justify-between bg-[#060A17]/84 p-4 text-white sm:p-6">
       <div className="text-center">
         <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-sky-300">
           {eyebrow || "5-STAGE OPTIMIZATION FUNNEL"}
         </span>
-        <h3 className="mt-1.5 text-base font-black uppercase tracking-wide text-white sm:text-xl">
+        <h3 className="mt-1.5 text-base font-black uppercase tracking-wide text-white sm:text-xl break-words">
           {headline}
         </h3>
       </div>
@@ -607,11 +1198,11 @@ function FunnelInfographicOverlay({
           {funnelStages.map((stage) => (
             <div
               key={stage.slotId}
-              className="flex items-center gap-2.5 rounded-xl border bg-[#0F172A]/90 px-3 py-2 shadow-sm backdrop-blur-xs"
+              className="flex items-start gap-2.5 rounded-xl border bg-[#0F172A]/90 px-3 py-2 shadow-sm backdrop-blur-xs"
               style={{ borderColor: `${stage.colorHex}66` }}
             >
               <div
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border"
+                className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border"
                 style={{
                   backgroundColor: `${stage.colorHex}20`,
                   borderColor: `${stage.colorHex}66`,
@@ -624,13 +1215,13 @@ function FunnelInfographicOverlay({
               </div>
               <div className="min-w-0 flex-1">
                 <div
-                  className="truncate text-[11px] font-extrabold tracking-tight sm:text-xs"
+                  className="break-words whitespace-normal text-[11px] font-extrabold leading-snug tracking-tight sm:text-xs"
                   style={{ color: stage.colorHex }}
                 >
                   {stage.title}
                 </div>
                 {stage.tag ? (
-                  <div className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
                     Stage 0{stage.stepNumber} · {stage.tag}
                   </div>
                 ) : null}
@@ -656,21 +1247,9 @@ function FunnelInfographicOverlay({
                   x2="100%"
                   y2="0%"
                 >
-                  <stop
-                    offset="0%"
-                    stopColor={st.colorHex}
-                    stopOpacity="0.42"
-                  />
-                  <stop
-                    offset="50%"
-                    stopColor={st.colorHex}
-                    stopOpacity="0.88"
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor={st.colorHex}
-                    stopOpacity="0.42"
-                  />
+                  <stop offset="0%" stopColor={st.colorHex} stopOpacity="0.42" />
+                  <stop offset="50%" stopColor={st.colorHex} stopOpacity="0.88" />
+                  <stop offset="100%" stopColor={st.colorHex} stopOpacity="0.42" />
                 </linearGradient>
               ))}
             </defs>
@@ -756,7 +1335,7 @@ function FunnelInfographicOverlay({
           {funnelStages.map((stage) => (
             <div
               key={`detail-${stage.slotId}`}
-              className="rounded-xl border border-white/12 bg-[#0F172A]/88 px-3 py-2 text-[11px] leading-snug text-slate-100 shadow-sm backdrop-blur-xs"
+              className="break-words rounded-xl border border-white/12 bg-[#0F172A]/88 px-3 py-2 text-[11px] leading-snug text-slate-100 shadow-sm backdrop-blur-xs"
             >
               <span
                 className="mr-1.5 inline-block h-2 w-2 rounded-full"
@@ -771,9 +1350,6 @@ function FunnelInfographicOverlay({
   );
 }
 
-/**
- * Interactive 5-Node Timeline / Roadmap Overlay.
- */
 function TimelineInfographicOverlay({
   eyebrow,
   headline,
@@ -790,7 +1366,7 @@ function TimelineInfographicOverlay({
         <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.15em] text-sky-300">
           {eyebrow || "STRATEGIC EXECUTION ROADMAP"}
         </span>
-        <h3 className="mt-1.5 text-lg font-black tracking-tight text-white sm:text-xl">
+        <h3 className="mt-1.5 text-lg font-black tracking-tight text-white sm:text-xl break-words">
           {headline}
         </h3>
       </div>
@@ -816,12 +1392,12 @@ function TimelineInfographicOverlay({
                 />
               </div>
               <div
-                className="mt-2 text-xs font-extrabold leading-snug"
+                className="mt-2 break-words text-xs font-extrabold leading-snug"
                 style={{ color: node.colorHex }}
               >
                 {node.title}
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-200">
+              <p className="mt-1.5 break-words text-[11px] leading-relaxed text-slate-200">
                 {node.detail}
               </p>
             </div>
@@ -837,9 +1413,6 @@ function TimelineInfographicOverlay({
   );
 }
 
-/**
- * Interactive 4-Stage Process Grid (`steps`) Overlay.
- */
 function StepsGridInfographicOverlay({
   eyebrow,
   headline,
@@ -856,7 +1429,7 @@ function StepsGridInfographicOverlay({
         <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.15em] text-sky-300">
           {eyebrow || "4-STAGE ARCHITECTURE WORKFLOW"}
         </span>
-        <h3 className="mt-1.5 text-lg font-black tracking-tight text-white sm:text-xl">
+        <h3 className="mt-1.5 text-lg font-black tracking-tight text-white sm:text-xl break-words">
           {headline}
         </h3>
       </div>
@@ -868,16 +1441,16 @@ function StepsGridInfographicOverlay({
             className="rounded-xl border bg-[#0F172A]/88 p-3.5 backdrop-blur-xs"
             style={{ borderColor: `${st.colorHex}66` }}
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2">
                 <span
-                  className="inline-flex h-5 w-5 items-center justify-center rounded text-[10px] font-black text-white"
+                  className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-black text-white"
                   style={{ backgroundColor: st.colorHex }}
                 >
                   0{st.stepNumber}
                 </span>
                 <span
-                  className="text-xs font-extrabold"
+                  className="break-words text-xs font-extrabold leading-snug"
                   style={{ color: st.colorHex }}
                 >
                   {st.title}
@@ -885,7 +1458,7 @@ function StepsGridInfographicOverlay({
               </div>
               <StageIconSvg iconKey={st.iconKey} colorHex={st.colorHex} />
             </div>
-            <p className="mt-2 text-xs leading-snug text-slate-200">
+            <p className="mt-2 break-words text-xs leading-snug text-slate-200">
               {st.detail}
             </p>
           </div>
@@ -898,36 +1471,43 @@ function StepsGridInfographicOverlay({
 export function HybridAiVisualRenderer({
   record,
   onReplaceClick,
-  onRestoreOriginal,
+  onRevertClick,
   showToolbar = true,
   className = "",
 }: {
   record: WriterAiImageRecord;
   onReplaceClick?: () => void;
-  onRestoreOriginal?: () => void;
+  onRevertClick?: () => void;
   showToolbar?: boolean;
   className?: string;
 }) {
-  const [downloading, setDownloading] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
-  const handleDownload = async () => {
-    if (downloading) return;
-    setDownloading(true);
+  const handleDownloadPng = async () => {
     try {
-      const pngUrl = await exportHybridVisualToPngDataUrl(record);
-      const a = document.createElement("a");
-      a.href = pngUrl;
-      a.download = `${record.target}-${record.mode}-1200x630.png`;
-      a.click();
+      setExporting(true);
+      const dataUrl = await exportHybridVisualToPngDataUrl(record);
+      const anchor = document.createElement("a");
+      anchor.href = dataUrl;
+      anchor.download = `${record.id || "ai-visual"}.png`;
+      anchor.click();
     } finally {
-      setDownloading(false);
+      setExporting(false);
     }
   };
 
   const overlay = record.overlay;
-  const layout = overlay?.layout || "funnel";
+  const layout = overlay?.layout || "steps";
   const stages = overlay?.stages || [];
 
+  const isStatsDashboard =
+    record.mode === "hybrid-infographic" &&
+    layout === "stats-dashboard" &&
+    Boolean(overlay?.statsCards && overlay.statsCards.length >= 2);
+  const isCustomSvg =
+    record.mode === "hybrid-infographic" &&
+    layout === "custom-svg" &&
+    Boolean(overlay?.customSvg);
   const isFunnel =
     record.mode === "hybrid-infographic" &&
     layout === "funnel" &&
@@ -949,7 +1529,7 @@ export function HybridAiVisualRenderer({
     <figure
       className={`group relative overflow-hidden rounded-2xl border border-slate-200 bg-[#0B0F19] dark:border-white/[0.12] ${className}`}
     >
-      <div className="relative min-h-[280px] sm:min-h-[360px] w-full overflow-hidden">
+      <div className="relative min-h-[280px] sm:min-h-[380px] w-full overflow-hidden">
         <img
           src={record.imageDataUrl}
           alt={overlay?.altText || record.artDirectionSummary}
@@ -957,7 +1537,11 @@ export function HybridAiVisualRenderer({
         />
 
         {record.mode !== "editorial-photo" && overlay ? (
-          isFunnel ? (
+          isStatsDashboard ? (
+            <StatsDashboardInfographicOverlay overlay={overlay} />
+          ) : isCustomSvg ? (
+            <CustomSvgInfographicOverlay overlay={overlay} />
+          ) : isFunnel ? (
             <FunnelInfographicOverlay
               eyebrow={overlay.eyebrow}
               headline={overlay.headline}
@@ -982,7 +1566,6 @@ export function HybridAiVisualRenderer({
                   {overlay.eyebrow}
                 </span>
               ) : null}
-
               <h3 className="mt-1.5 text-lg font-extrabold leading-snug tracking-tight sm:text-2xl break-words">
                 {overlay.headline}
               </h3>
@@ -1053,52 +1636,39 @@ export function HybridAiVisualRenderer({
                     {overlay.eyebrow}
                   </span>
                 ) : null}
-
-                <h3 className="mt-2 text-lg font-extrabold leading-tight tracking-tight sm:text-2xl break-words">
+                <h3 className="mt-2 text-xl font-extrabold leading-tight tracking-tight sm:text-2xl break-words">
                   {overlay.headline}
                 </h3>
-
-                {record.mode === "featured-banner" && overlay.subheading ? (
-                  <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-slate-200 sm:text-sm break-words">
+                {overlay.subheading ? (
+                  <p className="mt-2 text-xs leading-relaxed text-slate-200 sm:text-sm break-words">
                     {overlay.subheading}
                   </p>
-                ) : null}
-
-                {record.mode === "hybrid-infographic" &&
-                overlay.points.length > 0 ? (
-                  <ul className="mt-3.5 space-y-2">
-                    {overlay.points.slice(0, 4).map((point, idx) => (
-                      <li
-                        key={`${point.slice(0, 16)}-${idx}`}
-                        className="flex items-start gap-2.5 text-xs leading-snug text-slate-100 sm:text-sm break-words"
-                      >
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[#3B5BDB]/40 text-[10px] font-bold text-[#93C5FD]">
-                          0{idx + 1}
-                        </span>
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
                 ) : null}
               </div>
             </div>
           )
         ) : (
-          <div className="aspect-[1200/630] w-full" aria-hidden />
+          <div className="min-h-[280px] sm:min-h-[360px]" aria-hidden />
         )}
       </div>
 
       {overlay?.messengerTrace ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] bg-[#0F1420] px-4 py-2 text-[11px] text-slate-300">
           <div className="flex items-center gap-1.5">
-            <Cpu className="h-3.5 w-3.5 text-sky-400" aria-hidden />
+            {overlay.messengerTrace.webResearchGrounded ? (
+              <Globe className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
+            ) : (
+              <Cpu className="h-3.5 w-3.5 text-sky-400" aria-hidden />
+            )}
             <span className="font-semibold text-sky-300">
-              Visual-Text Messenger V2:
+              Universal Messenger V3:
             </span>
             <span>{overlay.messengerTrace.visualSkeletonSummary}</span>
           </div>
           <span className="rounded bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] text-sky-200">
-            {overlay.messengerTrace.slotCount} slots filled via{" "}
+            {overlay.messengerTrace.webResearchGrounded
+              ? `Web-Researched (${overlay.messengerTrace.researchSourceCount || 1}+ sources) · `
+              : ""}
             {overlay.messengerTrace.textStrategistSource}
           </span>
         </div>
@@ -1107,42 +1677,43 @@ export function HybridAiVisualRenderer({
       {showToolbar ? (
         <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] bg-[#14171D] px-4 py-2.5 text-xs text-slate-300">
           <div className="flex items-center gap-2">
-            <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-              AI Visual · {record.mode}
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+              <Sparkles className="h-3 w-3" aria-hidden />
+              <span>AI Visual · {record.mode}</span>
             </span>
             <span className="hidden text-[11px] text-slate-400 sm:inline">
               {record.modelUsed.replace("@cf/", "")}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleDownloadPng()}
+              disabled={exporting}
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2.5 text-[11px] font-semibold text-white transition hover:bg-white/10 disabled:opacity-50"
+            >
+              <Download className="h-3 w-3" aria-hidden />
+              <span>{exporting ? "Exporting..." : "1200×675 PNG"}</span>
+            </button>
             {onReplaceClick ? (
               <button
                 type="button"
                 onClick={onReplaceClick}
-                className="inline-flex h-7 items-center gap-1 rounded-md bg-[#3B5BDB] px-2.5 text-[11px] font-semibold text-white transition hover:bg-[#324EC2]"
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-[#7892FF]/40 bg-[#3B5BDB]/20 px-2.5 text-[11px] font-semibold text-[#C7D2FE] transition hover:bg-[#3B5BDB]/35"
               >
                 <Sparkles className="h-3 w-3" aria-hidden />
-                <span>Replace with AI Image</span>
+                <span>Regenerate</span>
               </button>
             ) : null}
-            <button
-              type="button"
-              onClick={() => void handleDownload()}
-              disabled={downloading}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-white/15 px-2.5 text-[11px] font-medium text-slate-200 transition hover:bg-white/10 disabled:opacity-40"
-            >
-              <Download className="h-3 w-3" aria-hidden />
-              <span>{downloading ? "Exporting..." : "1200×630 PNG"}</span>
-            </button>
-            {onRestoreOriginal ? (
+            {onRevertClick ? (
               <button
                 type="button"
-                onClick={onRestoreOriginal}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-white/15 px-2.5 text-[11px] font-medium text-slate-300 transition hover:bg-white/10"
+                onClick={onRevertClick}
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-white/15 bg-transparent px-2 text-[11px] font-medium text-slate-300 transition hover:bg-white/10"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden />
-                <span>Restore Original</span>
+                <span>Revert to SVG</span>
               </button>
             ) : null}
           </div>
