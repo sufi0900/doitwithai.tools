@@ -70,6 +70,7 @@
     ".portable-build",
     "public/portable-tools",
     "sanitystudio",
-    "tests"
+    "tests",
+    "scripts/hero-video"
   ]
 }

@@ -51,3 +51,7 @@ push-error.txt
 /.open-next
 /.wrangler
 /.dev.vars
+
+# Remotion standalone hero video workspace build/deps
+/scripts/hero-video/node_modules/
+/scripts/hero-video/out/
