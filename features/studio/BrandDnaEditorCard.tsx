@@ -11,7 +11,13 @@ import { STUDIO_TOKENS } from "./ui";
  * Persists niche, core offer, target audience, brand color, and topical pillars
  * so Keyword Discovery, Content Writer, and Article AI share accurate brand context.
  */
-export function BrandDnaEditorCard({ site }: { site: ConnectedStudioSite }) {
+export function BrandDnaEditorCard({
+  site,
+  onSaved,
+}: {
+  site: ConnectedStudioSite;
+  onSaved?: (updated: ConnectedStudioSite) => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [niche, setNiche] = useState(site.niche || "");
   const [audience, setAudience] = useState(site.audience || "");
@@ -40,25 +46,30 @@ export function BrandDnaEditorCard({ site }: { site: ConnectedStudioSite }) {
       .filter(Boolean)
       .slice(0, 8);
 
+    let updatedSite: ConnectedStudioSite | null = null;
     saveStudioStateOptimistic((prev) => ({
       ...prev,
-      sites: prev.sites.map((item) =>
-        item.id === site.id
-          ? {
-              ...item,
-              niche: niche.trim() || item.niche,
-              audience: audience.trim() || item.audience,
-              coreOfferSummary: coreOffer.trim() || undefined,
-              primaryGoal: primaryGoal.trim() || item.primaryGoal,
-              brandColorHex: /^#[0-9a-f]{6}$/i.test(brandColor.trim())
-                ? brandColor.trim()
-                : item.brandColorHex,
-              detectedContentPillars: parsedPillars,
-              updatedAtIso: new Date().toISOString(),
-            }
-          : item,
-      ),
+      sites: prev.sites.map((item) => {
+        if (item.id !== site.id) return item;
+        updatedSite = {
+          ...item,
+          niche: niche.trim() || item.niche,
+          audience: audience.trim() || item.audience,
+          coreOfferSummary: coreOffer.trim() || undefined,
+          primaryGoal: primaryGoal.trim() || item.primaryGoal,
+          brandColorHex: /^#[0-9a-f]{6}$/i.test(brandColor.trim())
+            ? brandColor.trim()
+            : item.brandColorHex,
+          detectedContentPillars: parsedPillars,
+          updatedAtIso: new Date().toISOString(),
+        };
+        return updatedSite;
+      }),
     }));
+
+    if (updatedSite) {
+      onSaved?.(updatedSite);
+    }
 
     setEditing(false);
     setSavedNotice(true);

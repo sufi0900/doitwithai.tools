@@ -30,6 +30,10 @@ import {
   type StudioApiClientError,
 } from "@/lib/studio/studio-api-client";
 import {
+  syncKeywordsToCloud,
+  syncSiteToCloud,
+} from "@/lib/studio/cloud-sync-client";
+import {
   createDefaultStudioState,
   loadStudioState,
   removeConnectedSite,
@@ -239,6 +243,13 @@ export default function StudioWorkspaceHubClient() {
       };
 
       upsertConnectedSite(newSite, payload.seedKeywords || []);
+      void syncSiteToCloud(newSite)
+        .then(({ cloudSiteId }) => {
+          if (cloudSiteId && payload.seedKeywords?.length) {
+            return syncKeywordsToCloud(cloudSiteId, payload.seedKeywords);
+          }
+        })
+        .catch(() => {});
       // Default post-connect destination: Keyword Research so users immediately see tailored topics
       router.push("/studio/keywords");
     } finally {

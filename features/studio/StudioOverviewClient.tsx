@@ -35,6 +35,7 @@ import {
   studioApiPost,
   type StudioApiClientError,
 } from "@/lib/studio/studio-api-client";
+import { syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
 import {
   createDefaultStudioState,
   loadStudioState,
@@ -168,6 +169,7 @@ export default function StudioOverviewClient() {
         updatedAtIso: new Date().toISOString(),
       };
       upsertConnectedSite(updated, payload.seedKeywords || []);
+      void syncSiteToCloud(updated).catch(() => {});
     } finally {
       setResyncing(false);
     }
@@ -277,7 +279,12 @@ export default function StudioOverviewClient() {
         ]}
       />
 
-      <BrandDnaEditorCard site={activeSite} />
+      <BrandDnaEditorCard
+        site={activeSite}
+        onSaved={(updatedSite) => {
+          void syncSiteToCloud(updatedSite).catch(() => {});
+        }}
+      />
 
       {/* Quiet Brand Palette & Topical Pillars Strip */}
       {((activeSite.detectedContentPillars &&

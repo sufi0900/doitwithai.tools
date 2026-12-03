@@ -60,7 +60,7 @@ export interface CloudKeywordPageResponse {
 
 export async function getStudioAccessToken(): Promise<string | null> {
   try {
-    const sb = browserAccounts();
+    const sb = await browserAccounts();
     if (!sb) return null;
     const { data } = await sb.auth.getSession();
     return data?.session?.access_token || null;

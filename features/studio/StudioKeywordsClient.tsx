@@ -33,6 +33,10 @@ import {
   type StudioApiClientError,
 } from "@/lib/studio/studio-api-client";
 import {
+  syncKeywordsToCloud,
+  syncSiteToCloud,
+} from "@/lib/studio/cloud-sync-client";
+import {
   addPlannerItemOptimistic,
   createDefaultStudioState,
   loadStudioState,
@@ -264,6 +268,7 @@ export default function StudioKeywordsClient() {
         return;
       }
 
+      let freshKeywords: SavedKeywordItem[] = [];
       saveStudioStateOptimistic((prev) => {
         const existingLower = new Set(
           prev.keywords
@@ -273,6 +278,7 @@ export default function StudioKeywordsClient() {
         const fresh = payload.keywords!.filter(
           (k) => !existingLower.has(k.keyword.toLowerCase()),
         );
+        freshKeywords = fresh;
         return {
           ...prev,
           keywords: [...fresh, ...prev.keywords],
@@ -287,6 +293,15 @@ export default function StudioKeywordsClient() {
           },
         };
       });
+      if (freshKeywords.length > 0) {
+        void syncSiteToCloud(activeSite)
+          .then(({ cloudSiteId }) =>
+            cloudSiteId
+              ? syncKeywordsToCloud(cloudSiteId, freshKeywords)
+              : undefined,
+          )
+          .catch(() => {});
+      }
       setDiscoveryNote(
         `Added ${payload.keywords.length} tailored keyword & article ideas for ${activeSite.name}.`,
       );
@@ -308,6 +323,7 @@ export default function StudioKeywordsClient() {
     const siteId = activeSite?.id || "general";
     const nowIso = new Date().toISOString();
 
+    let addedKeywords: SavedKeywordItem[] = [];
     saveStudioStateOptimistic((prev) => {
       const existing = new Set(
         prev.keywords
@@ -328,11 +344,22 @@ export default function StudioKeywordsClient() {
           createdAtIso: nowIso,
         });
       });
+      addedKeywords = additions;
       return {
         ...prev,
         keywords: [...additions, ...prev.keywords],
       };
     });
+
+    if (activeSite && addedKeywords.length > 0) {
+      void syncSiteToCloud(activeSite)
+        .then(({ cloudSiteId }) =>
+          cloudSiteId
+            ? syncKeywordsToCloud(cloudSiteId, addedKeywords)
+            : undefined,
+        )
+        .catch(() => {});
+    }
 
     setBulkInput("");
     setShowManualAdd(false);
