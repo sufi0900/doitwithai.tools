@@ -26,6 +26,7 @@ import {
   StudioStatusBadge,
   StudioTableShell,
 } from "./ui";
+import { BrandDnaEditorCard } from "./BrandDnaEditorCard";
 import {
   createDefaultStudioState,
   loadStudioState,
@@ -248,6 +249,8 @@ export default function StudioOverviewClient() {
           },
         ]}
       />
+
+      <BrandDnaEditorCard site={activeSite} />
 
       {/* Quiet Brand Palette & Topical Pillars Strip */}
       {((activeSite.detectedContentPillars &&

@@ -12,6 +12,14 @@ import {
 
 import { planArticleTurn } from "@/lib/studio/article-ai-router.server";
 import { articleSourceRank, preservesExamples, unsupportedArticleClaims, type ArticleEvidence as Evidence } from "@/lib/studio/article-ai-verification";
+import {
+  INTRO_SECTION_ID,
+  CONCLUSION_SECTION_ID,
+  buildArticleStructureMap,
+  buildWebsiteKnowledgeSummary,
+  buildHonestWithheldReply,
+  extractArticleIntroMarkdown,
+} from "@/lib/studio/article-ai-context";
 
 export const maxDuration = 60;
 
@@ -182,9 +190,13 @@ async function answer(body: z.infer<typeof input>, signal: AbortSignal, progress
   const sectionEnd = sectionStart < 0 ? -1 : articleLines.findIndex((line, index) => index > sectionStart && /^##\s/.test(line));
   const scopedArticle = sectionStart >= 0
     ? articleLines.slice(sectionStart, sectionEnd < 0 ? undefined : sectionEnd).join("\n")
-    : (passage || proposed) ? body.article.slice(0, 4500) : body.article;
+    : sectionId === INTRO_SECTION_ID
+      ? extractArticleIntroMarkdown(body.article) || body.article.slice(0, 4500)
+      : (passage || proposed) ? body.article.slice(0, 4500) : body.article;
   signal.throwIfAborted();
   progress(plan.proposal ? "edit" : "reply");
+  const websiteKnowledge = buildWebsiteKnowledgeSummary(body.site, diagnostics);
+  const articleMap = buildArticleStructureMap(body.title, body.article, diagnostics);
   const { data } = await generateStudioStructured({
     schema: output, schemaName: "article_assistant_response",
     maxOutputTokens: 6200, timeoutMs: 24000, temperature: 0.25,
@@ -192,6 +204,7 @@ async function answer(body: z.infer<typeof input>, signal: AbortSignal, progress
     systemPrompt: policy,
     userPrompt: JSON.stringify({
       question: body.question, title: body.title, site: body.site, passage, focus, focusTopic, plan,
+      websiteKnowledge, articleMap,
       article: scopedArticle, diagnostics: scopedDiagnostics, mode, searched: plan.web, researchNote,
       history: switched ? body.history.slice(-1) : body.history.slice(-6),
       verifiedInternalDestinations: visibleSitePages,
@@ -224,15 +237,17 @@ async function answer(body: z.infer<typeof input>, signal: AbortSignal, progress
   const sameArtifact = !proposed || switched || (draft?.kind === proposed.kind && draft.sectionId === proposed.sectionId);
   const keptExamples = !(proposed && (intent.internal || intent.authority || plan.empirical)) ||
     !draft || preservesExamples(proposed.markdown, draft.markdown);
-  const validTarget = !draft?.sectionId || headings.some((item) => item.id === draft.sectionId);
-  const invalidSection = draft?.kind === "section" && (!draft.sectionId || (sectionId && draft.sectionId !== sectionId));
-  const reply = replyBlocked ? "I couldn’t verify the figures well enough to include them. Send a primary source URL or try a narrower query." : resolveCitations(result.reply);
+  const isIntroOrConclusion = (id?: string) => id === INTRO_SECTION_ID || id === CONCLUSION_SECTION_ID;
+  const validTarget = !draft?.sectionId || isIntroOrConclusion(draft.sectionId) || headings.some((item) => item.id === draft.sectionId);
+  const invalidSection = draft?.kind === "section" && (!draft.sectionId || (sectionId && draft.sectionId !== sectionId && !isIntroOrConclusion(draft.sectionId)));
+  let reply = replyBlocked ? "I couldn’t verify the figures well enough to include them. Send a primary source URL or try a narrower query." : resolveCitations(result.reply);
   const canAttachChange = draft && validTarget && !invalidSection && sameArtifact && keptExamples &&
     !replyBlocked && !draftBlocked && (draft.kind !== "passage" || passage);
   const change = canAttachChange ? { ...draft, markdown: resolveCitations(draft.markdown, true) } : undefined;
   const resolvedFocus = [sectionId, change?.sectionId, result.focusSectionId].find((id) =>
-    id && headings.some((item) => item?.id === id));
+    id && (isIntroOrConclusion(id) || headings.some((item) => item?.id === id)));
   if (draft && !change) {
+    reply = buildHonestWithheldReply(draftBlocked || replyBlocked ? "citation" : "target");
     researchNote = [researchNote, draftBlocked || replyBlocked
       ? "I withheld the edit because a new figure lacked a supporting citation."
       : "I withheld the edit because it did not preserve the target or the existing example."].filter(Boolean).join(" ");

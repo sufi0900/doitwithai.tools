@@ -20,6 +20,7 @@ import {
   StudioFilterBar,
   StudioPageCanvas,
   StudioPageHeader,
+  StudioPipelineProgressCard,
   StudioStatusBadge,
   StudioTableShell,
 } from "./ui";
@@ -204,9 +205,9 @@ export default function StudioKeywordsClient() {
     });
   }, [statusFilteredKeywords, activeCluster, keywordSearch]);
 
-  const handleRunAiDiscovery = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeSite) return;
+  const handleRunAiDiscovery = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!activeSite || discoveringAi) return;
     setDiscoveringAi(true);
     setDiscoveryNote("");
     try {
@@ -222,6 +223,7 @@ export default function StudioKeywordsClient() {
           primaryGoal: activeSite.primaryGoal,
           focusTopic: focusTopic.trim(),
           sitemapUrls: activeSite.sitemapUrls,
+          existingKeywords: siteKeywords.map((k) => k.keyword),
         }),
       });
       const payload = (await res.json()) as {
@@ -474,10 +476,30 @@ export default function StudioKeywordsClient() {
                 setActiveTab("new-ideas");
                 setShowAiDiscovery((prev) => !prev);
               }}
+              className={STUDIO_TOKENS.ghostBtn}
+            >
+              <span>{showAiDiscovery ? "Hide Seed Angle" : "Seed Angle"}</span>
+            </button>
+            <button
+              type="button"
+              disabled={discoveringAi || !activeSite}
+              onClick={() => {
+                setActiveTab("new-ideas");
+                void handleRunAiDiscovery();
+              }}
               className={STUDIO_TOKENS.primaryBtn}
             >
-              <Sparkles size={13} />
-              <span>Generate AI Ideas</span>
+              {discoveringAi ? (
+                <>
+                  <Loader2 size={13} className="animate-spin" />
+                  <span>Discovering...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles size={13} />
+                  <span>Generate AI Ideas</span>
+                </>
+              )}
             </button>
           </>
         }
@@ -636,6 +658,32 @@ export default function StudioKeywordsClient() {
           ) : undefined
         }
       />
+
+      {discoveringAi && (
+        <StudioPipelineProgressCard
+          title="Discovering non-cannibalizing keyword ideas"
+          subtitle={`Analyzing ${activeSite?.name || "connected site"} against ${siteKeywords.length} saved topics`}
+          steps={[
+            {
+              id: "sitemap",
+              label: "Reviewing synced sitemap URLs",
+              detail: "Scanning existing pages to prevent keyword cannibalization",
+            },
+            {
+              id: "dedup",
+              label: "Filtering existing keywords & covered topics",
+              detail: `Excluding ${siteKeywords.length} existing keywords from candidate pool`,
+            },
+            {
+              id: "research",
+              label: "Researching fresh commercial & informational gaps",
+              detail: "Synthesizing high-opportunity keyword clusters and article titles",
+            },
+          ]}
+          skeletonRows={4}
+          testId="keywords-discovery-progress-card"
+        />
+      )}
 
       {activeTab === "new-ideas" ? (
         filteredKeywords.length === 0 ? (

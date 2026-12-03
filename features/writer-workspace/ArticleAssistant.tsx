@@ -6,7 +6,7 @@ import { RichPreview } from "./ArticleEditor";
 import { safeUrl } from "./model";
 import { assistantContinuity, assistantLinkIntent, relevantAssistantActions, requestsResearch, type AssistantThread as Thread, type AssistantTurn as Turn, type AssistantReply, type Passage, type ResearchMode, type SavedProposal } from "./article-assistant";
 import s from "./article-assistant.module.css";
-import { mergeAssistantHistory, openAssistantHistory } from "./assistant-history";
+import { mergeAssistantHistory, openAssistantHistory, readLocalAssistantThreadsSync } from "./assistant-history";
 
 type Stage = "reply" | "web" | "workspace" | "reading" | "edit";
 export type AssistantLaunch = { id: string; passage?: Passage; prompt?: string };
@@ -116,6 +116,19 @@ function Conversation({ projectId, title, launch, dark, expanded, embedded, cont
     let disposed = false;
     let unwatch: (() => void) | undefined;
     const running = requests.current;
+
+    // 0ms synchronous local hydration so Article AI opens immediately without network/auth lag
+    const immediateLocal = normalizeThreads(readLocalAssistantThreadsSync(legacyKey));
+    if (immediateLocal.length) {
+      records.current = immediateLocal;
+      setThreads(immediateLocal);
+      let lastImmediate: string | null = null;
+      try { lastImmediate = localStorage.getItem(legacyKey + ":active"); } catch {}
+      const recentImmediate = immediateLocal.find((item) => item.id === lastImmediate) || immediateLocal[0];
+      if (!launch.passage && !launch.prompt && recentImmediate) setActive(recentImmediate);
+    }
+    setReady(true);
+
     async function hydrate() {
       const account = await openAssistantHistory(projectId).catch(() => null);
       if (disposed) return;
@@ -125,8 +138,8 @@ function Conversation({ projectId, title, launch, dark, expanded, embedded, cont
         unwatch = account.watchAccount(onClose);
       }
       const key = storageKey.current;
-      const local = readLocalThreads(key);
-      if (account && readLocalThreads(legacyKey).length) {
+      const local = normalizeThreads(readLocalAssistantThreadsSync(key));
+      if (account && readLocalAssistantThreadsSync(legacyKey).length) {
         try { setCanImport(localStorage.getItem(key + ":legacy-imported") !== "true"); } catch {}
       }
       const remote = account ? await account.read().catch(() => null) : [];
@@ -139,7 +152,6 @@ function Conversation({ projectId, title, launch, dark, expanded, embedded, cont
       try { last = localStorage.getItem(key + ":active"); } catch {}
       const recent = recordsToShow.find((item) => item.id === last) || recordsToShow[0];
       if (!launch.passage && !launch.prompt && recent) setActive(recent);
-      setReady(true);
     }
     void hydrate();
     return () => {

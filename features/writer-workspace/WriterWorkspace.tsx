@@ -39,6 +39,7 @@ import {
 import { useWorkspace } from "./useWorkspace";
 import { useGeneration } from "./useGeneration";
 import { WRITER_OPEN_PROJECT_EVENT } from "@/lib/studio/article-library";
+import { loadStudioState } from "@/lib/studio/store";
 import {
   articleMarkdown,
   computeContentScorecard,
@@ -606,7 +607,29 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     }
     const doc = projectDocument(now);
     const content = doc.content || [];
-    const start = proposal.sectionId ? content.findIndex((node) => isHeading(node, 2) && node.attrs?.sectionId === proposal.sectionId) : -1;
+    if (proposal.sectionId === "__intro__") {
+      if (body.some(changesTitle)) return "Intro revisions cannot introduce H1 or H2 headings.";
+      const h1Idx = content.findIndex((node) => isHeading(node, 1));
+      const introStart = h1Idx >= 0 ? h1Idx + 1 : 0;
+      const firstH2 = content.findIndex((node, index) => index >= introStart && isHeading(node, 2));
+      const introEnd = firstH2 < 0 ? content.length : firstH2;
+      update((project) =>
+        syncDocument(project, {
+          ...doc,
+          content: [...content.slice(0, introStart), ...body, ...content.slice(introEnd)],
+        }),
+      );
+      return;
+    }
+    let start = proposal.sectionId ? content.findIndex((node) => isHeading(node, 2) && node.attrs?.sectionId === proposal.sectionId) : -1;
+    if (proposal.sectionId === "__conclusion__" && start < 0) {
+      for (let i = content.length - 1; i >= 0; i--) {
+        if (isHeading(content[i], 2)) {
+          start = i;
+          break;
+        }
+      }
+    }
     if (proposal.sectionId && start < 0) return "The target section could not be found in the current draft.";
     const next = start < 0 ? -1 : content.findIndex((node, index) => index > start && isHeading(node, 2));
     const end = next < 0 ? content.length : next;
@@ -823,6 +846,11 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       ...(p.internalLinks || []).map((link) => ({ url: link.targetUrl, title: link.targetTitle, anchor: link.anchorText })),
     ].filter((link, index, links) => brandHost && hostname(link.url) === brandHost &&
       links.findIndex((candidate) => candidate.url === link.url) === index).slice(0, 30);
+    const studioState = loadStudioState();
+    const activeStudioSite =
+      studioState.sites.find((s) => s.id === studioState.activeSiteId) ||
+      studioState.sites[0] ||
+      null;
     return {
       title: (p.metaPack.h1Title || p.projectTitle || "Article draft").slice(0, 250),
       site: site.slice(0, 700),
@@ -831,6 +859,8 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       diagnostics: JSON.stringify({
         truncated: article.length > 48000,
         site, brand: w.brand.name,
+        niche: activeStudioSite?.niche || "",
+        coreOfferSummary: activeStudioSite?.coreOfferSummary || "",
         brandVoice: { ...w.research?.brandVoice, ...w.brandVoiceOverride },
         sitePages,
         voiceSample: w.references.find((reference) => reference.purpose === "voice")?.text.slice(0, 600),

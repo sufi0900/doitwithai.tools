@@ -1,9 +1,15 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
-import { Download, Image as ImageIcon, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
+import { Download, Image as ImageIcon, ShieldCheck, SlidersHorizontal, Sparkles, Wand2 } from "lucide-react";
 import { brandColors } from "@/lib/blog-infographic-studio/appearance";
 import { HybridAiVisualRenderer } from "./ai-images/HybridAiVisualRenderer";
+import {
+  DEFAULT_BANNER_CUSTOMIZATION,
+  FeaturedBannerCustomizer,
+  FeaturedBannerPreviewCanvas,
+  type FeaturedBannerCustomization,
+} from "./FeaturedBannerCustomizer";
 import {
   defaultFeaturedBanner,
   evaluateAltText,
@@ -47,12 +53,19 @@ export function FeaturedBannerArtwork({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const uid = useId().replace(/:/g, "");
   const [editingAlt, setEditingAlt] = useState(false);
+  const [customizing, setCustomizing] = useState(false);
+  const [customized, setCustomized] = useState(false);
   const w = workspace(project);
   const featuredAi = w.featuredAiImage || null;
   const banner = useMemo(() => defaultFeaturedBanner(project), [project]);
   const palette = brandColors(banner.theme || w.brand.color);
   const accent = palette[0] || "#4f46e5";
   const accentSoft = palette[1] || "#06b6d4";
+  const [customConfig, setCustomConfig] = useState<FeaturedBannerCustomization>(() => ({
+    ...DEFAULT_BANNER_CUSTOMIZATION(banner.headline, accent),
+    eyebrow: banner.badge || "FEATURED GUIDE",
+    subtitle: banner.subheadline || "",
+  }));
 
   const headlineLines = wrapTextLines(banner.headline, 34, 3);
   const subLines = wrapTextLines(banner.subheadline, 62, 2);
@@ -177,6 +190,16 @@ export function FeaturedBannerArtwork({
               Auto-Optimize All Alt Texts
             </button>
           ) : null}
+          {!compact ? (
+            <button
+              type="button"
+              className={s.inlineToggleBtn}
+              onClick={() => setCustomizing((v) => !v)}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden />
+              {customizing ? "Done Customizing" : "Customize Banner"}
+            </button>
+          ) : null}
           {!compact && onUpdateBanner ? (
             <button
               type="button"
@@ -197,6 +220,9 @@ export function FeaturedBannerArtwork({
         </div>
       </div>
 
+      {customized ? (
+        <FeaturedBannerPreviewCanvas config={customConfig} brandName={hostLabel} />
+      ) : (
       <div className={s.featuredSvgFrame}>
         <svg
           ref={svgRef}
@@ -332,6 +358,30 @@ export function FeaturedBannerArtwork({
           </text>
         </svg>
       </div>
+      )}
+
+      {!compact && customizing ? (
+        <FeaturedBannerCustomizer
+          value={customConfig}
+          onChange={(next) => {
+            setCustomConfig(next);
+            setCustomized(true);
+            onUpdateBanner?.({
+              headline: next.headline,
+              badge: next.eyebrow,
+              subheadline: next.subtitle,
+            });
+          }}
+          brandSwatches={[
+            palette.accent,
+            "#4F6BFF",
+            "#0EA5E9",
+            "#10B981",
+            "#F59E0B",
+          ].filter((c, i, arr) => Boolean(c) && arr.indexOf(c) === i)}
+          onClose={() => setCustomizing(false)}
+        />
+      ) : null}
 
       {!compact ? (
         <div className={s.altAgentStrip}>

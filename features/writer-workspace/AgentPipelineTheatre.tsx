@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Check, CirclePause, FileText, Globe, Image, Link2, ListTree, Loader2, PenLine, RotateCcw, Search, Share2, ShieldCheck } from "lucide-react";
+import { BarChart3, Check, CirclePause, FileText, Globe, Image, Link2, ListTree, Loader2, PenLine, RotateCcw, Search, Share2, ShieldCheck, Sparkles } from "lucide-react";
 import { bodyOf, workspace } from "./model";
 import { writerProgress, writerProjectTitle, writerStepLabels, type WriterJobView, type WriterStep } from "./background-writer";
 import type { PipelineStageId, Project } from "./types";
@@ -149,6 +149,16 @@ export function AgentPipelineTheatre({ project, busy, onStop, job, onResume, act
               </li>
             );
           })}
+          <li className={styles.stageCard} data-active={false}>
+            <span className={styles.stageIcon}>
+              <Sparkles size={15} aria-hidden="true" />
+            </span>
+            <div className={styles.stageText}>
+              <strong>Article AI &amp; Knowledge Context</strong>
+              <small>{research || written.length > 0 ? "Loaded" : "Standby"}</small>
+              <p>Website Brand DNA &amp; live article structure synced for AI editing.</p>
+            </div>
+          </li>
         </ul>
       </section>
     </section>

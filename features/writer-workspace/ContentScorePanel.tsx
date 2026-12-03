@@ -26,6 +26,7 @@ import { normalizeTrackedTerm } from "./term-matches";
 import { writerCitationReadiness } from "./citation-readiness";
 import { documentHeadings } from "./WriterInspector";
 import type { Project } from "./types";
+import { ProminentContentScoreCard } from "./ProminentContentScoreCard";
 import { CompetitorBenchmarkBar } from "./competitor-tools/CompetitorBenchmarkBar";
 import type {
   MissingTermsSuggestion,
@@ -284,7 +285,15 @@ export function ContentScorePanel({
   return (
     <aside className={styles.scoreSidebar} data-inspector-view={inspectorView} aria-label={inspectorView === "fixes" ? "Article fixes" : inspectorView === "brief_log" ? "Brief and verification log" : "Content score"}>
       {inspectorView === "score" && <>
-        <details className={styles.compactScore} open>
+        <ProminentContentScoreCard
+          score={score}
+          targetBenchmark={scorecard.targetBenchmark}
+          wordCount={scorecard.structure.words.actual}
+          optimalTermsCount={scorecard.terms.filter((t) => t.status === "optimal").length}
+          totalTermsCount={scorecard.terms.length}
+          issueCount={scorecard.issues.length}
+        />
+        <details className={styles.compactScore}>
           <summary>
             <span className={styles.compactGauge}>
               {gauge}
