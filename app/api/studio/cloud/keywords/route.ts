@@ -1,0 +1,289 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  STUDIO_SECURITY_HEADERS,
+  studioErrorResponse,
+} from "@/lib/studio/security-guard.server";
+import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 20;
+
+const bulkInsertKeywordsSchema = z.object({
+  siteId: z.string().uuid(),
+  keywords: z
+    .array(
+      z.object({
+        keyword: z.string().min(2).max(180),
+        clusterName: z.string().max(120).default(""),
+        intent: z.string().max(40).default("informational"),
+        funnelStage: z.string().max(20).default("TOFU"),
+        kdEstimate: z.number().int().min(0).max(100).optional(),
+        suggestedTitle: z.string().max(200).default(""),
+        suggestedSlug: z.string().max(120).default(""),
+        articleAngle: z.string().max(320).default(""),
+        status: z.string().max(32).default("to-write"),
+        cannibalizationStatus: z.string().max(32).default("clear"),
+        overlapUrl: z.string().max(600).nullable().optional(),
+      }),
+    )
+    .min(1)
+    .max(100),
+});
+
+const patchKeywordSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["to-write", "backlog", "planned", "drafting", "published"]),
+});
+
+/**
+ * High-Scale Server-Side Paginated Keywords Endpoint (50/page default, up to 100/page).
+ * Handles 10,000+ keywords per user via indexed Postgres queries + strict owner RLS.
+ */
+export async function GET(request: Request) {
+  const edgeLimit = await enforceEdgeRateLimit(
+    request,
+    "STUDIO_API_RATELIMIT",
+    "studio-cloud-keywords-get",
+  );
+  if (!edgeLimit.allowed) {
+    return studioErrorResponse(
+      "RATE_LIMITED",
+      "Too many keyword requests. Please retry shortly.",
+      429,
+      { retryable: true, retryAfterSec: edgeLimit.retryAfterSec ?? 60 },
+    );
+  }
+
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) {
+    return studioErrorResponse(
+      auth.status === 401 ? "UNAUTHORIZED" : "UPSTREAM_UNAVAILABLE",
+      auth.reason,
+      auth.status,
+      { retryable: auth.status === 503 },
+    );
+  }
+
+  const url = new URL(request.url);
+  const siteId = url.searchParams.get("siteId")?.trim() || "";
+  const page = Math.max(1, Number.parseInt(url.searchParams.get("page") || "1", 10) || 1);
+  const pageSize = Math.min(
+    100,
+    Math.max(1, Number.parseInt(url.searchParams.get("pageSize") || "50", 10) || 50),
+  );
+  const status = url.searchParams.get("status")?.trim() || "";
+  const cluster = url.searchParams.get("cluster")?.trim() || "";
+  const q = url.searchParams.get("q")?.trim() || "";
+
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  let query = auth.supabase
+    .from("studio_keywords")
+    .select(
+      "id, site_id, keyword, cluster_name, intent, funnel_stage, kd_estimate, suggested_title, suggested_slug, article_angle, status, cannibalization_status, overlap_url, created_at",
+      { count: "exact" },
+    )
+    .eq("user_id", auth.userId)
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  if (siteId) query = query.eq("site_id", siteId);
+  if (status && status !== "all") query = query.eq("status", status);
+  if (cluster && cluster !== "all") query = query.eq("cluster_name", cluster);
+  if (q) {
+    const safeQ = q.replace(/[%_,]/g, " ").trim();
+    if (safeQ) {
+      query = query.or(
+        `keyword.ilike.%${safeQ}%,suggested_title.ilike.%${safeQ}%`,
+      );
+    }
+  }
+
+  const { data, count, error } = await query;
+  if (error) {
+    return studioErrorResponse(
+      "UPSTREAM_UNAVAILABLE",
+      "Could not load paginated keywords from cloud storage.",
+      502,
+      { retryable: true },
+    );
+  }
+
+  const totalItems = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+
+  return NextResponse.json(
+    {
+      ok: true,
+      items: data ?? [],
+      page,
+      pageSize,
+      totalItems,
+      totalPages,
+    },
+    { headers: STUDIO_SECURITY_HEADERS },
+  );
+}
+
+export async function POST(request: Request) {
+  const edgeLimit = await enforceEdgeRateLimit(
+    request,
+    "STUDIO_API_RATELIMIT",
+    "studio-cloud-keywords-post",
+  );
+  if (!edgeLimit.allowed) {
+    return studioErrorResponse(
+      "RATE_LIMITED",
+      "Too many keyword saves. Please retry shortly.",
+      429,
+      { retryable: true, retryAfterSec: edgeLimit.retryAfterSec ?? 60 },
+    );
+  }
+
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) {
+    return studioErrorResponse(
+      auth.status === 401 ? "UNAUTHORIZED" : "UPSTREAM_UNAVAILABLE",
+      auth.reason,
+      auth.status,
+      { retryable: auth.status === 503 },
+    );
+  }
+
+  try {
+    const body = bulkInsertKeywordsSchema.parse(await request.json());
+
+    const rows = body.keywords.map((k) => ({
+      site_id: body.siteId,
+      user_id: auth.userId,
+      keyword: k.keyword.trim(),
+      cluster_name: k.clusterName.trim(),
+      intent: k.intent,
+      funnel_stage: k.funnelStage,
+      kd_estimate: k.kdEstimate ?? null,
+      suggested_title: k.suggestedTitle.trim(),
+      suggested_slug: k.suggestedSlug.trim(),
+      article_angle: k.articleAngle.trim(),
+      status: k.status,
+      cannibalization_status: k.cannibalizationStatus,
+      overlap_url: k.overlapUrl || null,
+    }));
+
+    const { data, error } = await auth.supabase
+      .from("studio_keywords")
+      .insert(rows)
+      .select("id, keyword");
+
+    if (error && error.code !== "23505") {
+      return studioErrorResponse(
+        "UPSTREAM_UNAVAILABLE",
+        "Could not save keywords to cloud storage.",
+        502,
+        { retryable: true },
+      );
+    }
+
+    return NextResponse.json(
+      {
+        ok: true,
+        insertedCount: data?.length ?? 0,
+      },
+      { headers: STUDIO_SECURITY_HEADERS },
+    );
+  } catch (err) {
+    return studioErrorResponse(
+      "INVALID_INPUT",
+      err instanceof Error ? err.message : "Invalid keyword batch.",
+      400,
+      { retryable: false },
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) {
+    return studioErrorResponse(
+      auth.status === 401 ? "UNAUTHORIZED" : "UPSTREAM_UNAVAILABLE",
+      auth.reason,
+      auth.status,
+      { retryable: auth.status === 503 },
+    );
+  }
+
+  try {
+    const body = patchKeywordSchema.parse(await request.json());
+    const { error } = await auth.supabase
+      .from("studio_keywords")
+      .update({ status: body.status })
+      .eq("id", body.id)
+      .eq("user_id", auth.userId);
+
+    if (error) {
+      return studioErrorResponse(
+        "UPSTREAM_UNAVAILABLE",
+        "Could not update keyword status.",
+        502,
+        { retryable: true },
+      );
+    }
+
+    return NextResponse.json(
+      { ok: true, id: body.id, status: body.status },
+      { headers: STUDIO_SECURITY_HEADERS },
+    );
+  } catch (err) {
+    return studioErrorResponse(
+      "INVALID_INPUT",
+      err instanceof Error ? err.message : "Invalid status update.",
+      400,
+      { retryable: false },
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) {
+    return studioErrorResponse(
+      auth.status === 401 ? "UNAUTHORIZED" : "UPSTREAM_UNAVAILABLE",
+      auth.reason,
+      auth.status,
+      { retryable: auth.status === 503 },
+    );
+  }
+
+  const url = new URL(request.url);
+  const id = url.searchParams.get("id")?.trim() || "";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    return studioErrorResponse(
+      "INVALID_INPUT",
+      "A valid keyword id is required.",
+      400,
+      { retryable: false },
+    );
+  }
+
+  const { error } = await auth.supabase
+    .from("studio_keywords")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", auth.userId);
+
+  if (error) {
+    return studioErrorResponse(
+      "UPSTREAM_UNAVAILABLE",
+      "Could not delete keyword.",
+      502,
+      { retryable: true },
+    );
+  }
+
+  return NextResponse.json(
+    { ok: true, deletedId: id },
+    { headers: STUDIO_SECURITY_HEADERS },
+  );
+}
