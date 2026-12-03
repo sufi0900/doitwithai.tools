@@ -11,6 +11,10 @@ import {
   normalizeWebsiteOrigin,
   sanitizeTopicLabel,
 } from "./brand-dna-cleaner";
+import {
+  assertSafePublicUrl,
+  safePublicFetch,
+} from "./security-guard.server";
 import type {
   SavedKeywordItem,
   SiteAuditCheckItem,
@@ -107,7 +111,6 @@ export function extractCleanTopicSeed(params: {
     return explicit.slice(0, 48).toLowerCase();
   }
 
-  // Prefer Title tag segment after brand separator (e.g. "Brand — Rug Cleaning & Restoration")
   if (params.title) {
     const titleParts = params.title
       .split(/[|–—•:]/)
@@ -196,9 +199,6 @@ export function slugifyTopic(input: string): string {
     .slice(0, 60);
 }
 
-/**
- * Matches 2-3 relevant internal sitemap URLs for a given keyword/topic.
- */
 export function matchInternalLinksFromSitemap(
   keyword: string,
   sitemapUrls: Array<{ url: string; title: string }>,
@@ -227,9 +227,6 @@ export function matchInternalLinksFromSitemap(
   return scored.slice(0, limit).map((s) => s.entry);
 }
 
-/**
- * Checks whether a candidate keyword/slug overlaps an already-published sitemap URL.
- */
 export function detectSitemapCannibalization(
   keyword: string,
   suggestedSlug: string,
@@ -392,10 +389,6 @@ export function buildCleanStarterKeywords(params: {
   );
 }
 
-/**
- * Fetches live Google Suggest / Autocomplete expansions ($0 public endpoint)
- * to ground LLM keyword synthesis in real user search queries.
- */
 export async function fetchGoogleAutocompleteSuggestions(
   seeds: string[],
 ): Promise<string[]> {
@@ -470,10 +463,6 @@ const aiSiteDiscoverySchema = z.object({
     .max(16),
 });
 
-/**
- * Synthesizes niche-accurate, non-cannibalizing Keyword & Blog Article Ideas
- * via the isolated Studio LLM Gateway (`AUTONOMOUS_AUTOMATION_GEMINI_KEY`).
- */
 export async function synthesizeAiSiteKeywordsAndIdeas(params: {
   siteId: string;
   siteUrl: string;
@@ -612,8 +601,7 @@ STRICT QUALITY RULES:
       params.sitemapUrls,
     );
 
-    const safeNiche =
-      sanitizeTopicLabel(data.detectedNiche) || fallbackSeed;
+    const safeNiche = sanitizeTopicLabel(data.detectedNiche) || fallbackSeed;
 
     return {
       coreOfferSummary: data.coreOfferSummary,
@@ -638,34 +626,19 @@ STRICT QUALITY RULES:
 }
 
 export function normalizeSiteUrl(rawUrl: string): URL {
-  return normalizeWebsiteOrigin(rawUrl);
+  const safe = assertSafePublicUrl(rawUrl);
+  return normalizeWebsiteOrigin(safe.href);
 }
 
+/**
+ * SSRF-hardened edge fetcher: validates initial URL and every redirect hop
+ * against private/loopback/metadata IP ranges and caps payload size.
+ */
 export async function fetchEdgeSafeText(
   url: string,
   timeoutMs = 8000,
 ): Promise<{ status: number; text: string; finalUrl: string }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      method: "GET",
-      redirect: "follow",
-      signal: controller.signal,
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (compatible; DoItWithAIStudioAudit/2.0; +https://doitwithai.tools)",
-        Accept:
-          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      },
-    });
-    const text = (await res.text()).slice(0, 512_000);
-    return { status: res.status, text, finalUrl: res.url || url };
-  } catch {
-    return { status: 0, text: "", finalUrl: url };
-  } finally {
-    clearTimeout(timer);
-  }
+  return safePublicFetch(url, { timeoutMs, maxBytes: 512_000, maxRedirects: 4 });
 }
 
 export async function runCombinedSiteSnapshot(input: {
@@ -688,8 +661,8 @@ export async function runCombinedSiteSnapshot(input: {
   snapshot: SiteAuditSnapshot;
   seedKeywords: SavedKeywordItem[];
 }> {
-  // Always normalize subpages (e.g. /about-us) to the root homepage for Brand DNA
-  const target = normalizeWebsiteOrigin(input.url);
+  // Enforce SSRF validation + root origin normalization before any outbound fetch
+  const target = normalizeSiteUrl(input.url);
   const nowIso = new Date().toISOString();
 
   const [homeRes, robotsRes, llmsRes] = await Promise.all([
@@ -821,7 +794,6 @@ export async function runCombinedSiteSnapshot(input: {
     wordCount = cleanBodyText.split(" ").filter(Boolean).length;
   }
 
-  // Crawl up to 6 sitemap files (bounded latency so AI synthesis always completes cleanly)
   const sitemapQueue: string[] = [];
   if (hasRobotsTxt) {
     for (const match of robotsRes.text.matchAll(/^sitemap:\s*(\S+)/gim)) {
@@ -1028,7 +1000,6 @@ export async function runCombinedSiteSnapshot(input: {
     checks,
   };
 
-  // Real-Time AI Niche, Offer & Non-Cannibalizing Keyword/Blog Idea Synthesis
   const aiSynthesis = await synthesizeAiSiteKeywordsAndIdeas({
     siteId: "pending",
     siteUrl: target.href,
