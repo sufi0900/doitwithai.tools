@@ -10,7 +10,7 @@ import {
   Smartphone,
   Tablet,
 } from "lucide-react";
-import { FLAGSHIP_TEMPLATE_GALLERY } from "../start/WebsiteBuilderFlagshipLanding";
+import { TEMPLATE_CONTRACTS } from "../domain/template-contracts";
 import { ComposableSiteThemeScope } from "../composable/theme/ComposableSiteThemeScope";
 import {
   EcommerceProductGridBlock,
@@ -33,13 +33,12 @@ const VIEWPORT_WIDTHS = {
 
 /**
  * Fixed-URL Read-Only Live Template Preview (V6):
- * - For all 12 real flagship templates (doitwithai-flagship, micro-saas-launchpad,
- *   authority-niche-blog, olive-editorial, creator-newsletter, founder-authority,
- *   consultant-agency, rose-creative, executive-editorial, midnight-bento,
- *   small-business-startup, cinematic-orbit-3d), renders the ACTUAL production
- *   template preview inside the responsive viewport frame (zero generic wireframe!).
- * - For ecommerce-storefront, renders the real interactive E-Commerce block suite.
- * - Zero draft is created until the user explicitly clicks "Use & Edit This Template".
+ * - Supports ALL 16 real default templates from TEMPLATE_CONTRACTS (including
+ *   Multi-Tool, Single-Tool, Blogs, all Portfolio variants, and 3D Interactive
+ *   templates like Kinetic Orbital & Cinematic Orbit) by loading the real
+ *   production preview inside the responsive viewport frame.
+ * - For ecommerce-storefront, renders the interactive E-Commerce block suite.
+ * - Zero draft is created until the user clicks "Use & Edit This Template".
  */
 export function TemplateLivePreviewV6({
   templateSlug,
@@ -50,14 +49,14 @@ export function TemplateLivePreviewV6({
   );
   const [isCloning, setIsCloning] = useState(false);
 
-  const flagshipTemplate = useMemo(
-    () => FLAGSHIP_TEMPLATE_GALLERY.find((t) => t.id === templateSlug) || null,
+  const matchedContract = useMemo(
+    () => TEMPLATE_CONTRACTS.find((t) => t.id === templateSlug) || null,
     [templateSlug],
   );
 
   const isEcommerce = templateSlug === "ecommerce-storefront";
   const displayName =
-    flagshipTemplate?.name ||
+    matchedContract?.name ||
     (isEcommerce ? "E-Commerce Storefront" : templateSlug);
 
   const handleUseAndEditTemplate = () => {
@@ -78,7 +77,7 @@ export function TemplateLivePreviewV6({
   return (
     <div
       data-testid="v6-template-readonly-preview"
-      className="flex h-screen flex-col overflow-hidden bg-[#080B10] text-slate-100"
+      className="fixed inset-0 z-[100] flex flex-col overflow-hidden bg-[#080B10] text-slate-100"
     >
       {/* Slim 52px Read-Only Preview Bar */}
       <header className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-white/[0.08] bg-[#10141D] px-4">
@@ -129,13 +128,15 @@ export function TemplateLivePreviewV6({
         {/* Right Primary CTA — Only Action That Creates a Draft */}
         <button
           type="button"
-          data-testid="v6-use-and-edit-template-btn"
-          disabled={isCloning}
           onClick={handleUseAndEditTemplate}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3.5 text-xs font-bold text-white transition hover:bg-[#324EC2] disabled:opacity-50"
+          disabled={isCloning}
+          data-testid="v6-use-and-edit-template-btn"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#3B5BDB] px-4 text-xs font-bold text-white transition hover:bg-[#324EC2] disabled:opacity-60"
         >
           <Pencil className="h-3.5 w-3.5" />
-          <span>{isCloning ? "Creating Draft..." : "Use & Edit This Template"}</span>
+          <span>
+            {isCloning ? "Creating Draft..." : "Use & Edit This Template"}
+          </span>
         </button>
       </header>
 
@@ -165,7 +166,7 @@ export function TemplateLivePreviewV6({
               key={templateSlug}
               title={`Live Preview: ${displayName}`}
               src={`/ai-website-builder/studio/demo?template=${encodeURIComponent(
-                flagshipTemplate?.id || templateSlug,
+                matchedContract?.id || templateSlug,
               )}`}
               className="h-full w-full border-0 bg-white"
             />

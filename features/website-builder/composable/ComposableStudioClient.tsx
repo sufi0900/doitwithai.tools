@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Puck, type Data } from "@puckeditor/core";
 import "@puckeditor/core/dist/index.css";
@@ -14,17 +13,8 @@ import {
   Sparkles,
   Sun,
   Wand2,
-  X,
 } from "lucide-react";
 import { ComposableSiteThemeScope } from "./v4-unified-extension";
-
-const ComposableStudioV4Orchestrator = dynamic(
-  () =>
-    import("./studio/ComposableStudioV4Orchestrator").then(
-      (m) => m.ComposableStudioV4Orchestrator,
-    ),
-  { ssr: false },
-);
 import {
   normalizeComposablePlanTier,
   type ComposablePlanTier,
@@ -77,9 +67,8 @@ export function ComposableStudioClient({
   const [newPageTitle, setNewPageTitle] = useState("");
   const [statusLabel, setStatusLabel] = useState("Saved");
 
-  const [agentOpen, setAgentOpen] = useState(true);
+  const [agentOpen, setAgentOpen] = useState(false);
   const [promptModalOpen, setPromptModalOpen] = useState(false);
-  const [v4OrchestratorOpen, setV4OrchestratorOpen] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
   const [undoStack, setUndoStack] = useState<ComposableSiteDocument[]>([]);
   const [planTier, setPlanTier] = useState<ComposablePlanTier>("free");
@@ -96,10 +85,6 @@ export function ComposableStudioClient({
     const usage = loadComposableUsageState();
     setCreditsUsed(usage.creditsUsed);
     setFreeDraftsUsed(usage.freeDraftsUsed);
-
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
-      setAgentOpen(false);
-    }
 
     const controller = new AbortController();
     fetch("/api/billing/quota", { signal: controller.signal })
@@ -267,11 +252,11 @@ export function ComposableStudioClient({
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
         <div className="flex min-w-0 items-center gap-2">
           <Link
-            href="/ai-website-builder"
+            href="/studio/website-builder"
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Builder</span>
+            <span>My Websites</span>
           </Link>
 
           <span className="h-4 w-px bg-slate-200 dark:bg-white/10" aria-hidden />
@@ -282,7 +267,7 @@ export function ComposableStudioClient({
             </strong>
             <span className="hidden items-center gap-1 rounded-md border border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:text-blue-300 xl:inline-flex">
               <Layers className="h-3 w-3" />
-              Composable Engine
+              Visual Studio
             </span>
           </div>
         </div>
@@ -295,15 +280,6 @@ export function ComposableStudioClient({
           >
             <Wand2 className="h-3.5 w-3.5" aria-hidden />
             <span>Generate with AI</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setV4OrchestratorOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#1A1E27] dark:text-slate-200 dark:hover:bg-white/[0.08]"
-          >
-            <Layers className="h-3.5 w-3.5 text-[#3B5BDB] dark:text-[#7892FF]" aria-hidden />
-            <span className="hidden sm:inline">V4 Pro Studio</span>
           </button>
 
           <button
@@ -521,32 +497,6 @@ export function ComposableStudioClient({
           run?.();
         }}
       />
-
-      {v4OrchestratorOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Composable V4 Pro Studio"
-          className="fixed inset-0 z-[120] flex flex-col bg-white dark:bg-[#0F1116]"
-        >
-          <div className="flex h-11 shrink-0 items-center justify-between border-b border-slate-200 px-4 dark:border-white/10">
-            <span className="text-xs font-bold tracking-tight text-slate-900 dark:text-white">
-              Composable V4 Pro Studio (63-Block Blueprints, Theme, Auditor &amp; Exporter)
-            </span>
-            <button
-              type="button"
-              onClick={() => setV4OrchestratorOpen(false)}
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden />
-              <span>Close</span>
-            </button>
-          </div>
-          <div className="min-h-0 flex-1 overflow-auto">
-            <ComposableStudioV4Orchestrator />
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

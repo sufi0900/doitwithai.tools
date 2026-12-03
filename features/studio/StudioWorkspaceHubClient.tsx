@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  ArrowUpRight,
   CheckCircle2,
   FilePenLine,
   FileSearch,
@@ -208,7 +207,7 @@ export default function StudioWorkspaceHubClient() {
     <StudioPageCanvas>
       <StudioPageHeader
         title="Your Websites & Studios"
-        subtitle="Select a connected website to open its dedicated SEO & Content Writer dashboard, or launch the standalone AI Website Builder Studio."
+        subtitle="Select a connected website to open its dedicated SEO & Content Writer dashboard, or open the AI Website Builder inside your workspace."
         actions={
           studio.sites.length > 0 ? (
             <button
@@ -443,7 +442,7 @@ export default function StudioWorkspaceHubClient() {
                     </div>
                   </div>
 
-                  {/* Secondary Entry + Quick Module Links */}
+                  {/* Primary & Quick Module Entry Buttons */}
                   <div className="mt-4 space-y-2.5 pt-1">
                     <button
                       type="button"
@@ -547,44 +546,64 @@ export default function StudioWorkspaceHubClient() {
         )}
       </section>
 
-      {/* SECTION 2: SEPARATE STANDALONE AI WEBSITE BUILDER STUDIO */}
+      {/* SECTION 2: IN-DASHBOARD AI WEBSITE BUILDER CARD */}
       <section
         className={`border-t pt-6 ${STUDIO_TOKENS.hairline}`}
         aria-labelledby="website-builder-studio-heading"
       >
-        <div className={`p-5 sm:p-6 ${STUDIO_TOKENS.card}`}>
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-            <div className="max-w-2xl">
-              <h2
-                id="website-builder-studio-heading"
-                className="text-base font-semibold text-slate-900 sm:text-lg dark:text-white"
-              >
-                AI Website &amp; Blog Builder Studio
-              </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                Need to build a new SEO publication, personal brand, SaaS
-                launchpad, or interactive tool site from scratch? Launch the
-                dedicated Website Builder Studio. Any site you create there can
-                be connected right back to your Workspace Hub above for ongoing
-                keyword research, content writing, and SEO audits.
+        <div className="mb-4">
+          <h2
+            id="website-builder-studio-heading"
+            className="text-sm font-semibold text-slate-900 dark:text-white"
+          >
+            AI Website Builder
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Create and manage tool websites, SEO blogs, portfolios, and visual drag-and-drop sites directly inside your dashboard.
+          </p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div
+            data-testid="hub-website-builder-card"
+            className={`group flex flex-col justify-between p-5 transition hover:border-[#3B5BDB]/50 dark:hover:border-[#4F6BFF]/50 ${STUDIO_TOKENS.card}`}
+          >
+            <div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#3B5BDB] text-white">
+                    <Globe size={18} />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-base font-semibold text-slate-900 dark:text-white">
+                      AI Website &amp; Blog Builder Studio
+                    </h3>
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                      16+ Templates &amp; Visual Drag-and-Drop Builder
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
+                  In-Dashboard
+                </span>
+              </div>
+
+              <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                Build a new multi-tool directory, single-tool site, SEO blog, 3D portfolio, or custom drag-and-drop website without leaving your workspace.
               </p>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <div className="mt-5 pt-1">
               <Link
-                href="/ai-website-builder"
-                className={STUDIO_TOKENS.secondaryBtn}
+                href="/studio/website-builder"
+                data-testid="hub-open-website-builder-btn"
+                className={`${STUDIO_TOKENS.primaryBtn} w-full justify-between py-2.5`}
               >
-                <Globe size={14} />
-                <span>Open Website Builder Studio</span>
-                <ArrowUpRight size={14} />
-              </Link>
-              <Link
-                href="/ai-website-builder/start"
-                className={STUDIO_TOKENS.ghostBtn}
-              >
-                <span>Browse 16 Templates</span>
-                <ArrowUpRight size={13} />
+                <span className="flex items-center gap-2">
+                  <Globe size={14} />
+                  <span>Open AI Website Builder</span>
+                </span>
+                <ArrowRight size={14} />
               </Link>
             </div>
           </div>
