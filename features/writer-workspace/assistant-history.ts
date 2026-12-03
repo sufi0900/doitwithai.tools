@@ -1,6 +1,41 @@
 import { browserAccounts } from "@/features/tools-workspace/supabase";
 import type { AssistantThread } from "./article-assistant";
 
+/**
+ * Synchronous 0ms localStorage read for instant per-article chat history hydration.
+ * Avoids blocking the Article AI UI on Supabase auth/network round-trips.
+ */
+export function readLocalAssistantThreadsSync(storageKey: string): AssistantThread[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as AssistantThread[]).filter(
+      (item) => item && typeof item.id === "string" && Array.isArray(item.turns),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Synchronous localStorage write for instant per-article chat persistence.
+ */
+export function writeLocalAssistantThreadsSync(
+  storageKey: string,
+  threads: AssistantThread[],
+): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 30)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function openAssistantHistory(projectId: string) {
   const client = await browserAccounts();
   if (!client) return null;
