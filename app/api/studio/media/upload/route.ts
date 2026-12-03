@@ -100,7 +100,7 @@ export async function POST(request: Request) {
       mimeType,
       sizeBytes: bytes.byteLength,
     });
-    if (!check.ok) {
+    if ("reason" in check) {
       return studioErrorResponse("INVALID_INPUT", check.reason, 400, {
         retryable: false,
       });

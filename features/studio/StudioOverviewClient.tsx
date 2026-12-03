@@ -19,14 +19,22 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  DEFAULT_STUDIO_PAGE_SIZE,
   STUDIO_TOKENS,
+  StudioErrorAlert,
   StudioKpiStrip,
   StudioPageCanvas,
   StudioPageHeader,
+  StudioPaginationBar,
   StudioStatusBadge,
   StudioTableShell,
+  paginateItems,
 } from "./ui";
 import { BrandDnaEditorCard } from "./BrandDnaEditorCard";
+import {
+  studioApiPost,
+  type StudioApiClientError,
+} from "@/lib/studio/studio-api-client";
 import {
   createDefaultStudioState,
   loadStudioState,
@@ -46,8 +54,9 @@ export default function StudioOverviewClient() {
     createDefaultStudioState,
   );
   const [resyncing, setResyncing] = useState(false);
-  const [syncError, setSyncError] = useState("");
+  const [syncError, setSyncError] = useState<StudioApiClientError | null>(null);
   const [sitemapFilter, setSitemapFilter] = useState("");
+  const [sitemapPage, setSitemapPage] = useState(1);
 
   useEffect(() => {
     setStudio(loadStudioState());
@@ -59,17 +68,24 @@ export default function StudioOverviewClient() {
     studio.sites[0] ||
     null;
 
+  useEffect(() => {
+    setSitemapPage(1);
+  }, [sitemapFilter, activeSite?.id]);
+
   const filteredSitemap = useMemo(() => {
     if (!activeSite) return [];
     const q = sitemapFilter.trim().toLowerCase();
-    if (!q) return activeSite.sitemapUrls.slice(0, 60);
-    return activeSite.sitemapUrls
-      .filter(
-        (u) =>
-          u.url.toLowerCase().includes(q) || u.title.toLowerCase().includes(q),
-      )
-      .slice(0, 60);
+    if (!q) return activeSite.sitemapUrls;
+    return activeSite.sitemapUrls.filter(
+      (u) =>
+        u.url.toLowerCase().includes(q) || u.title.toLowerCase().includes(q),
+    );
   }, [activeSite, sitemapFilter]);
+
+  const paginatedSitemap = useMemo(
+    () => paginateItems(filteredSitemap, sitemapPage, DEFAULT_STUDIO_PAGE_SIZE),
+    [filteredSitemap, sitemapPage],
+  );
 
   if (!activeSite) {
     return (
@@ -93,21 +109,10 @@ export default function StudioOverviewClient() {
   }
 
   const handleResyncSite = async () => {
-    setSyncError("");
+    setSyncError(null);
     setResyncing(true);
     try {
-      const res = await fetch("/api/studio/snapshot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: activeSite.url,
-          niche: activeSite.niche,
-          audience: activeSite.audience,
-          primaryGoal: activeSite.primaryGoal,
-          planTier: studio.planTier,
-        }),
-      });
-      const payload = (await res.json()) as {
+      const res = await studioApiPost<{
         error?: string;
         siteName?: string;
         normalizedUrl?: string;
@@ -122,10 +127,28 @@ export default function StudioOverviewClient() {
         sitemapUrls?: Array<{ url: string; title: string }>;
         snapshot?: SiteAuditSnapshot;
         seedKeywords?: SavedKeywordItem[];
-      };
+      }>("/api/studio/snapshot", {
+        url: activeSite.url,
+        niche: activeSite.niche,
+        audience: activeSite.audience,
+        primaryGoal: activeSite.primaryGoal,
+        planTier: studio.planTier,
+      });
 
-      if (!res.ok || payload.error || !payload.snapshot) {
-        throw new Error(payload.error || "Unable to refresh website snapshot.");
+      if ("error" in res) {
+        setSyncError(res.error);
+        return;
+      }
+
+      const payload = res.data;
+      if (!payload.snapshot) {
+        setSyncError({
+          code: "INVALID_RESPONSE",
+          message: payload.error || "Unable to refresh website snapshot.",
+          status: res.status,
+          retryable: true,
+        });
+        return;
       }
 
       const updated: ConnectedStudioSite = {
@@ -145,8 +168,6 @@ export default function StudioOverviewClient() {
         updatedAtIso: new Date().toISOString(),
       };
       upsertConnectedSite(updated, payload.seedKeywords || []);
-    } catch (err) {
-      setSyncError(err instanceof Error ? err.message : "Refresh failed.");
     } finally {
       setResyncing(false);
     }
@@ -210,9 +231,15 @@ export default function StudioOverviewClient() {
       />
 
       {syncError && (
-        <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-600 dark:text-rose-300">
-          {syncError}
-        </p>
+        <StudioErrorAlert
+          title="Website resync failed"
+          message={syncError.message}
+          code={syncError.code}
+          retryable={syncError.retryable}
+          retryAfterSec={syncError.retryAfterSec}
+          onRetry={() => void handleResyncSite()}
+          onDismiss={() => setSyncError(null)}
+        />
       )}
 
       {/* Flat 4-Column KPI Strip */}
@@ -409,48 +436,57 @@ export default function StudioOverviewClient() {
             No matching sitemap URLs found.
           </div>
         ) : (
-          <StudioTableShell>
-            <div className="max-h-80 overflow-y-auto">
-              <table className="w-full min-w-[600px] divide-y divide-slate-100 text-left text-xs dark:divide-white/[0.06]">
-                <thead className="sticky top-0 z-10 bg-slate-50/95 text-[11px] font-medium uppercase tracking-wider text-slate-500 backdrop-blur-xs dark:bg-[#181C24]/95 dark:text-slate-400">
-                  <tr>
-                    <th className="px-4 py-2.5">Page Title &amp; URL</th>
-                    <th className="px-4 py-2.5 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-                  {filteredSitemap.map((entry) => (
-                    <tr
-                      key={entry.url}
-                      className="transition hover:bg-slate-50/80 dark:hover:bg-white/[0.03]"
-                    >
-                      <td className="max-w-xl px-4 py-2.5">
-                        <p className="truncate font-medium capitalize text-slate-800 dark:text-slate-200">
-                          {entry.title}
-                        </p>
-                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                          {entry.url}
-                        </p>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            router.push(
-                              `/studio/on-page?url=${encodeURIComponent(entry.url)}`,
-                            )
-                          }
-                          className={STUDIO_TOKENS.secondaryBtn}
-                        >
-                          Audit Page
-                        </button>
-                      </td>
+          <div className="space-y-3">
+            <StudioTableShell>
+              <div className="max-h-80 overflow-y-auto">
+                <table className="w-full min-w-[600px] divide-y divide-slate-100 text-left text-xs dark:divide-white/[0.06]">
+                  <thead className="sticky top-0 z-10 bg-slate-50/95 text-[11px] font-medium uppercase tracking-wider text-slate-500 backdrop-blur-xs dark:bg-[#181C24]/95 dark:text-slate-400">
+                    <tr>
+                      <th className="px-4 py-2.5">Page Title &amp; URL</th>
+                      <th className="px-4 py-2.5 text-right">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </StudioTableShell>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                    {paginatedSitemap.items.map((entry) => (
+                      <tr
+                        key={entry.url}
+                        className="transition hover:bg-slate-50/80 dark:hover:bg-white/[0.03]"
+                      >
+                        <td className="max-w-xl px-4 py-2.5">
+                          <p className="truncate font-medium capitalize text-slate-800 dark:text-slate-200">
+                            {entry.title}
+                          </p>
+                          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            {entry.url}
+                          </p>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              router.push(
+                                `/studio/on-page?url=${encodeURIComponent(entry.url)}`,
+                              )
+                            }
+                            className={STUDIO_TOKENS.secondaryBtn}
+                          >
+                            Audit Page
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </StudioTableShell>
+            <StudioPaginationBar
+              page={paginatedSitemap.page}
+              totalItems={paginatedSitemap.totalItems}
+              pageSize={DEFAULT_STUDIO_PAGE_SIZE}
+              itemLabel="sitemap URLs"
+              onPageChange={setSitemapPage}
+            />
+          </div>
         )}
       </section>
     </StudioPageCanvas>

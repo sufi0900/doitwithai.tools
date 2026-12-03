@@ -105,7 +105,7 @@ export async function uploadStudioMediaToR2(params: {
     mimeType: params.mimeType,
     sizeBytes: params.bytes.byteLength,
   });
-  if (!validation.ok) {
+  if ("reason" in validation) {
     throw new Error(validation.reason);
   }
 

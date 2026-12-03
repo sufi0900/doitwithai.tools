@@ -19,11 +19,16 @@ import {
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import {
   STUDIO_TOKENS,
+  StudioErrorAlert,
   StudioPageCanvas,
   StudioPageHeader,
   StudioPipelineProgressCard,
   type StudioPipelineStep,
 } from "./ui";
+import {
+  studioApiPost,
+  type StudioApiClientError,
+} from "@/lib/studio/studio-api-client";
 import {
   createDefaultStudioState,
   loadStudioState,
@@ -92,7 +97,9 @@ export default function StudioWorkspaceHubClient() {
   const [niche, setNiche] = useState("");
   const [audience, setAudience] = useState("");
   const [connecting, setConnecting] = useState(false);
-  const [connectError, setConnectError] = useState("");
+  const [connectError, setConnectError] = useState<StudioApiClientError | null>(
+    null,
+  );
 
   useEffect(() => {
     setStudio(loadStudioState());
@@ -149,30 +156,22 @@ export default function StudioWorkspaceHubClient() {
     router.push("/studio/keywords");
   };
 
-  const handleQuickConnectSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setConnectError("");
+  const handleQuickConnectSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setConnectError(null);
     if (!siteUrl.trim()) {
-      setConnectError(
-        "Enter your website URL (for example, https://yourdomain.com).",
-      );
+      setConnectError({
+        code: "INVALID_INPUT",
+        message: "Enter your website URL (for example, https://yourdomain.com).",
+        status: 400,
+        retryable: false,
+      });
       return;
     }
 
     setConnecting(true);
     try {
-      const res = await fetch("/api/studio/snapshot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: siteUrl.trim(),
-          niche: niche.trim(),
-          audience: audience.trim(),
-          primaryGoal:
-            "Grow organic traffic with high-intent blog content and clean technical/on-page SEO",
-        }),
-      });
-      const payload = (await res.json()) as {
+      const res = await studioApiPost<{
         error?: string;
         siteName?: string;
         normalizedUrl?: string;
@@ -187,13 +186,30 @@ export default function StudioWorkspaceHubClient() {
         sitemapUrls?: Array<{ url: string; title: string }>;
         snapshot?: SiteAuditSnapshot;
         seedKeywords?: SavedKeywordItem[];
-      };
+      }>("/api/studio/snapshot", {
+        url: siteUrl.trim(),
+        niche: niche.trim(),
+        audience: audience.trim(),
+        primaryGoal:
+          "Grow organic traffic with high-intent blog content and clean technical/on-page SEO",
+      });
 
-      if (!res.ok || payload.error || !payload.snapshot || !payload.normalizedUrl) {
-        throw new Error(
-          payload.error ||
+      if ("error" in res) {
+        setConnectError(res.error);
+        return;
+      }
+
+      const payload = res.data;
+      if (!payload.snapshot || !payload.normalizedUrl) {
+        setConnectError({
+          code: "INVALID_RESPONSE",
+          message:
+            payload.error ||
             "Unable to analyze that URL. Check the domain and try again.",
-        );
+          status: res.status,
+          retryable: true,
+        });
+        return;
       }
 
       const nowIso = new Date().toISOString();
@@ -225,10 +241,6 @@ export default function StudioWorkspaceHubClient() {
       upsertConnectedSite(newSite, payload.seedKeywords || []);
       // Default post-connect destination: Keyword Research so users immediately see tailored topics
       router.push("/studio/keywords");
-    } catch (err) {
-      setConnectError(
-        err instanceof Error ? err.message : "Could not connect website.",
-      );
     } finally {
       setConnecting(false);
     }
@@ -345,9 +357,16 @@ export default function StudioWorkspaceHubClient() {
               </div>
 
               {connectError && (
-                <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-600 dark:text-rose-300">
-                  {connectError}
-                </p>
+                <StudioErrorAlert
+                  title="Could not connect website"
+                  message={connectError.message}
+                  code={connectError.code}
+                  retryable={connectError.retryable}
+                  retryAfterSec={connectError.retryAfterSec}
+                  onRetry={() => void handleQuickConnectSubmit()}
+                  onDismiss={() => setConnectError(null)}
+                  className="mt-3"
+                />
               )}
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">

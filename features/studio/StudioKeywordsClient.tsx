@@ -16,14 +16,22 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  DEFAULT_STUDIO_PAGE_SIZE,
   STUDIO_TOKENS,
+  StudioErrorAlert,
   StudioFilterBar,
   StudioPageCanvas,
   StudioPageHeader,
+  StudioPaginationBar,
   StudioPipelineProgressCard,
   StudioStatusBadge,
   StudioTableShell,
+  paginateItems,
 } from "./ui";
+import {
+  studioApiPost,
+  type StudioApiClientError,
+} from "@/lib/studio/studio-api-client";
 import {
   addPlannerItemOptimistic,
   createDefaultStudioState,
@@ -58,6 +66,9 @@ export default function StudioKeywordsClient() {
   const [focusTopic, setFocusTopic] = useState("");
   const [discoveringAi, setDiscoveringAi] = useState(false);
   const [discoveryNote, setDiscoveryNote] = useState("");
+  const [discoveryError, setDiscoveryError] =
+    useState<StudioApiClientError | null>(null);
+  const [keywordPage, setKeywordPage] = useState(1);
   const [bulkInput, setBulkInput] = useState("");
   const [showAiDiscovery, setShowAiDiscovery] = useState(false);
   const [showManualAdd, setShowManualAdd] = useState(false);
@@ -205,34 +216,52 @@ export default function StudioKeywordsClient() {
     });
   }, [statusFilteredKeywords, activeCluster, keywordSearch]);
 
+  useEffect(() => {
+    setKeywordPage(1);
+  }, [activeCluster, activeTab, statusFilter, keywordSearch, activeSite?.id]);
+
+  const paginatedKeywords = useMemo(
+    () => paginateItems(filteredKeywords, keywordPage, DEFAULT_STUDIO_PAGE_SIZE),
+    [filteredKeywords, keywordPage],
+  );
+
   const handleRunAiDiscovery = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!activeSite || discoveringAi) return;
     setDiscoveringAi(true);
     setDiscoveryNote("");
+    setDiscoveryError(null);
     try {
-      const res = await fetch("/api/studio/discover-keywords", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          siteId: activeSite.id,
-          siteUrl: activeSite.url,
-          siteName: activeSite.name,
-          niche: activeSite.coreOfferSummary || activeSite.niche,
-          audience: activeSite.audience,
-          primaryGoal: activeSite.primaryGoal,
-          focusTopic: focusTopic.trim(),
-          sitemapUrls: activeSite.sitemapUrls,
-          existingKeywords: siteKeywords.map((k) => k.keyword),
-        }),
-      });
-      const payload = (await res.json()) as {
+      const res = await studioApiPost<{
         error?: string;
         keywords?: SavedKeywordItem[];
         contentPillars?: string[];
-      };
-      if (!res.ok || payload.error || !payload.keywords) {
-        throw new Error(payload.error || "Could not discover fresh keywords.");
+      }>("/api/studio/discover-keywords", {
+        siteId: activeSite.id,
+        siteUrl: activeSite.url,
+        siteName: activeSite.name,
+        niche: activeSite.coreOfferSummary || activeSite.niche,
+        audience: activeSite.audience,
+        primaryGoal: activeSite.primaryGoal,
+        focusTopic: focusTopic.trim(),
+        sitemapUrls: activeSite.sitemapUrls,
+        existingKeywords: siteKeywords.map((k) => k.keyword),
+      });
+
+      if ("error" in res) {
+        setDiscoveryError(res.error);
+        return;
+      }
+
+      const payload = res.data;
+      if (!payload.keywords) {
+        setDiscoveryError({
+          code: "INVALID_RESPONSE",
+          message: payload.error || "Could not discover fresh keywords.",
+          status: res.status,
+          retryable: true,
+        });
+        return;
       }
 
       saveStudioStateOptimistic((prev) => {
@@ -262,10 +291,6 @@ export default function StudioKeywordsClient() {
         `Added ${payload.keywords.length} tailored keyword & article ideas for ${activeSite.name}.`,
       );
       setFocusTopic("");
-    } catch (err) {
-      setDiscoveryNote(
-        err instanceof Error ? err.message : "Keyword discovery failed.",
-      );
     } finally {
       setDiscoveringAi(false);
     }
@@ -553,6 +578,18 @@ export default function StudioKeywordsClient() {
         </div>
       )}
 
+      {discoveryError && (
+        <StudioErrorAlert
+          title="Keyword discovery failed"
+          message={discoveryError.message}
+          code={discoveryError.code}
+          retryable={discoveryError.retryable}
+          retryAfterSec={discoveryError.retryAfterSec}
+          onRetry={() => void handleRunAiDiscovery()}
+          onDismiss={() => setDiscoveryError(null)}
+        />
+      )}
+
       {!showAiDiscovery && discoveryNote && (
         <div className="rounded-xl border border-[#3B5BDB]/20 bg-[#3B5BDB]/5 px-3.5 py-2 text-xs font-medium text-[#3B5BDB] dark:border-[#4F6BFF]/25 dark:bg-[#4F6BFF]/10 dark:text-[#8DA2FF]">
           {discoveryNote}
@@ -736,20 +773,21 @@ export default function StudioKeywordsClient() {
             )}
           </div>
         ) : (
-          <StudioTableShell>
-            <table className="w-full min-w-[760px] lg:min-w-0 divide-y divide-slate-200/80 text-left text-xs dark:divide-white/[0.06]">
-              <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
-                <tr>
-                  <th className="px-4 py-2.5">Keyword &amp; Suggested Article</th>
-                  <th className="px-3 py-2.5">Cluster</th>
-                  <th className="px-3 py-2.5">Intent</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5">Sitemap</th>
-                  <th className="px-4 py-2.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
-                {filteredKeywords.map((item) => {
+          <div className="space-y-3">
+            <StudioTableShell>
+              <table className="w-full min-w-[760px] lg:min-w-0 divide-y divide-slate-200/80 text-left text-xs dark:divide-white/[0.06]">
+                <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
+                  <tr>
+                    <th className="px-4 py-2.5">Keyword &amp; Suggested Article</th>
+                    <th className="px-3 py-2.5">Cluster</th>
+                    <th className="px-3 py-2.5">Intent</th>
+                    <th className="px-3 py-2.5">Status</th>
+                    <th className="px-3 py-2.5">Sitemap</th>
+                    <th className="px-4 py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+                  {paginatedKeywords.items.map((item) => {
                   const overlap = item.cannibalizationStatus || "clear";
                   const articleCount =
                     articleCountsByKeyword[item.keyword.trim().toLowerCase()] ||
@@ -913,6 +951,14 @@ export default function StudioKeywordsClient() {
               </tbody>
             </table>
           </StudioTableShell>
+          <StudioPaginationBar
+            page={paginatedKeywords.page}
+            totalItems={paginatedKeywords.totalItems}
+            pageSize={DEFAULT_STUDIO_PAGE_SIZE}
+            itemLabel="keywords"
+            onPageChange={setKeywordPage}
+          />
+          </div>
         )
       ) : (
         <div className="space-y-4">
