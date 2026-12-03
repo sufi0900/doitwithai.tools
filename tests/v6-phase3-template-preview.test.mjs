@@ -52,3 +52,37 @@ test("Visual Drag & Drop Studio opens full-viewport without V4 Pro Studio 3rd st
   assert.ok(!composable.includes("ComposableStudioV4Orchestrator"));
   assert.ok(composable.includes('href="/studio/website-builder"'));
 });
+
+test("Puck Visual Studio wires Theme, SEO, Pre-Publish Audit, and Export drawers directly onto the live Puck document", () => {
+  const composable = read("features/website-builder/composable/ComposableStudioClient.tsx");
+  assert.ok(composable.includes('data-testid="puck-drawer-theme-btn"'));
+  assert.ok(composable.includes('data-testid="puck-drawer-seo-btn"'));
+  assert.ok(composable.includes('data-testid="puck-drawer-audit-btn"'));
+  assert.ok(composable.includes('data-testid="puck-drawer-export-btn"'));
+  assert.ok(composable.includes("GlobalThemeFontSwitcherDrawer"));
+  assert.ok(composable.includes("PageSeoOpenGraphDrawer"));
+  assert.ok(composable.includes("PrePublishSiteAuditorDrawer"));
+  assert.ok(composable.includes("PortableSiteExporterModal"));
+  assert.ok(!composable.includes("V4 Pro Studio"));
+});
+
+test("Founder Hub documentation dashboard mounts WebsiteBuilderV6BlueprintSection behind FounderLoginGate", () => {
+  const pageSrc = read("app/founder-hub/page.tsx");
+  const sectionSrc = read(
+    "features/founder-hub/WebsiteBuilderV6BlueprintSection.tsx",
+  );
+  const dataSrc = read("lib/founder-hub/website-builder-v6-blueprint.ts");
+  const docSrc = read(
+    "docs/AI_WEBSITE_BUILDER_V6_GRAND_CONSOLIDATION_BLUEPRINT.md",
+  );
+
+  assert.match(pageSrc, /WebsiteBuilderV6BlueprintSection/);
+  assert.match(pageSrc, /FounderLoginGate/);
+  assert.match(pageSrc, /GrandBlogWriterBlueprintSection/);
+  assert.match(sectionSrc, /website-builder-v6-blueprint-section/);
+  assert.match(dataSrc, /GlobalThemeFontSwitcherDrawer/);
+  assert.match(dataSrc, /PageSeoOpenGraphDrawer/);
+  assert.match(dataSrc, /PrePublishSiteAuditorDrawer/);
+  assert.match(dataSrc, /PortableSiteExporterModal/);
+  assert.match(docSrc, /AI Website Builder V5–V6 Grand Consolidation Blueprint/);
+});
