@@ -1,10 +1,10 @@
-# ContentGrit (`contentgrit.com`) — Brand Identity Lock, `Grit Miner` (Chat-to-Authority) Architecture & 3-Tier Subscription Addendum
+# ContentGrit (`contentgrit.com`) — Brand Identity Lock, 100%-Content Reframing, `Grit Miner` & 3-Tier Subscription Addendum
 
 > **STATUS: FIRST VERIFIED PROTOTYPE ARCHITECTURE — STILL INCOMPLETE (NOT 100% VERIFIED UNTIL PRACTICAL IMPLEMENTATION & REAL-WORLD TESTING)**
-> **Last Updated:** November 30, 2026
+> **Last Updated:** December 3, 2026
 > **Branch Scope:** `codex/infographic-studio-redesign` (Cloudflare Workers Preview ONLY — never touch `production-cloudflare` or `main`)
 > **Supersedes Placeholder Name:** Permanently replaces temporary placeholder `Cauthra` (`cauthra.com`) across Second-Brand documentation with **`ContentGrit` (`contentgrit.com`)**.
-> **Companion Specs:** Extends `docs/AI_AGENCY_V8_KEYWORD_OS_AND_SAAS_BACKEND_SPEC.md` (V8.1–V8.3) and `docs/AI_AGENCY_V8_4_CONTENT_AUTHORITY_AND_STRATEGIC_ADDENDUM.md` (V8.4).
+> **Companion Specs:** Extends `docs/AI_AGENCY_V8_KEYWORD_OS_AND_SAAS_BACKEND_SPEC.md` (V8.1–V8.3), `docs/AI_AGENCY_V8_4_CONTENT_AUTHORITY_AND_STRATEGIC_ADDENDUM.md` (V8.4), and `docs/DOITWITHAI_PROTOTYPE_IMPLEMENTATION_PLAN.md` (Brand 1).
 
 ---
 
@@ -79,3 +79,56 @@ Eliminates manual copy-paste between disconnected tools so the `CA` Detector nev
 ### Hard API Margin Guardrails (Even on Paid Plans)
 - **`$0` Pre-Cleaner + Fast-Smart Model w/ Prompt Caching:** Keeps each extraction at **`~$0.003–$0.008`** (150 runs/month costs **`<$1.20/month`** in LLM tokens).
 - **Hourly Velocity Anti-Abuse Cap:** Max **5 extractions/hour** per workspace to prevent automated scraping/abuse while feeling unlimited to every human user.
+
+---
+
+## 4. 100%-Content Reframing: Single Unified Brand Promise (Updated Dec 3, 2026)
+
+To prevent brand confusion between *"Technical SEO Agency"* and *"Content Authority Platform"*, `ContentGrit` locks **one unmistakable promise**:
+
+> **"ContentGrit — The Operating System for High-Authority Content."**
+> *Discover what to write, optimize every piece, and prove the real human effort behind every blog, LinkedIn post, Quora answer, Reddit thread, and Facebook post you publish.*
+
+### 4.1 Keep vs. Cut Scope Line (Everything Centers on Content)
+
+| Capability Area | Decision for `ContentGrit` | Strategic Rationale & Exact Scope |
+| :--- | :--- | :--- |
+| **Technical SEO** *(crawl budgets, redirects, Core Web Vitals, server speed)* | **CUT completely** *(redirect/deep-link to `doitwithai.tools`)* | Infrastructure engineering—not content. Cutting it removes unnecessary complexity and keeps Technical SEO as a primary pillar of sister toolbox `doitwithai.tools`. |
+| **Raw Off-Page Link Building** *(backlink spam/disavows)* | **CUT completely** | Not content. Keep **only** the *content* side: **Guest Post & Outreach Pitch Writing**. |
+| **Keyword Research Specialist** *(12-Skill OS + 100-Pt Rubric)* | **KEEP AS-IS (Tier-1 Core Specialist)** | Directly drives *what* blogs and articles the user writes; includes cannibalization checks, pillar planning, and direct handoff into the Studio. |
+| **On-Page SEO Specialist** | **KEEP (Reframed as Content Refresh Specialist)** | Fetches existing published articles and metadata (titles/descriptions/headings) to upgrade their **Content Authority (`CA`)** and search rankings. |
+| **Multi-Platform Social Content Agents** *(LinkedIn, Quora, Reddit, Facebook, X, Substack)* | **EXPAND (Major Growth Lever)** | Agents learn the creator's niche and past posts, suggest platform-native post ideas, and feed straight into **`CA` Studio** and **`Grit Miner`**. |
+| **`CA` / `PCA` + Chrome Tab-Group Proof + `Grit Miner`** | **CORE HEART OF THE BRAND** | Proves the real human research, time, and grit behind every piece of content across every platform. |
+
+---
+
+## 5. Platform-Categorized `PCA` Profile & 3-Second Public Receipt Format
+
+### 5.1 Platform-Categorized Public `PCA` Profile (`contentgrit.com/@username`)
+A creator's public profile organizes all verified work into **platform-specific tabs**, scored with **platform-calibrated `CA` criteria** so short-form social posts are never unfairly penalized for lacking long-form blog elements:
+- **Profile Category Tabs:** `All Verified` · `Blogs & Guest Posts` · `LinkedIn` · `Quora` · `Reddit` · `Facebook / Substack`
+- **Calibrated Scoring Rules by Format:**
+  - **Blogs & Guest Posts:** Full 100-Pt `CA` Rubric (first-hand proof, screenshots/media, live citations, internal links, meta/heading craft, active research & writing time).
+  - **Quora & Reddit Answers:** Question-specific research trail (on-topic tabs read in `CA Research Session`), concrete personal example/data, active research + writing minutes, live composition DNA *(zero penalty for missing H2s or meta tags)*.
+  - **LinkedIn, Facebook & X Posts:** Original insight/angle, verified `Grit Miner` session or live drafting telemetry, real screenshot/proof attached, calibrated for shorter **5–20 minute** authentic bursts instead of 60-minute blogs.
+
+### 5.2 The 3-Second Public Proof Receipt Format (`contentgrit.com/ca/r/8x92k`)
+Clicking any creator's shared proof link opens a crisp, scannable **Effort Summary Card** (never a raw log dump):
+1. **Top Strip:** Creator Name + **`PCA 88/100`** · Platform Tag (e.g., `LinkedIn Post`) · **`CA 89/100`** · Live Link to Post.
+2. **Verified Effort Bar:** **`26 Active Mins`** (`15m Research · 11m Writing`) · **`94% Human-Composed`** · **`✓ Text Match Verified`**.
+3. **Auto-Summarized Proof Trail (3–4 Clean Bullets):** Summarizes on-topic sources reviewed in `CA Research Session`, verified `Grit Miner` session effort (if used), and original screenshots/data points included.
+
+---
+
+## 6. Two-Brand Differentiation: `doitwithai.tools` vs. `ContentGrit` (Zero Google or User Confusion)
+
+Google never penalizes two separate domains for overlapping topics (cannibalization only occurs on the *same* domain). Both brands intentionally target different search intents and user needs:
+
+| Shared Area | **Brand 1: `doitwithai.tools`** *(Fast DIY & Technical SEO Toolbox)* | **Brand 2: `ContentGrit`** *(Flagship Content Authority OS)* |
+| :--- | :--- | :--- |
+| **1-Sentence Pitch** | *"Fast, affordable DIY tools for Technical SEO, quick drafts, prompts, and launching tool/blog websites."* | *"Your Content Authority OS—AI handles your content & keyword research while you prove real human grit across your blog, LinkedIn, Quora, Reddit, and Facebook."* |
+| **Google Search Intent** | `"free keyword clustering tool"`, `"ai content writer tool"`, `"technical seo audit tools"`, `"h1 heading generator"`, `"8k photo prompt generator"`, `"ai tool website builder"` | `"content authority score"`, `"verify human-written content"`, `"proof of human writing studio"`, `"turn chatgpt chats into linkedin posts"`, `"content strategy ai team"`, `"verify freelance writers"` |
+| **Keyword Research** | Fast manual utility: quick keyword lookup, clustering & search intent lists (DIY, no autonomous agents) | Full 12-Skill Content & Keyword Strategist (100-Pt Rubric, cannibalization protection, pillar planning, live Studio handoff) |
+| **Content Writing** | Fast manual draft generator + Infographic V5 + social snippets for quick solo publishing | Authority-first proof studio: mandatory E-E-A-T interviews, `CA 0–100` scoring, `Grit Miner`, Guest Posts, multi-platform Social Agents & `PCA` Proof Receipts |
+| **On-Page SEO** | Stateless quick-check mini-tools (meta, H1, readability) + manual site snapshot | **Content Refresh Specialist:** Fetches existing articles & metadata to upgrade their **Content Authority (`CA`)** & rankings |
+| **Technical SEO** | **Primary Home:** Core Web Vitals, schema, robots, redirects & 120+ technical utilities | **Not Built Here:** Cleanly redirects/deep-links users to sister toolbox `doitwithai.tools` |
