@@ -16,3 +16,9 @@ export {
   type StudioSegmentedTab,
   type StudioStatusTone,
 } from "./StudioPrimitives";
+
+export {
+  StudioPipelineProgressCard,
+  type StudioPipelineProgressCardProps,
+  type StudioPipelineStep,
+} from "./StudioPipelineProgressCard";

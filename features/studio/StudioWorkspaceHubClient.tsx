@@ -21,6 +21,8 @@ import {
   STUDIO_TOKENS,
   StudioPageCanvas,
   StudioPageHeader,
+  StudioPipelineProgressCard,
+  type StudioPipelineStep,
 } from "./ui";
 import {
   createDefaultStudioState,
@@ -48,6 +50,34 @@ interface CloudBuilderSite {
   seoHealthScore: number;
   updatedAt: string;
 }
+
+const SITE_ONBOARDING_PIPELINE_STEPS: StudioPipelineStep[] = [
+  {
+    id: "crawl",
+    label: "Fetching website & metadata",
+    detail: "Reading homepage HTML, headings, canonicals, and JSON-LD schema",
+  },
+  {
+    id: "sitemap",
+    label: "Crawling XML sitemap & existing pages",
+    detail: "Indexing live URLs to power internal linking and prevent cannibalization",
+  },
+  {
+    id: "dna",
+    label: "Extracting Brand DNA & niche",
+    detail: "Identifying services, target audience, brand colors, and topical pillars",
+  },
+  {
+    id: "keywords",
+    label: "Researching 10 high-intent keywords",
+    detail: "Synthesizing net-new commercial & informational blog topics",
+  },
+  {
+    id: "workspace",
+    label: "Preparing Keyword & Studio workspace",
+    detail: "Saving your site Knowledge Base and opening Keyword Research",
+  },
+];
 
 export default function StudioWorkspaceHubClient() {
   const router = useRouter();
@@ -82,7 +112,7 @@ export default function StudioWorkspaceHubClient() {
 
   const handleOpenSiteDashboard = (
     siteId: string,
-    destination = "/studio/writer",
+    destination = "/studio/keywords",
   ) => {
     saveStudioStateOptimistic((prev) => ({
       ...prev,
@@ -116,14 +146,16 @@ export default function StudioWorkspaceHubClient() {
       updatedAtIso: nowIso,
     };
     upsertConnectedSite(mapped, []);
-    router.push("/studio/writer");
+    router.push("/studio/keywords");
   };
 
   const handleQuickConnectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setConnectError("");
     if (!siteUrl.trim()) {
-      setConnectError("Enter your website URL (for example, https://yourdomain.com).");
+      setConnectError(
+        "Enter your website URL (for example, https://yourdomain.com).",
+      );
       return;
     }
 
@@ -148,6 +180,7 @@ export default function StudioWorkspaceHubClient() {
         topicSeed?: string;
         coreOfferSummary?: string;
         businessModel?: string;
+        detectedAudience?: string;
         detectedContentPillars?: string[];
         robotsTxtPreview?: string;
         hasLlmsTxt?: boolean;
@@ -158,7 +191,8 @@ export default function StudioWorkspaceHubClient() {
 
       if (!res.ok || payload.error || !payload.snapshot || !payload.normalizedUrl) {
         throw new Error(
-          payload.error || "Unable to analyze that URL. Check the domain and try again.",
+          payload.error ||
+            "Unable to analyze that URL. Check the domain and try again.",
         );
       }
 
@@ -170,7 +204,9 @@ export default function StudioWorkspaceHubClient() {
         url: payload.normalizedUrl,
         niche: niche.trim() || payload.topicSeed || "Digital Business",
         audience:
-          audience.trim() || "Search-driven buyers, readers, and practitioners",
+          audience.trim() ||
+          payload.detectedAudience ||
+          "Search-driven buyers, readers, and practitioners",
         primaryGoal:
           "Grow organic traffic with high-intent blog content and clean technical/on-page SEO",
         brandColorHex: payload.brandColorHex || "#5271FF",
@@ -187,7 +223,8 @@ export default function StudioWorkspaceHubClient() {
       };
 
       upsertConnectedSite(newSite, payload.seedKeywords || []);
-      router.push("/studio/writer");
+      // Default post-connect destination: Keyword Research so users immediately see tailored topics
+      router.push("/studio/keywords");
     } catch (err) {
       setConnectError(
         err instanceof Error ? err.message : "Could not connect website.",
@@ -244,105 +281,118 @@ export default function StudioWorkspaceHubClient() {
 
         {/* Inline Connect Website Form (auto-open when 0 sites, or toggled via + Connect Website) */}
         {showConnectPanel && (
-          <form
-            onSubmit={handleQuickConnectSubmit}
-            className={`mb-6 p-5 sm:p-6 ${STUDIO_TOKENS.card}`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Connect an Existing Website
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  We crawl your live homepage, metadata, JSON-LD schema, XML
-                  sitemap, and niche to prepare tailored article ideas and SEO
-                  checks in real time.
+          <div className="mb-6 space-y-4">
+            <form
+              onSubmit={handleQuickConnectSubmit}
+              className={`p-5 sm:p-6 ${STUDIO_TOKENS.card}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Connect an Existing Website
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    We crawl your live homepage, metadata, JSON-LD schema, XML
+                    sitemap, and niche to prepare tailored article ideas and SEO
+                    checks in real time.
+                  </p>
+                </div>
+                <Link
+                  href="/studio/onboarding"
+                  className="text-xs font-medium text-[#3B5BDB] hover:underline dark:text-[#4F6BFF]"
+                >
+                  Advanced setup options
+                </Link>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-12">
+                <div className="sm:col-span-6">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Website URL
+                  </label>
+                  <ToolUrlInput
+                    value={siteUrl}
+                    onChange={(e) => setSiteUrl(e.target.value)}
+                    urlKind="domain"
+                    placeholder="https://yourdomain.com"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Niche / Offer <span className="font-normal text-slate-400">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={niche}
+                    onChange={(e) => setNiche(e.target.value)}
+                    placeholder="Auto-detected from site"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Target Audience <span className="font-normal text-slate-400">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={audience}
+                    onChange={(e) => setAudience(e.target.value)}
+                    placeholder="Founders, buyers, teams..."
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+              </div>
+
+              {connectError && (
+                <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-600 dark:text-rose-300">
+                  {connectError}
                 </p>
-              </div>
-              <Link
-                href="/studio/onboarding"
-                className="text-xs font-medium text-[#3B5BDB] hover:underline dark:text-[#4F6BFF]"
-              >
-                Advanced setup options
-              </Link>
-            </div>
+              )}
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-12">
-              <div className="sm:col-span-6">
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Website URL
-                </label>
-                <ToolUrlInput
-                  value={siteUrl}
-                  onChange={(e) => setSiteUrl(e.target.value)}
-                  urlKind="domain"
-                  placeholder="https://yourdomain.com"
-                  className={STUDIO_TOKENS.input}
-                />
-              </div>
-              <div className="sm:col-span-3">
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Niche / Offer <span className="font-normal text-slate-400">(optional)</span>
-                </label>
-                <input
-                  type="text"
-                  value={niche}
-                  onChange={(e) => setNiche(e.target.value)}
-                  placeholder="Auto-detected from site"
-                  className={STUDIO_TOKENS.input}
-                />
-              </div>
-              <div className="sm:col-span-3">
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Target Audience <span className="font-normal text-slate-400">(optional)</span>
-                </label>
-                <input
-                  type="text"
-                  value={audience}
-                  onChange={(e) => setAudience(e.target.value)}
-                  placeholder="Founders, buyers, teams..."
-                  className={STUDIO_TOKENS.input}
-                />
-              </div>
-            </div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={14} className="text-emerald-500" />
+                    Live XML sitemap &amp; internal links
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={14} className="text-emerald-500" />
+                    Brand DNA &amp; 10 tailored keyword ideas
+                  </span>
+                </div>
 
-            {connectError && (
-              <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-600 dark:text-rose-300">
-                {connectError}
-              </p>
+                <button
+                  type="submit"
+                  disabled={connecting}
+                  className={`${STUDIO_TOKENS.primaryBtn} disabled:opacity-60`}
+                >
+                  {connecting ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Analyzing Below…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Analyze &amp; Open Website Dashboard</span>
+                      <ArrowRight size={14} />
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+
+            {connecting && (
+              <StudioPipelineProgressCard
+                testId="site-connect-pipeline-progress"
+                title={`Analyzing ${siteUrl.trim().replace(/^https?:\/\//i, "").split("/")[0] || "your website"}`}
+                subtitle="Building your Brand DNA Knowledge Base, crawling sitemap URLs, and discovering fresh keywords"
+                steps={SITE_ONBOARDING_PIPELINE_STEPS}
+                stepDurationMs={2300}
+                skeletonRows={3}
+              />
             )}
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="text-emerald-500" />
-                  Live XML sitemap &amp; internal links
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="text-emerald-500" />
-                  AI niche &amp; tailored blog topic ideas
-                </span>
-              </div>
-
-              <button
-                type="submit"
-                disabled={connecting}
-                className={`${STUDIO_TOKENS.primaryBtn} disabled:opacity-60`}
-              >
-                {connecting ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin" />
-                    <span>Analyzing Website &amp; Generating Ideas...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Analyze &amp; Open Website Dashboard</span>
-                    <ArrowRight size={14} />
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+          </div>
         )}
 
         {/* Connected Website Cards Grid */}
@@ -368,7 +418,7 @@ export default function StudioWorkspaceHubClient() {
                       <button
                         type="button"
                         onClick={() =>
-                          handleOpenSiteDashboard(site.id, "/studio/writer")
+                          handleOpenSiteDashboard(site.id, "/studio/keywords")
                         }
                         className="flex min-w-0 items-center gap-3 text-left"
                       >
@@ -447,7 +497,7 @@ export default function StudioWorkspaceHubClient() {
                     <button
                       type="button"
                       onClick={() =>
-                        handleOpenSiteDashboard(site.id, "/studio/writer")
+                        handleOpenSiteDashboard(site.id, "/studio/keywords")
                       }
                       className={`${STUDIO_TOKENS.secondaryBtn} w-full justify-between py-2`}
                     >

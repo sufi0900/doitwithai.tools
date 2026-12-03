@@ -4,6 +4,13 @@ import {
   generateStudioStructured,
   isStudioAiConfigured,
 } from "./studio-llm-gateway.server";
+import {
+  deduplicateKeywordBatch,
+  deriveHumanDomainTopic,
+  isJunkTopicLabel,
+  normalizeWebsiteOrigin,
+  sanitizeTopicLabel,
+} from "./brand-dna-cleaner";
 import type {
   SavedKeywordItem,
   SiteAuditCheckItem,
@@ -15,7 +22,7 @@ const DEFAULT_BRAND_HEX = "#5271FF";
 const SLOGAN_OR_UI_HEADING_PATTERNS = [
   /^(?:don['’]?t\s+just|put\s+\w+\s+to\s+work|welcome\s+to|empowering|transforming|supercharge\s+your|unlock\s+your|the\s+#?1|build\s+better|grow\s+faster|get\s+started|work\s+smarter|less\s+busywork|meet\s+your)\b/i,
   /^(?:learn\s+the|explore\s+our|discover\s+how|read\s+more|see\s+how|why\s+choose|ready\s+to|start\s+your|join\s+\d+|trusted\s+by|frequently\s+asked|what\s+people\s+say)\b/i,
-  /^(?:home|homepage|official\s+site|index|main\s+page|untitled|sign\s+in|login|menu|navigation)\b/i,
+  /^(?:home|homepage|official\s+site|index|main\s+page|untitled|sign\s+in|login|menu|navigation|about\s+us|contact\s+us|call\s+us)\b/i,
 ];
 
 function hexToHsl(hex: string): { h: number; s: number; l: number } | null {
@@ -95,74 +102,65 @@ export function extractCleanTopicSeed(params: {
   navLabels: string[];
   siteName: string;
 }): string {
-  const explicit = (params.explicitNiche || "").replace(/\s+/g, " ").trim();
+  const explicit = sanitizeTopicLabel(params.explicitNiche || "");
   if (explicit.length >= 3) {
-    return explicit
-      .replace(/[^\w\s&-]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 48)
-      .toLowerCase();
+    return explicit.slice(0, 48).toLowerCase();
   }
 
-  // Prefer Title tag segment after brand separator (e.g. "Brand — AI SEO & Content Tools")
+  // Prefer Title tag segment after brand separator (e.g. "Brand — Rug Cleaning & Restoration")
   if (params.title) {
     const titleParts = params.title
       .split(/[|–—•:]/)
-      .map((s) => s.trim())
+      .map((s) => sanitizeTopicLabel(s))
       .filter((s) => s.length >= 5 && s.split(/\s+/).length <= 7);
     const descriptivePart = titleParts.find(
       (part) =>
         part.toLowerCase() !== params.siteName.toLowerCase() &&
+        !isJunkTopicLabel(part) &&
         !SLOGAN_OR_UI_HEADING_PATTERNS.some((re) => re.test(part)),
     );
     if (descriptivePart) {
-      return descriptivePart
-        .replace(/[^\w\s&-]/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .toLowerCase();
+      return descriptivePart.toLowerCase();
     }
   }
 
-  const meaningfulNav = params.navLabels.find(
-    (label) =>
-      label.length >= 4 &&
-      label.length <= 28 &&
-      !/^(?:home|about|contact|pricing|login|sign\s*in|sign\s*up|blog|resources|faq|support|terms|privacy|dashboard|studio)$/i.test(
-        label.trim(),
-      ),
-  );
-  if (meaningfulNav) {
-    return meaningfulNav.toLowerCase();
-  }
-
   const nonSloganHeading = params.headings
-    .map((h) => h.split(/[:|–—•-]/)[0]?.replace(/\s+/g, " ").trim() || "")
+    .map((h) => sanitizeTopicLabel(h.split(/[:|–—•-]/)[0] || ""))
     .find(
       (h) =>
         h.length >= 5 &&
         h.split(/\s+/).length >= 2 &&
-        h.split(/\s+/).length <= 5 &&
+        h.split(/\s+/).length <= 6 &&
+        !isJunkTopicLabel(h) &&
         !SLOGAN_OR_UI_HEADING_PATTERNS.some((re) => re.test(h)) &&
         !/[!?.]$/.test(h),
     );
 
   if (nonSloganHeading) {
-    return nonSloganHeading
-      .replace(/[^\w\s&-]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .toLowerCase();
+    return nonSloganHeading.toLowerCase();
   }
 
-  return (
-    params.siteName
-      .replace(/\.(?:com|io|ai|tools|org|net|co|site)$/i, "")
-      .replace(/[^\w\s-]/g, " ")
-      .trim()
-      .toLowerCase() || "seo content strategy"
+  const meaningfulNav = params.navLabels
+    .map((label) => sanitizeTopicLabel(label))
+    .find(
+      (label) =>
+        label.length >= 4 &&
+        label.length <= 28 &&
+        !isJunkTopicLabel(label) &&
+        !SLOGAN_OR_UI_HEADING_PATTERNS.some((re) => re.test(label)),
+    );
+  if (meaningfulNav) {
+    return meaningfulNav.toLowerCase();
+  }
+
+  const cleanedSiteName = sanitizeTopicLabel(
+    params.siteName.replace(/\.(?:com|io|ai|tools|org|net|co|site)$/i, ""),
   );
+  if (cleanedSiteName.length >= 3) {
+    return cleanedSiteName.toLowerCase();
+  }
+
+  return deriveHumanDomainTopic(params.siteName);
 }
 
 export function sanitizeVerifiedBlocks(
@@ -219,7 +217,7 @@ export function matchInternalLinksFromSitemap(
       for (const term of terms) {
         if (hay.includes(term)) score += 2;
       }
-      if (/\/(?:blog|ai-seo|guides|tools|prompts)\//i.test(entry.url)) {
+      if (/\/(?:blog|ai-seo|guides|tools|prompts|services)\//i.test(entry.url)) {
         score += 1;
       }
       return { entry, score };
@@ -273,11 +271,12 @@ export function buildCleanStarterKeywords(params: {
   siteId: string;
   topicSeed: string;
   existingSlugs?: string[];
+  existingKeywords?: string[];
   sitemapUrls?: Array<{ url: string; title: string }>;
 }): SavedKeywordItem[] {
   const currentYear = new Date().getUTCFullYear();
-  const seed = params.topicSeed.trim() || "seo content strategy";
-  const titleSeed = seed.replace(/\b\w/g, (c) => c.toUpperCase());
+  const safeSeed = sanitizeTopicLabel(params.topicSeed) || "seo content strategy";
+  const titleSeed = safeSeed.replace(/\b\w/g, (c) => c.toUpperCase());
   const nowIso = new Date().toISOString();
   const existingSet = new Set(
     (params.existingSlugs || []).map((s) => s.toLowerCase()),
@@ -294,88 +293,68 @@ export function buildCleanStarterKeywords(params: {
     articleAngle: string;
   }> = [
     {
-      keyword: `${seed} complete guide`,
-      clusterName: "Core Pillar Guides",
-      intent: "informational",
-      funnelStage: "tofu",
-      kdEstimate: 18,
-      suggestedTitle: `${titleSeed}: The Practical Implementation Guide (${currentYear})`,
-      articleAngle:
-        "Comprehensive pillar guide with workflow architecture, benchmarks, and decision checklists.",
-    },
-    {
-      keyword: `best ${seed} tools`,
-      clusterName: "Commercial Comparisons",
+      keyword: `how to choose ${safeSeed}`,
+      clusterName: "Buyer Guides",
       intent: "commercial",
       funnelStage: "mofu",
-      kdEstimate: 24,
-      suggestedTitle: `Best ${titleSeed} Tools & Platforms Compared (${currentYear})`,
+      kdEstimate: 18,
+      suggestedTitle: `How to Choose the Right ${titleSeed} (${currentYear} Guide)`,
       articleAngle:
-        "Side-by-side evaluation matrix covering pricing, strengths, limitations, and ideal team size.",
+        "Practical buyer evaluation criteria, pricing factors, and red flags to avoid.",
     },
     {
-      keyword: `${seed} audit checklist`,
-      clusterName: "Tactical Playbooks",
+      keyword: `${safeSeed} cost guide`,
+      clusterName: "Pricing & Budgets",
+      intent: "commercial",
+      funnelStage: "bofu",
+      kdEstimate: 20,
+      suggestedTitle: `${titleSeed} Cost Breakdown: What to Expect in ${currentYear}`,
+      articleAngle:
+        "Transparent pricing ranges, cost drivers, and how to compare quotes fairly.",
+    },
+    {
+      keyword: `${safeSeed} checklist`,
+      clusterName: "Tactical Checklists",
       intent: "informational",
       funnelStage: "mofu",
       kdEstimate: 14,
-      suggestedTitle: `15-Point ${titleSeed} Audit Checklist for Faster Results`,
+      suggestedTitle: `Step-by-Step ${titleSeed} Checklist for Best Results`,
       articleAngle:
-        "Step-by-step diagnostic checklist practitioners can run in under 30 minutes.",
+        "Actionable preparation and quality checklist readers can follow immediately.",
     },
     {
-      keyword: `${seed} mistakes to avoid`,
-      clusterName: "Troubleshooting & QA",
+      keyword: `common ${safeSeed} mistakes`,
+      clusterName: "Troubleshooting & Fixes",
       intent: "informational",
       funnelStage: "tofu",
       kdEstimate: 12,
-      suggestedTitle: `9 Costly ${titleSeed} Mistakes (And How to Fix Each One)`,
+      suggestedTitle: `7 Costly ${titleSeed} Mistakes (And How to Avoid Them)`,
       articleAngle:
         "Real failure modes, root causes, and concrete before-and-after fixes.",
     },
     {
-      keyword: `how to automate ${seed}`,
-      clusterName: "Workflows & Scaling",
-      intent: "commercial",
-      funnelStage: "mofu",
-      kdEstimate: 19,
-      suggestedTitle: `How to Streamline ${titleSeed} Without Losing Quality`,
-      articleAngle:
-        "Balances AI speed with human editorial QA and measurable KPIs.",
-    },
-    {
-      keyword: `${seed} vs traditional methods`,
+      keyword: `diy vs professional ${safeSeed}`,
       clusterName: "Comparisons & ROI",
       intent: "comparison",
-      funnelStage: "bofu",
+      funnelStage: "mofu",
       kdEstimate: 16,
-      suggestedTitle: `Modern ${titleSeed} vs. Legacy Workflows: ROI & Time Breakdown`,
+      suggestedTitle: `DIY vs. Professional ${titleSeed}: When to Hire an Expert`,
       articleAngle:
-        "Cost, turnaround time, and output quality comparison for decision-makers.",
+        "Side-by-side comparison of cost, turnaround time, risks, and long-term outcomes.",
     },
     {
-      keyword: `${seed} templates and examples`,
-      clusterName: "Templates & Frameworks",
-      intent: "transactional",
-      funnelStage: "bofu",
-      kdEstimate: 15,
-      suggestedTitle: `Ready-to-Use ${titleSeed} Templates & Real-World Examples (${currentYear})`,
+      keyword: `${safeSeed} maintenance tips`,
+      clusterName: "Care & Maintenance",
+      intent: "informational",
+      funnelStage: "tofu",
+      kdEstimate: 13,
+      suggestedTitle: `Essential ${titleSeed} Maintenance Tips That Save Money`,
       articleAngle:
-        "Copy-paste frameworks and annotated real examples readers can apply immediately.",
-    },
-    {
-      keyword: `how to measure ${seed} roi`,
-      clusterName: "Analytics & Attribution",
-      intent: "commercial",
-      funnelStage: "bofu",
-      kdEstimate: 17,
-      suggestedTitle: `How to Measure ${titleSeed} ROI: Metrics That Actually Matter`,
-      articleAngle:
-        "KPI scorecard connecting organic visibility, conversions, and pipeline impact.",
+        "Routine best practices and seasonal schedules to extend longevity.",
     },
   ];
 
-  return templates
+  const mapped = templates
     .filter((item) => !existingSet.has(slugifyTopic(item.keyword)))
     .map((item, idx) => {
       const slug = slugifyTopic(item.keyword);
@@ -401,10 +380,16 @@ export function buildCleanStarterKeywords(params: {
         ),
         cannibalizationStatus: overlap.status,
         existingOverlapUrl: overlap.overlapUrl,
-        status: "backlog",
+        status: "backlog" as const,
         createdAtIso: nowIso,
       };
     });
+
+  return deduplicateKeywordBatch(
+    mapped,
+    params.existingKeywords || [],
+    sitemapUrls,
+  );
 }
 
 /**
@@ -417,7 +402,7 @@ export async function fetchGoogleAutocompleteSuggestions(
   const uniqueSeeds = Array.from(
     new Set(
       seeds
-        .map((s) => s.trim())
+        .map((s) => sanitizeTopicLabel(s))
         .filter((s) => s.length >= 3 && s.length <= 60),
     ),
   ).slice(0, 4);
@@ -427,7 +412,7 @@ export async function fetchGoogleAutocompleteSuggestions(
   const results = await Promise.all(
     uniqueSeeds.map(async (query) => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 2400);
+      const timer = setTimeout(() => controller.abort(), 2200);
       try {
         const res = await fetch(
           `https://suggestqueries.google.com/complete/search?client=firefox&hl=en&q=${encodeURIComponent(
@@ -458,11 +443,11 @@ export async function fetchGoogleAutocompleteSuggestions(
 }
 
 const aiSiteDiscoverySchema = z.object({
-  coreOfferSummary: z.string().min(15).max(320),
+  coreOfferSummary: z.string().min(12).max(320),
   businessModel: z.string().min(3).max(80),
   detectedNiche: z.string().min(3).max(80),
   detectedAudience: z.string().min(5).max(160),
-  contentPillars: z.array(z.string().min(3).max(60)).min(3).max(5),
+  contentPillars: z.array(z.string().min(3).max(60)).min(2).max(6),
   ideas: z
     .array(
       z.object({
@@ -476,12 +461,12 @@ const aiSiteDiscoverySchema = z.object({
         ]),
         funnelStage: z.enum(["tofu", "mofu", "bofu"]),
         kdEstimate: z.number().int().min(5).max(75),
-        suggestedTitle: z.string().min(15).max(120),
+        suggestedTitle: z.string().min(12).max(120),
         suggestedSlug: z.string().min(4).max(70),
-        articleAngle: z.string().min(15).max(240),
+        articleAngle: z.string().min(12).max(240),
       }),
     )
-    .min(10)
+    .min(6)
     .max(16),
 });
 
@@ -503,6 +488,7 @@ export async function synthesizeAiSiteKeywordsAndIdeas(params: {
   explicitAudience?: string;
   primaryGoal?: string;
   focusTopic?: string;
+  existingKeywords?: string[];
   sitemapUrls: Array<{ url: string; title: string }>;
 }): Promise<{
   coreOfferSummary?: string;
@@ -528,6 +514,7 @@ export async function synthesizeAiSiteKeywordsAndIdeas(params: {
       keywords: buildCleanStarterKeywords({
         siteId: params.siteId,
         topicSeed: fallbackSeed,
+        existingKeywords: params.existingKeywords,
         sitemapUrls: params.sitemapUrls,
       }),
       usedAi: false,
@@ -545,34 +532,34 @@ export async function synthesizeAiSiteKeywordsAndIdeas(params: {
   const autocompleteQueries =
     await fetchGoogleAutocompleteSuggestions(autocompleteSeeds);
 
-  const existingSampleSlugs = params.sitemapUrls
-    .slice(0, 80)
-    .map((u) => {
-      try {
-        return new URL(u.url).pathname;
-      } catch {
-        return u.url;
-      }
-    });
+  const existingSampleSlugs = params.sitemapUrls.slice(0, 80).map((u) => {
+    try {
+      return new URL(u.url).pathname;
+    } catch {
+      return u.url;
+    }
+  });
+
+  const existingKwSample = (params.existingKeywords || []).slice(0, 80);
 
   try {
     const { data } = await generateStudioStructured({
       schema: aiSiteDiscoverySchema,
       schemaName: "studio_site_keyword_discovery",
       maxOutputTokens: 3600,
-      timeoutMs: 28_000,
+      timeoutMs: 30_000,
       temperature: 0.35,
-      systemPrompt: `You are a Principal SEO & Content Strategist. Analyze the connected website's real product/service, audience, navigation, and existing sitemap URLs to generate 12 to 15 high-intent, realistic Google & AI-Search keyword and blog article ideas for ${currentYear}.
+      systemPrompt: `You are a Principal SEO & Content Strategist. Analyze the connected website's real product/service, audience, navigation, and existing sitemap URLs to generate 10 to 14 high-intent, realistic Google & AI-Search keyword and blog article ideas for ${currentYear}.
 STRICT QUALITY RULES:
-1. NEVER quote UI button text, marketing slogans, or generic page section labels (e.g., never produce phrases like "learn the reasoning behind the work").
-2. Every \`keyword\` MUST be a natural 2 to 6 word lowercase search query real buyers or practitioners actually type into Google or ChatGPT.
-3. Mix search intents strategically across Informational (tutorials, checklists, frameworks), Commercial ("best...", software/service evaluations), Comparison ("X vs Y", alternatives), and Transactional/BOFU (templates, calculators, ROI).
-4. Check \`existingSitemapPaths\` and propose fresh net-new topics that complement—rather than duplicate—already published slugs.
+1. NEVER quote phone numbers, addresses, UI button text, marketing slogans, or generic page section labels.
+2. Every \`keyword\` MUST be a natural 2 to 7 word lowercase search query real buyers or practitioners actually type into Google or ChatGPT for this exact business niche.
+3. Mix search intents strategically across Informational (tutorials, care guides, checklists), Commercial ("best...", cost/pricing, evaluations), Comparison ("X vs Y", alternatives), and Transactional/BOFU (service-ready or buyer-ready queries).
+4. Check BOTH \`existingSitemapPaths\` AND \`alreadySavedKeywords\` — NEVER repeat or lightly paraphrase any keyword already saved or any topic already covered by an existing sitemap URL.
 5. Make \`suggestedTitle\` crisp, human, specific, and <= 65 characters where possible. Return valid JSON only.`,
       userPrompt: JSON.stringify({
         siteUrl: params.siteUrl,
         siteName: params.siteName,
-        explicitNiche: params.explicitNiche || null,
+        explicitNiche: sanitizeTopicLabel(params.explicitNiche || "") || null,
         explicitAudience: params.explicitAudience || null,
         focusTopic: params.focusTopic || null,
         primaryGoal: params.primaryGoal || null,
@@ -580,30 +567,24 @@ STRICT QUALITY RULES:
         metaDescription: params.metaDescription,
         h1: params.h1Text,
         topHeadings: params.headings.slice(0, 12),
-        navItems: params.navLabels.slice(0, 15),
-        bodyExcerpt: params.bodyExcerpt.slice(0, 1200),
+        navItems: params.navLabels.filter((n) => !isJunkTopicLabel(n)).slice(0, 15),
+        bodyExcerpt: params.bodyExcerpt.slice(0, 1400),
         googleAutocompleteSignals: autocompleteQueries,
         existingSitemapPaths: existingSampleSlugs,
+        alreadySavedKeywords: existingKwSample,
       }),
     });
 
     const nowIso = new Date().toISOString();
-    const seen = new Set<string>();
-    const keywords: SavedKeywordItem[] = [];
-
-    data.ideas.forEach((idea, idx) => {
+    const rawKeywords: SavedKeywordItem[] = data.ideas.map((idea, idx) => {
       const cleanKw = idea.keyword.replace(/\s+/g, " ").trim().toLowerCase();
-      if (!cleanKw || seen.has(cleanKw)) return;
-      seen.add(cleanKw);
-
       const cleanSlug = slugifyTopic(idea.suggestedSlug || cleanKw);
       const overlap = detectSitemapCannibalization(
         cleanKw,
         cleanSlug,
         params.sitemapUrls,
       );
-
-      keywords.push({
+      return {
         id: `kw-${Date.now()}-${idx + 1}`,
         siteId: params.siteId,
         keyword: cleanKw,
@@ -622,16 +603,25 @@ STRICT QUALITY RULES:
         existingOverlapUrl: overlap.overlapUrl,
         status: "backlog",
         createdAtIso: nowIso,
-      });
+      };
     });
+
+    const dedupedKeywords = deduplicateKeywordBatch(
+      rawKeywords,
+      params.existingKeywords || [],
+      params.sitemapUrls,
+    );
+
+    const safeNiche =
+      sanitizeTopicLabel(data.detectedNiche) || fallbackSeed;
 
     return {
       coreOfferSummary: data.coreOfferSummary,
       businessModel: data.businessModel,
-      detectedNiche: data.detectedNiche,
+      detectedNiche: safeNiche,
       detectedAudience: data.detectedAudience,
       contentPillars: data.contentPillars,
-      keywords,
+      keywords: dedupedKeywords,
       usedAi: true,
     };
   } catch {
@@ -639,6 +629,7 @@ STRICT QUALITY RULES:
       keywords: buildCleanStarterKeywords({
         siteId: params.siteId,
         topicSeed: fallbackSeed,
+        existingKeywords: params.existingKeywords,
         sitemapUrls: params.sitemapUrls,
       }),
       usedAi: false,
@@ -647,15 +638,7 @@ STRICT QUALITY RULES:
 }
 
 export function normalizeSiteUrl(rawUrl: string): URL {
-  let cleaned = rawUrl.trim();
-  if (!/^https?:\/\//i.test(cleaned)) {
-    cleaned = `https://${cleaned}`;
-  }
-  const parsed = new URL(cleaned);
-  if (!["http:", "https:"].includes(parsed.protocol)) {
-    throw new Error("Only http:// and https:// URLs are supported.");
-  }
-  return parsed;
+  return normalizeWebsiteOrigin(rawUrl);
 }
 
 export async function fetchEdgeSafeText(
@@ -705,13 +688,14 @@ export async function runCombinedSiteSnapshot(input: {
   snapshot: SiteAuditSnapshot;
   seedKeywords: SavedKeywordItem[];
 }> {
-  const target = normalizeSiteUrl(input.url);
+  // Always normalize subpages (e.g. /about-us) to the root homepage for Brand DNA
+  const target = normalizeWebsiteOrigin(input.url);
   const nowIso = new Date().toISOString();
 
   const [homeRes, robotsRes, llmsRes] = await Promise.all([
-    fetchEdgeSafeText(target.href, 9000),
-    fetchEdgeSafeText(`${target.origin}/robots.txt`, 4500),
-    fetchEdgeSafeText(`${target.origin}/llms.txt`, 3500),
+    fetchEdgeSafeText(target.href, 7500),
+    fetchEdgeSafeText(`${target.origin}/robots.txt`, 3500),
+    fetchEdgeSafeText(`${target.origin}/llms.txt`, 3000),
   ]);
 
   const hasRobotsTxt =
@@ -743,10 +727,13 @@ export async function runCombinedSiteSnapshot(input: {
   if (homeRes.status >= 200 && homeRes.status < 400 && homeRes.text) {
     const $ = load(homeRes.text);
     title = $("title").first().text().replace(/\s+/g, " ").trim();
-    siteName =
+    const candidateSiteName =
       $('meta[property="og:site_name"]').attr("content")?.trim() ||
       title.split(/[|–—-]/)[0]?.trim() ||
       siteName;
+    siteName = !isJunkTopicLabel(candidateSiteName)
+      ? candidateSiteName
+      : siteName;
     metaDescription =
       $('meta[name="description"]').attr("content")?.trim() ||
       $('meta[property="og:description"]').attr("content")?.trim() ||
@@ -763,13 +750,15 @@ export async function runCombinedSiteSnapshot(input: {
       .slice(0, 18)
       .map((_, el) => $(el).text().replace(/\s+/g, " ").trim())
       .get()
-      .filter(Boolean);
+      .filter((t) => Boolean(t) && !isJunkTopicLabel(t));
 
     navLabels = $("nav a, header a")
       .slice(0, 24)
       .map((_, el) => $(el).text().replace(/\s+/g, " ").trim())
       .get()
-      .filter((t) => t.length >= 2 && t.length <= 36);
+      .filter(
+        (t) => t.length >= 2 && t.length <= 36 && !isJunkTopicLabel(t),
+      );
 
     $("img").each((_, img) => {
       totalImages += 1;
@@ -828,11 +817,11 @@ export async function runCombinedSiteSnapshot(input: {
 
     $("script, style, noscript, svg").remove();
     const cleanBodyText = $("body").text().replace(/\s+/g, " ").trim();
-    bodyExcerpt = cleanBodyText.slice(0, 1500);
+    bodyExcerpt = cleanBodyText.slice(0, 1600);
     wordCount = cleanBodyText.split(" ").filter(Boolean).length;
   }
 
-  // Crawl up to 10 sitemap files and up to 500 discovered URLs
+  // Crawl up to 6 sitemap files (bounded latency so AI synthesis always completes cleanly)
   const sitemapQueue: string[] = [];
   if (hasRobotsTxt) {
     for (const match of robotsRes.text.matchAll(/^sitemap:\s*(\S+)/gim)) {
@@ -854,24 +843,24 @@ export async function runCombinedSiteSnapshot(input: {
   const visitedSitemaps = new Set<string>();
   while (
     sitemapQueue.length > 0 &&
-    visitedSitemaps.size < 10 &&
-    discoveredPages.size < 500
+    visitedSitemaps.size < 6 &&
+    discoveredPages.size < 400
   ) {
     const nextSitemapUrl = sitemapQueue.shift()!;
     if (visitedSitemaps.has(nextSitemapUrl)) continue;
     visitedSitemaps.add(nextSitemapUrl);
 
-    const xmlRes = await fetchEdgeSafeText(nextSitemapUrl, 5000);
+    const xmlRes = await fetchEdgeSafeText(nextSitemapUrl, 3500);
     if (xmlRes.status !== 200 || !xmlRes.text) continue;
     const xml = load(xmlRes.text, { xmlMode: true });
     xml("sitemap > loc").each((_, el) => {
       const loc = xml(el).text().trim();
-      if (loc && !visitedSitemaps.has(loc) && sitemapQueue.length < 16) {
+      if (loc && !visitedSitemaps.has(loc) && sitemapQueue.length < 12) {
         sitemapQueue.push(loc);
       }
     });
     xml("url > loc").each((_, el) => {
-      if (discoveredPages.size >= 500) return;
+      if (discoveredPages.size >= 400) return;
       const loc = xml(el).text().trim();
       if (!loc || discoveredPages.has(loc)) return;
       try {
@@ -1057,7 +1046,7 @@ export async function runCombinedSiteSnapshot(input: {
   });
 
   const topicSeed =
-    aiSynthesis.detectedNiche ||
+    sanitizeTopicLabel(aiSynthesis.detectedNiche || "") ||
     extractCleanTopicSeed({
       explicitNiche: input.niche,
       title,

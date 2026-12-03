@@ -14,6 +14,7 @@ const requestSchema = z.object({
   audience: z.string().max(240).default(""),
   primaryGoal: z.string().max(300).default(""),
   focusTopic: z.string().max(200).default(""),
+  existingKeywords: z.array(z.string().max(160)).max(250).default([]),
   sitemapUrls: z
     .array(
       z.object({
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
       explicitAudience: body.audience,
       primaryGoal: body.primaryGoal,
       focusTopic: body.focusTopic,
+      existingKeywords: body.existingKeywords,
       sitemapUrls: body.sitemapUrls,
     });
 
