@@ -55,9 +55,9 @@ export default function Hero() {
           </div>
         </div>
         <figure className={styles.card}>
-          <video ref={video} width="896" height="600" muted playsInline loop preload="none"
-            poster="/media/home/studio.webp" src="/media/home/studio.mp4"
-            aria-label="Studio walkthrough showing website building, keyword research, article editing, SEO checks, social posts, and resources."
+          <video ref={video} width="1008" height="672" muted playsInline loop preload="none"
+            poster="/media/home/studio-workflow.webp" src="/media/home/studio-workflow.mp4"
+            aria-label="Studio walkthrough demonstrating a website template, a search brief, a sample Content Score change, internal-link suggestions in Article AI, and social and email previews."
             onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
           <figcaption>Studio walkthrough
             <button type="button" onClick={toggle} aria-label={playing ? "Pause walkthrough" : "Play walkthrough"}>

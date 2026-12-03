@@ -8,7 +8,7 @@
 .actions a:hover { border-color:white; }
 .hero :focus-visible { outline:3px solid #acb8ff; outline-offset:3px; }
 .card { min-width:0; overflow:hidden; margin:0; border:1px solid #404651; border-radius:14px; background:#20242d; box-shadow:0 18px 40px #080a102b; }
-.card video { width:100%; height:auto; aspect-ratio:896/600; display:block; }
+.card video { width:100%; height:auto; aspect-ratio:1008/672; display:block; }
 .card figcaption { padding:4px 8px 4px 18px; display:flex; justify-content:space-between; align-items:center; font-size:14px; color:#dde1e9; }
 .card button { display:grid; place-items:center; width:44px; height:44px; border:0; color:white; background:transparent; border-radius:8px; cursor:pointer; }
 .card button:hover { background:#353b49; }
