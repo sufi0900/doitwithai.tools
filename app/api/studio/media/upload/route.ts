@@ -1,0 +1,130 @@
+import { NextResponse } from "next/server";
+import {
+  STUDIO_SECURITY_HEADERS,
+  studioErrorResponse,
+} from "@/lib/studio/security-guard.server";
+import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
+import {
+  MAX_STUDIO_MEDIA_BYTES,
+  uploadStudioMediaToR2,
+  validateStudioMediaUpload,
+  type StudioMediaKind,
+} from "@/lib/studio/media-storage.server";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 20;
+
+/**
+ * Studio Binary Media Upload Endpoint (R2-ready with graceful fallback).
+ * Accepts `multipart/form-data` (`file`, optional `kind`, `siteId`, `projectId`)
+ * or JSON `{ dataUrl, kind, siteId, projectId }`.
+ */
+export async function POST(request: Request) {
+  try {
+    const edgeLimit = await enforceEdgeRateLimit(
+      request,
+      "STUDIO_API_RATELIMIT",
+      "studio-media-upload",
+    );
+    if (!edgeLimit.allowed) {
+      return studioErrorResponse(
+        "RATE_LIMITED",
+        "Media upload rate limit reached. Please retry in a moment.",
+        429,
+        { retryable: true, retryAfterSec: edgeLimit.retryAfterSec ?? 60 },
+      );
+    }
+
+    const contentType = request.headers.get("content-type") || "";
+    let mimeType = "";
+    let bytes: Uint8Array | null = null;
+    let kind: StudioMediaKind = "featured-banner";
+    let siteId = "";
+    let projectId = "";
+    let userId = "workspace";
+
+    if (contentType.includes("multipart/form-data")) {
+      const form = await request.formData();
+      const file = form.get("file");
+      if (!(file instanceof File)) {
+        return studioErrorResponse(
+          "INVALID_INPUT",
+          "Attach an image file in the 'file' form field.",
+          400,
+          { retryable: false },
+        );
+      }
+      mimeType = file.type;
+      if (file.size > MAX_STUDIO_MEDIA_BYTES) {
+        return studioErrorResponse(
+          "INVALID_INPUT",
+          "Image exceeds the 5 MB upload limit.",
+          413,
+          { retryable: false },
+        );
+      }
+      bytes = new Uint8Array(await file.arrayBuffer());
+      kind = (String(form.get("kind") || "featured-banner") as StudioMediaKind);
+      siteId = String(form.get("siteId") || "");
+      projectId = String(form.get("projectId") || "");
+      userId = String(form.get("userId") || "workspace");
+    } else {
+      const body = (await request.json()) as {
+        dataUrl?: string;
+        kind?: StudioMediaKind;
+        siteId?: string;
+        projectId?: string;
+        userId?: string;
+      };
+      const match = /^data:([^;]+);base64,([A-Za-z0-9+/=]+)$/.exec(
+        (body.dataUrl || "").trim(),
+      );
+      if (!match) {
+        return studioErrorResponse(
+          "INVALID_INPUT",
+          "Provide a valid base64 dataUrl or multipart/form-data file upload.",
+          400,
+          { retryable: false },
+        );
+      }
+      mimeType = match[1]!;
+      const rawBuf = Buffer.from(match[2]!, "base64");
+      bytes = new Uint8Array(rawBuf);
+      kind = body.kind || "featured-banner";
+      siteId = body.siteId || "";
+      projectId = body.projectId || "";
+      userId = body.userId || "workspace";
+    }
+
+    const check = validateStudioMediaUpload({
+      mimeType,
+      sizeBytes: bytes.byteLength,
+    });
+    if (!check.ok) {
+      return studioErrorResponse("INVALID_INPUT", check.reason, 400, {
+        retryable: false,
+      });
+    }
+
+    const uploaded = await uploadStudioMediaToR2({
+      userId,
+      siteId: siteId || undefined,
+      projectId: projectId || undefined,
+      kind,
+      mimeType,
+      bytes,
+    });
+
+    return NextResponse.json(
+      { ok: true, asset: uploaded },
+      { status: 200, headers: STUDIO_SECURITY_HEADERS },
+    );
+  } catch (err) {
+    return studioErrorResponse(
+      "INTERNAL_ERROR",
+      err instanceof Error ? err.message : "Unable to upload media asset.",
+      500,
+      { retryable: true },
+    );
+  }
+}

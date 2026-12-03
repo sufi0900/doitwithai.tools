@@ -4,12 +4,38 @@ import {
   enforceStudioQuota,
   normalizePlanTier,
 } from "@/lib/studio/quotas.server";
+import {
+  STUDIO_SECURITY_HEADERS,
+  assertSafePublicUrl,
+  getIdempotencyKey,
+  runWithIdempotency,
+  studioErrorResponse,
+} from "@/lib/studio/security-guard.server";
+import {
+  enforceEdgeRateLimit,
+  readStudioKvJson,
+  writeStudioKvJson,
+} from "@/lib/studio/cloudflare-bindings.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 25;
 
 export async function POST(request: Request) {
   try {
+    const edgeLimit = await enforceEdgeRateLimit(
+      request,
+      "STUDIO_API_RATELIMIT",
+      "studio-snapshot",
+    );
+    if (!edgeLimit.allowed) {
+      return studioErrorResponse(
+        "RATE_LIMITED",
+        "Too many website analyses in a short window. Please wait a moment and retry.",
+        429,
+        { retryable: true, retryAfterSec: edgeLimit.retryAfterSec ?? 60 },
+      );
+    }
+
     const body = (await request.json()) as {
       url?: string;
       niche?: string;
@@ -20,9 +46,25 @@ export async function POST(request: Request) {
     };
 
     if (!body?.url || typeof body.url !== "string" || !body.url.trim()) {
-      return NextResponse.json(
-        { error: "Please enter a valid website URL (e.g. https://example.com)." },
-        { status: 400 },
+      return studioErrorResponse(
+        "INVALID_INPUT",
+        "Please enter a valid website URL (e.g. https://example.com).",
+        400,
+        { retryable: false },
+      );
+    }
+
+    let safeUrl: URL;
+    try {
+      safeUrl = assertSafePublicUrl(body.url);
+    } catch (ssrfErr) {
+      return studioErrorResponse(
+        "SSRF_BLOCKED",
+        ssrfErr instanceof Error
+          ? ssrfErr.message
+          : "That URL is not allowed. Enter a public http:// or https:// domain.",
+        400,
+        { retryable: false },
       );
     }
 
@@ -36,29 +78,56 @@ export async function POST(request: Request) {
     if (!quota.allowed) {
       return NextResponse.json(
         {
+          ok: false,
+          code: "RATE_LIMITED",
           error: quota.message,
+          message: quota.message,
+          retryable: false,
           quotaExceeded: true,
           upgradeRequired: quota.upgradeRequired,
           used: quota.used,
           limit: quota.limit,
         },
-        { status: 429 },
+        { status: 429, headers: STUDIO_SECURITY_HEADERS },
       );
     }
 
-    const result = await runCombinedSiteSnapshot({
-      url: body.url,
-      niche: body.niche,
-      audience: body.audience,
-      primaryGoal: body.primaryGoal,
-    });
+    const idempotencyKey = getIdempotencyKey(request);
+    const kvCacheKey = idempotencyKey
+      ? `studio:idemp:snapshot:${idempotencyKey}`
+      : "";
 
-    return NextResponse.json(result);
+    if (kvCacheKey) {
+      const cached = await readStudioKvJson<Record<string, unknown>>(kvCacheKey);
+      if (cached) {
+        return NextResponse.json(cached, { headers: STUDIO_SECURITY_HEADERS });
+      }
+    }
+
+    const result = await runWithIdempotency(
+      idempotencyKey ? `snapshot:${idempotencyKey}` : "",
+      60_000,
+      async () =>
+        runCombinedSiteSnapshot({
+          url: safeUrl.href,
+          niche: body.niche,
+          audience: body.audience,
+          primaryGoal: body.primaryGoal,
+        }),
+    );
+
+    if (kvCacheKey) {
+      await writeStudioKvJson(kvCacheKey, result, 180);
+    }
+
+    return NextResponse.json(result, { headers: STUDIO_SECURITY_HEADERS });
   } catch (err) {
     const message =
       err instanceof Error
         ? err.message
         : "Could not inspect that website URL. Please verify the address and try again.";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return studioErrorResponse("INTERNAL_ERROR", message, 400, {
+      retryable: true,
+    });
   }
 }
