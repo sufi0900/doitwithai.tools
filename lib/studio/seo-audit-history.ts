@@ -1,12 +1,13 @@
 "use client";
 
+import type React from "react";
 import { normalizeApexHost } from "@/lib/studio/domain-lock";
 import { partitionVisibleAndLocked, type StudioTierKey } from "@/lib/studio/entitlements";
 
 /**
- * Shared Studio SEO Audit History & Auto-Restore Store (V3.2).
- * Powers instant (<50ms, $0 API cost) Auto-Restore of the most recently audited URL
- * and Ahrefs-style data-dense Audit History Cards across all 3 Studio SEO Pillars.
+ * Shared Studio SEO Audit History & Auto-Restore Store (V3.3).
+ * Powers Ahrefs-style Master-Detail Audit History Lists, instant (<50ms, $0 API cost)
+ * restoration, and native sidebar injection inside AnalyzerClient.
  */
 
 export type StudioSeoPillar = "on-page" | "technical" | "off-page";
@@ -17,6 +18,15 @@ export interface StudioAnalyzerControlProps {
   controlledKeyword: string;
   triggerRunId: number;
   restoredPage: unknown | null;
+  /** Native left-sidebar slot injected directly into AnalyzerClient's own section nav */
+  studioSidebarItem?: {
+    id: string;
+    label: string;
+    badge?: string;
+    content: React.ReactNode;
+  };
+  /** Optional default section to open (e.g. "overview" or "studio-sitemap-rewrites") */
+  initialSection?: string;
   onPageAudited?: (result: {
     pageUrl: string;
     pageTitle: string;
