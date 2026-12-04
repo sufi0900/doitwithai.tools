@@ -125,7 +125,7 @@ export default function ClientLayoutShell({ children }) {
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    if (isLockedAppShell) {
+    if (isLockedAppShell || isStudioPage) {
       const prevBodyOverflow = document.body.style.overflow;
       const prevHtmlOverflow = document.documentElement.style.overflow;
       document.body.style.overflow = "hidden";
@@ -135,7 +135,7 @@ export default function ClientLayoutShell({ children }) {
         document.documentElement.style.overflow = prevHtmlOverflow;
       };
     }
-  }, [isLockedAppShell]);
+  }, [isLockedAppShell, isStudioPage]);
 
   const isSlugPage =
     pathname.startsWith("/ai-tools/") ||
