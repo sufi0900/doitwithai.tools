@@ -210,6 +210,9 @@ function PublicStudio({ children, returnPath, directSignIn }: {
 function PrivateStudio({ children, returnPath }: { children: ReactNode; returnPath: string }) {
   const account = useWorkspace();
   if (account?.authReady && account.user && !account.user.is_anonymous) {
+    if (/^\/studio\/website-builder\/(?:draft|edit|visual|templates)\/[^/]+/.test(returnPath)) {
+      return <div className="h-full min-h-0 w-full overflow-hidden">{children}</div>;
+    }
     return <StudioShellFrame key={account.user.id}>{children}</StudioShellFrame>;
   }
   return (
@@ -408,7 +411,8 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
   const siteArticlesCount = articleCount?.siteId === (activeSite?.id ?? null) ? articleCount.count : 0;
   const maxArticles = ARTICLE_LIMITS[studio.planTier];
   const isHubOrOnboarding =
-    pathname === "/studio" || pathname.startsWith("/studio/onboarding");
+    pathname === "/studio" || pathname.startsWith("/studio/onboarding") ||
+    pathname === "/studio/website-builder" || pathname.startsWith("/studio/website-builder/");
 
   const currentNavItem = SIDEBAR_ITEMS.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),

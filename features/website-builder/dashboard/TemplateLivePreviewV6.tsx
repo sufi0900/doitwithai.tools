@@ -48,6 +48,7 @@ export function TemplateLivePreviewV6({
     "desktop",
   );
   const [isCloning, setIsCloning] = useState(false);
+  const [cloneError, setCloneError] = useState("");
 
   const matchedContract = useMemo(
     () => TEMPLATE_CONTRACTS.find((t) => t.id === templateSlug) || null,
@@ -62,16 +63,19 @@ export function TemplateLivePreviewV6({
   const handleUseAndEditTemplate = () => {
     if (isCloning) return;
     setIsCloning(true);
-    const blueprint = getCuratedTemplateBlueprintV6(templateSlug);
-    const draft = createTemplateDraftV6({
-      templateSlug,
-      title: displayName,
-      documentJson: {
-        ...blueprint,
-        siteName: displayName,
-      } as unknown as Record<string, unknown>,
-    });
-    router.push(`/studio/website-builder/draft/${draft.id}`);
+    setCloneError("");
+    try {
+      const blueprint = isEcommerce ? getCuratedTemplateBlueprintV6(templateSlug) : undefined;
+      const draft = createTemplateDraftV6({
+        templateSlug,
+        title: displayName,
+        documentJson: blueprint ? { ...blueprint } : undefined,
+      });
+      router.push(`/studio/website-builder/draft/${draft.id}`);
+    } catch (error) {
+      setCloneError(error instanceof Error ? error.message : "Couldn’t create this draft.");
+      setIsCloning(false);
+    }
   };
 
   return (
@@ -129,7 +133,7 @@ export function TemplateLivePreviewV6({
         <button
           type="button"
           onClick={handleUseAndEditTemplate}
-          disabled={isCloning}
+          disabled={isCloning || (!matchedContract && !isEcommerce)}
           data-testid="v6-use-and-edit-template-btn"
           className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#3B5BDB] px-4 text-xs font-bold text-white transition hover:bg-[#324EC2] disabled:opacity-60"
         >
@@ -139,6 +143,8 @@ export function TemplateLivePreviewV6({
           </span>
         </button>
       </header>
+
+      {cloneError && <p role="alert" className="px-4 py-2 text-sm text-rose-300">{cloneError}</p>}
 
       {/* Live Preview Stage */}
       <main className="flex flex-1 justify-center overflow-hidden bg-[#080B10] p-3 md:p-4">
@@ -161,7 +167,7 @@ export function TemplateLivePreviewV6({
                 <ImageBentoGalleryBlock />
               </ComposableSiteThemeScope>
             </div>
-          ) : (
+          ) : matchedContract ? (
             <iframe
               key={templateSlug}
               title={`Live Preview: ${displayName}`}
@@ -170,7 +176,7 @@ export function TemplateLivePreviewV6({
               )}&embed=1`}
               className="h-full w-full border-0 bg-white"
             />
-          )}
+          ) : <p className="p-6 text-sm">This website template is no longer available.</p>}
         </div>
       </main>
     </div>

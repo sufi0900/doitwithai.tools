@@ -82,7 +82,7 @@ const BlogPostArticleRenderer = dynamic(
 
 type Publication = { slug: string; revision: number; published_at: string; document?: SiteDocument };
 
-export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio", persistence = "local", initialPublication, authenticated = false, userEmail, welcomeFromVox = false, isDemoMode = false, isEmbeddedPreview = false }: { initialDocument?: SiteDocument; projectName?: string; persistence?: "local" | "server"; initialPublication?: Publication; authenticated?: boolean; userEmail?: string; welcomeFromVox?: boolean; isDemoMode?: boolean; isEmbeddedPreview?: boolean }) {
+export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio", persistence = "local", initialPublication, authenticated = false, userEmail, welcomeFromVox = false, isDemoMode = false, isEmbeddedPreview = false, workspaceHref }: { initialDocument?: SiteDocument; projectName?: string; persistence?: "local" | "server"; initialPublication?: Publication; authenticated?: boolean; userEmail?: string; welcomeFromVox?: boolean; isDemoMode?: boolean; isEmbeddedPreview?: boolean; workspaceHref?: string }) {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const voiceEnabled = isWebsiteVoiceAgentEnabled();
@@ -234,13 +234,14 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
         "Interactive Flagship Demo"
       );
     }
-    return projectName || state.present.identity.name || "My Website";
+    return (workspaceHref ? state.present.identity.name : projectName) || projectName || "My Website";
   }, [
     isDemoMode,
     state.present.projectId,
     activeTemplate,
     state.present.identity.name,
     projectName,
+    workspaceHref,
   ]);
 
   const handleSelectDemoTemplate = useCallback((nextTemplateId: string) => {
@@ -340,16 +341,16 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   useEffect(() => {
     if (!state.hydrated) return;
     if (persistence === "local" && !isDemoMode) {
-      try {
-        localStorage.setItem(DEMO_STUDIO_STORAGE_KEY, JSON.stringify(state.present));
-      } catch {
-        // Ignore storage quota errors
+      if (!workspaceHref && state.present.projectId === "demo-portfolio") {
+        try {
+          localStorage.setItem(DEMO_STUDIO_STORAGE_KEY, JSON.stringify(state.present));
+        } catch {}
       }
-      if (isLocalPreviewAuthBypassEnabled()) {
+      if (workspaceHref || isLocalPreviewAuthBypassEnabled()) {
         saveLocalWebsiteDraft(state.present.projectId, state.present, displayedProjectName);
       }
     }
-  }, [persistence, isDemoMode, displayedProjectName, state.hydrated, state.present]);
+  }, [persistence, isDemoMode, displayedProjectName, state.hydrated, state.present, workspaceHref]);
 
   useEffect(() => {
     const existing = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -385,7 +386,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   }, []);
 
   async function voicePublication(action: "review" | "confirm", values: Record<string, unknown>): Promise<VoiceToolResult> {
-    const canLocalPublish = persistence === "local" && isLocalPreviewAuthBypassEnabled();
+    const canLocalPublish = persistence === "local" && (isLocalPreviewAuthBypassEnabled() || Boolean(workspaceHref && authenticated));
     if ((persistence !== "server" || !authenticated) && !canLocalPublish) {
       return { ok: false, error: "Sign in and save the portfolio before publishing." };
     }
@@ -533,7 +534,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   }
 
   function publishItem(kind: "page" | "post", itemId: string, status: "draft" | "published") {
-    const canLocalPublish = persistence === "local" && isLocalPreviewAuthBypassEnabled();
+    const canLocalPublish = persistence === "local" && (isLocalPreviewAuthBypassEnabled() || Boolean(workspaceHref && authenticated));
     if (persistence !== "server" && !canLocalPublish) return setItemPublishError("Sign in and save this portfolio first.");
     if (!publishedDocument) {
       openPublication();
@@ -570,7 +571,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     editorPanelRef.current?.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
   }, [state.selectedPanel, previewTarget.section, previewTarget.itemId, reducedMotion]);
 
-  const localPublishing = isLocalPreviewAuthBypassEnabled();
+  const localPublishing = isLocalPreviewAuthBypassEnabled() || Boolean(workspaceHref && authenticated);
   const canPublishInStudio = persistence === "server" || localPublishing;
   const hasWorkspace = authenticated || localPublishing;
   const pages = useMemo(() => {
@@ -618,7 +619,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   })}`;
 
   return (
-    <main className={`website-builder-scope studio studio-workspace ${styles.studioRoot} ${effectivePreviewOnly ? "preview-only" : ""} ${isLightTemplate(state.present.design.template) ? "light-theme" : ""}`} data-accent={state.present.design.accent} data-mobile-view={mobileView}>
+    <main className={`website-builder-scope studio studio-workspace ${styles.studioRoot} ${effectivePreviewOnly ? "preview-only" : ""} ${isLightTemplate(state.present.design.template) ? "light-theme" : ""}`} data-template={state.present.design.template} data-accent={state.present.design.accent} data-mobile-view={mobileView}>
       {!isDemoMode && voiceEnabled && contextReady && showVoiceWelcome && <div className="vox-studio-welcome" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="vox-welcome-title"><div className="vox-celebration" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span></div><p className="eyebrow">{welcomeFromVox ? "YOUR PRIVATE DRAFT IS READY" : "WELCOME BACK TO YOUR STUDIO"}</p><h2 id="vox-welcome-title">{welcomeFromVox ? "Congratulations! Your private draft is ready." : "Continue your website with Do It AI Agent"}</h2><p>{welcomeFromVox ? "Your website is saved privately. Explore the editor on the left, your live canvas in the center and Do It AI Agent on the right." : "Do It AI Agent can help with the section you are viewing. Start the microphone to give it permission, or continue editing on your own."}</p>{voice.error && <p role="alert">{voice.error}</p>}<div className="vox-welcome-actions"><button className="primary-action" type="button" disabled={voice.status === "connecting"} onClick={() => { if (welcomeFromVox && "speechSynthesis" in window) window.speechSynthesis.cancel(); setDirectorOpen(true); if (!voice.active || voice.status === "error") void voice.start(); else setShowVoiceWelcome(false); }}>{voice.status === "connecting" ? "Connecting AI Agent…" : "Continue with Do It AI Agent 🎙"}</button><button className="secondary-action" type="button" onClick={() => setShowVoiceWelcome(false)}>Explore Studio</button></div><small>Microphone access starts only when you press Continue with Do It AI Agent. Publishing publicly is a separate step.</small></section></div>}
       {isDemoMode ? (
         isEmbeddedPreview ? null : (
@@ -642,7 +643,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
           projectName={displayedProjectName}
           saveStatus={saveError ? "error" : saved ? "saved" : "saving"}
           revisionNumber={state.present.revision}
-          backHref={hasWorkspace ? "/do-it-ai" : "/do-it-ai?signin=1"}
+          backHref={workspaceHref ?? (hasWorkspace ? "/do-it-ai" : "/do-it-ai?signin=1")}
           backLabel={hasWorkspace ? "My Websites" : "Sign in"}
           accountEmail={authenticated ? userEmail : undefined}
           onOpenHistory={persistence === "server" ? () => setHistoryOpen(true) : undefined}
@@ -705,14 +706,12 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
                   </button>
                 </div>
               )}
-              <div className="min-h-0 flex-1 flex overflow-y-auto">
+              <div className="min-h-0 flex-1 flex overflow-hidden">
                 {isMultiToolFlagship ? (
-                  <div className="w-full p-3">
-                    <ModularSiteInspector
-                      blueprint={blueprint}
-                      onChange={handleBlueprintChange}
-                    />
-                  </div>
+                  <ModularSiteInspector
+                    blueprint={blueprint}
+                    onChange={handleBlueprintChange}
+                  />
                 ) : (
                   <ManualControls
                     ensureSaved={flush}
@@ -733,13 +732,13 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
                   />
                 )}
               </div>
-              {persistence !== "server" && (
+              {persistence !== "server" && !workspaceHref && (
                 <div className="border-t border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
                   <button
                     type="button"
                     className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                     onClick={() => {
-                      if (window.confirm("Reset this draft? You can undo this action.")) {
+                      if (window.confirm("Reset demo changes?")) {
                         dispatch({ type: "reset" });
                       }
                     }}

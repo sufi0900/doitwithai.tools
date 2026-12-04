@@ -1,3 +1,8 @@
+import { getTemplate } from "../domain/templates";
+import { createDefaultMultiToolBlueprint } from "@/lib/website-builder/preset-registry";
+import type { SiteDocument } from "../domain/site-document";
+import { createLocalWebsiteProject, deleteLocalWebsiteRecord, getLocalWebsiteRecord, listLocalWebsiteRecords } from "../lib/local-websites-store";
+
 export type WebsiteBuilderModeV6 = "template" | "visual";
 export type WebsiteProjectStatusV6 = "draft" | "published";
 
@@ -6,6 +11,7 @@ export interface WebsiteProjectRecordV6 {
   title: string;
   builderMode: WebsiteBuilderModeV6;
   templateSlug?: string;
+  nativeStudio?: boolean;
   status: WebsiteProjectStatusV6;
   publicSlug: string | null;
   themePresetId: string;
@@ -115,9 +121,20 @@ export function listWebsiteProjectsV6(): WebsiteProjectRecordV6[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.sort((a, b) =>
-      String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")),
-    );
+    const native = parsed.some((project) => project.nativeStudio)
+      ? new Map(listLocalWebsiteRecords().map((record) => [record.id, record]))
+      : new Map();
+    return (parsed as WebsiteProjectRecordV6[]).map((project) => {
+      const record = project.nativeStudio ? native.get(project.id) : undefined;
+      return record ? {
+        ...project,
+        title: record.document.identity.name || record.name,
+        updatedAt: record.updatedAt,
+        status: record.publication ? "published" as const : "draft" as const,
+        publicSlug: record.publication?.slug ?? null,
+        publishedAt: record.publication?.published_at ?? null,
+      } : project;
+    }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   } catch {
     return [];
   }
@@ -160,26 +177,54 @@ export function createTemplateDraftV6(input: {
   templateSlug: string;
   title?: string;
   documentJson?: Record<string, unknown>;
+  sourceDocument?: SiteDocument;
 }): WebsiteProjectRecordV6 {
+  const template = getTemplate(input.templateSlug);
+  const isFlagship = input.templateSlug === "doitwithai-flagship";
+  const nativeTemplate = isFlagship ? undefined : template;
   const meta =
-    CURATED_TEMPLATES_V6.find((t) => t.slug === input.templateSlug) ||
-    CURATED_TEMPLATES_V6[0];
+    CURATED_TEMPLATES_V6.find((t) => t.slug === input.templateSlug);
+  if (!template && !meta) throw new Error("This website template is no longer available.");
   const now = new Date().toISOString();
   const record: WebsiteProjectRecordV6 = {
     id: generateDraftId("tpl"),
-    title: (input.title || meta.name).trim(),
+    title: (input.title || template?.name || meta?.name || "").trim(),
     builderMode: "template",
-    templateSlug: meta.slug,
+    templateSlug: input.templateSlug,
+    nativeStudio: Boolean(nativeTemplate),
     status: "draft",
     publicSlug: null,
-    themePresetId: meta.defaultThemePresetId,
-    themeMode: meta.defaultThemeMode,
-    documentJson: input.documentJson || {},
+    themePresetId: meta?.defaultThemePresetId || "cobalt-slate",
+    themeMode: meta?.defaultThemeMode ?? "dark",
+    documentJson: isFlagship && template ? {
+      ...input.documentJson,
+      blueprintV2: createDefaultMultiToolBlueprint({
+        brandName: template.document.identity.name,
+        niche: template.document.identity.role,
+      }),
+    } : input.documentJson || {},
     createdAt: now,
     updatedAt: now,
     publishedAt: null,
   };
-  return saveWebsiteProjectV6(record);
+  if (nativeTemplate) {
+    const document = input.sourceDocument ?? nativeTemplate.document;
+    createLocalWebsiteProject({
+      id: record.id,
+      name: record.title,
+      templateId: nativeTemplate.document.design.template,
+      document: { ...document, identity: { ...document.identity, name: input.sourceDocument ? record.title : document.identity.name } },
+      autoPublish: false,
+      selectForWriter: false,
+    });
+    if (!getLocalWebsiteRecord(record.id)) throw new Error("Browser storage couldn’t save your website draft.");
+  }
+  saveWebsiteProjectV6(record);
+  if (!getWebsiteProjectByIdV6(record.id)) {
+    if (nativeTemplate) deleteLocalWebsiteRecord(record.id);
+    throw new Error("Browser storage couldn’t save your website draft.");
+  }
+  return record;
 }
 
 export function createVisualDraftV6(input: {
@@ -235,6 +280,15 @@ export function duplicateWebsiteProjectV6(
 ): WebsiteProjectRecordV6 | null {
   const existing = getWebsiteProjectByIdV6(id);
   if (!existing) return null;
+  if (existing.nativeStudio) {
+    const native = getLocalWebsiteRecord(id);
+    if (!native || !existing.templateSlug) return null;
+    return createTemplateDraftV6({
+      templateSlug: existing.templateSlug,
+      title: `${existing.title} (Copy)`,
+      sourceDocument: native.document,
+    });
+  }
   const now = new Date().toISOString();
   const copy: WebsiteProjectRecordV6 = {
     ...existing,
@@ -250,12 +304,19 @@ export function duplicateWebsiteProjectV6(
 }
 
 export function deleteWebsiteProjectV6(id: string): void {
-  const next = listWebsiteProjectsV6().filter((p) => p.id !== id);
-  writeProjects(next);
+  const all = listWebsiteProjectsV6();
+  if (all.some((project) => project.id === id && project.nativeStudio)) {
+    deleteLocalWebsiteRecord(id);
+  }
+  writeProjects(all.filter((p) => p.id !== id));
 }
 
 export function getEditorHrefForProjectV6(project: WebsiteProjectRecordV6): string {
   return project.builderMode === "visual"
     ? `/studio/website-builder/visual/${project.id}`
     : `/studio/website-builder/edit/${project.id}`;
+}
+
+export function getPublishedHrefForProjectV6(project: WebsiteProjectRecordV6) {
+  return project.publicSlug ? `${project.nativeStudio ? "/p" : "/sites"}/${encodeURIComponent(project.publicSlug)}` : null;
 }

@@ -19,6 +19,7 @@ import {
   deleteWebsiteProjectV6,
   duplicateWebsiteProjectV6,
   getEditorHrefForProjectV6,
+  getPublishedHrefForProjectV6,
   listWebsiteProjectsV6,
   type WebsiteProjectRecordV6,
 } from "./website-projects-store-v6";
@@ -275,6 +276,7 @@ export function WebsiteBuilderDashboardHubV6({
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredProjects.map((project) => {
               const editHref = getEditorHrefForProjectV6(project);
+              const publishedHref = getPublishedHrefForProjectV6(project);
               const isPublished = project.status === "published" && project.publicSlug;
               return (
                 <article
@@ -310,7 +312,7 @@ export function WebsiteBuilderDashboardHubV6({
                     </h3>
                     <p className="mt-1 truncate font-mono text-[11px] text-slate-400">
                       {isPublished
-                        ? `/sites/${project.publicSlug}`
+                        ? publishedHref
                         : `Draft · ${project.id}`}
                     </p>
                   </div>
@@ -325,9 +327,9 @@ export function WebsiteBuilderDashboardHubV6({
                     </Link>
 
                     <div className="flex items-center gap-1">
-                      {isPublished && (
+                      {publishedHref && (
                         <Link
-                          href={`/sites/${project.publicSlug}`}
+                          href={publishedHref}
                           target="_blank"
                           title="Open live published site"
                           className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white"

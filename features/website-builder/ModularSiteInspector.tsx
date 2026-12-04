@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
@@ -12,6 +13,7 @@ import {
   Upload,
 } from "lucide-react";
 import type {
+  BuilderSectionType,
   HeroVariant,
   PaymentMethodKind,
   SiteBlueprintV2,
@@ -28,14 +30,22 @@ export interface ModularSiteInspectorProps {
   onChange: (next: SiteBlueprintV2) => void;
 }
 
-type InspectorTab =
-  | "sections"
-  | "navbar"
-  | "hero"
-  | "tools"
-  | "pricing"
-  | "about";
+type InspectorTab = BuilderSectionType | "sections" | "navbar";
 
+const fieldClass = "w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 dark:border-white/10 dark:bg-[#181C24]";
+
+const sectionLabels: Record<InspectorTab, string> = {
+  navbar: "Navbar",
+  hero: "Hero",
+  "tool-directory": "Tools",
+  projects: "Projects",
+  pricing: "Pricing",
+  blog: "Blog",
+  about: "About",
+  faq: "FAQs",
+  contact: "Contact",
+  sections: "Order",
+};
 /**
  * Clean, Domain-Accurate Modular Left Inspector for Multi-Tool Websites.
  * - Zero legacy portfolio leakage (domain-accurate Multi-Tool labels)
@@ -47,6 +57,7 @@ export function ModularSiteInspector({
   onChange,
 }: ModularSiteInspectorProps) {
   const [activeTab, setActiveTab] = useState<InspectorTab>("hero");
+  const tabs: InspectorTab[] = ["navbar", ...new Set(blueprint.sectionOrder.map(({ type }) => type)), "sections"];
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadNotice, setUploadNotice] = useState("");
 
@@ -143,36 +154,29 @@ export function ModularSiteInspector({
   return (
     <div
       data-testid="modular-site-inspector-v2"
-      className="flex h-full flex-col bg-white text-xs text-slate-900 dark:bg-[#14171D] dark:text-slate-100"
+      className="flex h-full min-h-0 w-full overflow-hidden bg-white text-xs text-slate-900 dark:bg-[#14171D] dark:text-slate-100"
     >
-      {/* Compact Tab Strip */}
-      <div className="flex flex-wrap gap-1 border-b border-slate-200 p-2 dark:border-white/[0.08]">
-        {(
-          [
-            ["hero", "Hero"],
-            ["navbar", "Navbar"],
-            ["tools", "Tools"],
-            ["pricing", "Pricing"],
-            ["about", "About"],
-            ["sections", "Order"],
-          ] as Array<[InspectorTab, string]>
-        ).map(([id, label]) => (
+      <nav aria-label="Website sections" className="flex w-28 shrink-0 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-slate-50 p-2 dark:border-white/[0.08] dark:bg-[#0F1116]">
+        {tabs.map((id) => (
           <button
             key={id}
             type="button"
+            aria-pressed={activeTab === id}
             onClick={() => setActiveTab(id)}
-            className={`rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${
+            className={`min-h-9 shrink-0 rounded-md px-2 text-left text-[11px] font-medium transition-colors ${
               activeTab === id
-                ? "bg-[#3B5BDB] text-white dark:bg-[#4F6BFF]"
-                : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
+                ? "bg-[#3B5BDB]/10 text-[#3B5BDB] dark:bg-[#4F6BFF]/20 dark:text-[#8BA3FF]"
+                : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-white/[0.06]"
             }`}
           >
-            {label}
+            {sectionLabels[id]}
           </button>
         ))}
-      </div>
+      </nav>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-3.5">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <h2 className="flex h-11 shrink-0 items-center border-b border-slate-200 px-3.5 font-semibold dark:border-white/[0.08]">{sectionLabels[activeTab]}</h2>
+        <div key={activeTab} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3.5">
         {activeTab === "hero" && (
           <div className="space-y-3">
             <div>
@@ -393,7 +397,7 @@ export function ModularSiteInspector({
           </div>
         )}
 
-        {activeTab === "tools" && (
+        {activeTab === "tool-directory" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-semibold">
@@ -571,24 +575,79 @@ export function ModularSiteInspector({
                 className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-white/10 dark:bg-[#181C24]"
               />
             </div>
-            <div>
-              <label className="mb-1 block font-semibold">Contact Email</label>
-              <input
-                type="email"
-                value={blueprint.contact.contactEmail}
-                onChange={(e) =>
-                  onChange({
-                    ...blueprint,
-                    contact: {
-                      ...blueprint.contact,
-                      contactEmail: e.target.value,
-                    },
-                  })
-                }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-white/10 dark:bg-[#181C24]"
-              />
-            </div>
           </div>
+        )}
+
+        {activeTab === "contact" && (
+          <div className="space-y-3">
+            {([
+              ["heading", "Heading"],
+              ["subheading", "Description"],
+              ["contactEmail", "Contact email"],
+              ["submitButtonLabel", "Submit button"],
+            ] as const).map(([key, label]) => (
+              <label key={key} className="block space-y-1">
+                <span className="font-semibold">{label}</span>
+                <input
+                  type={key === "contactEmail" ? "email" : "text"}
+                  className={fieldClass}
+                  value={blueprint.contact[key]}
+                  onChange={(event) => onChange({
+                    ...blueprint,
+                    contact: { ...blueprint.contact, [key]: event.target.value },
+                  })}
+                />
+              </label>
+            ))}
+          </div>
+        )}
+
+        {activeTab === "projects" && (
+          blueprint.projects.length ? blueprint.projects.map((project) => (
+            <fieldset key={project.id} className="space-y-2 border-b border-slate-200 pb-3 dark:border-white/10">
+              <label className="block space-y-1">
+                <span className="font-semibold">Title</span>
+                <input className={fieldClass} value={project.title} onChange={(event) => onChange({
+                  ...blueprint,
+                  projects: blueprint.projects.map((item) => item.id === project.id ? { ...item, title: event.target.value } : item),
+                })} />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-semibold">Summary</span>
+                <textarea className={fieldClass} value={project.summary} onChange={(event) => onChange({
+                  ...blueprint,
+                  projects: blueprint.projects.map((item) => item.id === project.id ? { ...item, summary: event.target.value } : item),
+                })} />
+              </label>
+            </fieldset>
+          )) : <p>No projects yet.</p>
+        )}
+
+        {activeTab === "faq" && (
+          blueprint.faqs.length ? blueprint.faqs.map((faq) => (
+            <fieldset key={faq.id} className="space-y-2 border-b border-slate-200 pb-3 dark:border-white/10">
+              <label className="block space-y-1">
+                <span className="font-semibold">Question</span>
+                <input className={fieldClass} value={faq.question} onChange={(event) => onChange({
+                  ...blueprint,
+                  faqs: blueprint.faqs.map((item) => item.id === faq.id ? { ...item, question: event.target.value } : item),
+                })} />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-semibold">Answer</span>
+                <textarea className={fieldClass} value={faq.answer} onChange={(event) => onChange({
+                  ...blueprint,
+                  faqs: blueprint.faqs.map((item) => item.id === faq.id ? { ...item, answer: event.target.value } : item),
+                })} />
+              </label>
+            </fieldset>
+          )) : <p>No FAQs yet.</p>
+        )}
+
+        {activeTab === "blog" && (
+          <Link className="font-semibold text-[#3B5BDB] underline dark:text-[#8BA3FF]" href="/studio/writer">
+            Manage posts in Content Writer
+          </Link>
         )}
 
         {activeTab === "sections" && (
@@ -665,6 +724,7 @@ export function ModularSiteInspector({
             ))}
           </div>
         )}
+        </div>
       </div>
     </div>
   );

@@ -30,8 +30,15 @@ import type {
   SiteBlueprintV2,
 } from "@/lib/website-builder/section-schema";
 import { createDefaultMultiToolBlueprint } from "@/lib/website-builder/preset-registry";
+import { useWorkspace } from "@/features/tools-workspace/WorkspaceProvider";
+import { StudioResponsiveViewportFrame } from "../studio/StudioResponsiveViewportFrame";
+import { getLocalWebsiteRecord } from "../lib/local-websites-store";
 import { getStudioAccessToken } from "@/lib/studio/cloud-sync-client";
 
+const NativeTemplateStudio = dynamic(
+  () => import("../studio/portfolio-studio").then((m) => m.PortfolioStudio),
+  { ssr: false, loading: () => <p className="p-6 text-sm">Opening Website Studio…</p> },
+);
 const ModularSiteInspector = dynamic(
   () => import("../ModularSiteInspector").then((m) => m.ModularSiteInspector),
   { ssr: false },
@@ -82,12 +89,6 @@ const THEME_PALETTES = [
   { id: "obsidian-noir", label: "Obsidian Noir" },
 ] as const;
 
-const VIEWPORT_WIDTHS = {
-  desktop: "100%",
-  tablet: "768px",
-  mobile: "390px",
-} as const;
-
 /**
  * Upgraded Pathway 1 Template Draft Studio (V6 Phase 4):
  * - Auto-saves all changes to the user's Dashboard Draft.
@@ -96,10 +97,38 @@ const VIEWPORT_WIDTHS = {
  * - Publish modal assigns a unique /sites/[publicSlug] URL.
  */
 export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
+  return <TemplateDraftSession key={draftId} draftId={draftId} />;
+}
+
+function TemplateDraftSession({ draftId }: TemplateDraftEditorV6Props) {
+  const { user } = useWorkspace();
+  const [draft] = useState(() => getWebsiteProjectByIdV6(draftId));
+  if (!draft?.nativeStudio) return <LegacyTemplateDraftEditor draftId={draftId} />;
+
+  const project = getLocalWebsiteRecord(draftId);
+  if (!project) {
+    return <div className="p-6 text-sm" role="alert">
+      <p>This website draft is unavailable in this browser.</p>
+      <Link className="mt-3 inline-block underline" href="/studio/website-builder">Back to My Websites</Link>
+    </div>;
+  }
+  return <NativeTemplateStudio
+    initialDocument={project.document}
+    initialPublication={project.publication ?? undefined}
+    persistence="local"
+    projectName={project.name}
+    workspaceHref="/studio/website-builder"
+    authenticated={Boolean(user && !user.is_anonymous)}
+    userEmail={user?.email}
+  />;
+}
+
+function LegacyTemplateDraftEditor({ draftId }: TemplateDraftEditorV6Props) {
   const [project, setProject] = useState<WebsiteProjectRecordV6 | null>(null);
   const [doc, setDoc] = useState<TemplateSiteDocumentV6 | null>(null);
   const [loaded, setLoaded] = useState(false);
 
+  const [smallScreenMode, setSmallScreenMode] = useState<"canvas" | "edit">("canvas");
   const [activeTab, setActiveTab] = useState<"pages" | "content" | "cards">(
     "cards",
   );
@@ -133,7 +162,7 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
               record.templateSlug || "multi-tool-directory",
             );
       setProject(record);
-      setDoc(hydrated);
+      setDoc(rawDoc?.blueprintV2 ? { ...hydrated, siteName: rawDoc.blueprintV2.navbar.brandName } : hydrated);
       setActivePageId(hydrated.pages[0]?.id || "home");
       setPublishSlugInput(
         record.publicSlug || slugifySiteTitleV6(record.title || hydrated.siteName),
@@ -141,8 +170,7 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
 
       const isMultiToolSlug =
         record.templateSlug === "doitwithai-flagship" ||
-        record.templateSlug === "multi-tool-directory" ||
-        Boolean(rawDoc?.blueprintV2);
+        record.templateSlug === "multi-tool-directory";
       if (isMultiToolSlug) {
         const bp =
           rawDoc?.blueprintV2 ||
@@ -356,14 +384,16 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
   return (
     <div
       data-testid="v6-template-draft-editor"
-      className="flex h-screen flex-col overflow-hidden bg-[#080B10] text-slate-100"
+      data-template={project.templateSlug}
+      className="flex h-[100dvh] flex-col overflow-hidden bg-[#080B10] text-slate-100"
     >
       {/* Calm 52px Top Studio Bar */}
-      <header className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-white/[0.08] bg-[#10141D] px-4">
+      <header className="flex h-[52px] shrink-0 items-center justify-between gap-1.5 border-b border-white/[0.08] bg-[#10141D] px-2 sm:gap-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href="/studio/website-builder"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white"
+            aria-label="My Websites"
+            className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">My Websites</span>
@@ -373,13 +403,18 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
             type="text"
             aria-label="Site Name"
             value={doc.siteName}
-            onChange={(e) =>
-              persistUpdate(project, { ...doc, siteName: e.target.value })
-            }
-            className="w-40 truncate rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-bold text-white hover:border-white/15 focus:border-sky-500 focus:bg-[#0B0E14] focus:outline-none sm:w-52"
+            onChange={(event) => {
+              const siteName = event.target.value;
+              persistUpdate(
+                project,
+                { ...doc, siteName },
+                blueprint ? { ...blueprint, navbar: { ...blueprint.navbar, brandName: siteName } } : null,
+              );
+            }}
+            className="w-full min-w-0 max-w-40 truncate rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-bold text-white hover:border-white/15 focus:border-sky-500 focus:bg-[#0B0E14] focus:outline-none sm:w-52 sm:max-w-none"
           />
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase hidden sm:inline ${
               project.status === "published"
                 ? "bg-emerald-500/20 text-emerald-300"
                 : "bg-amber-500/15 text-amber-300"
@@ -445,6 +480,7 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
                   themeMode: project.themeMode === "dark" ? "light" : "dark",
                 },
                 doc,
+                blueprint ? { ...blueprint, theme: { ...blueprint.theme, surfaceMode: project.themeMode === "dark" ? "light" : "dark" } } : null,
               )
             }
             title="Toggle Light / Dark Mode"
@@ -463,6 +499,8 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
           {blueprint && (
             <button
               type="button"
+              aria-label="AI Director"
+              aria-expanded={isDirectorOpen}
               onClick={() => setDirectorOpen((v) => !v)}
               className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
                 isDirectorOpen
@@ -488,7 +526,7 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
             type="button"
             data-testid="v6-publish-btn"
             onClick={() => setPublishOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3.5 text-xs font-bold text-white transition hover:bg-[#324EC2]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-2.5 text-xs font-bold text-white transition hover:bg-[#324EC2] sm:px-3.5"
           >
             <Globe className="h-3.5 w-3.5" />
             <span>{project.status === "published" ? "Update Live" : "Publish"}</span>
@@ -496,10 +534,15 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
         </div>
       </header>
 
+      <div className="flex gap-1 border-b border-white/[0.08] px-2 py-1 md:hidden" aria-label="Workspace view">
+        <button type="button" className="rounded px-3 py-1 text-xs aria-pressed:bg-white/10" aria-pressed={smallScreenMode === "canvas"} onClick={() => setSmallScreenMode("canvas")}>Canvas</button>
+        <button type="button" className="rounded px-3 py-1 text-xs aria-pressed:bg-white/10" aria-pressed={smallScreenMode === "edit"} onClick={() => setSmallScreenMode("edit")}>Edit</button>
+      </div>
+
       {/* Main Split Workspace: Left Structured Editor + Right Live Preview */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Left Sidebar */}
-        <aside className="flex w-80 shrink-0 flex-col border-r border-white/[0.08] bg-[#0F131C] lg:w-96">
+        <aside className={`${smallScreenMode === "edit" ? "flex" : "hidden"} w-full shrink-0 flex-col border-r border-white/[0.08] bg-[#0F131C] md:flex md:w-80 lg:w-96`}>
           {blueprint ? (
             <>
               <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] px-3 py-2.5">
@@ -515,7 +558,7 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
                   <span>Submit Custom Tool</span>
                 </button>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto p-3">
+              <div className="min-h-0 flex-1 overflow-hidden">
                 <ModularSiteInspector
                   blueprint={blueprint}
                   onChange={handleBlueprintChange}
@@ -524,7 +567,8 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
             </>
           ) : (
             <>
-              <div className="grid grid-cols-3 border-b border-white/[0.08] p-1.5 text-xs">
+              <div className="flex min-h-0 flex-1">
+          <nav aria-label="Website sections" className="flex w-24 shrink-0 flex-col gap-1 overflow-y-auto border-r border-white/[0.08] p-1.5 text-xs">
             {(
               [
                 { id: "pages", label: "Pages", Icon: FileText },
@@ -536,7 +580,8 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 font-semibold transition ${
+                aria-pressed={activeTab === id}
+                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-2 text-left font-semibold transition ${
                   activeTab === id
                     ? "bg-[#3B5BDB] text-white"
                     : "text-slate-400 hover:text-white"
@@ -546,9 +591,9 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
                 <span>{label}</span>
               </button>
             ))}
-          </div>
+          </nav>
 
-          <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          <div className="min-w-0 flex-1 space-y-4 overflow-y-auto p-4">
             {/* TAB 1: Custom Pages */}
             {activeTab === "pages" && (
               <div className="space-y-4">
@@ -812,16 +857,14 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
               </div>
             )}
           </div>
+            </div>
             </>
           )}
         </aside>
 
         {/* Right Live Responsive Canvas */}
-        <main className="flex flex-1 justify-center overflow-y-auto bg-[#080B10] p-4 md:p-6">
-          <div
-            className="h-fit overflow-hidden rounded-2xl border border-white/10 shadow-2xl transition-all duration-200"
-            style={{ width: VIEWPORT_WIDTHS[viewport], maxWidth: "100%" }}
-          >
+        <main className={`${smallScreenMode === "canvas" ? "flex" : "hidden"} min-w-0 flex-1 justify-center overflow-y-auto bg-[#080B10] md:flex`}>
+          <StudioResponsiveViewportFrame device={viewport} themeMode={project.themeMode}>
             {blueprint ? (
               selectedBlogPost ? (
                 <BlogPostArticleRenderer
@@ -1000,12 +1043,12 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
               </footer>
               </ComposableSiteThemeScope>
             )}
-          </div>
+          </StudioResponsiveViewportFrame>
         </main>
 
         {/* Collapsible Right AI Director Drawer */}
         {blueprint && isDirectorOpen && (
-          <aside className="flex w-80 shrink-0 flex-col border-l border-white/[0.08] bg-[#0F131C] lg:w-96">
+          <aside className="absolute inset-y-[92px] right-0 z-20 flex w-full max-w-sm shrink-0 flex-col border-l border-white/[0.08] bg-[#0F131C] md:static md:w-80 lg:w-96">
             <div className="flex items-center justify-between border-b border-white/[0.08] px-3 py-2.5">
               <span className="text-xs font-bold text-white">AI Director</span>
               <button

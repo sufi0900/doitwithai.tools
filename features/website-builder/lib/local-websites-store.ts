@@ -121,6 +121,10 @@ export function getLocalWebsiteRecord(projectId: string): LocalWebsiteRecord | n
   return listLocalWebsiteRecords().find((r) => r.id === projectId) ?? null;
 }
 
+export function deleteLocalWebsiteRecord(projectId: string): void {
+  writeLocalWebsiteRecords(listLocalWebsiteRecords().filter((record) => record.id !== projectId));
+}
+
 export function getLocalWebsiteBySlug(slug: string): LocalWebsiteRecord | null {
   const clean = normalizePublicationSlug(slug);
   const records = listLocalWebsiteRecords();
@@ -156,6 +160,7 @@ export function createLocalWebsiteProject(input: {
   creationMode?: "template" | "guided" | "manual" | "demo";
   document?: SiteDocument;
   autoPublish?: boolean;
+  selectForWriter?: boolean;
 }): LocalWebsiteRecord {
   const projectId = input.id || crypto.randomUUID();
   const now = new Date().toISOString();
@@ -190,7 +195,7 @@ export function createLocalWebsiteProject(input: {
 
   const current = listLocalWebsiteRecords().filter((r) => r.id !== projectId);
   writeLocalWebsiteRecords([record, ...current]);
-  setSelectedWriterTargetSiteId(projectId);
+  if (input.selectForWriter !== false) setSelectedWriterTargetSiteId(projectId);
   return record;
 }
 

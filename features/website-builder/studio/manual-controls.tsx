@@ -8,6 +8,7 @@ import {
   INSPECTOR_TEXTAREA_CLASS,
   InspectorFieldGroup,
   InspectorSectionDivider,
+  STUDIO_INSPECTOR_SECTIONS,
   type StudioInspectorSectionId,
 } from "./WebsiteStudioInspectorShell";
 import { TemplateAwareInspectorShell } from "./TemplateAwareInspectorShell";
@@ -83,18 +84,10 @@ export function ManualControls({
   const [showFullBlogEditor, setShowFullBlogEditor] = useState(false);
 
   const contentSection = previewTarget?.section ?? "hero";
-  const activeSection: StudioInspectorSectionId =
-    panel === "design"
-      ? "theme"
-      : contentSection === "about"
-        ? "about"
-        : contentSection === "projects"
-          ? "projects"
-          : contentSection === "blog posts"
-            ? "blog"
-            : contentSection === "contact"
-              ? "contact"
-              : "hero";
+  const inspectorSection = contentSection === "blog posts" ? "blog" : contentSection === "site pages" ? "pages" : contentSection;
+  const activeSection: StudioInspectorSectionId = panel === "design"
+    ? "theme"
+    : STUDIO_INSPECTOR_SECTIONS.find(({ id }) => id === inspectorSection)?.id ?? "hero";
 
   useEffect(() => {
     if (
@@ -114,7 +107,7 @@ export function ManualControls({
       return;
     }
     onSelectPanel?.("content");
-    const mapped = section === "blog" ? "blog posts" : section;
+    const mapped = section === "blog" ? "blog posts" : section === "pages" ? "site pages" : section;
     const itemId =
       mapped === "blog posts" ? document.publishing.posts[0]?.id : undefined;
     onPreviewTarget?.({ section: mapped, itemId });
@@ -176,12 +169,47 @@ export function ManualControls({
   return (
     <TemplateAwareInspectorShell
       templateId={document.design.template}
+      contentSections={document.content.order.filter((section) => document.content.visibility[section])}
+      hasEducation={document.content.education.length > 0 && ["portfolio", "cinema-3d"].includes(templateCaps.family)}
       activeSection={activeSection}
       onSelectSection={handleSelectSection}
       drilldownTitle={focusedTool ? focusedTool.title : undefined}
       drilldownBackLabel={`← ${templateCaps.collectionPageLabel ?? "Back"}`}
       onDrilldownBack={focusedTool ? () => setFocusedToolId(null) : undefined}
     >
+      {activeSection === "navbar" && (
+        <div className="control-stack">
+          <PageStructureEditor document={document} execute={execute} />
+        </div>
+      )}
+      {activeSection === "experience" && <section className="collection-editor"><header><div><strong>Experience</strong><small>{document.content.experience.length}/8 entries</small></div><button type="button" disabled={document.content.experience.length >= 8} onClick={() => execute({ type: "experience.add" })}><Plus size={15} />Add</button></header>{document.content.experience.map((item) => <article key={item.id}>
+        <div className="collection-title"><strong>{item.role}</strong><button type="button" aria-label={`Remove ${item.role}`} onClick={() => execute({ type: "experience.remove", itemId: item.id })}><Trash2 size={14} /></button></div>
+        <BufferedField label="Role" value={item.role} maxLength={100} onCommit={(value) => execute({ type: "experience.update", itemId: item.id, field: "role", value })} />
+        <BufferedField label="Organization" value={item.organization} maxLength={100} allowEmpty onCommit={(value) => execute({ type: "experience.update", itemId: item.id, field: "organization", value })} />
+        <BufferedField label="Period" value={item.period} maxLength={80} allowEmpty onCommit={(value) => execute({ type: "experience.update", itemId: item.id, field: "period", value })} />
+        <BufferedField label="Summary" value={item.summary} maxLength={500} multiline allowEmpty onCommit={(value) => execute({ type: "experience.update", itemId: item.id, field: "summary", value })} />
+      </article>)}</section>}
+      {activeSection === "skills" &&
+      <section className="skill-editor" aria-labelledby="skill-editor-title">
+        <div className="skill-editor-heading"><div><strong id="skill-editor-title">Featured skills</strong><small>{flat ? "Shown in your template’s capability layout." : "Shown as interactive nodes in the 3D scene."}</small></div><span>{document.skills.length}/8</span></div>
+        <div className="skill-list">
+          {document.skills.map((skill) => <div className="skill-row" key={skill.id}>
+            <BufferedInput ariaLabel={`Edit ${skill.label}`} value={skill.label} maxLength={32} onCommit={(label) => execute({ type: "skill.update", skillId: skill.id, label })} />
+            <label className="skill-level"><span>Level</span><select aria-label={`${skill.label} level`} value={skill.level} onChange={(event) => execute({ type: "skill.update", skillId: skill.id, level: Number(event.target.value) })}>{[1, 2, 3, 4, 5].map((level) => <option key={level}>{level}</option>)}</select></label>
+            <button type="button" className="icon-action danger" aria-label={`Remove ${skill.label}`} onClick={() => execute({ type: "skill.remove", skillId: skill.id })}><Trash2 size={15} /></button>
+          </div>)}
+        </div>
+        <div className="skill-add"><input aria-label="New skill" placeholder="Add another skill" value={newSkill} maxLength={32} onChange={(event) => setNewSkill(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && newSkill.trim()) { event.preventDefault(); execute({ type: "skill.add", label: newSkill }); setNewSkill(""); } }} /><button type="button" disabled={!newSkill.trim() || document.skills.length >= 8} onClick={() => { execute({ type: "skill.add", label: newSkill }); setNewSkill(""); }}><Plus size={15} />Add</button></div>
+      </section>}
+      {activeSection === "education" && <section className="collection-editor"><header><div><strong>Education</strong><small>{document.content.education.length}/8 entries</small></div><button type="button" disabled={document.content.education.length >= 8} onClick={() => execute({ type: "education.add" })}><Plus size={15} />Add</button></header>{document.content.education.map((item) => <article key={item.id}>
+        <div className="collection-title"><strong>{item.credential}</strong><button type="button" aria-label={`Remove ${item.credential}`} onClick={() => execute({ type: "education.remove", itemId: item.id })}><Trash2 size={14} /></button></div>
+        <BufferedField label="Credential" value={item.credential} maxLength={140} onCommit={(value) => execute({ type: "education.update", itemId: item.id, field: "credential", value })} />
+        <BufferedField label="Institution" value={item.institution} maxLength={120} allowEmpty onCommit={(value) => execute({ type: "education.update", itemId: item.id, field: "institution", value })} />
+        <BufferedField label="Period" value={item.period} maxLength={80} allowEmpty onCommit={(value) => execute({ type: "education.update", itemId: item.id, field: "period", value })} />
+        <BufferedField label="Details" value={item.summary} maxLength={500} multiline allowEmpty onCommit={(value) => execute({ type: "education.update", itemId: item.id, field: "summary", value })} />
+      </article>)}</section>}
+      {activeSection === "pages" && <PublishingEditor key="site-pages" document={document} publishedDocument={publishedDocument} execute={execute} kind="page" canUploadMedia={canUploadMedia} selectedItemId={previewTarget?.itemId} onSelect={(itemId) => onPreviewTarget?.({ section: "site pages", itemId })} onPublishItem={onPublishItem} publishingItemId={publishingItemId} publishError={itemPublishError} canDirectPublish={canDirectPublish} />}
+
       {activeSection === "hero" && (
         <div className="space-y-5">
           {flat && (

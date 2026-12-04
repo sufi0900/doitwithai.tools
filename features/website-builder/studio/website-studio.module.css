@@ -57,7 +57,7 @@
 }
 
 .workspaceGrid {
-  --inspector-width: clamp(337px, 30vw, var(--editor-width));
+  --inspector-width: clamp(370px, var(--editor-width), 540px);
   position: relative;
   display: grid;
   flex: 1;

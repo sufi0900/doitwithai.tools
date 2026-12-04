@@ -3,6 +3,11 @@
 import React from "react";
 import {
   ArrowLeft,
+  BriefcaseBusiness,
+  Files,
+  GraduationCap,
+  Layers,
+  ListTree,
   FileText,
   LayoutTemplate,
   Mail,
@@ -13,7 +18,12 @@ import {
 } from "lucide-react";
 
 export type StudioInspectorSectionId =
+  | "navbar"
   | "hero"
+  | "experience"
+  | "skills"
+  | "education"
+  | "pages"
   | "about"
   | "projects"
   | "blog"
@@ -27,11 +37,16 @@ export interface StudioInspectorSectionMeta {
 }
 
 export const STUDIO_INSPECTOR_SECTIONS: StudioInspectorSectionMeta[] = [
+  { id: "navbar", label: "Navbar", Icon: ListTree },
   { id: "hero", label: "Hero", Icon: LayoutTemplate },
   { id: "about", label: "About", Icon: User },
-  { id: "projects", label: "Tools & Projects", Icon: Wrench },
+  { id: "experience", label: "Experience", Icon: BriefcaseBusiness },
+  { id: "skills", label: "Capabilities", Icon: Layers },
+  { id: "education", label: "Education", Icon: GraduationCap },
+  { id: "projects", label: "Projects", Icon: Wrench },
   { id: "blog", label: "Blog Posts", Icon: FileText },
   { id: "contact", label: "Contact", Icon: Mail },
+  { id: "pages", label: "Site Pages", Icon: Files },
   { id: "theme", label: "Design & Theme", Icon: Palette },
 ];
 
@@ -107,10 +122,6 @@ export interface WebsiteStudioInspectorShellProps {
   children: React.ReactNode;
 }
 
-/**
- * Phase W2 — Clean 48px Section Icon Rail + 288px Context-Aware Left Inspector.
- * Eliminates the bloated "Shape the experience" header and nested blue template boxes.
- */
 export function WebsiteStudioInspectorShell({
   activeSection,
   onSelectSection,
@@ -127,12 +138,11 @@ export function WebsiteStudioInspectorShell({
   return (
     <aside
       aria-label="Website section inspector"
-      className="flex h-full shrink-0 border-r border-slate-200 bg-white text-slate-900 dark:border-white/[0.08] dark:bg-[#14171D] dark:text-slate-100"
+      className="flex h-full min-h-0 w-full overflow-hidden border-r border-slate-200 bg-white text-slate-900 dark:border-white/[0.08] dark:bg-[#14171D] dark:text-slate-100"
     >
-      {/* 48px Compact Section Icon Rail */}
       <nav
         aria-label="Website sections"
-        className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-slate-200 bg-slate-50/70 py-2.5 dark:border-white/[0.08] dark:bg-[#0F1116]"
+        className="flex w-28 shrink-0 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-slate-50/70 p-2 dark:border-white/[0.08] dark:bg-[#0F1116]"
       >
         {sections.map(({ id, label, Icon }) => {
           const active = activeSection === id;
@@ -144,7 +154,7 @@ export function WebsiteStudioInspectorShell({
               title={label}
               aria-label={label}
               aria-current={active ? "page" : undefined}
-              className={`relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
+              className={`relative flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-left text-[11px] font-medium leading-tight transition-colors ${
                 active
                   ? "bg-[#3B5BDB]/12 text-[#3B5BDB] dark:bg-[#4F6BFF]/20 dark:text-[#8BA3FF]"
                   : "text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-slate-100"
@@ -156,14 +166,14 @@ export function WebsiteStudioInspectorShell({
                   aria-hidden="true"
                 />
               ) : null}
-              <Icon className="h-4 w-4" />
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span>{label}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* 288px Context-Aware Inspector Body */}
-      <div className="flex w-[288px] flex-col min-h-0">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-3.5 dark:border-white/[0.08]">
           {drilldownTitle && onDrilldownBack ? (
             <button

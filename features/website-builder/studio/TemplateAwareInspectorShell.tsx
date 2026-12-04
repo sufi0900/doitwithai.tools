@@ -1,98 +1,39 @@
 "use client";
 
-import React, { useMemo } from "react";
-import {
-  FileText,
-  LayoutTemplate,
-  Mail,
-  Palette,
-  User,
-  Wrench,
-} from "lucide-react";
-import {
-  getTemplateStudioCapabilities,
-  type TemplateStudioCapabilities,
-} from "../domain/template-studio-capabilities";
+import { getTemplateStudioCapabilities } from "../domain/template-studio-capabilities";
+import type { PortfolioSection } from "../domain/site-document";
 import {
   STUDIO_INSPECTOR_SECTIONS,
   WebsiteStudioInspectorShell,
   type StudioInspectorSectionId,
-  type StudioInspectorSectionMeta,
   type WebsiteStudioInspectorShellProps,
 } from "./WebsiteStudioInspectorShell";
 
-export interface TemplateAwareInspectorShellProps
-  extends Omit<WebsiteStudioInspectorShellProps, "sections"> {
-  templateId?: string | null;
+interface TemplateAwareInspectorShellProps extends WebsiteStudioInspectorShellProps {
+  templateId: string;
+  contentSections: PortfolioSection[];
+  hasEducation: boolean;
 }
 
-/**
- * Phase V2-5 — Template-Aware Left Inspector Shell Adapter.
- *
- * Wraps `<WebsiteStudioInspectorShell />` and automatically filters the 48px
- * left icon rail using `getTemplateStudioCapabilities(templateId)` while
- * renaming the collection section label to match the active template family:
- * - Multi-Tool Directory -> `Tools`
- * - Single-Tool Website -> `Tool Widget & SEO`
- * - Portfolio -> `Projects & Case Studies`
- * - Blog / Newsletter -> hides collection tab entirely (shows `Hero`, `Blog Posts`, `About`, `Contact`, `Design & Theme`)
- * - SaaS / Startup -> `Products & Services`
- * - 3D Cinema -> `3D Showcase Items`
- */
 export function TemplateAwareInspectorShell({
   templateId,
-  activeSection,
-  onSelectSection,
-  ...rest
+  contentSections,
+  hasEducation,
+  ...props
 }: TemplateAwareInspectorShellProps) {
-  const capabilities: TemplateStudioCapabilities = useMemo(
-    () => getTemplateStudioCapabilities(templateId),
-    [templateId]
-  );
-
-  const filteredSections: StudioInspectorSectionMeta[] = useMemo(() => {
-    const allowedSet = new Set<StudioInspectorSectionId>(
-      capabilities.inspectorSections
-    );
-
-    const baseIcons: Record<
-      StudioInspectorSectionId,
-      React.ComponentType<{ className?: string }>
-    > = {
-      hero: LayoutTemplate,
-      about: User,
-      projects: Wrench,
-      blog: FileText,
-      contact: Mail,
-      theme: Palette,
-    };
-
-    return STUDIO_INSPECTOR_SECTIONS.filter((sec) => allowedSet.has(sec.id)).map(
-      (sec) => {
-        if (sec.id === "projects") {
-          return {
-            ...sec,
-            label: capabilities.projectsSectionLabel,
-            Icon: baseIcons.projects,
-          };
-        }
-        return sec;
-      }
-    );
-  }, [capabilities]);
-
-  const safeActiveSection: StudioInspectorSectionId = filteredSections.some(
-    (s) => s.id === activeSection
-  )
-    ? activeSection
-    : filteredSections[0]?.id ?? "hero";
-
-  return (
-    <WebsiteStudioInspectorShell
-      {...rest}
-      sections={filteredSections}
-      activeSection={safeActiveSection}
-      onSelectSection={onSelectSection}
-    />
-  );
+  const capabilities = getTemplateStudioCapabilities(templateId);
+  const allowed = new Set(capabilities.inspectorSections);
+  const ids: StudioInspectorSectionId[] = [
+    "navbar",
+    "hero",
+    ...contentSections.filter((id) => id === "experience" || id === "skills" || allowed.has(id)),
+    ...(hasEducation ? ["education" as const] : []),
+    ...(capabilities.hasSingleToolHero && !contentSections.includes("projects") ? ["projects" as const] : []),
+    ...(["blog", "pages", "theme"] as const).filter((id) => id === "pages" || allowed.has(id)),
+  ];
+  const sections = ids.map((id) => {
+    const section = STUDIO_INSPECTOR_SECTIONS.find((entry) => entry.id === id)!;
+    return id === "projects" ? { ...section, label: capabilities.projectsSectionLabel } : section;
+  });
+  return <WebsiteStudioInspectorShell {...props} sections={sections} />;
 }
