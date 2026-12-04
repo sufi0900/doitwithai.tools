@@ -46,11 +46,11 @@ const requestSchema = z.object({
 
 const aiPatchSchema = z.object({
   targetKeyword: z.string().min(2).max(100),
-  recommendedTitle: z.string().min(15).max(68),
-  recommendedMetaDescription: z.string().min(80).max(165),
-  recommendedH1: z.string().min(8).max(100),
-  geoAnswerCapsule50Words: z.string().min(30).max(400),
-  missingSubtopics: z.array(z.string().min(4).max(120)).min(3).max(6),
+  recommendedTitle: z.string().min(24).max(66),
+  recommendedMetaDescription: z.string().min(100).max(165),
+  recommendedH1: z.string().min(12).max(100),
+  geoAnswerCapsule50Words: z.string().min(40).max(420),
+  missingSubtopics: z.array(z.string().min(6).max(120)).min(3).max(6),
   recommendedFaqs: z
     .array(
       z.object({
@@ -72,38 +72,52 @@ interface CachedOnPagePayload {
   usedAi: boolean;
 }
 
+function titleCase(str: string): string {
+  return str
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
 function buildFallbackAiPatch(
   report: DeepOnPageDeterministicReport,
+  siteName = "",
 ): OnPageAiPatchV2 {
   const year = new Date().getUTCFullYear();
-  const kw = report.inferredKeyword;
+  const kw = titleCase(report.inferredKeyword || "Core Topic");
+  const brandSuffix = siteName.trim() ? ` | ${siteName.trim()}` : "";
+
+  // Never echo a short or identical current title/meta/H1 verbatim — actively sharpen it
+  const proposedTitle = `${kw}: Requirements, Checklist & Guide (${year})${brandSuffix}`.slice(
+    0,
+    60,
+  );
+  const proposedMeta = `Get clear, up-to-date ${kw.toLowerCase()} guidance for ${year}. Compare key criteria, avoid common pitfalls, and follow practical next steps.`.slice(
+    0,
+    156,
+  );
+  const proposedH1 = `${kw}: Complete ${year} Guide & Actionable Breakdown`;
+
   return {
-    targetKeyword: kw,
-    recommendedTitle: (report.title || `${kw} — Practical Guide (${year})`).slice(
-      0,
-      60,
-    ),
-    recommendedMetaDescription: (
-      report.metaDescription ||
-      `Explore ${kw} with step-by-step checklists, real benchmarks, and clear answers updated for ${year}.`
-    ).slice(0, 156),
-    recommendedH1: report.currentH1 || report.title || kw,
-    geoAnswerCapsule50Words: `${
-      report.currentH1 || kw
-    } delivers structured guidance on ${kw} with clear steps, verifiable criteria, and practical next actions designed for both readers and AI search citations.`,
+    targetKeyword: report.inferredKeyword,
+    recommendedTitle: proposedTitle,
+    recommendedMetaDescription: proposedMeta,
+    recommendedH1: proposedH1,
+    geoAnswerCapsule50Words: `${kw} requires aligning search intent, verified criteria, and clear next steps. This ${year} resource outlines the essential requirements, key decision points, and practical actions readers and AI search engines look for when evaluating ${kw.toLowerCase()}.`,
     missingSubtopics: [
-      `Key criteria and benchmarks for ${kw}`,
-      `Common ${kw} mistakes and how to fix them`,
-      `Step-by-step ${kw} checklist (${year})`,
+      `Eligibility criteria and key requirements for ${kw}`,
+      `Common ${kw} mistakes and how to resolve them fast`,
+      `Step-by-step ${kw} checklist updated for ${year}`,
     ],
     recommendedFaqs: [
       {
-        question: `What matters most when optimizing ${kw}?`,
-        answer: `Align your primary title, H1, opening summary, and structured schema with exact search intent, then connect related internal pages using descriptive anchors.`,
+        question: `What are the key requirements for ${kw} in ${year}?`,
+        answer: `Verify eligibility criteria, prepare required documentation early, and follow the step-by-step checklist tailored to your exact use case.`,
       },
       {
-        question: `How can this page earn more AI Overview citations?`,
-        answer: `Open each major H2 section with a concise 40–55 word direct answer, include concrete figures or checklists, and maintain valid JSON-LD structured data.`,
+        question: `How can you avoid common delays with ${kw}?`,
+        answer: `Double-check all core fields, align supporting evidence upfront, and review updated ${year} guidelines before submitting.`,
       },
     ],
   };
@@ -127,7 +141,6 @@ export async function POST(request: Request) {
 
     const body = requestSchema.parse(await request.json());
 
-    // 1. Strict Same-Domain Lock (blocks auditing arbitrary third-party domains)
     const domainCheck = assertUrlMatchesConnectedSite(
       body.url,
       body.connectedSiteUrl,
@@ -138,7 +151,6 @@ export async function POST(request: Request) {
       });
     }
 
-    // 2. SSRF Public URL Enforcement
     let safeUrl: URL;
     try {
       safeUrl = assertSafePublicUrl(domainCheck.normalizedUrl);
@@ -153,12 +165,11 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Hot KV Cache Check (<50ms, $0 AI cost on repeat loads)
     const cacheHash = createHash("sha256")
       .update(`${safeUrl.href}|${body.targetKeyword.trim().toLowerCase()}`)
       .digest("hex")
       .slice(0, 24);
-    const kvKey = `studio:onpage:v2:${cacheHash}`;
+    const kvKey = `studio:onpage:v3:${cacheHash}`;
 
     const cached = await readStudioKvJson<CachedOnPagePayload>(kvKey);
     if (cached && !body.forceRefresh) {
@@ -168,7 +179,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // 4. Live SSRF-Hardened Fetch
     const pageRes = await safePublicFetch(safeUrl.href, {
       timeoutMs: 9500,
       maxBytes: 750_000,
@@ -183,7 +193,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // 5. Deterministic 8-Category Rubric ($0 LLM cost)
     const report = runDeepOnPageRubric({
       pageUrl: pageRes.finalUrl || safeUrl.href,
       html: pageRes.text,
@@ -191,12 +200,12 @@ export async function POST(request: Request) {
       sitemapUrls: body.sitemapUrls,
     });
 
-    // 6. Content-Hash Guard: Reuse cached AI patch if visible copy did not change!
     let aiPatch: OnPageAiPatchV2;
     let usedAi = false;
 
     if (
       cached &&
+      !body.forceRefresh &&
       cached.report.contentHash === report.contentHash &&
       cached.aiPatch
     ) {
@@ -212,16 +221,17 @@ export async function POST(request: Request) {
 
         const { data } = await generateStudioStructured({
           schema: aiPatchSchema,
-          schemaName: "studio_onpage_v2_patch",
+          schemaName: "studio_onpage_v3_patch",
           maxOutputTokens: 2000,
           timeoutMs: 24_000,
-          temperature: 0.3,
-          systemPrompt: `You are a Principal On-Page SEO & GEO Specialist. Generate a page-type-safe optimization patch for this ${report.pageType} page in ${new Date().getUTCFullYear()}.
-RULES:
-- Never turn a homepage, service, tool, or landing page into a generic blog post.
-- Address the actual audit findings listed in auditIssues.
-- Keep recommendedTitle <= 60 chars, recommendedMetaDescription 135-158 chars, and geoAnswerCapsule50Words 40-55 words.
-- Return valid JSON only.`,
+          temperature: 0.4,
+          systemPrompt: `You are a Principal On-Page SEO, CTR Copywriter & GEO Specialist optimizing a ${report.pageType} page in ${new Date().getUTCFullYear()}.
+STRICT RULES:
+1. NEVER return currentTitle, currentMetaDescription, or currentH1 verbatim/unchanged — every recommendation MUST be a measurably stronger, CTR-engineered rewrite tailored to the actual page content and target keyword.
+2. Front-load the target keyword naturally in recommendedTitle (48–60 chars) and recommendedMetaDescription (135–156 chars with a concrete value hook).
+3. Respect pageType (${report.pageType}): never turn a homepage, service, or tool page into a generic blog post.
+4. Make geoAnswerCapsule50Words a crisp 40–55 word direct answer citing concrete specifics from bodyExcerpt.
+5. Return valid JSON only.`,
           userPrompt: JSON.stringify({
             url: report.pageUrl,
             pageType: report.pageType,
@@ -235,16 +245,16 @@ RULES:
             h2Headings: report.h2Headings.slice(0, 10),
             topicalNgrams: report.topicalNgrams.slice(0, 8).map((n) => n.phrase),
             auditIssues: failedOrReview,
-            bodyExcerpt: report.bodyExcerpt.slice(0, 1200),
+            bodyExcerpt: report.bodyExcerpt.slice(0, 1400),
           }),
         });
         aiPatch = data;
         usedAi = true;
       } catch {
-        aiPatch = buildFallbackAiPatch(report);
+        aiPatch = buildFallbackAiPatch(report, body.siteName);
       }
     } else {
-      aiPatch = buildFallbackAiPatch(report);
+      aiPatch = buildFallbackAiPatch(report, body.siteName);
     }
 
     const payload: CachedOnPagePayload = {
@@ -255,7 +265,7 @@ RULES:
       usedAi,
     };
 
-    await writeStudioKvJson(kvKey, payload, 21_600); // 6 hours
+    await writeStudioKvJson(kvKey, payload, 21_600);
 
     return NextResponse.json(payload, { headers: STUDIO_SECURITY_HEADERS });
   } catch (err) {

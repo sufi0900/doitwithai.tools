@@ -4,7 +4,7 @@ import { normalizeApexHost } from "@/lib/studio/domain-lock";
 import { partitionVisibleAndLocked, type StudioTierKey } from "@/lib/studio/entitlements";
 
 /**
- * Shared Studio SEO Audit History & Auto-Restore Store (V3).
+ * Shared Studio SEO Audit History & Auto-Restore Store (V3.1).
  * Powers instant (<50ms, $0 API cost) Auto-Restore of the most recently audited URL
  * and clickable Audit History Cards across all 3 Studio SEO Pillars:
  *   1. On-Page AI SEO (/studio/on-page)
@@ -14,14 +14,48 @@ import { partitionVisibleAndLocked, type StudioTierKey } from "@/lib/studio/enti
 
 export type StudioSeoPillar = "on-page" | "technical" | "off-page";
 
+/**
+ * Shared control contract between `StudioOnPageV3Workspace` and `AnalyzerClient`.
+ * Allows Studio to hide the duplicate public URL/Paste-HTML card, trigger live audits
+ * from the single Studio command bar, and restore full saved audit payloads in <50ms.
+ */
+export interface StudioAnalyzerControlProps {
+  /** Hides AnalyzerClient's own Page URL / Paste HTML / Try example input card inside Studio */
+  hideInputCard: boolean;
+  /** Connected-domain URL selected from the single Studio Sitemap dropdown */
+  controlledUrl: string;
+  /** Optional target keyword from the single Studio command bar */
+  controlledKeyword: string;
+  /** Incrementing counter that triggers AnalyzerClient to execute a fresh live audit */
+  triggerRunId: number;
+  /** Cached AnalyzerClient `page` payload restored instantaneously from History (<50ms, $0 cost) */
+  restoredPage: unknown | null;
+  /** Callback invoked when AnalyzerClient finishes a live audit so Studio persists the full report */
+  onPageAudited?: (result: {
+    pageUrl: string;
+    pageTitle: string;
+    overallScore: number;
+    criticalCount: number;
+    reviewCount: number;
+    passedCount: number;
+    rawPage: unknown;
+  }) => void;
+  /** Callback reporting AnalyzerClient's live loading state to the unified Studio header */
+  onLoadingChange?: (loading: boolean) => void;
+}
+
 export interface StudioAuditHistoryEntry<TPayload = Record<string, unknown>> {
   id: string;
   pillar: StudioSeoPillar;
   siteHost: string;
   pageUrl: string;
+  pageTitle?: string;
   targetKeyword: string;
   overallScore: number;
   scoreDelta: number | null;
+  criticalCount?: number;
+  reviewCount?: number;
+  passedCount?: number;
   pageType?: string;
   summaryLabel?: string;
   auditedAtIso: string;
@@ -111,8 +145,12 @@ export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(param
   pillar: StudioSeoPillar;
   connectedSiteUrl: string;
   pageUrl: string;
+  pageTitle?: string;
   targetKeyword?: string;
   overallScore: number;
+  criticalCount?: number;
+  reviewCount?: number;
+  passedCount?: number;
   pageType?: string;
   summaryLabel?: string;
   payload: TPayload;
@@ -132,7 +170,7 @@ export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(param
 
   const scoreDelta =
     previousForUrl && typeof previousForUrl.overallScore === "number"
-      ? params.overallScore - previousForUrl.overallScore
+      ? Math.round(params.overallScore) - previousForUrl.overallScore
       : null;
 
   const entry: StudioAuditHistoryEntry<TPayload> = {
@@ -140,16 +178,19 @@ export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(param
     pillar: params.pillar,
     siteHost,
     pageUrl: params.pageUrl,
+    pageTitle: params.pageTitle?.trim() || previousForUrl?.pageTitle,
     targetKeyword: (params.targetKeyword || "").trim(),
     overallScore: Math.max(0, Math.min(100, Math.round(params.overallScore))),
     scoreDelta,
-    pageType: params.pageType,
-    summaryLabel: params.summaryLabel,
+    criticalCount: params.criticalCount ?? previousForUrl?.criticalCount,
+    reviewCount: params.reviewCount ?? previousForUrl?.reviewCount,
+    passedCount: params.passedCount ?? previousForUrl?.passedCount,
+    pageType: params.pageType ?? previousForUrl?.pageType,
+    summaryLabel: params.summaryLabel ?? previousForUrl?.summaryLabel,
     auditedAtIso: new Date().toISOString(),
     payload: params.payload,
   };
 
-  // Deduplicate by normalized URL so History Cards stay clean and scannable (most recent first)
   const deduped = [
     entry,
     ...existing.filter((item) => normalizeHistoryUrl(item.pageUrl) !== normUrl),
@@ -166,19 +207,54 @@ export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(param
         params.pageUrl,
       );
     } catch {
-      // If quota is tight, trim oldest payloads and retry once
       try {
         window.localStorage.setItem(
           historyStorageKey(params.pillar, params.connectedSiteUrl),
-          JSON.stringify(deduped.slice(0, 10)),
+          JSON.stringify(deduped.slice(0, 8)),
         );
       } catch {
-        // Ignore storage quota errors in restricted browsing contexts
+        // Ignore storage quota errors
       }
     }
   }
 
   return { entry, history: deduped };
+}
+
+export function deleteLocalAuditSnapshot<TPayload = Record<string, unknown>>(
+  pillar: StudioSeoPillar,
+  connectedSiteUrl: string,
+  pageUrl: string,
+): StudioAuditHistoryEntry<TPayload>[] {
+  const norm = normalizeHistoryUrl(pageUrl);
+  const existing = readLocalAuditHistory<TPayload>(pillar, connectedSiteUrl);
+  const remaining = existing.filter(
+    (item) => normalizeHistoryUrl(item.pageUrl) !== norm,
+  );
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(
+        historyStorageKey(pillar, connectedSiteUrl),
+        JSON.stringify(remaining),
+      );
+      const last = readLastAuditedUrl(pillar, connectedSiteUrl);
+      if (normalizeHistoryUrl(last) === norm) {
+        if (remaining[0]?.pageUrl) {
+          window.localStorage.setItem(
+            lastUrlStorageKey(pillar, connectedSiteUrl),
+            remaining[0].pageUrl,
+          );
+        } else {
+          window.localStorage.removeItem(
+            lastUrlStorageKey(pillar, connectedSiteUrl),
+          );
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return remaining;
 }
 
 export function partitionVisibleHistory<TPayload>(
@@ -195,10 +271,6 @@ export function partitionVisibleHistory<TPayload>(
   return partitionVisibleAndLocked(entries, FREE_VISIBLE_HISTORY_CARDS);
 }
 
-/**
- * Resolves the signed-in user's Supabase JWT access token (if available)
- * using the async `browserAccounts()` client.
- */
 async function resolveAccessToken(): Promise<string | null> {
   try {
     const { browserAccounts } = await import("@/features/tools-workspace/supabase");
@@ -211,10 +283,6 @@ async function resolveAccessToken(): Promise<string | null> {
   }
 }
 
-/**
- * Mirrors an On-Page audit snapshot to `/api/studio/cloud/audits` (`studio_page_audits` RLS).
- * Non-blocking and best-effort so local UX remains instantaneous.
- */
 export async function syncOnPageAuditToCloud(params: {
   siteId?: string;
   pageUrl: string;
@@ -251,10 +319,6 @@ export async function syncOnPageAuditToCloud(params: {
   }
 }
 
-/**
- * Hydrates On-Page audit history from `/api/studio/cloud/audits` when signed in,
- * merging with local history so returning users on a new device still get Auto-Restore.
- */
 export async function hydrateOnPageHistoryFromCloud<TPayload = Record<string, unknown>>(params: {
   connectedSiteUrl: string;
   siteId?: string;
@@ -311,6 +375,7 @@ export async function hydrateOnPageHistoryFromCloud<TPayload = Record<string, un
         payload: {
           report: row.deterministic_report ?? null,
           aiPatch: row.ai_patch ?? null,
+          analyzerPage: null,
         } as unknown as TPayload,
       });
     }

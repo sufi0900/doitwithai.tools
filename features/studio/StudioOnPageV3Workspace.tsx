@@ -1,19 +1,22 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
+  ChevronDown,
   Clock,
   Copy,
   FilePenLine,
   History,
   Link2,
+  Loader2,
   Lock,
   RefreshCw,
   Search,
   ShieldCheck,
   Sparkles,
+  Trash2,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
@@ -28,6 +31,7 @@ import {
   type StudioTierKey,
 } from "@/lib/studio/entitlements";
 import {
+  deleteLocalAuditSnapshot,
   formatRelativeAuditTime,
   formatShortUrlPath,
   hydrateOnPageHistoryFromCloud,
@@ -37,6 +41,7 @@ import {
   readLocalAuditHistory,
   saveLocalAuditSnapshot,
   syncOnPageAuditToCloud,
+  type StudioAnalyzerControlProps,
   type StudioAuditHistoryEntry,
 } from "@/lib/studio/seo-audit-history";
 import type { DeepOnPageDeterministicReport } from "@/lib/studio/on-page-rubric.server";
@@ -48,9 +53,11 @@ export interface SitemapUrlOption {
   title: string;
 }
 
-export interface OnPageImproveSnapshot {
+export interface UnifiedOnPageAuditPayload {
   report: DeepOnPageDeterministicReport | null;
   aiPatch: OnPageAiPatchV2 | null;
+  /** Full AnalyzerClient `page` object for instant <50ms restoration of the entire 8-section audit */
+  analyzerPage: unknown | null;
   cached?: boolean;
   usedAi?: boolean;
 }
@@ -63,9 +70,7 @@ export interface StudioOnPageV3WorkspaceProps {
   audience?: string;
   sitemapUrls: SitemapUrlOption[];
   userTier?: StudioTierKey;
-  /** Stays false until live Stripe/Paddle webhooks + STUDIO_BILLING_ENFORCEMENT=true are enabled */
   billingEnforced?: boolean;
-  /** Lifetime Improve AI previews already consumed on Free tier */
   freeImprovePreviewsUsed?: number;
   onOpenInWriter?: (keyword: string, subtopics: string[], sourceUrl: string) => void;
 }
@@ -74,19 +79,17 @@ const FREE_IMPROVE_PREVIEW_LIMIT = 2;
 const FREE_VISIBLE_INTERNAL_LINKS = 1;
 
 /**
- * Pillar #1 — On-Page AI SEO V3 Workspace (/studio/on-page).
+ * Pillar #1 — Unified On-Page AI SEO Studio Workspace (V3.1 Systems Redesign).
  *
- * Architectural pillars:
- * 1. Reuses the real flagship `features/on-page-analyzer/AnalyzerClient.tsx` directly inside
- *    Studio (zero watered-down clone, full 8-section left sub-nav, SERP preview, heading tree,
- *    readability, alt editor, structured data, AI search review).
- * 2. Wraps it with Studio-exclusive upgrades:
- *    - Strict Same-Domain Connected Sitemap URL Dropdown (`assertUrlMatchesConnectedSite`)
- *    - Auto-Restore Last Audited URL on visit (never blank!) + Clickable Audit History Cards
- *      (<50ms cached restore at $0 cost) + dedicated `Re-Audit Live` button
- *    - Clean separation between the `Audit` view and the `Studio Improve` tab (Sitemap Missing
- *      Internal Links, Cannibalization Guard, Page-Type-Safe AI Rewrites, 1-click Expand in Writer)
- *    - Ready for Free vs. Paid Warm Amber `StudioUpgradeBlurOverlay` gating.
+ * Strictly ONE clean workflow — zero duplicate URL inputs, zero duplicate buttons:
+ *  1. Single Connected Sitemap Combobox (strictly domain-locked; users cannot type arbitrary URLs)
+ *     + Optional Target Keyword + ONE Primary `Analyze Page` button.
+ *  2. Clicking `Analyze Page` runs BOTH the full flagship `AnalyzerClient` engine (with its
+ *     duplicate input card hidden) AND Studio Sitemap Intelligence (Missing Internal Links,
+ *     Cannibalization Guard, sharper Page-Type-Safe AI Rewrites, Expand in Writer) in parallel.
+ *  3. Both payloads save together into rich clickable Audit History Cards. Clicking any History
+ *     Card restores the ENTIRE unified audit below in <50ms at $0 API cost, and reveals the
+ *     contextual `Re-Audit Live` button right on the active report header.
  */
 export function StudioOnPageV3Workspace({
   connectedSiteUrl,
@@ -105,25 +108,56 @@ export function StudioOnPageV3Workspace({
     [connectedSiteUrl],
   );
 
-  const [activeTab, setActiveTab] = useState<"analyzer" | "improve">("analyzer");
-  const [selectedUrl, setSelectedUrl] = useState<string>("");
-  const [urlFilter, setUrlFilter] = useState<string>("");
-  const [targetKeyword, setTargetKeyword] = useState<string>("");
-  const [domainError, setDomainError] = useState<string>("");
-  const [apiError, setApiError] = useState<string>("");
-  const [loadingImprove, setLoadingImprove] = useState<boolean>(false);
-  const [activeSnapshot, setActiveSnapshot] =
-    useState<OnPageImproveSnapshot | null>(null);
-  const [history, setHistory] = useState<
-    StudioAuditHistoryEntry<OnPageImproveSnapshot>[]
-  >([]);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [analyzerMountKey, setAnalyzerMountKey] = useState<number>(0);
+  // Build normalized selectable list strictly from connected site (fallback to homepage if sitemap empty)
+  const selectableUrls = useMemo<SitemapUrlOption[]>(() => {
+    if (sitemapUrls.length > 0) return sitemapUrls;
+    if (connectedSiteUrl) {
+      return [{ url: connectedSiteUrl, title: siteName || apexHost || "Homepage" }];
+    }
+    return [];
+  }, [sitemapUrls, connectedSiteUrl, siteName, apexHost]);
 
-  // 1. Auto-Restore Last Audited URL + Hydrate Clickable Audit History Cards on mount
+  const [selectedUrl, setSelectedUrl] = useState<string>("");
+  const [targetKeyword, setTargetKeyword] = useState<string>("");
+  const [pickerOpen, setPickerOpen] = useState<boolean>(false);
+  const [pickerSearch, setPickerSearch] = useState<string>("");
+  const pickerRef = useRef<HTMLDivElement | null>(null);
+
+  const [triggerRunId, setTriggerRunId] = useState<number>(0);
+  const [analyzerLoading, setAnalyzerLoading] = useState<boolean>(false);
+  const [improveLoading, setImproveLoading] = useState<boolean>(false);
+  const [apiError, setApiError] = useState<string>("");
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const [activePayload, setActivePayload] =
+    useState<UnifiedOnPageAuditPayload | null>(null);
+  const [activeAuditSource, setActiveAuditSource] = useState<
+    "restored" | "live" | null
+  >(null);
+  const [activeAuditedAt, setActiveAuditedAt] = useState<string>("");
+  const [history, setHistory] = useState<
+    StudioAuditHistoryEntry<UnifiedOnPageAuditPayload>[]
+  >([]);
+
+  const latestPayloadRef = useRef<UnifiedOnPageAuditPayload | null>(null);
+  latestPayloadRef.current = activePayload;
+
+  // Close searchable sitemap combobox on outside click
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [pickerOpen]);
+
+  // 1. Auto-Restore Last Audited URL + Full Unified Snapshot on mount (never blank!)
   useEffect(() => {
     if (!connectedSiteUrl) return;
-    const localHistory = readLocalAuditHistory<OnPageImproveSnapshot>(
+    const localHistory = readLocalAuditHistory<UnifiedOnPageAuditPayload>(
       "on-page",
       connectedSiteUrl,
     );
@@ -140,20 +174,16 @@ export function StudioOnPageV3Workspace({
       if (matched) {
         setSelectedUrl(matched.pageUrl);
         setTargetKeyword(matched.targetKeyword || "");
-        if (matched.payload?.report) {
-          setActiveSnapshot(matched.payload);
-        }
+        setActivePayload(matched.payload);
+        setActiveAuditSource("restored");
+        setActiveAuditedAt(matched.auditedAtIso);
       }
-    } else if (lastUrl) {
-      setSelectedUrl(lastUrl);
-    } else if (sitemapUrls.length > 0) {
-      setSelectedUrl(sitemapUrls[0]!.url);
-    } else {
-      setSelectedUrl(connectedSiteUrl);
+    } else if (selectableUrls.length > 0) {
+      setSelectedUrl(selectableUrls[0]!.url);
     }
 
     let cancelled = false;
-    void hydrateOnPageHistoryFromCloud<OnPageImproveSnapshot>({
+    void hydrateOnPageHistoryFromCloud<UnifiedOnPageAuditPayload>({
       connectedSiteUrl,
       siteId,
     }).then((merged) => {
@@ -162,33 +192,41 @@ export function StudioOnPageV3Workspace({
       if (localHistory.length === 0 && merged[0]) {
         setSelectedUrl(merged[0].pageUrl);
         setTargetKeyword(merged[0].targetKeyword || "");
-        if (merged[0].payload?.report) {
-          setActiveSnapshot(merged[0].payload);
-        }
+        setActivePayload(merged[0].payload);
+        setActiveAuditSource("restored");
+        setActiveAuditedAt(merged[0].auditedAtIso);
       }
     });
 
     return () => {
       cancelled = true;
     };
-  }, [connectedSiteUrl, siteId, sitemapUrls]);
+  }, [connectedSiteUrl, siteId, selectableUrls]);
 
-  const filteredSitemapUrls = useMemo(() => {
-    const q = urlFilter.trim().toLowerCase();
-    if (!q) return sitemapUrls.slice(0, 150);
-    return sitemapUrls
+  const filteredSitemapOptions = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    if (!q) return selectableUrls.slice(0, 120);
+    return selectableUrls
       .filter(
         (u) =>
           u.url.toLowerCase().includes(q) || u.title.toLowerCase().includes(q),
       )
-      .slice(0, 150);
-  }, [sitemapUrls, urlFilter]);
+      .slice(0, 120);
+  }, [selectableUrls, pickerSearch]);
+
+  const selectedSitemapEntry = useMemo(
+    () =>
+      selectableUrls.find(
+        (u) => normalizeHistoryUrl(u.url) === normalizeHistoryUrl(selectedUrl),
+      ) || null,
+    [selectableUrls, selectedUrl],
+  );
 
   // Keyword Cannibalization Guard across synced sitemap URLs
   const cannibalizationMatches = useMemo(() => {
     const kw = (
       targetKeyword ||
-      activeSnapshot?.report?.inferredKeyword ||
+      activePayload?.report?.inferredKeyword ||
       ""
     )
       .trim()
@@ -210,9 +248,8 @@ export function StudioOnPageV3Workspace({
       .sort((a, b) => b.score - a.score)
       .slice(0, 4)
       .map((entry) => entry.item);
-  }, [targetKeyword, activeSnapshot, sitemapUrls, selectedUrl]);
+  }, [targetKeyword, activePayload, sitemapUrls, selectedUrl]);
 
-  // Free vs. Paid gating calculations (active only when billingEnforced=true on free tier)
   const isFreeGated = billingEnforced && userTier === "free";
   const improveAiLocked =
     isFreeGated && freeImprovePreviewsUsed >= FREE_IMPROVE_PREVIEW_LIMIT;
@@ -223,22 +260,27 @@ export function StudioOnPageV3Workspace({
   );
 
   const missingLinksPartition = useMemo(() => {
-    const links = activeSnapshot?.report?.missingInternalLinks ?? [];
+    const links = activePayload?.report?.missingInternalLinks ?? [];
     if (!isFreeGated) return { visible: links, lockedCount: 0 };
     return partitionVisibleAndLocked(links, FREE_VISIBLE_INTERNAL_LINKS);
-  }, [activeSnapshot, isFreeGated]);
+  }, [activePayload, isFreeGated]);
 
-  const runStudioImproveAudit = useCallback(
+  // Unified runner: executes BOTH the flagship AnalyzerClient AND Studio Sitemap/AI Improve together
+  const runUnifiedAudit = useCallback(
     async (opts?: { urlOverride?: string; forceRefresh?: boolean }) => {
       const candidate = (opts?.urlOverride ?? selectedUrl).trim();
       const check = assertUrlMatchesConnectedSite(candidate, connectedSiteUrl);
       if ("reason" in check) {
-        setDomainError(check.reason);
+        setApiError(check.reason);
         return;
       }
-      setDomainError("");
+
       setApiError("");
-      setLoadingImprove(true);
+      setSelectedUrl(check.normalizedUrl);
+      setActiveAuditSource("live");
+      setImproveLoading(true);
+      // Trigger flagship AnalyzerClient live run simultaneously
+      setTriggerRunId((id) => id + 1);
 
       try {
         const res = await fetch("/api/studio/on-page-v2", {
@@ -268,30 +310,34 @@ export function StudioOnPageV3Workspace({
         if (!res.ok || !data.ok || !data.report) {
           setApiError(
             data?.error?.message ||
-              "Could not complete Studio On-Page Improve scan. Retry shortly.",
+              "Could not complete Studio Sitemap & AI Rewrite scan. Retry shortly.",
           );
           return;
         }
 
-        const snapshot: OnPageImproveSnapshot = {
+        const mergedPayload: UnifiedOnPageAuditPayload = {
           report: data.report,
           aiPatch: data.aiPatch ?? null,
+          analyzerPage: latestPayloadRef.current?.analyzerPage ?? null,
           cached: Boolean(data.cached),
           usedAi: Boolean(data.usedAi),
         };
 
-        setActiveSnapshot(snapshot);
-        setSelectedUrl(check.normalizedUrl);
+        setActivePayload(mergedPayload);
+        setActiveAuditedAt(data.report.auditedAtIso);
 
-        const saved = saveLocalAuditSnapshot<OnPageImproveSnapshot>({
+        const saved = saveLocalAuditSnapshot<UnifiedOnPageAuditPayload>({
           pillar: "on-page",
           connectedSiteUrl,
           pageUrl: check.normalizedUrl,
+          pageTitle: data.report.title || selectedSitemapEntry?.title || "",
           targetKeyword: targetKeyword.trim() || data.report.inferredKeyword,
           overallScore: data.report.overallScore,
+          criticalCount: data.report.criticalCount,
+          reviewCount: data.report.reviewCount,
+          passedCount: data.report.passedCount,
           pageType: data.report.pageType,
-          summaryLabel: `${data.report.passedCount} passed · ${data.report.criticalCount} critical`,
-          payload: snapshot,
+          payload: mergedPayload,
         });
         setHistory(saved.history);
 
@@ -306,9 +352,9 @@ export function StudioOnPageV3Workspace({
           aiPatch: (data.aiPatch ?? null) as unknown as Record<string, unknown> | null,
         });
       } catch {
-        setApiError("Network error while running Studio On-Page Improve scan.");
+        setApiError("Network error while running unified On-Page audit.");
       } finally {
-        setLoadingImprove(false);
+        setImproveLoading(false);
       }
     },
     [
@@ -320,21 +366,84 @@ export function StudioOnPageV3Workspace({
       audience,
       sitemapUrls,
       siteId,
+      selectedSitemapEntry,
     ],
   );
 
-  // Instant (<50ms, $0 API cost) restore from Audit History Card
+  // Called by AnalyzerClient when its full 8-section live audit finishes — merges into the same History Card!
+  const handleAnalyzerCompleted = useCallback(
+    (result: {
+      pageUrl: string;
+      pageTitle: string;
+      overallScore: number;
+      criticalCount: number;
+      reviewCount: number;
+      passedCount: number;
+      rawPage: unknown;
+    }) => {
+      const targetUrl = result.pageUrl || selectedUrl;
+      const merged: UnifiedOnPageAuditPayload = {
+        report: latestPayloadRef.current?.report ?? null,
+        aiPatch: latestPayloadRef.current?.aiPatch ?? null,
+        analyzerPage: result.rawPage,
+        cached: false,
+        usedAi: latestPayloadRef.current?.usedAi,
+      };
+      setActivePayload(merged);
+      setActiveAuditedAt(new Date().toISOString());
+
+      const saved = saveLocalAuditSnapshot<UnifiedOnPageAuditPayload>({
+        pillar: "on-page",
+        connectedSiteUrl,
+        pageUrl: targetUrl,
+        pageTitle: result.pageTitle || latestPayloadRef.current?.report?.title || "",
+        targetKeyword:
+          targetKeyword.trim() ||
+          latestPayloadRef.current?.report?.inferredKeyword ||
+          "",
+        overallScore: result.overallScore,
+        criticalCount: result.criticalCount,
+        reviewCount: result.reviewCount,
+        passedCount: result.passedCount,
+        pageType: latestPayloadRef.current?.report?.pageType || "page",
+        payload: merged,
+      });
+      setHistory(saved.history);
+    },
+    [connectedSiteUrl, selectedUrl, targetKeyword],
+  );
+
+  // Instant (<50ms, $0 API cost) full restore when clicking any History Card
   const handleSelectHistoryCard = (
-    entry: StudioAuditHistoryEntry<OnPageImproveSnapshot>,
+    entry: StudioAuditHistoryEntry<UnifiedOnPageAuditPayload>,
   ) => {
-    setDomainError("");
     setApiError("");
     setSelectedUrl(entry.pageUrl);
     setTargetKeyword(entry.targetKeyword || "");
-    if (entry.payload?.report) {
-      setActiveSnapshot(entry.payload);
+    setActivePayload(entry.payload);
+    setActiveAuditSource("restored");
+    setActiveAuditedAt(entry.auditedAtIso);
+  };
+
+  const handleRemoveHistoryCard = (
+    e: React.MouseEvent,
+    pageUrl: string,
+  ) => {
+    e.stopPropagation();
+    const remaining = deleteLocalAuditSnapshot<UnifiedOnPageAuditPayload>(
+      "on-page",
+      connectedSiteUrl,
+      pageUrl,
+    );
+    setHistory(remaining);
+    if (normalizeHistoryUrl(pageUrl) === normalizeHistoryUrl(selectedUrl)) {
+      if (remaining[0]) {
+        handleSelectHistoryCard(remaining[0]);
+      } else {
+        setActivePayload(null);
+        setActiveAuditSource(null);
+      }
     }
-    setAnalyzerMountKey((k) => k + 1);
   };
 
   const handleCopyText = (key: string, text: string) => {
@@ -345,195 +454,177 @@ export function StudioOnPageV3Workspace({
     }
   };
 
-  const handleUrlInputChange = (nextUrl: string) => {
-    setSelectedUrl(nextUrl);
-    if (!nextUrl.trim()) {
-      setDomainError("");
-      return;
-    }
-    const check = assertUrlMatchesConnectedSite(nextUrl, connectedSiteUrl);
-    if ("reason" in check) {
-      setDomainError(check.reason);
-    } else {
-      setDomainError("");
-    }
-  };
+  const isRunningAny = analyzerLoading || improveLoading;
+
+  const studioControl = useMemo<StudioAnalyzerControlProps>(
+    () => ({
+      hideInputCard: true,
+      controlledUrl: selectedUrl || connectedSiteUrl,
+      controlledKeyword: targetKeyword,
+      triggerRunId,
+      restoredPage: activePayload?.analyzerPage ?? null,
+      onPageAudited: handleAnalyzerCompleted,
+      onLoadingChange: setAnalyzerLoading,
+    }),
+    [
+      selectedUrl,
+      connectedSiteUrl,
+      targetKeyword,
+      triggerRunId,
+      activePayload?.analyzerPage,
+      handleAnalyzerCompleted,
+    ],
+  );
 
   return (
     <div
       data-testid="studio-onpage-v3-workspace"
       className="space-y-5 text-slate-900 dark:text-slate-100"
     >
-      {/* 1. Studio Connected-Domain Sitemap Command Bar */}
+      {/* 1. SINGLE UNIFIED COMMAND BAR: 1 Sitemap Combobox + 1 Optional Keyword + 1 Analyze Button */}
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#181C24] sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3.5 dark:border-white/[0.08]">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-              <ShieldCheck size={13} aria-hidden="true" />
-              <span>Domain Locked: {apexHost || "Not connected"}</span>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+              <ShieldCheck size={12} aria-hidden="true" />
+              <span>{apexHost || "Connect a site"}</span>
             </span>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium tabular-nums text-slate-600 dark:border-white/10 dark:bg-[#14171D] dark:text-slate-300">
-              {sitemapUrls.length.toLocaleString()} sitemap URLs synced
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              {selectableUrls.length.toLocaleString()} synced sitemap URLs ·
+              Domain-locked
             </span>
-          </div>
-
-          {/* Clean 2-Mode Switcher: Flagship Analyzer vs Studio Improve */}
-          <div
-            role="tablist"
-            aria-label="On-Page SEO workspace mode"
-            className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-[#14171D]"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "analyzer"}
-              onClick={() => setActiveTab("analyzer")}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                activeTab === "analyzer"
-                  ? "bg-[#3B5BDB] text-white shadow-sm dark:bg-[#4F6BFF]"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-              }`}
-            >
-              Audit Analyzer
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "improve"}
-              onClick={() => {
-                setActiveTab("improve");
-                if (!activeSnapshot && selectedUrl && !loadingImprove) {
-                  void runStudioImproveAudit();
-                }
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                activeTab === "improve"
-                  ? "bg-[#3B5BDB] text-white shadow-sm dark:bg-[#4F6BFF]"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-              }`}
-            >
-              <Sparkles size={12} aria-hidden="true" />
-              <span>Studio Improve</span>
-              {activeSnapshot?.report?.missingInternalLinks.length ? (
-                <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] tabular-nums">
-                  {activeSnapshot.report.missingInternalLinks.length}
-                </span>
-              ) : null}
-            </button>
           </div>
         </div>
 
-        {/* Sitemap Dropdown + Target Keyword + Re-Audit Live */}
-        <div className="mt-4 grid gap-3 lg:grid-cols-12">
-          <div className="lg:col-span-6">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void runUnifiedAudit({ forceRefresh: false });
+          }}
+          className="grid gap-3 md:grid-cols-12 md:items-end"
+        >
+          {/* Single Searchable Connected Sitemap Combobox (no arbitrary external URL typing!) */}
+          <div ref={pickerRef} className="relative md:col-span-6">
             <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Select Page from Connected Sitemap
+              Page to Audit
             </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              {sitemapUrls.length > 0 ? (
-                <select
-                  aria-label="Connected sitemap URL"
-                  value={
-                    sitemapUrls.some((s) => s.url === selectedUrl)
-                      ? selectedUrl
-                      : ""
-                  }
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      handleUrlInputChange(e.target.value);
-                      setAnalyzerMountKey((k) => k + 1);
-                    }
-                  }}
-                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-white dark:focus:border-[#4F6BFF]"
-                >
-                  <option value="">Choose from {sitemapUrls.length} synced URLs…</option>
-                  {filteredSitemapUrls.map((entry) => (
-                    <option key={entry.url} value={entry.url}>
-                      {formatShortUrlPath(entry.url)}
-                      {entry.title ? ` — ${entry.title.slice(0, 52)}` : ""}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              <input
-                type="text"
-                value={selectedUrl}
-                onChange={(e) => handleUrlInputChange(e.target.value)}
-                placeholder={`https://${apexHost || "yourdomain.com"}/page-path`}
-                aria-label="Target page URL on connected domain"
-                className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-white dark:focus:border-[#4F6BFF]"
+            <button
+              type="button"
+              aria-expanded={pickerOpen}
+              aria-haspopup="listbox"
+              onClick={() => setPickerOpen((open) => !open)}
+              className="flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-left text-xs font-medium text-slate-900 transition hover:border-[#3B5BDB] focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-white dark:hover:border-[#4F6BFF]"
+            >
+              <span className="truncate font-mono">
+                {selectedUrl
+                  ? formatShortUrlPath(selectedUrl)
+                  : "Select a page from your sitemap…"}
+              </span>
+              <ChevronDown
+                size={14}
+                className={`shrink-0 text-slate-400 transition ${pickerOpen ? "rotate-180" : ""}`}
+                aria-hidden="true"
               />
-            </div>
-            {sitemapUrls.length > 20 ? (
-              <div className="relative mt-2">
-                <Search
-                  size={12}
-                  className="pointer-events-none absolute left-2.5 top-2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  value={urlFilter}
-                  onChange={(e) => setUrlFilter(e.target.value)}
-                  placeholder="Filter sitemap dropdown by path or title…"
-                  className="w-full rounded-md border border-slate-200/80 bg-slate-50/70 py-1 pl-7 pr-2.5 text-[11px] text-slate-700 focus:border-[#3B5BDB] focus:outline-none dark:border-white/[0.08] dark:bg-[#14171D]/80 dark:text-slate-200"
-                />
+            </button>
+
+            {pickerOpen ? (
+              <div className="absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-white/15 dark:bg-[#181C24]">
+                <div className="relative border-b border-slate-200 p-2 dark:border-white/[0.08]">
+                  <Search
+                    size={13}
+                    className="pointer-events-none absolute left-4 top-4 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    autoFocus
+                    value={pickerSearch}
+                    onChange={(e) => setPickerSearch(e.target.value)}
+                    placeholder={`Search ${selectableUrls.length} pages on ${apexHost}…`}
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-white"
+                  />
+                </div>
+                <ul
+                  role="listbox"
+                  className="max-h-64 divide-y divide-slate-100 overflow-y-auto dark:divide-white/[0.05]"
+                >
+                  {filteredSitemapOptions.length === 0 ? (
+                    <li className="px-3.5 py-4 text-center text-xs text-slate-500">
+                      No matching sitemap pages found.
+                    </li>
+                  ) : (
+                    filteredSitemapOptions.map((opt) => {
+                      const active =
+                        normalizeHistoryUrl(opt.url) ===
+                        normalizeHistoryUrl(selectedUrl);
+                      return (
+                        <li key={opt.url}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedUrl(opt.url);
+                              setPickerOpen(false);
+                              setPickerSearch("");
+                            }}
+                            className={`flex w-full flex-col px-3.5 py-2 text-left transition ${
+                              active
+                                ? "bg-[#3B5BDB]/10 text-[#3B5BDB] dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]"
+                                : "hover:bg-slate-50 dark:hover:bg-white/[0.04]"
+                            }`}
+                          >
+                            <span className="truncate font-mono text-xs font-semibold">
+                              {formatShortUrlPath(opt.url)}
+                            </span>
+                            {opt.title ? (
+                              <span className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                                {opt.title}
+                              </span>
+                            ) : null}
+                          </button>
+                        </li>
+                      );
+                    })
+                  )}
+                </ul>
               </div>
             ) : null}
           </div>
 
-          <div className="lg:col-span-3">
+          {/* Optional Target Keyword */}
+          <div className="md:col-span-4">
             <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Target Keyword (Optional)
+              Target Keyword <span className="font-normal opacity-60">(Optional)</span>
             </label>
             <input
               type="text"
               value={targetKeyword}
               onChange={(e) => setTargetKeyword(e.target.value)}
-              placeholder="e.g. ai seo analyzer"
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-white dark:focus:border-[#4F6BFF]"
+              placeholder="e.g. visa subclass 482"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-white dark:focus:border-[#4F6BFF]"
             />
           </div>
 
-          <div className="flex items-end gap-2 lg:col-span-3">
+          {/* ONE Clean Primary Action Button */}
+          <div className="md:col-span-2">
             <button
-              type="button"
-              disabled={loadingImprove || Boolean(domainError) || !selectedUrl}
-              onClick={() => {
-                setActiveTab("improve");
-                void runStudioImproveAudit({ forceRefresh: false });
-              }}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#364FC7] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#4F6BFF] dark:hover:bg-[#3B5BDB]"
+              type="submit"
+              disabled={isRunningAny || !selectedUrl}
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#3B5BDB] px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-[#364FC7] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#4F6BFF] dark:hover:bg-[#3B5BDB]"
             >
-              <Sparkles size={13} aria-hidden="true" />
-              <span>{loadingImprove ? "Scanning…" : "Run Improve"}</span>
-            </button>
-            <button
-              type="button"
-              disabled={loadingImprove || Boolean(domainError) || !selectedUrl}
-              onClick={() => void runStudioImproveAudit({ forceRefresh: true })}
-              title="Bypass cache and re-crawl live HTML now"
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200 dark:hover:border-[#4F6BFF]"
-            >
-              <RefreshCw
-                size={13}
-                className={loadingImprove ? "motion-safe:animate-spin" : ""}
-                aria-hidden="true"
-              />
-              <span>Re-Audit Live</span>
+              {isRunningAny ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                  <span>Analyzing…</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles size={14} aria-hidden="true" />
+                  <span>Analyze Page</span>
+                </>
+              )}
             </button>
           </div>
-        </div>
-
-        {domainError ? (
-          <p
-            role="alert"
-            className="mt-3 flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-300"
-          >
-            <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />
-            <span>{domainError}</span>
-          </p>
-        ) : null}
+        </form>
 
         {apiError ? (
           <div className="mt-3">
@@ -541,177 +632,221 @@ export function StudioOnPageV3Workspace({
               code="UPSTREAM_UNAVAILABLE"
               message={apiError}
               retryable
-              onRetry={() => void runStudioImproveAudit({ forceRefresh: true })}
+              onRetry={() => void runUnifiedAudit({ forceRefresh: true })}
             />
-          </div>
-        ) : null}
-
-        {loadingImprove ? (
-          <div
-            role="status"
-            className="mt-3 flex items-center gap-2.5 rounded-lg border border-[#3B5BDB]/25 bg-[#3B5BDB]/5 px-3.5 py-2.5 text-xs text-slate-700 dark:border-[#4F6BFF]/30 dark:bg-[#4F6BFF]/10 dark:text-slate-200"
-          >
-            <RefreshCw
-              size={14}
-              className="shrink-0 text-[#3B5BDB] motion-safe:animate-spin dark:text-[#4F6BFF]"
-              aria-hidden="true"
-            />
-            <span>
-              Crawling live HTML, checking sitemap internal link gaps, and building
-              your page-type-safe Studio Improve patch…
-            </span>
           </div>
         ) : null}
       </section>
 
-      {/* 2. Auto-Restore + Clickable Audit History Cards Strip */}
-      <section
-        aria-label="Recent On-Page Audit History"
-        className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#181C24]"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <History
-              size={15}
-              className="text-[#3B5BDB] dark:text-[#4F6BFF]"
-              aria-hidden="true"
-            />
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-              Audit History &amp; Instant Restore
-            </h2>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Click any card to reload instantly ($0 API cost)
+      {/* 2. HIGH-CRAFT AUDIT HISTORY CARDS (Auto-Restore + Instant <50ms Switch) */}
+      {history.length > 0 ? (
+        <section
+          aria-label="Saved On-Page Audits"
+          className="space-y-2.5"
+        >
+          <div className="flex items-center justify-between px-0.5">
+            <div className="flex items-center gap-2">
+              <History
+                size={14}
+                className="text-[#3B5BDB] dark:text-[#4F6BFF]"
+                aria-hidden="true"
+              />
+              <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Recent Audits
+              </h2>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Click any saved page to restore instantly ($0)
+              </span>
+            </div>
+            <span className="text-[11px] tabular-nums text-slate-500">
+              {history.length} saved
             </span>
           </div>
-          {history.length > 0 ? (
-            <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-              {history.length} saved page{history.length === 1 ? "" : "s"}
-            </span>
-          ) : null}
-        </div>
 
-        {visibleHistory.length === 0 ? (
-          <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
-            Your audited URLs will appear here automatically so you never have to
-            re-fetch the same page twice.
-          </p>
-        ) : (
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {visibleHistory.map((item) => {
               const isSelected =
                 normalizeHistoryUrl(item.pageUrl) ===
                 normalizeHistoryUrl(selectedUrl);
-              const scoreColor =
+              const badgeStyle =
                 item.overallScore >= 85
-                  ? "text-emerald-600 dark:text-emerald-400"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                   : item.overallScore >= 65
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-rose-600 dark:text-rose-400";
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    : "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400";
+
               return (
-                <button
+                <div
                   key={item.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handleSelectHistoryCard(item)}
-                  className={`flex flex-col justify-between rounded-lg border p-3 text-left transition ${
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleSelectHistoryCard(item);
+                    }
+                  }}
+                  className={`group relative flex cursor-pointer flex-col justify-between rounded-xl border p-3.5 text-left transition ${
                     isSelected
-                      ? "border-[#3B5BDB] bg-[#3B5BDB]/[0.04] ring-1 ring-[#3B5BDB]/25 dark:border-[#4F6BFF] dark:bg-[#4F6BFF]/10"
-                      : "border-slate-200 bg-slate-50/70 hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#14171D] dark:hover:border-white/20"
+                      ? "border-[#3B5BDB] bg-white shadow-sm ring-1 ring-[#3B5BDB]/25 dark:border-[#4F6BFF] dark:bg-[#181C24] dark:ring-[#4F6BFF]/30"
+                      : "border-slate-200 bg-white/80 hover:border-slate-300 hover:bg-white dark:border-white/[0.08] dark:bg-[#181C24]/70 dark:hover:border-white/20 dark:hover:bg-[#181C24]"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`text-sm font-bold tabular-nums ${scoreColor}`}>
-                      {item.overallScore}
-                      <span className="text-[10px] font-normal text-slate-400">
-                        /100
-                      </span>
-                    </span>
-                    {typeof item.scoreDelta === "number" && item.scoreDelta !== 0 ? (
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2">
                       <span
-                        className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
-                          item.scoreDelta > 0
-                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                            : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                        }`}
+                        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-bold tabular-nums ${badgeStyle}`}
                       >
-                        {item.scoreDelta > 0 ? (
-                          <TrendingUp size={10} aria-hidden="true" />
-                        ) : (
-                          <TrendingDown size={10} aria-hidden="true" />
-                        )}
-                        {item.scoreDelta > 0 ? `+${item.scoreDelta}` : item.scoreDelta}
+                        {item.overallScore}
                       </span>
-                    ) : null}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                          {item.pageTitle || formatShortUrlPath(item.pageUrl)}
+                        </p>
+                        <p className="truncate font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                          {formatShortUrlPath(item.pageUrl)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-label={`Remove ${formatShortUrlPath(item.pageUrl)} from history`}
+                      onClick={(e) => handleRemoveHistoryCard(e, item.pageUrl)}
+                      className="rounded p-1 text-slate-400 opacity-0 transition hover:bg-rose-500/10 hover:text-rose-500 group-hover:opacity-100"
+                    >
+                      <Trash2 size={12} />
+                    </button>
                   </div>
-                  <p className="mt-1.5 truncate font-mono text-[11px] font-medium text-slate-800 dark:text-slate-100">
-                    {formatShortUrlPath(item.pageUrl)}
-                  </p>
-                  <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400">
-                    <span className="truncate">{item.pageType || "page"}</span>
-                    <span className="inline-flex shrink-0 items-center gap-1">
-                      <Clock size={10} aria-hidden="true" />
+
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[10px] dark:border-white/[0.06]">
+                    <div className="flex items-center gap-1.5">
+                      {typeof item.criticalCount === "number" &&
+                      item.criticalCount > 0 ? (
+                        <span className="rounded bg-rose-500/10 px-1.5 py-0.5 font-semibold text-rose-600 dark:text-rose-400">
+                          {item.criticalCount} critical
+                        </span>
+                      ) : typeof item.reviewCount === "number" &&
+                        item.reviewCount > 0 ? (
+                        <span className="rounded bg-amber-500/10 px-1.5 py-0.5 font-semibold text-amber-600 dark:text-amber-400">
+                          {item.reviewCount} review
+                        </span>
+                      ) : (
+                        <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-semibold text-emerald-600 dark:text-emerald-400">
+                          Healthy
+                        </span>
+                      )}
+                      {typeof item.scoreDelta === "number" &&
+                      item.scoreDelta !== 0 ? (
+                        <span
+                          className={`inline-flex items-center gap-0.5 font-semibold tabular-nums ${
+                            item.scoreDelta > 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          {item.scoreDelta > 0 ? (
+                            <TrendingUp size={10} />
+                          ) : (
+                            <TrendingDown size={10} />
+                          )}
+                          {item.scoreDelta > 0
+                            ? `+${item.scoreDelta}`
+                            : item.scoreDelta}
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-slate-500">
+                      <Clock size={10} />
                       {formatRelativeAuditTime(item.auditedAtIso)}
                     </span>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
-        )}
 
-        {lockedHistoryCount > 0 ? (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-800 dark:text-amber-200">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <Lock size={13} aria-hidden="true" />
-              +{lockedHistoryCount} older audit history record
-              {lockedHistoryCount === 1 ? "" : "s"} locked on Free plan
-            </span>
-            <a
-              href="/pricing"
-              className="rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950 transition hover:bg-amber-400"
-            >
-              Unlock Unlimited History
-            </a>
+          {lockedHistoryCount > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-800 dark:text-amber-200">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Lock size={13} />+{lockedHistoryCount} older audit
+                {lockedHistoryCount === 1 ? "" : "s"} locked on Free plan
+              </span>
+              <a
+                href="/pricing"
+                className="rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950 hover:bg-amber-400"
+              >
+                Unlock Unlimited History
+              </a>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {/* 3. CONTEXTUAL ACTIVE REPORT HEADER (Shows Re-Audit Live ONLY when viewing an audit!) */}
+      {activeAuditSource && selectedUrl ? (
+        <div
+          data-testid="active-audit-context-bar"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-white/[0.08] dark:bg-[#181C24]"
+        >
+          <div className="min-w-0">
+            <p className="truncate font-mono text-xs font-semibold text-slate-900 dark:text-white">
+              {selectedUrl}
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {activeAuditSource === "restored"
+                ? `Restored from saved history${activeAuditedAt ? ` · ${formatRelativeAuditTime(activeAuditedAt)}` : ""} ($0 cost)`
+                : isRunningAny
+                  ? "Running live On-Page Audit & Studio Sitemap Intelligence…"
+                  : "Fresh live audit completed"}
+            </p>
           </div>
-        ) : null}
+          <button
+            type="button"
+            disabled={isRunningAny}
+            onClick={() => void runUnifiedAudit({ forceRefresh: true })}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] disabled:opacity-50 dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200 dark:hover:border-[#4F6BFF]"
+          >
+            <RefreshCw
+              size={12}
+              className={isRunningAny ? "animate-spin" : ""}
+              aria-hidden="true"
+            />
+            <span>Re-Audit Live</span>
+          </button>
+        </div>
+      ) : null}
+
+      {/* 4. UNIFIED AUDIT EXPERIENCE: Flagship AnalyzerClient (input card hidden!) */}
+      <section
+        aria-label="On-Page AI SEO Audit Report"
+        className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#181C24]"
+      >
+        <div className="p-3 sm:p-5">
+          <TransferredToolRuntimeProvider
+            value={{
+              isTransferredTool: true,
+              workspaceOnly: true,
+              siteName: siteName || apexHost,
+            }}
+          >
+            <AnalyzerClient
+              initialUrl={selectedUrl || connectedSiteUrl}
+              studioControl={studioControl}
+            />
+          </TransferredToolRuntimeProvider>
+        </div>
       </section>
 
-      {/* 3. Main Content Surface: Real Flagship Analyzer OR Clean Studio Improve Tab */}
-      {activeTab === "analyzer" ? (
-        <section
-          aria-label="Flagship On-Page AI SEO Analyzer"
-          className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#181C24]"
-        >
-          <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#14171D] dark:text-slate-300">
-            Full On-Page AI SEO Analyzer workspace — paste or audit{" "}
-            <span className="font-mono font-semibold text-slate-900 dark:text-white">
-              {selectedUrl || connectedSiteUrl}
-            </span>{" "}
-            for live SERP preview, visual heading tree, readability, per-image alt
-            editing, and AI Search review.
-          </div>
-          <div className="p-3 sm:p-5">
-            <TransferredToolRuntimeProvider
-              value={{
-                isTransferredTool: true,
-                workspaceOnly: true,
-                siteName: siteName || apexHost,
-              }}
-            >
-              <AnalyzerClient
-                key={`studio-analyzer-${analyzerMountKey}`}
-                initialUrl={selectedUrl || connectedSiteUrl}
-              />
-            </TransferredToolRuntimeProvider>
-          </div>
-        </section>
-      ) : (
-        /* Strictly Separate Studio Improve & Sitemap Intelligence View */
+      {/* 5. INTEGRATED STUDIO SITEMAP INTELLIGENCE & AI REWRITES (Part of the same unified report!) */}
+      {activePayload?.report ? (
         <section
           data-testid="studio-onpage-improve-panel"
-          aria-label="Studio Improve & Sitemap Intelligence"
+          aria-label="Studio Sitemap Intelligence & AI Optimization Patch"
           className="grid gap-5 lg:grid-cols-12"
         >
-          {/* Left Column: Missing Sitemap Internal Links + Cannibalization Guard */}
+          {/* Left: Missing Sitemap Internal Links + Same-Domain Cannibalization */}
           <div className="space-y-5 lg:col-span-5">
             <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
               <div className="flex items-center gap-2">
@@ -725,16 +860,15 @@ export function StudioOnPageV3Workspace({
                 </h3>
               </div>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Topically related pages from your connected sitemap not yet linked
-                from this URL.
+                Related pages from your connected sitemap not yet linked from this
+                page.
               </p>
 
               <div className="mt-3 space-y-2.5">
                 {missingLinksPartition.visible.length === 0 ? (
                   <p className="text-xs text-slate-400">
-                    {activeSnapshot
-                      ? "No obvious missing internal links found across your synced sitemap."
-                      : "Click Run Improve above to scan missing sitemap internal links for this URL."}
+                    No obvious missing internal links detected across your synced
+                    sitemap.
                   </p>
                 ) : (
                   missingLinksPartition.visible.map((opp) => (
@@ -743,7 +877,7 @@ export function StudioOnPageV3Workspace({
                       className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.06] dark:bg-[#14171D]"
                     >
                       <p className="font-semibold text-slate-900 dark:text-white">
-                        Suggested Anchor: &ldquo;{opp.suggestedAnchor}&rdquo;
+                        Anchor: &ldquo;{opp.suggestedAnchor}&rdquo;
                       </p>
                       <p className="mt-0.5 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
                         {opp.targetUrl}
@@ -763,7 +897,6 @@ export function StudioOnPageV3Workspace({
               </div>
             </div>
 
-            {/* Keyword Cannibalization Guard */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
               <div className="flex items-center gap-2">
                 <AlertTriangle
@@ -775,9 +908,6 @@ export function StudioOnPageV3Workspace({
                   Same-Domain Cannibalization Check
                 </h3>
               </div>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Other URLs in your connected sitemap targeting overlapping terms.
-              </p>
               <div className="mt-3 space-y-2">
                 {cannibalizationMatches.length === 0 ? (
                   <p className="text-xs text-emerald-600 dark:text-emerald-400">
@@ -802,49 +932,24 @@ export function StudioOnPageV3Workspace({
             </div>
           </div>
 
-          {/* Right Column: Page-Type-Safe AI Optimization Patch + Expand in Writer */}
+          {/* Right: Sharper Page-Type-Safe AI Rewrites + Expand in Content Writer */}
           <div className="lg:col-span-7">
             {improveAiLocked ? (
               <StudioUpgradeBlurOverlay
-                title="Unlock Unlimited Studio Improve AI Patches"
-                description="You have used your 2 free lifetime Improve previews. Upgrade to Pro Creator for copy-ready Meta Titles, Meta Descriptions, 50-word GEO Answer Capsules, and 1-click Writer handoffs on every page."
+                title="Unlock Unlimited Studio AI Rewrites & GEO Capsules"
+                description="Upgrade to Pro Creator for copy-ready Meta Titles, Meta Descriptions, 50-word GEO Answer Capsules, and 1-click Writer handoffs on every page."
                 badgeText="Pro Creator"
               />
-            ) : !activeSnapshot?.aiPatch || !activeSnapshot.report ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-white/15 dark:bg-[#181C24]">
-                <Sparkles
-                  size={22}
-                  className="text-[#3B5BDB] dark:text-[#4F6BFF]"
-                  aria-hidden="true"
-                />
-                <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
-                  Generate Page-Type-Safe AI Rewrites &amp; GEO Capsule
-                </h3>
-                <p className="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
-                  Keep your Audit view clean — run Studio Improve here when you
-                  want tailored Meta Titles, H1s, 50-word AI Overview capsules, and
-                  missing subtopics for this exact URL.
-                </p>
-                <button
-                  type="button"
-                  disabled={loadingImprove || Boolean(domainError) || !selectedUrl}
-                  onClick={() => void runStudioImproveAudit({ forceRefresh: false })}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#364FC7] disabled:opacity-50 dark:bg-[#4F6BFF]"
-                >
-                  <Sparkles size={13} aria-hidden="true" />
-                  <span>{loadingImprove ? "Running…" : "Run Studio Improve"}</span>
-                </button>
-              </div>
-            ) : (
+            ) : activePayload.aiPatch ? (
               <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/[0.08]">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                      Page-Type-Safe AI Optimization Patch
+                      Studio AI Optimization Suggestions
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Detected type: {activeSnapshot.report.pageType} ·{" "}
-                      {activeSnapshot.cached ? "Cached ($0)" : "Fresh crawl"}
+                      Tailored for {activePayload.report.pageType} intent ·{" "}
+                      {activePayload.usedAi ? "AI-generated" : "Rule-assisted"}
                     </p>
                   </div>
                   {onOpenInWriter ? (
@@ -852,9 +957,9 @@ export function StudioOnPageV3Workspace({
                       type="button"
                       onClick={() =>
                         onOpenInWriter(
-                          activeSnapshot.aiPatch!.targetKeyword,
-                          activeSnapshot.aiPatch!.missingSubtopics,
-                          activeSnapshot.report!.pageUrl,
+                          activePayload.aiPatch!.targetKeyword,
+                          activePayload.aiPatch!.missingSubtopics,
+                          activePayload.report!.pageUrl,
                         )
                       }
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-3 py-1.5 text-xs font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/15 dark:border-[#4F6BFF]/40 dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]"
@@ -869,27 +974,27 @@ export function StudioOnPageV3Workspace({
                   {[
                     {
                       key: "title",
-                      label: "Recommended Meta Title (<= 60 chars)",
-                      current: activeSnapshot.report.title,
-                      proposed: activeSnapshot.aiPatch.recommendedTitle,
+                      label: "Optimized Meta Title (48–60 chars)",
+                      current: activePayload.report.title,
+                      proposed: activePayload.aiPatch.recommendedTitle,
                     },
                     {
                       key: "desc",
-                      label: "Recommended Meta Description (135–158 chars)",
-                      current: activeSnapshot.report.metaDescription,
-                      proposed: activeSnapshot.aiPatch.recommendedMetaDescription,
+                      label: "Optimized Meta Description (135–158 chars)",
+                      current: activePayload.report.metaDescription,
+                      proposed: activePayload.aiPatch.recommendedMetaDescription,
                     },
                     {
                       key: "h1",
-                      label: "Recommended Primary H1",
-                      current: activeSnapshot.report.currentH1,
-                      proposed: activeSnapshot.aiPatch.recommendedH1,
+                      label: "Optimized Primary H1",
+                      current: activePayload.report.currentH1,
+                      proposed: activePayload.aiPatch.recommendedH1,
                     },
                     {
                       key: "geo",
                       label: "50-Word AI Overview / GEO Answer Capsule",
                       current: "",
-                      proposed: activeSnapshot.aiPatch.geoAnswerCapsule50Words,
+                      proposed: activePayload.aiPatch.geoAnswerCapsule50Words,
                     },
                   ].map((block) => (
                     <div
@@ -918,9 +1023,11 @@ export function StudioOnPageV3Workspace({
                           )}
                         </button>
                       </div>
-                      {block.current ? (
+                      {block.current &&
+                      block.current.trim().toLowerCase() !==
+                        block.proposed.trim().toLowerCase() ? (
                         <p className="mt-1.5 text-[11px] text-slate-500 line-through decoration-rose-400/60">
-                          {block.current}
+                          Current: {block.current}
                         </p>
                       ) : null}
                       <p className="mt-1 text-xs font-medium text-slate-900 dark:text-white">
@@ -934,17 +1041,17 @@ export function StudioOnPageV3Workspace({
                       Missing Query Fan-Out Subtopics
                     </p>
                     <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-300">
-                      {activeSnapshot.aiPatch.missingSubtopics.map((topic, idx) => (
+                      {activePayload.aiPatch.missingSubtopics.map((topic, idx) => (
                         <li key={idx}>• {topic}</li>
                       ))}
                     </ul>
                   </div>
                 </div>
               </div>
-            )}
+            ) : null}
           </div>
         </section>
-      )}
+      ) : null}
     </div>
   );
 }

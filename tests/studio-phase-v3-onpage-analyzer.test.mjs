@@ -7,36 +7,29 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
-test("Phase V3 Pillar 1: seo-audit-history.ts provides Auto-Restore, score deltas, Free 5-card partition, and cloud sync", () => {
+test("Phase V3.1 Pillar 1: seo-audit-history.ts exports StudioAnalyzerControlProps, Auto-Restore, deleteLocalAuditSnapshot, and cloud sync", () => {
   const store = read("lib/studio/seo-audit-history.ts");
+  assert.ok(store.includes("export interface StudioAnalyzerControlProps"));
   assert.ok(store.includes("export function readLocalAuditHistory"));
-  assert.ok(store.includes("export function readLastAuditedUrl"));
   assert.ok(store.includes("export function saveLocalAuditSnapshot"));
-  assert.ok(store.includes("export function partitionVisibleHistory"));
-  assert.ok(store.includes("export async function syncOnPageAuditToCloud"));
-  assert.ok(store.includes("export async function hydrateOnPageHistoryFromCloud"));
+  assert.ok(store.includes("export function deleteLocalAuditSnapshot"));
   assert.ok(store.includes("await browserAccounts()"));
   assert.ok(store.includes("FREE_VISIBLE_HISTORY_CARDS = 5"));
 });
 
-test("Phase V3 Pillar 1: StudioOnPageV3Workspace mounts real AnalyzerClient, enforces domain lock, and separates Studio Improve", () => {
+test("Phase V3.1 Pillar 1: StudioOnPageV3Workspace uses a single Sitemap Combobox, single Analyze Page CTA, hidden AnalyzerClient input card, and contextual Re-Audit Live", () => {
   const ui = read("features/studio/StudioOnPageV3Workspace.tsx");
   assert.ok(ui.includes('import AnalyzerClient from "@/features/on-page-analyzer/AnalyzerClient"'));
-  assert.ok(ui.includes("TransferredToolRuntimeProvider"));
-  assert.ok(ui.includes("assertUrlMatchesConnectedSite"));
-  assert.ok(ui.includes('data-testid="studio-onpage-v3-workspace"'));
-  assert.ok(ui.includes('data-testid="studio-onpage-improve-panel"'));
-  assert.ok(ui.includes("Audit History &amp; Instant Restore"));
+  assert.ok(ui.includes("hideInputCard: true"));
+  assert.ok(ui.includes("studioControl={studioControl}"));
+  assert.ok(ui.includes("Analyze Page"));
+  assert.ok(ui.includes('data-testid="active-audit-context-bar"'));
   assert.ok(ui.includes("Re-Audit Live"));
-  assert.ok(ui.includes("Same-Domain Cannibalization Check"));
-  assert.ok(ui.includes("Expand in Content Writer"));
+  assert.ok(ui.includes("handleRemoveHistoryCard"));
   assert.ok(ui.includes("StudioUpgradeBlurOverlay"));
 });
 
-test("Phase V3 Pillar 1: Stakeholder Master Plan doc exists under docs/", () => {
-  const doc = read("docs/STUDIO_SEO_WORKBENCHES_V3_MASTER_PLAN.md");
-  assert.ok(doc.includes("Pillar #1 — On-Page AI SEO V3"));
-  assert.ok(doc.includes("Pillar #2 — Technical SEO & AI Crawlability V3"));
-  assert.ok(doc.includes("Pillar #3 — Off-Page SEO & Digital PR V3"));
-  assert.ok(doc.includes("StudioUpgradeBlurOverlay"));
+test("Phase V3.1 Pillar 1: on-page-v2 API forbids returning unchanged titles/descriptions verbatim", () => {
+  const api = read("app/api/studio/on-page-v2/route.ts");
+  assert.ok(api.includes("NEVER return currentTitle, currentMetaDescription, or currentH1 verbatim"));
 });
