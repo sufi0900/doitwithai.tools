@@ -14,7 +14,9 @@ import type {
   StudioSocialPlatformKey,
 } from "@/lib/studio/social-prompts";
 
-const STORAGE_KEY = "doitwithai_studio_structured_social_v1";
+import { studioSiteKey } from "./site-scope";
+
+const LEGACY_STORAGE_KEY = "doitwithai_studio_structured_social_v1";
 
 export interface StoredStructuredSocialRecord {
   sourceId: string;
@@ -33,10 +35,10 @@ function makeRecordKey(
   return `${sourceId}::${platform}`;
 }
 
-function readAllRecords(): StructuredSocialMap {
+function readAllRecords(key: string): StructuredSocialMap {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object") return {};
@@ -46,10 +48,10 @@ function readAllRecords(): StructuredSocialMap {
   }
 }
 
-function writeAllRecords(records: StructuredSocialMap): void {
+function writeAllRecords(records: StructuredSocialMap, siteId?: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    window.localStorage.setItem(studioSiteKey(siteId, "social:structured"), JSON.stringify(records));
   } catch {
     // Ignore storage quota errors cleanly
   }
@@ -58,9 +60,10 @@ function writeAllRecords(records: StructuredSocialMap): void {
 export function loadStructuredSocialRecord(
   sourceId: string,
   platform: StudioSocialPlatformKey,
+  siteId?: string,
 ): StoredStructuredSocialRecord | null {
   if (!sourceId) return null;
-  const map = readAllRecords();
+  const map = readAllRecords(studioSiteKey(siteId, "social:structured"));
   return map[makeRecordKey(sourceId, platform)] || null;
 }
 
@@ -69,6 +72,7 @@ export function saveStructuredSocialRecord(
   platform: StudioSocialPlatformKey,
   payload: StructuredSocialPayload,
   source: "ai" | "deterministic-fallback" | "manual" = "manual",
+  siteId?: string,
 ): StoredStructuredSocialRecord {
   const record: StoredStructuredSocialRecord = {
     sourceId,
@@ -77,15 +81,15 @@ export function saveStructuredSocialRecord(
     source,
     updatedAtIso: new Date().toISOString(),
   };
-  const map = readAllRecords();
+  const map = readAllRecords(studioSiteKey(siteId, "social:structured"));
   map[makeRecordKey(sourceId, platform)] = record;
-  writeAllRecords(map);
+  writeAllRecords(map, siteId);
   return record;
 }
 
-export function deleteStructuredSocialRecordsForSource(sourceId: string): void {
+export function deleteStructuredSocialRecordsForSource(sourceId: string, siteId?: string): void {
   if (!sourceId) return;
-  const map = readAllRecords();
+  const map = readAllRecords(studioSiteKey(siteId, "social:structured"));
   const prefix = `${sourceId}::`;
   let changed = false;
   for (const key of Object.keys(map)) {
@@ -95,6 +99,15 @@ export function deleteStructuredSocialRecordsForSource(sourceId: string): void {
     }
   }
   if (changed) {
-    writeAllRecords(map);
+    writeAllRecords(map, siteId);
+  }
+}
+
+export function migrateStructuredSocialRecords(ids: Set<string>, siteId?: string) {
+  const legacy = readAllRecords(LEGACY_STORAGE_KEY);
+  const scoped = readAllRecords(studioSiteKey(siteId, "social:structured"));
+  const matched = Object.fromEntries(Object.entries(legacy).filter(([, record]) => ids.has(record.sourceId)));
+  if (Object.keys(matched).some((key) => !(key in scoped))) {
+    writeAllRecords({ ...matched, ...scoped }, siteId);
   }
 }

@@ -9,7 +9,6 @@ import {
 } from "./ui";
 import { StudioOffPageV3Workspace } from "./StudioOffPageV3Workspace";
 import {
-  createDefaultStudioState,
   dispatchStudioDrawer,
   loadStudioState,
   subscribeStudioState,
@@ -27,12 +26,9 @@ const OFFPAGE_DRAWER_TOOLS = [
 
 export default function StudioOffPageClient() {
   const router = useRouter();
-  const [studio, setStudio] = useState<StudioWorkspaceState>(
-    createDefaultStudioState,
-  );
+  const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
 
   useEffect(() => {
-    setStudio(loadStudioState());
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 

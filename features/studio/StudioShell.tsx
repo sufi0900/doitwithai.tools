@@ -33,12 +33,12 @@ import {
   createDefaultStudioState,
   dispatchStudioDrawer,
   loadStudioState,
+  rememberActiveStudioSite,
   saveStudioStateOptimistic,
   subscribeStudioDrawer,
   subscribeStudioState,
 } from "@/lib/studio/store";
 import {
-  countSavedArticlesForSite,
   filterArticlesForSite,
   loadStudioArticleLibrary,
   STUDIO_ARTICLES_CHANGED_EVENT,
@@ -47,6 +47,9 @@ import type {
   StudioRuntimeStatus,
   StudioWorkspaceState,
 } from "@/lib/studio/types";
+import { studioSwitchDestination } from "@/lib/studio/site-scope";
+import { StudioSiteNavigation } from "./site-navigation";
+import StudioWebsiteSwitcher from "./StudioWebsiteSwitcher";
 import StudioGlobalDrawer from "./StudioGlobalDrawer";
 import StudioTopBar from "./StudioTopBar";
 import styles from "./studio-shell.module.css";
@@ -234,6 +237,27 @@ function PrivateStudio({ children, returnPath }: { children: ReactNode; returnPa
   );
 }
 
+function StudioLoading() {
+  return <div role="status" aria-label="Loading website workspace" className="mx-auto max-w-6xl space-y-4 px-4 py-6 motion-safe:animate-pulse">
+    <div className="h-12 w-2/3 rounded-xl bg-slate-200 dark:bg-white/[0.07]" />
+    <div className="h-72 rounded-xl bg-slate-100 dark:bg-white/[0.04]" />
+  </div>;
+}
+
+function WorkspaceRoute({ destination, onArrive, children }: {
+  destination: string | null;
+  onArrive: () => void;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const query = useSearchParams()?.toString();
+  const arrived = !destination || destination === pathname + (query ? `?${query}` : "");
+  useEffect(() => {
+    if (destination && arrived) onArrive();
+  }, [destination, arrived, onArrive]);
+  return arrived ? children : <StudioLoading />;
+}
+
 function StudioShellFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/studio";
   const router = useRouter();
@@ -253,13 +277,17 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
   const workspaceScroll = useRef<HTMLDivElement>(null);
   const mobileNav = useRef<HTMLDialogElement>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [siteArticlesCount, setSiteArticlesCount] = useState(0);
+  const [articleCount, setArticleCount] = useState<{ siteId: string | null; count: number } | null>(null);
+  const [switchDestination, setSwitchDestination] = useState<string | null>(null);
   const [activeSocialChannel, setActiveSocialChannel] = useState("Instagram");
   const [inlineWorkspaceItem, setInlineWorkspaceItem] =
     useState<StudioInlineItem | null>(null);
 
   useEffect(() => {
-    setStudio(loadStudioState());
+    const initial = loadStudioState();
+    const site = initial.sites.find((candidate) => candidate.id === initial.activeSiteId) || initial.sites[0];
+    rememberActiveStudioSite(site?.id ?? null);
+    setStudio(initial);
     try {
       if (window.sessionStorage.getItem("doitwithai_studio_unlimited") === "1") {
         setRuntime((prev) => ({ ...prev, unlimitedTesting: true }));
@@ -359,12 +387,11 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    setSiteArticlesCount(countSavedArticlesForSite());
     const refreshArticlesCount = () => {
-      void loadStudioArticleLibrary()
+      void loadStudioArticleLibrary(activeSite, studio.sites)
         .then((all) => {
           if (cancelled) return;
-          setSiteArticlesCount(filterArticlesForSite(all, activeSite).length);
+          setArticleCount({ siteId: activeSite?.id ?? null, count: filterArticlesForSite(all, activeSite, studio.sites).length });
         })
         .catch(() => {});
     };
@@ -377,7 +404,8 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
         refreshArticlesCount,
       );
     };
-  }, [activeSite?.id, activeSite]);
+  }, [activeSite, studio.sites]);
+  const siteArticlesCount = articleCount?.siteId === (activeSite?.id ?? null) ? articleCount.count : 0;
   const maxArticles = ARTICLE_LIMITS[studio.planTier];
   const isHubOrOnboarding =
     pathname === "/studio" || pathname.startsWith("/studio/onboarding");
@@ -472,33 +500,40 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
     </>
   );
 
-  const handleSelectSite = (siteId: string) => {
-    saveStudioStateOptimistic((prev) => ({
-      ...prev,
-      activeSiteId: siteId,
-    }));
+  const handleSelectSite = (siteId: string, section = pathname, articleId?: string) => {
+    if (!studio.sites.some((site) => site.id === siteId)) return;
+    if (siteId === activeSite?.id && section === pathname && !articleId) {
+      setMobileNavOpen(false);
+      return;
+    }
+    const href = studioSwitchDestination(section, articleId);
+    if (href !== window.location.pathname + window.location.search) {
+      setSwitchDestination(href);
+      if (href.split("?")[0] === pathname) window.history.replaceState(null, "", href);
+      else router.push(href);
+    }
+    setMobileNavOpen(false);
+    setInlineWorkspaceItem(null);
+    setActiveSocialChannel("Instagram");
+    if (workspaceScroll.current) workspaceScroll.current.scrollTop = 0;
+    setStudio(saveStudioStateOptimistic((prev) => ({ ...prev, activeSiteId: siteId })));
   };
 
-  if (!hydrated) {
-    return renderStandalone(
-      <div className="px-4 py-12">
-        <div className="mx-auto max-w-6xl animate-pulse space-y-4">
-          <div className="h-12 rounded-2xl bg-slate-200 dark:bg-slate-800/70" />
-          <div className="h-96 rounded-2xl bg-slate-200/70 dark:bg-slate-900/80" />
-        </div>
-      </div>
-    );
-  }
+  const renderWorkspace = (content: ReactNode) => (
+    <StudioSiteNavigation.Provider value={handleSelectSite}>
+      <Suspense fallback={<StudioLoading />}>
+        <WorkspaceRoute destination={switchDestination} onArrive={() => setSwitchDestination(null)}>
+          <RecentUrlsProvider key={activeSite?.id ?? "unassigned"} studioSiteId={activeSite?.id ?? null}>
+            {content}
+            <StudioGlobalDrawer activeSite={activeSite} />
+          </RecentUrlsProvider>
+        </WorkspaceRoute>
+      </Suspense>
+    </StudioSiteNavigation.Provider>
+  );
 
-  // LEVEL 1: WORKSPACE HUB & ONBOARDING (Clean layout without site-specific SEO sidebar)
-  if (isHubOrOnboarding) {
-    return renderStandalone(
-      <RecentUrlsProvider>
-        {children}
-        <StudioGlobalDrawer activeSite={activeSite} />
-      </RecentUrlsProvider>
-    );
-  }
+  if (!hydrated) return renderStandalone(<StudioLoading />);
+  if (isHubOrOnboarding) return renderStandalone(renderWorkspace(children));
 
   // LEVEL 2: CONNECTED WEBSITE LEFT-SIDEBAR SAAS DASHBOARD
   const renderSidebarContent = (compact: boolean) => (
@@ -515,59 +550,13 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
             </Link>
           )}
 
-          {!compact &&
-            (studio.sites.length > 0 ? (
-              <div className="rounded-xl border border-slate-200/90 bg-slate-50/80 p-2.5 dark:border-slate-800 dark:bg-slate-900/70">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{
-                      backgroundColor: activeSite?.brandColorHex || "#5271FF",
-                    }}
-                  />
-                  <select
-                    aria-label="Select connected website"
-                    value={activeSite?.id || ""}
-                    onChange={(e) => handleSelectSite(e.target.value)}
-                    className="w-full truncate bg-transparent text-xs font-bold text-slate-900 focus:outline-none dark:text-white"
-                  >
-                    {studio.sites.map((site) => (
-                      <option
-                        key={site.id}
-                        value={site.id}
-                        className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white"
-                      >
-                        {site.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="mt-2 flex items-center justify-between border-t border-slate-200/70 pt-2 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                  <span className="truncate">
-                    {activeSite
-                      ? activeSite.url
-                          .replace(/^https?:\/\//, "")
-                          .replace(/\/$/, "")
-                      : ""}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => router.push("/studio")}
-                    className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[#5271FF] hover:underline dark:text-[#9aabff]"
-                  >
-                    <Plus size={11} /> Add
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <Link
-                href="/studio"
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#5271FF]/50 bg-[#5271FF]/[0.06] px-3 py-2.5 text-xs font-bold text-[#5271FF] transition hover:bg-[#5271FF]/[0.12] dark:text-[#9aabff]"
-              >
-                <Plus size={14} />
-                <span>Connect Your Website</span>
-              </Link>
-            ))}
+          {activeSite ? (
+            <StudioWebsiteSwitcher sites={studio.sites} activeSite={activeSite} compact={compact} onSelect={handleSelectSite} />
+          ) : !compact && (
+            <Link href="/studio/onboarding" className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#5271FF]/50 px-3 py-2.5 text-xs font-semibold text-[#5271FF] dark:text-[#9aabff]">
+              <Plus size={14} /> Connect Your Website
+            </Link>
+          )}
         </div>
 
         {/* 1. Brand Foundation & Content Workspace (Top Priority) */}
@@ -899,7 +888,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
   );
 
   return (
-    <RecentUrlsProvider>
+    <>
       {renderTopBar()}
       <div className={styles.body}>
         <aside id="studio-navigation" aria-label="Studio navigation" className={styles.desktopNav} data-collapsed={sidebarCollapsed}>
@@ -928,7 +917,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
 
         <div ref={workspaceScroll} data-studio-scroll className={styles.scrollArea}>
           <div className={`mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 ${isWriter ? styles.writerContainer : ""}`}>
-              {inlineWorkspaceItem ? (
+              {renderWorkspace(inlineWorkspaceItem ? (
                 <StudioInlineEmbedPanel
                   item={inlineWorkspaceItem}
                   activeSite={activeSite}
@@ -939,11 +928,10 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                 />
               ) : (
                 children
-              )}
+              ))}
           </div>
         </div>
-        <StudioGlobalDrawer activeSite={activeSite} />
       </div>
-    </RecentUrlsProvider>
+    </>
   );
 }

@@ -10,6 +10,8 @@ import type {
   BlogInfographicConfig,
   BlogInfographicNodeItem,
 } from "@/lib/blog-writer/canonical-state";
+import { studioSiteKey } from "./site-scope";
+import { migrateStructuredSocialRecords } from "./structured-social-store";
 import { loadBlogProjectById } from "@/lib/blog-writer/project-storage-db";
 import { BLOG_INFOGRAPHIC_25_TEMPLATES } from "@/lib/blog-infographic-studio/templates";
 import { BLOG_INFOGRAPHIC_PALETTES } from "@/lib/blog-infographic-studio/palettes";
@@ -17,7 +19,6 @@ import { blankProject, patchWorkspace } from "@/features/writer-workspace/model"
 import type { Project } from "@/features/writer-workspace/types";
 import type { SocialVisualChannel } from "@/features/writer-workspace/adapters/socialVisualRegistry";
 import {
-  filterArticlesForSite,
   loadStudioArticleLibrary,
   type StudioArticleStatus,
 } from "./article-library";
@@ -220,6 +221,7 @@ export interface StudioStandaloneCampaign {
 }
 
 export interface StudioSocialCampaignSource {
+  siteId?: string;
   id: string;
   kind: "article" | "standalone";
   title: string;
@@ -586,35 +588,35 @@ export function buildStandaloneCampaignProject(
   });
 }
 
+function readSocialStore<T>(key: string, fallback: T): T {
+  try { return JSON.parse(window.localStorage.getItem(key) || "null") as T ?? fallback; }
+  catch { return fallback; }
+}
+
 export function loadStandaloneCampaigns(
   siteId?: string,
 ): StudioStandaloneCampaign[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(STUDIO_STANDALONE_CAMPAIGNS_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(parsed)) return [];
-    const list = parsed.filter(
-      (item): item is StudioStandaloneCampaign =>
-        Boolean(item && typeof item === "object" && "id" in item && "keyword" in item),
-    );
-    return siteId
-      ? list.filter((c) => !c.siteId || c.siteId === "general" || c.siteId === siteId)
-      : list;
-  } catch {
-    return [];
-  }
+  const scope = siteId && siteId !== "general" ? siteId : undefined;
+  const key = studioSiteKey(scope, "social:campaigns");
+  const saved = readSocialStore<StudioStandaloneCampaign[] | null>(key, null);
+  if (saved) return saved;
+  const legacy = readSocialStore<StudioStandaloneCampaign[]>(STUDIO_STANDALONE_CAMPAIGNS_KEY, []);
+  const migrated = Array.isArray(legacy) ? legacy.filter((c) =>
+    c?.id && ((c.siteId && c.siteId !== "general" ? c.siteId : undefined) === scope),
+  ) : [];
+  try { window.localStorage.setItem(key, JSON.stringify(migrated)); } catch {}
+  return migrated;
 }
 
 export function saveStandaloneCampaign(
   campaign: StudioStandaloneCampaign,
 ): StudioStandaloneCampaign[] {
   if (typeof window === "undefined") return [];
-  const all = loadStandaloneCampaigns().filter((c) => c.id !== campaign.id);
+  const all = loadStandaloneCampaigns(campaign.siteId).filter((c) => c.id !== campaign.id);
   const next = [campaign, ...all].slice(0, 100);
   try {
     window.localStorage.setItem(
-      STUDIO_STANDALONE_CAMPAIGNS_KEY,
+      studioSiteKey(campaign.siteId === "general" ? null : campaign.siteId, "social:campaigns"),
       JSON.stringify(next),
     );
     window.dispatchEvent(new CustomEvent(STUDIO_CAMPAIGNS_CHANGED_EVENT));
@@ -624,12 +626,12 @@ export function saveStandaloneCampaign(
   return next;
 }
 
-export function deleteStandaloneCampaign(id: string): void {
+export function deleteStandaloneCampaign(id: string, siteId?: string): void {
   if (typeof window === "undefined") return;
-  const next = loadStandaloneCampaigns().filter((c) => c.id !== id);
+  const next = loadStandaloneCampaigns(siteId).filter((c) => c.id !== id);
   try {
     window.localStorage.setItem(
-      STUDIO_STANDALONE_CAMPAIGNS_KEY,
+      studioSiteKey(siteId, "social:campaigns"),
       JSON.stringify(next),
     );
     window.dispatchEvent(new CustomEvent(STUDIO_CAMPAIGNS_CHANGED_EVENT));
@@ -638,17 +640,18 @@ export function deleteStandaloneCampaign(id: string): void {
   }
 }
 
-export function getChannelStatusMap(): Record<string, ChannelAssetStatus> {
-  if (typeof window === "undefined") return {};
+export function getChannelStatusMap(siteId?: string): Record<string, ChannelAssetStatus> {
+  return readSocialStore(studioSiteKey(siteId, "social:status"), {});
+}
+
+function migrateChannelStatuses(ids: Set<string>, siteId?: string) {
+  const legacy = readSocialStore<Record<string, ChannelAssetStatus>>(STUDIO_SOCIAL_STATUS_KEY, {});
+  const scoped = getChannelStatusMap(siteId);
+  const matched = Object.fromEntries(Object.entries(legacy).filter(([key]) => ids.has(key.split("::")[0]!)));
+  if (!Object.keys(matched).some((key) => !(key in scoped))) return;
   try {
-    const raw = window.localStorage.getItem(STUDIO_SOCIAL_STATUS_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === "object"
-      ? (parsed as Record<string, ChannelAssetStatus>)
-      : {};
-  } catch {
-    return {};
-  }
+    window.localStorage.setItem(studioSiteKey(siteId, "social:status"), JSON.stringify({ ...matched, ...scoped }));
+  } catch {}
 }
 
 export function channelStatusKey(sourceId: string, channelKey: string): string {
@@ -659,15 +662,16 @@ export function setChannelAssetStatus(
   sourceId: string,
   channelKey: string,
   status: ChannelAssetStatus,
+  siteId?: string,
 ): Record<string, ChannelAssetStatus> {
-  const current = getChannelStatusMap();
+  const current = getChannelStatusMap(siteId);
   const next = {
     ...current,
     [channelStatusKey(sourceId, channelKey)]: status,
   };
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(STUDIO_SOCIAL_STATUS_KEY, JSON.stringify(next));
+      window.localStorage.setItem(studioSiteKey(siteId, "social:status"), JSON.stringify(next));
     } catch {
       /* ignore */
     }
@@ -681,11 +685,9 @@ export function setChannelAssetStatus(
  */
 export async function loadStudioCampaignSources(
   site: ConnectedStudioSite | null,
+  sites: readonly ConnectedStudioSite[],
 ): Promise<StudioSocialCampaignSource[]> {
-  const articleEntries = filterArticlesForSite(
-    await loadStudioArticleLibrary(),
-    site,
-  );
+  const articleEntries = await loadStudioArticleLibrary(site, sites);
 
   const articleSources = await Promise.all(
     articleEntries.slice(0, 60).map(async (entry): Promise<StudioSocialCampaignSource | null> => {
@@ -693,6 +695,7 @@ export async function loadStudioCampaignSources(
         const project = await loadBlogProjectById(entry.projectId);
         return {
           id: entry.projectId,
+          siteId: site?.id,
           kind: "article",
           title: entry.title,
           primaryKeyword: entry.primaryKeyword,
@@ -720,6 +723,7 @@ export async function loadStudioCampaignSources(
       });
       return {
         id: c.id,
+        siteId: site?.id,
         kind: "standalone",
         title: c.title,
         primaryKeyword: c.keyword,
@@ -735,8 +739,12 @@ export async function loadStudioCampaignSources(
     },
   );
 
-  return [
+  const sources = [
     ...articleSources.filter((x): x is StudioSocialCampaignSource => Boolean(x)),
     ...standaloneCampaigns,
-  ].sort((a, b) => (b.updatedAtIso || "").localeCompare(a.updatedAtIso || ""));
+  ];
+  const ids = new Set(sources.map((source) => source.id));
+  migrateChannelStatuses(ids, site?.id);
+  migrateStructuredSocialRecords(ids, site?.id);
+  return sources.sort((a, b) => (b.updatedAtIso || "").localeCompare(a.updatedAtIso || ""));
 }

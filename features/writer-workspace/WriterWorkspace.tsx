@@ -156,7 +156,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     setSignInAction(action);
     return false;
   };
-  const store = useWorkspace(standaloneEntry?.id ?? initialProject?.projectId, newArticleTopic, initialProject),
+  const store = useWorkspace(standaloneEntry?.id ?? initialProject?.projectId, newArticleTopic, initialProject, studioWorkspaceSite),
     { project: p, update, current } = store,
     gen = useGeneration(store),
     w = workspace(p),
@@ -330,7 +330,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       const fromQuery =
         new URLSearchParams(window.location.search).get("targetSiteId") || "";
       if (fromQuery && !managedStudioWriter) setTargetSiteId(fromQuery);
-      const manifest = loadWriterAutomationBatchManifest();
+      const manifest = managedStudioWriter ? null : loadWriterAutomationBatchManifest();
       if (manifest) {
         setBatchManifest(manifest);
         setStudioUnlocked(true);
@@ -1109,7 +1109,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       });
     },
   };
-  const assistantPanel = assistant && <ArticleAssistant key={p.projectId} projectId={p.projectId} embedded={isStudioEmbedded}
+  const assistantPanel = assistant && <ArticleAssistant key={p.projectId} projectId={p.projectId} studioSiteId={managedStudioWriter ? studioWorkspaceSite?.id ?? null : undefined} embedded={isStudioEmbedded}
     title={p.metaPack.h1Title || p.projectTitle} launch={assistant} dark={darkStudio}
     expanded={assistantExpanded} onExpand={() => setAssistantExpanded((expanded) => !expanded)}
     onClose={closeAssistant} getContext={assistantContext} getDirectReply={directAssistantReply}
@@ -1359,11 +1359,6 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     />
   );
 
-  if (workspaceSiteConflict) {
-    return <div className={styles.error} role="alert">
-      This article belongs to another Studio website. Switch to that site in the sidebar, or open an article for the active site.
-    </div>;
-  }
 
   return (
     <div
@@ -2313,7 +2308,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
               </section>
               )}
 
-              {workspaceMode === "editor" && (
+              {workspaceMode === "editor" && !managedStudioWriter && (
               <ConnectedWebsitePublishBar
                 article={{
                   articleProjectId: p.projectId,

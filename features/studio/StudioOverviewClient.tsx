@@ -37,7 +37,6 @@ import {
 } from "@/lib/studio/studio-api-client";
 import { syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
 import {
-  createDefaultStudioState,
   loadStudioState,
   subscribeStudioState,
   upsertConnectedSite,
@@ -51,16 +50,13 @@ import type {
 
 export default function StudioOverviewClient() {
   const router = useRouter();
-  const [studio, setStudio] = useState<StudioWorkspaceState>(
-    createDefaultStudioState,
-  );
+  const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
   const [resyncing, setResyncing] = useState(false);
   const [syncError, setSyncError] = useState<StudioApiClientError | null>(null);
   const [sitemapFilter, setSitemapFilter] = useState("");
   const [sitemapPage, setSitemapPage] = useState(1);
 
   useEffect(() => {
-    setStudio(loadStudioState());
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 
@@ -168,7 +164,7 @@ export default function StudioOverviewClient() {
         auditSnapshot: payload.snapshot,
         updatedAtIso: new Date().toISOString(),
       };
-      upsertConnectedSite(updated, payload.seedKeywords || []);
+      upsertConnectedSite(updated, payload.seedKeywords || [], { activate: false });
       void syncSiteToCloud(updated).catch(() => {});
     } finally {
       setResyncing(false);

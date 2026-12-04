@@ -82,7 +82,7 @@ export default function StudioSocialStructuredEditor({
     setSubTab("primary");
     setError("");
     const key = `${source.id}::${channel}`;
-    const saved = loadStructuredSocialRecord(source.id, channel);
+    const saved = loadStructuredSocialRecord(source.id, channel, source.siteId);
     if (saved && saved.payload.platform === channel) {
       setPayload(saved.payload);
       setDataSource(saved.source);
@@ -116,7 +116,7 @@ export default function StudioSocialStructuredEditor({
   ) => {
     setPayload(next);
     setDataSource("manual");
-    saveStructuredSocialRecord(source.id, channel, next, "manual");
+    saveStructuredSocialRecord(source.id, channel, next, "manual", source.siteId);
     onSyncCaptionText(formatStructuredPayloadToText(next, varIndex));
     onPayloadChange?.(next);
   };
@@ -181,6 +181,7 @@ export default function StudioSocialStructuredEditor({
         channel,
         json.payload,
         json.source || "ai",
+        source.siteId,
       );
       onSyncCaptionText(
         json.legacyText || formatStructuredPayloadToText(json.payload, 0),

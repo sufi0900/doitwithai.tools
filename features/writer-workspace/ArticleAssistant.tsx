@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { ArrowUp, ChevronDown, Database, Globe2, Loader2, Maximize2, Minimize2, Plus, Sparkles, X } from "lucide-react";
 import { RichPreview } from "./ArticleEditor";
 import { safeUrl } from "./model";
+import { studioSiteKey } from "@/lib/studio/site-scope";
 import { assistantContinuity, assistantLinkIntent, relevantAssistantActions, requestsResearch, type AssistantThread as Thread, type AssistantTurn as Turn, type AssistantReply, type Passage, type ResearchMode, type SavedProposal } from "./article-assistant";
 import s from "./article-assistant.module.css";
 import { mergeAssistantHistory, openAssistantHistory, readLocalAssistantThreadsSync } from "./assistant-history";
@@ -13,6 +14,7 @@ export type AssistantLaunch = { id: string; passage?: Passage; prompt?: string }
 
 type Props = {
   projectId: string;
+  studioSiteId?: string | null;
   title: string;
   launch: AssistantLaunch;
   dark: boolean;
@@ -90,9 +92,10 @@ export function ArticleAssistant(props: Props) {
   return <Conversation key={props.launch.id} {...props} />;
 }
 
-function Conversation({ projectId, title, launch, dark, expanded, embedded, contextAction, onExpand, onClose, getContext, getDirectReply, renderActions, applyProposal }: Props) {
+function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, embedded, contextAction, onExpand, onClose, getContext, getDirectReply, renderActions, applyProposal }: Props) {
   const legacyKey = `writer-assistant:v1:${projectId}`;
-  const storageKey = useRef(legacyKey);
+  const projectKey = studioSiteId === undefined ? legacyKey : studioSiteKey(studioSiteId, `writer:assistant:${projectId}`);
+  const storageKey = useRef(projectKey);
   const cloud = useRef<Awaited<ReturnType<typeof openAssistantHistory>>>(null);
   const [canImport, setCanImport] = useState(false);
   const [active, setActive] = useState(() => createThread(launch.passage));
@@ -117,13 +120,28 @@ function Conversation({ projectId, title, launch, dark, expanded, embedded, cont
     let unwatch: (() => void) | undefined;
     const running = requests.current;
 
+    const readThreads = (suffix = "") => {
+      const key = projectKey + suffix;
+      if (projectKey !== legacyKey) {
+        try {
+          if (localStorage.getItem(key) === null) {
+            const old = localStorage.getItem(legacyKey + suffix);
+            if (old !== null) localStorage.setItem(key, old);
+            const active = localStorage.getItem(legacyKey + suffix + ":active");
+            if (active !== null) localStorage.setItem(key + ":active", active);
+          }
+        } catch {}
+      }
+      return normalizeThreads(readLocalAssistantThreadsSync(key));
+    };
+
     // 0ms synchronous local hydration so Article AI opens immediately without network/auth lag
-    const immediateLocal = normalizeThreads(readLocalAssistantThreadsSync(legacyKey));
+    const immediateLocal = readThreads();
     if (immediateLocal.length) {
       records.current = immediateLocal;
       setThreads(immediateLocal);
       let lastImmediate: string | null = null;
-      try { lastImmediate = localStorage.getItem(legacyKey + ":active"); } catch {}
+      try { lastImmediate = localStorage.getItem(projectKey + ":active"); } catch {}
       const recentImmediate = immediateLocal.find((item) => item.id === lastImmediate) || immediateLocal[0];
       if (!launch.passage && !launch.prompt && recentImmediate) setActive(recentImmediate);
     }
@@ -134,12 +152,12 @@ function Conversation({ projectId, title, launch, dark, expanded, embedded, cont
       if (disposed) return;
       if (account) {
         cloud.current = account;
-        storageKey.current = legacyKey + ":account:" + account.userId;
+        storageKey.current = projectKey + ":account:" + account.userId;
         unwatch = account.watchAccount(onClose);
       }
       const key = storageKey.current;
-      const local = normalizeThreads(readLocalAssistantThreadsSync(key));
-      if (account && readLocalAssistantThreadsSync(legacyKey).length) {
+      const local = readThreads(account ? ":account:" + account.userId : "");
+      if (account && readLocalAssistantThreadsSync(projectKey).length) {
         try { setCanImport(localStorage.getItem(key + ":legacy-imported") !== "true"); } catch {}
       }
       const remote = account ? await account.read().catch(() => null) : [];
@@ -162,7 +180,7 @@ function Conversation({ projectId, title, launch, dark, expanded, embedded, cont
     };
     // The dialog is keyed by its launch, so a new launch gets a new history session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [legacyKey, projectId, launch]);
+  }, [legacyKey, projectKey, projectId, launch]);
 
   useEffect(() => {
     const node = dialog.current;
@@ -203,7 +221,7 @@ function Conversation({ projectId, title, launch, dark, expanded, embedded, cont
   }
 
   function importLegacy() {
-    for (const thread of readLocalThreads(legacyKey).reverse()) {
+    for (const thread of readLocalThreads(projectKey).reverse()) {
       if (!records.current.some((saved) => saved.id === thread.id)) saveThread(thread);
     }
     try { localStorage.setItem(storageKey.current + ":legacy-imported", "true"); } catch {}

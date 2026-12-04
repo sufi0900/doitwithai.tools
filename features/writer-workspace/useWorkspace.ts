@@ -11,9 +11,14 @@ import {
 import type { BlogProjectMetaSummary } from "@/lib/blog-writer/project-storage-db";
 import type { Project } from "./types";
 import { blankProject, workspace } from "./model";
-import { notifyStudioArticlesChanged } from "@/lib/studio/article-library";
+import { notifyStudioArticlesChanged, setActiveWriterProject } from "@/lib/studio/article-library";
+import { studioArticleMatchesSite } from "@/lib/studio/site-scope";
+import type { ConnectedStudioSite } from "@/lib/studio/types";
+import { bindStudioWriterWebsite } from "./studio-website";
 const ACTIVE = "prism-writer-active-v1";
-export function useWorkspace(initialProjectId?: string, newArticleTopic?: string, initialProject?: Project) {
+export function useWorkspace(initialProjectId?: string, newArticleTopic?: string, initialProject?: Project, studioSite?: ConnectedStudioSite | null) {
+  const managed = studioSite !== undefined;
+  const initialSite = useRef(studioSite).current;
   const [project, setState] = useState<Project>(blankProject),
     [projects, setProjects] = useState<BlogProjectMetaSummary[]>([]),
     [ready, setReady] = useState(false),
@@ -29,15 +34,17 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
     queue = useRef(Promise.resolve());
   const refresh = useCallback(async () => {
     const list = await listSavedBlogProjects();
-    if (mounted.current) setProjects(list);
-  }, []);
+    if (mounted.current) {
+      setProjects(managed ? list.filter((p) => studioArticleMatchesSite(p, initialSite || null, initialSite ? [initialSite] : [])) : list.filter((item) => !item.siteId));
+    }
+  }, [managed, initialSite]);
   const save = useCallback(
     (p: Project = current.current) => {
       lastQueued.current = p;
       const task = async () => {
         if (mounted.current) setSaving(true);
         try {
-          await saveBlogProject(p);
+          await saveBlogProject(p, { activate: !managed });
           const durable = (await getBlogStorageBackend()) === "indexeddb";
           if (mounted.current) {
             setPersistent(durable);
@@ -68,7 +75,7 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
       queue.current = queue.current.catch(() => {}).then(task);
       return queue.current;
     },
-    [refresh],
+    [refresh, managed],
   );
   useEffect(() => {
     mounted.current = true;
@@ -77,28 +84,33 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
       try {
         const launchUrl = new URL(window.location.href);
         const initialKeyword = launchUrl.searchParams.get("mode") === "new" ? newArticleTopic : undefined;
-        const list = await listSavedBlogProjects();
+        const summaries = await listSavedBlogProjects();
+        const list = managed ? summaries.filter((p) => studioArticleMatchesSite(p, initialSite || null, initialSite ? [initialSite] : [])) : summaries;
         let pendingNew = false;
         try {
           pendingNew =
             typeof window !== "undefined" &&
-            window.sessionStorage.getItem("prism-writer-pending-new") === "1";
+            !managed && window.sessionStorage.getItem("prism-writer-pending-new") === "1";
         } catch {}
         let active = "";
         try {
-          active = localStorage.getItem(ACTIVE) || "";
+          if (!managed) active = localStorage.getItem(ACTIVE) || "";
         } catch {}
         const selected = initialProjectId
           ? list.find((p) => p.projectId === initialProjectId)
-          : pendingNew || initialKeyword ? undefined : list.find((p) => p.projectId === active) || list[0];
-        const p = initialProject ? { ...initialProject } : selected
+          : managed || pendingNew || initialKeyword ? undefined : list.find((p) => !p.siteId && p.projectId === active) || list.find((p) => !p.siteId);
+        const loaded = initialProject ? { ...initialProject } : selected
           ? await loadBlogProjectById(selected.projectId)
           : blankProject();
+        const p = initialSite && !initialProject ? bindStudioWriterWebsite(loaded, initialSite) : loaded;
         if (ticket !== request.current || !mounted.current) return;
         if ((pendingNew || initialKeyword) && !initialProjectId) {
           try {
-            window.sessionStorage.removeItem("prism-writer-pending-new");
-            localStorage.setItem(ACTIVE, p.projectId);
+            if (managed) setActiveWriterProject(p.projectId, initialSite?.id);
+            else {
+              window.sessionStorage.removeItem("prism-writer-pending-new");
+              localStorage.setItem(ACTIVE, p.projectId);
+            }
           } catch {}
         }
         if (initialKeyword) p.keywordCluster.primaryKeyword = initialKeyword;
@@ -115,7 +127,7 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
           };
         current.current = p;
         setState(p);
-        setProjects(list);
+        setProjects(managed ? list : list.filter((item) => !item.siteId));
         notifyStudioArticlesChanged();
         const durable = (await getBlogStorageBackend()) === "indexeddb";
         if (ticket !== request.current || !mounted.current) return;
@@ -123,7 +135,7 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
         setSaved(Boolean(selected) && durable);
         if (initialKeyword && durable) {
           try {
-            await saveBlogProject(p);
+            await saveBlogProject(p, { activate: !managed });
             if (ticket !== request.current || !mounted.current) return;
             persisted.current = p;
             setSaved(true);
@@ -154,7 +166,7 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
       mounted.current = false;
       request.current++;
     };
-  }, [initialProjectId, newArticleTopic, initialProject]);
+  }, [initialProjectId, newArticleTopic, initialProject, initialSite, managed]);
   useEffect(() => {
     if (!ready) return;
     return () => {
@@ -187,7 +199,8 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
   }, []);
   const activate = (p: Project) => {
     try {
-      localStorage.setItem(ACTIVE, p.projectId);
+      if (managed) setActiveWriterProject(p.projectId, studioSite?.id);
+      else localStorage.setItem(ACTIVE, p.projectId);
     } catch {}
     current.current = p;
     setState(p);
@@ -199,17 +212,29 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
     const ticket = ++request.current;
     const p = await loadBlogProjectById(pid);
     if (ticket !== request.current) return;
+    if (managed && !studioArticleMatchesSite(
+      { siteId: workspace(p).studioWebsite?.id, siteUrl: p.brandSiteUrl },
+      studioSite || null, studioSite ? [studioSite] : [],
+    )) return;
     activate(p);
   };
   const create = async () => {
     await save();
-    const p = blankProject();
+    const p = studioSite ? bindStudioWriterWebsite(blankProject(), studioSite) : blankProject();
     activate(p);
     await save(p);
   };
   const importProject = async (text: string) => {
-    const p = importBlogProjectJsonFile(text);
+    let p = importBlogProjectJsonFile(text);
     p.writerWorkspace = workspace(p);
+    if (managed) {
+      if (workspace(p).studioWebsite && workspace(p).studioWebsite?.id !== studioSite?.id) {
+        throw new Error("Open the article’s Studio website before importing this backup.");
+      }
+      const id = blankProject().projectId;
+      p = { ...p, projectId: id, writerWorkspace: { ...workspace(p), studioWebsite: undefined } };
+      if (studioSite) p = bindStudioWriterWebsite(p, studioSite);
+    }
     await save();
     activate(p);
     await save(p);

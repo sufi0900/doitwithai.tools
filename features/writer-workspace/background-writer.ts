@@ -15,6 +15,7 @@ export type WriterJobSummary = {
   metaTitle: string;
   slug: string;
   siteUrl: string;
+  siteId?: string;
   wordCount: number;
   sectionCount: number;
   updatedAt: string;
@@ -84,6 +85,7 @@ export function summarizeWriterJob(project: Project, status: WriterJobStatus, st
     metaTitle: project.metaPack.metaTitle || "",
     slug: project.metaPack.urlSlug || "",
     siteUrl: project.brandSiteUrl,
+    siteId: workspace(project).studioWebsite?.id,
     wordCount: wordCount(project.sections.map(bodyOf).join(" ")),
     sectionCount: project.sections.length,
     error: workspace(project).run.error,

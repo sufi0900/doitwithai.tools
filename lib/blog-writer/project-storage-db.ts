@@ -52,6 +52,8 @@ export type { BlogStudioVariant, CreateNewBlogProjectOptions } from "./project-s
 export const BLOG_STUDIO_DB_NAME = "DoItWithAI_BlogStudio_DB";
 export const BLOG_STUDIO_DB_VERSION = 1;
 export const BLOG_STUDIO_PROJECTS_STORE = "projects";
+import { studioSiteKey } from "@/lib/studio/site-scope";
+
 export const BLOG_PROJECTS_INDEX_STORAGE_KEY = "doitwithai_blog_projects_index_v1";
 export const BLOG_ACTIVE_PROJECT_STORAGE_KEY = "doitwithai_blog_active_project_v1";
 export const BLOG_PROJECT_AUTOSAVE_DEBOUNCE_MS = 2500;
@@ -66,6 +68,8 @@ export interface BlogProjectMetaSummary {
   updatedAtIso: string;
   overallScore: number;
   wordCount: number;
+  siteId?: string;
+  siteUrl?: string;
 }
 
 /** Envelope written into every `<slug>.blogproject.json` backup file. */
@@ -130,6 +134,8 @@ export function buildBlogProjectMetaSummary(
   project: CanonicalBlogProjectState
 ): BlogProjectMetaSummary {
   return {
+    siteId: project.writerWorkspace?.studioWebsite?.id,
+    siteUrl: project.brandSiteUrl,
     projectId: project.projectId,
     projectTitle: project.projectTitle || project.metaPack.h1Title || "Untitled Blog Project",
     primaryKeyword: project.keywordCluster.primaryKeyword,
@@ -204,10 +210,10 @@ function hasLocalStorage(): boolean {
   }
 }
 
-export function readBlogProjectIndex(): BlogProjectMetaSummary[] {
+export function readBlogProjectIndex(siteId?: string): BlogProjectMetaSummary[] {
   if (!hasLocalStorage()) return [];
   try {
-    const raw = window.localStorage.getItem(BLOG_PROJECTS_INDEX_STORAGE_KEY);
+    const raw = window.localStorage.getItem(siteId ? studioSiteKey(siteId, "writer:projectIndex") : BLOG_PROJECTS_INDEX_STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) return [];
     return parsed
@@ -218,24 +224,24 @@ export function readBlogProjectIndex(): BlogProjectMetaSummary[] {
   }
 }
 
-function writeBlogProjectIndex(list: BlogProjectMetaSummary[]): void {
+function writeBlogProjectIndex(list: BlogProjectMetaSummary[], siteId?: string): void {
   if (!hasLocalStorage()) return;
   try {
     const sorted = [...list].sort((a, b) => (b.updatedAtIso || "").localeCompare(a.updatedAtIso || ""));
-    window.localStorage.setItem(BLOG_PROJECTS_INDEX_STORAGE_KEY, JSON.stringify(sorted));
+    window.localStorage.setItem(siteId ? studioSiteKey(siteId, "writer:projectIndex") : BLOG_PROJECTS_INDEX_STORAGE_KEY, JSON.stringify(sorted));
   } catch {
     /* quota exceeded or storage blocked — IndexedDB remains the source of truth */
   }
 }
 
 function upsertIndexEntry(summary: BlogProjectMetaSummary): void {
-  const list = readBlogProjectIndex().filter((x) => x.projectId !== summary.projectId);
+  const list = readBlogProjectIndex(summary.siteId).filter((x) => x.projectId !== summary.projectId);
   list.push(summary);
-  writeBlogProjectIndex(list);
+  writeBlogProjectIndex(list, summary.siteId);
 }
 
-function removeIndexEntry(projectId: string): void {
-  writeBlogProjectIndex(readBlogProjectIndex().filter((x) => x.projectId !== projectId));
+function removeIndexEntry(projectId: string, siteId?: string): void {
+  writeBlogProjectIndex(readBlogProjectIndex(siteId).filter((x) => x.projectId !== projectId), siteId);
 }
 
 function readActiveProjectId(): string | null {
@@ -379,7 +385,13 @@ export async function listSavedBlogProjects(): Promise<BlogProjectMetaSummary[]>
   try {
     const all = await runStoreRequest<CanonicalBlogProjectState[]>(db, "readonly", (s) => s.getAll());
     const summaries = mergeWithMemory(all.map(buildBlogProjectMetaSummary));
-    writeBlogProjectIndex(summaries);
+    const buckets = new Map<string | undefined, BlogProjectMetaSummary[]>([[undefined, []]]);
+    for (const summary of summaries) {
+      const bucket = buckets.get(summary.siteId) || [];
+      bucket.push(summary);
+      buckets.set(summary.siteId, bucket);
+    }
+    for (const [siteId, bucket] of buckets) writeBlogProjectIndex(bucket, siteId);
     return summaries;
   } catch {
     return mergeWithMemory(readBlogProjectIndex());
@@ -417,7 +429,8 @@ export async function loadBlogProjectById(projectId: string): Promise<CanonicalB
  * and returns the exact object that was stored so callers can sync their state.
  */
 export async function saveBlogProject(
-  project: CanonicalBlogProjectState
+  project: CanonicalBlogProjectState,
+  options: { activate?: boolean } = {},
 ): Promise<CanonicalBlogProjectState> {
   const scored = withFreshScorecard(project);
   memoryStore.set(scored.projectId, deepClone(scored));
@@ -430,17 +443,17 @@ export async function saveBlogProject(
     }
   }
   upsertIndexEntry(buildBlogProjectMetaSummary(scored));
-  writeActiveProjectId(scored.projectId);
+  if (options.activate ?? !scored.writerWorkspace?.studioWebsite) writeActiveProjectId(scored.projectId);
   return scored;
 }
 
-export async function deleteBlogProject(projectId: string): Promise<void> {
+export async function deleteBlogProject(projectId: string, siteId?: string): Promise<void> {
   const db = await openBlogStudioDb();
   if (db) {
     await runStoreRequest(db, "readwrite", (s) => s.delete(projectId));
   }
   memoryStore.delete(projectId);
-  removeIndexEntry(projectId);
+  removeIndexEntry(projectId, siteId);
   if (readActiveProjectId() === projectId && hasLocalStorage()) {
     try {
       window.localStorage.removeItem(BLOG_ACTIVE_PROJECT_STORAGE_KEY);

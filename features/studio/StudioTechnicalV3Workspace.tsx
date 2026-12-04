@@ -63,6 +63,7 @@ export interface TechnicalSitemapUrlOption {
 
 export interface StudioTechnicalV3WorkspaceProps {
   connectedSiteUrl: string;
+  siteId?: string;
   sitemapUrls: TechnicalSitemapUrlOption[];
   userTier?: StudioTierKey;
   billingEnforced?: boolean;
@@ -186,6 +187,7 @@ function scoreColorClass(score: number | null | undefined): string {
  */
 export function StudioTechnicalV3Workspace({
   connectedSiteUrl,
+  siteId,
   sitemapUrls,
   userTier = "free",
   billingEnforced = false,
@@ -224,7 +226,7 @@ export function StudioTechnicalV3Workspace({
   const [report, setReport] = useState<TechnicalAuditReportV2 | null>(null);
   const [history, setHistory] = useState<
     StudioAuditHistoryEntry<TechnicalAuditReportV2>[]
-  >([]);
+  >(() => readLocalAuditHistory("technical", connectedSiteUrl, siteId));
 
   const [cwvStrategy, setCwvStrategy] = useState<"mobile" | "desktop">("mobile");
   const [linkFilter, setLinkFilter] = useState<"all" | "broken" | "internal" | "external">("all");
@@ -264,6 +266,7 @@ export function StudioTechnicalV3Workspace({
     const localHistory = readLocalAuditHistory<TechnicalAuditReportV2>(
       "technical",
       connectedSiteUrl,
+      siteId,
     );
     if (localHistory.length > 0) {
       setHistory(localHistory);
@@ -271,7 +274,7 @@ export function StudioTechnicalV3Workspace({
     } else if (selectableUrls.length > 0) {
       setSelectedUrl(selectableUrls[0]!.url);
     }
-  }, [connectedSiteUrl, selectableUrls]);
+  }, [connectedSiteUrl, siteId, selectableUrls]);
 
   useEffect(() => {
     if (report?.schema.generatedGraphJsonLd && !schemaPasteInput) {
@@ -365,6 +368,7 @@ export function StudioTechnicalV3Workspace({
         const saved = saveLocalAuditSnapshot<TechnicalAuditReportV2>({
           pillar: "technical",
           connectedSiteUrl,
+          siteId,
           pageUrl: check.normalizedUrl,
           pageTitle:
             data.technical.pageTitle || formatShortUrlPath(check.normalizedUrl),
@@ -400,6 +404,7 @@ export function StudioTechnicalV3Workspace({
       "technical",
       connectedSiteUrl,
       pageUrl,
+      siteId,
     );
     setHistory(remaining);
     if (normalizeHistoryUrl(pageUrl) === normalizeHistoryUrl(selectedUrl)) {

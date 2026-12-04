@@ -1,5 +1,6 @@
 "use client";
 
+import { studioSiteKey } from "@/lib/studio/site-scope";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -77,22 +78,25 @@ export default function StudioPlannerClient() {
   const [openingItem, setOpeningItem] = useState<string | null>(null);
   const [openError, setOpenError] = useState("");
 
-  useEffect(() => {
-    setStudio(loadStudioState());
-    try { if (sessionStorage.getItem("studio-planner-view") === "calendar") setView("calendar"); } catch {}
-    return subscribeStudioState(() => setStudio(loadStudioState()));
-  }, []);
-
   const activeSite =
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
     studio.sites[0] ||
     null;
+  const plannerViewKey = studioSiteKey(activeSite?.id, "planner:view");
+
+  useEffect(() => {
+    setStudio(loadStudioState());
+    try { if (sessionStorage.getItem(plannerViewKey) === "calendar") setView("calendar"); } catch {}
+    return subscribeStudioState(() => setStudio(loadStudioState()));
+  }, [plannerViewKey]);
+
+
 
   const siteItems = activeSite
     ? studio.plannerItems.filter(
-        (i) => i.siteId === activeSite.id || i.siteId === "general",
+        (i) => i.siteId === activeSite.id,
       )
-    : studio.plannerItems;
+    : studio.plannerItems.filter((i) => i.siteId === "general");
 
   const handleAddPlannerCard = (e: React.FormEvent) => {
     e.preventDefault();
@@ -274,11 +278,11 @@ export default function StudioPlannerClient() {
           const selected = id === "calendar" ? "calendar" : "list";
           setView(selected);
           setActiveItem(null);
-          try { sessionStorage.setItem("studio-planner-view", selected); } catch {}
+          try { sessionStorage.setItem(plannerViewKey, selected); } catch {}
         }}
       />
       {openError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{openError}</p>}
-      {view === "calendar" && <StudioPlannerCalendar items={siteItems} activeItem={activeItem} onSelect={setActiveItem} />}
+      {view === "calendar" && <StudioPlannerCalendar siteId={activeSite?.id} items={siteItems} activeItem={activeItem} onSelect={setActiveItem} />}
       {view === "list" && siteItems.length === 0 ? (
         <div className={`${STUDIO_TOKENS.card} p-10 text-center`}>
           <CalendarCheck2

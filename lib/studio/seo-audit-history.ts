@@ -1,5 +1,7 @@
 "use client";
 
+import { studioSiteKey, studioArticleOwner } from "./site-scope";
+import { loadStudioState } from "./store";
 import type React from "react";
 import { normalizeApexHost } from "@/lib/studio/domain-lock";
 import { partitionVisibleAndLocked, type StudioTierKey } from "@/lib/studio/entitlements";
@@ -62,18 +64,15 @@ export interface StudioAuditHistoryEntry<TPayload = Record<string, unknown>> {
 }
 
 const STORAGE_PREFIX = "doitwithai_studio_seo_history_v3";
-const LAST_URL_PREFIX = "doitwithai_studio_seo_last_url_v3";
 const MAX_LOCAL_ENTRIES = 40;
 export const FREE_VISIBLE_HISTORY_CARDS = 5;
 
-function historyStorageKey(pillar: StudioSeoPillar, connectedSiteUrl: string): string {
-  const host = normalizeApexHost(connectedSiteUrl) || "default";
-  return `${STORAGE_PREFIX}:${pillar}:${host}`;
+function historyStorageKey(pillar: StudioSeoPillar, siteId?: string): string {
+  return studioSiteKey(siteId, `${pillar}:history`);
 }
 
-function lastUrlStorageKey(pillar: StudioSeoPillar, connectedSiteUrl: string): string {
-  const host = normalizeApexHost(connectedSiteUrl) || "default";
-  return `${LAST_URL_PREFIX}:${pillar}:${host}`;
+function lastUrlStorageKey(pillar: StudioSeoPillar, siteId?: string): string {
+  return studioSiteKey(siteId, `${pillar}:lastUrl`);
 }
 
 export function normalizeHistoryUrl(rawUrl: string): string {
@@ -104,22 +103,31 @@ export function formatRelativeAuditTime(isoDate: string): string {
 export function readLocalAuditHistory<TPayload = Record<string, unknown>>(
   pillar: StudioSeoPillar,
   connectedSiteUrl: string,
+  siteId?: string,
 ): StudioAuditHistoryEntry<TPayload>[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(
-      historyStorageKey(pillar, connectedSiteUrl),
-    );
+    const key = historyStorageKey(pillar, siteId);
+    const saved = window.localStorage.getItem(key);
+    const host = normalizeApexHost(connectedSiteUrl);
+    const legacy = !saved && siteId && host;
+    const raw = saved || (legacy && window.localStorage.getItem(`${STORAGE_PREFIX}:${pillar}:${host}`));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
+    const sites = legacy ? loadStudioState().sites : [];
+    const history = parsed.filter(
       (item): item is StudioAuditHistoryEntry<TPayload> =>
         Boolean(item) &&
         typeof item === "object" &&
         typeof item.pageUrl === "string" &&
-        typeof item.auditedAtIso === "string",
+        typeof item.auditedAtIso === "string" &&
+        (!legacy || studioArticleOwner({ siteUrl: item.pageUrl }, sites) === siteId),
     );
+    if (legacy) {
+      try { window.localStorage.setItem(key, JSON.stringify(history)); } catch {}
+    }
+    return history;
   } catch {
     return [];
   }
@@ -128,11 +136,13 @@ export function readLocalAuditHistory<TPayload = Record<string, unknown>>(
 export function readLastAuditedUrl(
   pillar: StudioSeoPillar,
   connectedSiteUrl: string,
+  siteId?: string,
 ): string {
   if (typeof window === "undefined") return "";
   try {
     return (
-      window.localStorage.getItem(lastUrlStorageKey(pillar, connectedSiteUrl)) ||
+      window.localStorage.getItem(lastUrlStorageKey(pillar, siteId)) ||
+      readLocalAuditHistory(pillar, connectedSiteUrl, siteId)[0]?.pageUrl ||
       ""
     );
   } catch {
@@ -143,6 +153,7 @@ export function readLastAuditedUrl(
 export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(params: {
   pillar: StudioSeoPillar;
   connectedSiteUrl: string;
+  siteId?: string;
   pageUrl: string;
   pageTitle?: string;
   targetKeyword?: string;
@@ -165,6 +176,7 @@ export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(param
   const existing = readLocalAuditHistory<TPayload>(
     params.pillar,
     params.connectedSiteUrl,
+    params.siteId,
   );
   const normUrl = normalizeHistoryUrl(params.pageUrl);
   const previousForUrl = existing.find(
@@ -208,17 +220,17 @@ export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(param
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(
-        historyStorageKey(params.pillar, params.connectedSiteUrl),
+        historyStorageKey(params.pillar, params.siteId),
         JSON.stringify(deduped),
       );
       window.localStorage.setItem(
-        lastUrlStorageKey(params.pillar, params.connectedSiteUrl),
+        lastUrlStorageKey(params.pillar, params.siteId),
         params.pageUrl,
       );
     } catch {
       try {
         window.localStorage.setItem(
-          historyStorageKey(params.pillar, params.connectedSiteUrl),
+          historyStorageKey(params.pillar, params.siteId),
           JSON.stringify(deduped.slice(0, 8)),
         );
       } catch {
@@ -234,28 +246,29 @@ export function deleteLocalAuditSnapshot<TPayload = Record<string, unknown>>(
   pillar: StudioSeoPillar,
   connectedSiteUrl: string,
   pageUrl: string,
+  siteId?: string,
 ): StudioAuditHistoryEntry<TPayload>[] {
   const norm = normalizeHistoryUrl(pageUrl);
-  const existing = readLocalAuditHistory<TPayload>(pillar, connectedSiteUrl);
+  const existing = readLocalAuditHistory<TPayload>(pillar, connectedSiteUrl, siteId);
   const remaining = existing.filter(
     (item) => normalizeHistoryUrl(item.pageUrl) !== norm,
   );
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(
-        historyStorageKey(pillar, connectedSiteUrl),
+        historyStorageKey(pillar, siteId),
         JSON.stringify(remaining),
       );
-      const last = readLastAuditedUrl(pillar, connectedSiteUrl);
+      const last = readLastAuditedUrl(pillar, connectedSiteUrl, siteId);
       if (normalizeHistoryUrl(last) === norm) {
         if (remaining[0]?.pageUrl) {
           window.localStorage.setItem(
-            lastUrlStorageKey(pillar, connectedSiteUrl),
+            lastUrlStorageKey(pillar, siteId),
             remaining[0].pageUrl,
           );
         } else {
           window.localStorage.removeItem(
-            lastUrlStorageKey(pillar, connectedSiteUrl),
+            lastUrlStorageKey(pillar, siteId),
           );
         }
       }
@@ -303,6 +316,7 @@ export async function syncOnPageAuditToCloud(params: {
   aiPatch?: Record<string, unknown> | null;
 }): Promise<boolean> {
   try {
+    if (!params.siteId) return false;
     const token = await resolveAccessToken();
     if (!token) return false;
     const res = await fetch("/api/studio/cloud/audits", {
@@ -332,7 +346,8 @@ export async function hydrateOnPageHistoryFromCloud<TPayload = Record<string, un
   connectedSiteUrl: string;
   siteId?: string;
 }): Promise<StudioAuditHistoryEntry<TPayload>[]> {
-  const local = readLocalAuditHistory<TPayload>("on-page", params.connectedSiteUrl);
+  const local = readLocalAuditHistory<TPayload>("on-page", params.connectedSiteUrl, params.siteId);
+  if (!params.siteId) return local;
   try {
     const token = await resolveAccessToken();
     if (!token) return local;
@@ -396,7 +411,7 @@ export async function hydrateOnPageHistoryFromCloud<TPayload = Record<string, un
     if (typeof window !== "undefined" && sorted.length > 0) {
       try {
         window.localStorage.setItem(
-          historyStorageKey("on-page", params.connectedSiteUrl),
+          historyStorageKey("on-page", params.siteId),
           JSON.stringify(sorted),
         );
       } catch {

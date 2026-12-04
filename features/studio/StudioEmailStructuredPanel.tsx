@@ -58,7 +58,7 @@ export default function StudioEmailStructuredPanel({
     setActiveVarIdx(0);
     setSelectedSubjectIdx(0);
     setError("");
-    const saved = loadStructuredSocialRecord(source.id, "Email");
+    const saved = loadStructuredSocialRecord(source.id, "Email", source.siteId);
     if (saved && saved.payload.platform === "Email") {
       setPayload(saved.payload);
       setDataSource(saved.source);
@@ -82,7 +82,7 @@ export default function StudioEmailStructuredPanel({
   const updatePayload = (next: EmailPlatformPayload) => {
     setPayload(next);
     setDataSource("manual");
-    saveStructuredSocialRecord(source.id, "Email", next, "manual");
+    saveStructuredSocialRecord(source.id, "Email", next, "manual", source.siteId);
   };
 
   const buildCompiledEmailBody = (
@@ -164,6 +164,7 @@ export default function StudioEmailStructuredPanel({
         "Email",
         json.payload,
         json.source || "ai",
+        source.siteId,
       );
 
       onApplyToEditor({

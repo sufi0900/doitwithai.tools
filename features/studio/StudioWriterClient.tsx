@@ -33,7 +33,8 @@ import { calendarDateKey } from "./planner-calendar";
 import { useWorkspace as useAccount } from "@/features/tools-workspace/WorkspaceProvider";
 import writerStyles from "@/features/writer-workspace/workspace.module.css";
 import WriterWorkspace from "@/features/writer-workspace/WriterWorkspace";
-import RecentUrlsProvider from "@/features/tool-ui/recent-urls/RecentUrlsProvider";
+import { studioArticleMatchesSite, studioArticleOwner } from "@/lib/studio/site-scope";
+import { useStudioSiteNavigation } from "./site-navigation";
 import {
   resolveArticleOpen,
   type ArticleOpenErrorKind,
@@ -45,18 +46,18 @@ import {
   WriterJobApiError,
 } from "@/features/writer-workspace/background-writer-client";
 import { isWriterJobActive, writerStepLabels, type WriterJobSummary, type WriterJobView } from "@/features/writer-workspace/background-writer";
-import { blankProject } from "@/features/writer-workspace/model";
+import { blankProject, workspace } from "@/features/writer-workspace/model";
 import { standaloneTopic } from "@/features/writer-workspace/standalone";
 import type { Project } from "@/features/writer-workspace/types";
 import progressStyles from "@/features/writer-workspace/writing-progress.module.css";
 import { deleteBlogProject, loadBlogProjectById, saveBlogProject } from "@/lib/blog-writer/project-storage-db";
-import { WRITER_ACTIVE_PROJECT_STORAGE_KEY } from "@/lib/shared/writer-batch-manifest";
 import {
   ARTICLE_STATUS_LABELS,
   filterArticlesForSite,
   getPublishedArticleIds,
   loadStudioArticleLibrary,
   notifyStudioArticlesChanged,
+  readActiveWriterProject,
   reconcileKeywordStatuses,
   setActiveWriterProject,
   STUDIO_ARTICLES_CHANGED_EVENT,
@@ -79,15 +80,6 @@ const PLAN_LIMITS = {
   pro_plus: 50,
 } as const;
 
-function readActiveProjectIdFromStorage(): string {
-  if (typeof window === "undefined") return "";
-  try {
-    return window.localStorage.getItem(WRITER_ACTIVE_PROJECT_STORAGE_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
 function JobProgress({ job }: { job: WriterJobSummary }) {
   return (
     <div className="w-28 text-xs tabular-nums" aria-label={`Writing ${job.title}`}>
@@ -101,7 +93,7 @@ function JobProgress({ job }: { job: WriterJobSummary }) {
   );
 }
 
-const articleListUrl = "/studio/writer?mode=articles";
+const articleListUrl = "/studio/writer";
 const studioOrigins = {
   keywords: { href: "/studio/keywords", label: "Keywords" },
   planner: { href: "/studio/planner", label: "Planner" },
@@ -115,19 +107,21 @@ function articleUrl(projectId: string, source?: keyof typeof studioOrigins) {
 
 type ArticleOpening =
   | { id: string; project: Project; job: WriterJobView | null; notice?: string }
-  | { id: string; kind: ArticleOpenErrorKind; error: string };
+  | { id: string; kind: ArticleOpenErrorKind; error: string }
+  | { id: string; kind: "wrong_site"; ownerId?: string };
 
 export default function StudioWriterClient() {
   const router = useRouter();
   const params = useSearchParams();
   const account = useAccount();
+  const switchWebsite = useStudioSiteNavigation();
   const mode = params.get("mode");
-  const articleId = mode === "editor" ? params.get("articleId") : null;
+  const articleId = params.get("articleId") || null;
   const from = params.get("from");
   const source = from === "keywords" || from === "planner" ? from : undefined;
   const backTarget = source ? studioOrigins[source] : { href: articleListUrl, label: "Articles" };
   const newArticleTopic = mode === "new" ? standaloneTopic(params.get("topic") || undefined) : "";
-  const explicitView = mode === "editor" || mode === "new" ? "editor" : mode === "articles" ? "table" : null;
+  const viewMode = articleId || mode === "new" ? "editor" : "table";
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
@@ -142,8 +136,6 @@ export default function StudioWriterClient() {
   const [opening, setOpening] = useState<ArticleOpening | null>(null);
   const [openingAttempt, setOpeningAttempt] = useState(0);
   const [dismissedNoticeId, setDismissedNoticeId] = useState("");
-  const [defaultView, setDefaultView] = useState<"table" | "editor" | null>(null);
-  const viewMode = explicitView || defaultView || "table";
   const currentOpening = opening?.id === articleId ? opening : null;
   const selected = currentOpening && "project" in currentOpening ? currentOpening : null;
   const openingFailure = currentOpening && "error" in currentOpening ? currentOpening : null;
@@ -163,7 +155,6 @@ export default function StudioWriterClient() {
   useEffect(() => {
     setStudio(loadStudioState());
     setStudioReady(true);
-    setActiveProjectId(readActiveProjectIdFromStorage());
 
     fetch("/api/studio/runtime")
       .then((res) => (res.ok ? res.json() : null))
@@ -186,62 +177,65 @@ export default function StudioWriterClient() {
     let cancelled = false;
 
     const refreshLibrary = () => {
-      setActiveProjectId(readActiveProjectIdFromStorage());
-      void loadStudioArticleLibrary()
+      const latest = loadStudioState();
+      setActiveProjectId(readActiveWriterProject(activeSite?.id));
+      void loadStudioArticleLibrary(activeSite, latest.sites)
         .then((all) => {
           if (cancelled) return;
-          const scoped = filterArticlesForSite(all, activeSite);
-          setLocalArticles(scoped);
+          setLocalArticles(all);
           setLocalReady(true);
 
-          const latest = loadStudioState();
-          const reconciled = reconcileKeywordStatuses(latest.keywords, all);
-          if (reconciled) {
-            saveStudioStateOptimistic((prev) => ({
-              ...prev,
-              keywords: reconciled,
-            }));
-          }
+          saveStudioStateOptimistic((prev) => {
+            const scoped = prev.keywords.filter((k) => (k.siteId || "general") === (activeSite?.id || "general"));
+            const reconciled = reconcileKeywordStatuses(scoped, all, prev.sites);
+            if (!reconciled) return prev;
+            const updated = new Map(reconciled.map((k) => [k.id, k]));
+            return { ...prev, keywords: prev.keywords.map((k) => updated.get(k.id) || k) };
+          });
         })
         .catch(() => {
           if (!cancelled) { setLocalArticles([]); setLocalReady(true); }
         });
     };
 
+    if (!studioReady) return;
     refreshLibrary();
     window.addEventListener(STUDIO_ARTICLES_CHANGED_EVENT, refreshLibrary);
     return () => {
       cancelled = true;
       window.removeEventListener(STUDIO_ARTICLES_CHANGED_EVENT, refreshLibrary);
     };
-  }, [activeSite?.id, activeSite]);
+  }, [activeSite?.id, studioReady]);
 
   const articles = useMemo(() => {
     const merged = new Map(localArticles.map((article) => [article.projectId, article]));
-    const published = getPublishedArticleIds();
+    const published = getPublishedArticleIds(activeSite?.id);
     for (const job of writingJobs) {
       const local = merged.get(job.projectId);
+      const siteId = job.siteId || local?.siteId;
+      if (!studioArticleMatchesSite({ siteId, siteUrl: job.siteUrl || local?.siteUrl }, activeSite, studio.sites)) continue;
       const useLocal = job.status === "done" && local?.backgroundCheckpoint === job.updatedAt;
-      merged.set(job.projectId, useLocal ? { ...local, job, status: published.has(job.projectId) ? "published" : "written" } : {
+      merged.set(job.projectId, useLocal ? { ...local, job, status: (published.has(job.projectId) || local?.status === "published") ? "published" : "written" } : {
         projectId: job.projectId,
         title: job.title,
         metaTitle: job.metaTitle,
         urlSlug: job.slug,
         primaryKeyword: job.keyword,
-        siteUrl: job.siteUrl,
+        siteUrl: job.siteUrl || local?.siteUrl || "",
+        siteId,
         updatedAtIso: job.updatedAt,
         wordCount: job.wordCount,
         sectionCount: job.sectionCount,
         overallScore: job.status === "done" ? local?.overallScore ?? 0 : 0,
-        status: published.has(job.projectId) ? "published" : job.status === "done" ? "written" : "in-progress",
+        status: (published.has(job.projectId) || local?.status === "published") ? "published" : job.status === "done" ? "written" : "in-progress",
         job,
       });
     }
-    return filterArticlesForSite([...merged.values()], activeSite).sort((a, b) =>
+    return filterArticlesForSite([...merged.values()], activeSite, studio.sites).sort((a, b) =>
       Number(isWriterJobActive(b.job?.status)) - Number(isWriterJobActive(a.job?.status)) ||
       b.updatedAtIso.localeCompare(a.updatedAtIso)
     );
-  }, [localArticles, writingJobs, activeSite]);
+  }, [localArticles, writingJobs, activeSite, studio.sites]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -297,27 +291,13 @@ export default function StudioWriterClient() {
   }, [viewMode]);
 
   useEffect(() => {
-    if (libraryReady && !defaultView && !explicitView) setDefaultView(articles.length ? "table" : "editor");
-  }, [libraryReady, defaultView, explicitView, articles.length]);
-
-  useEffect(() => {
     if (viewMode !== "table" || !libraryReady) return;
     const scroll = document.querySelector("[data-studio-scroll]");
     if (scroll) scroll.scrollTop = listScroll.current;
   }, [libraryReady, viewMode]);
 
   useEffect(() => {
-    const onReset = (e: Event) => {
-      if ((e as CustomEvent<string>).detail === "/studio/writer" && articles.length > 0 && viewMode === "editor") {
-        window.history.replaceState(null, "", articleListUrl);
-      }
-    };
-    window.addEventListener("doitwithai:studio-distribution-reset", onReset);
-    return () => window.removeEventListener("doitwithai:studio-distribution-reset", onReset);
-  }, [articles.length, viewMode]);
-
-  useEffect(() => {
-    if (!articleId) {
+    if (!studioReady || !articleId) {
       setOpening(null);
       return;
     }
@@ -333,14 +313,20 @@ export default function StudioWriterClient() {
     }).then((result) => {
       if (controller.signal.aborted) return;
       if ("project" in result) {
+        const { sites } = loadStudioState();
+        const identity = { siteId: workspace(result.project).studioWebsite?.id, siteUrl: result.project.brandSiteUrl };
+        if (!studioArticleMatchesSite(identity, activeSite, sites)) {
+          setOpening({ id: articleId, kind: "wrong_site", ownerId: studioArticleOwner(identity, sites) });
+          return;
+        }
         if (result.shouldPersistCloudCheckpoint) {
-          void saveBlogProject(result.project)
+          void saveBlogProject(result.project, { activate: false })
             .then(() => {
               if (!controller.signal.aborted) notifyStudioArticlesChanged();
             })
             .catch(() => {});
         }
-        setActiveWriterProject(articleId);
+        setActiveWriterProject(articleId, activeSite?.id);
         setActiveProjectId(articleId);
         setOpening({
           id: articleId,
@@ -365,11 +351,11 @@ export default function StudioWriterClient() {
       }
     });
     return () => controller.abort();
-  }, [articleId, openingAttempt]);
+  }, [articleId, openingAttempt, activeSite?.id, studioReady]);
 
   const activeArticle = useMemo(
-    () => articles.find((a) => a.projectId === activeProjectId) || null,
-    [articles, activeProjectId],
+    () => articles.find((a) => a.projectId === (articleId || activeProjectId)) || null,
+    [articles, articleId, activeProjectId],
   );
 
   const statusCounts = useMemo(() => {
@@ -448,8 +434,10 @@ export default function StudioWriterClient() {
     const launchUrl = window.location.href;
     try {
       const draft = blankProject();
-      const project = await saveBlogProject(activeSite ? bindStudioWriterWebsite(draft, activeSite) : draft);
-      if (window.location.href === launchUrl) openArticle(project.projectId);
+      const project = await saveBlogProject(activeSite ? bindStudioWriterWebsite(draft, activeSite) : draft, { activate: false });
+      const latest = loadStudioState();
+      const currentSiteId = latest.sites.find((site) => site.id === latest.activeSiteId)?.id || latest.sites[0]?.id;
+      if (window.location.href === launchUrl && currentSiteId === activeSite?.id) openArticle(project.projectId);
     } catch {
       setLibraryError("Couldn’t create an article in browser storage. Try again.");
     } finally {
@@ -475,11 +463,11 @@ export default function StudioWriterClient() {
     const remaining = articles.filter((a) => a.projectId !== article.projectId);
     if (article.projectId === activeProjectId) {
       const nextId = remaining[0]?.projectId || "";
-      setActiveWriterProject(nextId);
+      setActiveWriterProject(nextId, activeSite?.id);
       setActiveProjectId(nextId);
     }
     try {
-      await deleteBlogProject(article.projectId);
+      await deleteBlogProject(article.projectId, article.siteId);
     } catch {
       setLibraryError("Could not remove this article from browser storage. Try again.");
       return;
@@ -520,9 +508,11 @@ export default function StudioWriterClient() {
 
   const handlePublishToWebsite = async () => {
     setPublishSiteNotice(null);
-    const targetBuilderSite =
-      studio.sites.find((s) => s.sourceType === "website-builder") ||
-      activeSite;
+    const targetBuilderSite = activeSite?.sourceType === "website-builder" ? activeSite : null;
+    if (!targetBuilderSite || !selected) {
+      setPublishSiteNotice({ ok: false, text: "Open an article from a Website Builder site to publish it to that site." });
+      return;
+    }
     const siteId =
       targetBuilderSite?.builderProjectId ||
       targetBuilderSite?.id ||
@@ -628,7 +618,7 @@ export default function StudioWriterClient() {
     }
 
     if (activeProjectId) {
-      toggleArticlePublished(activeProjectId, true);
+      toggleArticlePublished(activeProjectId, true, activeSite?.id);
     }
     setPublishSiteNotice({
       ok: true,
@@ -636,7 +626,7 @@ export default function StudioWriterClient() {
     });
   };
 
-  if (!studioReady || (!libraryReady && viewMode === "table")) {
+  if (!studioReady || (viewMode === "table" && (!libraryReady || jobsSyncState === "syncing"))) {
     return (
       <StudioPageCanvas>
         <div className={`h-20 animate-pulse ${STUDIO_TOKENS.card}`} />
@@ -650,6 +640,31 @@ export default function StudioWriterClient() {
       <ArrowLeft size={16} /> <span>{backTarget.label}</span>
     </button>
   );
+
+  if (articleId && currentOpening && "kind" in currentOpening && currentOpening.kind === "wrong_site") {
+    const owner = studio.sites.find((s) => s.id === currentOpening.ownerId);
+    return (
+      <StudioPageCanvas>
+        <div className="max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#191d25]">
+          <Globe size={20} className="mb-3 text-[#4f6bff] dark:text-[#9aabff]" aria-hidden="true" />
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">This article belongs to another Studio website</h2>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+            {owner ? `This article is saved under ${owner.name}.` : "The article’s website is unavailable in your connected websites."}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {owner && <button type="button" className={STUDIO_TOKENS.primaryBtn}
+              onClick={() => switchWebsite(owner.id, articleListUrl, articleId)}>
+              Switch to {owner.name} &amp; Open Article
+            </button>}
+            <button type="button" className={STUDIO_TOKENS.secondaryBtn}
+              onClick={() => window.history.replaceState(null, "", articleListUrl)}>
+              {activeSite ? `Open ${activeSite.name} Articles` : "Open Articles"}
+            </button>
+          </div>
+        </div>
+      </StudioPageCanvas>
+    );
+  }
 
   if (articleId && !selected) {
     return (
@@ -934,6 +949,7 @@ export default function StudioWriterClient() {
                                 toggleArticlePublished(
                                   article.projectId,
                                   e.target.value === "published",
+                                  activeSite?.id,
                                 )
                               }
                               className={`${STUDIO_TOKENS.select} h-7 cursor-pointer px-2 text-[11px]`}
@@ -1085,7 +1101,6 @@ export default function StudioWriterClient() {
           )}
 
           {/* Full Flagship Writer + Web Research + Section Infographics + Export */}
-          <RecentUrlsProvider>
             <WriterWorkspace
               key={articleId || newArticleTopic}
               studioWorkspaceSite={activeSite}
@@ -1108,14 +1123,15 @@ export default function StudioWriterClient() {
               }
               repurposeActions={
                 <>
-                  <button type="button" onClick={() => void handlePublishToWebsite()} disabled={publishingToSite}><Globe size={14} /> {publishingToSite ? "Publishing…" : "Publish to My Website"}</button>
+                  {activeSite?.sourceType === "website-builder" && selected && (
+                    <button type="button" onClick={() => void handlePublishToWebsite()} disabled={publishingToSite}><Globe size={14} /> {publishingToSite ? "Publishing…" : "Publish to My Website"}</button>
+                  )}
                   <Link href={`/studio/social${activeProjectId ? `?articleId=${encodeURIComponent(activeProjectId)}&mode=workbench` : ""}`}><Share2 size={14} /> Social &amp; Video Studio</Link>
                   <Link href={`/studio/email${activeProjectId ? `?articleId=${encodeURIComponent(activeProjectId)}&mode=workbench` : ""}`}><Mail size={14} /> Email Newsletter</Link>
                   <button type="button" onClick={handleLogToPlanner}><CalendarPlus size={14} /> Save to Planner</button>
                 </>
               }
             />
-          </RecentUrlsProvider>
         </div>
       )}
     </>

@@ -3,7 +3,8 @@
 import { saveBlogProject } from "@/lib/blog-writer/project-storage-db";
 import { normalizeSeoSlug } from "@/lib/blog-writer/deterministic-analyzers";
 import { blankProject, patchWorkspace } from "@/features/writer-workspace/model";
-import { WRITER_ACTIVE_PROJECT_STORAGE_KEY } from "@/lib/shared/writer-batch-manifest";
+import { setActiveWriterProject } from "./article-library";
+import { bindStudioWriterWebsite } from "@/features/writer-workspace/studio-website";
 import type { ConnectedStudioSite, SavedKeywordItem } from "./types";
 
 function pickRelevantInternalLinks(
@@ -122,18 +123,11 @@ export async function seedKeywordIntoWriterStudio(params: {
     },
   );
 
-  const saved = await saveBlogProject(configured);
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.setItem(
-        WRITER_ACTIVE_PROJECT_STORAGE_KEY,
-        saved.projectId,
-      );
-      window.localStorage.setItem("prism-writer-active-v1", saved.projectId);
-    } catch {
-      // Ignore storage mode restrictions
-    }
-  }
+  const saved = await saveBlogProject(
+    site ? bindStudioWriterWebsite(configured, site) : configured,
+    { activate: false },
+  );
+  setActiveWriterProject(saved.projectId, site?.id);
   return saved.projectId;
 }
 

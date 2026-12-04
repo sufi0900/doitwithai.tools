@@ -9,7 +9,6 @@ import {
 } from "./ui";
 import { StudioOnPageV3Workspace } from "./StudioOnPageV3Workspace";
 import {
-  createDefaultStudioState,
   dispatchStudioDrawer,
   loadStudioState,
   subscribeStudioState,
@@ -26,12 +25,9 @@ const ONPAGE_DRAWER_TOOLS = [
 
 export default function StudioOnPageClient() {
   const router = useRouter();
-  const [studio, setStudio] = useState<StudioWorkspaceState>(
-    createDefaultStudioState,
-  );
+  const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
 
   useEffect(() => {
-    setStudio(loadStudioState());
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 

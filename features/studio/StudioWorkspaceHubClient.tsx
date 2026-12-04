@@ -1,5 +1,6 @@
 "use client";
 
+import { useStudioSiteNavigation } from "./site-navigation";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -37,7 +38,6 @@ import {
   createDefaultStudioState,
   loadStudioState,
   removeConnectedSite,
-  saveStudioStateOptimistic,
   subscribeStudioState,
   upsertConnectedSite,
 } from "@/lib/studio/store";
@@ -90,6 +90,7 @@ const SITE_ONBOARDING_PIPELINE_STEPS: StudioPipelineStep[] = [
 
 export default function StudioWorkspaceHubClient() {
   const router = useRouter();
+  const switchWebsite = useStudioSiteNavigation();
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
@@ -125,11 +126,7 @@ export default function StudioWorkspaceHubClient() {
     siteId: string,
     destination = "/studio/keywords",
   ) => {
-    saveStudioStateOptimistic((prev) => ({
-      ...prev,
-      activeSiteId: siteId,
-    }));
-    router.push(destination);
+    switchWebsite(siteId, destination);
   };
 
   const handleImportBuilderSite = (cloud: CloudBuilderSite) => {

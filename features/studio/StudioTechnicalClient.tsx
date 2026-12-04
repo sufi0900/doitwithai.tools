@@ -8,7 +8,6 @@ import {
 } from "./ui";
 import { StudioTechnicalV3Workspace } from "./StudioTechnicalV3Workspace";
 import {
-  createDefaultStudioState,
   dispatchStudioDrawer,
   loadStudioState,
   subscribeStudioState,
@@ -25,12 +24,9 @@ const TECHNICAL_DRAWER_TOOLS = [
 ];
 
 export default function StudioTechnicalClient() {
-  const [studio, setStudio] = useState<StudioWorkspaceState>(
-    createDefaultStudioState,
-  );
+  const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
 
   useEffect(() => {
-    setStudio(loadStudioState());
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 
@@ -61,6 +57,7 @@ export default function StudioTechnicalClient() {
 
       <StudioTechnicalV3Workspace
         connectedSiteUrl={activeSite?.url || ""}
+        siteId={activeSite?.id}
         sitemapUrls={activeSite?.sitemapUrls || []}
       />
     </StudioPageCanvas>

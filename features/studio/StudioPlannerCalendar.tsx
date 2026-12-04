@@ -1,12 +1,13 @@
 "use client";
 
+import { studioSiteKey } from "@/lib/studio/site-scope";
+
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { STUDIO_TOKENS } from "./ui";
 import { calendarDateKey, calendarStatuses, plannerMonthDays } from "./planner-calendar";
 import type { EditorialPlannerItem } from "@/lib/studio/types";
 
-const calendarSessionKey = "studio-planner-calendar-day";
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const monthLabel = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
 const dayLabel = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" });
@@ -23,11 +24,13 @@ function ArticleChip({ item, selected, onClick }: { item: EditorialPlannerItem; 
   );
 }
 
-export function StudioPlannerCalendar({ items, activeItem, onSelect }: {
+export function StudioPlannerCalendar({ items, activeItem, onSelect, siteId }: {
   items: EditorialPlannerItem[];
+  siteId?: string;
   activeItem: string | null;
   onSelect: (id: string | null) => void;
 }) {
+  const calendarSessionKey = studioSiteKey(siteId, "planner:calendarDate");
   const [day, setDay] = useState(() => new Date());
   useEffect(() => {
     try {
@@ -36,7 +39,7 @@ export function StudioPlannerCalendar({ items, activeItem, onSelect }: {
       const saved = new Date(`${key}T12:00:00`);
       if (calendarDateKey(saved) === key) setDay(saved);
     } catch {}
-  }, []);
+  }, [calendarSessionKey]);
   const currentKey = calendarDateKey(day);
   const todayKey = calendarDateKey(new Date());
   const days = plannerMonthDays(day);

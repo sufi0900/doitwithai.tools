@@ -20,9 +20,8 @@
 import {
   listSavedBlogProjects,
   loadBlogProjectById,
-  readBlogProjectIndex,
 } from "@/lib/blog-writer/project-storage-db";
-import { WRITER_ACTIVE_PROJECT_STORAGE_KEY } from "@/lib/shared/writer-batch-manifest";
+import { studioSiteKey, studioArticleMatchesSite, studioArticleOwner } from "./site-scope";
 import { readiness, workspace } from "@/features/writer-workspace/model";
 import { writerProjectTitle, type WriterJobSummary } from "@/features/writer-workspace/background-writer";
 import type { Project } from "@/features/writer-workspace/types";
@@ -37,6 +36,7 @@ export interface StudioArticleEntry {
   urlSlug: string;
   primaryKeyword: string;
   siteUrl: string;
+  siteId?: string;
   updatedAtIso: string;
   wordCount: number;
   sectionCount: number;
@@ -61,22 +61,12 @@ export const ARTICLE_STATUS_LABELS: Record<StudioArticleStatus, string> = {
   published: "Published",
 };
 
-function hostOf(url: string | undefined | null): string {
-  if (!url) return "";
-  try {
-    const parsed = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
-    return parsed.hostname.replace(/^www\./i, "").toLowerCase();
-  } catch {
-    return "";
-  }
-}
-
-export function getPublishedArticleIds(): Set<string> {
+export function getPublishedArticleIds(siteId?: string | null): Set<string> {
   if (typeof window === "undefined") return new Set();
   try {
-    const raw = window.localStorage.getItem(STUDIO_PUBLISHED_ARTICLES_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : []);
+    const raw = window.localStorage.getItem(studioSiteKey(siteId, "writer:published"));
+    const parsed: Record<string, boolean> = raw ? JSON.parse(raw) : {};
+    return new Set(Object.keys(parsed).filter((id) => parsed[id] === true));
   } catch {
     return new Set();
   }
@@ -92,27 +82,23 @@ export function notifyStudioArticlesChanged(): void {
 }
 
 /** Called by the writer publish bar after a successful live publish. */
-export function markArticlePublished(projectId: string | undefined | null): void {
-  toggleArticlePublished(projectId, true);
+export function markArticlePublished(projectId: string | undefined | null, siteId?: string): void {
+  toggleArticlePublished(projectId, true, siteId);
 }
 
 /** Toggles whether a saved writer article is marked as published. */
 export function toggleArticlePublished(
   projectId: string | undefined | null,
   published: boolean,
+  siteId?: string | null,
 ): void {
   if (!projectId || typeof window === "undefined") return;
   try {
-    const ids = getPublishedArticleIds();
-    if (published) {
-      ids.add(projectId);
-    } else {
-      ids.delete(projectId);
-    }
-    window.localStorage.setItem(
-      STUDIO_PUBLISHED_ARTICLES_KEY,
-      JSON.stringify(Array.from(ids).slice(-500)),
-    );
+    const key = studioSiteKey(siteId, "writer:published");
+    const raw = window.localStorage.getItem(key);
+    const records = raw ? JSON.parse(raw) as Record<string, boolean> : {};
+    records[projectId] = published;
+    window.localStorage.setItem(key, JSON.stringify(records));
   } catch {
     /* ignore storage restrictions */
   }
@@ -162,13 +148,31 @@ function isMeaningfulProject(title: string, keyword: string): boolean {
 }
 
 /** Loads every saved writer project and derives its user-facing status. */
-export async function loadStudioArticleLibrary(): Promise<StudioArticleEntry[]> {
+export async function loadStudioArticleLibrary(
+  site: ConnectedStudioSite | null,
+  sites: readonly ConnectedStudioSite[],
+): Promise<StudioArticleEntry[]> {
   const summaries = await listSavedBlogProjects();
-  const publishedIds = getPublishedArticleIds();
+  const publishedIds = getPublishedArticleIds(site?.id);
+  // The old publication index is keyed by unique project ID. Read only IDs
+  // belonging to this scope and persist them with the scoped publication flags.
+  try {
+    const legacy = JSON.parse(window.localStorage.getItem(STUDIO_PUBLISHED_ARTICLES_KEY) || "[]") as unknown;
+    const scoped = JSON.parse(window.localStorage.getItem(studioSiteKey(site?.id, "writer:published")) || "{}") as Record<string, boolean>;
+    const summaryIds = new Set(summaries.filter((article) => studioArticleMatchesSite(article, site, sites)).map((article) => article.projectId));
+    if (Array.isArray(legacy)) {
+      for (const id of legacy) {
+        if (summaryIds.has(id) && !(id in scoped)) publishedIds.add(id);
+      }
+    }
+  } catch {}
+
   const entries = await Promise.all(
-    summaries.slice(0, 80).map(async (summary): Promise<StudioArticleEntry | null> => {
+    summaries.filter((article) => studioArticleMatchesSite(article, site, sites)).map(async (summary): Promise<StudioArticleEntry | null> => {
       try {
         const project = await loadBlogProjectById(summary.projectId);
+        const writerState = workspace(project);
+        if (!studioArticleMatchesSite({ siteId: writerState.studioWebsite?.id, siteUrl: project.brandSiteUrl }, site, sites)) return null;
         const title =
           project.metaPack?.h1Title?.trim() ||
           project.projectTitle?.trim() ||
@@ -177,7 +181,6 @@ export async function loadStudioArticleLibrary(): Promise<StudioArticleEntry[]> 
         const { status, wordCount } = deriveArticleStatus(project, publishedIds);
         if (!isMeaningfulProject(title, keyword) && wordCount === 0) return null;
         const resolvedTitle = writerProjectTitle(project);
-        const writerState = workspace(project);
         const runStatus = writerState.run.status;
         return {
           projectId: project.projectId,
@@ -186,6 +189,7 @@ export async function loadStudioArticleLibrary(): Promise<StudioArticleEntry[]> 
           urlSlug: project.metaPack?.urlSlug?.trim() || "",
           primaryKeyword: keyword,
           siteUrl: project.brandSiteUrl || "",
+          siteId: writerState.studioWebsite?.id,
           updatedAtIso: project.updatedAtIso || summary.updatedAtIso,
           wordCount,
           sectionCount: project.sections?.length || 0,
@@ -204,61 +208,29 @@ export async function loadStudioArticleLibrary(): Promise<StudioArticleEntry[]> 
     .sort((a, b) => (b.updatedAtIso || "").localeCompare(a.updatedAtIso || ""));
 }
 
-/** Articles for the active site (plus articles that are not tied to any site). */
+/** Only records owned by the selected website are visible in its article list. */
 export function filterArticlesForSite(
   articles: StudioArticleEntry[],
   site: ConnectedStudioSite | null,
+  sites: readonly ConnectedStudioSite[],
 ): StudioArticleEntry[] {
-  if (!site) return articles;
-  const siteHost = hostOf(site.url);
-  return articles.filter((a) => {
-    const host = hostOf(a.siteUrl);
-    return !host || host === siteHost;
-  });
+  return articles.filter((article) => studioArticleMatchesSite(article, site, sites));
 }
 
-/** Synchronous, cheap count used by the sidebar badge while IndexedDB loads. */
-export function countSavedArticlesForSite(): number {
-  return readBlogProjectIndex().filter((s) =>
-    isMeaningfulProject(s.projectTitle, s.primaryKeyword || ""),
-  ).length;
-}
-
-/** Points the writer at a saved project (read by the writer on mount). */
-export function setActiveWriterProject(projectId: string): void {
-  if (typeof window === "undefined") return;
+export function readActiveWriterProject(siteId?: string | null): string {
   try {
-    window.localStorage.setItem(WRITER_ACTIVE_PROJECT_STORAGE_KEY, projectId);
+    return window.localStorage.getItem(studioSiteKey(siteId, "writer:lastArticleId")) || "";
   } catch {
-    /* ignore */
+    return "";
   }
 }
 
-/** Asks a mounted writer to switch project (it saves the current one first). */
-export function requestWriterOpenProject(projectId: string): void {
-  setActiveWriterProject(projectId);
-  if (typeof window === "undefined") return;
+export function setActiveWriterProject(projectId: string, siteId?: string | null): void {
   try {
-    window.sessionStorage.removeItem("prism-writer-pending-new");
-  } catch {
-    /* ignore */
-  }
-  window.dispatchEvent(
-    new CustomEvent(WRITER_OPEN_PROJECT_EVENT, { detail: { projectId } }),
-  );
-}
-
-/** Asks a mounted writer to start a fresh blank article. */
-export function requestWriterNewArticle(): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.setItem("prism-writer-pending-new", "1");
-  } catch {
-    /* ignore */
-  }
-  window.dispatchEvent(
-    new CustomEvent(WRITER_OPEN_PROJECT_EVENT, { detail: { create: true } }),
-  );
+    const key = studioSiteKey(siteId, "writer:lastArticleId");
+    if (projectId) window.localStorage.setItem(key, projectId);
+    else window.localStorage.removeItem(key);
+  } catch {}
 }
 
 const KEYWORD_STATUS_BY_ARTICLE: Record<StudioArticleStatus, SavedKeywordItem["status"]> = {
@@ -294,12 +266,15 @@ export function countArticlesByKeyword(
 export function reconcileKeywordStatuses(
   keywords: SavedKeywordItem[],
   articles: StudioArticleEntry[],
+  sites: readonly ConnectedStudioSite[] = [],
 ): SavedKeywordItem[] | null {
+  const owners = new Map(articles.map((a) => [a.projectId, studioArticleOwner(a, sites) || "general"]));
   const byId = new Map(articles.map((a) => [a.projectId, a]));
   const byKeyword = new Map<string, StudioArticleEntry>();
   for (const a of articles) {
-    const key = a.primaryKeyword.trim().toLowerCase();
-    if (!key) continue;
+    const keyword = a.primaryKeyword.trim().toLowerCase();
+    if (!keyword) continue;
+    const key = JSON.stringify([owners.get(a.projectId), keyword]);
     const prev = byKeyword.get(key);
     if (!prev) {
       byKeyword.set(key, a);
@@ -316,12 +291,15 @@ export function reconcileKeywordStatuses(
 
   let changed = false;
   const next = keywords.map((k) => {
-    const kwMatch = byKeyword.get(k.keyword.trim().toLowerCase());
-    const article = (k.articleProjectId && byId.get(k.articleProjectId)) || kwMatch;
+    const scope = k.siteId || "general";
+    const kwMatch = byKeyword.get(JSON.stringify([scope, k.keyword.trim().toLowerCase()]));
+    const linked = k.articleProjectId && owners.get(k.articleProjectId) === scope
+      ? byId.get(k.articleProjectId) : undefined;
+    const article = linked || kwMatch;
 
     if (!article) {
       // The linked article was deleted: return the keyword to the backlog.
-      if (k.articleProjectId && !byId.has(k.articleProjectId)) {
+      if (k.articleProjectId) {
         changed = true;
         return { ...k, articleProjectId: undefined, status: "backlog" as const };
       }

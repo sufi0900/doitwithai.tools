@@ -226,7 +226,7 @@ export function StudioOffPageV3Workspace({
   const [prPack, setPrPack] = useState<OffPagePrOutreachPack | null>(null);
   const [history, setHistory] = useState<
     StudioAuditHistoryEntry<StudioOffPageSnapshotPayload>[]
-  >([]);
+  >(() => readLocalAuditHistory("off-page", connectedSiteUrl, siteId));
 
   // Tool states
   const [disavowDomainsInput, setDisavowDomainsInput] = useState<string>("");
@@ -269,6 +269,7 @@ export function StudioOffPageV3Workspace({
     const saved = readLocalAuditHistory<StudioOffPageSnapshotPayload>(
       "off-page",
       connectedSiteUrl,
+      siteId,
     );
     if (saved.length > 0) {
       setHistory(saved);
@@ -278,11 +279,12 @@ export function StudioOffPageV3Workspace({
     } else {
       setTargetPageUrl(connectedSiteUrl);
     }
-  }, [connectedSiteUrl, selectableUrls]);
+  }, [connectedSiteUrl, siteId, selectableUrls]);
 
   useEffect(() => {
     let cancelled = false;
     async function loadCrm() {
+      if (!siteId) return;
       try {
         const { browserAccounts } = await import("@/features/tools-workspace/supabase");
         const supabase = await browserAccounts();
@@ -351,6 +353,7 @@ export function StudioOffPageV3Workspace({
       const saved = saveLocalAuditSnapshot<StudioOffPageSnapshotPayload>({
         pillar: "off-page",
         connectedSiteUrl,
+        siteId,
         pageUrl: targetPageUrl || connectedSiteUrl,
         pageTitle: selectedTitle,
         overallScore: computedScore,
@@ -635,6 +638,7 @@ export function StudioOffPageV3Workspace({
       "off-page",
       connectedSiteUrl,
       pageUrl,
+      siteId,
     );
     setHistory(remaining);
   };

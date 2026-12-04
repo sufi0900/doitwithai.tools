@@ -186,7 +186,9 @@ export function StudioOnPageV3Workspace({
   const [activeAuditedAt, setActiveAuditedAt] = useState<string>("");
   const [history, setHistory] = useState<
     StudioAuditHistoryEntry<UnifiedOnPageAuditPayload>[]
-  >([]);
+  >(() => readLocalAuditHistory("on-page", connectedSiteUrl, siteId));
+
+  const [historyLoading, setHistoryLoading] = useState(Boolean(connectedSiteUrl));
 
   const latestPayloadRef = useRef<UnifiedOnPageAuditPayload | null>(null);
   latestPayloadRef.current = activePayload;
@@ -207,6 +209,7 @@ export function StudioOnPageV3Workspace({
     const localHistory = readLocalAuditHistory<UnifiedOnPageAuditPayload>(
       "on-page",
       connectedSiteUrl,
+      siteId,
     );
     if (localHistory.length > 0) {
       setHistory(localHistory);
@@ -220,7 +223,9 @@ export function StudioOnPageV3Workspace({
       connectedSiteUrl,
       siteId,
     }).then((merged) => {
-      if (cancelled || merged.length === 0) return;
+      if (cancelled) return;
+      setHistoryLoading(false);
+      if (merged.length === 0) return;
       setHistory(merged);
       if (localHistory.length === 0 && merged[0]) {
         setSelectedUrl(merged[0].pageUrl);
@@ -356,6 +361,7 @@ export function StudioOnPageV3Workspace({
         const saved = saveLocalAuditSnapshot<UnifiedOnPageAuditPayload>({
           pillar: "on-page",
           connectedSiteUrl,
+          siteId,
           pageUrl: check.normalizedUrl,
           pageTitle: data.report.title || selectedSitemapEntry?.title || "",
           targetKeyword: targetKeyword.trim() || data.report.inferredKeyword,
@@ -426,6 +432,7 @@ export function StudioOnPageV3Workspace({
       const saved = saveLocalAuditSnapshot<UnifiedOnPageAuditPayload>({
         pillar: "on-page",
         connectedSiteUrl,
+        siteId,
         pageUrl: targetUrl,
         pageTitle: result.pageTitle || rep?.title || "",
         targetKeyword: targetKeyword.trim() || rep?.inferredKeyword || "",
@@ -463,6 +470,7 @@ export function StudioOnPageV3Workspace({
       "on-page",
       connectedSiteUrl,
       pageUrl,
+      siteId,
     );
     setHistory(remaining);
     if (normalizeHistoryUrl(pageUrl) === normalizeHistoryUrl(selectedUrl)) {
@@ -957,7 +965,9 @@ export function StudioOnPageV3Workspace({
               </span>
             </div>
 
-            {visibleHistory.length === 0 ? (
+            {historyLoading && visibleHistory.length === 0 ? (
+              <div role="status" aria-label="Loading audit history" className="h-24 rounded-xl bg-slate-100 motion-safe:animate-pulse dark:bg-white/[0.04]" />
+            ) : visibleHistory.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-white/15 dark:bg-[#181C24]">
                 <Sparkles
                   size={24}

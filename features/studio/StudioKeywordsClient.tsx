@@ -38,7 +38,6 @@ import {
 } from "@/lib/studio/cloud-sync-client";
 import {
   addPlannerItemOptimistic,
-  createDefaultStudioState,
   loadStudioState,
   saveStudioStateOptimistic,
   subscribeStudioState,
@@ -61,9 +60,7 @@ import type { SavedKeywordItem, StudioWorkspaceState } from "@/lib/studio/types"
 
 export default function StudioKeywordsClient() {
   const router = useRouter();
-  const [studio, setStudio] = useState<StudioWorkspaceState>(
-    createDefaultStudioState,
-  );
+  const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
   const [activeTab, setActiveTab] = useState<"new-ideas" | "existing-gaps">(
     "new-ideas",
   );
@@ -111,21 +108,26 @@ export default function StudioKeywordsClient() {
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 
+  const activeSite =
+    studio.sites.find((s) => s.id === studio.activeSiteId) ||
+    studio.sites[0] ||
+    null;
+
   useEffect(() => {
     let cancelled = false;
     const syncArticles = () => {
-      void loadStudioArticleLibrary()
+      const { sites } = loadStudioState();
+      void loadStudioArticleLibrary(activeSite, sites)
         .then((all) => {
           if (cancelled) return;
           setArticles(all);
-          const current = loadStudioState();
-          const reconciled = reconcileKeywordStatuses(current.keywords, all);
-          if (reconciled) {
-            saveStudioStateOptimistic((prev) => ({
-              ...prev,
-              keywords: reconciled,
-            }));
-          }
+          saveStudioStateOptimistic((prev) => {
+            const scoped = prev.keywords.filter((k) => (k.siteId || "general") === (activeSite?.id || "general"));
+            const reconciled = reconcileKeywordStatuses(scoped, all, prev.sites);
+            if (!reconciled) return prev;
+            const updated = new Map(reconciled.map((k) => [k.id, k]));
+            return { ...prev, keywords: prev.keywords.map((k) => updated.get(k.id) || k) };
+          });
         })
         .catch(() => {});
     };
@@ -136,18 +138,13 @@ export default function StudioKeywordsClient() {
       cancelled = true;
       window.removeEventListener(STUDIO_ARTICLES_CHANGED_EVENT, syncArticles);
     };
-  }, []);
-
-  const activeSite =
-    studio.sites.find((s) => s.id === studio.activeSiteId) ||
-    studio.sites[0] ||
-    null;
+  }, [activeSite?.id]);
 
   const siteKeywords = useMemo(
     () =>
       activeSite
         ? studio.keywords.filter((k) => k.siteId === activeSite.id)
-        : studio.keywords,
+        : studio.keywords.filter((k) => k.siteId === "general"),
     [studio.keywords, activeSite],
   );
 
@@ -155,7 +152,7 @@ export default function StudioKeywordsClient() {
     () =>
       activeSite
         ? studio.pageOptimizations.filter((p) => p.siteId === activeSite.id)
-        : studio.pageOptimizations,
+        : studio.pageOptimizations.filter((p) => p.siteId === "general"),
     [studio.pageOptimizations, activeSite],
   );
 
@@ -419,7 +416,11 @@ export default function StudioKeywordsClient() {
             : k,
         ),
       }));
-      router.push(`/studio/writer?mode=editor&articleId=${encodeURIComponent(projectId)}&from=keywords`);
+      const latest = loadStudioState();
+      const currentSiteId = latest.sites.find((site) => site.id === latest.activeSiteId)?.id || latest.sites[0]?.id;
+      if (currentSiteId === activeSite?.id && window.location.pathname === "/studio/keywords") {
+        router.push(`/studio/writer?mode=editor&articleId=${encodeURIComponent(projectId)}&from=keywords`);
+      }
     } finally {
       setLaunchingId(null);
     }
@@ -427,7 +428,7 @@ export default function StudioKeywordsClient() {
 
   const handleOpenLinkedArticle = (item: SavedKeywordItem) => {
     const linkedId =
-      item.articleProjectId ||
+      articles.find((a) => a.projectId === item.articleProjectId)?.projectId ||
       articles.find(
         (a) =>
           a.primaryKeyword.trim().toLowerCase() ===
@@ -443,14 +444,14 @@ export default function StudioKeywordsClient() {
   const handleToggleKeywordPublished = (item: SavedKeywordItem) => {
     const nextPublished = item.status !== "published";
     const linkedId =
-      item.articleProjectId ||
+      articles.find((a) => a.projectId === item.articleProjectId)?.projectId ||
       articles.find(
         (a) =>
           a.primaryKeyword.trim().toLowerCase() ===
           item.keyword.trim().toLowerCase(),
       )?.projectId;
     if (linkedId) {
-      toggleArticlePublished(linkedId, nextPublished);
+      toggleArticlePublished(linkedId, nextPublished, activeSite?.id);
     }
     saveStudioStateOptimistic((prev) => ({
       ...prev,

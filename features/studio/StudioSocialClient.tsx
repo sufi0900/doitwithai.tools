@@ -58,7 +58,6 @@ import {
   type StudioSocialCampaignSource,
 } from "@/lib/studio/social-infographic-bridge";
 import {
-  createDefaultStudioState,
   loadStudioState,
   subscribeStudioState,
 } from "@/lib/studio/store";
@@ -130,9 +129,7 @@ export default function StudioSocialClient() {
   const channel = channelMeta.id;
   const channelSpec = useMemo(() => getSocialChannelSpec(channel), [channel]);
 
-  const [studio, setStudio] = useState<StudioWorkspaceState>(
-    createDefaultStudioState,
-  );
+  const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
   const [sources, setSources] = useState<StudioSocialCampaignSource[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"listing" | "workbench">(() =>
@@ -175,8 +172,6 @@ export default function StudioSocialClient() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    setStudio(loadStudioState());
-    setStatusMap(getChannelStatusMap());
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 
@@ -247,15 +242,14 @@ export default function StudioSocialClient() {
   useEffect(() => {
     let cancelled = false;
     const refreshSources = () => {
-      void loadStudioCampaignSources(activeSite)
+      void loadStudioCampaignSources(activeSite, loadStudioState().sites)
         .then((loaded) => {
           if (cancelled) return;
           setSources(loaded);
+          setStatusMap(getChannelStatusMap(activeSite?.id));
           setLoading(false);
           setSelectedSourceId((prev) => {
-            if (articleIdParam && loaded.some((s) => s.id === articleIdParam)) {
-              return articleIdParam;
-            }
+            if (articleIdParam) return loaded.some((s) => s.id === articleIdParam) ? articleIdParam : "";
             if (prev && loaded.some((s) => s.id === prev)) return prev;
             return loaded[0]?.id || "";
           });
@@ -277,7 +271,7 @@ export default function StudioSocialClient() {
 
   const selectedSource = useMemo(
     () =>
-      sources.find((s) => s.id === selectedSourceId) || sources[0] || null,
+      sources.find((s) => s.id === selectedSourceId) || null,
     [sources, selectedSourceId],
   );
 
@@ -307,7 +301,7 @@ export default function StudioSocialClient() {
   }, [selectedSource?.id, channel, selectedSource, selectedDraft]);
 
   const siteKeywords = useMemo(() => {
-    if (!activeSite) return studio.keywords.slice(0, 8);
+    if (!activeSite) return studio.keywords.filter((k) => k.siteId === "general").slice(0, 8);
     return studio.keywords
       .filter((k) => k.siteId === activeSite.id)
       .slice(0, 8);
@@ -566,6 +560,7 @@ export default function StudioSocialClient() {
         selectedSource.id,
         channel,
         "customized",
+          activeSite?.id,
       );
       setStatusMap(nextMap);
       setNotice(
@@ -577,7 +572,7 @@ export default function StudioSocialClient() {
   };
 
   const handleSetStatus = (sourceId: string, nextStatus: ChannelAssetStatus) => {
-    setStatusMap(setChannelAssetStatus(sourceId, channel, nextStatus));
+    setStatusMap(setChannelAssetStatus(sourceId, channel, nextStatus, activeSite?.id));
   };
 
   const handleDownloadSourcePng = async (
@@ -828,7 +823,7 @@ export default function StudioSocialClient() {
                   <span>Create {channelMeta.shortLabel} Post</span>
                 </button>
                 <Link
-                  href="/studio/writer?mode=editor"
+                  href="/studio/writer"
                   className={STUDIO_TOKENS.secondaryBtn}
                 >
                   <span>Open Content Writer</span>
@@ -1069,7 +1064,7 @@ export default function StudioSocialClient() {
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      deleteStandaloneCampaign(src.id)
+                                      deleteStandaloneCampaign(src.id, activeSite?.id)
                                     }
                                     title="Delete standalone campaign"
                                     className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
