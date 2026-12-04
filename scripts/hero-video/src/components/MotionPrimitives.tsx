@@ -119,17 +119,96 @@ export const VectorCursor: React.FC<{
   );
 };
 
+/**
+ * Full-bleed scene frame with subtle studio vignette, ambient grid texture,
+ * and smooth spring entry / exit zoom & crossfade (zero dead gaps).
+ */
 export const SceneStage: React.FC<{
   durationInFrames: number;
   zoomOutOnExit?: boolean;
   skipEnterFade?: boolean;
   skipExitFade?: boolean;
   children: React.ReactNode;
-}> = ({ children }) => (
-  <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: THEME.canvas }}>
-    {children}
-  </div>
-);
+}> = ({
+  durationInFrames,
+  zoomOutOnExit = false,
+  skipEnterFade = false,
+  skipExitFade = false,
+  children,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  const enterOpacity = skipEnterFade
+    ? 1
+    : interpolate(frame, [0, 12], [0, 1], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
+  const exitOpacity = skipExitFade
+    ? 1
+    : interpolate(
+        frame,
+        [durationInFrames - 12, durationInFrames],
+        [1, 0],
+        { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+      );
+
+  const enterScale = skipEnterFade
+    ? 1
+    : spring({
+        frame,
+        fps,
+        config: { damping: 20, stiffness: 160, mass: 0.9 },
+        from: 0.975,
+        to: 1,
+      });
+
+  const exitZoom = zoomOutOnExit
+    ? interpolate(frame, [durationInFrames - 16, durationInFrames], [1, 1.08], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+        easing: Easing.bezier(0.32, 0, 0.2, 1),
+      })
+    : 1;
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        width: WIDTH,
+        height: HEIGHT,
+        overflow: "hidden",
+        backgroundColor: THEME.canvas,
+        opacity: Math.min(enterOpacity, exitOpacity),
+        transform: `scale(${enterScale * exitZoom})`,
+        transformOrigin: "center center",
+      }}
+    >
+      {/* Subtle blueprint dot/grid ambient texture matching real Studio dark canvas */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage:
+            "radial-gradient(circle at 18% 15%, rgba(59, 110, 245, 0.14) 0%, transparent 45%), radial-gradient(circle at 84% 85%, rgba(16, 185, 129, 0.08) 0%, transparent 44%)",
+          pointerEvents: "none",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage:
+            "linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px)",
+          backgroundSize: "48px 48px",
+          pointerEvents: "none",
+        }}
+      />
+      {children}
+    </div>
+  );
+};
 
 export const CheckBadge: React.FC<{ color?: string; size?: number }> = ({
   color = THEME.emerald,

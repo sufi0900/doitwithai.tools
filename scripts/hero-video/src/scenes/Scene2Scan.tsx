@@ -6,7 +6,7 @@ import { CheckBadge, SceneStage } from "../components/MotionPrimitives";
 const SCAN_STEPS = [
   {
     label: "Crawling sitemap & pages",
-    result: "48 pages (demo)",
+    result: "48 Pages",
     start: 8,
     done: 44,
   },
@@ -79,19 +79,19 @@ export const Scene2Scan: React.FC = () => {
           alignItems: "center",
           justifyContent: "center",
           fontFamily: FONT_SANS,
-
+          transform: `scale(${exitZoom})`,
         }}
       >
         <div
           style={{
-            width: "100%", height: "100%", boxSizing: "border-box",
-            borderRadius: 0,
+            width: 960,
+            borderRadius: 24,
             backgroundColor: THEME.surface,
             border: `1px solid ${THEME.borderStrong}`,
             boxShadow: "0 32px 96px rgba(0, 0, 0, 0.6)",
-            padding: "60px 60px",
-
-            opacity: 1,
+            padding: "42px 48px",
+            transform: `translateY(${(1 - cardReveal) * 20}px)`,
+            opacity: cardReveal,
           }}
         >
           {/* Header Row */}
@@ -119,14 +119,14 @@ export const Scene2Scan: React.FC = () => {
                   fontWeight: 800,
                 }}
               >
-                AI
+                YB
               </div>
               <div>
                 <div style={{ fontSize: 24, fontWeight: 800, color: THEME.textPrimary, letterSpacing: "-0.02em" }}>
-                  doitwithai.tools
+                  yourbrand.com
                 </div>
                 <div style={{ fontFamily: FONT_MONO, fontSize: 13.5, color: THEME.textSecondary, marginTop: 2 }}>
-                  Studio Workspace · Brand DNA &amp; Sample site scan
+                  Studio Workspace · Brand DNA &amp; Live SERP Snapshot
                 </div>
               </div>
             </div>
