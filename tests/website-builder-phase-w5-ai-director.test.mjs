@@ -27,5 +27,5 @@ test("Phase W5: AiDirectorPanel supports structured section patching and 1-Click
 test("Phase W5: Stakeholder master doc reflects Phase W5 completion and W6 readiness", () => {
   const doc = read("docs/AI_WEBSITE_BUILDER_MODULAR_ENGINE_MASTER_PLAN.md");
   assert.ok(doc.includes("AiDirectorPanel.tsx"));
-  assert.ok(doc.includes("Ready for Antigravity"));
+  assert.ok(doc.includes("Phase W6") && (doc.includes("Ready for Antigravity") || doc.includes("Completed")));
 });

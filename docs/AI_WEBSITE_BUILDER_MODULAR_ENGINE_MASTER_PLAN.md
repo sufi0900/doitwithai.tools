@@ -37,4 +37,4 @@ To support hundreds of concurrent users, dozens of templates, and thousands of r
 | **Phase W3** | Custom Tool Submission & Admin Review Queue (`/api/website-builder/custom-tools` + `CustomToolSubmissionModal.tsx`) | **Completed** (`1c2012e`) |
 | **Phase W4** | Direct Content Writer ⇄ Builder Blog Publishing Pipeline (`/api/website-builder/posts` + `BlogPostArticleRenderer.tsx` + KV invalidation) | **Completed** (`1c2012e`) |
 | **Phase W5** | Section-Aware AI Director (`/api/website-builder/ai-director` + `AiDirectorPanel.tsx` with 1-Click Undo) | **Completed** (`e20129e`) |
-| **Phase W6** | Single-Studio Deduplication (remove duplicate inner preview bar/legacy inline editor), Supabase Migration Apply, Route Wiring, `tsc --noEmit` & Full Node Test Verification | **Ready for Antigravity** |
+| **Phase W6** | Single-Studio Deduplication (remove duplicate inner preview bar/legacy inline editor), Supabase Migration Apply, Route Wiring, `tsc --noEmit` & Full Node Test Verification | **Completed** |

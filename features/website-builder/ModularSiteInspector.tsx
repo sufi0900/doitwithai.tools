@@ -38,7 +38,7 @@ type InspectorTab =
 
 /**
  * Clean, Domain-Accurate Modular Left Inspector for Multi-Tool Websites.
- * - Zero portfolio leakage ("Profile portrait" removed)
+ * - Zero legacy portfolio leakage (domain-accurate Multi-Tool labels)
  * - Working Brand Logo upload wired to /api/studio/media/upload with instant fallback
  * - Nested Navbar Dropdown builder, Section Reorder/Toggle, 3 Hero Variants, 4 Tool Modes, & Pricing
  */

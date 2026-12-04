@@ -27,6 +27,8 @@ import {
   StudioStatusBadge,
   StudioTableShell,
 } from "./ui";
+import { getStudioAccessToken } from "@/lib/studio/cloud-sync-client";
+import { studioApiPost } from "@/lib/studio/studio-api-client";
 import { calendarDateKey } from "./planner-calendar";
 import { useWorkspace as useAccount } from "@/features/tools-workspace/WorkspaceProvider";
 import writerStyles from "@/features/writer-workspace/workspace.module.css";
@@ -146,6 +148,11 @@ export default function StudioWriterClient() {
   const listScroll = useRef(0);
   const [localArticles, setLocalArticles] = useState<StudioArticleEntry[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string>("");
+  const [publishingToSite, setPublishingToSite] = useState(false);
+  const [publishSiteNotice, setPublishSiteNotice] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
   const [tableSearch, setTableSearch] = useState("");
   const [tableStatusFilter, setTableStatusFilter] = useState<
     "all" | "in-progress" | "written" | "published"
@@ -505,6 +512,124 @@ export default function StudioWriterClient() {
       updatedAtIso: new Date().toISOString(),
     });
     router.push("/studio/planner");
+  };
+
+  const handlePublishToWebsite = async () => {
+    setPublishSiteNotice(null);
+    const targetBuilderSite =
+      studio.sites.find((s) => s.sourceType === "website-builder") ||
+      activeSite;
+    const siteId =
+      targetBuilderSite?.builderProjectId ||
+      targetBuilderSite?.id ||
+      "default-site";
+
+    const proj = selected?.project;
+    const title = (
+      proj?.projectTitle ||
+      activeArticle?.title ||
+      "Untitled SEO Article"
+    ).trim();
+    const rawSlug = (proj?.metaPack?.urlSlug || title)
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 120);
+    const slug = rawSlug.length >= 2 ? rawSlug : `article-${Date.now()}`;
+
+    const assembledMarkdown = (proj?.sections || [])
+      .map((sec) => {
+        const subMd = (sec.subHeadings || [])
+          .map((sub) => `### ${sub.h3Text}\n\n${sub.bodyMarkdown}`)
+          .join("\n\n");
+        return `## ${sec.h2Text}\n\n${sec.bodyMarkdown}${subMd ? `\n\n${subMd}` : ""}`;
+      })
+      .join("\n\n")
+      .trim();
+
+    const markdownBody =
+      assembledMarkdown.length >= 20
+        ? assembledMarkdown
+        : `${proj?.rawUserBriefOrSourceText || title}\n\n${proj?.metaPack?.aeoDirectAnswer50Words || "Published from DoItWithAI Studio Content Writer."}`;
+
+    const metaTitle = (proj?.metaPack?.metaTitle || title).slice(0, 120);
+    const metaDescription = (
+      proj?.metaPack?.metaDescription ||
+      proj?.writerWorkspace?.metaDescriptions?.[0] ||
+      ""
+    ).slice(0, 260);
+    const excerpt = (
+      proj?.metaPack?.aeoDirectAnswer50Words ||
+      metaDescription ||
+      title
+    ).slice(0, 400);
+
+    const rawFeaturedUrl = proj?.writerWorkspace?.featuredAiImage?.imageDataUrl || null;
+    const featuredImageUrl =
+      rawFeaturedUrl && rawFeaturedUrl.length <= 2000 ? rawFeaturedUrl : null;
+    const featuredBannerConfig = proj?.writerWorkspace?.featuredBanner
+      ? (proj.writerWorkspace.featuredBanner as unknown as Record<string, unknown>)
+      : null;
+
+    const faqJson = (proj?.faqs || []).slice(0, 12).map((f) => ({
+      question: f.question.slice(0, 240),
+      answer: f.answer.slice(0, 1000),
+    }));
+
+    const schemaJsonLd = JSON.stringify(
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: title,
+        description: metaDescription || excerpt,
+      },
+      null,
+      2,
+    );
+
+    const token = await getStudioAccessToken();
+    if (!token) {
+      setPublishSiteNotice({
+        ok: false,
+        text: "Sign in with Google to publish articles to your Website Builder blog.",
+      });
+      return;
+    }
+
+    setPublishingToSite(true);
+    const res = await studioApiPost<{ ok: true; post?: { slug?: string } }>(
+      "/api/website-builder/posts",
+      {
+        siteId,
+        slug,
+        title,
+        metaTitle,
+        metaDescription,
+        excerpt,
+        category: targetBuilderSite?.niche?.slice(0, 80) || "Guides",
+        featuredImageUrl,
+        featuredBannerConfig,
+        markdownBody,
+        faqJson,
+        schemaJsonLd,
+        status: "published",
+      },
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    setPublishingToSite(false);
+
+    if ("error" in res) {
+      setPublishSiteNotice({ ok: false, text: res.error.message });
+      return;
+    }
+
+    if (activeProjectId) {
+      toggleArticlePublished(activeProjectId, true);
+    }
+    setPublishSiteNotice({
+      ok: true,
+      text: `Published to My Website (/blog/${res.data.post?.slug || slug})`,
+    });
   };
 
   if (!libraryReady && viewMode === "table") {
@@ -934,6 +1059,27 @@ export default function StudioWriterClient() {
             </div>
           )}
 
+          {publishSiteNotice && (
+            <div
+              role="status"
+              className={`mb-3 flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                publishSiteNotice.ok
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+              }`}
+            >
+              <span>{publishSiteNotice.text}</span>
+              <button
+                type="button"
+                aria-label="Dismiss notice"
+                onClick={() => setPublishSiteNotice(null)}
+                className="opacity-70 hover:opacity-100"
+              >
+                <X size={13} />
+              </button>
+            </div>
+          )}
+
           {/* Full Flagship Writer + Web Research + Section Infographics + Export */}
           <RecentUrlsProvider>
             <WriterWorkspace
@@ -956,6 +1102,7 @@ export default function StudioWriterClient() {
               }
               repurposeActions={
                 <>
+                  <button type="button" onClick={() => void handlePublishToWebsite()} disabled={publishingToSite}><Globe size={14} /> {publishingToSite ? "Publishing…" : "Publish to My Website"}</button>
                   <Link href={`/studio/social${activeProjectId ? `?articleId=${encodeURIComponent(activeProjectId)}&mode=workbench` : ""}`}><Share2 size={14} /> Social &amp; Video Studio</Link>
                   <Link href={`/studio/email${activeProjectId ? `?articleId=${encodeURIComponent(activeProjectId)}&mode=workbench` : ""}`}><Mail size={14} /> Email Newsletter</Link>
                   <button type="button" onClick={handleLogToPlanner}><CalendarPlus size={14} /> Save to Planner</button>

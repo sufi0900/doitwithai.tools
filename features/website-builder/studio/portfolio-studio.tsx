@@ -1,6 +1,7 @@
 "use client";
 
-import { Copy, RotateCcw, Volume2, X } from "lucide-react";
+import { Code2, Copy, RotateCcw, Volume2, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -53,7 +54,31 @@ import {
 import { WebsiteStudioTopBar, type StudioViewportDevice } from "./WebsiteStudioTopBar";
 import { StudioResponsiveViewportFrame } from "./StudioResponsiveViewportFrame";
 import { canHydrateStudioAgentContext, isWebsiteVoiceAgentEnabled } from "../voice/voice-feature-flag";
+import type { BuilderBlogPostRecord, SiteBlueprintV2 } from "@/lib/website-builder/section-schema";
+import { createDefaultMultiToolBlueprint } from "@/lib/website-builder/preset-registry";
+import { getStudioAccessToken } from "@/lib/studio/cloud-sync-client";
 import styles from "./website-studio.module.css";
+
+const ModularSiteInspector = dynamic(
+  () => import("../ModularSiteInspector").then((m) => m.ModularSiteInspector),
+  { ssr: false },
+);
+const MultiToolSiteRenderer = dynamic(
+  () => import("../MultiToolSiteRenderer").then((m) => m.MultiToolSiteRenderer),
+  { ssr: false },
+);
+const AiDirectorPanel = dynamic(
+  () => import("../AiDirectorPanel").then((m) => m.AiDirectorPanel),
+  { ssr: false },
+);
+const CustomToolSubmissionModal = dynamic(
+  () => import("../CustomToolSubmissionModal").then((m) => m.CustomToolSubmissionModal),
+  { ssr: false },
+);
+const BlogPostArticleRenderer = dynamic(
+  () => import("../BlogPostArticleRenderer").then((m) => m.BlogPostArticleRenderer),
+  { ssr: false },
+);
 
 type Publication = { slug: string; revision: number; published_at: string; document?: SiteDocument };
 
@@ -111,6 +136,72 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
   const [itemPublishError, setItemPublishError] = useState("");
   const [dismissedError, setDismissedError] = useState("");
   const visibleError = state.lastCommandError || itemPublishError || saveError;
+
+  const isMultiToolFlagship = state.present.design.template === "doitwithai-flagship";
+  const [blueprint, setBlueprint] = useState<SiteBlueprintV2>(() =>
+    createDefaultMultiToolBlueprint({
+      brandName: initialDocument?.identity.name || projectName,
+      niche: initialDocument?.identity.role,
+      accentHex: "#4F6BFF",
+    }),
+  );
+  const [customToolModalOpen, setCustomToolModalOpen] = useState(false);
+  const [builderBlogPosts, setBuilderBlogPosts] = useState<BuilderBlogPostRecord[]>([]);
+  const [selectedBlogPost, setSelectedBlogPost] = useState<BuilderBlogPostRecord | null>(null);
+
+  useEffect(() => {
+    if (!isMultiToolFlagship) return;
+    const pid = state.present.projectId;
+    try {
+      const savedBp = window.localStorage.getItem(`wb_blueprint_v2:${pid}`);
+      if (savedBp) {
+        const parsed = JSON.parse(savedBp) as SiteBlueprintV2;
+        if (parsed && parsed.schemaVersion === 2) {
+          setBlueprint(parsed);
+        }
+      }
+    } catch {
+      // Ignore invalid cached blueprint
+    }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const token = await getStudioAccessToken();
+        if (!token || cancelled) return;
+        const res = await fetch(
+          `/api/website-builder/posts?siteId=${encodeURIComponent(pid)}&page=1`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as { posts?: BuilderBlogPostRecord[] };
+        if (Array.isArray(json.posts) && !cancelled) {
+          setBuilderBlogPosts(json.posts);
+        }
+      } catch {
+        // Non-blocking fallback to blueprint sample posts
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isMultiToolFlagship, state.present.projectId]);
+
+  const handleBlueprintChange = useCallback(
+    (next: SiteBlueprintV2) => {
+      setBlueprint(next);
+      try {
+        window.localStorage.setItem(
+          `wb_blueprint_v2:${state.present.projectId}`,
+          JSON.stringify(next),
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    },
+    [state.present.projectId],
+  );
 
   const activeTemplate = useMemo(
     () => getTemplate(state.present.design.template),
@@ -597,24 +688,48 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
           {!isDemoMode && (
             <aside className="editor-panel" ref={editorPanelRef} style={{ padding: 0, gap: 0, overflow: "hidden" }}>
               {state.lastCommandError && <p className="form-message m-2" role="alert">{state.lastCommandError}</p>}
-              <div className="min-h-0 flex-1 flex">
-                <ManualControls
-                  ensureSaved={flush}
-                  document={state.present}
-                  publishedDocument={publishedDocument}
-                  execute={executeManual}
-                  panel={state.selectedPanel}
-                  onSelectPanel={(panel) => dispatch({ type: "selectPanel", panel })}
-                  canUploadMedia={persistence === "server" && authenticated}
-                  previewTarget={previewTarget}
-                  onPreviewTarget={selectPreviewTarget}
-                  onPublishItem={publishItem}
-                  publishingItemId={publishingItemId || (publishing ? "__snapshot__" : "")}
-                  itemPublishError={itemPublishError}
-                  canDirectPublish={canPublishInStudio && slug.length >= 3}
-                  blogNotesSeed={blogNotesSeed}
-                  publicSiteSlug={publication?.slug || slug}
-                />
+              {isMultiToolFlagship && (
+                <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Multi-Tool Engine
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCustomToolModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-600 transition hover:bg-indigo-500/20 dark:text-indigo-300"
+                  >
+                    <Code2 size={12} />
+                    <span>Submit Custom Tool</span>
+                  </button>
+                </div>
+              )}
+              <div className="min-h-0 flex-1 flex overflow-y-auto">
+                {isMultiToolFlagship ? (
+                  <div className="w-full p-3">
+                    <ModularSiteInspector
+                      blueprint={blueprint}
+                      onChange={handleBlueprintChange}
+                    />
+                  </div>
+                ) : (
+                  <ManualControls
+                    ensureSaved={flush}
+                    document={state.present}
+                    publishedDocument={publishedDocument}
+                    execute={executeManual}
+                    panel={state.selectedPanel}
+                    onSelectPanel={(panel) => dispatch({ type: "selectPanel", panel })}
+                    canUploadMedia={persistence === "server" && authenticated}
+                    previewTarget={previewTarget}
+                    onPreviewTarget={selectPreviewTarget}
+                    onPublishItem={publishItem}
+                    publishingItemId={publishingItemId || (publishing ? "__snapshot__" : "")}
+                    itemPublishError={itemPublishError}
+                    canDirectPublish={canPublishInStudio && slug.length >= 3}
+                    blogNotesSeed={blogNotesSeed}
+                    publicSiteSlug={publication?.slug || slug}
+                  />
+                )}
               </div>
               {persistence !== "server" && (
                 <div className="border-t border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14171D]">
@@ -644,7 +759,25 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
           )}
           <section className="preview-shell" data-device={device} aria-label="Live portfolio preview">
             <StudioResponsiveViewportFrame device={device} themeMode={resolvedTheme === "dark" ? "dark" : "light"}>
-              <StudioPreview document={state.present} target={previewTarget} focusedSkill={focusedSkill} execute={executeManual} reducedMotion={reducedMotion} onNavigate={selectPreviewTarget} isPreviewMode={effectivePreviewOnly} isDemoMode={isDemoMode} />
+              {isMultiToolFlagship ? (
+                selectedBlogPost ? (
+                  <BlogPostArticleRenderer
+                    post={selectedBlogPost}
+                    accentHex={blueprint.theme.accentHex}
+                    surfaceMode={blueprint.theme.surfaceMode === "light" ? "light" : "dark"}
+                    onBackToBlog={() => setSelectedBlogPost(null)}
+                  />
+                ) : (
+                  <MultiToolSiteRenderer
+                    blueprint={blueprint}
+                    blogPosts={builderBlogPosts}
+                    editMode={!effectivePreviewOnly}
+                    onOpenBlogPost={(post) => setSelectedBlogPost(post)}
+                  />
+                )
+              ) : (
+                <StudioPreview document={state.present} target={previewTarget} focusedSkill={focusedSkill} execute={executeManual} reducedMotion={reducedMotion} onNavigate={selectPreviewTarget} isPreviewMode={effectivePreviewOnly} isDemoMode={isDemoMode} />
+              )}
             </StudioResponsiveViewportFrame>
           </section>
         </div>
@@ -663,13 +796,22 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
               } catch {}
             }}
           >
-            {contextReady && <VoicePanel
-              {...voice}
-              embedded
-              contextHint={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Tell Do It AI Agent your article idea or open it directly in the AI Content Writer Studio for deep SEO generation." : state.selectedPanel === "opportunity" ? "Do It AI Agent can explain this opportunity variant and open its source review." : state.selectedPanel === "design" ? "Describe the visual mood or template category you want. Do It AI Agent can switch templates and accents." : state.selectedPanel === "content" && previewTarget.section === "site pages" ? "Do It AI Agent can help structure your page and navigate to the details you want to edit." : undefined}
-              suggestedRequest={state.selectedPanel === "opportunity" ? "Show the opportunity source review" : state.selectedPanel === "design" ? "Show the design panel" : state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Open in AI Content Writer" : undefined}
-              onUseConversationNotes={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? () => { const notes = voice.transcript.filter(item => item.speaker === "user" && item.final).slice(-8).map(item => item.text).join("\n").slice(0, 3000); if (notes) setBlogNotesSeed({ id: Date.now(), text: notes }); } : undefined}
-            />}
+            {isMultiToolFlagship ? (
+              <div className="p-3">
+                <AiDirectorPanel
+                  blueprint={blueprint}
+                  onApplyBlueprint={handleBlueprintChange}
+                />
+              </div>
+            ) : (
+              contextReady && <VoicePanel
+                {...voice}
+                embedded
+                contextHint={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Tell Do It AI Agent your article idea or open it directly in the AI Content Writer Studio for deep SEO generation." : state.selectedPanel === "opportunity" ? "Do It AI Agent can explain this opportunity variant and open its source review." : state.selectedPanel === "design" ? "Describe the visual mood or template category you want. Do It AI Agent can switch templates and accents." : state.selectedPanel === "content" && previewTarget.section === "site pages" ? "Do It AI Agent can help structure your page and navigate to the details you want to edit." : undefined}
+                suggestedRequest={state.selectedPanel === "opportunity" ? "Show the opportunity source review" : state.selectedPanel === "design" ? "Show the design panel" : state.selectedPanel === "content" && previewTarget.section === "blog posts" ? "Open in AI Content Writer" : undefined}
+                onUseConversationNotes={state.selectedPanel === "content" && previewTarget.section === "blog posts" ? () => { const notes = voice.transcript.filter(item => item.speaker === "user" && item.final).slice(-8).map(item => item.text).join("\n").slice(0, 3000); if (notes) setBlogNotesSeed({ id: Date.now(), text: notes }); } : undefined}
+              />
+            )}
           </WebsiteStudioDirectorDrawer>
         )}
       </div>
@@ -689,6 +831,13 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
         </section>
       </div>}
       {historyOpen && <RevisionHistory projectId={state.present.projectId} currentRevision={serverRevision.current} onClose={() => setHistoryOpen(false)} onRestored={() => window.location.reload()} />}
+      {isMultiToolFlagship && (
+        <CustomToolSubmissionModal
+          open={customToolModalOpen}
+          siteId={state.present.projectId}
+          onClose={() => setCustomToolModalOpen(false)}
+        />
+      )}
     </main>
   );
 }

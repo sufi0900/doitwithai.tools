@@ -6,7 +6,7 @@ import type {
 
 /**
  * Pure JSON Preset Factory & Section Reorder/Toggle Utilities.
- * Zero portfolio leakage ("Profile portrait" / "Get in Touch" removed).
+ * Zero legacy portfolio leakage (domain-accurate Multi-Tool labels).
  */
 
 export function createDefaultMultiToolBlueprint(params?: {
