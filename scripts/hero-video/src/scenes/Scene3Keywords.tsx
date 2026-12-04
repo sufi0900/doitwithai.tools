@@ -15,7 +15,7 @@ const ROWS: KeywordRow[] = [
   { keyword: "search intent checker", volume: "9.4K", intent: "Informational", kd: 29 },
   { keyword: "h1 heading length seo", volume: "6.2K", intent: "Informational", kd: 18 },
   { keyword: "core web vitals checker", volume: "18.1K", intent: "Commercial", kd: 41 },
-  { keyword: "what is ai seo & geo", volume: "12.6K", intent: "Informational", kd: 22 }, // TARGET idx 4
+  { keyword: "what is ai seo", volume: "12.6K", intent: "Informational", kd: 22 }, // TARGET idx 4
   { keyword: "ai content writer for seo", volume: "22.4K", intent: "Commercial", kd: 38 },
   { keyword: "schema markup generator", volume: "11.2K", intent: "Commercial", kd: 27 },
   { keyword: "programmatic seo templates", volume: "8.9K", intent: "Commercial", kd: 31 },
@@ -26,19 +26,16 @@ const ROWS: KeywordRow[] = [
 ];
 
 const ROW_HEIGHT = 76;
-const CONTAINER_LEFT = 88;
-const CONTAINER_TOP = 64;
-const CONTAINER_WIDTH = 1264;
-const CONTAINER_HEIGHT = 832;
+const CONTAINER_LEFT = 0;
+const CONTAINER_TOP = 0;
+const CONTAINER_WIDTH = 1440;
+const CONTAINER_HEIGHT = 960;
 const HEADER_HEIGHT = 112;
 const THEAD_HEIGHT = 50;
-// Scroll viewport spans y = 64 + 112 + 50 = 226 .. 896 (height = 670)
 const BODY_TOP = CONTAINER_TOP + HEADER_HEIGHT + THEAD_HEIGHT; // 226
 const BODY_HEIGHT = CONTAINER_HEIGHT - HEADER_HEIGHT - THEAD_HEIGHT; // 670
-// Total rows = 12 * 76 = 912. maxScroll = 912 - 670 = 242 -> zero bottom white gap!
 const MAX_SCROLL = ROWS.length * ROW_HEIGHT - BODY_HEIGHT; // 242
-const TARGET_SCROLL = 200; // <= 242! Row 4 center y = 226 + (4 * 76 + 38 - 200) = 368!
-// Action button right-aligned inside 1264px card with 28px right padding, width 124px:
+const TARGET_SCROLL = 95;
 // x center = 88 + 1264 - 28 - 62 = 1262!
 
 export const Scene3Keywords: React.FC = () => {
@@ -50,9 +47,9 @@ export const Scene3Keywords: React.FC = () => {
     easing: Easing.bezier(0.25, 1, 0.35, 1),
   });
 
-  // Pixel-exact target coordinates for row 4 ("what is ai seo & geo") Write -> button center:
-  const targetX = 1262;
-  const targetY = 368;
+  // Pixel-exact target coordinates for row 4 ("what is ai seo") Write -> button center:
+  const targetX = 1350;
+  const targetY = BODY_TOP + 4 * ROW_HEIGHT + ROW_HEIGHT / 2 - TARGET_SCROLL;
 
   const cursorPos = useCursorPosition([
     { frame: 0, x: 740, y: 690 },
@@ -65,11 +62,6 @@ export const Scene3Keywords: React.FC = () => {
   const isPressed = frame >= 195 && frame < 204;
   const isClicked = frame >= 195;
 
-  const zoomIn = interpolate(frame, [206, 252], [1, 1.12], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: Easing.bezier(0.32, 0, 0.2, 1),
-  });
 
   return (
     <SceneStage durationInFrames={SCENES.s3.duration}>
@@ -78,7 +70,7 @@ export const Scene3Keywords: React.FC = () => {
           position: "absolute",
           inset: 0,
           fontFamily: FONT_SANS,
-          transform: `scale(${zoomIn})`,
+
           transformOrigin: "72% 38%",
         }}
       >
@@ -89,7 +81,7 @@ export const Scene3Keywords: React.FC = () => {
             top: CONTAINER_TOP,
             width: CONTAINER_WIDTH,
             height: CONTAINER_HEIGHT,
-            borderRadius: 22,
+            borderRadius: 0,
             backgroundColor: THEME.surface,
             border: `1px solid ${THEME.borderStrong}`,
             boxShadow: "0 28px 80px rgba(0, 0, 0, 0.55)",

@@ -1,254 +1,117 @@
 import React from "react";
-import {
-  Easing,
-  Img,
-  OffthreadVideo,
-  Sequence,
-  interpolate,
-  spring,
-  staticFile,
-  useCurrentFrame,
-  useVideoConfig,
-} from "remotion";
-import { FONT_MONO, FONT_SANS, SCENES, THEME } from "../styles";
-import { SceneStage } from "../components/MotionPrimitives";
+import { interpolate, useCurrentFrame } from "remotion";
+import { FONT_SANS, SCENES, THEME } from "../styles";
+import { useCursorPosition, VectorCursor } from "../components/MotionPrimitives";
 
-const ECOSYSTEM_CARDS = [
+const CATALOGS = [
   {
-    src: "tools-grid.webp",
-    badge: "/tools · 109 Free AI SEO & Content Writing Tools",
-    accent: THEME.blueBright,
+    tab: "Tools", path: "/tools", eyebrow: "FREE AI TOOLS", title: "Find the right tool for the job",
+    description: "Research keywords, refine your writing, and review your SEO before publishing.",
+    filter: "All tools", action: "Open tool", accent: "#93B4FF",
+    cards: [
+      { icon: "↗", category: "On-Page SEO", title: "Meta Title Generator", detail: "Compare title ideas and check how they fit in search results." },
+      { icon: "≡", category: "On-Page SEO", title: "Meta Description Generator", detail: "Draft a clear snippet and review its length before publishing." },
+      { icon: "▦", category: "Keyword Research", title: "Keyword Clustering Tool", detail: "Group related searches into an editable content plan." },
+      { icon: "◎", category: "Keyword Research", title: "Search Intent Checker", detail: "See what searchers want and choose a matching page format." },
+      { icon: "Aa", category: "Content Writing", title: "Readability Checker", detail: "Review highlighted passages and compare simpler rewrites." },
+      { icon: "{ }", category: "Technical SEO", title: "Schema Markup Generator", detail: "Build and validate structured data for your page." },
+    ],
   },
   {
-    src: "prompts-grid.webp",
-    badge: "/prompts · 650+ Curated SEO Prompt Systems",
-    accent: THEME.emerald,
+    tab: "Prompts", path: "/prompts", eyebrow: "PROMPT LIBRARY", title: "Start with a prompt that fits",
+    description: "Find a reusable starting point, then adapt it to your audience and the task.",
+    filter: "All prompt collections", action: "Explore prompts", accent: "#73E2BE",
+    cards: [
+      { icon: "✧", category: "AI Search", title: "AEO & GEO Prompts", detail: "Review answers, source quality, and citation readiness." },
+      { icon: "▦", category: "Keyword Research", title: "Topic Clustering & Topical Authority", detail: "Group queries, map related pages, and develop a content plan." },
+      { icon: "◫", category: "Content Writing", title: "Infographics & Data Visualization", detail: "Turn an article section into a clear visual brief." },
+      { icon: "↗", category: "SEO", title: "On-Page SEO & E-E-A-T", detail: "Improve page structure, evidence, and first-hand examples." },
+      { icon: "≡", category: "SEO", title: "Metadata, Schema & SERP", detail: "Draft better titles, descriptions, and schema suggestions." },
+      { icon: "➜", category: "Distribution", title: "Content Repurposing", detail: "Adapt an article for a social post or newsletter." },
+    ],
   },
   {
-    src: "seo-blogs-grid.webp",
-    badge: "/ai-seo · Latest Learn SEO with AI",
-    accent: THEME.amber,
+    tab: "Blogs", path: "/blogs", eyebrow: "ARTICLES & GUIDES", title: "Learn the workflow behind the tools",
+    description: "Practical examples for planning, writing, and improving your next page.",
+    filter: "All articles", action: "Read guide", accent: "#F9CB83",
+    cards: [
+      { icon: "01", category: "AI SEO", title: "What Is AI SEO?", detail: "Understand AI-assisted SEO and optimization for AI search." },
+      { icon: "02", category: "SEO Workflow", title: "What to Do After Keyword Research", detail: "Turn keyword research into a prioritized publishing plan." },
+      { icon: "03", category: "On-Page SEO", title: "How to Create Better Meta Titles With AI", detail: "Write closer to search intent and the page’s actual content." },
+      { icon: "04", category: "On-Page SEO", title: "Write Clearer Meta Descriptions", detail: "Summarize the page’s value without forcing keywords." },
+      { icon: "05", category: "Keyword Research", title: "AI vs. Traditional Keyword Research", detail: "Combine AI keyword ideas with reliable search data." },
+      { icon: "06", category: "Content Editing", title: "Improve AI Draft Readability", detail: "Simplify dense text while keeping the original meaning." },
+    ],
   },
-];
+] as const;
 
-const FinaleStage: React.FC = () => {
-  const frame = useCurrentFrame(); // Starts cleanly at 0 when Part 9B begins!
-  const { fps } = useVideoConfig();
-
-  const finaleOpacity = interpolate(frame, [0, 22], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  const textSpring = spring({
-    frame: Math.max(0, frame - 38),
-    fps,
-    config: { damping: 18, stiffness: 130 },
-  });
-
-  const domainSpring = spring({
-    frame: Math.max(0, frame - 66),
-    fps,
-    config: { damping: 18, stiffness: 135 },
-  });
-
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: THEME.canvas,
-        opacity: finaleOpacity,
-        fontFamily: FONT_SANS,
-      }}
-    >
-      {/* Ambient radial sapphire glow behind official logo */}
-      <div
-        style={{
-          position: "absolute",
-          width: 720,
-          height: 720,
-          borderRadius: "9999px",
-          background:
-            "radial-gradient(circle, rgba(59, 110, 245, 0.25) 0%, rgba(11, 18, 33, 0) 68%)",
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Official animated logo video blended seamlessly into #0B1221 (same element holds mask + screen) */}
-      <div
-        style={{
-          position: "relative",
-          width: 720,
-          height: 410,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          mixBlendMode: "screen",
-          WebkitMaskImage:
-            "radial-gradient(ellipse 48% 48% at 50% 50%, rgba(0,0,0,1) 62%, rgba(0,0,0,0) 92%)",
-          maskImage:
-            "radial-gradient(ellipse 48% 48% at 50% 50%, rgba(0,0,0,1) 62%, rgba(0,0,0,0) 92%)",
-        }}
-      >
-        <OffthreadVideo
-          src={staticFile("brand-logo.mp4")}
-          muted
-          playbackRate={2.35}
-          style={{
-            width: 720,
-            height: 405,
-            objectFit: "cover",
-            filter: "contrast(1.26) brightness(0.94) saturate(1.12)",
-          }}
-        />
-      </div>
-
-      <div
-        style={{
-          position: "relative",
-          textAlign: "center",
-          marginTop: 8,
-          transform: `translateY(${(1 - textSpring) * 24}px)`,
-          opacity: textSpring,
-        }}
-      >
-        <h2
-          style={{
-            margin: 0,
-            fontSize: 42,
-            fontWeight: 800,
-            color: THEME.textPrimary,
-            letterSpacing: "-0.025em",
-          }}
-        >
-          Everything you need. In one single website.
-        </h2>
-      </div>
-
-      <div
-        style={{
-          position: "relative",
-          marginTop: 18,
-          padding: "10px 26px",
-          borderRadius: 999,
-          backgroundColor: "rgba(59, 110, 245, 0.14)",
-          border: "1.5px solid rgba(59, 110, 245, 0.45)",
-          fontFamily: FONT_MONO,
-          fontSize: 22,
-          fontWeight: 700,
-          color: "#93B4FF",
-          letterSpacing: "0.02em",
-          transform: `translateY(${(1 - domainSpring) * 18}px)`,
-          opacity: domainSpring,
-        }}
-      >
-        doitwithai.tools
-      </div>
-    </div>
-  );
-};
+const NAV_LEFT = 340;
+const TAB_WIDTH = 146;
 
 export const Scene9EcosystemFinale: React.FC = () => {
   const frame = useCurrentFrame();
-
-  // Part 9A: 0 .. 234 (32.4s - 36.3s), crossfading into Part 9B at frame 218
-  // 3 cards * 640 + 2 * 24 gaps = 1968 total inside 848px viewport => maxScroll = 1120 (zero white gaps)
-  const ecosystemOpacity = interpolate(frame, [216, 240], [1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  const ecosystemScrollY = interpolate(frame, [6, 224], [0, 1120], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: Easing.inOut(Easing.cubic),
-  });
+  // Scene-relative duration; Remotion's useVideoConfig duration describes the whole composition.
+  const duration = SCENES.s9.duration;
+  const at = (fraction: number) => Math.round(duration * fraction);
+  const clickFrames = [at(0.08), at(0.365), at(0.65)];
+  const selected = clickFrames.reduce((active, tick, i) => frame >= tick ? i : active, -1);
+  const contentIndex = Math.max(0, selected);
+  const page = CATALOGS[contentIndex];
+  const hitX = (i: number) => NAV_LEFT + TAB_WIDTH * i + TAB_WIDTH / 2;
+  const cursor = useCursorPosition([
+    { frame: 0, x: 305, y: 140 },
+    { frame: clickFrames[0], x: hitX(0), y: 46 },
+    { frame: at(0.30), x: hitX(0) + 18, y: 64 },
+    { frame: clickFrames[1], x: hitX(1), y: 46 },
+    { frame: at(0.59), x: hitX(1) + 20, y: 64 },
+    { frame: clickFrames[2], x: hitX(2), y: 46 },
+    { frame: at(0.82), x: 1005, y: 153 },
+  ]);
+  const age = frame - (clickFrames[contentIndex] ?? 0);
+  const entry = interpolate(age, [0, 8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
-    <SceneStage durationInFrames={SCENES.s9.duration} skipExitFade>
-      {/* Part 9A: Continuous Vertical Scroll Across Real 2x App Pages */}
-      {ecosystemOpacity > 0.01 && (
-        <div
-          style={{
-            position: "absolute",
-            left: 60,
-            top: 44,
-            width: 1320,
-            height: 872,
-            borderRadius: 22,
-            backgroundColor: THEME.surface,
-            border: `1px solid ${THEME.borderStrong}`,
-            boxShadow: "0 30px 90px rgba(0,0,0,0.6)",
-            overflow: "hidden",
-            opacity: ecosystemOpacity,
-            fontFamily: FONT_SANS,
-          }}
-        >
-          <div style={{ padding: "12px 16px" }}>
-            <div
-              style={{
-                transform: `translateY(${-ecosystemScrollY}px)`,
-                display: "flex",
-                flexDirection: "column",
-                gap: 24,
-              }}
-            >
-              {ECOSYSTEM_CARDS.map((card) => (
-                <div
-                  key={card.src}
-                  style={{
-                    position: "relative",
-                    height: 640,
-                    borderRadius: 18,
-                    overflow: "hidden",
-                    border: `1px solid ${THEME.borderStrong}`,
-                    backgroundColor: "#090F1D",
-                  }}
-                >
-                  <Img
-                    src={staticFile(card.src)}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      objectPosition: "top center",
-                      display: "block",
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: 18,
-                      left: 18,
-                      padding: "8px 16px",
-                      borderRadius: 999,
-                      backgroundColor: "rgba(11, 18, 33, 0.92)",
-                      border: `1px solid ${card.accent}`,
-                      color: THEME.textPrimary,
-                      fontFamily: FONT_MONO,
-                      fontSize: 13.5,
-                      fontWeight: 700,
-                      boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
-                    }}
-                  >
-                    {card.badge}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+    <div style={{ position: "absolute", inset: 0, background: THEME.canvas, color: THEME.textPrimary, fontFamily: FONT_SANS, overflow: "hidden" }}>
+      <header style={{ height: 92, borderBottom: `1px solid ${THEME.borderStrong}`, background: THEME.surface, display: "flex", alignItems: "center", padding: "0 34px", position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 25, fontWeight: 800, letterSpacing: "-0.035em" }}>
+          <span style={{ background: THEME.blue, borderRadius: 12, width: 42, height: 42, display: "grid", placeItems: "center", fontSize: 24 }}>✦</span>
+          Do It With AI Tools
         </div>
-      )}
+        <div style={{ position: "absolute", left: NAV_LEFT, top: 0, height: 92, display: "flex", alignItems: "stretch" }}>
+          {CATALOGS.map((catalog, i) => (
+            <div key={catalog.tab} style={{ width: TAB_WIDTH, boxSizing: "border-box", display: "grid", placeItems: "center", borderBottom: `3px solid ${selected === i ? page.accent : "transparent"}`, background: selected === i ? THEME.blueTint : "transparent", color: selected === i ? page.accent : THEME.textSecondary, fontSize: 24, fontWeight: 750 }}>{catalog.tab}</div>
+          ))}
+        </div>
+        <span style={{ marginLeft: "auto", border: `1px solid ${THEME.borderStrong}`, borderRadius: 999, padding: "9px 17px", color: THEME.textSecondary, fontSize: 19 }}>doitwithai.tools{page.path}</span>
+      </header>
 
-      {/* Part 9B: Official Animated Logo Finale inside dedicated Sequence so video starts at t=0 */}
-      <Sequence from={218} durationInFrames={SCENES.s9.duration - 218}>
-        <FinaleStage />
-      </Sequence>
-    </SceneStage>
+      <main style={{ padding: "36px 40px 0", opacity: age < 0 ? 1 : 0.72 + 0.28 * entry }}>
+        <div style={{ color: page.accent, fontSize: 18, letterSpacing: "0.11em", fontWeight: 800 }}>{page.eyebrow}</div>
+        <h2 style={{ fontSize: 49, letterSpacing: "-0.045em", lineHeight: 1.1, margin: "12px 0 10px", fontWeight: 800 }}>{page.title}</h2>
+        <p style={{ margin: 0, color: THEME.textSecondary, fontSize: 24, lineHeight: 1.35 }}>{page.description}</p>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 24, marginBottom: 18, paddingBottom: 14, borderBottom: `1px solid ${THEME.border}` }}>
+          <span style={{ background: THEME.blueTint, color: page.accent, padding: "8px 14px", borderRadius: 8, fontSize: 19, fontWeight: 750 }}>{page.filter}</span>
+          <span style={{ color: THEME.textSecondary, fontSize: 19 }}>Showing 6 featured {page.tab.toLowerCase()}</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16 }}>
+          {page.cards.map((card) => (
+            <div key={card.title} style={{ boxSizing: "border-box", height: 228, border: `1px solid ${THEME.borderStrong}`, background: THEME.surface, borderRadius: 14, padding: "16px 19px 14px", display: "flex", flexDirection: "column" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 11, color: page.accent, fontWeight: 700, fontSize: 17 }}>
+                <span style={{ minWidth: 33, height: 32, padding: "0 4px", boxSizing: "border-box", borderRadius: 7, background: THEME.blueTint, display: "grid", placeItems: "center" }}>{card.icon}</span>
+                {card.category}
+              </div>
+              <div style={{ marginTop: 11, fontSize: 27, fontWeight: 800, lineHeight: 1.13, letterSpacing: "-0.03em" }}>{card.title}</div>
+              <div style={{ marginTop: 8, fontSize: 20, lineHeight: 1.26, color: THEME.textSecondary }}>{card.detail}</div>
+              <div style={{ marginTop: "auto", paddingTop: 5, fontSize: 19, fontWeight: 750, color: page.accent }}>{page.action} <span style={{ paddingLeft: 4 }}>→</span></div>
+            </div>
+          ))}
+        </div>
+      </main>
+      <div style={{ position: "absolute", bottom: 0, insetInline: 0, height: 69, borderTop: `1px solid ${THEME.borderStrong}`, padding: "0 40px", display: "flex", alignItems: "center", justifyContent: "space-between", boxSizing: "border-box", background: THEME.surface, color: THEME.textSecondary, fontSize: 20 }}>
+        <span>Research with tools. Start with prompts. Learn from the guides.</span>
+        <strong style={{ color: THEME.textPrimary }}>doitwithai.tools</strong>
+      </div>
+      <VectorCursor {...cursor} clickFrames={clickFrames} opacity={frame < at(0.84) ? 1 : 0} />
+    </div>
   );
 };

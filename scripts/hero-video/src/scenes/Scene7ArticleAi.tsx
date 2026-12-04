@@ -1,369 +1,91 @@
 import React from "react";
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { FONT_MONO, FONT_SANS, SCENES, THEME } from "../styles";
-import { CheckBadge, SceneStage, VectorCursor, useCursorPosition } from "../components/MotionPrimitives";
+import { useCurrentFrame } from "remotion";
+import { originalIntro, revisedIntro, sections, title } from "../demoArticle";
+import { VectorCursor, useCursorPosition } from "../components/MotionPrimitives";
+import { FONT_SANS, SCENES, THEME } from "../styles";
 
-const USER_PROMPT = "Improve the intro hook";
+const prompt = "Improve the intro";
+const border = `1px solid ${THEME.borderStrong}`;
+const muted = { color: THEME.textSecondary };
+const blue = "#9db9ff";
+const green = "#6ee7b7";
 
 export const Scene7ArticleAi: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-
-  // Choreography (local frames 0..252 = 24.4s -> 28.6s):
-  // 8->64: user types "Improve the intro hook" in bottom input
-  // 64->72: cursor glides to Send arrow center (1298, 822)
-  // 72->81 (150ms): hover on send button
-  // 81: click ripple -> right-aligned blue message bubble pops in
-  // 84->123 (~0.65s = 39 frames): smooth animated thinking indicator
-  // 123: assistant reply card appears + left article intro flashes emerald as updated!
-  const typedLen = Math.floor(
-    interpolate(frame, [8, 62], [0, USER_PROMPT.length], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }),
-  );
-  const sent = frame >= 81;
-  const thinking = frame >= 82 && frame < 123;
-  const replied = frame >= 123;
-
-  const cursorPos = useCursorPosition([
-    { frame: 0, x: 960, y: 740 },
-    { frame: 64, x: 1298, y: 822 },
-    { frame: 252, x: 1298, y: 822 },
+  const at = (part: number) => Math.round((SCENES.s7.duration - 1) * part);
+  const select = at(0.08);
+  const send = at(0.32);
+  const reply = at(0.43);
+  const apply = at(0.71);
+  const selected = frame >= select;
+  const sent = frame >= send;
+  const ready = frame >= reply;
+  const applied = frame >= apply;
+  const typed = prompt.slice(0, Math.max(0, Math.floor((frame - at(0.11)) * prompt.length / Math.max(1, at(0.27) - at(0.11)))));
+  const cursor = useCursorPosition([
+    { frame: 0, x: 425, y: 249 },
+    { frame: select, x: 277, y: 323 },
+    { frame: at(0.18), x: 343, y: 361 },
+    { frame: at(0.25), x: 1155, y: 866 },
+    { frame: send, x: 1361, y: 868 },
+    { frame: at(0.49), x: 1350, y: 852 },
+    { frame: at(0.65), x: 1005, y: 705 },
+    { frame: apply, x: 1072, y: 705 },
+    { frame: at(0.94), x: 459, y: 349 },
   ]);
 
-  const sendHover = frame >= 72 && frame < 81;
-  const sendPressed = frame >= 81 && frame < 89;
-
-  const userBubbleSpring = spring({
-    frame: Math.max(0, frame - 81),
-    fps,
-    config: { damping: 16, stiffness: 170 },
-  });
-
-  const replySpring = spring({
-    frame: Math.max(0, frame - 123),
-    fps,
-    config: { damping: 17, stiffness: 150 },
-  });
-
-  // Emerald flash on left live article intro when AI updates it at frame 123
-  const emeraldFlash =
-    frame >= 123
-      ? interpolate(frame, [123, 140, 210], [0, 0.35, 0.14], {
-          extrapolateLeft: "clamp",
-          extrapolateRight: "clamp",
-        })
-      : 0;
-
   return (
-    <SceneStage durationInFrames={SCENES.s7.duration}>
-      <div
-        style={{
-          position: "absolute",
-          left: 52,
-          top: 48,
-          width: 1336,
-          height: 864,
-          borderRadius: 22,
-          backgroundColor: THEME.surface,
-          border: `1px solid ${THEME.borderStrong}`,
-          boxShadow: "0 30px 90px rgba(0,0,0,0.6)",
-          overflow: "hidden",
-          fontFamily: FONT_SANS,
-          display: "grid",
-          gridTemplateColumns: "39% 61%",
-        }}
-      >
-        {/* Left Article Intro Live Context Panel */}
-        <div
-          style={{
-            padding: "34px 32px",
-            borderRight: `1px solid ${THEME.border}`,
-            backgroundColor: THEME.canvasElevated,
-            display: "flex",
-            flexDirection: "column",
-            gap: 20,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: THEME.textSecondary, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-              Live Draft · Intro Block
-            </span>
-            {replied && (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                  backgroundColor: THEME.emeraldTint,
-                  color: "#6EE7B7",
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
-                Updated ✓
-              </span>
-            )}
+    <div style={{ position: "absolute", inset: 0, background: THEME.canvas, color: THEME.textPrimary, fontFamily: FONT_SANS, display: "grid", gridTemplateRows: "76px 1fr", overflow: "hidden" }}>
+      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 34px", borderBottom: border, background: THEME.surface, fontSize: 20 }}>
+        <div><strong>Studio</strong><span style={{ ...muted, marginLeft: 15 }}> / Writer</span></div>
+        <div style={{ ...muted, fontSize: 17 }}>Demo draft <span style={{ color: green, marginLeft: 16 }}>{applied ? "✓ Saved" : "Draft autosaved"}</span></div>
+      </header>
+      <div style={{ minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0, 920px) 1fr" }}>
+        <main style={{ minWidth: 0, overflow: "hidden", background: THEME.canvasElevated }}>
+          <div style={{ padding: "14px 38px", borderBottom: border, display: "flex", gap: 20, alignItems: "center", fontSize: 19, background: THEME.surface, height: 54, boxSizing: "border-box" }}>
+            <strong style={{ color: blue }}>Editor</strong><span style={muted}>H1</span><b>B</b><i>I</i><span style={muted}>Add link</span>
           </div>
-
-          <h2 style={{ margin: 0, fontSize: 25, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.25 }}>
-            What Is AI SEO &amp; GEO? Complete Workflow Guide
-          </h2>
-
-          <div
-            style={{
-              borderRadius: 16,
-              padding: "20px 22px",
-              backgroundColor: `rgba(16, 185, 129, ${emeraldFlash})`,
-              border: `1.5px solid ${replied ? "rgba(16, 185, 129, 0.55)" : THEME.border}`,
-            }}
-          >
-            <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.72, color: replied ? "#ECFDF5" : "#CBD5E1" }}>
-              {replied
-                ? "Most guides chase legacy 10-blue-link rankings while AI search engines already capture 42% of buyer research queries. Here is the exact dual-engine system turning topical authority into Google traffic and cited LLM answers."
-                : "Modern organic visibility requires optimizing for both classic blue links and generative engines through search intent optimization and verified SERP entities."}
-            </p>
-          </div>
-
-          <div
-            style={{
-              marginTop: "auto",
-              borderRadius: 12,
-              backgroundColor: THEME.surfaceAlt,
-              border: `1px solid ${THEME.border}`,
-              padding: "14px 16px",
-              fontSize: 13.5,
-              color: THEME.textSecondary,
-              lineHeight: 1.5,
-            }}
-          >
-            <strong style={{ color: THEME.textPrimary }}>Context Active:</strong> Brand DNA + Live Article Structure (`__intro__` direct targeting)
-          </div>
-        </div>
-
-        {/* Right Enlarged Dedicated Article AI Chat Clip */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            backgroundColor: THEME.surface,
-            padding: "24px 30px",
-          }}
-        >
-          {/* Chat Header matching real ArticleAssistant */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              paddingBottom: 18,
-              borderBottom: `1px solid ${THEME.border}`,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  backgroundColor: THEME.blueTint,
-                  border: "1px solid rgba(59,110,245,0.4)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "#93B4FF",
-                  fontWeight: 800,
-                  fontSize: 16,
-                }}
-              >
-                ✦
-              </div>
-              <div>
-                <div style={{ fontSize: 18, fontWeight: 800, color: THEME.textPrimary }}>Article AI</div>
-                <div style={{ fontSize: 12.5, color: THEME.textSecondary }}>
-                  Dual-Context Editor · Instant Local Threads
-                </div>
-              </div>
+          <article style={{ padding: "26px 36px 14px 38px" }}>
+            <div style={{ ...muted, fontSize: 16, fontWeight: 700, letterSpacing: 1 }}>ARTICLE DRAFT</div>
+            <h1 style={{ margin: "10px 0 23px", fontSize: 43, lineHeight: 1.08, letterSpacing: -0.7 }}>{title}</h1>
+            <div style={{ minHeight: 148, border: `1px solid ${applied ? "#278669" : selected ? "#496ed4" : "transparent"}`, borderRadius: 10, background: applied ? "#103832" : selected ? "#1a2c56" : "transparent", padding: "12px 16px", boxSizing: "border-box" }}>
+              <div style={{ color: applied ? green : blue, fontSize: 16, fontWeight: 750, marginBottom: 8 }}>{applied ? "✓ Intro updated in the draft" : selected ? "Selected text · Introduction" : "Introduction"}</div>
+              <p style={{ margin: 0, fontSize: 22, lineHeight: 1.4 }}>{applied ? revisedIntro : originalIntro}</p>
             </div>
-
-            <div
-              style={{
-                padding: "8px 14px",
-                borderRadius: 10,
-                backgroundColor: THEME.surfaceAlt,
-                border: `1px solid ${THEME.borderStrong}`,
-                color: THEME.textPrimary,
-                fontSize: 13.5,
-                fontWeight: 700,
-              }}
-            >
-              + New chat
-            </div>
+            {sections.slice(0, 3).map(({ title: heading, body }) => (
+              <section key={heading} style={{ marginTop: 21, padding: "0 17px", minHeight: 100 }}>
+                <h2 style={{ margin: "0 0 7px", fontSize: 27, lineHeight: 1.15 }}>{heading}</h2>
+                <p style={{ ...muted, margin: 0, fontSize: 21, lineHeight: 1.4 }}>{body}</p>
+              </section>
+            ))}
+          </article>
+        </main>
+        <aside style={{ borderLeft: border, minWidth: 0, position: "relative", background: THEME.surface }}>
+          <div style={{ height: 54, padding: "0 19px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 7, borderBottom: border, fontSize: 15, whiteSpace: "nowrap" }}>
+            <span style={muted}>Score</span><span style={muted}>Readability</span><span style={muted}>SEO &amp; Links</span><span style={muted}>Outline</span><strong style={{ color: blue }}>Article AI</strong>
           </div>
-
-          {/* Messages Viewport */}
-          <div style={{ flex: 1, padding: "26px 4px", display: "flex", flexDirection: "column", gap: 18 }}>
-            {sent && (
-              <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                <div
-                  style={{
-                    maxWidth: "75%",
-                    borderRadius: "16px 16px 4px 16px",
-                    backgroundColor: THEME.blue,
-                    color: "#FFFFFF",
-                    padding: "14px 20px",
-                    fontSize: 17,
-                    fontWeight: 600,
-                    boxShadow: "0 10px 26px rgba(59, 110, 245, 0.35)",
-                    transform: `translateY(${(1 - userBubbleSpring) * 14}px) scale(${0.92 + 0.08 * userBubbleSpring})`,
-                    opacity: userBubbleSpring,
-                  }}
-                >
-                  Improve the intro hook
-                </div>
-              </div>
-            )}
-
-            {/* 0.65s Animated Thinking Indicator */}
-            {thinking && (
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px" }}>
-                <div style={{ display: "flex", gap: 5 }}>
-                  {[0, 1, 2].map((d) => {
-                    const pulse = 0.4 + 0.6 * Math.abs(Math.sin((frame - 82) * 0.25 + d * 1.1));
-                    return (
-                      <span
-                        key={d}
-                        style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: 999,
-                          backgroundColor: THEME.blueBright,
-                          opacity: pulse,
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-                <span style={{ fontSize: 15, fontWeight: 600, color: "#93B4FF" }}>
-                  Refining intro hook &amp; AEO lead...
-                </span>
-              </div>
-            )}
-
-            {/* Left-aligned Dark Assistant Reply Card */}
-            {replied && (
-              <div
-                style={{
-                  maxWidth: "88%",
-                  borderRadius: "18px 18px 18px 4px",
-                  backgroundColor: "#090F1D",
-                  border: `1px solid ${THEME.borderStrong}`,
-                  padding: "20px 24px",
-                  transform: `translateY(${(1 - replySpring) * 14}px)`,
-                  opacity: replySpring,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: "#93B4FF", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                    Intro Revision Ready
-                  </span>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, color: "#6EE7B7" }}>
-                    <CheckBadge size={16} /> Applied to Draft
-                  </span>
-                </div>
-
-                <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.6, color: "#CBD5E1" }}>
-                  Sharpened the opening contrast around AI search behavior and tightened sentence cadence to 18 words per sentence so Google AI Overview and Perplexity extract your core thesis immediately.
-                </p>
-
-                <div
-                  style={{
-                    marginTop: 14,
-                    padding: "10px 14px",
-                    borderRadius: 10,
-                    backgroundColor: THEME.emeraldTint,
-                    border: "1px solid rgba(16,185,129,0.3)",
-                    fontFamily: FONT_MONO,
-                    fontSize: 12.5,
-                    color: "#6EE7B7",
-                  }}
-                >
-                  Target: __intro__ · Zero citations invented · Draft updated ✓
-                </div>
-              </div>
-            )}
+          <div style={{ padding: "22px 30px", borderBottom: border }}>
+            <strong style={{ fontSize: 26 }}>Article AI</strong>
+            <div style={{ ...muted, fontSize: 17, marginTop: 4 }}>Works with your article and selected text</div>
           </div>
-
-          {/* Bottom Composer matching exact "Ask Article AI..." + "Search: Auto" */}
-          <div
-            style={{
-              height: 82,
-              borderRadius: 16,
-              backgroundColor: "#090F1D",
-              border: `1.5px solid ${!sent ? THEME.blue : THEME.borderStrong}`,
-              padding: "0 14px 0 20px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 14,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1 }}>
-              <span
-                style={{
-                  padding: "5px 11px",
-                  borderRadius: 8,
-                  backgroundColor: THEME.surfaceAlt,
-                  border: `1px solid ${THEME.borderStrong}`,
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  color: "#93B4FF",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                Search: Auto
-              </span>
-              <span
-                style={{
-                  fontSize: 17,
-                  fontWeight: 500,
-                  color: !sent && typedLen > 0 ? THEME.textPrimary : THEME.textMuted,
-                }}
-              >
-                {!sent && typedLen > 0 ? USER_PROMPT.slice(0, typedLen) : "Ask Article AI..."}
-              </span>
-            </div>
-
-            {/* Send Arrow Button positioned accurately around (1298, 822) */}
-            <div
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 12,
-                backgroundColor: sendHover ? THEME.blueBright : THEME.blue,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                boxShadow: sendHover ? "0 8px 22px rgba(59,110,245,0.55)" : "none",
-                transform: sendPressed
-                  ? "scale(0.92)"
-                  : sendHover
-                    ? "scale(1.06)"
-                    : "scale(1)",
-              }}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M12 19V5m-6 6 6-6 6 6" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
+          <div style={{ padding: "22px 30px" }}>
+            {selected && <div style={{ fontSize: 17, color: blue, marginBottom: 20 }}>▣ &nbsp;Introduction selected</div>}
+            {sent && <div style={{ marginLeft: "auto", width: "fit-content", padding: "12px 17px", background: THEME.blue, fontWeight: 700, borderRadius: 10, fontSize: 20, marginBottom: 22 }}>{prompt}</div>}
+            {sent && !ready && <div style={{ color: blue, fontSize: 20 }}>Drafting a clearer opening<span style={{ opacity: 0.45 + Math.abs(Math.sin(frame * 0.18)) * 0.55 }}>…</span></div>}
+            {ready && <div style={{ border: border, background: THEME.canvas, borderRadius: 12, padding: "17px 20px" }}>
+              <div style={{ color: blue, fontSize: 18, fontWeight: 750, marginBottom: 10 }}>Suggested introduction</div>
+              <p style={{ color: THEME.textPrimary, margin: 0, fontSize: 21, lineHeight: 1.4 }}>{revisedIntro}</p>
+              <div style={{ ...muted, fontSize: 16, marginTop: 15 }}>Only the selected introduction will change.</div>
+            </div>}
           </div>
-        </div>
+          {ready && <div style={{ position: "absolute", top: 597, left: 30, minWidth: 185, lineHeight: "62px", textAlign: "center", borderRadius: 9, background: applied ? "#103832" : THEME.blue, color: applied ? green : "#fff", fontSize: 19, fontWeight: 750 }}>{applied ? "✓ Applied to draft" : "Apply here"}</div>}
+          <div style={{ position: "absolute", left: 29, right: 29, bottom: 49, height: 79, padding: "0 18px", display: "flex", justifyContent: "space-between", alignItems: "center", border, borderRadius: 12, background: THEME.canvas, boxSizing: "border-box", fontSize: 19 }}>
+            <span style={{ color: !sent && typed ? THEME.textPrimary : THEME.textSecondary }}>{!sent && typed ? typed : "Ask Article AI…"}</span>
+            <span style={{ display: "grid", placeItems: "center", width: 44, height: 44, borderRadius: 8, background: THEME.blue, color: "#fff", fontSize: 25 }}>↑</span>
+          </div>
+        </aside>
       </div>
-
-      <VectorCursor x={cursorPos.x} y={cursorPos.y} clickFrames={[81]} />
-    </SceneStage>
+      <VectorCursor {...cursor} clickFrames={[select, send, apply]} />
+    </div>
   );
 };

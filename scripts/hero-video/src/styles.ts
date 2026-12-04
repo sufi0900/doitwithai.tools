@@ -1,7 +1,7 @@
 export const FPS = 60;
 export const WIDTH = 1440;
 export const HEIGHT = 960;
-export const TOTAL_FRAMES = 2430; // 40.5s @ 60fps
+export const TOTAL_FRAMES = 2862; // 47.7s at 60 timeline frames per second
 
 export const THEME = {
   canvas: "#0B1221",
@@ -29,15 +29,15 @@ export const FONT_SANS =
 export const FONT_MONO =
   "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
 
-/** Exact storyboard frame ranges (60fps) with smooth 12-frame crossfade/zoom overlaps */
+/** Contiguous editorial beats; cuts happen on workspace actions. */
 export const SCENES = {
-  s1: { from: 0, duration: 264 },       // 0.0s - 4.4s (overlaps into s2 at 252)
-  s2: { from: 252, duration: 204 },     // 4.2s - 7.6s (overlaps into s3 at 444)
-  s3: { from: 444, duration: 252 },     // 7.4s - 11.6s (overlaps into s4 at 684)
-  s4: { from: 684, duration: 396 },     // 11.4s - 18.0s (overlaps into s5 at 1068)
-  s5: { from: 1068, duration: 192 },    // 17.8s - 21.0s (overlaps into s6 at 1248)
-  s6: { from: 1248, duration: 228 },    // 20.8s - 24.6s (overlaps into s7 at 1464)
-  s7: { from: 1464, duration: 252 },    // 24.4s - 28.6s (overlaps into s8 at 1704)
-  s8: { from: 1704, duration: 252 },    // 28.4s - 32.6s (overlaps into s9 at 1944)
-  s9: { from: 1944, duration: 486 },    // 32.4s - 40.5s (9A 1944-2172, 9B 2172-2430)
+  s1: { from: 0, duration: 252 },
+  s2: { from: 252, duration: 204 },
+  s3: { from: 456, duration: 252 },
+  s4: { from: 708, duration: 480 },
+  s5: { from: 1188, duration: 210 },
+  s6: { from: 1398, duration: 330 },
+  s7: { from: 1728, duration: 384 },
+  s8: { from: 2112, duration: 240 },
+  s9: { from: 2352, duration: 510 },
 } as const;

@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-const HERO_POSTER = "/hero/studio-showcase-poster.webp";
+const HERO_POSTER = "/hero/studio-showcase-poster.webp?v=2";
 const HERO_ALT =
-  "Do It With AI Studio workflow preview: website connection, keyword intelligence, AI content writer, readability highlights, SERP & AEO preview, Article AI chat, and 10-channel distribution.";
+  "Do It With AI Studio walkthrough: connect a website, edit an AI SEO article, compare search previews, apply an Article AI rewrite, and browse Tools, Prompts, and Blogs.";
 
 export default function Hero() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -119,7 +119,7 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* Right 7 Columns: Clean 3:2 Framed 60fps Motion-Graphic Stage */}
+          {/* Right 7 Columns: Full-bleed 3:2 Studio simulation */}
           <div className="lg:col-span-7">
             <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-[#0B1221] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.22)] dark:border-slate-800 dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)]">
               {/* Keep a real image in the first HTML response, independent of video loading. */}
@@ -146,8 +146,8 @@ export default function Hero() {
                   onError={() => setHasVideoFrame(false)}
                   className={`pointer-events-none absolute inset-0 h-full w-full object-cover motion-reduce:hidden ${hasVideoFrame ? "opacity-100" : "opacity-0"}`}
                 >
-                  <source src="/hero/studio-showcase.webm" type="video/webm" />
-                  <source src="/hero/studio-showcase.mp4" type="video/mp4" />
+                  <source src="/hero/studio-showcase.mp4?v=2" type="video/mp4" />
+                  <source src="/hero/studio-showcase.webm?v=2" type="video/webm" />
                 </video>
               )}
             </div>
