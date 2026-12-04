@@ -35,3 +35,8 @@ export {
   type PaginatedSlice,
   type StudioPaginationBarProps,
 } from "./StudioPaginationBar";
+
+export {
+  StudioUpgradeBlurOverlay,
+  type StudioUpgradeBlurOverlayProps,
+} from "./StudioUpgradeBlurOverlay";
