@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Check, Pencil, Save, X } from "lucide-react";
+import { sanitizeSiteNiche } from "@/lib/studio/brand-dna-cleaner";
 import { saveStudioStateOptimistic } from "@/lib/studio/store";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { STUDIO_TOKENS } from "./ui";
@@ -28,9 +29,11 @@ export function BrandDnaEditorCard({
     (site.detectedContentPillars || []).join(", "),
   );
   const [savedNotice, setSavedNotice] = useState(false);
+  const [nicheError, setNicheError] = useState("");
 
   useEffect(() => {
     setNiche(site.niche || "");
+    setNicheError("");
     setAudience(site.audience || "");
     setCoreOffer(site.coreOfferSummary || "");
     setPrimaryGoal(site.primaryGoal || "");
@@ -40,6 +43,11 @@ export function BrandDnaEditorCard({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    const safeNiche = sanitizeSiteNiche(niche, false);
+    if (niche.trim() && !safeNiche) {
+      setNicheError("Enter a business category, such as Area Rug Cleaning & Restoration.");
+      return;
+    }
     const parsedPillars = pillarsText
       .split(",")
       .map((p) => p.trim())
@@ -53,7 +61,7 @@ export function BrandDnaEditorCard({
         if (item.id !== site.id) return item;
         updatedSite = {
           ...item,
-          niche: niche.trim() || item.niche,
+          niche: safeNiche || sanitizeSiteNiche(item.niche, false) || "Unclassified online business",
           audience: audience.trim() || item.audience,
           coreOfferSummary: coreOffer.trim() || undefined,
           primaryGoal: primaryGoal.trim() || item.primaryGoal,
@@ -171,10 +179,13 @@ export function BrandDnaEditorCard({
             <input
               type="text"
               value={niche}
-              onChange={(e) => setNiche(e.target.value)}
+              onChange={(e) => { setNiche(e.target.value); setNicheError(""); }}
+              aria-invalid={Boolean(nicheError)}
+              aria-describedby={nicheError ? "brand-dna-niche-error" : undefined}
               placeholder="e.g. Area Rug Cleaning & Restoration"
               className={STUDIO_TOKENS.input}
             />
+            {nicheError && <p id="brand-dna-niche-error" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">{nicheError}</p>}
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">

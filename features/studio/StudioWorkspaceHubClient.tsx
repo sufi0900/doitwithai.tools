@@ -193,7 +193,7 @@ export default function StudioWorkspaceHubClient() {
         audience: audience.trim(),
         primaryGoal:
           "Grow organic traffic with high-intent blog content and clean technical/on-page SEO",
-      });
+      }, { timeoutMs: 55_000 });
 
       if ("error" in res) {
         setConnectError(res.error);
@@ -219,7 +219,7 @@ export default function StudioWorkspaceHubClient() {
         id: siteId,
         name: payload.siteName || new URL(payload.normalizedUrl).hostname,
         url: payload.normalizedUrl,
-        niche: niche.trim() || payload.topicSeed || "Digital Business",
+        niche: payload.topicSeed || "Unclassified online business",
         audience:
           audience.trim() ||
           payload.detectedAudience ||

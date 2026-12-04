@@ -10,6 +10,7 @@ import type {
   StudioWorkspaceState,
 } from "./types";
 
+import { isObsoleteOnboardingKeyword, sanitizeSiteNiche } from "./brand-dna-cleaner";
 import { studioSiteKey } from "./site-scope";
 
 export const STUDIO_STORAGE_KEY = "doitwithai_diy_studio_v1";
@@ -204,39 +205,33 @@ export function subscribeStudioState(listener: () => void): () => void {
 export function upsertConnectedSite(
   site: ConnectedStudioSite,
   seedKeywords: SavedKeywordItem[] = [],
-  options: { activate?: boolean } = {},
+  options: { activate?: boolean; refreshBrandDna?: boolean } = {},
 ): StudioWorkspaceState {
   return saveStudioStateOptimistic((prev) => {
     const existingIdx = prev.sites.findIndex(
       (s) => s.id === site.id || s.url.toLowerCase() === site.url.toLowerCase(),
     );
     const nextSites = [...prev.sites];
-    const effectiveSite =
-      existingIdx >= 0 ? { ...site, id: nextSites[existingIdx]!.id } : site;
+    const effectiveSite = {
+      ...site,
+      id: existingIdx >= 0 ? nextSites[existingIdx]!.id : site.id,
+      niche: sanitizeSiteNiche(site.niche, false) || "Unclassified online business",
+    };
     if (existingIdx >= 0) {
       nextSites[existingIdx] = effectiveSite;
     } else {
       nextSites.unshift(effectiveSite);
     }
 
-    const incomingLower = new Set(
-      seedKeywords.map((k) => k.keyword.toLowerCase()),
-    );
-    // Replace stale robotic keywords if fresh seedKeywords are provided for this site
-    const retainedExisting = seedKeywords.length
-      ? prev.keywords.filter(
-          (k) =>
-            k.siteId !== effectiveSite.id ||
-            k.status === "drafting" ||
-            k.status === "written" ||
-            k.status === "published" ||
-            (!incomingLower.has(k.keyword.toLowerCase()) &&
-              !/how to start .* step by step/i.test(k.keyword)),
-        )
+    const retainedExisting = options.refreshBrandDna
+      ? prev.keywords.filter((item) => item.siteId !== effectiveSite.id || !isObsoleteOnboardingKeyword(item))
       : prev.keywords;
-
+    const saved = new Set(retainedExisting
+      .filter((item) => item.siteId === effectiveSite.id)
+      .map((item) => item.keyword.trim().toLowerCase()));
+    const incoming = seedKeywords.filter((item) => !saved.has(item.keyword.trim().toLowerCase()));
     const mergedKeywords = [
-      ...seedKeywords.map((k) => ({ ...k, siteId: effectiveSite.id })),
+      ...incoming.map((item) => ({ ...item, siteId: effectiveSite.id })),
       ...retainedExisting,
     ];
 

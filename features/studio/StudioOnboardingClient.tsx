@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { upsertConnectedSite } from "@/lib/studio/store";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
+import { syncKeywordsToCloud, syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
+import { studioApiPost } from "@/lib/studio/studio-api-client";
 import type {
   ConnectedStudioSite,
   SavedKeywordItem,
@@ -42,17 +44,7 @@ export default function StudioOnboardingClient() {
 
     setRunningSnapshot(true);
     try {
-      const res = await fetch("/api/studio/snapshot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: siteUrl.trim(),
-          niche: niche.trim(),
-          audience: audience.trim(),
-          primaryGoal: primaryGoal.trim(),
-        }),
-      });
-      const payload = (await res.json()) as {
+      const res = await studioApiPost<{
         error?: string;
         siteName?: string;
         normalizedUrl?: string;
@@ -67,12 +59,20 @@ export default function StudioOnboardingClient() {
         sitemapUrls?: Array<{ url: string; title: string }>;
         snapshot?: SiteAuditSnapshot;
         seedKeywords?: SavedKeywordItem[];
-      };
+      }>("/api/studio/snapshot", {
+        url: siteUrl.trim(),
+        niche: niche.trim(),
+        audience: audience.trim(),
+        primaryGoal: primaryGoal.trim(),
+      }, { timeoutMs: 55_000 });
 
-      if (!res.ok || payload.error || !payload.snapshot || !payload.normalizedUrl) {
-        throw new Error(
-          payload.error || "Unable to complete website analysis. Verify the URL and try again.",
-        );
+      if ("error" in res) {
+        setErrorMsg(res.error.message);
+        return;
+      }
+      const payload = res.data;
+      if (!payload.snapshot || !payload.normalizedUrl) {
+        throw new Error("Unable to complete website analysis. Verify the URL and try again.");
       }
 
       const nowIso = new Date().toISOString();
@@ -81,7 +81,7 @@ export default function StudioOnboardingClient() {
         id: siteId,
         name: payload.siteName || new URL(payload.normalizedUrl).hostname,
         url: payload.normalizedUrl,
-        niche: niche.trim() || payload.topicSeed || "Digital Business",
+        niche: payload.topicSeed || "Unclassified online business",
         audience:
           audience.trim() ||
           payload.detectedAudience ||
@@ -101,7 +101,10 @@ export default function StudioOnboardingClient() {
       };
 
       upsertConnectedSite(newSite, payload.seedKeywords || []);
-      router.push("/studio/writer");
+      void syncSiteToCloud(newSite)
+        .then(({ cloudSiteId }) => cloudSiteId ? syncKeywordsToCloud(cloudSiteId, payload.seedKeywords || []) : undefined)
+        .catch(() => {});
+      router.push("/studio/keywords");
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "Could not connect website.",

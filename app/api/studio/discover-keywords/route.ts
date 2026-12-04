@@ -23,6 +23,9 @@ const requestSchema = z.object({
   siteUrl: z.string().min(3).max(500),
   siteName: z.string().max(160).default(""),
   niche: z.string().max(240).default(""),
+  businessModel: z.string().max(80).optional(),
+  coreOfferSummary: z.string().max(600).optional(),
+  coreTopics: z.array(z.string().max(80)).max(12).optional(),
   audience: z.string().max(240).default(""),
   primaryGoal: z.string().max(300).default(""),
   focusTopic: z.string().max(200).default(""),
@@ -86,7 +89,7 @@ export async function POST(request: Request) {
 
     const idempotencyKey = getIdempotencyKey(request);
     const kvCacheKey = idempotencyKey
-      ? `studio:idemp:keywords:${idempotencyKey}`
+      ? `studio:idemp:keywords:v2:${idempotencyKey}`
       : "";
 
     if (kvCacheKey) {
@@ -97,7 +100,7 @@ export async function POST(request: Request) {
     }
 
     const payload = await runWithIdempotency(
-      idempotencyKey ? `keywords:${idempotencyKey}` : "",
+      idempotencyKey ? `keywords:v2:${idempotencyKey}` : "",
       60_000,
       async () => {
         const synthesis = await synthesizeAiSiteKeywordsAndIdeas({
@@ -106,10 +109,10 @@ export async function POST(request: Request) {
           siteName: body.siteName || safeSiteUrl.hostname,
           title: body.siteName,
           metaDescription: body.niche,
-          h1Text: body.focusTopic || body.niche,
-          headings: body.focusTopic ? [body.focusTopic] : [],
-          navLabels: [],
-          bodyExcerpt: `${body.niche} ${body.audience} ${body.primaryGoal}`.trim(),
+          homepage: { headings: [], bodyExcerpt: "", organizations: [] },
+          businessModel: body.businessModel,
+          coreOfferSummary: body.coreOfferSummary,
+          coreTopics: body.coreTopics,
           explicitNiche: body.niche,
           explicitAudience: body.audience,
           primaryGoal: body.primaryGoal,

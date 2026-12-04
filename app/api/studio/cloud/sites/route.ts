@@ -7,6 +7,7 @@ import {
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
 import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
+import { sanitizeSiteNiche } from "@/lib/studio/brand-dna-cleaner";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 
 export const dynamic = "force-dynamic";
@@ -141,7 +142,7 @@ export async function POST(request: Request) {
           user_id: auth.userId,
           name: body.name.trim(),
           url: normalizedUrl,
-          niche: body.niche.trim(),
+          niche: sanitizeSiteNiche(body.niche, false) || "Unclassified online business",
           audience: body.audience.trim(),
           core_offer_summary: body.coreOfferSummary?.trim() || null,
           primary_goal: body.primaryGoal.trim(),

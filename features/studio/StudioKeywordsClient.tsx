@@ -236,17 +236,21 @@ export default function StudioKeywordsClient() {
       const res = await studioApiPost<{
         error?: string;
         keywords?: SavedKeywordItem[];
+        usedAi?: boolean;
         contentPillars?: string[];
       }>("/api/studio/discover-keywords", {
         siteId: activeSite.id,
         siteUrl: activeSite.url,
         siteName: activeSite.name,
-        niche: activeSite.coreOfferSummary || activeSite.niche,
+        niche: activeSite.niche,
+        businessModel: activeSite.businessModel ?? activeSite.auditSnapshot?.businessModel,
+        coreOfferSummary: activeSite.coreOfferSummary,
+        coreTopics: activeSite.detectedContentPillars,
         audience: activeSite.audience,
         primaryGoal: activeSite.primaryGoal,
         focusTopic: focusTopic.trim(),
         sitemapUrls: activeSite.sitemapUrls,
-        existingKeywords: siteKeywords.map((k) => k.keyword),
+        existingKeywords: siteKeywords.slice(0, 250).map((k) => k.keyword),
       });
 
       if ("error" in res) {
@@ -300,7 +304,11 @@ export default function StudioKeywordsClient() {
           .catch(() => {});
       }
       setDiscoveryNote(
-        `Added ${payload.keywords.length} tailored keyword & article ideas for ${activeSite.name}.`,
+        freshKeywords.length
+          ? payload.usedAi
+            ? `Added ${freshKeywords.length} keyword and article ideas for ${activeSite.name}.`
+            : `Added ${freshKeywords.length} topics from your sitemap for existing-page review.`
+          : "No new topics were found in the available site data.",
       );
       setFocusTopic("");
     } finally {
@@ -859,10 +867,10 @@ export default function StudioKeywordsClient() {
                           {item.intent}
                         </span>
                         <span className="block text-[11px] tabular-nums text-slate-400">
-                          KD ~{item.kdEstimate}
-                          {item.funnelStage
-                            ? ` · ${item.funnelStage.toUpperCase()}`
-                            : ""}
+                          {[
+                            item.kdEstimate !== undefined ? `KD ~${item.kdEstimate}` : null,
+                            item.funnelStage?.toUpperCase(),
+                          ].filter(Boolean).join(" · ")}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3 py-3">
@@ -897,8 +905,14 @@ export default function StudioKeywordsClient() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          {item.status === "backlog" ||
-                          item.status === "planned" ? (
+                          {item.status === "backlog" && overlap === "optimize-existing" ? (
+                            <Link
+                              href={`/studio/on-page?url=${encodeURIComponent(item.existingOverlapUrl || "")}`}
+                              className={STUDIO_TOKENS.secondaryBtn}
+                            >
+                              Review page →
+                            </Link>
+                          ) : item.status === "backlog" || item.status === "planned" ? (
                             <button
                               type="button"
                               disabled={launchingId === item.id}

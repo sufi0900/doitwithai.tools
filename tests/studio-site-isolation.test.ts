@@ -10,7 +10,7 @@ import {
 import { deleteLocalAuditSnapshot, readLocalAuditHistory, saveLocalAuditSnapshot } from "../lib/studio/seo-audit-history";
 import { studioArticleOwner, studioSiteKey, studioSwitchDestination } from "../lib/studio/site-scope";
 import { loadStandaloneCampaigns, saveStandaloneCampaign, deleteStandaloneCampaign } from "../lib/studio/social-infographic-bridge";
-import { createDefaultStudioState, loadStudioState, saveStudioStateOptimistic, STUDIO_STORAGE_KEY } from "../lib/studio/store";
+import { createDefaultStudioState, loadStudioState, saveStudioStateOptimistic, STUDIO_STORAGE_KEY, upsertConnectedSite } from "../lib/studio/store";
 import type { ConnectedStudioSite, SavedKeywordItem } from "../lib/studio/types";
 
 function website(id: string, url: string): ConnectedStudioSite {
@@ -122,4 +122,41 @@ test("legacy Studio data migrates by site ID and article, keyword, social, and a
   } finally {
     Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
   }
+});
+
+test("refresh replaces junk Brand DNA and unused starter ideas for only the refreshed site", (t) => {
+  const originalWindow = globalThis.window;
+  const localStorage = storage();
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { localStorage, sessionStorage: storage(), dispatchEvent: () => true },
+  });
+  t.after(() => {
+    Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
+  });
+  const ai = { ...website("ai", "https://doitwithai.tools"), niche: "Join our newsletter" };
+  const rugs = { ...website("rugs", "https://brooklynarearugcleaning.com"), niche: "Area rug cleaning services" };
+  const legacy: SavedKeywordItem = {
+    id: "legacy", siteId: ai.id, keyword: "join our newsletter maintenance tips",
+    status: "backlog", intent: "informational", clusterName: "Care & Maintenance",
+    suggestedTitle: "", suggestedSlug: "", createdAtIso: "",
+  };
+  const planned = { ...legacy, id: "kept-plan", keyword: "planned keyword", status: "planned" as const };
+  const other = { ...legacy, id: "other-site-keyword", siteId: rugs.id };
+  localStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify({
+    ...createDefaultStudioState(), activeSiteId: rugs.id, sites: [ai, rugs],
+    keywords: [legacy, planned, other],
+  }));
+
+  const newIdea = { ...legacy, id: "real-idea", siteId: "pending", keyword: "website schema workflows", clusterName: "Technical SEO" };
+  upsertConnectedSite(
+    { ...ai, niche: "AI tools for SEO and content" },
+    [newIdea, { ...planned, id: "duplicate-of-plan", siteId: "pending", status: "backlog" }],
+    { activate: false, refreshBrandDna: true },
+  );
+  const updated = loadStudioState();
+  assert.equal(updated.activeSiteId, rugs.id);
+  assert.equal(updated.sites.find((site) => site.id === ai.id)?.niche, "AI tools for SEO and content");
+  assert.deepEqual(updated.keywords.map(({ id }) => id).sort(), ["kept-plan", "other-site-keyword", "real-idea"]);
+  assert.equal(updated.keywords.find(({ id }) => id === "real-idea")?.siteId, ai.id);
 });

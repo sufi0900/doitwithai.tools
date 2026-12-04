@@ -58,6 +58,7 @@ export interface SiteAuditSnapshot {
   hasRobotsTxt: boolean;
   hasLlmsTxt?: boolean;
   sitemapPageCount: number;
+  businessModel?: import("./site-profile").SiteBusinessModel;
   brandColors: string[];
   checks: SiteAuditCheckItem[];
 }
@@ -68,7 +69,7 @@ export interface SavedKeywordItem {
   keyword: string;
   clusterName: string;
   intent: "informational" | "commercial" | "transactional" | "comparison";
-  kdEstimate: number;
+  kdEstimate?: number;
   suggestedTitle: string;
   suggestedSlug: string;
   status: "backlog" | "planned" | "drafting" | "written" | "published";

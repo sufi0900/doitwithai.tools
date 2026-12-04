@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { normalizeSafeHref, isExternalSafeHref } from "../../lib/shared/safe-href";
 import {
-  extractCleanTopicSeed,
   extractSaturatedBrandColors,
   sanitizeVerifiedBlocks,
-  buildCleanStarterKeywords,
 } from "../../lib/studio/site-snapshot.server";
 import { PLAN_ENTITLEMENTS } from "../../lib/studio/quotas.server";
 
@@ -28,25 +26,6 @@ test("normalizeSafeHref repairs /https: and /http: broken relative links and int
   );
   assert.equal(isExternalSafeHref("https://getspike.ai/blog"), true);
   assert.equal(isExternalSafeHref("/tools/meta-title-generator"), false);
-});
-
-test("Phase 2 Bug #1 & #5: slogan-free topic seed and dynamic UTC year starter keywords", () => {
-  const seed = extractCleanTopicSeed({
-    headings: ["Don't Just Chat With AI — Put AI to Work!", "Technical SEO Audits"],
-    metaDescription: "Run technical SEO audits and schema checks.",
-    navLabels: ["Home", "Tools", "Pricing"],
-    siteName: "doitwithai.tools",
-  });
-  assert.equal(seed, "technical seo audits");
-
-  const keywords = buildCleanStarterKeywords({
-    siteId: "site-1",
-    topicSeed: seed,
-  });
-  const currentYear = String(new Date().getUTCFullYear());
-  assert.equal(keywords.length, 8);
-  assert.ok(keywords[0]!.suggestedTitle.includes(currentYear));
-  assert.ok(!keywords.some((k) => /don't just chat/i.test(k.keyword)));
 });
 
 test("Phase 2 Bug #2: sanitizeVerifiedBlocks skips empty blocks and unlinks unknown URLs without throwing", () => {

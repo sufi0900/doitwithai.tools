@@ -35,12 +35,13 @@ import {
   studioApiPost,
   type StudioApiClientError,
 } from "@/lib/studio/studio-api-client";
-import { syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
+import { syncKeywordsToCloud, syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
 import {
   loadStudioState,
   subscribeStudioState,
   upsertConnectedSite,
 } from "@/lib/studio/store";
+import { isObsoleteOnboardingKeyword, sanitizeSiteNiche } from "@/lib/studio/brand-dna-cleaner";
 import type {
   ConnectedStudioSite,
   SavedKeywordItem,
@@ -126,11 +127,12 @@ export default function StudioOverviewClient() {
         seedKeywords?: SavedKeywordItem[];
       }>("/api/studio/snapshot", {
         url: activeSite.url,
-        niche: activeSite.niche,
-        audience: activeSite.audience,
+        existingKeywords: studio.keywords
+          .filter((item) => item.siteId === activeSite.id && !isObsoleteOnboardingKeyword(item))
+          .map((item) => item.keyword),
         primaryGoal: activeSite.primaryGoal,
         planTier: studio.planTier,
-      });
+      }, { timeoutMs: 55_000 });
 
       if ("error" in res) {
         setSyncError(res.error);
@@ -148,10 +150,24 @@ export default function StudioOverviewClient() {
         return;
       }
 
+      if (
+        payload.topicSeed === "unclassified online business" &&
+        !payload.snapshot.wordCount && !payload.snapshot.metaDescription &&
+        (payload.sitemapUrls?.length ?? 0) <= 1
+      ) {
+        setSyncError({
+          code: "UPSTREAM_UNAVAILABLE",
+          message: "The website did not return enough content to refresh Brand DNA. Try again after the homepage or sitemap is reachable.",
+          status: res.status,
+          retryable: true,
+        });
+        return;
+      }
+
       const updated: ConnectedStudioSite = {
         ...activeSite,
         name: payload.siteName || activeSite.name,
-        niche: payload.topicSeed || activeSite.niche,
+        niche: payload.topicSeed || sanitizeSiteNiche(activeSite.niche) || "Unclassified online business",
         audience: payload.detectedAudience || activeSite.audience,
         brandColorHex: payload.brandColorHex || activeSite.brandColorHex,
         coreOfferSummary: payload.coreOfferSummary || activeSite.coreOfferSummary,
@@ -164,8 +180,11 @@ export default function StudioOverviewClient() {
         auditSnapshot: payload.snapshot,
         updatedAtIso: new Date().toISOString(),
       };
-      upsertConnectedSite(updated, payload.seedKeywords || [], { activate: false });
-      void syncSiteToCloud(updated).catch(() => {});
+      const refreshedKeywords = payload.seedKeywords || [];
+      upsertConnectedSite(updated, refreshedKeywords, { activate: false, refreshBrandDna: true });
+      void syncSiteToCloud(updated)
+        .then(({ cloudSiteId }) => cloudSiteId ? syncKeywordsToCloud(cloudSiteId, refreshedKeywords) : undefined)
+        .catch(() => {});
     } finally {
       setResyncing(false);
     }

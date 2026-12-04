@@ -18,7 +18,7 @@ import {
 } from "@/lib/studio/cloudflare-bindings.server";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 25;
+export const maxDuration = 55;
 
 export async function POST(request: Request) {
   try {
@@ -41,6 +41,7 @@ export async function POST(request: Request) {
       niche?: string;
       audience?: string;
       primaryGoal?: string;
+      existingKeywords?: unknown;
       planTier?: string;
       userId?: string;
     };
@@ -94,7 +95,7 @@ export async function POST(request: Request) {
 
     const idempotencyKey = getIdempotencyKey(request);
     const kvCacheKey = idempotencyKey
-      ? `studio:idemp:snapshot:${idempotencyKey}`
+      ? `studio:idemp:snapshot:v2:${idempotencyKey}`
       : "";
 
     if (kvCacheKey) {
@@ -105,14 +106,17 @@ export async function POST(request: Request) {
     }
 
     const result = await runWithIdempotency(
-      idempotencyKey ? `snapshot:${idempotencyKey}` : "",
+      idempotencyKey ? `snapshot:v2:${idempotencyKey}` : "",
       60_000,
       async () =>
         runCombinedSiteSnapshot({
           url: safeUrl.href,
-          niche: body.niche,
-          audience: body.audience,
-          primaryGoal: body.primaryGoal,
+          niche: typeof body.niche === "string" ? body.niche.slice(0, 240) : undefined,
+          audience: typeof body.audience === "string" ? body.audience.slice(0, 160) : undefined,
+          primaryGoal: typeof body.primaryGoal === "string" ? body.primaryGoal.slice(0, 300) : undefined,
+          existingKeywords: Array.isArray(body.existingKeywords)
+            ? body.existingKeywords.filter((keyword): keyword is string => typeof keyword === "string").slice(0, 250).map((keyword) => keyword.slice(0, 160))
+            : undefined,
         }),
     );
 
