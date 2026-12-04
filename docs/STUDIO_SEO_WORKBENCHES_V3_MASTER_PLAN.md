@@ -1,7 +1,7 @@
 # DoItWithAI Studio — V3 High-Craft 3-Pillar SEO Workbenches Master Plan
 
 **Branch:** `codex/infographic-studio-redesign` (`production-cloudflare` strictly untouched)  
-**Status:** Pillar #1 Implemented · Pillars #2 & #3 Queued  
+**Status:** Pillars #1 & #2 Implemented · Pillar #3 Queued  
 **Last Updated:** 2026-12-04
 
 ---
@@ -40,19 +40,19 @@ During live preview QA of the initial V2 Studio SEO pages, the founder compared 
   - **Free:** 10 fresh deterministic `Audit` crawls/day, unlimited cached reloads, 5 visible History Cards, 2 lifetime `Studio Improve` AI previews, top 1 missing sitemap internal link.
   - **Amber Blur (`Pro Creator`+):** `Studio Improve` AI Patch on URL #3+, missing sitemap internal links #2+, and History Cards #6+.
 
-### Pillar #2 — Technical SEO & AI Crawlability V3 (`/studio/technical`) — **Next**
+### Pillar #2 — Technical SEO & AI Crawlability V3 (`/studio/technical`) — **Implemented**
 - **Flagship Engines Unified (7 Existing Tools → 6 Left Sub-Nav Views):**
-  1. Technical Overview & History
-  2. Core Web Vitals & Speed (reusing `/api/ai-tools/core-web-vitals` with **`PAGESPEED_API_KEY`**, CrUX + 4 Lighthouse rings + Mobile/Desktop + exact script/image fix URLs)
-  3. Crawlability & AI Bots (`Robots.txt Generator & AI Crawler Checker` + `Sitemap XML Generator`)
-  4. HTTP, Redirects & Indexability (`Redirect Rule Generator` + Canonical/Indexability checks)
-  5. Structured Data & Schema (`Structured Data Validator` via `/api/ai-tools/schema/analyze` + `Schema Markup Generator`)
-  6. Links & International Hreflang (broken link verifier + `Hreflang Generator`)
+  1. Overview & History (Auto-Restore + History Cards + Security Headers + Prioritized Issues)
+  2. Core Web Vitals & Speed (`PAGESPEED_API_KEY` fixed, CrUX p75 + 4 Lighthouse rings + Mobile/Desktop + exact prioritized script/image fix URLs)
+  3. Crawlability & AI Bots (Live `robots.txt` AI Bot Policy Matrix + Robots.txt Generator + Sitemap XML Generator)
+  4. HTTP, Redirects & Indexability (Redirect Chain + Canonical + Redirect Rule Generator for Cloudflare/Nginx/Apache/Vercel)
+  5. Structured Data & Schema (Structured Data Validator + `@graph` Schema Markup Generator)
+  6. Links & International Hreflang (Live Broken Link Verifier + Hreflang Generator)
 - **Free vs. Paid + Amber Blur Placement:**
   - **Free:** 10 fresh URL inspections/day, Mobile CWV + top 2 opportunities, 10 sampled links, 1 free code generator preview, 5 History Cards.
   - **Amber Blur (`Pro Creator`+):** Desktop CWV tab, opportunities #3+, links #11–25, code generators after #1, History Cards #6+.
 
-### Pillar #3 — Off-Page SEO & Digital PR V3 (`/studio/off-page`) — **Queued**
+### Pillar #3 — Off-Page SEO & Digital PR V3 (`/studio/off-page`) — **Next**
 - **Flagship Engines Unified (10 Existing Tools → 6 Left Sub-Nav Views):**
   1. Authority Overview & Competitor Gap (`Open PageRank` + `Competitor Backlink Gap Analyzer`)
   2. Backlink & Anchor Audit (`Backlink Verification Tool` + GSC CSV + `Anchor Text Analyzer & Ratio Calculator` + `Google Disavow File Generator & Validator`)
@@ -69,6 +69,6 @@ During live preview QA of the initial V2 Studio SEO pages, the founder compared 
 ## 4. Implementation Status Tracker
 
 - [x] **Pillar #1 (On-Page AI SEO V3):** `lib/studio/seo-audit-history.ts`, `features/studio/StudioOnPageV3Workspace.tsx`, `tests/studio-phase-v3-onpage-analyzer.test.mjs`, and this master plan.
-- [ ] **Pillar #2 (Technical SEO V3):** Unified 6-view workspace + `PAGESPEED_API_KEY` fix + 7 technical tools.
+- [x] **Pillar #2 (Technical SEO V3):** `lib/studio/technical-audit.server.ts` (`PAGESPEED_API_KEY` + 4 Lighthouse scores + opportunities), `features/studio/StudioTechnicalV3Workspace.tsx`, `tests/studio-phase-v3-technical-seo.test.mjs`.
 - [ ] **Pillar #3 (Off-Page SEO V3):** Unified 6-view workspace uniting all 10 off-page tools.
 - [ ] **Final Antigravity Wiring & Verification Pass:** Wire V3 workspaces into `/studio/on-page`, `/studio/technical`, `/studio/off-page`, run `pnpm exec tsc --noEmit`, and run all Node tests.

@@ -10,7 +10,8 @@ import {
  * - Layer A (Site-Wide): AI Bot Policy Matrix (robots.txt), multi-path XML Sitemap & llms.txt,
  *   HTTPS canonicalization, and HTTP Security Headers.
  * - Layer B (Per-Page): Hop-by-hop redirect chain, X-Robots-Tag + meta robots, canonical match,
- *   hreflang, 2 MB HTML budget, Google CrUX/PSI Core Web Vitals (LCP, INP, CLS), up to 25-link
+ *   hreflang, 2 MB HTML budget, Google CrUX/PSI Core Web Vitals (LCP, INP, CLS + 4 Lighthouse
+ *   scores + prioritized script/image opportunities via PAGESPEED_API_KEY), up to 25-link
  *   health verification, and @graph JSON-LD validation.
  */
 
@@ -26,14 +27,25 @@ export interface AiCrawlerPolicyRow {
   status: "allowed" | "blocked" | "not-set";
 }
 
+export interface CwvOpportunityItem {
+  id: string;
+  title: string;
+  displayValue: string;
+  savingsMs: number | null;
+  topResources: string[];
+}
+
 export interface CoreWebVitalsSnapshot {
   source: "crux" | "pagespeed" | "unavailable";
   lcpMs: number | null;
   inpMs: number | null;
   cls: number | null;
+  fcpMs?: number | null;
   performanceScore: number | null;
   seoScore: number | null;
   accessibilityScore: number | null;
+  bestPracticesScore?: number | null;
+  opportunities?: CwvOpportunityItem[];
   note: string;
 }
 
@@ -163,7 +175,7 @@ export function parseRobotsAiPolicyMatrix(
     if (blocksRoot && !explicitlyAllowsRoot) {
       return { ...def, status: "blocked" };
     }
-    return { ...def, status: specific ? "allowed" : "allowed" };
+    return { ...def, status: "allowed" };
   });
 }
 
@@ -279,7 +291,6 @@ async function probeLinkHttpStatus(
           "Mozilla/5.0 (compatible; DoItWithAITechnicalAudit/2.0; +https://doitwithai.tools)",
       },
     });
-    // Some servers reject HEAD with 405/403 — fall back to lightweight GET
     if (headRes.status === 405 || headRes.status === 403 || headRes.status === 501) {
       const getRes = await safePublicFetch(safeUrl, {
         timeoutMs,
@@ -296,19 +307,172 @@ async function probeLinkHttpStatus(
   }
 }
 
+const PSI_OPPORTUNITY_AUDIT_IDS = [
+  "render-blocking-resources",
+  "unused-javascript",
+  "unused-css-rules",
+  "uses-optimized-images",
+  "modern-image-formats",
+  "server-response-time",
+  "offscreen-images",
+] as const;
+
+interface PsiAuditNode {
+  title?: string;
+  score?: number | null;
+  numericValue?: number;
+  displayValue?: string;
+  details?: {
+    overallSavingsMs?: number;
+    items?: Array<{ url?: string }>;
+  };
+}
+
+function extractPsiOpportunities(
+  audits: Record<string, PsiAuditNode> | undefined,
+): CwvOpportunityItem[] {
+  if (!audits) return [];
+  const items: CwvOpportunityItem[] = [];
+  for (const id of PSI_OPPORTUNITY_AUDIT_IDS) {
+    const audit = audits[id];
+    if (!audit || typeof audit.score !== "number" || audit.score >= 0.9) continue;
+    const topResources = Array.isArray(audit.details?.items)
+      ? audit.details.items
+          .map((row) => (typeof row?.url === "string" ? row.url.trim() : ""))
+          .filter(Boolean)
+          .slice(0, 4)
+      : [];
+    items.push({
+      id,
+      title: audit.title || id,
+      displayValue: audit.displayValue || "",
+      savingsMs:
+        typeof audit.details?.overallSavingsMs === "number"
+          ? Math.round(audit.details.overallSavingsMs)
+          : null,
+      topResources,
+    });
+  }
+  return items.sort((a, b) => (b.savingsMs ?? 0) - (a.savingsMs ?? 0));
+}
+
 /**
- * Fetches real Core Web Vitals via Google's free CrUX API (p75 field data)
- * with graceful fallback to Google PageSpeed Insights v5 API (lab data).
+ * Fetches real Core Web Vitals via Google's PageSpeed Insights v5 API (4 Lighthouse
+ * scores + lab metrics + exact prioritized script/image opportunities) with CrUX p75
+ * field data overlay. Uses `PAGESPEED_API_KEY` (matching `/api/ai-tools/core-web-vitals`).
  */
 export async function fetchCoreWebVitalsMetrics(
   pageUrl: string,
+  strategy: "mobile" | "desktop" = "mobile",
 ): Promise<CoreWebVitalsSnapshot> {
   const apiKey =
+    process.env.PAGESPEED_API_KEY?.trim() ||
     process.env.GOOGLE_PAGESPEED_API_KEY?.trim() ||
     process.env.GOOGLE_CRUX_API_KEY?.trim() ||
     "";
 
-  // 1. Try fast free CrUX API (<1s, 150 QPM free) if key is available
+  // 1. Try PageSpeed Insights v5 (returns all 4 Lighthouse rings + exact script/image opportunities)
+  const psiController = new AbortController();
+  const psiTimer = setTimeout(() => psiController.abort(), 9500);
+  try {
+    const psiParams = new URLSearchParams({
+      url: pageUrl,
+      strategy,
+    });
+    psiParams.append("category", "performance");
+    psiParams.append("category", "accessibility");
+    psiParams.append("category", "best-practices");
+    psiParams.append("category", "seo");
+    if (apiKey) psiParams.set("key", apiKey);
+
+    const psiRes = await fetch(
+      `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?${psiParams.toString()}`,
+      { signal: psiController.signal },
+    );
+
+    if (psiRes.ok) {
+      const data = (await psiRes.json()) as {
+        loadingExperience?: {
+          metrics?: {
+            LARGEST_CONTENTFUL_PAINT_MS?: { percentile?: number };
+            INTERACTION_TO_NEXT_PAINT?: { percentile?: number };
+            CUMULATIVE_LAYOUT_SHIFT_SCORE?: { percentile?: number };
+          };
+        };
+        lighthouseResult?: {
+          categories?: {
+            performance?: { score?: number };
+            seo?: { score?: number };
+            accessibility?: { score?: number };
+            "best-practices"?: { score?: number };
+          };
+          audits?: Record<string, PsiAuditNode>;
+        };
+      };
+      const lh = data.lighthouseResult;
+      const audits = lh?.audits;
+      const field = data.loadingExperience?.metrics;
+
+      const lcpMs =
+        typeof field?.LARGEST_CONTENTFUL_PAINT_MS?.percentile === "number"
+          ? Math.round(field.LARGEST_CONTENTFUL_PAINT_MS.percentile)
+          : typeof audits?.["largest-contentful-paint"]?.numericValue === "number"
+            ? Math.round(audits["largest-contentful-paint"].numericValue)
+            : null;
+      const cls =
+        typeof field?.CUMULATIVE_LAYOUT_SHIFT_SCORE?.percentile === "number"
+          ? Number((field.CUMULATIVE_LAYOUT_SHIFT_SCORE.percentile / 100).toFixed(3))
+          : typeof audits?.["cumulative-layout-shift"]?.numericValue === "number"
+            ? Number(audits["cumulative-layout-shift"].numericValue.toFixed(3))
+            : null;
+      const inpOrTbt =
+        typeof field?.INTERACTION_TO_NEXT_PAINT?.percentile === "number"
+          ? Math.round(field.INTERACTION_TO_NEXT_PAINT.percentile)
+          : typeof audits?.["interaction-to-next-paint"]?.numericValue === "number"
+            ? Math.round(audits["interaction-to-next-paint"].numericValue)
+            : typeof audits?.["total-blocking-time"]?.numericValue === "number"
+              ? Math.round(audits["total-blocking-time"].numericValue)
+              : null;
+      const fcpMs =
+        typeof audits?.["first-contentful-paint"]?.numericValue === "number"
+          ? Math.round(audits["first-contentful-paint"].numericValue)
+          : null;
+
+      return {
+        source: field ? "crux" : "pagespeed",
+        lcpMs,
+        inpMs: inpOrTbt,
+        cls,
+        fcpMs,
+        performanceScore:
+          typeof lh?.categories?.performance?.score === "number"
+            ? Math.round(lh.categories.performance.score * 100)
+            : null,
+        seoScore:
+          typeof lh?.categories?.seo?.score === "number"
+            ? Math.round(lh.categories.seo.score * 100)
+            : null,
+        accessibilityScore:
+          typeof lh?.categories?.accessibility?.score === "number"
+            ? Math.round(lh.categories.accessibility.score * 100)
+            : null,
+        bestPracticesScore:
+          typeof lh?.categories?.["best-practices"]?.score === "number"
+            ? Math.round(lh.categories["best-practices"].score * 100)
+            : null,
+        opportunities: extractPsiOpportunities(audits),
+        note: field
+          ? `Real-user ${strategy} CrUX p75 + Lighthouse 4-category audit.`
+          : `Live ${strategy} lab audit via Google PageSpeed Insights v5.`,
+      };
+    }
+  } catch {
+    // Fall through to direct CrUX API if available
+  } finally {
+    clearTimeout(psiTimer);
+  }
+
+  // 2. Fallback to direct CrUX API (<1s, 150 QPM free) if key is available
   if (apiKey) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4500);
@@ -321,7 +485,7 @@ export async function fetchCoreWebVitalsMetrics(
           signal: controller.signal,
           body: JSON.stringify({
             url: pageUrl,
-            formFactor: "PHONE",
+            formFactor: strategy === "desktop" ? "DESKTOP" : "PHONE",
             metrics: [
               "largest_contentful_paint",
               "interaction_to_next_paint",
@@ -352,95 +516,21 @@ export async function fetchCoreWebVitalsMetrics(
             lcpMs,
             inpMs,
             cls: cls !== null && Number.isFinite(cls) ? cls : null,
+            fcpMs: null,
             performanceScore: null,
             seoScore: null,
             accessibilityScore: null,
-            note: "Real-user mobile p75 field data (Google Chrome UX Report).",
+            bestPracticesScore: null,
+            opportunities: [],
+            note: `Real-user ${strategy} p75 field data (Google Chrome UX Report).`,
           };
         }
       }
     } catch {
-      // Fall through to PSI
+      // Graceful unavailable fallback
     } finally {
       clearTimeout(timer);
     }
-  }
-
-  // 2. Try PageSpeed Insights v5 (lab Lighthouse + CrUX if available)
-  const psiController = new AbortController();
-  const psiTimer = setTimeout(() => psiController.abort(), 8500);
-  try {
-    const psiParams = new URLSearchParams({
-      url: pageUrl,
-      strategy: "mobile",
-    });
-    psiParams.append("category", "performance");
-    psiParams.append("category", "seo");
-    psiParams.append("category", "accessibility");
-    if (apiKey) psiParams.set("key", apiKey);
-
-    const psiRes = await fetch(
-      `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?${psiParams.toString()}`,
-      { signal: psiController.signal },
-    );
-
-    if (psiRes.ok) {
-      const data = (await psiRes.json()) as {
-        lighthouseResult?: {
-          categories?: {
-            performance?: { score?: number };
-            seo?: { score?: number };
-            accessibility?: { score?: number };
-          };
-          audits?: {
-            "largest-contentful-paint"?: { numericValue?: number };
-            "cumulative-layout-shift"?: { numericValue?: number };
-            "interaction-to-next-paint"?: { numericValue?: number };
-            "total-blocking-time"?: { numericValue?: number };
-          };
-        };
-      };
-      const lh = data.lighthouseResult;
-      const audits = lh?.audits;
-      const lcpMs =
-        typeof audits?.["largest-contentful-paint"]?.numericValue === "number"
-          ? Math.round(audits["largest-contentful-paint"].numericValue)
-          : null;
-      const cls =
-        typeof audits?.["cumulative-layout-shift"]?.numericValue === "number"
-          ? Number(audits["cumulative-layout-shift"].numericValue.toFixed(3))
-          : null;
-      const inpOrTbt =
-        typeof audits?.["interaction-to-next-paint"]?.numericValue === "number"
-          ? Math.round(audits["interaction-to-next-paint"].numericValue)
-          : typeof audits?.["total-blocking-time"]?.numericValue === "number"
-            ? Math.round(audits["total-blocking-time"].numericValue)
-            : null;
-
-      return {
-        source: "pagespeed",
-        lcpMs,
-        inpMs: inpOrTbt,
-        cls,
-        performanceScore:
-          typeof lh?.categories?.performance?.score === "number"
-            ? Math.round(lh.categories.performance.score * 100)
-            : null,
-        seoScore:
-          typeof lh?.categories?.seo?.score === "number"
-            ? Math.round(lh.categories.seo.score * 100)
-            : null,
-        accessibilityScore:
-          typeof lh?.categories?.accessibility?.score === "number"
-            ? Math.round(lh.categories.accessibility.score * 100)
-            : null,
-        note: "Live mobile lab audit via Google PageSpeed Insights API.",
-      };
-    }
-  } catch {
-    // Graceful unavailable fallback
-  } finally {
-    clearTimeout(psiTimer);
   }
 
   return {
@@ -448,10 +538,13 @@ export async function fetchCoreWebVitalsMetrics(
     lcpMs: null,
     inpMs: null,
     cls: null,
+    fcpMs: null,
     performanceScore: null,
     seoScore: null,
     accessibilityScore: null,
-    note: "Core Web Vitals field data unavailable for this URL right now (configure GOOGLE_PAGESPEED_API_KEY for dedicated CrUX/PSI quota).",
+    bestPracticesScore: null,
+    opportunities: [],
+    note: "Core Web Vitals field data unavailable for this URL right now (verify PAGESPEED_API_KEY in Cloudflare Workers env).",
   };
 }
 
@@ -460,11 +553,11 @@ export async function runDeepTechnicalAudit(params: {
   syncedSitemapCount?: number;
   linkSampleLimit?: number;
   includeCwv?: boolean;
+  strategy?: "mobile" | "desktop";
 }): Promise<TechnicalAuditReportV2> {
   const target = assertSafePublicUrl(params.url);
   const linkLimit = Math.min(Math.max(params.linkSampleLimit ?? 15, 5), 25);
 
-  // Parallel site-wide + page-level fetch
   const [pageTrace, robotsRes, llmsRes, cwv] = await Promise.all([
     traceHttpHeadersAndBody(target.href, 9000),
     safePublicFetch(`${target.origin}/robots.txt`, {
@@ -476,15 +569,18 @@ export async function runDeepTechnicalAudit(params: {
       maxBytes: 64_000,
     }),
     params.includeCwv !== false
-      ? fetchCoreWebVitalsMetrics(target.href)
+      ? fetchCoreWebVitalsMetrics(target.href, params.strategy ?? "mobile")
       : Promise.resolve<CoreWebVitalsSnapshot>({
           source: "unavailable",
           lcpMs: null,
           inpMs: null,
           cls: null,
+          fcpMs: null,
           performanceScore: null,
           seoScore: null,
           accessibilityScore: null,
+          bestPracticesScore: null,
+          opportunities: [],
           note: "Skipped CWV check.",
         }),
   ]);
@@ -501,7 +597,6 @@ export async function runDeepTechnicalAudit(params: {
     }
   }
 
-  // Multi-path XML sitemap discovery (fixes false "No Sitemap" for Yoast/RankMath/WP sites!)
   const sitemapCandidates = Array.from(
     new Set([
       ...declaredSitemaps,
@@ -583,7 +678,6 @@ export async function runDeepTechnicalAudit(params: {
     }
   });
 
-  // Sample up to linkLimit unique links and verify live HTTP status
   const sampleLinks: Array<{ url: string; isInternal: boolean }> = [];
   const seenUrls = new Set<string>();
   $?.("a[href]").each((_, a) => {
@@ -637,7 +731,6 @@ export async function runDeepTechnicalAudit(params: {
     robotsFound ? robotsRes.text : "",
   );
 
-  // Build prioritized fix list
   const prioritizedIssues: TechnicalAuditReportV2["prioritizedIssues"] = [];
   if (pageTrace.status < 200 || pageTrace.status >= 400) {
     prioritizedIssues.push({
@@ -704,7 +797,6 @@ export async function runDeepTechnicalAudit(params: {
     });
   }
 
-  // Objective weighted score (0-100)
   let score = 100;
   for (const issue of prioritizedIssues) {
     score -= issue.severity === "high" ? 18 : issue.severity === "medium" ? 9 : 4;
