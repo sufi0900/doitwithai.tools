@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
   Check,
+  Code2,
   ExternalLink,
   FileText,
   Globe,
@@ -15,6 +17,7 @@ import {
   Moon,
   Plus,
   Smartphone,
+  Sparkles,
   Sun,
   Tablet,
   Trash2,
@@ -22,6 +25,37 @@ import {
 } from "lucide-react";
 import { ComposableSiteThemeScope } from "../composable/theme/ComposableSiteThemeScope";
 import { MediaSlotField } from "../composable/media/MediaSlotField";
+import type {
+  BuilderBlogPostRecord,
+  SiteBlueprintV2,
+} from "@/lib/website-builder/section-schema";
+import { createDefaultMultiToolBlueprint } from "@/lib/website-builder/preset-registry";
+import { getStudioAccessToken } from "@/lib/studio/cloud-sync-client";
+
+const ModularSiteInspector = dynamic(
+  () => import("../ModularSiteInspector").then((m) => m.ModularSiteInspector),
+  { ssr: false },
+);
+const MultiToolSiteRenderer = dynamic(
+  () => import("../MultiToolSiteRenderer").then((m) => m.MultiToolSiteRenderer),
+  { ssr: false },
+);
+const AiDirectorPanel = dynamic(
+  () => import("../AiDirectorPanel").then((m) => m.AiDirectorPanel),
+  { ssr: false },
+);
+const CustomToolSubmissionModal = dynamic(
+  () =>
+    import("../CustomToolSubmissionModal").then(
+      (m) => m.CustomToolSubmissionModal,
+    ),
+  { ssr: false },
+);
+const BlogPostArticleRenderer = dynamic(
+  () =>
+    import("../BlogPostArticleRenderer").then((m) => m.BlogPostArticleRenderer),
+  { ssr: false },
+);
 import {
   getWebsiteProjectByIdV6,
   publishWebsiteProjectV6,
@@ -77,11 +111,21 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
   const [isPublishOpen, setPublishOpen] = useState(false);
   const [publishSlugInput, setPublishSlugInput] = useState("");
   const [savedNotice, setSavedNotice] = useState("Saved");
+  const [blueprint, setBlueprint] = useState<SiteBlueprintV2 | null>(null);
+  const [isDirectorOpen, setDirectorOpen] = useState(false);
+  const [customToolModalOpen, setCustomToolModalOpen] = useState(false);
+  const [builderBlogPosts, setBuilderBlogPosts] = useState<
+    BuilderBlogPostRecord[]
+  >([]);
+  const [selectedBlogPost, setSelectedBlogPost] =
+    useState<BuilderBlogPostRecord | null>(null);
 
   useEffect(() => {
     const record = getWebsiteProjectByIdV6(draftId);
     if (record) {
-      const rawDoc = record.documentJson as Partial<TemplateSiteDocumentV6>;
+      const rawDoc = record.documentJson as Partial<TemplateSiteDocumentV6> & {
+        blueprintV2?: SiteBlueprintV2;
+      };
       const hydrated: TemplateSiteDocumentV6 =
         rawDoc && Array.isArray(rawDoc.pages) && rawDoc.pages.length > 0
           ? (rawDoc as TemplateSiteDocumentV6)
@@ -94,23 +138,89 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
       setPublishSlugInput(
         record.publicSlug || slugifySiteTitleV6(record.title || hydrated.siteName),
       );
+
+      const isMultiToolSlug =
+        record.templateSlug === "doitwithai-flagship" ||
+        record.templateSlug === "multi-tool-directory" ||
+        Boolean(rawDoc?.blueprintV2);
+      if (isMultiToolSlug) {
+        const bp =
+          rawDoc?.blueprintV2 ||
+          createDefaultMultiToolBlueprint({
+            brandName: record.title || hydrated.siteName,
+            accentHex: "#4F6BFF",
+          });
+        setBlueprint({
+          ...bp,
+          theme: {
+            ...bp.theme,
+            surfaceMode: record.themeMode === "light" ? "light" : "dark",
+          },
+        });
+      }
     }
     setLoaded(true);
   }, [draftId]);
 
+  useEffect(() => {
+    if (!blueprint) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const token = await getStudioAccessToken();
+        if (!token || cancelled) return;
+        const res = await fetch(
+          `/api/website-builder/posts?siteId=${encodeURIComponent(draftId)}&page=1`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as { posts?: BuilderBlogPostRecord[] };
+        if (Array.isArray(json.posts) && !cancelled) {
+          setBuilderBlogPosts(json.posts);
+        }
+      } catch {
+        // Fallback to sample posts in blueprint
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [draftId, Boolean(blueprint)]);
+
   const persistUpdate = (
     nextProject: WebsiteProjectRecordV6,
     nextDoc: TemplateSiteDocumentV6,
+    nextBlueprint: SiteBlueprintV2 | null = blueprint,
   ) => {
     setSavedNotice("Saving...");
     const saved = saveWebsiteProjectV6({
       ...nextProject,
-      title: nextDoc.siteName || nextProject.title,
-      documentJson: nextDoc as unknown as Record<string, unknown>,
+      title:
+        nextBlueprint?.navbar.brandName || nextDoc.siteName || nextProject.title,
+      documentJson: {
+        ...nextDoc,
+        ...(nextBlueprint ? { blueprintV2: nextBlueprint } : {}),
+      } as unknown as Record<string, unknown>,
     });
     setProject(saved);
     setDoc(nextDoc);
+    if (nextBlueprint) setBlueprint(nextBlueprint);
     setSavedNotice("Saved");
+  };
+
+  const handleBlueprintChange = (nextBp: SiteBlueprintV2) => {
+    if (!project || !doc) return;
+    persistUpdate(
+      {
+        ...project,
+        themeMode: nextBp.theme.surfaceMode === "light" ? "light" : "dark",
+      },
+      {
+        ...doc,
+        siteName: nextBp.navbar.brandName || doc.siteName,
+      },
+      nextBp,
+    );
   };
 
   if (!loaded) {
@@ -348,8 +458,22 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
           </button>
         </div>
 
-        {/* Right Publish Action */}
+        {/* Right AI Director & Publish Action */}
         <div className="flex items-center gap-2">
+          {blueprint && (
+            <button
+              type="button"
+              onClick={() => setDirectorOpen((v) => !v)}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
+                isDirectorOpen
+                  ? "border-indigo-500/50 bg-indigo-500/20 text-indigo-200"
+                  : "border-white/10 bg-white/[0.03] text-slate-200 hover:bg-white/[0.08]"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">AI Director</span>
+            </button>
+          )}
           {project.status === "published" && project.publicSlug && (
             <Link
               href={`/sites/${project.publicSlug}`}
@@ -376,7 +500,31 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Left Sidebar */}
         <aside className="flex w-80 shrink-0 flex-col border-r border-white/[0.08] bg-[#0F131C] lg:w-96">
-          <div className="grid grid-cols-3 border-b border-white/[0.08] p-1.5 text-xs">
+          {blueprint ? (
+            <>
+              <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] px-3 py-2.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Modular Inspector
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCustomToolModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/35 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-300 transition hover:bg-indigo-500/25"
+                >
+                  <Code2 className="h-3 w-3" />
+                  <span>Submit Custom Tool</span>
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-3">
+                <ModularSiteInspector
+                  blueprint={blueprint}
+                  onChange={handleBlueprintChange}
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 border-b border-white/[0.08] p-1.5 text-xs">
             {(
               [
                 { id: "pages", label: "Pages", Icon: FileText },
@@ -664,6 +812,8 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
               </div>
             )}
           </div>
+            </>
+          )}
         </aside>
 
         {/* Right Live Responsive Canvas */}
@@ -672,10 +822,29 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
             className="h-fit overflow-hidden rounded-2xl border border-white/10 shadow-2xl transition-all duration-200"
             style={{ width: VIEWPORT_WIDTHS[viewport], maxWidth: "100%" }}
           >
-            <ComposableSiteThemeScope
-              presetId={project.themePresetId}
-              mode={project.themeMode}
-            >
+            {blueprint ? (
+              selectedBlogPost ? (
+                <BlogPostArticleRenderer
+                  post={selectedBlogPost}
+                  accentHex={blueprint.theme.accentHex}
+                  surfaceMode={
+                    blueprint.theme.surfaceMode === "light" ? "light" : "dark"
+                  }
+                  onBackToBlog={() => setSelectedBlogPost(null)}
+                />
+              ) : (
+                <MultiToolSiteRenderer
+                  blueprint={blueprint}
+                  blogPosts={builderBlogPosts}
+                  editMode={true}
+                  onOpenBlogPost={(post) => setSelectedBlogPost(post)}
+                />
+              )
+            ) : (
+              <ComposableSiteThemeScope
+                presetId={project.themePresetId}
+                mode={project.themeMode}
+              >
               {/* Live Site Header */}
               <nav
                 className="flex flex-wrap items-center justify-between gap-4 border-b px-6 py-4"
@@ -829,10 +998,42 @@ export function TemplateDraftEditorV6({ draftId }: TemplateDraftEditorV6Props) {
               >
                 {doc.siteName} · {doc.footerNote}
               </footer>
-            </ComposableSiteThemeScope>
+              </ComposableSiteThemeScope>
+            )}
           </div>
         </main>
+
+        {/* Collapsible Right AI Director Drawer */}
+        {blueprint && isDirectorOpen && (
+          <aside className="flex w-80 shrink-0 flex-col border-l border-white/[0.08] bg-[#0F131C] lg:w-96">
+            <div className="flex items-center justify-between border-b border-white/[0.08] px-3 py-2.5">
+              <span className="text-xs font-bold text-white">AI Director</span>
+              <button
+                type="button"
+                aria-label="Close AI Director"
+                onClick={() => setDirectorOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-white/5 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+              <AiDirectorPanel
+                blueprint={blueprint}
+                onApplyBlueprint={handleBlueprintChange}
+              />
+            </div>
+          </aside>
+        )}
       </div>
+
+      {blueprint && (
+        <CustomToolSubmissionModal
+          open={customToolModalOpen}
+          siteId={project.id}
+          onClose={() => setCustomToolModalOpen(false)}
+        />
+      )}
 
       {/* Publish Modal — Assigns Unique Public Slug */}
       {isPublishOpen && (

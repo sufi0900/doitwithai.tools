@@ -10,7 +10,7 @@ export default function WebsiteStudioPage({
   searchParams,
 }: {
   params: { projectId: string };
-  searchParams?: { welcome?: string; template?: string };
+  searchParams?: { welcome?: string; template?: string; embed?: string };
 }) {
   const { projectId } = params;
 
@@ -23,6 +23,7 @@ export default function WebsiteStudioPage({
         projectName={chosen!.name || "Interactive Flagship Demo"}
         persistence="local"
         isDemoMode={true}
+        isEmbeddedPreview={searchParams?.embed === "1"}
       />
     );
   }

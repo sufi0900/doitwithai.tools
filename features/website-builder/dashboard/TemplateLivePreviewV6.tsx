@@ -71,7 +71,7 @@ export function TemplateLivePreviewV6({
         siteName: displayName,
       } as unknown as Record<string, unknown>,
     });
-    router.push(`/studio/website-builder/edit/${draft.id}`);
+    router.push(`/studio/website-builder/draft/${draft.id}`);
   };
 
   return (
@@ -167,7 +167,7 @@ export function TemplateLivePreviewV6({
               title={`Live Preview: ${displayName}`}
               src={`/ai-website-builder/studio/demo?template=${encodeURIComponent(
                 matchedContract?.id || templateSlug,
-              )}`}
+              )}&embed=1`}
               className="h-full w-full border-0 bg-white"
             />
           )}

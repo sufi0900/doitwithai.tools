@@ -82,7 +82,7 @@ const BlogPostArticleRenderer = dynamic(
 
 type Publication = { slug: string; revision: number; published_at: string; document?: SiteDocument };
 
-export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio", persistence = "local", initialPublication, authenticated = false, userEmail, welcomeFromVox = false, isDemoMode = false }: { initialDocument?: SiteDocument; projectName?: string; persistence?: "local" | "server"; initialPublication?: Publication; authenticated?: boolean; userEmail?: string; welcomeFromVox?: boolean; isDemoMode?: boolean }) {
+export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio", persistence = "local", initialPublication, authenticated = false, userEmail, welcomeFromVox = false, isDemoMode = false, isEmbeddedPreview = false }: { initialDocument?: SiteDocument; projectName?: string; persistence?: "local" | "server"; initialPublication?: Publication; authenticated?: boolean; userEmail?: string; welcomeFromVox?: boolean; isDemoMode?: boolean; isEmbeddedPreview?: boolean }) {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const voiceEnabled = isWebsiteVoiceAgentEnabled();
@@ -621,20 +621,22 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     <main className={`website-builder-scope studio studio-workspace ${styles.studioRoot} ${effectivePreviewOnly ? "preview-only" : ""} ${isLightTemplate(state.present.design.template) ? "light-theme" : ""}`} data-accent={state.present.design.accent} data-mobile-view={mobileView}>
       {!isDemoMode && voiceEnabled && contextReady && showVoiceWelcome && <div className="vox-studio-welcome" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="vox-welcome-title"><div className="vox-celebration" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span></div><p className="eyebrow">{welcomeFromVox ? "YOUR PRIVATE DRAFT IS READY" : "WELCOME BACK TO YOUR STUDIO"}</p><h2 id="vox-welcome-title">{welcomeFromVox ? "Congratulations! Your private draft is ready." : "Continue your website with Do It AI Agent"}</h2><p>{welcomeFromVox ? "Your website is saved privately. Explore the editor on the left, your live canvas in the center and Do It AI Agent on the right." : "Do It AI Agent can help with the section you are viewing. Start the microphone to give it permission, or continue editing on your own."}</p>{voice.error && <p role="alert">{voice.error}</p>}<div className="vox-welcome-actions"><button className="primary-action" type="button" disabled={voice.status === "connecting"} onClick={() => { if (welcomeFromVox && "speechSynthesis" in window) window.speechSynthesis.cancel(); setDirectorOpen(true); if (!voice.active || voice.status === "error") void voice.start(); else setShowVoiceWelcome(false); }}>{voice.status === "connecting" ? "Connecting AI Agent…" : "Continue with Do It AI Agent 🎙"}</button><button className="secondary-action" type="button" onClick={() => setShowVoiceWelcome(false)}>Explore Studio</button></div><small>Microphone access starts only when you press Continue with Do It AI Agent. Publishing publicly is a separate step.</small></section></div>}
       {isDemoMode ? (
-        <TemplateDemoPreviewBar
-          templates={demoTemplateOptions}
-          activeTemplateId={state.present.design.template}
-          onSelectTemplate={handleSelectDemoTemplate}
-          device={device}
-          onDeviceChange={(nextDevice) => {
-            setDevice(nextDevice);
-            setMobileView("canvas");
-          }}
-          themeMode={resolvedTheme === "dark" ? "dark" : "light"}
-          onToggleTheme={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-          onEditThisWebsite={handleEditThisWebsite}
-          backHref="/ai-website-builder"
-        />
+        isEmbeddedPreview ? null : (
+          <TemplateDemoPreviewBar
+            templates={demoTemplateOptions}
+            activeTemplateId={state.present.design.template}
+            onSelectTemplate={handleSelectDemoTemplate}
+            device={device}
+            onDeviceChange={(nextDevice) => {
+              setDevice(nextDevice);
+              setMobileView("canvas");
+            }}
+            themeMode={resolvedTheme === "dark" ? "dark" : "light"}
+            onToggleTheme={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+            onEditThisWebsite={handleEditThisWebsite}
+            backHref="/ai-website-builder"
+          />
+        )
       ) : (
         <WebsiteStudioTopBar
           projectName={displayedProjectName}
