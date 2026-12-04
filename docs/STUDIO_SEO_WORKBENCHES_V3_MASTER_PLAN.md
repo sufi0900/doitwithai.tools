@@ -1,7 +1,7 @@
 # DoItWithAI Studio — V3 High-Craft 3-Pillar SEO Workbenches Master Plan
 
 **Branch:** `codex/infographic-studio-redesign` (`production-cloudflare` strictly untouched)  
-**Status:** Pillars #1 & #2 Implemented · Pillar #3 Queued  
+**Status:** All 3 V3 Pillars Implemented · Ready for Final Antigravity Wiring & Verification  
 **Last Updated:** 2026-12-04
 
 ---
@@ -52,14 +52,14 @@ During live preview QA of the initial V2 Studio SEO pages, the founder compared 
   - **Free:** 10 fresh URL inspections/day, Mobile CWV + top 2 opportunities, 10 sampled links, 1 free code generator preview, 5 History Cards.
   - **Amber Blur (`Pro Creator`+):** Desktop CWV tab, opportunities #3+, links #11–25, code generators after #1, History Cards #6+.
 
-### Pillar #3 — Off-Page SEO & Digital PR V3 (`/studio/off-page`) — **Next**
+### Pillar #3 — Off-Page SEO & Digital PR V3 (`/studio/off-page`) — **Implemented**
 - **Flagship Engines Unified (10 Existing Tools → 6 Left Sub-Nav Views):**
   1. Authority Overview & Competitor Gap (`Open PageRank` + `Competitor Backlink Gap Analyzer`)
-  2. Backlink & Anchor Audit (`Backlink Verification Tool` + GSC CSV + `Anchor Text Analyzer & Ratio Calculator` + `Google Disavow File Generator & Validator`)
+  2. Backlink, Anchor & Disavow Audit (`Backlink Verification Tool` + GSC CSV + `Anchor Text Analyzer & Ratio Calculator` + `Google Disavow File Generator & Validator`)
   3. Mentions & Broken Links (`Unlinked Brand Mention Checker` + `Broken Link Opportunity Finder`)
   4. Guest Post & Placement Quality (`Guest Post & Link Placement Quality Checker`)
   5. Digital PR, HARO & Outreach (`Digital PR and Linkable Asset Planner` + `HARO & Journalist Pitch Response Builder` + `Personalized Outreach Email Builder`)
-  6. Outreach CRM & History (paginated `50/page`)
+  6. Outreach CRM & History (paginated `50/page` + Auto-Restore & Clickable History Cards)
 - **Free vs. Paid + Amber Blur Placement:**
   - **Free:** Own-site Open PageRank, 5 live backlink checks/day, prospecting queries, 2 Guest Post Quality checks/day, 1 free AI Outreach/HARO preview, 5 CRM rows.
   - **Amber Blur (`Pro Creator`+):** 3-competitor gap, GSC CSV bulk import (25/batch), Disavow generator, AI PR/HARO/Outreach packs after #1, CRM rows #6+.
@@ -70,5 +70,5 @@ During live preview QA of the initial V2 Studio SEO pages, the founder compared 
 
 - [x] **Pillar #1 (On-Page AI SEO V3):** `lib/studio/seo-audit-history.ts`, `features/studio/StudioOnPageV3Workspace.tsx`, `tests/studio-phase-v3-onpage-analyzer.test.mjs`, and this master plan.
 - [x] **Pillar #2 (Technical SEO V3):** `lib/studio/technical-audit.server.ts` (`PAGESPEED_API_KEY` + 4 Lighthouse scores + opportunities), `features/studio/StudioTechnicalV3Workspace.tsx`, `tests/studio-phase-v3-technical-seo.test.mjs`.
-- [ ] **Pillar #3 (Off-Page SEO V3):** Unified 6-view workspace uniting all 10 off-page tools.
-- [ ] **Final Antigravity Wiring & Verification Pass:** Wire V3 workspaces into `/studio/on-page`, `/studio/technical`, `/studio/off-page`, run `pnpm exec tsc --noEmit`, and run all Node tests.
+- [x] **Pillar #3 (Off-Page SEO V3):** `features/studio/StudioOffPageV3Workspace.tsx`, `tests/studio-phase-v3-offpage-seo.test.mjs`.
+- [ ] **Final Antigravity Wiring & Verification Pass:** Wire all 3 V3 workspaces into `/studio/on-page`, `/studio/technical`, `/studio/off-page`, run `pnpm exec tsc --noEmit`, and run all Node tests.
