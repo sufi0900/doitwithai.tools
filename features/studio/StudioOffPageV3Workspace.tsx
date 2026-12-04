@@ -523,7 +523,7 @@ export function StudioOffPageV3Workspace({
   const navItems: Array<{
     id: OffPageSubView;
     label: string;
-    icon: React.ComponentType<{ size?: number; className?: string }>;
+    icon: React.ComponentType<{ size?: string | number; className?: string }>;
     badge?: string;
   }> = [
     {

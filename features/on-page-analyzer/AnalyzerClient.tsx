@@ -116,14 +116,22 @@ function Badge({ status }: { status: Status }) {
     </span>
   );
 }
-export default function AnalyzerClient() {
+export default function AnalyzerClient({
+  initialUrl = "",
+}: { initialUrl?: string } = {}) {
   const transferredRuntime = useTransferredToolRuntime();
   const embedded = Boolean(transferredRuntime?.workspaceOnly);
   const isTransferred = Boolean(transferredRuntime?.isTransferredTool);
   const suppressUrlHash = embedded || isTransferred;
   const [source, setSource] = useState<"url" | "paste">("url"),
-    [url, setUrl] = useState(""),
+    [url, setUrl] = useState(initialUrl),
     [html, setHtml] = useState("");
+
+  useEffect(() => {
+    if (initialUrl) {
+      setUrl(initialUrl);
+    }
+  }, [initialUrl]);
   const [keyword, setKeyword] = useState("content planning"),
     [audience, setAudience] = useState("");
   const [secondary, setSecondary] = useState(""),

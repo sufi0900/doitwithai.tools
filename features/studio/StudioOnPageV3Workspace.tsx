@@ -697,7 +697,10 @@ export function StudioOnPageV3Workspace({
                 siteName: siteName || apexHost,
               }}
             >
-              <AnalyzerClient key={`studio-analyzer-${analyzerMountKey}`} />
+              <AnalyzerClient
+                key={`studio-analyzer-${analyzerMountKey}`}
+                initialUrl={selectedUrl || connectedSiteUrl}
+              />
             </TransferredToolRuntimeProvider>
           </div>
         </section>
