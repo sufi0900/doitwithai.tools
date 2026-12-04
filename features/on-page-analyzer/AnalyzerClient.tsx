@@ -160,7 +160,9 @@ export default function AnalyzerClient({
   const [page, setPage] = useState<PageSnapshot | null>(null),
     [changes, setChanges] = useState<Change[]>([]);
   const [mode, setMode] = useState<"audit" | "improve">("audit"),
-    [section, setSection] = useState<Section>("overview"),
+    [section, setSection] = useState<string>(
+      studioControl?.initialSection || "overview",
+    ),
     [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(false),
     [error, setError] = useState(""),
@@ -250,7 +252,7 @@ export default function AnalyzerClient({
     .sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
   const headings = active?.blocks.filter((b) => /^h[1-6]$/.test(b.tag)) || [];
 
-  function scrollToCategory(target: Section = section) {
+  function scrollToCategory(target: string = section) {
     const pane = target === "overview" ? reportRef.current : canvasRef.current;
     if (!pane) return;
     pane.focus({ preventScroll: true });
@@ -261,13 +263,13 @@ export default function AnalyzerClient({
         : "smooth",
     });
   }
-  function navigateSection(next: Section, updateHistory = true) {
+  function navigateSection(next: string, updateHistory = true) {
     if (importScroll.current) clearTimeout(importScroll.current);
     setFilter("all");
-    if (!suppressUrlHash && updateHistory && window.location.hash !== sectionHash(next))
-      window.history.pushState(window.history.state, "", sectionHash(next));
+    if (!suppressUrlHash && updateHistory && window.location.hash !== sectionHash(next as Section))
+      window.history.pushState(window.history.state, "", sectionHash(next as Section));
     if (next === section) {
-      requestAnimationFrame(() => scrollToCategory(next));
+      requestAnimationFrame(() => scrollToCategory(next as Section));
       return;
     }
     pendingNavigation.current = true;
@@ -276,7 +278,7 @@ export default function AnalyzerClient({
   useLayoutEffect(() => {
     if (!pendingNavigation.current || !active) return;
     pendingNavigation.current = false;
-    scrollToCategory(section);
+    scrollToCategory(section as Section);
   }, [section, active]);
   useEffect(() => {
     if (suppressUrlHash) return;
@@ -688,8 +690,17 @@ export default function AnalyzerClient({
       ),
       "application/json",
     );
+  const isStudioSidebarActive = Boolean(
+    studioControl?.studioSidebarItem &&
+      section === studioControl.studioSidebarItem.id,
+  );
+
   return (
-    <div className={styles.app} id="on-page-analyzer">
+    <div
+      className={styles.app}
+      id="on-page-analyzer"
+      data-studio-single-scroll={studioControl?.hideInputCard ? "true" : undefined}
+    >
       <ToolRunOverlay
         active={loading || suggesting || reviewBusy}
         title="Running on-page SEO & content audit"
@@ -1012,7 +1023,7 @@ export default function AnalyzerClient({
 
             <CategoryReport
               findings={findings}
-              active={section}
+              active={section as Section}
               onSelect={navigateSection}
             />
 
@@ -1190,6 +1201,26 @@ export default function AnalyzerClient({
                     </button>
                   );
                 })}
+                {studioControl?.studioSidebarItem && (
+                  <button
+                    key={studioControl.studioSidebarItem.id}
+                    type="button"
+                    aria-current={
+                      section === studioControl.studioSidebarItem.id
+                        ? "page"
+                        : undefined
+                    }
+                    onClick={() =>
+                      navigateSection(studioControl.studioSidebarItem!.id)
+                    }
+                  >
+                    <Sparkles size={17} />
+                    <span>{studioControl.studioSidebarItem.label}</span>
+                    {studioControl.studioSidebarItem.badge && (
+                      <b>{studioControl.studioSidebarItem.badge}</b>
+                    )}
+                  </button>
+                )}
                 <div className={styles.navNote}>
                   <ShieldCheck size={18} />
                   <p>
@@ -1202,17 +1233,24 @@ export default function AnalyzerClient({
                 tabIndex={-1}
                 className={styles.canvas}
                 id="audit-category-content"
-                aria-label={`${SECTIONS.find((s) => s.id === section)?.label} report`}
+                aria-label={`${(isStudioSidebarActive ? studioControl?.studioSidebarItem?.label : SECTIONS.find((s) => s.id === section)?.label) || "Audit"} report`}
               >
                 <span className={styles.srOnly} role="status">
-                  Viewing {SECTIONS.find((s) => s.id === section)?.label}
+                  Viewing{" "}
+                  {isStudioSidebarActive
+                    ? studioControl?.studioSidebarItem?.label
+                    : SECTIONS.find((s) => s.id === section)?.label}
                 </span>
-                {section !== "overview" && (
-                  <SectionScore
-                    category={categorySummaries.find((c) => c.id === section)!}
-                    findings={findings.filter((f) => f.section === section)}
-                  />
-                )}
+                {isStudioSidebarActive && studioControl?.studioSidebarItem ? (
+                  studioControl.studioSidebarItem.content
+                ) : (
+                  <>
+                    {section !== "overview" && (
+                      <SectionScore
+                        category={categorySummaries.find((c) => c.id === section)!}
+                        findings={findings.filter((f) => f.section === section)}
+                      />
+                    )}
 
                 {section === "overview" && (
                   <>
@@ -1670,6 +1708,8 @@ export default function AnalyzerClient({
                       conclusions about the whole page.
                     </p>
                   </div>
+                )}
+                  </>
                 )}
                 {mode === "improve" && (
                   <section className={styles.changePanel}>

@@ -26,4 +26,4 @@ From live video QA (`bandicam 2026-12-04 19-51-50-664.mp4`), we identified three
 - [x] **Pillar #1 V3.3 (Master-Detail On-Page AI SEO):** Full Ahrefs horizontal card list + Detail Audit View + `studioControl.studioSidebarItem` native sidebar contract.
 - [x] **Pillar #2 (Technical SEO V3):** `lib/studio/technical-audit.server.ts` (`PAGESPEED_API_KEY` + 4 Lighthouse scores + opportunities), `features/studio/StudioTechnicalV3Workspace.tsx`.
 - [x] **Pillar #3 (Off-Page SEO V3):** `features/studio/StudioOffPageV3Workspace.tsx` uniting all 10 Off-Page tools.
-- [ ] **Antigravity / Codex 1-Step Hook:** Render `studioControl.studioSidebarItem` inside `AnalyzerClient.tsx`'s left nav + disable inner vertical scroll in `analyzer.module.css` when inside Studio.
+- [x] **Antigravity / Codex 1-Step Hook:** Render `studioControl.studioSidebarItem` inside `AnalyzerClient.tsx`'s left nav + disable inner vertical scroll in `analyzer.module.css` when inside Studio.
