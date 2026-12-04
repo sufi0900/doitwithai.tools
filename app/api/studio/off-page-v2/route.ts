@@ -1,8 +1,11 @@
 import { createHash } from "node:crypto";
+import { load } from "cheerio";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   STUDIO_SECURITY_HEADERS,
+  assertSafePublicUrl,
+  safePublicFetch,
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
 import {
@@ -10,7 +13,11 @@ import {
   readStudioKvJson,
   writeStudioKvJson,
 } from "@/lib/studio/cloudflare-bindings.server";
-import { assertUrlMatchesConnectedSite } from "@/lib/studio/domain-lock";
+import {
+  assertUrlMatchesConnectedSite,
+  isSameConnectedSite,
+  normalizeApexHost,
+} from "@/lib/studio/domain-lock";
 import {
   buildSmartProspectingQueries,
   fetchOpenPageRankScores,
@@ -35,7 +42,70 @@ const requestSchema = z.object({
   referringUrls: z.array(z.string().max(800)).max(25).default([]),
   gscCsvText: z.string().max(200_000).optional(),
   maxUrls: z.number().int().min(1).max(25).default(25),
+  forceRefresh: z.boolean().default(false),
 });
+
+const opportunityItemSchema = z.object({
+  strategy: z.enum([
+    "Resource Page",
+    "Guest Post",
+    "Niche Directory",
+    "Link Exchange / Partner",
+    "Broken Link Replacement",
+    "Digital PR / Roundup",
+  ]),
+  targetSiteType: z.string().min(6).max(120),
+  whyTheyWillLink: z.string().min(15).max(240),
+  recommendedAnchor: z.string().min(3).max(80),
+  discoveryQuery: z.string().min(6).max(180),
+  difficulty: z.enum(["Easy", "Medium", "High"]),
+  outreachSubject: z.string().min(8).max(120),
+  outreachEmail: z.string().min(40).max(800),
+});
+
+const pageOpportunitiesSchema = z.object({
+  opportunities: z.array(opportunityItemSchema).min(4).max(8),
+});
+
+export interface PageBacklinkOpportunity {
+  strategy:
+    | "Resource Page"
+    | "Guest Post"
+    | "Niche Directory"
+    | "Link Exchange / Partner"
+    | "Broken Link Replacement"
+    | "Digital PR / Roundup";
+  targetSiteType: string;
+  whyTheyWillLink: string;
+  recommendedAnchor: string;
+  discoveryQuery: string;
+  searchUrl: string;
+  difficulty: "Easy" | "Medium" | "High";
+  outreachSubject: string;
+  outreachEmail: string;
+}
+
+export interface EgoBaitCitationTarget {
+  domain: string;
+  citedUrl: string;
+  anchorUsed: string;
+  outreachSubject: string;
+  outreachEmail: string;
+}
+
+export interface PageLinkabilityAudit {
+  pageUrl: string;
+  pageTitle: string;
+  pageType: "homepage" | "blog" | "service" | "landing";
+  wordCount: number;
+  linkabilityScore: number;
+  hasNumbersOrData: boolean;
+  hasTablesOrLists: boolean;
+  hasCurrentYear: boolean;
+  outboundCitationsCount: number;
+  strengths: string[];
+  missingLinkHooks: string[];
+}
 
 const prOutreachSchema = z.object({
   linkableAssets: z
@@ -73,6 +143,221 @@ const prOutreachSchema = z.object({
 
 export type OffPagePrOutreachPack = z.infer<typeof prOutreachSchema>;
 
+async function analyzeTargetPageForOutreach(params: {
+  targetUrl: string;
+  connectedSiteUrl: string;
+  brandName: string;
+}): Promise<{
+  linkability: PageLinkabilityAudit;
+  egoBaitTargets: EgoBaitCitationTarget[];
+  bodyExcerpt: string;
+}> {
+  const safe = assertSafePublicUrl(params.targetUrl);
+  const res = await safePublicFetch(safe.href, {
+    timeoutMs: 8000,
+    maxBytes: 450_000,
+    maxRedirects: 3,
+  });
+
+  const html = res.status >= 200 && res.status < 400 ? res.text : "";
+  const $ = html ? load(html) : null;
+  const pageTitle =
+    $?.("title").first().text().replace(/\s+/g, " ").trim() ||
+    $?.("h1").first().text().replace(/\s+/g, " ").trim() ||
+    safe.pathname;
+
+  const egoBaitTargets: EgoBaitCitationTarget[] = [];
+  const seenDomains = new Set<string>();
+
+  if ($) {
+    $("a[href]").each((_, el) => {
+      if (egoBaitTargets.length >= 6) return;
+      const href = ($(el).attr("href") || "").trim();
+      if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) {
+        return;
+      }
+      try {
+        const resolved = new URL(href, safe.origin);
+        if (resolved.protocol !== "http:" && resolved.protocol !== "https:") return;
+        if (isSameConnectedSite(resolved.href, params.connectedSiteUrl)) return;
+        const host = normalizeApexHost(resolved.href);
+        if (
+          !host ||
+          seenDomains.has(host) ||
+          /^(facebook|instagram|twitter|x|linkedin|youtube|tiktok|pinterest|google|whatsapp|apple|play\.google)\./i.test(host)
+        ) {
+          return;
+        }
+        seenDomains.add(host);
+        const anchorUsed = $(el).text().replace(/\s+/g, " ").trim() || host;
+        egoBaitTargets.push({
+          domain: host,
+          citedUrl: resolved.href,
+          anchorUsed: anchorUsed.slice(0, 70),
+          outreachSubject: `Featured ${host} in our ${pageTitle.slice(0, 52)}`,
+          outreachEmail: `Hi there,\n\nWe just published/updated "${pageTitle}" (${safe.href}) and linked to your resource at ${resolved.href} because it adds real clarity for our readers.\n\nNo ask at all—just wanted to let you know we referenced your work. If you ever curate related guides or partner resources, we'd love to be on your radar.\n\nBest,\n${params.brandName}`,
+        });
+      } catch {
+        // ignore invalid href
+      }
+    });
+  }
+
+  const listOrTableCount = $ ? $("ul, ol, table").length : 0;
+  if ($) $("script, style, noscript, svg").remove();
+  const bodyText = $ ? $("body").text().replace(/\s+/g, " ").trim() : "";
+  const wordCount = bodyText ? bodyText.split(/\s+/).filter(Boolean).length : 0;
+  const year = new Date().getUTCFullYear();
+  const hasCurrentYear = new RegExp(`\\b(${year}|${year - 1})\\b`).test(bodyText);
+  const hasNumbersOrData = /\b\d+(?:\.\d+)?%|\$\d+|\b\d{2,}\+/.test(bodyText);
+  const hasTablesOrLists = listOrTableCount >= 2;
+
+  const p = safe.pathname.toLowerCase();
+  const pageType: PageLinkabilityAudit["pageType"] =
+    p === "/" || p === ""
+      ? "homepage"
+      : /\/(?:services|pricing|solutions|consulting)/.test(p)
+        ? "service"
+        : wordCount >= 700 || /\/(?:blog|guide|news|article|learn)/.test(p)
+          ? "blog"
+          : "landing";
+
+  let score = 45;
+  const strengths: string[] = [];
+  const missingLinkHooks: string[] = [];
+
+  if (wordCount >= 1000) {
+    score += 18;
+    strengths.push(`Substantial depth (${wordCount.toLocaleString()} words) worth citing`);
+  } else if (wordCount >= 450) {
+    score += 10;
+    strengths.push(`Readable copy (${wordCount.toLocaleString()} words)`);
+  } else {
+    missingLinkHooks.push("Add deeper original steps, examples, or FAQ benchmarks so publishers have a reason to cite this page.");
+  }
+
+  if (hasNumbersOrData) {
+    score += 14;
+    strengths.push("Contains concrete numbers/statistics that editors quote");
+  } else {
+    missingLinkHooks.push("Include verifiable data points, fees, timelines, or percentages to earn editorial citations.");
+  }
+
+  if (hasTablesOrLists) {
+    score += 10;
+    strengths.push("Structured lists/tables make takeaways easy to reference");
+  } else {
+    missingLinkHooks.push("Add a structured comparison table or step-by-step checklist.");
+  }
+
+  if (hasCurrentYear) {
+    score += 8;
+    strengths.push(`Updated with ${year} freshness signals`);
+  } else {
+    missingLinkHooks.push(`Add ${year} updates so resource curators see it is current.`);
+  }
+
+  if (egoBaitTargets.length >= 2) {
+    score += 5;
+    strengths.push(`${egoBaitTargets.length} external sources cited (ready for warm outreach)`);
+  }
+
+  return {
+    linkability: {
+      pageUrl: safe.href,
+      pageTitle,
+      pageType,
+      wordCount,
+      linkabilityScore: Math.min(100, score),
+      hasNumbersOrData,
+      hasTablesOrLists,
+      hasCurrentYear,
+      outboundCitationsCount: egoBaitTargets.length,
+      strengths,
+      missingLinkHooks,
+    },
+    egoBaitTargets,
+    bodyExcerpt: bodyText.slice(0, 1400),
+  };
+}
+
+function buildFallbackPageOpportunities(params: {
+  pageUrl: string;
+  pageTitle: string;
+  brandName: string;
+  niche: string;
+  apexHost: string;
+}): PageBacklinkOpportunity[] {
+  const topic = params.pageTitle.split(/[|–—:-]/)[0]?.trim() || params.niche;
+  const raw: Array<Omit<PageBacklinkOpportunity, "searchUrl">> = [
+    {
+      strategy: "Resource Page",
+      targetSiteType: `${params.niche} Resource & Useful Links Pages`,
+      whyTheyWillLink: `Curators of ${params.niche} resource pages actively link to clear, up-to-date guides like "${topic}".`,
+      recommendedAnchor: topic.slice(0, 60),
+      discoveryQuery: `"${topic}" (intitle:"resources" OR intitle:"useful links") -site:${params.apexHost}`,
+      difficulty: "Easy",
+      outreachSubject: `Helpful ${topic} guide for your resource page`,
+      outreachEmail: `Hi {{FirstName}},\n\nI came across your resource page on ${params.niche} and noticed you link to practical guides for readers.\n\nWe recently published an updated walkthrough on "${topic}" (${params.pageUrl}) that covers exact steps and timelines. Would it be a helpful addition to your links list?\n\nBest,\n${params.brandName}`,
+    },
+    {
+      strategy: "Guest Post",
+      targetSiteType: `Industry Blogs & Practitioner Publications in ${params.niche}`,
+      whyTheyWillLink: `Editors accept actionable contributed articles that reference a deeper supporting guide on "${topic}".`,
+      recommendedAnchor: `${topic.slice(0, 48)} guide`,
+      discoveryQuery: `"${params.niche}" ("write for us" OR "guest post" OR "contribute") -site:${params.apexHost}`,
+      difficulty: "Medium",
+      outreachSubject: `Guest article pitch: practical ${topic} breakdown`,
+      outreachEmail: `Hi {{FirstName}},\n\nI follow {{PublicationName}}'s ${params.niche} coverage closely. I'd love to contribute an original, step-by-step piece sharing real lessons around "${topic}"—backed by our checklist at ${params.pageUrl}.\n\nCan I send over 2 tailored headline ideas?\n\nCheers,\n${params.brandName}`,
+    },
+    {
+      strategy: "Link Exchange / Partner",
+      targetSiteType: `Non-Competing Complementary Agencies & Service Partners`,
+      whyTheyWillLink: `Adjacent businesses serving the same audience can cross-reference "${topic}" in complementary guides without competing directly.`,
+      recommendedAnchor: `${params.brandName} ${topic.slice(0, 35)}`,
+      discoveryQuery: `"${params.niche}" ("partners" OR "recommended" OR "blog") -site:${params.apexHost}`,
+      difficulty: "Easy",
+      outreachSubject: `Content collaboration idea around ${topic}`,
+      outreachEmail: `Hi {{FirstName}},\n\nWe serve a similar audience in ${params.niche} from a complementary angle. We just published "${topic}" (${params.pageUrl}) and would love to feature one of your strongest guides where it fits—happy to explore a mutual editorial mention if it helps both our readers.\n\nBest,\n${params.brandName}`,
+    },
+    {
+      strategy: "Broken Link Replacement",
+      targetSiteType: `Older 2022–2024 Articles & Outdated ${params.niche} Guides`,
+      whyTheyWillLink: `Site owners prefer swapping dead or outdated 2022–2024 links with a current, working 2026 guide on "${topic}".`,
+      recommendedAnchor: `updated ${topic.slice(0, 45)}`,
+      discoveryQuery: `"${topic}" ("2022" OR "2023" OR "2024") -site:${params.apexHost}`,
+      difficulty: "Medium",
+      outreachSubject: `Quick heads-up on an outdated reference in your ${topic} post`,
+      outreachEmail: `Hi {{FirstName}},\n\nWhile researching "${topic}", I noticed your article links to an older resource that's out of date for 2026.\n\nIf you're refreshing that page, we maintain an up-to-date breakdown here: ${params.pageUrl}. Hope that saves your readers some time!\n\nBest,\n${params.brandName}`,
+    },
+    {
+      strategy: "Niche Directory",
+      targetSiteType: `Verified ${params.niche} Associations, Chambers & Local Directories`,
+      whyTheyWillLink: `Authoritative niche & regional directories establish real entity trust for both Google and AI Search citations.`,
+      recommendedAnchor: params.brandName,
+      discoveryQuery: `"${params.niche}" ("directory" OR "submit your site" OR "member listing") -site:${params.apexHost}`,
+      difficulty: "Easy",
+      outreachSubject: `Listing submission for ${params.brandName}`,
+      outreachEmail: `Hi {{FirstName}},\n\nWe'd love to submit ${params.brandName} (${params.pageUrl}) for inclusion in your ${params.niche} directory. We specialize in ${params.niche} and publish free practitioner guides for the community.\n\nPlease let us know if you need any additional details.\n\nThanks,\n${params.brandName}`,
+    },
+    {
+      strategy: "Digital PR / Roundup",
+      targetSiteType: `Best-Of Listicles, Newsletters & Expert Roundups`,
+      whyTheyWillLink: `Newsletter curators and roundup writers constantly look for fresh, concrete 2026 guides to include in weekly issues.`,
+      recommendedAnchor: `${topic.slice(0, 50)}`,
+      discoveryQuery: `"${params.niche}" ("weekly roundup" OR "newsletter" OR "top guides") -site:${params.apexHost}`,
+      difficulty: "High",
+      outreachSubject: `2026 ${topic} resource for your next issue`,
+      outreachEmail: `Hi {{FirstName}},\n\nBig fan of your ${params.niche} newsletter. If you're curating practical resources for your next issue, we just released "${topic}" (${params.pageUrl}) with concrete checklists and 2026 updates.\n\nHappy to share a quick 2-sentence summary if it fits!\n\nBest,\n${params.brandName}`,
+    },
+  ];
+
+  return raw.map((item) => ({
+    ...item,
+    searchUrl: `https://www.google.com/search?q=${encodeURIComponent(item.discoveryQuery)}`,
+  }));
+}
+
 export async function POST(request: Request) {
   try {
     const edgeLimit = await enforceEdgeRateLimit(
@@ -91,27 +376,51 @@ export async function POST(request: Request) {
 
     const body = requestSchema.parse(await request.json());
     const brandName = body.siteName.trim() || body.connectedSiteUrl;
+    const apexHost = normalizeApexHost(body.connectedSiteUrl) || "yourdomain.com";
 
+    // Mode 1: Unified Page-Specific Off-Page Campaign (Authority + Linkability + Opportunities + Ego-Bait!)
     if (body.mode === "authority-baseline") {
+      let targetUrl = body.connectedSiteUrl;
+      if (body.targetPageUrl && body.targetPageUrl.trim()) {
+        const check = assertUrlMatchesConnectedSite(
+          body.targetPageUrl,
+          body.connectedSiteUrl,
+        );
+        if ("reason" in check) {
+          return studioErrorResponse("FORBIDDEN", check.reason, 403, {
+            retryable: false,
+          });
+        }
+        targetUrl = check.normalizedUrl;
+      }
+
       const hash = createHash("sha256")
         .update(
-          `${body.connectedSiteUrl}|${body.competitorDomains.join(",")}|${body.niche}`,
+          `${targetUrl}|${body.competitorDomains.join(",")}|${body.niche}`,
         )
         .digest("hex")
         .slice(0, 24);
-      const kvKey = `studio:offpage:authority:${hash}`;
-      const cached = await readStudioKvJson<Record<string, unknown>>(kvKey);
-      if (cached) {
-        return NextResponse.json(
-          { ...cached, cached: true },
-          { headers: STUDIO_SECURITY_HEADERS },
-        );
+      const kvKey = `studio:offpage:v35:${hash}`;
+
+      if (!body.forceRefresh) {
+        const cached = await readStudioKvJson<Record<string, unknown>>(kvKey);
+        if (cached) {
+          return NextResponse.json(
+            { ...cached, cached: true },
+            { headers: STUDIO_SECURITY_HEADERS },
+          );
+        }
       }
 
-      const [authority, prospectingQueries] = await Promise.all([
+      const [authority, pageIntel, prospectingQueries] = await Promise.all([
         fetchOpenPageRankScores({
           ownDomain: body.connectedSiteUrl,
           competitorDomains: body.competitorDomains,
+        }),
+        analyzeTargetPageForOutreach({
+          targetUrl,
+          connectedSiteUrl: body.connectedSiteUrl,
+          brandName,
         }),
         Promise.resolve(
           buildSmartProspectingQueries({
@@ -122,13 +431,67 @@ export async function POST(request: Request) {
         ),
       ]);
 
+      // Generate tailored Page-Specific Backlink & Outreach Opportunities
+      let opportunities: PageBacklinkOpportunity[] = [];
+      if (isStudioAiConfigured()) {
+        try {
+          const { data } = await generateStudioStructured({
+            schema: pageOpportunitiesSchema,
+            schemaName: "studio_offpage_page_opportunities_v35",
+            maxOutputTokens: 2800,
+            timeoutMs: 24_000,
+            temperature: 0.35,
+            systemPrompt: `You are a Principal White-Hat Off-Page SEO & Link Building Strategist.
+Analyze the specific target page below and produce 6 highly tailored, actionable backlink & outreach opportunities specifically for THIS page (never generic fluff!).
+RULES:
+- Every discoveryQuery must be a real, copy-ready Google search operator excluding -site:${apexHost} so the user can immediately find real websites to pitch.
+- Every outreachEmail must reference the exact pageTitle and targetUrl naturally and stay concise (under 110 words).
+- Mix strategies across Resource Page, Guest Post, Link Exchange / Partner, Niche Directory, Broken Link Replacement, and Digital PR / Roundup.
+- Return valid JSON only.`,
+            userPrompt: JSON.stringify({
+              brandName,
+              apexHost,
+              targetUrl,
+              pageTitle: pageIntel.linkability.pageTitle,
+              pageType: pageIntel.linkability.pageType,
+              niche: body.niche,
+              bodyExcerpt: pageIntel.bodyExcerpt,
+            }),
+          });
+          opportunities = data.opportunities.map((o) => ({
+            ...o,
+            searchUrl: `https://www.google.com/search?q=${encodeURIComponent(o.discoveryQuery)}`,
+          }));
+        } catch {
+          opportunities = buildFallbackPageOpportunities({
+            pageUrl: targetUrl,
+            pageTitle: pageIntel.linkability.pageTitle,
+            brandName,
+            niche: body.niche,
+            apexHost,
+          });
+        }
+      } else {
+        opportunities = buildFallbackPageOpportunities({
+          pageUrl: targetUrl,
+          pageTitle: pageIntel.linkability.pageTitle,
+          brandName,
+          niche: body.niche,
+          apexHost,
+        });
+      }
+
       const payload = {
         ok: true,
         cached: false,
+        targetPageUrl: targetUrl,
         authority,
+        linkability: pageIntel.linkability,
+        egoBaitTargets: pageIntel.egoBaitTargets,
+        opportunities,
         prospectingQueries,
       };
-      await writeStudioKvJson(kvKey, payload, 86_400);
+      await writeStudioKvJson(kvKey, payload, 43_200); // 12h cache
       return NextResponse.json(payload, { headers: STUDIO_SECURITY_HEADERS });
     }
 
