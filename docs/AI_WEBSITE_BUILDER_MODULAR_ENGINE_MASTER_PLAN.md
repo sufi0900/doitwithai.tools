@@ -2,12 +2,15 @@
 
 **Repository:** `sufi0900/doitwithai.tools`  
 **Active Preview Branch:** `codex/infographic-studio-redesign` (`production-cloudflare` strictly untouched)  
-**Document Purpose:** Stakeholder, engineering, and product record capturing founder design decisions, zero-bloat Cloudflare Workers scaling architecture, Multi-Tool user-intent coverage, Content Writer ⇄ Builder Blog publishing pipeline, and phased implementation status.
+**Document Purpose:** Stakeholder, engineering, and product record capturing founder design decisions, zero-bloat Cloudflare Workers scaling architecture, Multi-Tool user-intent coverage, Content Writer ⇄ Builder Blog publishing pipeline, single-studio deduplication, and phased implementation status.
 
 ## 1. Founder Diagnosis & Core Product Decisions
 
-1. **Eliminate Portfolio Schema Leakage:** The initial `doitwithai-flagship` prototype inherited portfolio labels (*"Profile portrait"*, *"Save this portfolio"*, *"Primary CTA: Get in Touch"*), exhibited a native horizontal scrollbar on category pills, had overlapping floating `Customize` buttons, and had a broken image upload flow. Every template now uses a clean, domain-accurate modular inspector (`ModularSiteInspector.tsx`) with live media upload wired to `/api/studio/media/upload`.
-2. **Unify Flexibility Without Breaking Responsiveness:** Instead of maintaining rigid forms that conflict with drag-and-drop editing, every template is composed of **reorderable, toggleable, variant-selectable sections** driven by one canonical JSON blueprint (`SiteBlueprintV2`).
+1. **Eliminate Duplicate Top Bars & Competing Template Studios:** On `/studio/website-builder/templates/[templateId]`, an embedded legacy preview bar (`Use & Edit This Website`) was nested inside the V6 preview bar (`Use & Edit This Template`), causing two separate studios to open for the same website. **Hard Rule:**
+   - Every template preview page has **one top bar** and **one primary CTA (`Use & Edit This Template`)**—never a nested second header or inline legacy editor.
+   - **Pathway 1 (Curated Templates):** Clicking `Use & Edit This Template` opens **one unified Modular Draft Studio** (`/studio/website-builder/draft/[draftId]`) powered by `ModularSiteInspector.tsx`, `MultiToolSiteRenderer.tsx`, `AiDirectorPanel.tsx`, `CustomToolSubmissionModal.tsx`, and `BlogPostArticleRenderer.tsx`.
+   - **Pathway 2 (Visual Drag & Drop Builder):** Strictly separate under `/studio/website-builder/new/visual` & `/visual/[draftId]` (63-block Puck canvas) when a user chooses to build from scratch with building blocks.
+2. **Eliminate Portfolio Schema Leakage:** The legacy `doitwithai-flagship` inline editor inherited portfolio labels (*"Profile portrait"*, *"Save this portfolio"*, *"Primary CTA: Get in Touch"*), a native horizontal scrollbar on category pills, overlapping floating `Customize` buttons, and a broken image upload flow. Every template now uses `ModularSiteInspector.tsx` with live media upload wired to `/api/studio/media/upload`.
 3. **Cover All 4 Multi-Tool Website User Intents:**
    - **Intent A — Built-In Interactive Browser Tools:** Embed DoItWithAI's built-in calculators, SEO tools, and utilities with custom categories and descriptions.
    - **Intent B — Custom Tool Submission Pipeline (Bring Your Own Tool):** Users upload custom tool code (HTML/JS, React, or Next.js) via `CustomToolSubmissionModal.tsx` into `builder_custom_tool_submissions` (`/api/website-builder/custom-tools`) for admin security review and safe Next.js conversion before unlocking in their catalog (zero arbitrary XSS/code execution on Cloudflare Workers).
@@ -33,5 +36,5 @@ To support hundreds of concurrent users, dozens of templates, and thousands of r
 | **Phase W2** | Multi-Tool Flagship Modular Renderer (`MultiToolSiteRenderer.tsx`) & Clean Left Inspector (`ModularSiteInspector.tsx`) with Working Image Upload, Nested Dropdown Navbar, 3 Hero Variants, 4 Tool Modes, Projects & Global/Local Pricing | **Completed** (`e3eacef`) |
 | **Phase W3** | Custom Tool Submission & Admin Review Queue (`/api/website-builder/custom-tools` + `CustomToolSubmissionModal.tsx`) | **Completed** (`1c2012e`) |
 | **Phase W4** | Direct Content Writer ⇄ Builder Blog Publishing Pipeline (`/api/website-builder/posts` + `BlogPostArticleRenderer.tsx` + KV invalidation) | **Completed** (`1c2012e`) |
-| **Phase W5** | Section-Aware AI Director (`/api/website-builder/ai-director` + `AiDirectorPanel.tsx` with 1-Click Undo) | **Completed** |
-| **Phase W6** | Antigravity Supabase Migration Apply, Template Route Wiring, `tsc --noEmit` & Full Node Test Verification | **Ready for Antigravity** |
+| **Phase W5** | Section-Aware AI Director (`/api/website-builder/ai-director` + `AiDirectorPanel.tsx` with 1-Click Undo) | **Completed** (`e20129e`) |
+| **Phase W6** | Single-Studio Deduplication (remove duplicate inner preview bar/legacy inline editor), Supabase Migration Apply, Route Wiring, `tsc --noEmit` & Full Node Test Verification | **Ready for Antigravity** |
