@@ -313,13 +313,135 @@ function modelSupportsZeroThinkingConfig(model: string): boolean {
 
 export type StudioGenerationOptions = {
   timeout?: number;
-  maxRetries?: 0;
+  maxRetries?: number;
   temperature?: number;
   profile?: "editorial" | "fast";
   allowThinking?: boolean;
   deadline?: AbortSignal;
   compact?: boolean;
 };
+
+const DEFAULT_RETRY_DELAYS_MS = [1500, 3500, 7000];
+
+export function sleepWithSignal(
+  ms: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  if (signal?.aborted) {
+    return Promise.reject(
+      signal.reason instanceof Error
+        ? signal.reason
+        : new DOMException("Aborted", "AbortError"),
+    );
+  }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(
+        signal?.reason instanceof Error
+          ? signal.reason
+          : new DOMException("Aborted", "AbortError"),
+      );
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+export function classifyStudioGatewayError(error: unknown): {
+  errorCode: string;
+  httpStatus?: number;
+  diagnosticReason: string;
+  transient: boolean;
+} {
+  const raw = error instanceof Error ? error.message : String(error || "Unknown error");
+  if (/429|RESOURCE_EXHAUSTED/i.test(raw)) {
+    return {
+      errorCode: "RATE_LIMIT_429",
+      httpStatus: 429,
+      diagnosticReason: raw,
+      transient: true,
+    };
+  }
+  if (/STUDIO_JSON_TRUNCATED|MAX_TOKENS|length/i.test(raw)) {
+    return {
+      errorCode: "JSON_TRUNCATED",
+      diagnosticReason: raw,
+      transient: true,
+    };
+  }
+  if (/STUDIO_JSON_VALIDATION_FAILED|JSON|Unexpected end|SyntaxError/i.test(raw)) {
+    return {
+      errorCode: "JSON_MALFORMED",
+      diagnosticReason: raw,
+      transient: true,
+    };
+  }
+  if (/AbortError|TimeoutError|timed out|aborted|408|504|524/i.test(raw)) {
+    return {
+      errorCode: "TIMEOUT",
+      diagnosticReason: raw,
+      transient: true,
+    };
+  }
+  const httpMatch = raw.match(/HTTP_(\d{3})/i);
+  const status = httpMatch ? Number.parseInt(httpMatch[1]!, 10) : undefined;
+  if (status && (status === 408 || status === 429 || status >= 500)) {
+    return {
+      errorCode: status === 429 ? "RATE_LIMIT_429" : `UPSTREAM_${status}`,
+      httpStatus: status,
+      diagnosticReason: raw,
+      transient: true,
+    };
+  }
+  if (/STUDIO_GEMINI_EMPTY|fetch|network|ECONNRESET|ETIMEDOUT/i.test(raw)) {
+    return {
+      errorCode: "UPSTREAM_TRANSIENT",
+      diagnosticReason: raw,
+      transient: true,
+    };
+  }
+  return {
+    errorCode: "PROVIDER_UNAVAILABLE",
+    diagnosticReason: raw,
+    transient: false,
+  };
+}
+
+export async function runWithExponentialBackoff<T>(
+  fn: (attempt: number) => Promise<T>,
+  options: {
+    delaysMs?: number[];
+    signal?: AbortSignal;
+    shouldRetry?: (error: unknown, attempt: number) => boolean;
+  } = {},
+): Promise<T> {
+  const delays = options.delaysMs ?? DEFAULT_RETRY_DELAYS_MS;
+  const maxAttempts = Math.max(1, delays.length);
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    options.signal?.throwIfAborted();
+    try {
+      return await fn(attempt);
+    } catch (err) {
+      lastErr = err;
+      if (options.signal?.aborted) throw err;
+      const retryable = options.shouldRetry
+        ? options.shouldRetry(err, attempt)
+        : classifyStudioGatewayError(err).transient;
+      if (!retryable || attempt >= maxAttempts) {
+        throw err;
+      }
+      const delayMs = delays[attempt - 1] ?? 1500;
+      await sleepWithSignal(delayMs, options.signal);
+    }
+  }
+  throw lastErr;
+}
 
 async function executeStudioGeneration<T>(
   params: GenerationParams<T>,
@@ -368,8 +490,9 @@ async function executeStudioGeneration<T>(
     for (let modelIdx = 0; modelIdx < candidateModels.length; modelIdx++) {
       options.deadline?.throwIfAborted();
       const targetModel = candidateModels[modelIdx]!;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const isPrimaryModel = modelIdx === 0;
+      const attemptCount = isPrimaryModel && !options.deadline?.aborted ? 3 : 1;
+      let moveNextKey = false;
 
       const buildRequestBody = (
         useResponseJsonSchema: boolean,
@@ -418,6 +541,7 @@ async function executeStudioGeneration<T>(
       const sendRequest = (
         useResponseJsonSchema: boolean,
         includeZeroThinking: boolean,
+        abortSignal: AbortSignal,
       ) =>
         fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -430,78 +554,129 @@ async function executeStudioGeneration<T>(
               "x-goog-api-key": activeKey,
             },
             cache: "no-store",
-            signal: options.deadline ? AbortSignal.any([options.deadline, controller.signal]) : controller.signal,
+            signal: options.deadline
+              ? AbortSignal.any([options.deadline, abortSignal])
+              : abortSignal,
             body: buildRequestBody(useResponseJsonSchema, includeZeroThinking),
           },
         );
 
-      try {
-        let response = await sendRequest(true, true);
-
-        // Fallback if model rejects responseJsonSchema or thinkingConfig with HTTP 400
-        if (response.status === 400 && !controller.signal.aborted) {
-          response = await sendRequest(false, false);
-        }
-
-        if (!response.ok) {
-          const status = response.status;
-          lastError = new Error(`STUDIO_GEMINI_HTTP_${status}_${targetModel}`);
-          // Try next model in cascade on 404/400/429/503
-          if (status === 404 || status === 400) {
-            continue;
-          }
-          if (status === 429 || status === 503 || status === 500) {
-            continue;
-          }
-          // Auth error on this key -> move to next key
-          if (status === 401 || status === 403) {
-            break;
-          }
-          continue;
-        }
-
-        const payload = (await readBoundedJson(response, 600_000)) as {
-          candidates?: Array<{
-            finishReason?: string;
-            content?: { parts?: Array<{ text?: string; thought?: boolean }> };
-          }>;
-        };
-
-        const candidate = payload.candidates?.[0];
-        const text =
-          candidate?.content?.parts
-            ?.filter((part) => !part.thought)
-            .map((part) => part.text || "")
-            .join("")
-            .trim() || "";
-
-        if (!text) {
-          lastError = new Error(`STUDIO_GEMINI_EMPTY_${targetModel}`);
-          continue;
-        }
+      for (let attempt = 1; attempt <= attemptCount; attempt++) {
+        options.deadline?.throwIfAborted();
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
 
         try {
-          const parsedJson = JSON.parse(extractJsonText(text));
-          const validated = params.text.format.parse(parsedJson);
-          return {
-            output_parsed: validated,
-            model: targetModel,
-            provider: "gemini",
+          let response = await sendRequest(true, true, controller.signal);
+
+          // Fallback if model rejects responseJsonSchema or thinkingConfig with HTTP 400
+          if (response.status === 400 && !controller.signal.aborted) {
+            response = await sendRequest(false, false, controller.signal);
+          }
+
+          if (!response.ok) {
+            const status = response.status;
+            lastError = new Error(`STUDIO_GEMINI_HTTP_${status}_${targetModel}`);
+            if (status === 401 || status === 403) {
+              moveNextKey = true;
+              break;
+            }
+            if (status === 404 || status === 400) {
+              break;
+            }
+            if (
+              (status === 408 || status === 429 || status >= 500) &&
+              attempt < attemptCount
+            ) {
+              const backoffMs = DEFAULT_RETRY_DELAYS_MS[attempt - 1] ?? 1500;
+              console.warn(
+                `[studio-llm-gateway] transient HTTP ${status} on ${targetModel} (attempt ${attempt}/${attemptCount}); retrying in ${backoffMs}ms`,
+              );
+              clearTimeout(timer);
+              await sleepWithSignal(backoffMs, options.deadline);
+              continue;
+            }
+            break;
+          }
+
+          const payload = (await readBoundedJson(response, 600_000)) as {
+            candidates?: Array<{
+              finishReason?: string;
+              content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+            }>;
           };
-        } catch (parseErr) {
-          lastError =
-            parseErr instanceof Error
-              ? parseErr
-              : new Error("STUDIO_JSON_VALIDATION_FAILED");
-          // Retry once in pure prompt-contract mode on next model if schema output was malformed
-          continue;
+
+          const candidate = payload.candidates?.[0];
+          const finishReason = (candidate?.finishReason || "").toUpperCase();
+          if (finishReason === "MAX_TOKENS" || finishReason === "LENGTH") {
+            lastError = new Error(`STUDIO_JSON_TRUNCATED_${targetModel}`);
+            if (attempt < attemptCount) {
+              const backoffMs = DEFAULT_RETRY_DELAYS_MS[attempt - 1] ?? 1500;
+              console.warn(
+                `[studio-llm-gateway] truncated output (${finishReason}) on ${targetModel}; retrying in ${backoffMs}ms`,
+              );
+              clearTimeout(timer);
+              await sleepWithSignal(backoffMs, options.deadline);
+              continue;
+            }
+            break;
+          }
+
+          const text =
+            candidate?.content?.parts
+              ?.filter((part) => !part.thought)
+              .map((part) => part.text || "")
+              .join("")
+              .trim() || "";
+
+          if (!text) {
+            lastError = new Error(`STUDIO_GEMINI_EMPTY_${targetModel}`);
+            if (attempt < attemptCount) {
+              const backoffMs = DEFAULT_RETRY_DELAYS_MS[attempt - 1] ?? 1500;
+              clearTimeout(timer);
+              await sleepWithSignal(backoffMs, options.deadline);
+              continue;
+            }
+            break;
+          }
+
+          try {
+            const parsedJson = JSON.parse(extractJsonText(text));
+            const validated = params.text.format.parse(parsedJson);
+            return {
+              output_parsed: validated,
+              model: targetModel,
+              provider: "gemini",
+            };
+          } catch (parseErr) {
+            lastError =
+              parseErr instanceof Error
+                ? new Error(`STUDIO_JSON_VALIDATION_FAILED: ${parseErr.message}`)
+                : new Error("STUDIO_JSON_VALIDATION_FAILED");
+            if (attempt < attemptCount) {
+              const backoffMs = DEFAULT_RETRY_DELAYS_MS[attempt - 1] ?? 1500;
+              clearTimeout(timer);
+              await sleepWithSignal(backoffMs, options.deadline);
+              continue;
+            }
+            break;
+          }
+        } catch (err) {
+          lastError = err instanceof Error ? err : new Error("STUDIO_FETCH_FAILED");
+          if (options.deadline?.aborted) throw lastError;
+          if (attempt < attemptCount) {
+            const backoffMs = DEFAULT_RETRY_DELAYS_MS[attempt - 1] ?? 1500;
+            clearTimeout(timer);
+            await sleepWithSignal(backoffMs, options.deadline);
+            continue;
+          }
+          break;
+        } finally {
+          clearTimeout(timer);
         }
-      } catch (err) {
-        lastError = err instanceof Error ? err : new Error("STUDIO_FETCH_FAILED");
-        continue;
-      } finally {
-        clearTimeout(timer);
       }
+
+      if (moveNextKey) break;
     }
   }
 

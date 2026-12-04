@@ -2,6 +2,7 @@
 
 import { BarChart3, Check, CirclePause, FileText, Globe, Image, Link2, ListTree, Loader2, PenLine, RotateCcw, Search, Share2, ShieldCheck, Sparkles } from "lucide-react";
 import { bodyOf, workspace } from "./model";
+import { isSectionWritten } from "./jobs";
 import { writerProgress, writerProjectTitle, writerStepLabels, type WriterJobView, type WriterStep } from "./background-writer";
 import type { PipelineStageId, Project } from "./types";
 import { INITIAL_PIPELINE_STAGES } from "./writer-pipeline";
@@ -36,7 +37,7 @@ export function AgentPipelineTheatre({ project, busy, onStop, job, onResume, act
   const stages = run.stages?.length ? run.stages : INITIAL_PIPELINE_STAGES;
   const paused = job?.status === "paused";
   const section = project.sections.find((item) => item.id === run.current);
-  const written = project.sections.filter((item) => bodyOf(item).trim());
+  const written = project.sections.filter((item) => isSectionWritten(item));
   const latest = written.at(-1);
   const diagrams = written.filter((item) => item.infographicConfig?.nodes?.length).length;
   const step = job?.step ?? (run.stage === "sections" ? "draft" : run.stage === "outline" || run.stage === "serp_meta" ? "outline" : "research");
@@ -58,7 +59,11 @@ export function AgentPipelineTheatre({ project, busy, onStop, job, onResume, act
             {status}
           </div>
           <h2 dir="auto">{writerProjectTitle(project)}</h2>
-          {job && busy && <p>You can leave Studio. Writing will continue in the background.</p>}
+          {run.stageLabel?.startsWith("Retrying automatically") ? (
+            <p>{run.stageLabel}</p>
+          ) : (
+            job && busy && <p>You can leave Studio. Writing will continue in the background.</p>
+          )}
         </div>
         {onResume ? (
           <button type="button" disabled={actionPending} onClick={onResume}>

@@ -8,18 +8,19 @@ import {
   patchWorkspace,
   refreshVisual,
   setSectionBody,
+  wordCount,
   workspace,
 } from "./model";
 export type SectionResponse = {
   data: { bodyMarkdown: string };
   provider?: string;
 };
+export const MIN_WRITTEN_SECTION_WORDS = 40;
+export function isSectionWritten(section: BlogSectionNode): boolean {
+  return wordCount(bodyOf(section)) > MIN_WRITTEN_SECTION_WORDS;
+}
 export function pendingSections(p: Project) {
-  return p.sections.filter(
-    (s) =>
-      !s.bodyMarkdown.trim() &&
-      !s.subHeadings.some((h) => h.bodyMarkdown.trim()),
-  );
+  return p.sections.filter((s) => !isSectionWritten(s));
 }
 export function canApplyResponse(
   current: Project,
@@ -51,9 +52,15 @@ export async function draftPendingSections(options: {
     pid = get().projectId,
     fingerprint = inputRevision(get()),
     ids = pendingSections(get()).slice(0, options.limit).map((s) => s.id);
-  for (const sid of ids) {
+  for (let i = 0; i < ids.length; i++) {
+    const sid = ids[i]!;
     signal.throwIfAborted();
     if (!active()) return;
+    if (i > 0) {
+      await new Promise((r) => setTimeout(r, 350));
+      signal.throwIfAborted();
+      if (!active()) return;
+    }
     const p = get(),
       section = p.sections.find((s) => s.id === sid);
     if (!section || p.projectId !== pid || inputRevision(p) !== fingerprint)

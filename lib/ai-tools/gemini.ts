@@ -154,7 +154,7 @@ function parts(content: string | Part[]) {
 }
 async function generateGemini<T>(
   params: GenerationParams<T>,
-  options: { timeout?: number; maxRetries?: 0 } = {},
+  options: { timeout?: number; maxRetries?: number } = {},
 ) {
   if (!isGeminiConfigured(params.model))
     throw new GeminiError(503, "AI_NOT_CONFIGURED");
@@ -401,7 +401,7 @@ type GenerationResult<T> = {
 };
 async function generate<T>(
   params: GenerationParams<T>,
-  options: { timeout?: number; maxRetries?: 0 } = {},
+  options: { timeout?: number; maxRetries?: number } = {},
 ): Promise<GenerationResult<T>> {
   // Validate image transport locally before trying either provider.
   for (const input of params.input) parts(input.content);

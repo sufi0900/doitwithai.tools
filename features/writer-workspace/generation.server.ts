@@ -7,6 +7,7 @@ import {
   geminiTextFormat,
   isAiConfigured,
 } from "@/lib/ai-tools/gemini";
+import { classifyStudioGatewayError } from "@/lib/studio/studio-llm-gateway.server";
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
 import { readBoundedJson, BodyError } from "@/lib/ai-tools/request-body";
 import {
@@ -284,8 +285,11 @@ export function normalizeAndValidateSectionMarkdown(
 export function createGenerationHandler(deps: Deps = {}) {
   return async (req: Request) => {
     let release: (() => Promise<void>) | undefined;
+    const startedAt = Date.now();
+    let stepName = "unknown";
     try {
       const data = requestSchema.parse(await readBoundedJson(req, 100_000));
+      stepName = data.operation;
       if (data.operation === "section" && !data.section)
         return Response.json(
           { error: "Choose a section before drafting." },
@@ -471,7 +475,7 @@ export function createGenerationHandler(deps: Deps = {}) {
               : data.operation === "section"
                 ? 4200
                 : data.operation === "enrichment"
-                  ? 2600
+                  ? 4000
                   : 2600,
           store: false,
           input: [
@@ -511,14 +515,14 @@ export function createGenerationHandler(deps: Deps = {}) {
         },
         {
           timeout: isRewrite ? 30000 : 48000,
-          maxRetries: 0,
+          maxRetries: 2,
           ...(data.operation !== "enrichment" && !isRewrite
             ? {
                 profile: "editorial" as const,
                 temperature: data.operation === "section" ? 0.62 : 0.45,
               }
             : { profile: isRewrite ? "editorial" as const : "fast" as const, temperature: isRewrite ? 0.3 : 0.35 }),
-        } as { timeout?: number; maxRetries?: 0 },
+        } as { timeout?: number; maxRetries?: number },
       );
       const rawParsed =
         data.operation === "plan"
@@ -577,12 +581,23 @@ export function createGenerationHandler(deps: Deps = {}) {
           },
           { status: 499 },
         );
+      const diag = classifyStudioGatewayError(error);
+      console.error("[writer-workspace/generate] step failure", {
+        stepName,
+        errorCode: diag.errorCode,
+        httpStatus: diag.httpStatus ?? 503,
+        diagnosticReason: diag.diagnosticReason,
+        durationMs: Date.now() - startedAt,
+      });
       return Response.json(
         {
           error:
             error instanceof Error && /section response|^Ask AI /.test(error.message)
               ? error.message
               : "The writing provider could not complete this step. Your draft is unchanged; retry the failed step.",
+          errorCode: diag.errorCode,
+          diagnosticReason: diag.diagnosticReason,
+          stepName,
         },
         { status: 503 },
       );

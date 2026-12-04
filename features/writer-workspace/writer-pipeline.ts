@@ -223,20 +223,29 @@ async function requestWithAutoRetry(
   operation: "plan" | "section" | "rewrite" | "enrichment",
   signal: AbortSignal,
   extra: Record<string, unknown> = {},
+  onRetryNotice?: (attempt: number, maxAttempts: number) => void,
 ) {
-  try {
-    return await request(transport, p, operation, signal, extra);
-  } catch (err) {
-    if (!retries || signal.aborted) throw err;
-    const msg = err instanceof Error ? err.message : "";
-    if (/not configured|usage limit|sign in with Google/i.test(msg)) throw err;
-    await new Promise((r) => setTimeout(r, 900));
-    if (signal.aborted) throw err;
-    return await request(transport, p, operation, signal, {
-      ...extra,
-      ...(operation === "section" ? { sectionRetry: true } : {}),
-    });
+  const maxAttempts = retries ? 3 : 1;
+  const retryDelaysMs = [2200, 3800];
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await request(transport, p, operation, signal, {
+        ...extra,
+        ...(operation === "section" && attempt > 1 ? { sectionRetry: true } : {}),
+      });
+    } catch (err) {
+      lastError = err;
+      if (!retries || signal.aborted || attempt >= maxAttempts) throw err;
+      const msg = err instanceof Error ? err.message : "";
+      if (/not configured|usage limit|sign in with Google/i.test(msg)) throw err;
+      onRetryNotice?.(attempt + 1, maxAttempts);
+      const pauseMs = retryDelaysMs[attempt - 1] ?? 2500;
+      await new Promise((r) => setTimeout(r, pauseMs));
+      if (signal.aborted) throw err;
+    }
   }
+  throw lastError;
 }
 
 export type WriterTransport = (path: string, init: RequestInit) => Promise<Response>;
@@ -436,9 +445,22 @@ export function createWriterPipeline(
     const supplied = p.sections.length
       ? generationContext(p).outline
       : parseBrief(p.rawUserBriefOrSourceText).outline;
-    const res = await requestWithAutoRetry(transport, retries, p, "plan", abort.signal, {
-      outline: supplied,
-    });
+    const res = await requestWithAutoRetry(
+      transport,
+      retries,
+      p,
+      "plan",
+      abort.signal,
+      {
+        outline: supplied,
+      },
+      (nextAttempt, total) => {
+        status({
+          stageLabel: `Retrying automatically (attempt ${nextAttempt}/${total})...`,
+          error: undefined,
+        });
+      },
+    );
     if (ticket !== epoch()) return false;
     if (!canApplyResponse(current.current, pid, fingerprint, revision))
       throw new Error(
@@ -618,20 +640,33 @@ export function createWriterPipeline(
           }
         }
 
-        return requestWithAutoRetry(transport, retries, p, "section", abort.signal, {
-          section: {
-            id: section.id,
-            heading: section.h2Text,
-            subheadings: section.subHeadings.map((h) => h.h3Text),
-            words: Math.max(120, Math.min(800, section.targetWordCount)),
+        return requestWithAutoRetry(
+          transport,
+          retries,
+          p,
+          "section",
+          abort.signal,
+          {
+            section: {
+              id: section.id,
+              heading: section.h2Text,
+              subheadings: section.subHeadings.map((h) => h.h3Text),
+              words: Math.max(120, Math.min(800, section.targetWordCount)),
+            },
+            previousEnding,
+            verifiedLinks: sectionLinks,
+            priorSections: priorSecs,
+            openingStyle: openingStyles[secIdx % openingStyles.length]!,
+            primaryKeywordUsesSoFar,
+            sectionAssetDirective,
           },
-          previousEnding,
-          verifiedLinks: sectionLinks,
-          priorSections: priorSecs,
-          openingStyle: openingStyles[secIdx % openingStyles.length]!,
-          primaryKeywordUsesSoFar,
-          sectionAssetDirective,
-        });
+          (nextAttempt, total) => {
+            status({
+              stageLabel: `Retrying automatically (attempt ${nextAttempt}/${total})...`,
+              error: undefined,
+            });
+          },
+        );
       },
     });
     if (ticket === epoch() && !pendingSections(current.current).length) {
@@ -667,6 +702,13 @@ export function createWriterPipeline(
     );
     const draftStatus = hasPending ? ("partial" as const) : ("complete" as const);
 
+    // Small pacing delay before enrichment so section_drafts & enrichment never collide on burst limits
+    if (retries) {
+      await new Promise((r) => setTimeout(r, 400));
+      abort.signal.throwIfAborted();
+      if (ticket !== epoch()) return;
+    }
+
     // Whole-article factual verification & surgical auto-repair across 100% of sections (no 14k slicing!)
     const auditResult = auditAndRepairArticleFactualIntegrity({
       project: initialP,
@@ -697,9 +739,22 @@ export function createWriterPipeline(
     const p = current.current;
     try {
       const fullMd = articleMarkdown(p);
-      const res = await request(transport, p, "enrichment", abort.signal, {
-        selection: fullMd.slice(0, 28000),
-      });
+      const res = await requestWithAutoRetry(
+        transport,
+        retries,
+        p,
+        "enrichment",
+        abort.signal,
+        {
+          selection: fullMd.slice(0, 28000),
+        },
+        (nextAttempt, total) => {
+          status({
+            stageLabel: `Retrying automatically (attempt ${nextAttempt}/${total})...`,
+            error: undefined,
+          });
+        },
+      );
       if (ticket !== epoch()) return;
       const data = res.data as {
         quickAnswer50Words?: string;
