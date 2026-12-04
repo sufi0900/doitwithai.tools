@@ -1,5 +1,7 @@
 "use client";
 
+import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 import {
   useCallback,
@@ -64,8 +66,9 @@ const allVisible = Object.fromEntries(issueTypes.map((t) => [t, true])) as Recor
 >;
 
 export default function ReadabilityClient() {
+  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
   const [document, setDocument] = useState<RichDocument>(() =>
-    plainDocument(exampleText),
+    plainDocument(embedded ? "" : exampleText),
   );
   const projection = useMemo(() => projectDocument(document), [document]);
   const text = projection.text;
@@ -77,7 +80,7 @@ export default function ReadabilityClient() {
   const [history, setHistory] = useState<RichDocument[]>([]);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [status, setStatus] = useState(
-    "Sample article pre-loaded with live readability highlights. Click any highlighted sentence to inspect or fix it.",
+    embedded ? "" : "Sample article pre-loaded with live readability highlights. Click any highlighted sentence to inspect or fix it.",
   );
   const [reviewOpen, setReviewOpen] = useState(false);
   const [context, setContext] = useState<{ x: number; y: number; issue: Annotation } | null>(null);
@@ -114,7 +117,7 @@ export default function ReadabilityClient() {
     if (draft.mode) setMode(draft.mode);
     const grade = Number(draft.target);
     if (targetPresets.some((p) => p.grade === grade)) setTarget(grade);
-  });
+  }, !embedded);
 
   const deferredProjection = useDeferredValue(projection);
   const deferredText = deferredProjection.text;
@@ -292,7 +295,76 @@ export default function ReadabilityClient() {
     return null;
   }
 
+  function loadSample() {
+    commit(exampleText);
+  }
+
+  useEmbeddedToolSample(loadSample);
+
   const showSidebar = mode !== "write" && !expanded;
+
+  const editorActions = (
+    <div className={`flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900 ${embedded ? "mt-2" : "sticky top-20 z-20 mt-5 shadow-sm"}`}>
+      <button type="button" className={button} data-wb-workspace-intro onClick={loadSample}>
+        Try an example
+      </button>
+      <button type="button" className={button} onClick={() => fileInput.current?.click()}>
+        <Upload aria-hidden className="h-4 w-4" />
+        Upload .txt or .md
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".txt,.md,.markdown,text/plain,text/markdown"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Upload a text or Markdown file"
+        onChange={(e) => void upload(e.target.files?.[0])}
+      />
+      <button type="button" className={button} disabled={!text} onClick={() => copy(text)}>
+        <Copy aria-hidden className="h-4 w-4" />
+        Copy text
+      </button>
+      <button type="button" className={button} disabled={!text} onClick={download}>
+        <Download aria-hidden className="h-4 w-4" />
+        Download text
+      </button>
+      <button
+        type="button"
+        className={button}
+        disabled={!text}
+        onClick={() => {
+          commit("");
+          if (!embedded) clearStoredDraft();
+        }}
+      >
+        Clear text
+      </button>
+      <button type="button" className={button} disabled={!text} onClick={async () => {
+        try {
+          if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") throw Error("Clipboard format unavailable");
+          await navigator.clipboard.write([new ClipboardItem({
+            "text/html": new Blob([editor.current?.html() ?? ""], { type: "text/html" }),
+            "text/plain": new Blob([text], { type: "text/plain" }),
+          })]);
+          setStatus("Formatted article copied.");
+        } catch { setStatus("Formatted copying is unavailable. Use Download formatted article instead."); }
+      }}>Copy formatted article</button>
+      <button type="button" className={button} aria-pressed={expanded} onClick={() => setExpanded((v) => !v)}>
+        {expanded ? "Show insights" : "Expand editor"}
+      </button>
+      <button type="button" className={button} disabled={!text} onClick={() => {
+        const html = editor.current?.html() ?? "";
+        const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+        const a = window.document.createElement("a"); a.href = url; a.download = "readability-draft.html"; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }}>Download formatted article</button>
+      <button type="button" className={button} disabled={!history.length} onClick={undo}>
+        <Undo2 aria-hidden className="h-4 w-4" />
+        Undo change
+      </button>
+    </div>
+  );
 
   return (
     <div className="min-w-0 text-slate-900 dark:text-white">
@@ -301,17 +373,17 @@ export default function ReadabilityClient() {
         title="Drafting clearer sentence revisions"
         description="Simplifying complex phrasing while preserving your original meaning and tone."
       />
-      <section className={card} aria-labelledby="readability-input-title">
+      <section data-wb-input-panel className={card} aria-labelledby="readability-input-title">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 id="readability-input-title" className="text-2xl font-black">
               Your article, with room to edit
             </h2>
-            <p className="mt-1 text-xs leading-6 text-slate-500 dark:text-slate-400">
+            <p data-wb-workspace-intro className="mt-1 text-xs leading-6 text-slate-500 dark:text-slate-400">
               Highlights update as you type. Choose a target reader to tailor the editing cues.
             </p>
           </div>
-          <div role="group" aria-label="Editor mode" className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-950">
+          <div role="group" aria-label="Editor mode" className="inline-flex max-w-full flex-wrap rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-950">
             {modes.map((m) => {
               const Icon = m.icon;
               return (
@@ -332,66 +404,12 @@ export default function ReadabilityClient() {
           </div>
         </div>
 
-        <div className="sticky top-20 z-20 mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-          <button type="button" className={button} onClick={() => commit(exampleText)}>
-            Try an example
-          </button>
-          <button type="button" className={button} onClick={() => fileInput.current?.click()}>
-            <Upload aria-hidden className="h-4 w-4" />
-            Upload .txt or .md
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".txt,.md,.markdown,text/plain,text/markdown"
-            className="sr-only"
-            tabIndex={-1}
-            aria-label="Upload a text or Markdown file"
-            onChange={(e) => void upload(e.target.files?.[0])}
-          />
-          <button type="button" className={button} disabled={!text} onClick={() => copy(text)}>
-            <Copy aria-hidden className="h-4 w-4" />
-            Copy text
-          </button>
-          <button type="button" className={button} disabled={!text} onClick={download}>
-            <Download aria-hidden className="h-4 w-4" />
-            Download text
-          </button>
-          <button
-            type="button"
-            className={button}
-            disabled={!text}
-            onClick={() => {
-              commit("");
-              clearStoredDraft();
-            }}
-          >
-            Clear text
-          </button>
-          <button type="button" className={button} disabled={!text} onClick={async () => {
-            try {
-              if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") throw Error("Clipboard format unavailable");
-              await navigator.clipboard.write([new ClipboardItem({
-                "text/html": new Blob([editor.current?.html() ?? ""], { type: "text/html" }),
-                "text/plain": new Blob([text], { type: "text/plain" }),
-              })]);
-              setStatus("Formatted article copied.");
-            } catch { setStatus("Formatted copying is unavailable. Use Download formatted article instead."); }
-          }}>Copy formatted article</button>
-          <button type="button" className={button} aria-pressed={expanded} onClick={() => setExpanded((v) => !v)}>
-            {expanded ? "Show insights" : "Expand editor"}
-          </button>
-          <button type="button" className={button} disabled={!text} onClick={() => {
-            const html = editor.current?.html() ?? "";
-            const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
-            const a = window.document.createElement("a"); a.href = url; a.download = "readability-draft.html"; a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-          }}>Download formatted article</button>
-          <button type="button" className={button} disabled={!history.length} onClick={undo}>
-            <Undo2 aria-hidden className="h-4 w-4" />
-            Undo change
-          </button>
-        </div>
+        {embedded ? (
+          <details className="mt-3">
+            <summary className="cursor-pointer text-sm font-medium">Editor actions</summary>
+            {editorActions}
+          </details>
+        ) : editorActions}
 
         <div className={`mt-6 grid items-start gap-6 ${showSidebar ? "xl:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
           <div className="min-w-0">

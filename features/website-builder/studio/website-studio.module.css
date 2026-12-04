@@ -1,0 +1,262 @@
+.studioRoot:global(.studio-workspace) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  background: #f1f3f7;
+}
+
+.studioRoot:global(.studio-workspace)::before {
+  content: none;
+}
+
+:global(.dark) .studioRoot:global(.studio-workspace) {
+  background: #14171d;
+}
+
+.topBar {
+  color-scheme: light;
+}
+
+:global(.dark) .topBar {
+  color-scheme: dark;
+}
+
+.moreActions > summary {
+  list-style: none;
+}
+
+.moreActions > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menuAction {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.menuAction:hover {
+  background: rgb(100 116 139 / 12%);
+}
+
+.menuAction:disabled {
+  opacity: .45;
+}
+
+.studioBody {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.workspaceGrid {
+  --inspector-width: clamp(337px, 30vw, var(--editor-width));
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: var(--inspector-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.studioRoot:global(.preview-only) .workspaceGrid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.workspaceGrid > :global(.editor-panel) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overscroll-behavior: contain;
+}
+
+.workspaceGrid .editorResizer:global(.editor-resizer) {
+  left: var(--inspector-width);
+}
+
+.studioRoot .workspaceGrid > :global(.preview-shell) {
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  margin-inline: auto;
+  padding: 12px;
+}
+
+.workspaceGrid > :global(.preview-shell)[data-device="tablet"],
+.workspaceGrid > :global(.preview-shell)[data-device="mobile"] {
+  max-width: 100%;
+  padding: 0;
+}
+
+.studioRoot .workspaceGrid > :global(.preview-shell) .studioPreviewCanvas {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  border-radius: 10px;
+}
+
+.studioRoot:global(.preview-only) .workspaceGrid > :global(.preview-shell)[data-device="desktop"] .studioPreviewCanvas {
+  border-radius: 0;
+}
+
+:global(#studio-viewport-portal-root) .studioPreviewCanvas {
+  height: 100dvh;
+  border-radius: 0;
+}
+
+.studioRoot:global(.preview-only) .workspaceGrid > :global(.preview-shell)[data-device="desktop"] {
+  padding: 0;
+}
+
+.studioRoot:global(.preview-only) .workspaceGrid > :global(.editor-panel) {
+  display: none;
+}
+
+.mobileNav {
+  display: none;
+}
+
+.directorBody {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  --line: rgb(15 23 42 / 12%);
+  --text: #1e293b;
+  --muted: #475569;
+  --accent: #3b5bdb;
+  --accent-rgb: 59, 91, 219;
+}
+
+:global(.dark) .directorBody {
+  --line: rgb(255 255 255 / 10%);
+  --text: #f1f5f9;
+  --muted: #aab6ca;
+  --accent: #8ba3ff;
+  --accent-rgb: 139, 163, 255;
+}
+
+.studioRoot .directorBody > :global(.voice-panel) {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: none;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.studioRoot .directorBody :global(.transcript) {
+  flex: 1;
+  height: auto;
+  min-height: 4rem;
+}
+
+.studioRoot .directorBody :global(.message p) {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.studioRoot .directorBody :global(.assistant-input textarea) {
+  min-width: 0;
+  background: transparent;
+}
+
+@media (max-width: 900px) {
+  .mobileNav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fff;
+  }
+
+  .mobileNav button {
+    min-height: 40px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    color: #334155;
+    background: #f8fafc;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .mobileNav button[aria-pressed="true"] {
+    border-color: #adbaf5;
+    color: #334ab2;
+    background: #edf0ff;
+  }
+
+  :global(.dark) .mobileNav,
+  :global(.dark) .mobileNav button {
+    border-color: #313642;
+    color: #e2e8f0;
+    background: #181c24;
+  }
+
+  :global(.dark) .mobileNav button[aria-pressed="true"] {
+    border-color: #697ad4;
+    color: #c7d1ff;
+    background: #22294a;
+  }
+
+  .workspaceGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspaceGrid > :global(.editor-panel) > div:first-child {
+    overflow: auto;
+  }
+
+  .studioRoot[data-mobile-view="canvas"] .workspaceGrid > :global(.editor-panel),
+  .studioRoot[data-mobile-view="editor"]:not(:global(.preview-only)) .workspaceGrid > :global(.preview-shell) {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .topBar {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+}
+
+.flagshipCanvas:global(.portfolio-preview) {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:global(#studio-viewport-portal-root) .flagshipCanvas:global(.portfolio-preview) {
+  height: 100dvh;
+}
+
+.flagshipCanvas > [data-flagship-header] {
+  position: sticky;
+  top: 0;
+}
+
+.flagshipCanvas:global(.content-draft-preview) > article {
+  padding: clamp(20px, 4vw, 48px);
+}

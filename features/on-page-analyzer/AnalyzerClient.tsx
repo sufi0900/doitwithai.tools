@@ -1,5 +1,8 @@
 "use client";
 
+import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import type { StudioAnalyzerControlProps } from "@/lib/studio/seo-audit-history";
+
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import PlatformBrandIcon from "@/features/tool-ui/PlatformBrandIcon";
@@ -114,19 +117,52 @@ function Badge({ status }: { status: Status }) {
     </span>
   );
 }
-export default function AnalyzerClient() {
+export default function AnalyzerClient({
+  initialUrl = "",
+  studioControl,
+}: {
+  initialUrl?: string;
+  studioControl?: StudioAnalyzerControlProps;
+} = {}) {
+  const transferredRuntime = useTransferredToolRuntime();
+  const embedded = Boolean(transferredRuntime?.workspaceOnly);
+  const isTransferred = Boolean(transferredRuntime?.isTransferredTool);
+  const suppressUrlHash = embedded || isTransferred;
   const [source, setSource] = useState<"url" | "paste">("url"),
-    [url, setUrl] = useState(""),
+    [url, setUrl] = useState(studioControl?.controlledUrl || initialUrl),
     [html, setHtml] = useState("");
-  const [keyword, setKeyword] = useState("content planning"),
+
+  useEffect(() => {
+    if (initialUrl) {
+      setUrl(initialUrl);
+    }
+  }, [initialUrl]);
+
+  useEffect(() => {
+    if (studioControl?.controlledUrl !== undefined) {
+      setUrl(studioControl.controlledUrl);
+    }
+  }, [studioControl?.controlledUrl]);
+
+  const [keyword, setKeyword] = useState(
+      studioControl?.controlledKeyword ?? "content planning",
+    ),
     [audience, setAudience] = useState("");
+
+  useEffect(() => {
+    if (studioControl?.controlledKeyword !== undefined) {
+      setKeyword(studioControl.controlledKeyword);
+    }
+  }, [studioControl?.controlledKeyword]);
   const [secondary, setSecondary] = useState(""),
     [related, setRelated] = useState(""),
     [targetGrade, setTargetGrade] = useState(9);
   const [page, setPage] = useState<PageSnapshot | null>(null),
     [changes, setChanges] = useState<Change[]>([]);
   const [mode, setMode] = useState<"audit" | "improve">("audit"),
-    [section, setSection] = useState<Section>("overview"),
+    [section, setSection] = useState<string>(
+      studioControl?.initialSection || "overview",
+    ),
     [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(false),
     [error, setError] = useState(""),
@@ -157,6 +193,30 @@ export default function AnalyzerClient() {
   const canvasRef = useRef<HTMLDivElement>(null);
   const pendingNavigation = useRef(false);
   const importScroll = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRunIdRef = useRef(0);
+
+  useEffect(() => {
+    if (studioControl?.restoredPage) {
+      setPage(studioControl.restoredPage as PageSnapshot);
+      setChanges([]);
+      setSection("overview");
+      setMode("audit");
+      setFilter("all");
+      setError("");
+    }
+  }, [studioControl?.restoredPage]);
+
+  useEffect(() => {
+    const runId = studioControl?.triggerRunId ?? 0;
+    if (runId > lastRunIdRef.current) {
+      lastRunIdRef.current = runId;
+      void runAudit(false, studioControl?.controlledUrl, false);
+    }
+  }, [studioControl?.triggerRunId]);
+
+  useEffect(() => {
+    studioControl?.onLoadingChange?.(loading);
+  }, [loading, studioControl]);
 
   const draft = useMemo(
     () => (page ? applyDraft(page, changes) : null),
@@ -192,7 +252,7 @@ export default function AnalyzerClient() {
     .sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
   const headings = active?.blocks.filter((b) => /^h[1-6]$/.test(b.tag)) || [];
 
-  function scrollToCategory(target: Section = section) {
+  function scrollToCategory(target: string = section) {
     const pane = target === "overview" ? reportRef.current : canvasRef.current;
     if (!pane) return;
     pane.focus({ preventScroll: true });
@@ -203,13 +263,13 @@ export default function AnalyzerClient() {
         : "smooth",
     });
   }
-  function navigateSection(next: Section, updateHistory = true) {
+  function navigateSection(next: string, updateHistory = true) {
     if (importScroll.current) clearTimeout(importScroll.current);
     setFilter("all");
-    if (updateHistory && window.location.hash !== sectionHash(next))
-      window.history.pushState(window.history.state, "", sectionHash(next));
+    if (!suppressUrlHash && updateHistory && window.location.hash !== sectionHash(next as Section))
+      window.history.pushState(window.history.state, "", sectionHash(next as Section));
     if (next === section) {
-      requestAnimationFrame(() => scrollToCategory(next));
+      requestAnimationFrame(() => scrollToCategory(next as Section));
       return;
     }
     pendingNavigation.current = true;
@@ -218,9 +278,10 @@ export default function AnalyzerClient() {
   useLayoutEffect(() => {
     if (!pendingNavigation.current || !active) return;
     pendingNavigation.current = false;
-    scrollToCategory(section);
+    scrollToCategory(section as Section);
   }, [section, active]);
   useEffect(() => {
+    if (suppressUrlHash) return;
     const restore = () => {
       const next = sectionFromHash(window.location.hash) || "overview";
       pendingNavigation.current = true;
@@ -235,11 +296,11 @@ export default function AnalyzerClient() {
       window.removeEventListener("popstate", restore);
       window.removeEventListener("hashchange", restore);
     };
-  }, []);
+  }, [suppressUrlHash]);
 
   // Auto-load ?url= & ?keyword= from query params or pre-load sample audit on initial mount
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (embedded) return;
     const params = new URLSearchParams(window.location.search);
     const paramUrl = params.get("url");
     const paramKw = params.get("keyword") || params.get("seed");
@@ -254,7 +315,9 @@ export default function AnalyzerClient() {
       void runAudit(true, undefined, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [embedded]);
+
+  useEmbeddedToolSample(() => { void runAudit(true, undefined, false); }, loading);
 
   useEffect(
     () => () => {
@@ -270,7 +333,8 @@ export default function AnalyzerClient() {
     editorRef.current?.focus();
   }, [editor]);
   useEffect(() => {
-    if (!editor) return;
+    const document = drawerRef.current?.ownerDocument;
+    if (!editor || !document) return;
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const handleKey = (e: KeyboardEvent) => {
@@ -336,8 +400,24 @@ export default function AnalyzerClient() {
           data.error?.message || "The page could not be analyzed.",
         );
       setPage(data.result);
+      const auditedSummary = summarize(
+        auditPage(
+          data.result,
+          studioControl?.controlledKeyword ?? keyword,
+          targetGrade,
+        ),
+      );
+      studioControl?.onPageAudited?.({
+        pageUrl: data.result.url || currentUrl,
+        pageTitle: data.result.title || "",
+        overallScore: auditedSummary.score ?? 0,
+        criticalCount: auditedSummary.critical,
+        reviewCount: auditedSummary.warnings,
+        passedCount: auditedSummary.passed,
+        rawPage: data.result,
+      });
       setChanges([]);
-      setSection(sectionFromHash(window.location.hash) || "overview");
+      setSection(suppressUrlHash ? "overview" : sectionFromHash(window.location.hash) || "overview");
       setMode("audit");
       setFilter("all");
       setReview(null);
@@ -358,7 +438,7 @@ export default function AnalyzerClient() {
         importScroll.current = setTimeout(
           () =>
             scrollToCategory(
-              sectionFromHash(window.location.hash) || "overview",
+              suppressUrlHash ? "overview" : sectionFromHash(window.location.hash) || "overview",
             ),
           80,
         );
@@ -378,7 +458,7 @@ export default function AnalyzerClient() {
     if (!draft) return;
     suggestRef.current?.abort();
     setSuggesting(false);
-    openerRef.current = document.activeElement as HTMLElement;
+    openerRef.current = reportRef.current?.ownerDocument.activeElement as HTMLElement | null;
     const value =
       field === "title"
         ? draft.title
@@ -610,29 +690,45 @@ export default function AnalyzerClient() {
       ),
       "application/json",
     );
+  const isStudioSidebarActive = Boolean(
+    studioControl?.studioSidebarItem &&
+      section === studioControl.studioSidebarItem.id,
+  );
+
   return (
-    <div className={styles.app} id="on-page-analyzer">
+    <div
+      className={styles.app}
+      id="on-page-analyzer"
+      data-studio-single-scroll={studioControl?.hideInputCard ? "true" : undefined}
+    >
       <ToolRunOverlay
         active={loading || suggesting || reviewBusy}
         title="Running on-page SEO & content audit"
         description="Inspecting metadata, headings, internal/external links, schema, and editorial signals."
       />
-      <section className={styles.inputCard} aria-label="Start a page audit">
-        <div className={styles.panelTitle}>
-          <div className="flex items-center gap-3">
-            <PlatformBrandIcon
-              brand="onpage-writer"
-              slug="on-page-ai-seo-analyzer"
-              size={42}
-            />
-            <div>
-              <span className={styles.eyebrow}>
-                36+ Factor SEO, AEO/GEO &amp; Visual Engagement Audit
-              </span>
-              <h2>Audit &amp; Improve Any Webpage in Real Time.</h2>
-            </div>
+      {!studioControl?.hideInputCard && (
+        <section data-wb-input-panel className={styles.inputCard} aria-label="Start a page audit">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className={styles.segment}>
+            <button
+              type="button"
+              aria-pressed={source === "url"}
+              onClick={() => setSource("url")}
+            >
+              <Globe2 size={16} />
+              Page URL
+            </button>
+            <button
+              type="button"
+              aria-pressed={source === "paste"}
+              onClick={() => setSource("paste")}
+            >
+              <FileCode2 size={16} />
+              Paste HTML
+            </button>
           </div>
           <button
+            data-wb-workspace-intro
             className={styles.quiet}
             type="button"
             disabled={loading}
@@ -640,24 +736,6 @@ export default function AnalyzerClient() {
           >
             <Play size={15} />
             Try example
-          </button>
-        </div>
-        <div className={styles.segment}>
-          <button
-            type="button"
-            aria-pressed={source === "url"}
-            onClick={() => setSource("url")}
-          >
-            <Globe2 size={16} />
-            Page URL
-          </button>
-          <button
-            type="button"
-            aria-pressed={source === "paste"}
-            onClick={() => setSource("paste")}
-          >
-            <FileCode2 size={16} />
-            Paste HTML
           </button>
         </div>
         {!page && section !== "overview" && (
@@ -799,6 +877,7 @@ export default function AnalyzerClient() {
           </div>
         )}
       </section>
+      )}
 
       {page && active && (
         <EvidenceReviewScope key={page.checkedAt}>
@@ -915,7 +994,7 @@ export default function AnalyzerClient() {
                 </small>
               </div>
             </section>
-            <div className={styles.metrics}>
+            <div className={styles.metrics} data-wb-mobile-stack>
               <div>
                 <span>Needs attention</span>
                 <strong className={styles.redText}>
@@ -944,7 +1023,7 @@ export default function AnalyzerClient() {
 
             <CategoryReport
               findings={findings}
-              active={section}
+              active={section as Section}
               onSelect={navigateSection}
             />
 
@@ -1122,6 +1201,26 @@ export default function AnalyzerClient() {
                     </button>
                   );
                 })}
+                {studioControl?.studioSidebarItem && (
+                  <button
+                    key={studioControl.studioSidebarItem.id}
+                    type="button"
+                    aria-current={
+                      section === studioControl.studioSidebarItem.id
+                        ? "page"
+                        : undefined
+                    }
+                    onClick={() =>
+                      navigateSection(studioControl.studioSidebarItem!.id)
+                    }
+                  >
+                    <Sparkles size={17} />
+                    <span>{studioControl.studioSidebarItem.label}</span>
+                    {studioControl.studioSidebarItem.badge && (
+                      <b>{studioControl.studioSidebarItem.badge}</b>
+                    )}
+                  </button>
+                )}
                 <div className={styles.navNote}>
                   <ShieldCheck size={18} />
                   <p>
@@ -1134,17 +1233,24 @@ export default function AnalyzerClient() {
                 tabIndex={-1}
                 className={styles.canvas}
                 id="audit-category-content"
-                aria-label={`${SECTIONS.find((s) => s.id === section)?.label} report`}
+                aria-label={`${(isStudioSidebarActive ? studioControl?.studioSidebarItem?.label : SECTIONS.find((s) => s.id === section)?.label) || "Audit"} report`}
               >
                 <span className={styles.srOnly} role="status">
-                  Viewing {SECTIONS.find((s) => s.id === section)?.label}
+                  Viewing{" "}
+                  {isStudioSidebarActive
+                    ? studioControl?.studioSidebarItem?.label
+                    : SECTIONS.find((s) => s.id === section)?.label}
                 </span>
-                {section !== "overview" && (
-                  <SectionScore
-                    category={categorySummaries.find((c) => c.id === section)!}
-                    findings={findings.filter((f) => f.section === section)}
-                  />
-                )}
+                {isStudioSidebarActive && studioControl?.studioSidebarItem ? (
+                  studioControl.studioSidebarItem.content
+                ) : (
+                  <>
+                    {section !== "overview" && (
+                      <SectionScore
+                        category={categorySummaries.find((c) => c.id === section)!}
+                        findings={findings.filter((f) => f.section === section)}
+                      />
+                    )}
 
                 {section === "overview" && (
                   <>
@@ -1602,6 +1708,8 @@ export default function AnalyzerClient() {
                       conclusions about the whole page.
                     </p>
                   </div>
+                )}
+                  </>
                 )}
                 {mode === "improve" && (
                   <section className={styles.changePanel}>

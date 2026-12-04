@@ -1,4 +1,5 @@
 // features/articles/legacy/articleData.js
+import { cache } from "react";
 import { client } from "@/sanity/lib/client";
 import { redisHelpers } from "@/app/lib/redis";
 import { urlForImage } from "@/sanity/lib/image";
@@ -31,7 +32,7 @@ export async function getAllArticleSlugs(schemaTypeName) {
   }
 }
 
-export async function getArticleData(slug, schemaTypeName, tagName = schemaTypeName) {
+export const getArticleData = cache(async function getArticleData(slug, schemaTypeName, tagName = schemaTypeName) {
   // 1. Check code-managed static / snapshot articles first (0ms latency, 100% git-controlled)
   const staticDoc = getStaticArticle(slug, schemaTypeName);
   if (staticDoc) {
@@ -125,7 +126,7 @@ export async function getArticleData(slug, schemaTypeName, tagName = schemaTypeN
     console.error(`Server-side fetch for slug ${slug} (${schemaTypeName}) failed:`, error.message);
     return null;
   }
-}
+});
 
 export function resolveArticleImageUrl(mainImage) {
   if (!mainImage) return null;

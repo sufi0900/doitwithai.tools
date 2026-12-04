@@ -1,0 +1,206 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { WriterAuthClientError, writerAuthorizedFetch } from "./writer-auth-client";
+import { notifyStudioArticlesChanged } from "@/lib/studio/article-library";
+import { isWriterJobActive, type WriterJobSummary, type WriterJobView } from "./background-writer";
+import { patchWorkspace, workspace } from "./model";
+import type { useWorkspace } from "./useWorkspace";
+
+const endpoint = "/api/writer-workspace/jobs";
+
+export class WriterJobApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly retryable: boolean;
+
+  constructor(
+    message: string,
+    status: number,
+    code: string,
+    retryable = status === 0 || status >= 500 || status === 429,
+  ) {
+    super(message);
+    this.name = "WriterJobApiError";
+    this.status = status;
+    this.code = code;
+    this.retryable = retryable;
+  }
+
+  get isAuthError(): boolean {
+    return (
+      this.status === 401 ||
+      this.code === "writer_session_missing" ||
+      this.code === "writer_session_expired"
+    );
+  }
+
+  get isUnavailable(): boolean {
+    return (
+      this.status === 503 ||
+      this.status === 502 ||
+      this.status === 504 ||
+      this.status === 429 ||
+      this.status === 0 ||
+      this.code === "writer_jobs_unavailable" ||
+      this.code === "writer_auth_unavailable" ||
+      this.code === "writer_timeout"
+    );
+  }
+}
+
+async function writerRequest(path: string, init?: RequestInit, timeoutMs?: number) {
+  let response: Response;
+  try {
+    response = await writerAuthorizedFetch(
+      endpoint + path,
+      { cache: "no-store", ...init },
+      undefined,
+      timeoutMs !== undefined ? { timeoutMs } : undefined,
+    );
+  } catch (error) {
+    if (init?.signal?.aborted) throw error;
+    if (error instanceof WriterAuthClientError) {
+      throw new WriterJobApiError(error.message, error.status, error.code, error.retryable);
+    }
+    throw new WriterJobApiError(
+      "The background writing service timed out or could not be reached.",
+      0,
+      "writer_timeout",
+      true,
+    );
+  }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const code =
+      typeof body.code === "string" && body.code
+        ? body.code
+        : `http_${response.status}`;
+    const message =
+      typeof body.error === "string" && body.error
+        ? body.error
+        : "Could not reach the writing service.";
+    throw new WriterJobApiError(message, response.status, code);
+  }
+  return body;
+}
+
+export async function listWriterJobs(
+  signal?: AbortSignal,
+  timeoutMs = 8_000,
+): Promise<WriterJobSummary[]> {
+  const data = await writerRequest("", { signal }, timeoutMs);
+  return data.jobs;
+}
+
+export async function readWriterJob(
+  id: string,
+  signal?: AbortSignal,
+  timeoutMs = 8_000,
+): Promise<WriterJobView | null> {
+  const data = await writerRequest(`?id=${encodeURIComponent(id)}`, { signal }, timeoutMs);
+  return data.job;
+}
+
+export async function changeWriterJob(id: string, action: "pause" | "resume" | "delete"): Promise<WriterJobView | null> {
+  const data = await writerRequest("", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, action }),
+  });
+  notifyStudioArticlesChanged();
+  return data.job;
+}
+
+export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enabled: boolean, initialJob?: WriterJobView | null) {
+  const id = store.project.projectId;
+  const [job, setJob] = useState<WriterJobView | null>(initialJob ?? null);
+  const [pendingId, setPendingId] = useState("");
+  const [error, setError] = useState<{ id: string; message: string } | null>(null);
+  const selected = job?.projectId === id ? job : null;
+  const running = isWriterJobActive(selected?.status);
+  const { ready, current, update, save } = store;
+  const pending = pendingId === id;
+
+  useEffect(() => {
+    if (!enabled || !ready) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
+    const poll = async () => {
+      let next: WriterJobView | null | undefined;
+      try {
+        next = await readWriterJob(id, controller.signal);
+        failures = 0;
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (err instanceof WriterJobApiError && err.isAuthError) {
+          return;
+        }
+        failures++;
+      }
+      if (controller.signal.aborted) return;
+      if (next !== undefined) {
+        setJob((previous) => previous?.projectId === id && next && previous.updatedAt > next.updatedAt ? previous : next);
+      }
+      if (next === undefined) {
+        const delayMs = Math.min(60_000, 5_000 * 2 ** Math.min(failures - 1, 4));
+        timer = setTimeout(poll, delayMs);
+      } else if (isWriterJobActive(next?.status)) {
+        timer = setTimeout(poll, 2_500);
+      }
+    };
+    void poll();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [enabled, id, ready, pending]);
+
+  useEffect(() => {
+    if (!enabled || !ready || selected?.status !== "done") return;
+    if (current.current.projectId !== id || workspace(current.current).backgroundCheckpoint === selected.updatedAt) return;
+    const completed = patchWorkspace(selected.project, { backgroundCheckpoint: selected.updatedAt });
+    void save(update(completed));
+  }, [enabled, ready, selected, id, current, update, save]);
+
+  async function start(prepareOutline = true) {
+    if (pending || running) return;
+    const project = current.current;
+    setError(null);
+    setPendingId(project.projectId);
+    void save(project);
+    try {
+      const body = JSON.stringify({ action: "start", project, prepareOutline });
+      const result = await writerRequest("", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        keepalive: new Blob([body]).size < 60_000,
+      });
+      setJob(result.job);
+      notifyStudioArticlesChanged();
+    } catch (e) {
+      setError({ id: project.projectId, message: e instanceof Error ? e.message : "The article could not be queued." });
+    } finally {
+      setPendingId("");
+    }
+  }
+
+  async function change(action: "pause" | "resume") {
+    setPendingId(id);
+    setError(null);
+    try {
+      const result = await changeWriterJob(id, action);
+      setJob(result);
+    } catch (e) {
+      setError({ id, message: e instanceof Error ? e.message : "The writing status could not be updated." });
+    } finally {
+      setPendingId("");
+    }
+  }
+
+  const applyingCompleted = selected?.status === "done" &&
+    workspace(store.project).backgroundCheckpoint !== selected.updatedAt;
+  return { job: selected, running, pending, applyingCompleted, error: error?.id === id ? error.message : "", dismissError: () => setError(null), start, change };
+}

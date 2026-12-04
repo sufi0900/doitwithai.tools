@@ -1,5 +1,7 @@
 "use client";
 
+import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 
 import { AlertCircle } from "lucide-react";
@@ -287,6 +289,7 @@ const INITIAL_SAMPLE_RESPONSE: MetaTitleApiResponse = {
 };
 
 export default function MetaTitleGeneratorClient() {
+  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<MetaTitleApiResponse | null>(
@@ -329,7 +332,7 @@ export default function MetaTitleGeneratorClient() {
         title="Generating 25 SERP-calibrated meta title options"
         description="Scoring pixel widths, search intent alignment, and click clarity across 5 lenses."
       />
-      <div className="mb-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div data-wb-workspace-intro className="mb-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ["5", "Optimization lenses"],
           ["25", "Distinct candidates"],
@@ -338,10 +341,10 @@ export default function MetaTitleGeneratorClient() {
         ].map(([value, label]) => (
           <div
             key={label}
-            className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-white backdrop-blur-md"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 dark:border-white/15 dark:bg-white/10 dark:text-white"
           >
             <p className="text-2xl font-black">{value}</p>
-            <p className="mt-1 text-xs font-semibold text-blue-100/80">
+            <p className="mt-1 text-xs font-semibold text-slate-600 dark:text-blue-100/80">
               {label}
             </p>
           </div>
@@ -358,7 +361,7 @@ export default function MetaTitleGeneratorClient() {
         }}
       />
 
-      <GenerationOverlay active={busy} />
+      {!embedded && <GenerationOverlay active={busy} />}
 
       {error && (
         <div

@@ -1,6 +1,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import type { NextRequest } from "next/server";
+import { safeStderrLog } from "./request-body";
 
 type LimitResult = {
   allowed: boolean;
@@ -31,7 +32,7 @@ function getRedis() {
   return redis;
 }
 
-function getClientKey(request: NextRequest) {
+function getClientKey(request: Request) {
   const forwarded = request.headers
     .get("x-forwarded-for")
     ?.split(",")[0]
@@ -50,9 +51,6 @@ async function incrementWindow(key: string, ttlSeconds: number) {
     if (ttl < 0) await activeRedis.expire(key, ttlSeconds);
     return { count, ttl: ttl > 0 ? ttl : ttlSeconds };
   }
-
-  if (process.env.NODE_ENV === "production")
-    throw new Error("Shared Redis rate limiting is required in production");
 
   return incrementMemoryWindow(key, ttlSeconds);
 }
@@ -90,7 +88,7 @@ function validLimit(fallback: number, value: number) {
 }
 
 export async function checkAiToolRateLimit(
-  request: NextRequest,
+  request: Request,
   toolId: string,
   options: LimitOptions = {},
 ): Promise<LimitResult> {
@@ -114,13 +112,14 @@ export async function checkAiToolRateLimit(
 
   let daily: { count: number; ttl: number };
   let burst: { count: number; ttl: number };
+  const isVercelPreview = process.env.VERCEL_ENV === "preview";
   let usedFallback = false;
   let fallbackKeys: string[] = [];
   let fallbackExpiries: number[] = [];
   const fallback = () => {
     usedFallback = true;
-    dailyLimit = Math.min(dailyLimit, 2);
-    burstLimit = 1;
+    dailyLimit = Math.min(dailyLimit, isVercelPreview ? 15 : 2);
+    burstLimit = Math.min(burstLimit, isVercelPreview ? 6 : 1);
     fallbackKeys = [
       `ai-tools:quota:${safeToolId}:day:${clientKey}`,
       `ai-tools:quota:${safeToolId}:burst:${clientKey}`,
@@ -150,7 +149,10 @@ export async function checkAiToolRateLimit(
     );
     return windows;
   };
-  if (options.allowPlanLimitFallback && planLimitCooldownUntil > Date.now()) {
+  if (
+    (options.allowPlanLimitFallback || isVercelPreview) &&
+    planLimitCooldownUntil > Date.now()
+  ) {
     [daily, burst] = fallback();
   } else {
     try {
@@ -159,14 +161,15 @@ export async function checkAiToolRateLimit(
         incrementWindow(`ai-tools:${safeToolId}:burst:${clientKey}`, 600),
       ]);
     } catch (cause) {
-      // Only a confirmed plan-capacity failure activates the bounded fallback.
-      // Missing credentials, authentication failures, and outages remain fail-closed.
-      if (
-        !options.allowPlanLimitFallback ||
-        !(cause instanceof Error) ||
-        !/database has reached.*(?:fixed )?plan limits/i.test(cause.message)
-      )
+      const errorMessage =
+        cause instanceof Error ? cause.message : String(cause);
+      const isPlanLimitError =
+        Boolean(options.allowPlanLimitFallback) &&
+        /database has reached.*(?:fixed )?plan limits/i.test(errorMessage);
+      if (!isVercelPreview && !isPlanLimitError) {
         throw cause;
+      }
+      safeStderrLog({ event: "rate_limit_redis_fallback", toolId: safeToolId });
       planLimitCooldownUntil = Date.now() + 60_000;
       [daily, burst] = fallback();
     }
@@ -236,7 +239,9 @@ export async function checkAiToolRateLimit(
 }
 
 export function checkMetaTitleRateLimit(request: NextRequest) {
-  return checkAiToolRateLimit(request, "meta-title");
+  return checkAiToolRateLimit(request, "meta-title", {
+    allowPlanLimitFallback: true,
+  });
 }
 
 // Classify infrastructure errors without returning Redis commands or credentials.
@@ -250,16 +255,14 @@ export function rateLimitFailure(cause: unknown) {
         ? "REDIS_AUTH_FAILED"
         : "REDIS_UNAVAILABLE";
   const requestId = randomUUID();
-  process.stderr.write(
-    JSON.stringify({
-      event: "ai_preflight_failure",
-      stage: "rate_limit",
-      reason,
-      requestId,
-      gemini: "not_attempted",
-      groq: "not_attempted",
-    }) + "\n",
-  );
+  safeStderrLog({
+    event: "ai_preflight_failure",
+    stage: "rate_limit",
+    reason,
+    requestId,
+    gemini: "not_attempted",
+    groq: "not_attempted",
+  });
   return {
     code: "RATE_LIMIT_UNAVAILABLE",
     message: `Generation stopped before AI requests: ${reason}. Gemini: not attempted. Groq: not attempted. Reference: ${requestId}`,

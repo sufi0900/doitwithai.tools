@@ -46,3 +46,12 @@ push-error.txt
 # Generated portable tool bundles
 /public/portable-tools
 /.portable-build
+
+# Cloudflare Workers / OpenNext
+/.open-next
+/.wrangler
+/.dev.vars
+
+# Remotion standalone hero video workspace build/deps
+/scripts/hero-video/node_modules/
+/scripts/hero-video/out/

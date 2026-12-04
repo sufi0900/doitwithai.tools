@@ -6,6 +6,7 @@
 import { getImagesForPage, brandImages } from '../brand-assets/brandImagesData';
 
 const BASE_URL = 'https://doitwithai.tools';
+export const revalidate = 3600;
 
 export async function GET() {
   const currentDate = new Date().toISOString();
@@ -55,7 +56,11 @@ ${validPages.map(page => `  <url>
 </urlset>`;
 
   return new Response(sitemap, {
-    headers: { 'Content-Type': 'application/xml' }
+    headers: {
+      'Content-Type': 'application/xml',
+      'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
+      'CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+    },
   });
 }
 

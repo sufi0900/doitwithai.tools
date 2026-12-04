@@ -14,6 +14,8 @@ import {
 } from "@/features/prompts/details";
 import styles from "@/features/prompts/prompts.module.css";
 
+export const revalidate = 3600;
+
 const origin = "https://doitwithai.tools";
 const title =
   "960+ AI & ChatGPT Prompts for SEO, Content, Video & Infographics | Do It With AI Tools";

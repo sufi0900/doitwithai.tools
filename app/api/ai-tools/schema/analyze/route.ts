@@ -18,6 +18,7 @@ import {
   schemaAnalysisOutputSchema,
 } from "@/features/schema-generator/schema";
 import { fetchPageSignals } from "@/features/schema-generator/server/fetch-page";
+import { runWithRequestByok } from "@/lib/ai-tools/request-byok";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -27,7 +28,7 @@ function errorResponse(message: string, status: number, code: string) {
   return NextResponse.json({ error: { message, code } }, { status });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 25_000) {
     return errorResponse(
@@ -218,4 +219,8 @@ export async function POST(request: NextRequest) {
       "ANALYSIS_FAILED",
     );
   }
+}
+
+export function POST(request: NextRequest) {
+  return runWithRequestByok(request, () => handlePost(request));
 }

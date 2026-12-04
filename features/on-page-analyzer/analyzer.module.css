@@ -2312,3 +2312,14 @@
 .scoreHero {
   align-items: center;
 }
+
+/* Studio Single-Scroll Mode: disables inner vertical scroll containers inside /studio/on-page */
+.app[data-studio-single-scroll="true"],
+.app[data-studio-single-scroll="true"] .report,
+.app[data-studio-single-scroll="true"] .workspace,
+.app[data-studio-single-scroll="true"] .canvas,
+.app[data-studio-single-scroll="true"] .auditNav {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
