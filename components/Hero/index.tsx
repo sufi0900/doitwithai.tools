@@ -10,48 +10,58 @@ const HERO_ALT =
 
 export default function Hero() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [motionAllowed, setMotionAllowed] = useState(false);
+  const [hasVideoFrame, setHasVideoFrame] = useState(false);
 
   useEffect(() => {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const syncMotion = () => {
-      setReducedMotion(motionQuery.matches);
+      setMotionAllowed(!motionQuery.matches);
+      if (motionQuery.matches) setHasVideoFrame(false);
     };
     syncMotion();
     motionQuery.addEventListener("change", syncMotion);
-    return () => {
-      motionQuery.removeEventListener("change", syncMotion);
-    };
+    return () => motionQuery.removeEventListener("change", syncMotion);
   }, []);
 
   useEffect(() => {
     const player = videoRef.current;
-    if (!player || reducedMotion) return;
+    if (!player || !motionAllowed) return;
 
-    let isVisible = true;
+    let active = true;
+    let isVisible = typeof IntersectionObserver === "undefined";
     const syncPlayback = () => {
       if (isVisible && !document.hidden) {
-        void player.play().catch(() => {});
+        // Set the live property before requesting playback for muted autoplay.
+        player.muted = true;
+        void player.play().catch((error: unknown) => {
+          if (active && !(error instanceof DOMException && error.name === "AbortError")) {
+            setHasVideoFrame(false);
+          }
+        });
       } else {
         player.pause();
       }
     };
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        isVisible = Boolean(entry?.isIntersecting);
-        syncPlayback();
-      },
-      { threshold: 0.2 },
-    );
-
-    observer.observe(player);
+    const observer = typeof IntersectionObserver === "undefined"
+      ? null
+      : new IntersectionObserver(
+          ([entry]) => {
+            isVisible = (entry?.intersectionRatio ?? 0) >= 0.2;
+            syncPlayback();
+          },
+          { threshold: 0.2 },
+        );
+    observer?.observe(player);
+    if (!observer) syncPlayback();
     document.addEventListener("visibilitychange", syncPlayback);
     return () => {
-      observer.disconnect();
+      active = false;
+      observer?.disconnect();
       document.removeEventListener("visibilitychange", syncPlayback);
+      player.pause();
     };
-  }, [reducedMotion]);
+  }, [motionAllowed]);
 
   return (
     <section
@@ -112,28 +122,29 @@ export default function Hero() {
           {/* Right 7 Columns: Clean 3:2 Framed 60fps Motion-Graphic Stage */}
           <div className="lg:col-span-7">
             <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-[#0B1221] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.22)] dark:border-slate-800 dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)]">
-              {reducedMotion ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={HERO_POSTER}
-                  alt={HERO_ALT}
-                  width={1440}
-                  height={960}
-                  className="block h-full w-full object-cover"
-                />
-              ) : (
+              {/* Keep a real image in the first HTML response, independent of video loading. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={HERO_POSTER}
+                alt={HERO_ALT}
+                width={1440}
+                height={960}
+                {...{ fetchpriority: "high" }}
+                className="block h-full w-full object-cover"
+              />
+              {motionAllowed && (
                 <video
                   ref={videoRef}
                   width={1440}
                   height={960}
-                  autoPlay
                   loop
                   muted
                   playsInline
-                  preload="metadata"
-                  poster={HERO_POSTER}
-                  aria-label={HERO_ALT}
-                  className="block h-full w-full object-cover"
+                  preload="none"
+                  aria-hidden="true"
+                  onPlaying={() => setHasVideoFrame(true)}
+                  onError={() => setHasVideoFrame(false)}
+                  className={`pointer-events-none absolute inset-0 h-full w-full object-cover motion-reduce:hidden ${hasVideoFrame ? "opacity-100" : "opacity-0"}`}
                 >
                   <source src="/hero/studio-showcase.webm" type="video/webm" />
                   <source src="/hero/studio-showcase.mp4" type="video/mp4" />
