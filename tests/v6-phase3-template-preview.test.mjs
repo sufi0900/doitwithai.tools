@@ -22,10 +22,13 @@ test("V6 Phase 3 displays ALL 16 TEMPLATE_CONTRACTS + E-Commerce and renders ful
 
   assert.ok(preview.includes('data-testid="v6-template-readonly-preview"'));
   assert.ok(preview.includes('data-testid="v6-use-and-edit-template-btn"'));
-  assert.ok(preview.includes("TEMPLATE_CONTRACTS"));
+  assert.ok(preview.includes("getTemplate(templateSlug)"));
   assert.ok(preview.includes("fixed inset-0 z-[100]"));
-  assert.ok(preview.includes("/ai-website-builder/studio/demo?template="));
-  assert.ok(preview.includes("EcommerceProductGridBlock"));
+  assert.ok(preview.includes("<TemplateStudioPreview"));
+  assert.ok(preview.includes("previewDevice={viewport}"));
+  assert.ok(preview.includes("<TemplateDocumentCanvasV6"));
+  const storefront = read("features/website-builder/dashboard/StorefrontTemplateHome.tsx");
+  assert.ok(storefront.includes("<EcommerceProductGridBlock"));
   assert.ok(!preview.includes("useEffect"));
   assert.ok(preview.includes("createTemplateDraftV6"));
 });

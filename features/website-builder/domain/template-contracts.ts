@@ -124,5 +124,8 @@ export function isEditorialFlagshipTemplate(id: string): boolean {
 }
 
 export function isLightTemplate(id: string): boolean {
-  return ["authority-niche-blog", "professional-2d", "rose-studio", "olive-journal"].includes(id);
+  return [
+    "authority-niche-blog", "professional-2d", "rose-studio", "olive-journal",
+    "consultant-lead-engine", "creator-newsletter-hub", "startup-service-agency",
+  ].includes(id);
 }

@@ -795,7 +795,7 @@ body.light-theme {
   border-color: var(--line);
   background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
 }
-.studio.light-theme .ambient-grid {
+:is(.studio.light-theme,.portfolio-preview.light-theme) .ambient-grid {
   background-image:
     linear-gradient(rgba(0,0,0,.04) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0,0,0,.04) 1px, transparent 1px);
@@ -803,30 +803,30 @@ body.light-theme {
 }
 
 /* Portfolio copy */
-.studio.light-theme .portfolio-copy { color: var(--text); }
-.studio.light-theme .availability { color: #475569; }
-.studio.light-theme .availability i { background: #22c55e; box-shadow: 0 0 12px #22c55e; }
-.studio.light-theme .kicker { color: var(--accent); }
-.studio.light-theme .intro { color: #475569; }
-.studio.light-theme .hero-actions button {
+:is(.studio.light-theme,.portfolio-preview.light-theme) .portfolio-copy { color: var(--text); }
+:is(.studio.light-theme,.portfolio-preview.light-theme) .availability { color: #475569; }
+:is(.studio.light-theme,.portfolio-preview.light-theme) .availability i { background: #22c55e; box-shadow: 0 0 12px #22c55e; }
+:is(.studio.light-theme,.portfolio-preview.light-theme) .kicker { color: var(--accent); }
+:is(.studio.light-theme,.portfolio-preview.light-theme) .intro { color: #475569; }
+:is(.studio.light-theme,.portfolio-preview.light-theme) .hero-actions button {
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;
 }
-.studio.light-theme .hero-actions .ghost {
+:is(.studio.light-theme,.portfolio-preview.light-theme) .hero-actions .ghost {
   background: transparent;
   color: var(--accent);
   border-color: var(--line);
 }
-.studio.light-theme .focus-card {
+:is(.studio.light-theme,.portfolio-preview.light-theme) .focus-card {
   border-color: rgba(var(--accent-rgb),.25);
   background: rgba(var(--accent-rgb),.05);
 }
-.studio.light-theme .focus-card span { color: var(--accent); }
-.studio.light-theme .focus-card p { color: var(--muted); }
+:is(.studio.light-theme,.portfolio-preview.light-theme) .focus-card span { color: var(--accent); }
+:is(.studio.light-theme,.portfolio-preview.light-theme) .focus-card p { color: var(--muted); }
 
 /* Scene stage & caption */
-.studio.light-theme .scene-stage canvas { cursor: grab; }
+:is(.studio.light-theme,.portfolio-preview.light-theme) .scene-stage canvas { cursor: grab; }
 .studio.light-theme .scene-caption {
   border-color: var(--line);
   background: rgba(248,250,252,.85);
@@ -906,13 +906,13 @@ body.light-theme {
 .studio.light-theme .studio-template-picker button.selected>i { background: var(--accent); }
 
 /* Sections */
-.studio.light-theme .portfolio-section,
+:is(.studio.light-theme,.portfolio-preview.light-theme) .portfolio-section,
 .studio.light-theme .published-content-shell,
 .studio.light-theme .blog-index,
 .studio.light-theme .projects-index {
   background: transparent;
 }
-.studio.light-theme .portfolio-section::after {
+:is(.studio.light-theme,.portfolio-preview.light-theme) .portfolio-section::after {
   border-color: rgba(var(--accent-rgb),.1);
   box-shadow: 0 0 75px rgba(var(--accent-rgb),.05);
 }
@@ -952,19 +952,19 @@ body.light-theme {
 .studio.light-theme .published-content-cover,
 .studio.light-theme .blog-card-cover,
 .studio.light-theme .projects-index article>div,
-.studio.light-theme .case-study-cover,
-.studio.light-theme .case-study-gallery figure { background: #f1f5f9; }
+:is(.studio.light-theme,.portfolio-preview.light-theme) .case-study-cover,
+:is(.studio.light-theme,.portfolio-preview.light-theme) .case-study-gallery figure { background: #f1f5f9; }
 
 /* Experience & work grid */
 .studio.light-theme .experience-list article { border-color: var(--line); }
 .studio.light-theme .experience-list article>div:first-child { color: var(--muted); }
 .studio.light-theme .experience-list article>div:first-child i { background: var(--accent); }
 .studio.light-theme .experience-list h3,
-.studio.light-theme .work-grid h3,
+:is(.studio.light-theme,.portfolio-preview.light-theme) .work-grid h3,
 .studio.light-theme .capability-grid h3 { color: var(--text); }
 .studio.light-theme .experience-list strong { color: var(--accent); }
 .studio.light-theme .experience-list p,
-.studio.light-theme .work-grid p,
+:is(.studio.light-theme,.portfolio-preview.light-theme) .work-grid p,
 .studio.light-theme .contact-location { color: var(--muted); }
 .studio.light-theme .capability-grid article {
   background: rgba(0,0,0,.02);
@@ -973,17 +973,17 @@ body.light-theme {
 .studio.light-theme .capability-grid article>span { color: var(--accent); }
 .studio.light-theme .capability-grid article>div { background: rgba(0,0,0,.06); }
 .studio.light-theme .capability-grid article>div i { background: var(--accent); }
-.studio.light-theme .work-grid article {
+:is(.studio.light-theme,.portfolio-preview.light-theme) .work-grid article {
   background: linear-gradient(145deg, rgba(var(--accent-rgb),.03), rgba(0,0,0,.01));
   border-color: var(--line);
 }
-.studio.light-theme .work-grid article>span { color: var(--accent); }
+:is(.studio.light-theme,.portfolio-preview.light-theme) .work-grid article>span { color: var(--accent); }
 .studio.light-theme .technology-list em {
   border-color: var(--line);
   background: rgba(0,0,0,.03);
   color: #475569;
 }
-.studio.light-theme .work-grid article>a { color: var(--accent); }
+:is(.studio.light-theme,.portfolio-preview.light-theme) .work-grid article>a { color: var(--accent); }
 
 /* Contact */
 .studio.light-theme .contact-section { color: var(--text); }
@@ -1047,7 +1047,7 @@ body.public-site.light-theme {
    class (only .studio.light-theme), so it needs its own copy of this rule;
    without it the section wrapper kept its base near-black gradient while the
    hero above it correctly went light. */
-.studio.light-theme .portfolio-sections,
+:is(.studio.light-theme,.portfolio-preview.light-theme) .portfolio-sections,
 .public-site.light-theme .portfolio-sections {
   background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 50%, #f8fafc 100%);
   color: var(--text);
@@ -1709,11 +1709,11 @@ body.public-site.light-theme {
 .template-professional-2d:is(.published-content-page,.case-study-page) :is(.blog-index article h2,.projects-index article h2,.case-study-story h2) { color:var(--ink);font-family:Georgia,serif; }
 .template-professional-2d:is(.published-content-page,.case-study-page) :is(.structured-content,.structured-content p,.structured-content li,.case-study-story p) { color:#3f4640; }
 /* The two standalone Studio previews are separate surfaces from the app chrome. */
-.studio-workspace .content-draft-preview.template-professional-2d { --accent:var(--accent);--accent-rgb:121,84,67;--text:#252722;--muted:#5d625d;--line:#d7d3c9;background:var(--paper);color:var(--ink); }
-.studio-workspace .content-draft-preview.template-professional-2d .preview-back-button { background:#f9f7f2;color:var(--accent);border-color:var(--line); }
-.studio-workspace .content-draft-preview.template-professional-2d :is(h1,h2,h3) { color:var(--ink);font-family:Georgia,serif; }
-.studio-workspace .content-draft-preview.template-professional-2d :is(.draft-excerpt,.structured-content p,.structured-content li,.blog-index article p) { color:#3f4640; }
-.studio-workspace .content-draft-preview.template-professional-2d .blog-index article { background:#f9f7f2;border-color:var(--line); }
+.portfolio-preview.content-draft-preview.template-professional-2d { --accent-rgb:121,84,67;--text:#252722;--muted:#5d625d;--line:#d7d3c9;background:var(--paper);color:var(--ink); }
+.portfolio-preview.content-draft-preview.template-professional-2d .preview-back-button { background:#f9f7f2;color:var(--accent);border-color:var(--line); }
+.portfolio-preview.content-draft-preview.template-professional-2d :is(h1,h2,h3) { color:var(--ink);font-family:Georgia,serif; }
+.portfolio-preview.content-draft-preview.template-professional-2d :is(.draft-excerpt,.structured-content p,.structured-content li,.blog-index article p) { color:#3f4640; }
+.portfolio-preview.content-draft-preview.template-professional-2d .blog-index article { background:#f9f7f2;border-color:var(--line); }
 /* Expanded authoring is a real desktop workspace, not a stretched narrow panel. */
 .studio-workspace.editor-expanded .workspace { grid-template-columns:minmax(0,7fr) minmax(280px,3fr)!important; }
 .studio-workspace.editor-expanded .workspace:has(> .restore-voice) { grid-template-columns:minmax(0,1fr)!important; }
@@ -2280,12 +2280,12 @@ body.public-site.light-theme {
 }
 
 /* Prism Forge: editor navigation lives outside the tool landing page. */
-.studio-workspace .tool-preview-toolbar { display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;border:1px solid var(--line);background:var(--panel, #0f1524);flex:none;min-width:0; }
-.studio-workspace .tool-preview-toolbar button,.studio-workspace .tool-preview-toolbar select { min-height:36px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:transparent;color:inherit;font:inherit;font-size:12px; }
-.studio-workspace .tool-preview-toolbar label { display:flex;align-items:center;gap:8px;flex:1 1 180px;min-width:0;font-size:12px; }
-.studio-workspace .tool-preview-toolbar select { width:100%;min-width:0;flex:1; }
-.studio-workspace .tool-preview-toolbar option { background:var(--panel, #0f1524);color:var(--text, #e2e8f0); }
-.studio-workspace .preview-shell .focused-tool-preview { display:block;padding:0;min-width:0;width:100%;flex:1;min-height:0; }
+.portfolio-preview .tool-preview-toolbar { display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;border:1px solid var(--line);background:var(--panel, #0f1524);flex:none;min-width:0; }
+.portfolio-preview .tool-preview-toolbar button,.portfolio-preview .tool-preview-toolbar select { min-height:36px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:transparent;color:inherit;font:inherit;font-size:12px; }
+.portfolio-preview .tool-preview-toolbar label { display:flex;align-items:center;gap:8px;flex:1 1 180px;min-width:0;font-size:12px; }
+.portfolio-preview .tool-preview-toolbar select { width:100%;min-width:0;flex:1; }
+.portfolio-preview .tool-preview-toolbar option { background:var(--panel, #0f1524);color:var(--text, #e2e8f0); }
+.portfolio-preview.focused-tool-preview { display:block;padding:0;min-width:0;width:100%;flex:1;min-height:0; }
 .studio-workspace .preview-chrome { flex-shrink:0; }
 .studio-workspace.preview-only .preview-shell .focused-tool-preview { min-height:0; }
 

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,14 +11,9 @@ import {
   Smartphone,
   Tablet,
 } from "lucide-react";
-import { TEMPLATE_CONTRACTS } from "../domain/template-contracts";
-import { ComposableSiteThemeScope } from "../composable/theme/ComposableSiteThemeScope";
-import {
-  EcommerceProductGridBlock,
-  FeaturedProductSpotlightBlock,
-  HeroSplitMediaBlock,
-  ImageBentoGalleryBlock,
-} from "../composable/blocks/ecommerce-media-blocks";
+import { getTemplate } from "../domain/templates";
+import { StudioResponsiveViewportFrame } from "../studio/StudioResponsiveViewportFrame";
+import { TemplateDocumentCanvasV6 } from "./TemplateDocumentCanvasV6";
 import { createTemplateDraftV6 } from "./website-projects-store-v6";
 import { getCuratedTemplateBlueprintV6 } from "./curated-template-blueprints-v6";
 
@@ -25,21 +21,11 @@ export interface TemplateLivePreviewV6Props {
   templateSlug: string;
 }
 
-const VIEWPORT_WIDTHS = {
-  desktop: "100%",
-  tablet: "768px",
-  mobile: "390px",
-} as const;
+const TemplateStudioPreview = dynamic(
+  () => import("../studio/portfolio-studio").then((module) => module.PortfolioStudio),
+  { ssr: false, loading: () => <p className="p-4 text-sm">Loading template…</p> },
+);
 
-/**
- * Fixed-URL Read-Only Live Template Preview (V6):
- * - Supports ALL 16 real default templates from TEMPLATE_CONTRACTS (including
- *   Multi-Tool, Single-Tool, Blogs, all Portfolio variants, and 3D Interactive
- *   templates like Kinetic Orbital & Cinematic Orbit) by loading the real
- *   production preview inside the responsive viewport frame.
- * - For ecommerce-storefront, renders the interactive E-Commerce block suite.
- * - Zero draft is created until the user clicks "Use & Edit This Template".
- */
 export function TemplateLivePreviewV6({
   templateSlug,
 }: TemplateLivePreviewV6Props) {
@@ -47,29 +33,25 @@ export function TemplateLivePreviewV6({
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">(
     "desktop",
   );
+  const [storefrontPageId, setStorefrontPageId] = useState("home");
   const [isCloning, setIsCloning] = useState(false);
   const [cloneError, setCloneError] = useState("");
 
-  const matchedContract = useMemo(
-    () => TEMPLATE_CONTRACTS.find((t) => t.id === templateSlug) || null,
-    [templateSlug],
-  );
-
-  const isEcommerce = templateSlug === "ecommerce-storefront";
-  const displayName =
-    matchedContract?.name ||
-    (isEcommerce ? "E-Commerce Storefront" : templateSlug);
+  const template = getTemplate(templateSlug);
+  const storefront = templateSlug === "ecommerce-storefront"
+    ? getCuratedTemplateBlueprintV6(templateSlug)
+    : undefined;
+  const displayName = template?.name || (storefront ? "E-Commerce Storefront" : templateSlug);
 
   const handleUseAndEditTemplate = () => {
     if (isCloning) return;
     setIsCloning(true);
     setCloneError("");
     try {
-      const blueprint = isEcommerce ? getCuratedTemplateBlueprintV6(templateSlug) : undefined;
       const draft = createTemplateDraftV6({
         templateSlug,
         title: displayName,
-        documentJson: blueprint ? { ...blueprint } : undefined,
+        documentJson: storefront ? { ...storefront } : undefined,
       });
       router.push(`/studio/website-builder/draft/${draft.id}`);
     } catch (error) {
@@ -133,7 +115,7 @@ export function TemplateLivePreviewV6({
         <button
           type="button"
           onClick={handleUseAndEditTemplate}
-          disabled={isCloning || (!matchedContract && !isEcommerce)}
+          disabled={isCloning || (!template && !storefront)}
           data-testid="v6-use-and-edit-template-btn"
           className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#3B5BDB] px-4 text-xs font-bold text-white transition hover:bg-[#324EC2] disabled:opacity-60"
         >
@@ -149,32 +131,26 @@ export function TemplateLivePreviewV6({
       {/* Live Preview Stage */}
       <main className="flex flex-1 justify-center overflow-hidden bg-[#080B10] p-3 md:p-4">
         <div
-          className="h-full overflow-hidden rounded-2xl border border-white/10 bg-[#0B0E14] shadow-2xl transition-all duration-200"
-          style={{ width: VIEWPORT_WIDTHS[viewport], maxWidth: "100%" }}
+          className="h-full w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0B0E14] shadow-2xl transition-all duration-200"
         >
-          {isEcommerce ? (
-            <div className="h-full overflow-y-auto">
-              <ComposableSiteThemeScope presetId="editorial-paper" mode="light">
-                <HeroSplitMediaBlock
-                  eyebrow="E-COMMERCE STOREFRONT"
-                  heading="Atelier Everyday Goods — Engineered for daily carry."
-                  subheading="Preview interactive category filters, product variants, and the slide-over cart drawer."
-                  primaryCtaLabel="Shop Collection"
-                  secondaryCtaLabel="Flagship Edition"
-                />
-                <EcommerceProductGridBlock />
-                <FeaturedProductSpotlightBlock />
-                <ImageBentoGalleryBlock />
-              </ComposableSiteThemeScope>
-            </div>
-          ) : matchedContract ? (
-            <iframe
+          {storefront ? (
+            <StudioResponsiveViewportFrame device={viewport} themeMode="light">
+              <TemplateDocumentCanvasV6
+                doc={storefront}
+                activePage={storefront.pages.find((page) => page.id === storefrontPageId) ?? storefront.pages[0]}
+                presetId="editorial-paper"
+                mode="light"
+                onPageChange={setStorefrontPageId}
+              />
+            </StudioResponsiveViewportFrame>
+          ) : template ? (
+            <TemplateStudioPreview
               key={templateSlug}
-              title={`Live Preview: ${displayName}`}
-              src={`/ai-website-builder/studio/demo?template=${encodeURIComponent(
-                matchedContract?.id || templateSlug,
-              )}&embed=1`}
-              className="h-full w-full border-0 bg-white"
+              initialDocument={template.document}
+              projectName={template.name}
+              isDemoMode
+              isEmbeddedPreview
+              previewDevice={viewport}
             />
           ) : <p className="p-6 text-sm">This website template is no longer available.</p>}
         </div>

@@ -109,7 +109,8 @@ export function ManualControls({
     onSelectPanel?.("content");
     const mapped = section === "blog" ? "blog posts" : section === "pages" ? "site pages" : section;
     const itemId =
-      mapped === "blog posts" ? document.publishing.posts[0]?.id : undefined;
+      mapped === "blog posts" ? document.publishing.posts[0]?.id
+        : mapped === "site pages" ? document.publishing.pages[0]?.id : undefined;
     onPreviewTarget?.({ section: mapped, itemId });
   };
 

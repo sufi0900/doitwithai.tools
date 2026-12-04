@@ -1754,7 +1754,7 @@ const OTHER_TEMPLATE_SEEDS: Partial<Record<TemplateId, ArchetypeSeed>> = {
       { id: "s4", label: "1:1 Advisory", level: 5 },
     ],
     projects: MULTI_TOOL_PROJECTS.slice(0, 3),
-    pages: SINGLE_TOOL_PAGES.slice(0, 2),
+    pages: [],
     posts: KOFI_CREATOR_POSTS,
   },
   "consultant-lead-engine": {
@@ -1773,7 +1773,7 @@ const OTHER_TEMPLATE_SEEDS: Partial<Record<TemplateId, ArchetypeSeed>> = {
       { id: "s4", label: "Schema Architecture", level: 4 },
     ],
     projects: MULTI_TOOL_PROJECTS.slice(0, 3),
-    pages: MULTI_TOOL_PAGES.slice(0, 2),
+    pages: [],
     posts: ADVISORY_POSTS,
   },
   "startup-service-agency": {
@@ -1793,7 +1793,6 @@ const OTHER_TEMPLATE_SEEDS: Partial<Record<TemplateId, ArchetypeSeed>> = {
     ],
     projects: MULTI_TOOL_PROJECTS.slice(0, 3),
     pages: [
-      ...MULTI_TOOL_PAGES.slice(0, 2),
       makePage({
         id: "service-faq",
         title: "Service FAQs",
@@ -1818,6 +1817,44 @@ const OTHER_TEMPLATE_SEEDS: Partial<Record<TemplateId, ArchetypeSeed>> = {
   },
 };
 
+
+function buildBrandedAboutPage(templateId: TemplateId, brand: { name: string; intro: string; aboutHeading: string; aboutBody: string }) {
+  const id = `${templateId}-page-about`;
+  const title = `About ${brand.name}`;
+  return makePage({
+    id,
+    title,
+    slug: "about",
+    navigationLabel: "About",
+    seoTitle: title,
+    seoDescription: brand.intro,
+    blocks: makeBlocks([{ p: brand.intro }, { h2: brand.aboutHeading }, { p: brand.aboutBody }], id),
+  });
+}
+
+function buildBrandApproachPage(templateId: TemplateId, seed: ArchetypeSeed) {
+  const id = `${templateId}-page-approach`;
+  return makePage({
+    id,
+    title: `Our Approach at ${seed.name}`,
+    slug: "methodology",
+    navigationLabel: "Our Approach",
+    seoTitle: `Our Approach at ${seed.name}`,
+    seoDescription: seed.aboutBody,
+    blocks: makeBlocks([
+      { p: seed.aboutBody },
+      { h2: "Areas of focus" },
+      { list: seed.skills.map((skill) => skill.label) },
+    ], id),
+  });
+}
+
+function brandPages(templateId: TemplateId, seed: ArchetypeSeed) {
+  if (templateId === "consultant-lead-engine" || templateId === "startup-service-agency" || templateId === "founder-authority-brand") {
+    return [buildBrandedAboutPage(templateId, seed), buildBrandApproachPage(templateId, seed), ...seed.pages];
+  }
+  return seed.pages;
+}
 
 export function getTemplateDefaultDocument(templateId: TemplateId): SiteDocument {
   const contract =
@@ -2005,21 +2042,27 @@ export function getTemplateDefaultDocument(templateId: TemplateId): SiteDocument
         },
       },
       publishing: {
-        pages: seeded.pages,
+        pages: brandPages(templateId, seeded),
         posts: seeded.posts,
       },
     };
   }
 
+  const brand = {
+    name: `${contract.name.split(" ")[0]} Studio`,
+    intro: contract.description.slice(0, 220),
+    aboutHeading: `About ${contract.name}`,
+    aboutBody: `${contract.description} Built for ${contract.audience.toLowerCase()} with integrated blog publishing and custom pages.`,
+  };
   return {
     ...DEFAULT_SITE_DOCUMENT,
     projectId: "demo-portfolio",
     revision: 0,
     updatedAt: SEED_TIMESTAMP,
     identity: {
-      name: `${contract.name.split(" ")[0]} Studio`,
+      name: brand.name,
       role: contract.audience.slice(0, 80),
-      intro: contract.description.slice(0, 220),
+      intro: brand.intro,
       availability: "Available for selected projects & collaborations",
     },
     design: baseDesign,
@@ -2027,16 +2070,45 @@ export function getTemplateDefaultDocument(templateId: TemplateId): SiteDocument
     content: {
       ...DEFAULT_SITE_DOCUMENT.content,
       about: {
-        heading: `About ${contract.name}`,
-        body: `${contract.description} Built for ${contract.audience.toLowerCase()} with integrated blog publishing and custom pages.`,
+        heading: brand.aboutHeading,
+        body: brand.aboutBody,
       },
       projects: MULTI_TOOL_PROJECTS.slice(0, 2),
     },
     publishing: {
-      pages: SINGLE_TOOL_PAGES.slice(0, 1),
+      pages: [buildBrandedAboutPage(templateId, brand)],
       posts: MULTI_TOOL_POSTS.slice(0, 3),
     },
   };
+}
+
+/** Replace only untouched starter pages from the old cross-template defaults. */
+export function repairLegacyTemplateSeedPages(document: SiteDocument): SiteDocument {
+  const templateId = document.design.template;
+  if (templateId === "doitwithai-flagship" || templateId === "micro-saas-launchpad") return document;
+  const legacySeeds = [...MULTI_TOOL_PAGES.slice(0, 2), ...SINGLE_TOOL_PAGES.slice(0, 2)];
+  const hasLegacyPages = document.publishing.pages.some((page) => legacySeeds.some((seed) => seed.id === page.id));
+  if (!hasLegacyPages) return document;
+
+  const defaults = getTemplateDefaultDocument(templateId).publishing.pages;
+  let changed = false;
+  const pages = document.publishing.pages.map((page) => {
+    const old = legacySeeds.find((seed) => seed.id === page.id);
+    if (
+      !old || page.title !== old.title || page.slug !== old.slug ||
+      page.navigationLabel !== old.navigationLabel || page.coverMediaId !== old.coverMediaId ||
+      page.seoTitle !== old.seoTitle || page.seoDescription !== old.seoDescription ||
+      JSON.stringify(page.blocks) !== JSON.stringify(old.blocks) ||
+      JSON.stringify(page.richContent) !== JSON.stringify(old.richContent)
+    ) return page;
+    const corrected = defaults.find((seed) => seed.slug === old.slug) ??
+      (old.slug === "how-it-works" ? defaults.find((seed) => seed.slug === "methodology") : undefined);
+    if (!corrected) return page;
+    changed = true;
+    return { ...corrected, id: page.id, slug: page.slug, status: page.status, publishedAt: page.publishedAt };
+  });
+
+  return changed ? { ...document, publishing: { ...document.publishing, pages } } : document;
 }
 
 const DEFAULT_TEMPLATE_IDENTITY_NAMES = new Set<string>([

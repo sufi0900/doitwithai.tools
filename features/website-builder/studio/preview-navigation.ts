@@ -5,7 +5,7 @@ import { navigateOrScrollToTemplateSection } from "../portfolio/template-section
 const homeSections = new Set(["about", "experience", "education", "skills", "projects", "contact"]);
 
 export function previewSectionId(target: PreviewTarget): PortfolioSection | "hero" | undefined {
-  if (target.section === "hero") return "hero";
+  if (target.section === "hero" || target.section === "navbar") return "hero";
   if (target.section === "education") return "experience";
   return homeSections.has(target.section) ? target.section as PortfolioSection : undefined;
 }
@@ -19,7 +19,7 @@ export function scrollPreviewContainer(container: HTMLElement, target: PreviewTa
     return;
   }
   const section = previewSectionId(target);
-  if (section === "hero" || (!section && target.section === "hero")) {
+  if (section === "hero") {
     container.scrollTo({ top: 0, behavior });
     ownerWin?.scrollTo({ top: 0, behavior });
     return;

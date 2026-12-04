@@ -19,5 +19,8 @@ test("V6 Phase 4 Template Draft Studio supports custom pages, dynamic cards, car
   assert.ok(editor.includes("MediaSlotField"));
   assert.ok(editor.includes("saveWebsiteProjectV6"));
   assert.ok(editor.includes("publishWebsiteProjectV6"));
-  assert.ok(editor.includes("ComposableSiteThemeScope"));
+  assert.ok(editor.includes("<TemplateDocumentCanvasV6"));
+  const canvas = read("features/website-builder/dashboard/TemplateDocumentCanvasV6.tsx");
+  assert.ok(canvas.includes("<ComposableSiteThemeScope"));
+  assert.ok(canvas.includes("onChangeImage(card.id, url)"));
 });

@@ -21,12 +21,13 @@ export interface EcommerceProductItemV5 {
   price: number;
   badge?: string;
   rating?: string;
+  description?: string;
   variants?: string[];
   imageUrl?: string;
   presetFallbackId?: string;
 }
 
-const DEFAULT_ECOMMERCE_PRODUCTS: EcommerceProductItemV5[] = [
+export const storefrontProductDefaults: EcommerceProductItemV5[] = [
   {
     id: "prod-chrono-01",
     name: "Chrono Titanium 40mm",
@@ -185,13 +186,15 @@ export interface EcommerceProductGridBlockProps {
   heading?: string;
   subheading?: string;
   products?: EcommerceProductItemV5[];
+  onChangeImage?: (id: string, url: string) => void;
 }
 
 export function EcommerceProductGridBlock({
   eyebrow = "CURATED CATALOG",
   heading = "Shop flagship releases",
   subheading = "Filter by category, pick your variant, and preview the live cart drawer.",
-  products = DEFAULT_ECOMMERCE_PRODUCTS,
+  products = storefrontProductDefaults,
+  onChangeImage,
 }: EcommerceProductGridBlockProps) {
   const categories = useMemo(() => {
     const unique = Array.from(new Set(products.map((p) => p.category)));
@@ -323,6 +326,7 @@ export function EcommerceProductGridBlock({
                   alt={product.name}
                   aspect="4:3"
                   presetFallbackId={product.presetFallbackId || "minimal-watch"}
+                  onChangeImage={onChangeImage ? (url) => onChangeImage(product.id, url) : undefined}
                 />
                 {product.badge && (
                   <span
@@ -357,6 +361,11 @@ export function EcommerceProductGridBlock({
                       </span>
                     )}
                   </div>
+                  {product.description && (
+                    <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--cw-text-muted)" }}>
+                      {product.description}
+                    </p>
+                  )}
                   {product.variants && product.variants.length > 0 && (
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
                       {product.variants.map((v) => (
