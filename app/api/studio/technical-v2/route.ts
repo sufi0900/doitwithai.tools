@@ -24,7 +24,7 @@ const requestSchema = z.object({
   url: z.string().min(1).max(800),
   connectedSiteUrl: z.string().min(3).max(500),
   syncedSitemapCount: z.number().int().min(0).max(50_000).default(0),
-  linkSampleLimit: z.number().int().min(5).max(25).default(15),
+  linkSampleLimit: z.number().int().min(5).max(25).default(20),
   includeCwv: z.boolean().default(true),
   forceRefresh: z.boolean().default(false),
 });
@@ -53,7 +53,6 @@ export async function POST(request: Request) {
 
     const body = requestSchema.parse(await request.json());
 
-    // 1. Strict Same-Domain Lock
     const domainCheck = assertUrlMatchesConnectedSite(
       body.url,
       body.connectedSiteUrl,
@@ -64,7 +63,6 @@ export async function POST(request: Request) {
       });
     }
 
-    // 2. SSRF Public URL Enforcement
     let safeUrl: URL;
     try {
       safeUrl = assertSafePublicUrl(domainCheck.normalizedUrl);
@@ -79,12 +77,12 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. 24-Hour Hot KV Cache Check (<50ms repeat loads at $0 cost)
+    // V3 KV cache prefix bypasses stale V2 "unavailable" CWV snapshots automatically
     const cacheHash = createHash("sha256")
       .update(`${safeUrl.href}|${body.includeCwv ? "cwv" : "nocwv"}`)
       .digest("hex")
       .slice(0, 24);
-    const kvKey = `studio:technical:v2:${cacheHash}`;
+    const kvKey = `studio:technical:v3:${cacheHash}`;
 
     if (!body.forceRefresh) {
       const cached = await readStudioKvJson<CachedTechnicalPayload>(kvKey);
@@ -96,7 +94,6 @@ export async function POST(request: Request) {
       }
     }
 
-    // 4. Live Technical & AI Crawlability Audit
     const technical = await runDeepTechnicalAudit({
       url: safeUrl.href,
       syncedSitemapCount: body.syncedSitemapCount,
@@ -110,7 +107,7 @@ export async function POST(request: Request) {
       technical,
     };
 
-    await writeStudioKvJson(kvKey, payload, 86_400); // 24 hours
+    await writeStudioKvJson(kvKey, payload, 86_400);
 
     return NextResponse.json(payload, { headers: STUDIO_SECURITY_HEADERS });
   } catch (err) {

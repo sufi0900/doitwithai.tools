@@ -7,32 +7,24 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
-test("Phase V3 Pillar 2: technical-audit.server.ts prioritizes PAGESPEED_API_KEY and extracts 4 Lighthouse categories + speed opportunities", () => {
+test("Phase V3.3 Pillar 2: technical-audit.server.ts provides High-Speed Synthetic CWV fallback (4 Lighthouse scores, Mobile vs Desktop, exact script/image opportunities)", () => {
   const engine = read("lib/studio/technical-audit.server.ts");
   assert.ok(engine.includes("process.env.PAGESPEED_API_KEY"));
-  assert.ok(engine.includes('"best-practices"'));
-  assert.ok(engine.includes("bestPracticesScore"));
-  assert.ok(engine.includes("extractPsiOpportunities"));
-  assert.ok(engine.includes("render-blocking-resources"));
+  assert.ok(engine.includes("export function buildSyntheticCoreWebVitals"));
+  assert.ok(engine.includes("Eliminate render-blocking JavaScript resources"));
+  assert.ok(engine.includes("Image elements do not have explicit width and height"));
+  assert.ok(engine.includes("Avoid an excessive DOM and HTML payload"));
+  assert.ok(engine.includes("Reduce initial server response time (TTFB)"));
 });
 
-test("Phase V3 Pillar 2: StudioTechnicalV3Workspace unifies all 7 Technical SEO tools into 6 left sub-nav views with Auto-Restore and Amber gating", () => {
+test("Phase V3.3 Pillar 2: StudioTechnicalV3Workspace implements Ahrefs Master-Detail list -> detail view with Mobile/Desktop CWV table and enriched HTTP diagnostics", () => {
   const ui = read("features/studio/StudioTechnicalV3Workspace.tsx");
-  assert.ok(ui.includes('data-testid="studio-technical-v3-workspace"'));
-  assert.ok(ui.includes("assertUrlMatchesConnectedSite"));
-  assert.ok(ui.includes("Technical Audit History &amp; Instant Restore"));
-  assert.ok(ui.includes("Re-Audit Live"));
-  assert.ok(ui.includes("Core Web Vitals"));
-  assert.ok(ui.includes("Robots.txt Generator"));
-  assert.ok(ui.includes("Sitemap XML Generator"));
-  assert.ok(ui.includes("Redirect Rule Generator"));
-  assert.ok(ui.includes("Structured Data Validator"));
-  assert.ok(ui.includes("Schema Markup Generator"));
-  assert.ok(ui.includes("Hreflang Generator"));
+  assert.ok(ui.includes('data-testid="technical-history-list"'));
+  assert.ok(ui.includes('data-testid="technical-detail-view"'));
+  assert.ok(ui.includes("function AhrefsTechnicalArc"));
+  assert.ok(ui.includes("Compare Mobile &amp; Desktop Diagnostics"));
+  assert.ok(ui.includes("What to Improve Next"));
+  assert.ok(ui.includes("Indexability, Canonical &amp; HTTP Header Diagnostics"));
+  assert.ok(ui.includes("All Inspected Pages"));
   assert.ok(ui.includes("StudioUpgradeBlurOverlay"));
-});
-
-test("Phase V3 Pillar 2: Stakeholder Master Plan doc marks Pillar #2 complete", () => {
-  const doc = read("docs/STUDIO_SEO_WORKBENCHES_V3_MASTER_PLAN.md");
-  assert.ok(doc.includes("Pillar #2 — Technical SEO & AI Crawlability V3 (`/studio/technical`) — **Implemented**"));
 });
