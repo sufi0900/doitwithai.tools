@@ -14,6 +14,7 @@
    - **Intent C — External Tool Directory (Futurepedia / TAAFT Model):** Curate external AI/SaaS tools with outbound/affiliate links, logos, pricing badges (`Free`, `Freemium`, `Paid`, `Open Source`), tags, and SEO detail pages.
    - **Intent D — Tool & Digital Product Storefront (Local & Global Sellers):** Sell tools, scripts, or access tiers with **Pricing Cards** and **Zero-PCI Checkout Links** (Stripe Payment Links, Paddle, LemonSqueezy, PayPal, plus Local Seller checkout instructions via WhatsApp, Bank Transfer, JazzCash, or Easypaisa).
 4. **Closed-Loop Content Writer ⇄ Website Builder Blog Pipeline:** Websites built in AI Website Builder auto-connect into `/studio`. Clicking **"Publish to My Website"** in `/studio/writer` posts directly to `/api/website-builder/posts` (`public.builder_site_posts`), invalidates `STUDIO_CACHE_KV`, and instantly renders both the `/blog` listing card and the dedicated `/blog/[slug]` page via `BlogPostArticleRenderer.tsx`.
+5. **Section-Aware AI Director with 1-Click Undo:** `AiDirectorPanel.tsx` + `/api/website-builder/ai-director` emit validated non-destructive JSON section patches (`heroPatch`, `addTools`, `aboutPatch`, `addFaqs`) backed by an in-session Undo stack.
 
 ## 2. Zero-Bloat Scaling Architecture (Cloudflare Workers 64 MiB Protection)
 
@@ -30,7 +31,7 @@ To support hundreds of concurrent users, dozens of templates, and thousands of r
 | :--- | :--- | :--- |
 | **Phase W1** | Universal Modular Site Schema (`section-schema.ts`), JSON Preset Registry, Supabase RLS Migration (`20261206_website_builder_modular_engine.sql`), Stakeholder Master Doc & Tests | **Completed** (`1e4ba7e`) |
 | **Phase W2** | Multi-Tool Flagship Modular Renderer (`MultiToolSiteRenderer.tsx`) & Clean Left Inspector (`ModularSiteInspector.tsx`) with Working Image Upload, Nested Dropdown Navbar, 3 Hero Variants, 4 Tool Modes, Projects & Global/Local Pricing | **Completed** (`e3eacef`) |
-| **Phase W3** | Custom Tool Submission & Admin Review Queue (`/api/website-builder/custom-tools` + `CustomToolSubmissionModal.tsx`) | **Completed** |
-| **Phase W4** | Direct Content Writer ⇄ Builder Blog Publishing Pipeline (`/api/website-builder/posts` + `BlogPostArticleRenderer.tsx` + KV invalidation) | **Completed** |
-| **Phase W5** | Section-Aware AI Director Patches (with Undo) + Edge KV Cache Invalidation on Publish | Planned |
-| **Phase W6** | Reusable Rollout Across Remaining Templates + Antigravity Migration, `tsc` & Full Test Verification | Planned |
+| **Phase W3** | Custom Tool Submission & Admin Review Queue (`/api/website-builder/custom-tools` + `CustomToolSubmissionModal.tsx`) | **Completed** (`1c2012e`) |
+| **Phase W4** | Direct Content Writer ⇄ Builder Blog Publishing Pipeline (`/api/website-builder/posts` + `BlogPostArticleRenderer.tsx` + KV invalidation) | **Completed** (`1c2012e`) |
+| **Phase W5** | Section-Aware AI Director (`/api/website-builder/ai-director` + `AiDirectorPanel.tsx` with 1-Click Undo) | **Completed** |
+| **Phase W6** | Antigravity Supabase Migration Apply, Template Route Wiring, `tsc --noEmit` & Full Node Test Verification | **Ready for Antigravity** |
