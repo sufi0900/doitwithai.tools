@@ -46,7 +46,12 @@ import {
 } from "@/lib/studio/seo-audit-history";
 import type { DeepOnPageDeterministicReport } from "@/lib/studio/on-page-rubric.server";
 import type { OnPageAiPatchV2 } from "@/app/api/studio/on-page-v2/route";
-import { StudioErrorAlert, StudioUpgradeBlurOverlay } from "./ui";
+import {
+  StudioErrorAlert,
+  StudioPipelineProgressCard,
+  StudioUpgradeBlurOverlay,
+  type StudioPipelineStep,
+} from "./ui";
 
 export interface SitemapUrlOption {
   url: string;
@@ -76,6 +81,24 @@ export interface StudioOnPageV3WorkspaceProps {
 
 const FREE_IMPROVE_PREVIEW_LIMIT = 2;
 const FREE_VISIBLE_INTERNAL_LINKS = 1;
+
+const ONPAGE_PIPELINE_STEPS: StudioPipelineStep[] = [
+  {
+    id: "fetch",
+    label: "Fetching live page HTML, SERP metadata & headings",
+    detail: "Verifying connected domain lock and extracting full DOM hierarchy",
+  },
+  {
+    id: "audit",
+    label: "Running 8-category On-Page, Readability & AI Search audit",
+    detail: "Scoring search appearance, heading tree, images, schema & GEO signals",
+  },
+  {
+    id: "sitemap-rewrites",
+    label: "Computing Sitemap Internal Link gaps & CTR rewrites",
+    detail: "Checking same-domain cannibalization and drafting page-type-safe patches",
+  },
+];
 
 function AhrefsHealthArc({ score }: { score: number }) {
   const clamped = Math.max(0, Math.min(100, score));
@@ -115,23 +138,7 @@ function AhrefsHealthArc({ score }: { score: number }) {
 }
 
 /**
- * Pillar #1 — On-Page AI SEO V3.3 (True Ahrefs Master-Detail Architecture).
- *
- * Strictly TWO clean, uncluttered views — never jammed together on the same screen:
- *
- *  VIEW 1 — AUDITED PAGES LIST (Ahrefs Projects Dashboard Style):
- *   - Top segmented search bar (`Domain Pill | Searchable Connected Sitemap Combobox | Target Keyword | Analyze Page`).
- *   - Vertical listing of ALL audited pages rendered as full-width, data-dense Ahrefs cards
- *     (Health Score arc + delta, Audit Signals, Content Depth, Internal Links + Sitemap Gaps,
- *     Structured Data, Focus Topic).
- *   - Clicking ANY card transitions immediately into View 2 at $0 cost (<50ms).
- *
- *  VIEW 2 — SINGLE UNIFIED PAGE AUDIT DETAIL:
- *   - Clean breadcrumb bar: `← All Audited Pages (N)` · Active Page Title & URL · `Re-Audit Live`.
- *   - Zero duplicate outer tabs! `Sitemap Links & AI Rewrites` is injected natively into
- *     `AnalyzerClient`'s OWN left sidebar (`studioControl.studioSidebarItem`), alongside
- *     `Audit overview`, `Search appearance`, `Heading structure`, ..., `AI search review`.
- *   - Single vertical browser scrollbar (eliminates double-scrollbar traps).
+ * Pillar #1 — On-Page AI SEO V3.5 (Ahrefs Master-Detail + Native Sidebar + Shimmer Pipeline Loading).
  */
 export function StudioOnPageV3Workspace({
   connectedSiteUrl,
@@ -158,7 +165,6 @@ export function StudioOnPageV3Workspace({
     return [];
   }, [sitemapUrls, connectedSiteUrl, siteName, apexHost]);
 
-  // Master-Detail navigation: "list" (Ahrefs project cards) vs "detail" (full unified audit)
   const [viewMode, setViewMode] = useState<"list" | "detail">("list");
   const [selectedUrl, setSelectedUrl] = useState<string>("");
   const [targetKeyword, setTargetKeyword] = useState<string>("");
@@ -196,7 +202,6 @@ export function StudioOnPageV3Workspace({
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [pickerOpen]);
 
-  // Hydrate full History List on mount (always lands cleanly on the Ahrefs Audited Pages list!)
   useEffect(() => {
     if (!connectedSiteUrl) return;
     const localHistory = readLocalAuditHistory<UnifiedOnPageAuditPayload>(
@@ -478,7 +483,6 @@ export function StudioOnPageV3Workspace({
   const isRunningAny = analyzerLoading || improveLoading;
   const missingLinksTotal = activePayload?.report?.missingInternalLinks.length ?? 0;
 
-  // Native left-sidebar content injected directly into AnalyzerClient's own section nav!
   const studioSidebarContent = useMemo(() => {
     if (!activePayload?.report) {
       return (
@@ -494,7 +498,6 @@ export function StudioOnPageV3Workspace({
     const rep = activePayload.report;
     return (
       <div data-testid="studio-onpage-improve-panel" className="space-y-6">
-        {/* Flat Hairline Metadata & GEO Diff Table */}
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
             <div>
@@ -633,7 +636,6 @@ export function StudioOnPageV3Workspace({
           ) : null}
         </section>
 
-        {/* Missing Sitemap Internal Link Opportunities Table */}
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
           <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -707,7 +709,6 @@ export function StudioOnPageV3Workspace({
           ) : null}
         </section>
 
-        {/* Same-Domain Cannibalization Check */}
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
           <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
             <AlertTriangle size={15} className="text-amber-500" />
@@ -797,12 +798,8 @@ export function StudioOnPageV3Workspace({
       data-testid="studio-onpage-v3-workspace"
       className="space-y-5 text-slate-900 dark:text-slate-100"
     >
-      {/* =====================================================================
-          VIEW 1: AHREFS-STYLE AUDITED PAGES LIST (ALL HISTORY CARDS)
-          ===================================================================== */}
       {viewMode === "list" ? (
         <>
-          {/* Single Segmented Ahrefs Top Search Bar */}
           <section aria-label="Audit a new page from sitemap">
             <form
               onSubmit={(e) => {
@@ -943,7 +940,6 @@ export function StudioOnPageV3Workspace({
             ) : null}
           </section>
 
-          {/* ALL Audited Pages Listing — Every Card in Full Ahrefs Horizontal Project Format */}
           <section
             data-testid="audited-pages-history-list"
             aria-label="Audited Pages History"
@@ -1008,7 +1004,6 @@ export function StudioOnPageV3Workspace({
                       }}
                       className="group cursor-pointer rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-[#3B5BDB]/60 dark:border-white/[0.1] dark:bg-[#181C24] dark:hover:border-[#4F6BFF]/60"
                     >
-                      {/* Card Header */}
                       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1046,7 +1041,6 @@ export function StudioOnPageV3Workspace({
                         </div>
                       </div>
 
-                      {/* 6-Column Ahrefs Horizontal Metric Strip */}
                       <div className="grid grid-cols-2 divide-y divide-slate-200 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0 dark:divide-white/[0.08]">
                         <div className="px-4 py-3.5">
                           <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -1169,14 +1163,10 @@ export function StudioOnPageV3Workspace({
           </section>
         </>
       ) : (
-        /* =====================================================================
-           VIEW 2: SINGLE UNIFIED PAGE AUDIT DETAIL (NO OUTER TABS, SINGLE SCROLL)
-           ===================================================================== */
         <div
           data-testid="active-audit-detail-view"
           className="space-y-4 overflow-visible"
         >
-          {/* Clean Detail Breadcrumb & Contextual Re-Audit Live Bar */}
           <div
             data-testid="active-audit-context-bar"
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-white/[0.08] dark:bg-[#181C24]"
@@ -1242,8 +1232,24 @@ export function StudioOnPageV3Workspace({
             />
           ) : null}
 
-          {/* Unified Flagship Analyzer with Sitemap & AI Rewrites injected into its own left sidebar */}
-          <div className="studio-onpage-single-scroll overflow-visible">
+          {/* RICH SHIMMER & STEP-BY-STEP PIPELINE LOADING STATE (On Analyze Page & Re-Audit Live!) */}
+          {isRunningAny ? (
+            <StudioPipelineProgressCard
+              title="Running Full On-Page AI SEO & Sitemap Audit"
+              subtitle={`Analyzing ${formatShortUrlPath(selectedUrl || connectedSiteUrl)}`}
+              steps={ONPAGE_PIPELINE_STEPS}
+              skeletonRows={5}
+            />
+          ) : null}
+
+          {/* Keep AnalyzerClient mounted while loading so its live fetch completes cleanly */}
+          <div
+            className={
+              isRunningAny
+                ? "hidden"
+                : "studio-onpage-single-scroll overflow-visible"
+            }
+          >
             <TransferredToolRuntimeProvider
               value={{
                 isTransferredTool: true,
