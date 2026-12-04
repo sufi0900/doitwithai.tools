@@ -6,7 +6,7 @@
 
 ## 1. Founder Diagnosis & Core Product Decisions
 
-1. **Eliminate Portfolio Schema Leakage:** The initial `doitwithai-flagship` prototype inherited portfolio labels (*"Profile portrait"*, *"Save this portfolio"*, *"Primary CTA: Get in Touch"*), exhibited a native horizontal scrollbar on category pills, had overlapping floating `Customize` buttons, and had a broken image upload flow. Every template must now use a clean, domain-accurate modular inspector with live media upload wired to `/api/studio/media/upload`.
+1. **Eliminate Portfolio Schema Leakage:** The initial `doitwithai-flagship` prototype inherited portfolio labels (*"Profile portrait"*, *"Save this portfolio"*, *"Primary CTA: Get in Touch"*), exhibited a native horizontal scrollbar on category pills, had overlapping floating `Customize` buttons, and had a broken image upload flow. Every template now uses a clean, domain-accurate modular inspector (`ModularSiteInspector.tsx`) with live media upload wired to `/api/studio/media/upload`.
 2. **Unify Flexibility Without Breaking Responsiveness:** Instead of maintaining rigid forms that conflict with drag-and-drop editing, every template is composed of **reorderable, toggleable, variant-selectable sections** driven by one canonical JSON blueprint (`SiteBlueprintV2`).
 3. **Cover All 4 Multi-Tool Website User Intents:**
    - **Intent A — Built-In Interactive Browser Tools:** Embed DoItWithAI's built-in calculators, SEO tools, and utilities with custom categories and descriptions.
@@ -19,7 +19,7 @@
 
 To support hundreds of concurrent users, dozens of templates, and thousands of reusable presets without approaching Cloudflare Workers' bundle cap:
 
-- **Thin Universal Renderer (~15 Primitive Blocks in Code, `< 150 KB` Fixed):** `Navbar` (nested dropdowns), `Hero` (3+ variants), `ToolDirectory` (4 modes), `ProjectShowcase`, `PricingCards`, `BlogGrid`, `BlogArticleView`, `AboutSplit`, `FaqAccordion`, `ContactForm`, and `Footer`.
+- **Thin Universal Renderer (~15 Primitive Blocks in Code, `< 150 KB` Fixed):** `MultiToolSiteRenderer.tsx` renders `Navbar` (nested dropdowns), `Hero` (3 variants), `ToolDirectory` (4 modes), `Projects`, `PricingCards` (+ Local Checkout Modal), `BlogGrid`, `About`, `FAQ`, `Contact`, and `Footer` from pure JSON.
 - **Data-Driven Templates & Presets (`0 bytes` Worker Bundle Growth):** All template blueprints, block presets, tool items, pricing cards, and blog posts live as pure JSON rows in **Supabase Postgres (with RLS)** and are cached at the edge in **`STUDIO_CACHE_KV`** (`< 50ms` reads).
 - **Strict Client-Only Editor Isolation:** Visual editors, Puck, and form inspectors load strictly as browser-only chunks (`"use client"` + `next/dynamic({ ssr: false })`) from Cloudflare `ASSETS` CDN (`0 bytes` in Worker SSR bundle).
 - **Stage 2 Hyper-Scale Option:** Once published user sites cross 1,000+ active domains, published `*.doitwithai.site` & CNAME traffic can be routed to a dedicated `< 1 MB` edge Worker reading purely from KV/R2/Supabase.
@@ -28,8 +28,8 @@ To support hundreds of concurrent users, dozens of templates, and thousands of r
 
 | Phase | Scope | Status |
 | :--- | :--- | :--- |
-| **Phase W1** | Universal Modular Site Schema (`section-schema.ts`), JSON Preset Registry, Supabase RLS Migration (`20261206_website_builder_modular_engine.sql`), Stakeholder Master Doc & Tests | **Completed** |
-| **Phase W2** | Multi-Tool Flagship Template Renderer & Modular Left Inspector (zero portfolio leakage, Dropdown Navbar, 3 Hero variants, 4 Tool Modes, Projects, Pricing, About, Contact, working Image Upload) | Planned |
+| **Phase W1** | Universal Modular Site Schema (`section-schema.ts`), JSON Preset Registry, Supabase RLS Migration (`20261206_website_builder_modular_engine.sql`), Stakeholder Master Doc & Tests | **Completed** (`1e4ba7e`) |
+| **Phase W2** | Multi-Tool Flagship Modular Renderer (`MultiToolSiteRenderer.tsx`) & Clean Left Inspector (`ModularSiteInspector.tsx`) with Working Image Upload, Nested Dropdown Navbar, 3 Hero Variants, 4 Tool Modes, Projects & Global/Local Pricing | **Completed** |
 | **Phase W3** | Custom Tool Submission & Admin Review Queue (`/api/website-builder/custom-tools` + safe upload UI) | Planned |
 | **Phase W4** | Direct Content Writer ⇄ Builder Blog Publishing Pipeline (`/api/website-builder/posts`, `BlogPostArticleRenderer`, 1-click Publish from `/studio/writer`) | Planned |
 | **Phase W5** | Section-Aware AI Director Patches (with Undo) + Edge KV Cache Invalidation on Publish | Planned |
