@@ -4,33 +4,19 @@ import { normalizeApexHost } from "@/lib/studio/domain-lock";
 import { partitionVisibleAndLocked, type StudioTierKey } from "@/lib/studio/entitlements";
 
 /**
- * Shared Studio SEO Audit History & Auto-Restore Store (V3.1).
+ * Shared Studio SEO Audit History & Auto-Restore Store (V3.2).
  * Powers instant (<50ms, $0 API cost) Auto-Restore of the most recently audited URL
- * and clickable Audit History Cards across all 3 Studio SEO Pillars:
- *   1. On-Page AI SEO (/studio/on-page)
- *   2. Technical SEO & AI Crawlability (/studio/technical)
- *   3. Off-Page SEO & Digital PR (/studio/off-page)
+ * and Ahrefs-style data-dense Audit History Cards across all 3 Studio SEO Pillars.
  */
 
 export type StudioSeoPillar = "on-page" | "technical" | "off-page";
 
-/**
- * Shared control contract between `StudioOnPageV3Workspace` and `AnalyzerClient`.
- * Allows Studio to hide the duplicate public URL/Paste-HTML card, trigger live audits
- * from the single Studio command bar, and restore full saved audit payloads in <50ms.
- */
 export interface StudioAnalyzerControlProps {
-  /** Hides AnalyzerClient's own Page URL / Paste HTML / Try example input card inside Studio */
   hideInputCard: boolean;
-  /** Connected-domain URL selected from the single Studio Sitemap dropdown */
   controlledUrl: string;
-  /** Optional target keyword from the single Studio command bar */
   controlledKeyword: string;
-  /** Incrementing counter that triggers AnalyzerClient to execute a fresh live audit */
   triggerRunId: number;
-  /** Cached AnalyzerClient `page` payload restored instantaneously from History (<50ms, $0 cost) */
   restoredPage: unknown | null;
-  /** Callback invoked when AnalyzerClient finishes a live audit so Studio persists the full report */
   onPageAudited?: (result: {
     pageUrl: string;
     pageTitle: string;
@@ -40,7 +26,6 @@ export interface StudioAnalyzerControlProps {
     passedCount: number;
     rawPage: unknown;
   }) => void;
-  /** Callback reporting AnalyzerClient's live loading state to the unified Studio header */
   onLoadingChange?: (loading: boolean) => void;
 }
 
@@ -56,6 +41,10 @@ export interface StudioAuditHistoryEntry<TPayload = Record<string, unknown>> {
   criticalCount?: number;
   reviewCount?: number;
   passedCount?: number;
+  wordCount?: number;
+  internalLinksCount?: number;
+  missingLinksCount?: number;
+  schemaCount?: number;
   pageType?: string;
   summaryLabel?: string;
   auditedAtIso: string;
@@ -151,6 +140,10 @@ export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(param
   criticalCount?: number;
   reviewCount?: number;
   passedCount?: number;
+  wordCount?: number;
+  internalLinksCount?: number;
+  missingLinksCount?: number;
+  schemaCount?: number;
   pageType?: string;
   summaryLabel?: string;
   payload: TPayload;
@@ -185,6 +178,12 @@ export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(param
     criticalCount: params.criticalCount ?? previousForUrl?.criticalCount,
     reviewCount: params.reviewCount ?? previousForUrl?.reviewCount,
     passedCount: params.passedCount ?? previousForUrl?.passedCount,
+    wordCount: params.wordCount ?? previousForUrl?.wordCount,
+    internalLinksCount:
+      params.internalLinksCount ?? previousForUrl?.internalLinksCount,
+    missingLinksCount:
+      params.missingLinksCount ?? previousForUrl?.missingLinksCount,
+    schemaCount: params.schemaCount ?? previousForUrl?.schemaCount,
     pageType: params.pageType ?? previousForUrl?.pageType,
     summaryLabel: params.summaryLabel ?? previousForUrl?.summaryLabel,
     auditedAtIso: new Date().toISOString(),

@@ -1,40 +1,25 @@
 # DoItWithAI Studio — V3 High-Craft 3-Pillar SEO Workbenches Master Plan
 
 **Branch:** `codex/infographic-studio-redesign` (`production-cloudflare` strictly untouched)  
-**Status:** V3.1 Unified On-Page Systems Redesign Pushed · Pillars #2 & #3 Implemented  
+**Status:** V3.2 Ahrefs-Grade On-Page Redesign Pushed · Pillars #2 & #3 Implemented  
 **Last Updated:** 2026-12-04
 
 ---
 
-## 1. Founder Review & V3.1 Systems-Thinking Redesign
+## 1. Founder Review & V3.2 Ahrefs-Grade Systems Redesign
 
-After inspecting the live `/studio/on-page` preview, the founder flagged a critical architectural UX mistake in V3.0:
-- **Too many inputs & competing buttons:** The top bar showed a Sitemap dropdown + a free-text URL input + a filter box + `Audit Analyzer | Studio Improve` + `Run Improve` + `Re-Audit Live`, while `AnalyzerClient` below showed ANOTHER `Page URL | Paste HTML | Try example | Analyze page` card.
-- **Disconnected History Cards:** Clicking a History Card only restored the Improve snapshot and left the main On-Page Analyzer blank.
-- **Generic AI Rewrites:** The fallback/prompt sometimes echoed the existing Meta Title and Meta Description unchanged.
+Following live preview QA and side-by-side comparison with the Ahrefs Dashboard (`image_6dbf3f.jpg`), we elevated `/studio/on-page` to **V3.2**:
 
-### V3.1 Unified On-Page Architecture (Implemented)
-1. **Single Input + Single Button:** Exactly **one** searchable Connected Sitemap URL Combobox (strictly domain-locked—users cannot type arbitrary external URLs inside Studio), **one** optional Target Keyword field, and **one** primary **`Analyze Page`** button.
-2. **Hidden Public Input Card (`studioControl`):** `AnalyzerClient.tsx` hides its own `Page URL / Paste HTML / Try example / Analyze page` card inside Studio and executes programmatically when the single Studio `Analyze Page` button is clicked.
-3. **One Unified Audit Flow:** Clicking **`Analyze Page`** runs both the full 8-section flagship On-Page Analyzer AND Studio Sitemap Intelligence (Missing Sitemap Internal Links, Cannibalization Guard, CTR-engineered AI Rewrites, Expand in Writer) together and saves **both** into one History Card.
-4. **High-Craft History Cards + Contextual `Re-Audit Live`:** Clicking any History Card instantly restores the **entire** unified audit (`AnalyzerClient` + Studio Sitemap Intelligence) in `<50ms` at `$0` API cost, and displays the **`Re-Audit Live`** button contextually on the active report header bar (with subtle hover delete on cards).
-5. **Next Roadmap — Interconnected Inline Tools:** Once the unified On-Page flow is verified, each failing check inside the On-Page Audit (e.g., Meta Title, Meta Description, Readability, FAQ Schema) will open our dedicated backend tool engine (`/api/ai-tools/meta-title`, etc.) directly inline so Studio users fix issues in-place without leaving the audit.
+1. **Ahrefs-Style Segmented Top Search Bar:** One crisp `h-11` segmented bar (`Locked Domain Pill | Searchable Connected Sitemap Combobox | Optional Target Keyword | Analyze Page CTA`).
+2. **Wide Horizontal Data-Dense Project Audit Card:** Replaced cramped square history boxes with a full-width Ahrefs-style horizontal overview card featuring a semicircular SVG **Health Score** arc, 6 hairline-divided metric columns (Health Score + Delta, Audit Signals, Content Depth, Internal Links + Sitemap Gaps, Structured Data Entities, Focus Topic + Cannibalization), contextual **`Re-Audit Live`** button, and sleek full-width clickable rows for other audited URLs.
+3. **Zero Double Scrollbars:** Removed nested `overflow-hidden` wrappers around `AnalyzerClient` (`overflow-visible`) so the Studio page scrolls cleanly with a single browser scrollbar.
+4. **Clean Underline Tab Separation (`On-Page Audit` | `Sitemap Links & AI Rewrites`):** Missing Sitemap Internal Links & AI Rewrites are no longer pinned underneath every audit category—they live in their own flat, hairline-divided editorial diff table and internal link data table (zero nested dark boxes / zero AI slop).
 
 ---
 
-## 2. Universal Architecture Across All 3 Pillars
+## 2. Implementation Status Tracker
 
-| Capability | Implementation |
-|---|---|
-| **Shared Audit History & Auto-Restore** | `lib/studio/seo-audit-history.ts` — instant `localStorage` restore (`StudioAnalyzerControlProps`, `saveLocalAuditSnapshot`, `deleteLocalAuditSnapshot`) + async Supabase RLS sync (`/api/studio/cloud/audits` via `await browserAccounts()`). |
-| **Strict Same-Domain Lock** | `lib/studio/domain-lock.ts` (`assertUrlMatchesConnectedSite`) — locks On-Page & Technical audits and Off-Page target pages strictly to the connected website domain. |
-| **Free vs. Paid Gating** | `lib/studio/entitlements.ts` (`partitionVisibleAndLocked`) + `features/studio/ui/StudioUpgradeBlurOverlay.tsx` (Warm Amber `#F59E0B`). Stays unlocked in preview until `STUDIO_BILLING_ENFORCEMENT=true`. |
-
----
-
-## 3. Implementation Status Tracker
-
-- [x] **Pillar #1 V3.1 (Unified On-Page AI SEO):** Single Sitemap Combobox + single `Analyze Page` button + `StudioAnalyzerControlProps` + unified full-report History Cards + contextual `Re-Audit Live` + sharper non-echo AI rewrites.
+- [x] **Pillar #1 V3.2 (Ahrefs-Grade Unified On-Page AI SEO):** Segmented top bar, wide horizontal Ahrefs project audit card with semicircular Health Score arc, zero double scrollbars, underline tab separation (`On-Page Audit` | `Sitemap Links & AI Rewrites`), flat hairline diff & link tables.
 - [x] **Pillar #2 (Technical SEO V3):** `lib/studio/technical-audit.server.ts` (`PAGESPEED_API_KEY` + 4 Lighthouse scores + opportunities), `features/studio/StudioTechnicalV3Workspace.tsx`.
 - [x] **Pillar #3 (Off-Page SEO V3):** `features/studio/StudioOffPageV3Workspace.tsx` uniting all 10 Off-Page tools.
-- [x] **Antigravity 1-Step Hook:** Wire `studioControl` prop inside `features/on-page-analyzer/AnalyzerClient.tsx` and run `pnpm exec tsc --noEmit` + Node tests.
+- [ ] **Next Roadmap — Interconnected Inline Tools:** Open dedicated backend engines (e.g., `/api/ai-tools/meta-title`, readability, FAQ schema) directly inline from failing On-Page Audit checks.
