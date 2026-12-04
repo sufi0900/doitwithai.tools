@@ -14,6 +14,7 @@ import {
   ChevronDown,
   Clock,
   Copy,
+  Download,
   Gauge,
   Globe,
   History,
@@ -104,72 +105,70 @@ function AhrefsTechnicalArc({ score }: { score: number }) {
   );
 }
 
-function cwvStatusBadge(metric: "lcp" | "inp" | "cls" | "fcp" | "tbt", val: number | null) {
-  if (val === null) {
-    return { label: "N/A", cls: "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400", text: "text-slate-400" };
-  }
-  const good =
-    metric === "lcp"
-      ? val <= 2500
-      : metric === "inp"
-        ? val <= 200
-        : metric === "cls"
-          ? val <= 0.1
-          : metric === "fcp"
-            ? val <= 1800
-            : val <= 200;
-  const warn =
-    metric === "lcp"
-      ? val <= 4000
-      : metric === "inp"
-        ? val <= 500
-        : metric === "cls"
-          ? val <= 0.25
-          : metric === "fcp"
-            ? val <= 3000
-            : val <= 600;
+type SemanticTone = "good" | "warn" | "poor" | "na";
 
-  if (good) {
+function evaluateMetricTone(
+  metric: "lcp" | "inp" | "cls" | "fcp" | "tbt" | "si" | "score",
+  val: number | null | undefined,
+): SemanticTone {
+  if (val === null || val === undefined) return "na";
+  if (metric === "score") return val >= 90 ? "good" : val >= 50 ? "warn" : "poor";
+  if (metric === "lcp") return val <= 2500 ? "good" : val <= 4000 ? "warn" : "poor";
+  if (metric === "inp") return val <= 200 ? "good" : val <= 500 ? "warn" : "poor";
+  if (metric === "cls") return val <= 0.1 ? "good" : val <= 0.25 ? "warn" : "poor";
+  if (metric === "fcp") return val <= 1800 ? "good" : val <= 3000 ? "warn" : "poor";
+  if (metric === "tbt") return val <= 200 ? "good" : val <= 600 ? "warn" : "poor";
+  return val <= 3400 ? "good" : val <= 5800 ? "warn" : "poor";
+}
+
+function semanticCardClasses(tone: SemanticTone) {
+  if (tone === "good") {
     return {
+      card: "border-emerald-500/30 bg-emerald-500/[0.06] dark:border-emerald-400/25 dark:bg-emerald-500/[0.07]",
+      badge: "border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+      value: "text-emerald-600 dark:text-emerald-400",
       label: "Good",
-      cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-      text: "text-emerald-600 dark:text-emerald-400",
     };
   }
-  if (warn) {
+  if (tone === "warn") {
     return {
+      card: "border-amber-500/35 bg-amber-500/[0.06] dark:border-amber-400/25 dark:bg-amber-500/[0.08]",
+      badge: "border border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300",
+      value: "text-amber-600 dark:text-amber-400",
       label: "Needs Improvement",
-      cls: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-      text: "text-amber-600 dark:text-amber-400",
+    };
+  }
+  if (tone === "poor") {
+    return {
+      card: "border-rose-500/35 bg-rose-500/[0.06] dark:border-rose-400/25 dark:bg-rose-500/[0.08]",
+      badge: "border border-rose-500/30 bg-rose-500/15 text-rose-700 dark:text-rose-300",
+      value: "text-rose-600 dark:text-rose-400",
+      label: "Poor",
     };
   }
   return {
-    label: "Poor",
-    cls: "bg-rose-500/15 text-rose-600 dark:text-rose-400",
-    text: "text-rose-600 dark:text-rose-400",
+    card: "border-slate-200 bg-slate-50/70 dark:border-white/[0.08] dark:bg-[#14171D]",
+    badge: "border border-slate-200 bg-slate-100 text-slate-500 dark:border-white/10 dark:bg-white/10 dark:text-slate-400",
+    value: "text-slate-400",
+    label: "Not available",
   };
 }
 
 function scoreColorClass(score: number | null | undefined): string {
-  if (score === null || score === undefined) return "text-slate-400";
-  if (score >= 90) return "text-emerald-600 dark:text-emerald-400";
-  if (score >= 50) return "text-amber-600 dark:text-amber-400";
-  return "text-rose-600 dark:text-rose-400";
+  return semanticCardClasses(evaluateMetricTone("score", score)).value;
 }
 
 /**
- * Pillar #2 — Technical SEO & AI Crawlability V3.3 (Ahrefs Master-Detail + Flagship CWV).
+ * Pillar #2 — Technical SEO & AI Crawlability V3.4 (Flagship Visual Craft Edition).
  *
- *  VIEW 1 — AUDITED PAGES LIST:
- *   - Single Ahrefs segmented top search bar (strictly domain-locked sitemap combobox + `Inspect Page`).
- *   - Full vertical listing of ALL technically audited pages as wide horizontal Ahrefs cards
- *     (Health Score arc, Core Web Vitals LCP/INP/CLS, Lighthouse Perf/SEO, AI Bots, HTML/TTFB, Schema/Links).
- *
- *  VIEW 2 — FULL TECHNICAL AUDIT DETAIL (Single Scroll):
- *   - Clean header bar: `← All Audited Pages (N)` · Active Page Title & URL · `Re-Audit Live`.
- *   - 6-View Left Sub-Nav unifying all 7 Technical SEO tools, with full Flagship Core Web Vitals
- *     (4 Lighthouse scores, Mobile vs Desktop comparison table, LCP/INP/CLS + FCP/TBT/Speed Index,
- *     and prioritized "What to Improve Next" opportunities with exact affected script/image URLs!).
+ * Matches the visual precision & depth of the flagship public Core Web Vitals Checker:
+ *  - Semantic tinted metric cards (Emerald / Amber / Rose) with clear human explanations
+ *  - Full 9-row color-coded Mobile vs. Desktop comparison table with instant switcher
+ *  - Elevated "What to Improve Next" cards with PERFORMANCE pills, highlighted Suggested Next Step
+ *    bars, and exact affected `<script>` / `<img>` resource URLs
+ *  - 4 Semantically-tinted Lighthouse Score cards + Field & Lab Diagnostic Breakdown tables
+ *  - Executive 6-pillar Overview grid, polished AI Bot policy table, code-editor style
+ *    Robots.txt / Sitemap XML / Redirect / Schema / Hreflang generators with Copy & Download.
  */
 export function StudioTechnicalV3Workspace({
   connectedSiteUrl,
@@ -217,7 +216,7 @@ export function StudioTechnicalV3Workspace({
   const [linkFilter, setLinkFilter] = useState<"all" | "broken" | "internal" | "external">("all");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Interactive generators (unifying all 7 Technical SEO tools)
+  // Interactive generators
   const [allowAiSearchBots, setAllowAiSearchBots] = useState<boolean>(true);
   const [allowAiTrainingBots, setAllowAiTrainingBots] = useState<boolean>(false);
   const [redirectFormat, setRedirectFormat] = useState<
@@ -247,7 +246,6 @@ export function StudioTechnicalV3Workspace({
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [pickerOpen]);
 
-  // Hydrate Technical History List on mount
   useEffect(() => {
     if (!connectedSiteUrl) return;
     const localHistory = readLocalAuditHistory<TechnicalAuditReportV2>(
@@ -261,6 +259,13 @@ export function StudioTechnicalV3Workspace({
       setSelectedUrl(selectableUrls[0]!.url);
     }
   }, [connectedSiteUrl, selectableUrls]);
+
+  // Pre-populate schema validator input cleanly when a report loads so it never looks empty
+  useEffect(() => {
+    if (report?.schema.generatedGraphJsonLd && !schemaPasteInput) {
+      setSchemaPasteInput(report.schema.generatedGraphJsonLd);
+    }
+  }, [report?.schema.generatedGraphJsonLd, schemaPasteInput]);
 
   const filteredSitemapOptions = useMemo(() => {
     const q = pickerSearch.trim().toLowerCase();
@@ -400,7 +405,17 @@ export function StudioTechnicalV3Workspace({
     }
   };
 
-  // Active CWV profile (Mobile vs Desktop)
+  const handleDownloadText = (filename: string, content: string, mime = "text/plain") => {
+    if (typeof window === "undefined") return;
+    const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 800);
+  };
+
   const activeCwv = useMemo(() => {
     const cwv = report?.coreWebVitals;
     if (!cwv) return null;
@@ -578,6 +593,13 @@ export function StudioTechnicalV3Workspace({
 
   const generatorLocked = isFreeGated && freeGeneratorsUsed >= 1;
 
+  const cwvNeedsAttention = Boolean(
+    activeCwv &&
+      ((activeCwv.lcpMs !== null && activeCwv.lcpMs > 2500) ||
+        (activeCwv.inpMs !== null && activeCwv.inpMs > 200) ||
+        (activeCwv.cls !== null && activeCwv.cls > 0.1)),
+  );
+
   return (
     <div
       data-testid="studio-technical-v3-workspace"
@@ -588,7 +610,6 @@ export function StudioTechnicalV3Workspace({
           ===================================================================== */}
       {viewMode === "list" ? (
         <>
-          {/* Single Segmented Ahrefs Top Bar */}
           <section aria-label="Technical inspection selector">
             <form
               onSubmit={(e) => {
@@ -738,10 +759,7 @@ export function StudioTechnicalV3Workspace({
 
             {visibleHistory.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-white/15 dark:bg-[#181C24]">
-                <Gauge
-                  size={24}
-                  className="mx-auto text-[#3B5BDB] dark:text-[#4F6BFF]"
-                />
+                <Gauge size={24} className="mx-auto text-[#3B5BDB] dark:text-[#4F6BFF]" />
                 <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
                   No Technical Audits Yet
                 </h3>
@@ -815,7 +833,6 @@ export function StudioTechnicalV3Workspace({
                         </div>
                       </div>
 
-                      {/* 6-Column Ahrefs Horizontal Technical Strip */}
                       <div className="grid grid-cols-2 divide-y divide-slate-200 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0 dark:divide-white/[0.08]">
                         <div className="px-4 py-3.5">
                           <p className="text-[11px] font-medium text-slate-500">
@@ -932,7 +949,7 @@ export function StudioTechnicalV3Workspace({
         </>
       ) : (
         /* =====================================================================
-           VIEW 2: FULL TECHNICAL AUDIT DETAIL (6-VIEW LEFT SUB-NAV, SINGLE SCROLL)
+           VIEW 2: FLAGSHIP TECHNICAL AUDIT DETAIL (MATCHES PUBLIC TOOL CRAFT)
            ===================================================================== */
         <div data-testid="technical-detail-view" className="space-y-4">
           {/* Breadcrumb + Re-Audit Live Header */}
@@ -965,11 +982,20 @@ export function StudioTechnicalV3Workspace({
 
             <div className="flex items-center gap-2.5">
               {report ? (
-                <span className="hidden text-[11px] text-slate-500 sm:inline-flex sm:items-center sm:gap-1">
-                  <Clock size={11} />
-                  {cachedFlag ? "Restored ($0)" : "Fresh crawl"} ·{" "}
-                  {formatRelativeAuditTime(report.auditedAtIso)}
-                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDownloadText(
+                      `technical-audit-${apexHost || "site"}.json`,
+                      JSON.stringify(report, null, 2),
+                      "application/json",
+                    )
+                  }
+                  className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200 sm:inline-flex"
+                >
+                  <Download size={12} />
+                  <span>Export JSON</span>
+                </button>
               ) : null}
               <button
                 type="button"
@@ -1003,7 +1029,6 @@ export function StudioTechnicalV3Workspace({
             </div>
           ) : null}
 
-          {/* 6-View Left Sub-Nav + Right Content Surface */}
           <div className="grid gap-5 lg:grid-cols-12">
             <aside aria-label="Technical SEO sections" className="lg:col-span-3">
               <nav className="sticky top-4 space-y-1 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-white/[0.08] dark:bg-[#181C24]">
@@ -1017,7 +1042,7 @@ export function StudioTechnicalV3Workspace({
                       onClick={() => setActiveView(item.id)}
                       className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition ${
                         active
-                          ? "bg-[#3B5BDB] text-white dark:bg-[#4F6BFF]"
+                          ? "bg-[#3B5BDB] text-white shadow-sm dark:bg-[#4F6BFF]"
                           : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.05]"
                       }`}
                     >
@@ -1043,20 +1068,31 @@ export function StudioTechnicalV3Workspace({
             </aside>
 
             <main className="min-w-0 space-y-5 lg:col-span-9">
-              {/* VIEW 1: OVERVIEW */}
+              {/* ===============================================================
+                  VIEW 1: EXECUTIVE TECHNICAL OVERVIEW (6-PILLAR BREAKDOWN)
+                  =============================================================== */}
               {activeView === "overview" && report ? (
                 <div className="space-y-5">
-                  <div className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0 dark:divide-white/[0.08] dark:border-white/[0.08] dark:bg-[#181C24]">
-                    <div className="p-4">
-                      <p className="text-[11px] font-medium text-slate-500">Technical Score</p>
-                      <div className="mt-1.5 flex items-center gap-2">
+                  {/* Top 4 Semantic Executive KPI Cards */}
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className={`rounded-xl border p-4 ${semanticCardClasses(evaluateMetricTone("score", report.overallScore)).card}`}>
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Technical Score
+                      </p>
+                      <div className="mt-2 flex items-center gap-2">
                         <AhrefsTechnicalArc score={report.overallScore} />
                         <span className="text-2xl font-bold tabular-nums">{report.overallScore}</span>
                       </div>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        HTTP {report.httpStatus} · {cachedFlag ? "Cached ($0)" : `${report.ttfbMs}ms`}
+                      </p>
                     </div>
-                    <div className="p-4">
-                      <p className="text-[11px] font-medium text-slate-500">Performance / SEO</p>
-                      <p className="mt-1.5 text-xl font-bold tabular-nums">
+
+                    <div className={`rounded-xl border p-4 ${semanticCardClasses(evaluateMetricTone("score", report.coreWebVitals.performanceScore)).card}`}>
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Performance / SEO
+                      </p>
+                      <p className="mt-2 text-2xl font-bold tabular-nums">
                         <span className={scoreColorClass(report.coreWebVitals.performanceScore)}>
                           {report.coreWebVitals.performanceScore ?? "—"}
                         </span>
@@ -1065,35 +1101,112 @@ export function StudioTechnicalV3Workspace({
                           {report.coreWebVitals.seoScore ?? "—"}
                         </span>
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => setActiveView("cwv")}
-                        className="mt-0.5 text-[11px] font-medium text-[#3B5BDB] hover:underline dark:text-[#8BA3FF]"
-                      >
-                        Open Core Web Vitals →
-                      </button>
-                    </div>
-                    <div className="p-4">
-                      <p className="text-[11px] font-medium text-slate-500">HTML &amp; TTFB</p>
-                      <p className="mt-1.5 text-lg font-bold tabular-nums">
-                        {Math.round(report.htmlBytes / 1024)} KB
-                      </p>
-                      <p className="text-[11px] tabular-nums text-slate-500">
-                        {report.ttfbMs}ms TTFB · {report.domNodes?.toLocaleString() ?? "—"} DOM
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        LCP {report.coreWebVitals.lcpMs ? `${(report.coreWebVitals.lcpMs / 1000).toFixed(2)}s` : "—"} · CLS {report.coreWebVitals.cls ?? "—"}
                       </p>
                     </div>
-                    <div className="p-4">
-                      <p className="text-[11px] font-medium text-slate-500">Indexability</p>
-                      <p className="mt-1.5 text-base font-bold text-emerald-600 dark:text-emerald-400">
+
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#181C24]">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        HTML &amp; DOM Size
+                      </p>
+                      <p className="mt-2 text-2xl font-bold tabular-nums">
+                        {Math.round(report.htmlBytes / 1024)} <span className="text-xs font-medium text-slate-400">KB</span>
+                      </p>
+                      <p className="mt-1 text-[11px] tabular-nums text-slate-500">
+                        {report.domNodes?.toLocaleString() ?? "—"} DOM nodes · 2 MB cap
+                      </p>
+                    </div>
+
+                    <div className={`rounded-xl border p-4 ${semanticCardClasses(report.isIndexable ? "good" : "poor").card}`}>
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Indexability
+                      </p>
+                      <p className={`mt-2 text-xl font-bold ${report.isIndexable ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500"}`}>
                         {report.isIndexable ? "Indexable" : "Blocked"}
                       </p>
-                      <p className="text-[11px] text-slate-500">
-                        HTTP {report.httpStatus} · {report.canonicalMatchesSelf ? "Canonical OK" : "Check canonical"}
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        {report.canonicalMatchesSelf ? "Self-canonical OK" : "Check canonical"}
                       </p>
                     </div>
                   </div>
 
-                  {/* Prioritized Issues Table */}
+                  {/* 6-Pillar Technical Audit Breakdown Grid */}
+                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                    <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                      <h3 className="text-sm font-semibold">Technical Pillar Breakdown</h3>
+                      <p className="text-xs text-slate-500">
+                        Click any pillar to jump straight into full diagnostics and copy-ready fixes.
+                      </p>
+                    </div>
+                    <div className="grid divide-y divide-slate-200 sm:grid-cols-2 sm:divide-x dark:divide-white/[0.08]">
+                      {[
+                        {
+                          id: "cwv" as TechnicalSubView,
+                          title: "Core Web Vitals & Speed",
+                          metric: `Perf ${report.coreWebVitals.performanceScore ?? "—"} · ${report.coreWebVitals.opportunities?.length ?? 0} opportunity item(s)`,
+                          tone: evaluateMetricTone("score", report.coreWebVitals.performanceScore),
+                        },
+                        {
+                          id: "crawlability" as TechnicalSubView,
+                          title: "Crawlability & AI Bots",
+                          metric: `robots.txt ${report.robotsTxt.found ? "OK" : "Missing"} · Sitemap ${report.sitemap.found ? "OK" : "Missing"} · llms.txt ${report.llmsTxt.found ? "OK" : "Not set"}`,
+                          tone: (report.robotsTxt.found && report.sitemap.found ? "good" : "warn") as SemanticTone,
+                        },
+                        {
+                          id: "redirects" as TechnicalSubView,
+                          title: "HTTP, Redirects & Security",
+                          metric: `HTTP ${report.httpStatus} · ${Math.max(0, report.redirectChain.length - 1)} redirect(s) · HSTS ${report.securityHeaders.hsts ? "Active" : "Missing"}`,
+                          tone: (report.httpStatus === 200 && report.httpsEnabled ? "good" : "poor") as SemanticTone,
+                        },
+                        {
+                          id: "schema" as TechnicalSubView,
+                          title: "Structured Data & Entities",
+                          metric: `${report.schema.types.length} Schema.org type(s) · ${report.schema.invalidCount} syntax error(s)`,
+                          tone: (report.schema.invalidCount > 0 ? "poor" : report.schema.types.length > 0 ? "good" : "warn") as SemanticTone,
+                        },
+                        {
+                          id: "links-hreflang" as TechnicalSubView,
+                          title: "Live Link Health",
+                          metric: `${report.linkChecks.filter((l) => !l.ok).length} broken out of ${report.linkChecks.length} checked links`,
+                          tone: (report.linkChecks.some((l) => !l.ok) ? "poor" : "good") as SemanticTone,
+                        },
+                        {
+                          id: "links-hreflang" as TechnicalSubView,
+                          title: "International Hreflang & Lang",
+                          metric: `html lang="${report.htmlLang || "unset"}" · ${report.hreflangCount} hreflang tag(s)`,
+                          tone: (report.htmlLang ? "good" : "warn") as SemanticTone,
+                        },
+                      ].map((pillar) => {
+                        const style = semanticCardClasses(pillar.tone);
+                        return (
+                          <button
+                            key={pillar.title}
+                            type="button"
+                            onClick={() => setActiveView(pillar.id)}
+                            className="flex items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-slate-50/70 dark:hover:bg-white/[0.03]"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                                  {pillar.title}
+                                </span>
+                                <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${style.badge}`}>
+                                  {style.label}
+                                </span>
+                              </div>
+                              <p className="mt-1 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                                {pillar.metric}
+                              </p>
+                            </div>
+                            <ArrowRight size={14} className="shrink-0 text-slate-400" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  {/* Prioritized Technical Actions */}
                   <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
                     <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
                       <h3 className="text-sm font-semibold">Prioritized Technical Issues</h3>
@@ -1106,20 +1219,33 @@ export function StudioTechnicalV3Workspace({
                         </p>
                       ) : (
                         report.prioritizedIssues.map((issue, idx) => (
-                          <div key={idx} className="flex items-start gap-3 px-5 py-3.5 text-xs">
-                            {issue.severity === "high" ? (
-                              <XCircle size={15} className="mt-0.5 shrink-0 text-rose-500" />
-                            ) : (
-                              <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-500" />
-                            )}
-                            <div>
-                              <p className="font-semibold text-slate-900 dark:text-white">
-                                {issue.title}
-                              </p>
-                              <p className="mt-0.5 text-slate-500 dark:text-slate-400">
-                                {issue.detail}
-                              </p>
+                          <div key={idx} className="flex items-start justify-between gap-3 px-5 py-3.5 text-xs">
+                            <div className="flex items-start gap-2.5">
+                              {issue.severity === "high" ? (
+                                <XCircle size={15} className="mt-0.5 shrink-0 text-rose-500" />
+                              ) : (
+                                <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-500" />
+                              )}
+                              <div>
+                                <p className="font-semibold text-slate-900 dark:text-white">
+                                  {issue.title}
+                                </p>
+                                <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                                  {issue.detail}
+                                </p>
+                              </div>
                             </div>
+                            <span
+                              className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                issue.severity === "high"
+                                  ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                                  : issue.severity === "medium"
+                                    ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                                    : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                              }`}
+                            >
+                              {issue.severity}
+                            </span>
                           </div>
                         ))
                       )}
@@ -1128,83 +1254,92 @@ export function StudioTechnicalV3Workspace({
                 </div>
               ) : null}
 
-              {/* VIEW 2: FLAGSHIP CORE WEB VITALS & SPEED (Matches Public Tool Depth!) */}
+              {/* ===============================================================
+                  VIEW 2: FLAGSHIP CORE WEB VITALS (1:1 PUBLIC TOOL VISUAL CRAFT!)
+                  =============================================================== */}
               {activeView === "cwv" && report && activeCwv ? (
                 <div className="space-y-5">
-                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                  {/* Report Banner + Strategy Switcher */}
+                  <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h3 className="text-sm font-semibold">
-                          Core Web Vitals &amp; 4-Category Lighthouse Diagnostics
+                        <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
+                          {cwvStrategy === "mobile"
+                            ? "Mobile performance report"
+                            : "Desktop performance report"}
                         </h3>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
+                          {report.finalUrl}
+                        </p>
+                        <p className="mt-1 text-[11px] text-slate-500">
                           {report.coreWebVitals.note}
                         </p>
                       </div>
-                      <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-[#14171D]">
-                        <button
-                          type="button"
-                          onClick={() => setCwvStrategy("mobile")}
-                          className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold ${
-                            cwvStrategy === "mobile"
-                              ? "bg-[#3B5BDB] text-white dark:bg-[#4F6BFF]"
-                              : "text-slate-600 dark:text-slate-300"
-                          }`}
-                        >
-                          <Smartphone size={12} />
-                          Mobile
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCwvStrategy("desktop")}
-                          className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold ${
-                            cwvStrategy === "desktop"
-                              ? "bg-[#3B5BDB] text-white dark:bg-[#4F6BFF]"
-                              : "text-slate-600 dark:text-slate-300"
-                          }`}
-                        >
-                          <Monitor size={12} />
-                          Desktop
-                        </button>
+
+                      <div className="flex items-center gap-2">
+                        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-[#14171D]">
+                          <button
+                            type="button"
+                            onClick={() => setCwvStrategy("mobile")}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                              cwvStrategy === "mobile"
+                                ? "bg-[#3B5BDB] text-white shadow-sm dark:bg-[#4F6BFF]"
+                                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                            }`}
+                          >
+                            <Smartphone size={12} />
+                            Mobile
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCwvStrategy("desktop")}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                              cwvStrategy === "desktop"
+                                ? "bg-[#3B5BDB] text-white shadow-sm dark:bg-[#4F6BFF]"
+                                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                            }`}
+                          >
+                            <Monitor size={12} />
+                            Desktop
+                          </button>
+                        </div>
                       </div>
                     </div>
+                  </section>
 
-                    {cwvStrategy === "desktop" && isFreeGated ? (
-                      <div className="p-5">
-                        <StudioUpgradeBlurOverlay
-                          title="Unlock Desktop Core Web Vitals & Mobile vs. Desktop Comparison"
-                          description="Compare Mobile and Desktop Lighthouse scores, LCP/INP/CLS, and script bottlenecks side by side."
-                          badgeText="Pro Creator"
-                        />
-                      </div>
-                    ) : (
-                      <div className="space-y-6 p-5">
-                        {/* 4 Lighthouse Category Score Cards */}
-                        <div className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 sm:grid-cols-4 sm:divide-x sm:divide-y-0 dark:divide-white/[0.08] dark:border-white/[0.08]">
-                          {[
-                            { label: "Performance", score: activeCwv.performanceScore },
-                            { label: "Accessibility", score: activeCwv.accessibilityScore },
-                            { label: "Best Practices", score: activeCwv.bestPracticesScore },
-                            { label: "SEO", score: activeCwv.seoScore },
-                          ].map((cat) => (
-                            <div key={cat.label} className="p-4 text-center">
-                              <p className={`text-2xl font-bold tabular-nums ${scoreColorClass(cat.score)}`}>
-                                {cat.score ?? "—"}
-                              </p>
-                              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                                {cat.label}
-                              </p>
-                            </div>
-                          ))}
+                  {cwvStrategy === "desktop" && isFreeGated ? (
+                    <StudioUpgradeBlurOverlay
+                      title="Unlock Desktop Core Web Vitals & Side-by-Side Comparison"
+                      description="Compare Mobile and Desktop Lighthouse scores, LCP/INP/CLS, and script bottlenecks side by side."
+                      badgeText="Pro Creator"
+                    />
+                  ) : (
+                    <>
+                      {/* 1. Understand Your Core Web Vitals (Semantic Color-Tinted Trio!) */}
+                      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                          Understand your Core Web Vitals
+                        </h4>
+
+                        <div
+                          className={`mt-3 rounded-lg border px-3.5 py-2.5 text-xs font-medium ${
+                            cwvNeedsAttention
+                              ? "border-rose-500/30 bg-rose-500/[0.08] text-rose-700 dark:text-rose-300"
+                              : "border-emerald-500/30 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-300"
+                          }`}
+                        >
+                          {cwvNeedsAttention
+                            ? "One or more Core Web Vitals metrics need attention. Prioritize the render-blocking and layout-shift opportunities below."
+                            : "All core loading, responsiveness, and visual stability thresholds are in the healthy range."}
                         </div>
 
-                        {/* Core Web Vitals Trio (LCP, INP, CLS) */}
-                        <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="mt-4 grid gap-3.5 sm:grid-cols-3">
                           {[
                             {
                               key: "lcp" as const,
                               title: "Loading (LCP)",
-                              target: "Good <= 2.5s",
+                              threshold: "Good at 2.5 seconds or less",
+                              desc: "How quickly the main content becomes visible.",
                               val: activeCwv.lcpMs,
                               display:
                                 activeCwv.lcpMs !== null
@@ -1214,197 +1349,451 @@ export function StudioTechnicalV3Workspace({
                             {
                               key: "inp" as const,
                               title: "Responsiveness (INP)",
-                              target: "Good <= 200ms",
+                              threshold: "Good at 200 milliseconds or less",
+                              desc: "How quickly the page responds to visitor interactions.",
                               val: activeCwv.inpMs,
                               display:
-                                activeCwv.inpMs !== null ? `${activeCwv.inpMs} ms` : "N/A",
+                                activeCwv.inpMs !== null
+                                  ? `${activeCwv.inpMs} ms`
+                                  : "N/A",
                             },
                             {
                               key: "cls" as const,
-                              title: "Visual Stability (CLS)",
-                              target: "Good <= 0.10",
+                              title: "Visual stability (CLS)",
+                              threshold: "Good at 0.1 or less",
+                              desc: "Whether visible content shifts unexpectedly.",
                               val: activeCwv.cls,
                               display:
-                                activeCwv.cls !== null ? String(activeCwv.cls) : "N/A",
+                                activeCwv.cls !== null
+                                  ? String(activeCwv.cls)
+                                  : "N/A",
                             },
                           ].map((m) => {
-                            const badge = cwvStatusBadge(m.key, m.val);
+                            const style = semanticCardClasses(
+                              evaluateMetricTone(m.key, m.val),
+                            );
                             return (
                               <div
                                 key={m.key}
-                                className="rounded-xl border border-slate-200 p-4 dark:border-white/[0.08] dark:bg-[#14171D]/60"
+                                className={`flex flex-col justify-between rounded-xl border p-4 ${style.card}`}
                               >
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-xs font-semibold">{m.title}</span>
-                                  <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
-                                    {badge.label}
+                                  <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                    {m.title}
+                                  </span>
+                                  <span
+                                    className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${style.badge}`}
+                                  >
+                                    {style.label}
                                   </span>
                                 </div>
-                                <p className={`mt-2 text-2xl font-bold tabular-nums ${badge.text}`}>
+                                <p
+                                  className={`mt-3 text-2xl font-extrabold tracking-tight tabular-nums ${style.value}`}
+                                >
                                   {m.display}
                                 </p>
-                                <p className="mt-1 text-[11px] text-slate-500">{m.target}</p>
+                                <div className="mt-2.5 space-y-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                                  <p className="font-semibold text-slate-700 dark:text-slate-300">
+                                    {m.threshold}
+                                  </p>
+                                  <p>{m.desc}</p>
+                                </div>
                               </div>
                             );
                           })}
                         </div>
+                      </section>
 
-                        {/* Mobile vs Desktop Comparison Table */}
-                        {report.coreWebVitals.desktop ? (
-                          <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-white/[0.08]">
-                            <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs font-semibold dark:border-white/[0.08] dark:bg-[#14171D]">
-                              Compare Mobile &amp; Desktop Diagnostics
-                            </div>
-                            <table className="w-full divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.06]">
-                              <thead className="text-[11px] uppercase tracking-wider text-slate-500">
+                      {/* 2. Compare Mobile and Desktop (Full Color-Coded 9-Row Table!) */}
+                      {report.coreWebVitals.desktop ? (
+                        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                          <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                              Compare mobile and desktop
+                            </h4>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCwvStrategy((s) =>
+                                  s === "mobile" ? "desktop" : "mobile",
+                                )
+                              }
+                              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200"
+                            >
+                              View {cwvStrategy === "mobile" ? "desktop" : "mobile"}
+                            </button>
+                          </div>
+
+                          <div className="overflow-x-auto">
+                            <table className="w-full min-w-[540px] divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.06]">
+                              <thead className="bg-slate-50/70 text-[11px] font-semibold text-slate-500 dark:bg-[#14171D] dark:text-slate-400">
                                 <tr>
-                                  <th className="px-4 py-2">Measurement</th>
-                                  <th className="px-4 py-2">Mobile</th>
-                                  <th className="px-4 py-2">Desktop</th>
+                                  <th className="px-5 py-2.5">Measurement</th>
+                                  <th className="px-4 py-2.5">Mobile</th>
+                                  <th className="px-5 py-2.5">Desktop</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100 tabular-nums dark:divide-white/[0.05]">
                                 {[
                                   {
-                                    label: "Performance Score",
-                                    m: report.coreWebVitals.performanceScore ?? "—",
-                                    d: report.coreWebVitals.desktop.performanceScore ?? "—",
+                                    label: "Diagnostic source",
+                                    mText: report.coreWebVitals.source,
+                                    dText: report.coreWebVitals.source,
+                                    mTone: "na" as SemanticTone,
+                                    dTone: "na" as SemanticTone,
                                   },
                                   {
-                                    label: "Largest Contentful Paint (LCP)",
-                                    m: report.coreWebVitals.lcpMs ? `${(report.coreWebVitals.lcpMs / 1000).toFixed(2)} s` : "—",
-                                    d: report.coreWebVitals.desktop.lcpMs ? `${(report.coreWebVitals.desktop.lcpMs / 1000).toFixed(2)} s` : "—",
+                                    label: "Performance score",
+                                    mText: String(report.coreWebVitals.performanceScore ?? "—"),
+                                    dText: String(report.coreWebVitals.desktop.performanceScore ?? "—"),
+                                    mTone: evaluateMetricTone("score", report.coreWebVitals.performanceScore),
+                                    dTone: evaluateMetricTone("score", report.coreWebVitals.desktop.performanceScore),
                                   },
                                   {
-                                    label: "First Contentful Paint (FCP)",
-                                    m: report.coreWebVitals.fcpMs ? `${(report.coreWebVitals.fcpMs / 1000).toFixed(2)} s` : "—",
-                                    d: report.coreWebVitals.desktop.fcpMs ? `${(report.coreWebVitals.desktop.fcpMs / 1000).toFixed(2)} s` : "—",
+                                    label: "Loading (LCP)",
+                                    mText: report.coreWebVitals.lcpMs ? `${(report.coreWebVitals.lcpMs / 1000).toFixed(2)} s` : "—",
+                                    dText: report.coreWebVitals.desktop.lcpMs ? `${(report.coreWebVitals.desktop.lcpMs / 1000).toFixed(2)} s` : "—",
+                                    mTone: evaluateMetricTone("lcp", report.coreWebVitals.lcpMs),
+                                    dTone: evaluateMetricTone("lcp", report.coreWebVitals.desktop.lcpMs),
+                                  },
+                                  {
+                                    label: "Responsiveness (INP)",
+                                    mText: report.coreWebVitals.inpMs !== null ? `${report.coreWebVitals.inpMs} ms` : "—",
+                                    dText: report.coreWebVitals.desktop.inpMs !== null ? `${report.coreWebVitals.desktop.inpMs} ms` : "—",
+                                    mTone: evaluateMetricTone("inp", report.coreWebVitals.inpMs),
+                                    dTone: evaluateMetricTone("inp", report.coreWebVitals.desktop.inpMs),
+                                  },
+                                  {
+                                    label: "Visual stability (CLS)",
+                                    mText: report.coreWebVitals.cls !== null ? String(report.coreWebVitals.cls) : "—",
+                                    dText: report.coreWebVitals.desktop.cls !== null ? String(report.coreWebVitals.desktop.cls) : "—",
+                                    mTone: evaluateMetricTone("cls", report.coreWebVitals.cls),
+                                    dTone: evaluateMetricTone("cls", report.coreWebVitals.desktop.cls),
                                   },
                                   {
                                     label: "Total Blocking Time (TBT)",
-                                    m: report.coreWebVitals.tbtMs !== undefined && report.coreWebVitals.tbtMs !== null ? `${report.coreWebVitals.tbtMs} ms` : "—",
-                                    d: report.coreWebVitals.desktop.tbtMs !== null ? `${report.coreWebVitals.desktop.tbtMs} ms` : "—",
+                                    mText: report.coreWebVitals.tbtMs !== undefined && report.coreWebVitals.tbtMs !== null ? `${report.coreWebVitals.tbtMs} ms` : "—",
+                                    dText: report.coreWebVitals.desktop.tbtMs !== null ? `${report.coreWebVitals.desktop.tbtMs} ms` : "—",
+                                    mTone: evaluateMetricTone("tbt", report.coreWebVitals.tbtMs),
+                                    dTone: evaluateMetricTone("tbt", report.coreWebVitals.desktop.tbtMs),
+                                  },
+                                  {
+                                    label: "First Contentful Paint (FCP)",
+                                    mText: report.coreWebVitals.fcpMs ? `${(report.coreWebVitals.fcpMs / 1000).toFixed(2)} s` : "—",
+                                    dText: report.coreWebVitals.desktop.fcpMs ? `${(report.coreWebVitals.desktop.fcpMs / 1000).toFixed(2)} s` : "—",
+                                    mTone: evaluateMetricTone("fcp", report.coreWebVitals.fcpMs),
+                                    dTone: evaluateMetricTone("fcp", report.coreWebVitals.desktop.fcpMs),
                                   },
                                   {
                                     label: "Speed Index",
-                                    m: report.coreWebVitals.speedIndexMs ? `${(report.coreWebVitals.speedIndexMs / 1000).toFixed(2)} s` : "—",
-                                    d: report.coreWebVitals.desktop.speedIndexMs ? `${(report.coreWebVitals.desktop.speedIndexMs / 1000).toFixed(2)} s` : "—",
+                                    mText: report.coreWebVitals.speedIndexMs ? `${(report.coreWebVitals.speedIndexMs / 1000).toFixed(2)} s` : "—",
+                                    dText: report.coreWebVitals.desktop.speedIndexMs ? `${(report.coreWebVitals.desktop.speedIndexMs / 1000).toFixed(2)} s` : "—",
+                                    mTone: evaluateMetricTone("si", report.coreWebVitals.speedIndexMs),
+                                    dTone: evaluateMetricTone("si", report.coreWebVitals.desktop.speedIndexMs),
                                   },
                                 ].map((row) => (
-                                  <tr key={row.label}>
-                                    <td className="px-4 py-2.5 font-medium">{row.label}</td>
-                                    <td className="px-4 py-2.5 font-semibold">{row.m}</td>
-                                    <td className="px-4 py-2.5 font-semibold">{row.d}</td>
+                                  <tr key={row.label} className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02]">
+                                    <td className="px-5 py-2.5 font-medium text-slate-700 dark:text-slate-200">
+                                      {row.label}
+                                    </td>
+                                    <td
+                                      className={`px-4 py-2.5 font-semibold ${
+                                        row.mTone === "na"
+                                          ? "capitalize text-slate-500"
+                                          : semanticCardClasses(row.mTone).value
+                                      }`}
+                                    >
+                                      {row.mText}
+                                    </td>
+                                    <td
+                                      className={`px-5 py-2.5 font-semibold ${
+                                        row.dTone === "na"
+                                          ? "capitalize text-slate-500"
+                                          : semanticCardClasses(row.dTone).value
+                                      }`}
+                                    >
+                                      {row.dText}
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
                             </table>
                           </div>
-                        ) : null}
+                        </section>
+                      ) : null}
 
-                        {/* What to Improve Next (With Exact Affected Script & Image URLs!) */}
-                        <div>
-                          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            What to Improve Next (Prioritized Opportunities)
-                          </h4>
-                          <div className="mt-2.5 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 dark:divide-white/[0.08] dark:border-white/[0.08]">
-                            {cwvOpportunitiesPartition.visible.length === 0 ? (
-                              <p className="px-4 py-4 text-xs text-emerald-600 dark:text-emerald-400">
-                                No major render-blocking scripts, unsized images, or TTFB bottlenecks detected.
-                              </p>
-                            ) : (
-                              cwvOpportunitiesPartition.visible.map((opp, idx) => (
-                                <div key={opp.id} className="p-4 text-xs">
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <p className="font-semibold text-slate-900 dark:text-white">
+                      {/* 3. What to Improve Next (Elevated Action Cards matching Public Tool!) */}
+                      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                          What to improve next
+                        </h4>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          Start with the highest-impact performance opportunities below.
+                        </p>
+
+                        <div className="mt-4 space-y-3.5">
+                          {cwvOpportunitiesPartition.visible.length === 0 ? (
+                            <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                              No major render-blocking scripts, unsized images, or TTFB bottlenecks detected.
+                            </p>
+                          ) : (
+                            cwvOpportunitiesPartition.visible.map((opp, idx) => (
+                              <div
+                                key={opp.id}
+                                className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-white/[0.08] dark:bg-[#14171D]/80"
+                              >
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                  <div>
+                                    <p className="text-xs font-bold text-slate-900 dark:text-white">
                                       {idx + 1}. {opp.title}
                                     </p>
                                     {opp.displayValue ? (
-                                      <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                                      <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                                         {opp.displayValue}
-                                      </span>
+                                      </p>
                                     ) : null}
                                   </div>
-                                  {opp.suggestedStep ? (
-                                    <p className="mt-1.5 text-slate-600 dark:text-slate-300">
-                                      <strong className="text-slate-900 dark:text-white">
-                                        Suggested next step:
-                                      </strong>{" "}
-                                      {opp.suggestedStep}
+                                  <span className="rounded border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3B5BDB] dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]">
+                                    {opp.category || "PERFORMANCE"}
+                                  </span>
+                                </div>
+
+                                {opp.suggestedStep ? (
+                                  <div className="mt-3 rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs text-slate-700 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-200">
+                                    <span className="font-semibold text-slate-900 dark:text-white">
+                                      Suggested next step:{" "}
+                                    </span>
+                                    {opp.suggestedStep}
+                                  </div>
+                                ) : null}
+
+                                {opp.topResources.length > 0 ? (
+                                  <div className="mt-3">
+                                    <p className="text-[11px] font-semibold text-[#3B5BDB] dark:text-[#8BA3FF]">
+                                      Affected resources ({opp.topResources.length})
                                     </p>
-                                  ) : null}
-                                  {opp.topResources.length > 0 ? (
-                                    <ul className="mt-2 space-y-1 rounded-lg bg-slate-50 p-2.5 font-mono text-[11px] text-slate-600 dark:bg-[#14171D] dark:text-slate-400">
+                                    <ul className="mt-1.5 space-y-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                                       {opp.topResources.map((u) => (
                                         <li key={u} className="truncate">
                                           • {u}
                                         </li>
                                       ))}
                                     </ul>
-                                  ) : null}
-                                </div>
-                              ))
-                            )}
-                          </div>
-
-                          {cwvOpportunitiesPartition.lockedCount > 0 ? (
-                            <div className="mt-3">
-                              <StudioUpgradeBlurOverlay
-                                title="Unlock All Prioritized Speed Fix Opportunities"
-                                description="Reveal every render-blocking script, unsized image, and asset URL impacting Core Web Vitals."
-                                badgeText="Pro Creator"
-                                lockedCount={cwvOpportunitiesPartition.lockedCount}
-                              />
-                            </div>
-                          ) : null}
+                                  </div>
+                                ) : null}
+                              </div>
+                            ))
+                          )}
                         </div>
-                      </div>
-                    )}
-                  </section>
+
+                        {cwvOpportunitiesPartition.lockedCount > 0 ? (
+                          <div className="mt-4">
+                            <StudioUpgradeBlurOverlay
+                              title="Unlock All Prioritized Speed Fix Opportunities"
+                              description="Reveal every render-blocking script, unsized image, and asset URL impacting Core Web Vitals."
+                              badgeText="Pro Creator"
+                              lockedCount={cwvOpportunitiesPartition.lockedCount}
+                            />
+                          </div>
+                        ) : null}
+                      </section>
+
+                      {/* 4. 4 Semantically-Tinted Lighthouse Category Score Cards + Lab Breakdown */}
+                      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                          {[
+                            { label: "PERFORMANCE", score: activeCwv.performanceScore },
+                            { label: "ACCESSIBILITY", score: activeCwv.accessibilityScore },
+                            { label: "BEST PRACTICES", score: activeCwv.bestPracticesScore },
+                            { label: "SEO", score: activeCwv.seoScore },
+                          ].map((cat) => {
+                            const style = semanticCardClasses(
+                              evaluateMetricTone("score", cat.score),
+                            );
+                            return (
+                              <div
+                                key={cat.label}
+                                className={`rounded-xl border p-4 text-center ${style.card}`}
+                              >
+                                <p className={`text-2xl font-extrabold tabular-nums ${style.value}`}>
+                                  {cat.score ?? "—"}
+                                </p>
+                                <p className="mt-1 text-[10px] font-bold tracking-wider text-slate-700 dark:text-slate-200">
+                                  {cat.label}
+                                </p>
+                                <p className={`mt-0.5 text-[11px] font-semibold ${style.value}`}>
+                                  {style.label}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Lab Data Breakdown Table */}
+                        <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-white/[0.08]">
+                          <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:border-white/[0.08] dark:bg-[#14171D] dark:text-slate-300">
+                            Lab Data ({cwvStrategy} Diagnostic Run)
+                          </div>
+                          <div className="divide-y divide-slate-100 text-xs dark:divide-white/[0.06]">
+                            {[
+                              {
+                                label: "Largest Contentful Paint (LCP)",
+                                valText: activeCwv.lcpMs ? `${(activeCwv.lcpMs / 1000).toFixed(2)} s` : "—",
+                                tone: evaluateMetricTone("lcp", activeCwv.lcpMs),
+                              },
+                              {
+                                label: "Cumulative Layout Shift (CLS)",
+                                valText: activeCwv.cls !== null ? String(activeCwv.cls) : "—",
+                                tone: evaluateMetricTone("cls", activeCwv.cls),
+                              },
+                              {
+                                label: "Total Blocking Time (TBT)",
+                                valText: activeCwv.tbtMs !== null ? `${activeCwv.tbtMs} ms` : "—",
+                                tone: evaluateMetricTone("tbt", activeCwv.tbtMs),
+                              },
+                              {
+                                label: "First Contentful Paint (FCP)",
+                                valText: activeCwv.fcpMs ? `${(activeCwv.fcpMs / 1000).toFixed(2)} s` : "—",
+                                tone: evaluateMetricTone("fcp", activeCwv.fcpMs),
+                              },
+                              {
+                                label: "Speed Index",
+                                valText: activeCwv.speedIndexMs ? `${(activeCwv.speedIndexMs / 1000).toFixed(2)} s` : "—",
+                                tone: evaluateMetricTone("si", activeCwv.speedIndexMs),
+                              },
+                            ].map((row) => {
+                              const st = semanticCardClasses(row.tone);
+                              return (
+                                <div
+                                  key={row.label}
+                                  className="flex items-center justify-between gap-3 px-4 py-3"
+                                >
+                                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                                    {row.label}
+                                  </span>
+                                  <div className="flex items-center gap-2.5">
+                                    <span className="font-mono font-semibold tabular-nums">
+                                      {row.valText}
+                                    </span>
+                                    <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${st.badge}`}>
+                                      {st.label}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </section>
+                    </>
+                  )}
                 </div>
               ) : null}
 
-              {/* VIEW 3: CRAWLABILITY, AI BOTS, ROBOTS.TXT & SITEMAP XML */}
+              {/* ===============================================================
+                  VIEW 3: CRAWLABILITY, AI BOTS, ROBOTS.TXT & SITEMAP XML
+                  =============================================================== */}
               {activeView === "crawlability" && report ? (
                 <div className="space-y-5">
-                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
-                    <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
-                      <h3 className="text-sm font-semibold">
-                        AI Crawler &amp; Search Bot Policy Matrix (Live robots.txt)
-                      </h3>
-                    </div>
-                    <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-                      {report.robotsTxt.aiBotPolicies.map((row) => (
-                        <div
-                          key={row.bot}
-                          className="flex items-center justify-between gap-3 px-5 py-3 text-xs"
-                        >
-                          <div>
-                            <span className="font-mono font-semibold">{row.bot}</span>
-                            <span className="ml-2 text-[11px] text-slate-500">
-                              {row.vendor} · {row.purpose}
+                  {/* Live Crawl Files Status Strip */}
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {[
+                      {
+                        label: "robots.txt",
+                        ok: report.robotsTxt.found,
+                        detail: report.robotsTxt.found
+                          ? `${report.robotsTxt.declaredSitemaps.length} sitemap(s) declared`
+                          : "No robots.txt found at root",
+                      },
+                      {
+                        label: "XML Sitemap",
+                        ok: report.sitemap.found,
+                        detail: report.sitemap.detectedUrl || "Not detected",
+                      },
+                      {
+                        label: "llms.txt (AI Guide)",
+                        ok: report.llmsTxt.found,
+                        detail: report.llmsTxt.found
+                          ? "Active at /llms.txt"
+                          : "Optional — not published yet",
+                      },
+                    ].map((file) => {
+                      const st = semanticCardClasses(file.ok ? "good" : "warn");
+                      return (
+                        <div key={file.label} className={`rounded-xl border p-4 ${st.card}`}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold">{file.label}</span>
+                            <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${st.badge}`}>
+                              {file.ok ? "Found" : "Missing"}
                             </span>
                           </div>
-                          <span
-                            className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                              row.status === "allowed"
-                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                : row.status === "blocked"
-                                  ? "bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                                  : "bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300"
-                            }`}
-                          >
-                            {row.status === "allowed"
-                              ? "Allowed"
-                              : row.status === "blocked"
-                                ? "Disallowed"
-                                : "Default (Open)"}
-                          </span>
+                          <p className="mt-1.5 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                            {file.detail}
+                          </p>
                         </div>
-                      ))}
+                      );
+                    })}
+                  </div>
+
+                  {/* Structured AI Bot Policy Table */}
+                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                    <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                      <h3 className="text-sm font-bold">
+                        AI Crawler &amp; Search Bot Policy Matrix
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Parsed directly from your live robots.txt directives.
+                      </p>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[540px] divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.06]">
+                        <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#14171D] dark:text-slate-400">
+                          <tr>
+                            <th className="px-5 py-2.5">User-Agent</th>
+                            <th className="px-4 py-2.5">Vendor</th>
+                            <th className="px-4 py-2.5">Purpose</th>
+                            <th className="px-5 py-2.5 text-right">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+                          {report.robotsTxt.aiBotPolicies.map((row) => (
+                            <tr key={row.bot} className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02]">
+                              <td className="px-5 py-3 font-mono font-semibold text-slate-900 dark:text-white">
+                                {row.bot}
+                              </td>
+                              <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                                {row.vendor}
+                              </td>
+                              <td className="px-4 py-3">
+                                <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/[0.07] dark:text-slate-300">
+                                  {row.purpose}
+                                </span>
+                              </td>
+                              <td className="px-5 py-3 text-right">
+                                <span
+                                  className={`rounded-md px-2.5 py-0.5 text-[11px] font-semibold ${
+                                    row.status === "allowed"
+                                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                      : row.status === "blocked"
+                                        ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                                        : "bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300"
+                                  }`}
+                                >
+                                  {row.status === "allowed"
+                                    ? "Allowed"
+                                    : row.status === "blocked"
+                                      ? "Disallowed"
+                                      : "Default (Open)"}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </section>
 
+                  {/* Polished Code-Editor Generators */}
                   {generatorLocked ? (
                     <StudioUpgradeBlurOverlay
                       title="Unlock Unlimited Technical Code Generators"
@@ -1413,69 +1802,98 @@ export function StudioTechnicalV3Workspace({
                     />
                   ) : (
                     <div className="grid gap-5 lg:grid-cols-2">
-                      <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-semibold">Robots.txt Generator</h3>
+                      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-white/[0.08] dark:bg-[#14171D]">
+                          <span className="font-mono text-xs font-bold">robots.txt</span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleCopy("robots", generatedRobotsTxt)}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
+                            >
+                              {copiedKey === "robots" ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                              {copiedKey === "robots" ? "Copied" : "Copy"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadText("robots.txt", generatedRobotsTxt)}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
+                            >
+                              <Download size={11} />
+                              .txt
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2 border-b border-slate-200 px-4 py-2.5 text-[11px] dark:border-white/[0.08]">
                           <button
                             type="button"
-                            onClick={() => handleCopy("robots", generatedRobotsTxt)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10"
+                            onClick={() => setAllowAiSearchBots((v) => !v)}
+                            className={`rounded-md border px-2.5 py-1 font-semibold transition ${
+                              allowAiSearchBots
+                                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                : "border-slate-200 text-slate-500 dark:border-white/10"
+                            }`}
                           >
-                            {copiedKey === "robots" ? <Check size={11} /> : <Copy size={11} />}
-                            {copiedKey === "robots" ? "Copied" : "Copy"}
+                            AI Search Bots: {allowAiSearchBots ? "Allowed" : "Blocked"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAllowAiTrainingBots((v) => !v)}
+                            className={`rounded-md border px-2.5 py-1 font-semibold transition ${
+                              allowAiTrainingBots
+                                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                : "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                            }`}
+                          >
+                            AI Training Bots: {allowAiTrainingBots ? "Allowed" : "Blocked"}
                           </button>
                         </div>
-                        <div className="mt-3 flex flex-wrap gap-3 text-xs">
-                          <label className="inline-flex items-center gap-1.5">
-                            <input
-                              type="checkbox"
-                              checked={allowAiSearchBots}
-                              onChange={(e) => setAllowAiSearchBots(e.target.checked)}
-                            />
-                            Allow AI Search
-                          </label>
-                          <label className="inline-flex items-center gap-1.5">
-                            <input
-                              type="checkbox"
-                              checked={allowAiTrainingBots}
-                              onChange={(e) => setAllowAiTrainingBots(e.target.checked)}
-                            />
-                            Allow AI Training
-                          </label>
-                        </div>
-                        <pre className="mt-3 max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] dark:border-white/[0.06] dark:bg-[#14171D]">
+                        <pre className="max-h-60 overflow-auto p-4 font-mono text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
                           {generatedRobotsTxt}
                         </pre>
-                      </div>
+                      </section>
 
-                      <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-semibold">Sitemap XML Generator</h3>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy("sitemap", generatedSitemapXml)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10"
-                          >
-                            {copiedKey === "sitemap" ? <Check size={11} /> : <Copy size={11} />}
-                            {copiedKey === "sitemap" ? "Copied" : "Copy"}
-                          </button>
+                      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-white/[0.08] dark:bg-[#14171D]">
+                          <span className="font-mono text-xs font-bold">sitemap.xml</span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleCopy("sitemap", generatedSitemapXml)}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
+                            >
+                              {copiedKey === "sitemap" ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                              {copiedKey === "sitemap" ? "Copied" : "Copy"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleDownloadText("sitemap.xml", generatedSitemapXml, "application/xml")
+                              }
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
+                            >
+                              <Download size={11} />
+                              .xml
+                            </button>
+                          </div>
                         </div>
-                        <pre className="mt-3 max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] dark:border-white/[0.06] dark:bg-[#14171D]">
+                        <pre className="max-h-[290px] overflow-auto p-4 font-mono text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
                           {generatedSitemapXml}
                         </pre>
-                      </div>
+                      </section>
                     </div>
                   )}
                 </div>
               ) : null}
 
-              {/* VIEW 4: ENRICHED HTTP, INDEXABILITY, HEADERS & REDIRECTS */}
+              {/* ===============================================================
+                  VIEW 4: ENRICHED HTTP, INDEXABILITY, HEADERS & REDIRECTS
+                  =============================================================== */}
               {activeView === "redirects" && report ? (
                 <div className="space-y-5">
-                  {/* Indexability & Canonical Diagnostics Table */}
                   <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
                     <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
-                      <h3 className="text-sm font-semibold">
+                      <h3 className="text-sm font-bold">
                         Indexability, Canonical &amp; HTTP Header Diagnostics
                       </h3>
                     </div>
@@ -1502,7 +1920,7 @@ export function StudioTechnicalV3Workspace({
                           ok: report.viewportConfigured && Boolean(report.htmlLang),
                         },
                         {
-                          label: "Security Headers (HSTS / X-Content-Type / X-Frame / CSP)",
+                          label: "Security Headers",
                           value: `${report.securityHeaders.hsts ? "HSTS ✓" : "HSTS ✗"} · ${report.securityHeaders.xContentTypeOptions ? "NoSniff ✓" : "NoSniff ✗"} · ${report.securityHeaders.xFrameOptions ? "X-Frame ✓" : "X-Frame ✗"} · ${report.securityHeaders.csp ? "CSP ✓" : "CSP ✗"}`,
                           ok: report.securityHeaders.hsts && report.securityHeaders.xContentTypeOptions,
                         },
@@ -1533,10 +1951,9 @@ export function StudioTechnicalV3Workspace({
                     </div>
                   </section>
 
-                  {/* Redirect Chain */}
                   <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
                     <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
-                      <h3 className="text-sm font-semibold">
+                      <h3 className="text-sm font-bold">
                         Hop-by-Hop Redirect Chain ({report.redirectChain.length} hop
                         {report.redirectChain.length === 1 ? "" : "s"})
                       </h3>
@@ -1550,7 +1967,7 @@ export function StudioTechnicalV3Workspace({
                           <span className="truncate font-mono text-[11px]">
                             Hop {idx + 1}: {hop.url}
                           </span>
-                          <span className="shrink-0 rounded bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          <span className="shrink-0 rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                             HTTP {hop.status}
                           </span>
                         </div>
@@ -1558,121 +1975,158 @@ export function StudioTechnicalV3Workspace({
                     </div>
                   </section>
 
-                  {/* Redirect Rule Generator */}
-                  <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold">Redirect Rule Generator</h3>
+                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-3 dark:border-white/[0.08] dark:bg-[#14171D]">
+                      <h3 className="text-xs font-bold uppercase tracking-wider">
+                        Redirect Rule Generator
+                      </h3>
                       <button
                         type="button"
                         onClick={() => handleCopy("redirect", generatedRedirectRule)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
                       >
-                        {copiedKey === "redirect" ? <Check size={11} /> : <Copy size={11} />}
+                        {copiedKey === "redirect" ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
                         {copiedKey === "redirect" ? "Copied" : "Copy"}
                       </button>
                     </div>
-                    <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-                      <select
-                        value={redirectFormat}
-                        onChange={(e) =>
-                          setRedirectFormat(
-                            e.target.value as "cloudflare" | "nginx" | "apache" | "vercel",
-                          )
-                        }
-                        className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
-                      >
-                        <option value="cloudflare">Cloudflare _redirects</option>
-                        <option value="nginx">Nginx rewrite</option>
-                        <option value="apache">Apache .htaccess</option>
-                        <option value="vercel">Vercel vercel.json</option>
-                      </select>
-                      <input
-                        type="text"
-                        value={redirectFrom}
-                        onChange={(e) => setRedirectFrom(e.target.value)}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs dark:border-white/10 dark:bg-[#14171D]"
-                      />
-                      <input
-                        type="text"
-                        value={redirectTo}
-                        onChange={(e) => setRedirectTo(e.target.value)}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs dark:border-white/10 dark:bg-[#14171D]"
-                      />
+                    <div className="space-y-3 p-5">
+                      <div className="grid gap-2.5 sm:grid-cols-3">
+                        <select
+                          value={redirectFormat}
+                          onChange={(e) =>
+                            setRedirectFormat(
+                              e.target.value as "cloudflare" | "nginx" | "apache" | "vercel",
+                            )
+                          }
+                          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
+                        >
+                          <option value="cloudflare">Cloudflare _redirects</option>
+                          <option value="nginx">Nginx rewrite</option>
+                          <option value="apache">Apache .htaccess</option>
+                          <option value="vercel">Vercel vercel.json</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={redirectFrom}
+                          onChange={(e) => setRedirectFrom(e.target.value)}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs dark:border-white/10 dark:bg-[#14171D]"
+                        />
+                        <input
+                          type="text"
+                          value={redirectTo}
+                          onChange={(e) => setRedirectTo(e.target.value)}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs dark:border-white/10 dark:bg-[#14171D]"
+                        />
+                      </div>
+                      <pre className="overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3.5 font-mono text-[11px] dark:border-white/[0.06] dark:bg-[#14171D]">
+                        {generatedRedirectRule}
+                      </pre>
                     </div>
-                    <pre className="mt-3 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] dark:border-white/[0.06] dark:bg-[#14171D]">
-                      {generatedRedirectRule}
-                    </pre>
                   </section>
                 </div>
               ) : null}
 
-              {/* VIEW 5: STRUCTURED DATA & SCHEMA */}
+              {/* ===============================================================
+                  VIEW 5: STRUCTURED DATA & SCHEMA
+                  =============================================================== */}
               {activeView === "schema" && report ? (
-                <div className="grid gap-5 lg:grid-cols-2">
-                  <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-                    <h3 className="text-sm font-semibold">Structured Data Validator</h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Detected entities:{" "}
-                      {report.schema.types.length > 0
-                        ? report.schema.types.join(", ")
-                        : "None detected"}
-                    </p>
-                    <textarea
-                      rows={8}
-                      value={schemaPasteInput}
-                      onChange={(e) => setSchemaPasteInput(e.target.value)}
-                      placeholder="Paste JSON-LD to validate (or click Validate to check the generated @graph)…"
-                      className="mt-3 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] dark:border-white/10 dark:bg-[#14171D]"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleValidateSchema}
-                      className="mt-2.5 rounded-lg bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#364FC7] dark:bg-[#4F6BFF]"
-                    >
-                      Validate JSON-LD
-                    </button>
-                    {schemaValidationResult ? (
-                      <p
-                        className={`mt-2.5 rounded-lg border px-3 py-2 text-xs ${
-                          schemaValidationResult.valid
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                            : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                        }`}
-                      >
-                        {schemaValidationResult.message}
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3.5 dark:border-white/[0.08] dark:bg-[#181C24]">
+                    <div>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">
+                        Detected Schema.org Entities ({report.schema.types.length})
                       </p>
-                    ) : null}
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {report.schema.types.length === 0 ? (
+                          <span className="text-xs text-slate-500">None detected on page</span>
+                        ) : (
+                          report.schema.types.map((t) => (
+                            <span
+                              key={t}
+                              className="rounded-md border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#3B5BDB] dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]"
+                            >
+                              {t}
+                            </span>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                    <span
+                      className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                        report.schema.invalidCount === 0
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                      }`}
+                    >
+                      {report.schema.invalidCount === 0
+                        ? "0 syntax errors"
+                        : `${report.schema.invalidCount} invalid block(s)`}
+                    </span>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold">
-                        Schema Markup Generator (@graph)
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleCopy("schema", report.schema.generatedGraphJsonLd)
-                        }
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10"
-                      >
-                        {copiedKey === "schema" ? <Check size={11} /> : <Copy size={11} />}
-                        {copiedKey === "schema" ? "Copied" : "Copy"}
-                      </button>
-                    </div>
-                    <pre className="mt-3 max-h-72 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] dark:border-white/[0.06] dark:bg-[#14171D]">
-                      {report.schema.generatedGraphJsonLd}
-                    </pre>
+                  <div className="grid gap-5 lg:grid-cols-2">
+                    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-white/[0.08] dark:bg-[#14171D]">
+                        <span className="text-xs font-bold">Structured Data Validator</span>
+                        <button
+                          type="button"
+                          onClick={handleValidateSchema}
+                          className="rounded-md bg-[#3B5BDB] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#364FC7] dark:bg-[#4F6BFF]"
+                        >
+                          Validate JSON-LD
+                        </button>
+                      </div>
+                      <div className="p-4">
+                        <textarea
+                          rows={10}
+                          value={schemaPasteInput}
+                          onChange={(e) => setSchemaPasteInput(e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] leading-relaxed dark:border-white/10 dark:bg-[#14171D]"
+                        />
+                        {schemaValidationResult ? (
+                          <p
+                            className={`mt-2.5 rounded-lg border px-3 py-2 text-xs font-medium ${
+                              schemaValidationResult.valid
+                                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                            }`}
+                          >
+                            {schemaValidationResult.message}
+                          </p>
+                        ) : null}
+                      </div>
+                    </section>
+
+                    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-white/[0.08] dark:bg-[#14171D]">
+                        <span className="font-mono text-xs font-bold">@graph JSON-LD Generator</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopy("schema", report.schema.generatedGraphJsonLd)
+                          }
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
+                        >
+                          {copiedKey === "schema" ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                          {copiedKey === "schema" ? "Copied" : "Copy"}
+                        </button>
+                      </div>
+                      <pre className="max-h-[300px] overflow-auto p-4 font-mono text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
+                        {report.schema.generatedGraphJsonLd}
+                      </pre>
+                    </section>
                   </div>
                 </div>
               ) : null}
 
-              {/* VIEW 6: LINKS & HREFLANG */}
+              {/* ===============================================================
+                  VIEW 6: LINKS & HREFLANG
+                  =============================================================== */}
               {activeView === "links-hreflang" && report ? (
                 <div className="space-y-5">
                   <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
-                      <h3 className="text-sm font-semibold">
+                      <h3 className="text-sm font-bold">
                         Live Link Health Verifier ({linksPartition.visible.length} shown)
                       </h3>
                       <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] dark:border-white/10 dark:bg-[#14171D]">
@@ -1701,7 +2155,7 @@ export function StudioTechnicalV3Workspace({
                         linksPartition.visible.map((link) => (
                           <div
                             key={link.url}
-                            className="flex items-center justify-between gap-3 px-5 py-2.5 text-xs"
+                            className="flex items-center justify-between gap-3 px-5 py-2.5 text-xs hover:bg-slate-50/50 dark:hover:bg-white/[0.02]"
                           >
                             <span className="truncate font-mono text-[11px]">
                               {link.url}
@@ -1709,8 +2163,8 @@ export function StudioTechnicalV3Workspace({
                             <span
                               className={`shrink-0 rounded px-2 py-0.5 font-mono text-[11px] font-semibold ${
                                 link.ok
-                                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                  : "bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                  : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
                               }`}
                             >
                               HTTP {link.status || "Err"}
@@ -1731,27 +2185,31 @@ export function StudioTechnicalV3Workspace({
                     ) : null}
                   </section>
 
-                  <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold">Hreflang Generator</h3>
+                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-3 dark:border-white/[0.08] dark:bg-[#14171D]">
+                      <span className="text-xs font-bold uppercase tracking-wider">
+                        Hreflang Tag Generator
+                      </span>
                       <button
                         type="button"
                         onClick={() => handleCopy("hreflang", generatedHreflangTags)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
                       >
-                        {copiedKey === "hreflang" ? <Check size={11} /> : <Copy size={11} />}
+                        {copiedKey === "hreflang" ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
                         {copiedKey === "hreflang" ? "Copied" : "Copy"}
                       </button>
                     </div>
-                    <textarea
-                      rows={4}
-                      value={hreflangPairs}
-                      onChange={(e) => setHreflangPairs(e.target.value)}
-                      className="mt-2.5 w-full rounded-lg border border-slate-200 bg-white p-2.5 font-mono text-[11px] dark:border-white/10 dark:bg-[#14171D]"
-                    />
-                    <pre className="mt-2.5 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] dark:border-white/[0.06] dark:bg-[#14171D]">
-                      {generatedHreflangTags}
-                    </pre>
+                    <div className="space-y-3 p-5">
+                      <textarea
+                        rows={4}
+                        value={hreflangPairs}
+                        onChange={(e) => setHreflangPairs(e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 bg-white p-2.5 font-mono text-[11px] dark:border-white/10 dark:bg-[#14171D]"
+                      />
+                      <pre className="overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3.5 font-mono text-[11px] dark:border-white/[0.06] dark:bg-[#14171D]">
+                        {generatedHreflangTags}
+                      </pre>
+                    </div>
                   </section>
                 </div>
               ) : null}
