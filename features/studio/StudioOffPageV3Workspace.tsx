@@ -1,24 +1,33 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
   Award,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   FilePenLine,
   FileWarning,
+  Globe,
   History,
   Link2,
+  Loader2,
   Lock,
   Mail,
   Megaphone,
+  Plus,
   RefreshCw,
+  Search,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Upload,
   Users,
   XCircle,
@@ -32,8 +41,10 @@ import {
   type StudioTierKey,
 } from "@/lib/studio/entitlements";
 import {
+  deleteLocalAuditSnapshot,
   formatRelativeAuditTime,
   formatShortUrlPath,
+  normalizeHistoryUrl,
   partitionVisibleHistory,
   readLocalAuditHistory,
   saveLocalAuditSnapshot,
@@ -70,6 +81,7 @@ export interface StudioOffPageSnapshotPayload {
   verifiedBacklinks: VerifiedBacklinkV2[];
   anchorSummary: AnchorDiversitySummary | null;
   prPack: OffPagePrOutreachPack | null;
+  competitors?: string[];
 }
 
 export interface StudioOffPageV3WorkspaceProps {
@@ -93,16 +105,53 @@ type OffPageSubView =
 
 const FREE_CRM_VISIBLE_ROWS = 5;
 
+type SemanticTone = "good" | "warn" | "poor" | "neutral";
+
+function semanticStyles(tone: SemanticTone) {
+  if (tone === "good") {
+    return {
+      card: "border-emerald-500/30 bg-emerald-500/[0.06] dark:border-emerald-400/25 dark:bg-emerald-500/[0.07]",
+      badge: "border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+      text: "text-emerald-600 dark:text-emerald-400",
+    };
+  }
+  if (tone === "warn") {
+    return {
+      card: "border-amber-500/35 bg-amber-500/[0.06] dark:border-amber-400/25 dark:bg-amber-500/[0.08]",
+      badge: "border border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300",
+      text: "text-amber-600 dark:text-amber-400",
+    };
+  }
+  if (tone === "poor") {
+    return {
+      card: "border-rose-500/35 bg-rose-500/[0.06] dark:border-rose-400/25 dark:bg-rose-500/[0.08]",
+      badge: "border border-rose-500/30 bg-rose-500/15 text-rose-700 dark:text-rose-300",
+      text: "text-rose-600 dark:text-rose-400",
+    };
+  }
+  return {
+    card: "border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]",
+    badge: "border border-slate-200 bg-slate-100 text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300",
+    text: "text-slate-700 dark:text-slate-200",
+  };
+}
+
 /**
- * Pillar #3 — Off-Page SEO & Digital PR V3 Workspace (/studio/off-page).
+ * Pillar #3 — Off-Page SEO & Digital PR V3.4 (Ahrefs Master-Detail + Flagship Craft).
  *
- * Unifies all 10 existing Off-Page SEO tools into a crisp 6-View Left Sub-Nav Command Center:
- *  1. Authority & Competitor Gap (Open PageRank + Competitor Backlink Gap Analyzer)
- *  2. Backlink, Anchor & Disavow Audit (Live Backlink Verifier + GSC CSV + Anchor Ratio Calculator + Google Disavow Generator)
- *  3. Mentions & Broken Links (Unlinked Brand Mention Checker + Broken Link Opportunity Finder)
- *  4. Guest Post & Placement Quality (Guest Post & Link Placement Quality Checker)
- *  5. Digital PR, HARO & Outreach (Digital PR Planner + HARO Journalist Pitch Builder + Outreach Email Builder)
- *  6. Outreach CRM & History (50/page Cloud CRM + Auto-Restore & Clickable History Cards)
+ *  VIEW 1 — OFF-PAGE CAMPAIGNS LIST (Unique Off-Page Horizontal Cards — zero fake gauges):
+ *   - Single Ahrefs segmented top bar (`Domain Pill | Target Page Combobox | Competitors | Run Off-Page Audit`).
+ *   - Full vertical listing of ALL Off-Page campaign snapshots with 6 authentic Off-Page columns:
+ *     (1) Domain PageRank, (2) Competitor Gap, (3) Verified Backlinks, (4) Anchor Diversity,
+ *     (5) PR & Pitch Assets, (6) Outreach CRM Pipeline.
+ *
+ *  VIEW 2 — FULL 6-VIEW OFF-PAGE COMMAND CENTER (Uniting all 10 Off-Page Tools):
+ *   1. Authority & Competitor Gap
+ *   2. Backlinks, Anchors & Disavow (Live Verifier + GSC CSV + Anchor Ratios + Disavow Generator/Download)
+ *   3. Mentions & Broken Links (Categorized search operators + Copy + Open in Google)
+ *   4. Guest Post & Placement Quality (Semantic safety verdict + 1-click Save to Outreach CRM)
+ *   5. Digital PR, HARO & Outreach (HARO responder w/ word count + Linkable Assets + Pitches + Templates)
+ *   6. Outreach CRM (4-stage pipeline KPIs + live status updates synced to `/api/studio/cloud/outreach`)
  */
 export function StudioOffPageV3Workspace({
   connectedSiteUrl,
@@ -120,15 +169,26 @@ export function StudioOffPageV3Workspace({
   );
   const brandLabel = siteName.trim() || apexHost || "Your Brand";
 
+  const selectableUrls = useMemo<OffPageSitemapOption[]>(() => {
+    if (sitemapUrls.length > 0) return sitemapUrls;
+    if (connectedSiteUrl) return [{ url: connectedSiteUrl, title: brandLabel }];
+    return [];
+  }, [sitemapUrls, connectedSiteUrl, brandLabel]);
+
+  const [viewMode, setViewMode] = useState<"list" | "detail">("list");
   const [activeView, setActiveView] = useState<OffPageSubView>("authority-gap");
   const [targetPageUrl, setTargetPageUrl] = useState<string>(connectedSiteUrl);
+  const [pickerOpen, setPickerOpen] = useState<boolean>(false);
+  const [pickerSearch, setPickerSearch] = useState<string>("");
+  const pickerRef = useRef<HTMLDivElement | null>(null);
+
   const [competitorInput, setCompetitorInput] = useState<string>("");
   const [referringUrlsInput, setReferringUrlsInput] = useState<string>("");
   const [loadingMode, setLoadingMode] = useState<string>("");
   const [apiError, setApiError] = useState<string>("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Core Off-Page State (auto-restored from history on mount!)
+  // Core Off-Page State
   const [authorityRows, setAuthorityRows] = useState<DomainAuthorityBenchmarkRow[]>([]);
   const [prospectingQueries, setProspectingQueries] = useState<ProspectingOperatorItem[]>([]);
   const [verifiedBacklinks, setVerifiedBacklinks] = useState<VerifiedBacklinkV2[]>([]);
@@ -138,7 +198,7 @@ export function StudioOffPageV3Workspace({
     StudioAuditHistoryEntry<StudioOffPageSnapshotPayload>[]
   >([]);
 
-  // Tool-specific states for the 10 unified tools
+  // Tool states
   const [disavowDomainsInput, setDisavowDomainsInput] = useState<string>("");
   const [guestDomain, setGuestDomain] = useState<string>("");
   const [guestNicheMatch, setGuestNicheMatch] = useState<"exact" | "adjacent" | "unrelated">("exact");
@@ -148,14 +208,14 @@ export function StudioOffPageV3Workspace({
   const [guestOutboundRatio, setGuestOutboundRatio] = useState<"low" | "moderate" | "high">("low");
   const [guestChecksUsed, setGuestChecksUsed] = useState<number>(0);
 
-  // HARO & Journalist Pitch Responder state
+  // HARO & Journalist Pitch Responder
   const [haroJournalistName, setHaroJournalistName] = useState<string>("");
   const [haroPublication, setHaroPublication] = useState<string>("");
   const [haroQueryText, setHaroQueryText] = useState<string>("");
   const [haroCredential, setHaroCredential] = useState<string>(`Founder at ${brandLabel}`);
   const [freePrPacksUsed, setFreePrPacksUsed] = useState<number>(0);
 
-  // Outreach CRM state
+  // Outreach CRM
   const [crmRows, setCrmRows] = useState<OffPageCrmRow[]>([]);
   const [newProspectDomain, setNewProspectDomain] = useState<string>("");
   const [newProspectUrl, setNewProspectUrl] = useState<string>("");
@@ -163,7 +223,18 @@ export function StudioOffPageV3Workspace({
 
   const isFreeGated = billingEnforced && userTier === "free";
 
-  // 1. Auto-Restore last Off-Page snapshot + History Cards on mount (never blank!)
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [pickerOpen]);
+
+  // Hydrate Off-Page History List on mount
   useEffect(() => {
     if (!connectedSiteUrl) return;
     const saved = readLocalAuditHistory<StudioOffPageSnapshotPayload>(
@@ -172,19 +243,13 @@ export function StudioOffPageV3Workspace({
     );
     if (saved.length > 0) {
       setHistory(saved);
-      const latest = saved[0]!;
-      setTargetPageUrl(latest.pageUrl || connectedSiteUrl);
-      setAuthorityRows(latest.payload.authorityRows || []);
-      setProspectingQueries(latest.payload.prospectingQueries || []);
-      setVerifiedBacklinks(latest.payload.verifiedBacklinks || []);
-      setAnchorSummary(latest.payload.anchorSummary || null);
-      setPrPack(latest.payload.prPack || null);
-    } else if (sitemapUrls.length > 0) {
-      setTargetPageUrl(sitemapUrls[0]!.url);
+      setTargetPageUrl(saved[0]!.pageUrl || connectedSiteUrl);
+    } else if (selectableUrls.length > 0) {
+      setTargetPageUrl(selectableUrls[0]!.url);
     } else {
       setTargetPageUrl(connectedSiteUrl);
     }
-  }, [connectedSiteUrl, sitemapUrls]);
+  }, [connectedSiteUrl, selectableUrls]);
 
   // Load Outreach CRM from `/api/studio/cloud/outreach` when signed in
   useEffect(() => {
@@ -217,6 +282,17 @@ export function StudioOffPageV3Workspace({
     };
   }, [siteId]);
 
+  const filteredSitemapOptions = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    if (!q) return selectableUrls.slice(0, 120);
+    return selectableUrls
+      .filter(
+        (u) =>
+          u.url.toLowerCase().includes(q) || u.title.toLowerCase().includes(q),
+      )
+      .slice(0, 120);
+  }, [selectableUrls, pickerSearch]);
+
   const persistSnapshot = useCallback(
     (next: Partial<StudioOffPageSnapshotPayload>, label: string) => {
       const mergedPayload: StudioOffPageSnapshotPayload = {
@@ -226,6 +302,7 @@ export function StudioOffPageV3Workspace({
         anchorSummary:
           next.anchorSummary !== undefined ? next.anchorSummary : anchorSummary,
         prPack: next.prPack !== undefined ? next.prPack : prPack,
+        competitors: next.competitors,
       };
       const ownScore =
         mergedPayload.authorityRows.find((r) => r.isOwnSite)?.pageRankDecimal ?? null;
@@ -238,12 +315,18 @@ export function StudioOffPageV3Workspace({
                   mergedPayload.verifiedBacklinks.length) *
                   100,
               )
-            : 75;
+            : 70;
+
+      const selectedTitle =
+        selectableUrls.find(
+          (u) => normalizeHistoryUrl(u.url) === normalizeHistoryUrl(targetPageUrl),
+        )?.title || formatShortUrlPath(targetPageUrl || connectedSiteUrl);
 
       const saved = saveLocalAuditSnapshot<StudioOffPageSnapshotPayload>({
         pillar: "off-page",
         connectedSiteUrl,
         pageUrl: targetPageUrl || connectedSiteUrl,
+        pageTitle: selectedTitle,
         overallScore: computedScore,
         pageType: label,
         payload: mergedPayload,
@@ -258,11 +341,13 @@ export function StudioOffPageV3Workspace({
       prPack,
       connectedSiteUrl,
       targetPageUrl,
+      selectableUrls,
     ],
   );
 
   const runAuthorityBaseline = async () => {
     setApiError("");
+    setViewMode("detail");
     setLoadingMode("authority-baseline");
     try {
       const competitors = isFreeGated
@@ -298,8 +383,8 @@ export function StudioOffPageV3Workspace({
       setAuthorityRows(rows);
       setProspectingQueries(queries);
       persistSnapshot(
-        { authorityRows: rows, prospectingQueries: queries },
-        "Authority",
+        { authorityRows: rows, prospectingQueries: queries, competitors },
+        "Authority & Gap",
       );
     } catch {
       setApiError("Network error while fetching Open PageRank authority baseline.");
@@ -386,7 +471,7 @@ export function StudioOffPageV3Workspace({
       }
       setPrPack(json.pack);
       if (isFreeGated) setFreePrPacksUsed((n) => n + 1);
-      persistSnapshot({ prPack: json.pack }, "PR Pack");
+      persistSnapshot({ prPack: json.pack }, "PR & Outreach");
     } catch {
       setApiError("Network error while generating Digital PR & Outreach pack.");
     } finally {
@@ -394,22 +479,28 @@ export function StudioOffPageV3Workspace({
     }
   };
 
-  const handleAddCrmRow = async () => {
-    const cleanDomain = normalizeApexHost(newProspectDomain);
+  const handleAddCrmRow = async (overrides?: {
+    domain?: string;
+    url?: string;
+    pitchType?: string;
+  }) => {
+    const cleanDomain = normalizeApexHost(overrides?.domain ?? newProspectDomain);
     if (!cleanDomain) return;
     const optimistic: OffPageCrmRow = {
       id: `local-${Date.now()}`,
       prospect_domain: cleanDomain,
-      prospect_url: newProspectUrl.trim(),
+      prospect_url: (overrides?.url ?? newProspectUrl).trim(),
       target_page_url: targetPageUrl,
-      pitch_type: newPitchType,
+      pitch_type: overrides?.pitchType ?? newPitchType,
       status: "prospect",
       notes: "",
       updated_at: new Date().toISOString(),
     };
     setCrmRows((prev) => [optimistic, ...prev]);
-    setNewProspectDomain("");
-    setNewProspectUrl("");
+    if (!overrides) {
+      setNewProspectDomain("");
+      setNewProspectUrl("");
+    }
 
     try {
       const { browserAccounts } = await import("@/features/tools-workspace/supabase");
@@ -417,7 +508,7 @@ export function StudioOffPageV3Workspace({
       const { data } = (await supabase?.auth.getSession()) ?? {};
       const token = data?.session?.access_token;
       if (!token) return;
-      await fetch("/api/studio/cloud/outreach", {
+      const res = await fetch("/api/studio/cloud/outreach", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -431,9 +522,68 @@ export function StudioOffPageV3Workspace({
           pitchType: optimistic.pitch_type,
         }),
       });
+      if (res.ok) {
+        const json = (await res.json()) as { campaign?: { id?: string } };
+        if (json.campaign?.id) {
+          setCrmRows((prev) =>
+            prev.map((r) => (r.id === optimistic.id ? { ...r, id: json.campaign!.id! } : r)),
+          );
+        }
+      }
     } catch {
-      // keep local optimistic row
+      // keep optimistic row
     }
+  };
+
+  const handleUpdateCrmStatus = async (
+    id: string,
+    status: OffPageCrmRow["status"],
+  ) => {
+    setCrmRows((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+    if (id.startsWith("local-")) return;
+    try {
+      const { browserAccounts } = await import("@/features/tools-workspace/supabase");
+      const supabase = await browserAccounts();
+      const { data } = (await supabase?.auth.getSession()) ?? {};
+      const token = data?.session?.access_token;
+      if (!token) return;
+      await fetch("/api/studio/cloud/outreach", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ id, status }),
+      });
+    } catch {
+      // ignore network error
+    }
+  };
+
+  const handleOpenHistoryCard = (
+    entry: StudioAuditHistoryEntry<StudioOffPageSnapshotPayload>,
+  ) => {
+    setApiError("");
+    setTargetPageUrl(entry.pageUrl || connectedSiteUrl);
+    setAuthorityRows(entry.payload.authorityRows || []);
+    setProspectingQueries(entry.payload.prospectingQueries || []);
+    setVerifiedBacklinks(entry.payload.verifiedBacklinks || []);
+    setAnchorSummary(entry.payload.anchorSummary || null);
+    setPrPack(entry.payload.prPack || null);
+    if (entry.payload.competitors?.length) {
+      setCompetitorInput(entry.payload.competitors.join(", "));
+    }
+    setViewMode("detail");
+  };
+
+  const handleRemoveHistoryCard = (e: React.MouseEvent, pageUrl: string) => {
+    e.stopPropagation();
+    const remaining = deleteLocalAuditSnapshot<StudioOffPageSnapshotPayload>(
+      "off-page",
+      connectedSiteUrl,
+      pageUrl,
+    );
+    setHistory(remaining);
   };
 
   const handleCopy = (key: string, text: string) => {
@@ -444,7 +594,17 @@ export function StudioOffPageV3Workspace({
     }
   };
 
-  // Tool: Google Disavow File Generator & Validator
+  const handleDownloadText = (filename: string, content: string, mime = "text/plain") => {
+    if (typeof window === "undefined") return;
+    const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 800);
+  };
+
   const generatedDisavowText = useMemo(() => {
     const rawLines = disavowDomainsInput
       .split(/\r?\n/)
@@ -466,7 +626,6 @@ export function StudioOffPageV3Workspace({
     ].join("\n");
   }, [disavowDomainsInput, apexHost]);
 
-  // Tool: Guest Post & Link Placement Quality Checker
   const guestQualityScore = useMemo(() => {
     let score = 50;
     if (guestNicheMatch === "exact") score += 25;
@@ -487,7 +646,6 @@ export function StudioOffPageV3Workspace({
     guestOutboundRatio,
   ]);
 
-  // Tool: HARO & Journalist Pitch Response Builder
   const generatedHaroPitch = useMemo(() => {
     const greeting = haroJournalistName.trim()
       ? `Hi ${haroJournalistName.trim()},`
@@ -510,6 +668,11 @@ export function StudioOffPageV3Workspace({
     connectedSiteUrl,
   ]);
 
+  const haroWordCount = useMemo(
+    () => generatedHaroPitch.trim().split(/\s+/).filter(Boolean).length,
+    [generatedHaroPitch],
+  );
+
   const { visible: visibleHistory, lockedCount: lockedHistoryCount } = useMemo(
     () => partitionVisibleHistory(history, userTier, billingEnforced),
     [history, userTier, billingEnforced],
@@ -519,6 +682,43 @@ export function StudioOffPageV3Workspace({
     if (!isFreeGated) return { visible: crmRows, lockedCount: 0 };
     return partitionVisibleAndLocked(crmRows, FREE_CRM_VISIBLE_ROWS);
   }, [crmRows, isFreeGated]);
+
+  const defaultOperators = useMemo<ProspectingOperatorItem[]>(
+    () => [
+      {
+        id: "unlinked-mentions",
+        label: "Unlinked Brand Mentions",
+        category: "mentions",
+        query: `"${brandLabel}" -site:${apexHost || "yourdomain.com"}`,
+        searchUrl: `https://www.google.com/search?q=${encodeURIComponent(`"${brandLabel}" -site:${apexHost || "yourdomain.com"}`)}`,
+      },
+      {
+        id: "broken-resources",
+        label: "Broken Resource Page Opportunities",
+        category: "roundups",
+        query: `"${niche}" (intitle:"resources" OR intitle:"best tools") -site:${apexHost || "yourdomain.com"}`,
+        searchUrl: `https://www.google.com/search?q=${encodeURIComponent(`"${niche}" (intitle:"resources" OR intitle:"best tools") -site:${apexHost || "yourdomain.com"}`)}`,
+      },
+      {
+        id: "guest-posts",
+        label: "Niche Guest Post Targets",
+        category: "guest-post",
+        query: `"${niche}" ("write for us" OR "contribute" OR "guest author") -site:${apexHost || "yourdomain.com"}`,
+        searchUrl: `https://www.google.com/search?q=${encodeURIComponent(`"${niche}" ("write for us" OR "contribute" OR "guest author") -site:${apexHost || "yourdomain.com"}`)}`,
+      },
+      {
+        id: "ai-cited-comparisons",
+        label: "AI-Cited Comparison Listicles",
+        category: "comparisons",
+        query: `"${niche}" ("vs" OR "alternatives" OR "top") 2026 -site:${apexHost || "yourdomain.com"}`,
+        searchUrl: `https://www.google.com/search?q=${encodeURIComponent(`"${niche}" ("vs" OR "alternatives" OR "top") 2026 -site:${apexHost || "yourdomain.com"}`)}`,
+      },
+    ],
+    [brandLabel, apexHost, niche],
+  );
+
+  const activeOperators =
+    prospectingQueries.length > 0 ? prospectingQueries : defaultOperators;
 
   const navItems: Array<{
     id: OffPageSubView;
@@ -562,823 +762,1314 @@ export function StudioOffPageV3Workspace({
     },
   ];
 
+  const guestVerdict: SemanticTone =
+    guestQualityScore >= 75 ? "good" : guestQualityScore >= 50 ? "warn" : "poor";
+  const guestStyles = semanticStyles(guestVerdict);
+
   return (
     <div
       data-testid="studio-offpage-v3-workspace"
       className="space-y-5 text-slate-900 dark:text-slate-100"
     >
-      {/* 1. Top Command Bar */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#181C24] sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3.5 dark:border-white/[0.08]">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-              <ShieldCheck size={13} />
-              <span>Connected Site: {apexHost || "Not connected"}</span>
-            </span>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-[#14171D] dark:text-slate-300">
-              10 Off-Page Tools Unified
-            </span>
-          </div>
-          <button
-            type="button"
-            disabled={Boolean(loadingMode)}
-            onClick={() => void runAuthorityBaseline()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#364FC7] disabled:opacity-50 dark:bg-[#4F6BFF]"
-          >
-            <RefreshCw
-              size={13}
-              className={loadingMode === "authority-baseline" ? "motion-safe:animate-spin" : ""}
-            />
-            <span>
-              {loadingMode === "authority-baseline"
-                ? "Refreshing…"
-                : "Refresh Authority & Queries"}
-            </span>
-          </button>
-        </div>
-
-        <div className="mt-3.5 grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Target Page on Your Connected Site
-            </label>
-            <select
-              value={
-                sitemapUrls.some((s) => s.url === targetPageUrl)
-                  ? targetPageUrl
-                  : connectedSiteUrl
-              }
-              onChange={(e) => setTargetPageUrl(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
+      {/* =====================================================================
+          VIEW 1: OFF-PAGE CAMPAIGNS LIST (UNIQUE OFF-PAGE AHREFS CARDS)
+          ===================================================================== */}
+      {viewMode === "list" ? (
+        <>
+          {/* Single Segmented Ahrefs Top Bar */}
+          <section aria-label="Off-Page campaign selector">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void runAuthorityBaseline();
+              }}
+              className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/[0.1] dark:bg-[#181C24] lg:flex-row lg:items-stretch lg:divide-x lg:divide-slate-200 dark:lg:divide-white/[0.08]"
             >
-              <option value={connectedSiteUrl}>Homepage ({apexHost})</option>
-              {sitemapUrls.slice(0, 120).map((u) => (
-                <option key={u.url} value={u.url}>
-                  {formatShortUrlPath(u.url)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Competitor Domains (Up to 3, comma-separated)
-            </label>
-            <input
-              type="text"
-              value={competitorInput}
-              onChange={(e) => setCompetitorInput(e.target.value)}
-              placeholder="competitor1.com, competitor2.com"
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
-            />
-          </div>
-        </div>
+              <div className="flex items-center gap-2 border-b border-slate-200 px-3.5 py-2.5 text-xs dark:border-white/[0.08] lg:border-b-0">
+                <ShieldCheck size={14} className="shrink-0 text-emerald-500" />
+                <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  {apexHost || "Not connected"}
+                </span>
+              </div>
 
-        {apiError ? (
-          <div className="mt-3">
+              {/* Searchable Connected Sitemap Target Page Combobox */}
+              <div
+                ref={pickerRef}
+                className="relative min-w-0 flex-1 border-b border-slate-200 dark:border-white/[0.08] lg:border-b-0"
+              >
+                <button
+                  type="button"
+                  aria-expanded={pickerOpen}
+                  aria-haspopup="listbox"
+                  onClick={() => setPickerOpen((open) => !open)}
+                  className="flex h-11 w-full items-center justify-between gap-2 px-3.5 text-left text-xs font-medium text-slate-900 transition hover:bg-slate-50/70 focus:outline-none dark:text-white dark:hover:bg-white/[0.03]"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Globe size={13} className="shrink-0 text-slate-400" />
+                    <span className="truncate font-mono">
+                      {targetPageUrl
+                        ? formatShortUrlPath(targetPageUrl)
+                        : "Select target page for backlinks & PR…"}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={`shrink-0 text-slate-400 transition ${pickerOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+
+                {pickerOpen ? (
+                  <div className="absolute left-0 right-0 z-40 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-white/15 dark:bg-[#181C24]">
+                    <div className="relative border-b border-slate-200 p-2 dark:border-white/[0.08]">
+                      <Search
+                        size={13}
+                        className="pointer-events-none absolute left-4 top-4 text-slate-400"
+                      />
+                      <input
+                        type="text"
+                        autoFocus
+                        value={pickerSearch}
+                        onChange={(e) => setPickerSearch(e.target.value)}
+                        placeholder={`Filter ${selectableUrls.length} pages on ${apexHost}…`}
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-white"
+                      />
+                    </div>
+                    <ul
+                      role="listbox"
+                      className="max-h-72 divide-y divide-slate-100 overflow-y-auto dark:divide-white/[0.05]"
+                    >
+                      {filteredSitemapOptions.map((opt) => (
+                        <li key={opt.url}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTargetPageUrl(opt.url);
+                              setPickerOpen(false);
+                              setPickerSearch("");
+                            }}
+                            className="flex w-full flex-col px-3.5 py-2 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.04]"
+                          >
+                            <span className="truncate font-mono text-xs font-semibold">
+                              {formatShortUrlPath(opt.url)}
+                            </span>
+                            {opt.title ? (
+                              <span className="truncate text-[11px] text-slate-500">
+                                {opt.title}
+                              </span>
+                            ) : null}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Optional Competitors Input */}
+              <div className="border-b border-slate-200 dark:border-white/[0.08] lg:w-64 lg:border-b-0">
+                <input
+                  type="text"
+                  value={competitorInput}
+                  onChange={(e) => setCompetitorInput(e.target.value)}
+                  placeholder="Competitors (e.g. rival.com)"
+                  aria-label="Competitor domains"
+                  className="h-11 w-full bg-transparent px-3.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
+                />
+              </div>
+
+              <div className="p-1.5">
+                <button
+                  type="submit"
+                  disabled={Boolean(loadingMode)}
+                  className="inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#3B5BDB] px-5 text-xs font-semibold text-white transition hover:bg-[#364FC7] disabled:opacity-50 dark:bg-[#4F6BFF] dark:hover:bg-[#3B5BDB] lg:h-full"
+                >
+                  {loadingMode === "authority-baseline" ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Running…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Award size={14} />
+                      <span>Run Off-Page Audit</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+
+            {apiError ? (
+              <div className="mt-3">
+                <StudioErrorAlert
+                  code="UPSTREAM_UNAVAILABLE"
+                  message={apiError}
+                  retryable
+                  onRetry={() => void runAuthorityBaseline()}
+                />
+              </div>
+            ) : null}
+          </section>
+
+          {/* ALL Off-Page Campaigns — Unique Off-Page Data-Dense Horizontal Cards */}
+          <section
+            data-testid="offpage-history-list"
+            aria-label="Off-Page Campaigns History"
+            className="space-y-3"
+          >
+            <div className="flex items-center justify-between px-0.5">
+              <div className="flex items-center gap-2">
+                <History size={15} className="text-[#3B5BDB] dark:text-[#4F6BFF]" />
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Off-Page Campaigns &amp; Authority Snapshots ({history.length})
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewMode("detail")}
+                className="text-xs font-semibold text-[#3B5BDB] hover:underline dark:text-[#8BA3FF]"
+              >
+                Open 10-Tool Workbench →
+              </button>
+            </div>
+
+            {visibleHistory.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-white/15 dark:bg-[#181C24]">
+                <Award size={24} className="mx-auto text-[#3B5BDB] dark:text-[#4F6BFF]" />
+                <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
+                  Launch Your First Off-Page &amp; Digital PR Campaign
+                </h3>
+                <p className="mx-auto mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
+                  Select a target page above and click{" "}
+                  <strong>Run Off-Page Audit</strong> to benchmark Open PageRank
+                  authority, verify live backlinks &amp; anchor ratios, screen guest
+                  posts, and build HARO &amp; PR outreach packs.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {visibleHistory.map((item) => {
+                  const p = item.payload;
+                  const ownRow = p.authorityRows?.find((r) => r.isOwnSite);
+                  const rivalCount = Math.max(0, (p.authorityRows?.length ?? 1) - 1);
+                  const liveLinks = p.verifiedBacklinks?.filter((b) => b.isLive).length ?? 0;
+                  const totalLinks = p.verifiedBacklinks?.length ?? 0;
+                  const dofollow = p.anchorSummary?.dofollowCount ?? 0;
+                  const prAssets = p.prPack?.linkableAssets?.length ?? 0;
+                  const templates = p.prPack?.outreachTemplates?.length ?? 0;
+
+                  return (
+                    <article
+                      key={item.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleOpenHistoryCard(item)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleOpenHistoryCard(item);
+                        }
+                      }}
+                      className="group cursor-pointer rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-[#3B5BDB]/60 dark:border-white/[0.1] dark:bg-[#181C24] dark:hover:border-[#4F6BFF]/60"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="truncate text-sm font-semibold tracking-tight text-slate-900 group-hover:text-[#3B5BDB] dark:text-white dark:group-hover:text-[#8BA3FF]">
+                              {item.pageTitle || formatShortUrlPath(item.pageUrl)}
+                            </h3>
+                            <span className="rounded-md border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#3B5BDB] dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]">
+                              {item.pageType || "Off-Page"}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate font-mono text-[11px] text-slate-500">
+                            {item.pageUrl}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                            <Clock size={11} />
+                            {formatRelativeAuditTime(item.auditedAtIso)}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition group-hover:border-[#3B5BDB] group-hover:text-[#3B5BDB] dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200">
+                            <span>Open Campaign</span>
+                            <ArrowRight size={12} />
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${formatShortUrlPath(item.pageUrl)}`}
+                            onClick={(e) => handleRemoveHistoryCard(e, item.pageUrl)}
+                            className="rounded-md p-1.5 text-slate-400 opacity-0 transition hover:bg-rose-500/10 hover:text-rose-500 group-hover:opacity-100"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* 6 Authentic Off-Page Metric Columns (No generic progress bars!) */}
+                      <div className="grid grid-cols-2 divide-y divide-slate-200 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0 dark:divide-white/[0.08]">
+                        <div className="px-4 py-3.5">
+                          <p className="text-[11px] font-medium text-slate-500">
+                            Open PageRank
+                          </p>
+                          <p className="mt-1.5 text-xl font-bold tabular-nums text-[#3B5BDB] dark:text-[#8BA3FF]">
+                            {ownRow?.pageRankDecimal !== null &&
+                            ownRow?.pageRankDecimal !== undefined
+                              ? ownRow.pageRankDecimal
+                              : "—"}
+                            <span className="text-xs font-normal text-slate-400">
+                              /10
+                            </span>
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {ownRow?.globalRank
+                              ? `Rank #${ownRow.globalRank}`
+                              : "Domain authority"}
+                          </p>
+                        </div>
+
+                        <div className="px-4 py-3.5">
+                          <p className="text-[11px] font-medium text-slate-500">
+                            Competitor Gap
+                          </p>
+                          <p className="mt-1.5 text-lg font-bold tabular-nums">
+                            {rivalCount}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {rivalCount === 0
+                              ? "Own site baseline"
+                              : `rival${rivalCount === 1 ? "" : "s"} benchmarked`}
+                          </p>
+                        </div>
+
+                        <div className="px-4 py-3.5">
+                          <p className="text-[11px] font-medium text-slate-500">
+                            Verified Backlinks
+                          </p>
+                          <p className="mt-1.5 text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                            {liveLinks}
+                            <span className="text-xs font-normal text-slate-400">
+                              /{totalLinks}
+                            </span>
+                          </p>
+                          <p className="text-[11px] tabular-nums text-slate-500">
+                            {dofollow} dofollow live
+                          </p>
+                        </div>
+
+                        <div className="px-4 py-3.5">
+                          <p className="text-[11px] font-medium text-slate-500">
+                            Anchor Diversity
+                          </p>
+                          <p className="mt-1.5 text-xs font-semibold tabular-nums">
+                            {p.anchorSummary
+                              ? `${p.anchorSummary.brandedCount}B · ${p.anchorSummary.descriptiveCount}D`
+                              : "Not scanned"}
+                          </p>
+                          <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
+                            {p.anchorSummary
+                              ? `${p.anchorSummary.genericCount} generic`
+                              : "Upload GSC CSV"}
+                          </p>
+                        </div>
+
+                        <div className="px-4 py-3.5">
+                          <p className="text-[11px] font-medium text-slate-500">
+                            PR &amp; Outreach Pack
+                          </p>
+                          <p className="mt-1.5 text-sm font-bold tabular-nums">
+                            {prAssets} assets
+                          </p>
+                          <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
+                            {templates} email templates
+                          </p>
+                        </div>
+
+                        <div className="px-4 py-3.5">
+                          <p className="text-[11px] font-medium text-slate-500">
+                            Outreach CRM
+                          </p>
+                          <p className="mt-1.5 text-lg font-bold tabular-nums">
+                            {crmRows.length}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            active prospects
+                          </p>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            {lockedHistoryCount > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Lock size={13} />+{lockedHistoryCount} older Off-Page snapshots
+                  locked on Free plan
+                </span>
+                <a
+                  href="/pricing"
+                  className="rounded-md bg-amber-500 px-3 py-1 text-[11px] font-semibold text-slate-950"
+                >
+                  Upgrade to Pro Creator
+                </a>
+              </div>
+            ) : null}
+          </section>
+        </>
+      ) : (
+        /* =====================================================================
+           VIEW 2: FULL 6-VIEW OFF-PAGE COMMAND CENTER (10 TOOLS UNIFIED)
+           ===================================================================== */
+        <div data-testid="offpage-detail-view" className="space-y-4">
+          {/* Detail Breadcrumb Header */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-white/[0.08] dark:bg-[#181C24]">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200"
+              >
+                <ArrowLeft size={13} />
+                <span>All Campaigns ({history.length})</span>
+              </button>
+
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                  {brandLabel} · Off-Page &amp; Digital PR
+                </p>
+                <a
+                  href={targetPageUrl || connectedSiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex max-w-full items-center gap-1 truncate font-mono text-[11px] text-slate-500 hover:text-[#3B5BDB]"
+                >
+                  <span className="truncate">{targetPageUrl || connectedSiteUrl}</span>
+                  <ArrowUpRight size={10} className="shrink-0" />
+                </a>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  handleDownloadText(
+                    `offpage-campaign-${apexHost || "site"}.json`,
+                    JSON.stringify(
+                      {
+                        targetPageUrl,
+                        authorityRows,
+                        verifiedBacklinks,
+                        anchorSummary,
+                        prPack,
+                        crmRows,
+                      },
+                      null,
+                      2,
+                    ),
+                    "application/json",
+                  )
+                }
+                className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200 sm:inline-flex"
+              >
+                <Download size={12} />
+                <span>Export JSON</span>
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(loadingMode)}
+                onClick={() => void runAuthorityBaseline()}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#3B5BDB] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#364FC7] disabled:opacity-50 dark:bg-[#4F6BFF]"
+              >
+                <RefreshCw
+                  size={12}
+                  className={loadingMode === "authority-baseline" ? "animate-spin" : ""}
+                />
+                <span>Refresh Live</span>
+              </button>
+            </div>
+          </div>
+
+          {apiError ? (
             <StudioErrorAlert
               code="UPSTREAM_UNAVAILABLE"
               message={apiError}
               retryable
               onRetry={() => void runAuthorityBaseline()}
             />
-          </div>
-        ) : null}
-      </section>
+          ) : null}
 
-      {/* 2. Auto-Restore + Clickable Off-Page History Strip */}
-      <section
-        aria-label="Recent Off-Page Audit History"
-        className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#181C24]"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <History size={15} className="text-[#3B5BDB] dark:text-[#4F6BFF]" />
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-              Off-Page Audit History &amp; Instant Restore
-            </h2>
-          </div>
-          <span className="text-[11px] text-slate-500">
-            Click any card to restore cached snapshots ($0 cost)
-          </span>
-        </div>
-
-        {visibleHistory.length === 0 ? (
-          <p className="mt-2 text-xs text-slate-500">
-            Run an Authority check, Backlink verification, or PR pack — saved
-            snapshots auto-restore here on revisit.
-          </p>
-        ) : (
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-            {visibleHistory.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setTargetPageUrl(item.pageUrl);
-                  setAuthorityRows(item.payload.authorityRows || []);
-                  setProspectingQueries(item.payload.prospectingQueries || []);
-                  setVerifiedBacklinks(item.payload.verifiedBacklinks || []);
-                  setAnchorSummary(item.payload.anchorSummary || null);
-                  setPrPack(item.payload.prPack || null);
-                }}
-                className="flex flex-col justify-between rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-left transition hover:border-[#3B5BDB] dark:border-white/[0.08] dark:bg-[#14171D]"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#3B5BDB] dark:text-[#4F6BFF]">
-                    {item.pageType || "Snapshot"}
-                  </span>
-                  <span className="text-xs font-semibold tabular-nums">
-                    {item.overallScore}/100
-                  </span>
-                </div>
-                <p className="mt-1.5 truncate font-mono text-[11px]">
-                  {formatShortUrlPath(item.pageUrl)}
-                </p>
-                <span className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-500">
-                  <Clock size={10} />
-                  {formatRelativeAuditTime(item.auditedAtIso)}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {lockedHistoryCount > 0 ? (
-          <div className="mt-3 flex items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <Lock size={13} />+{lockedHistoryCount} older Off-Page snapshots
-              locked on Free plan
-            </span>
-            <a
-              href="/pricing"
-              className="rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950"
-            >
-              Upgrade
-            </a>
-          </div>
-        ) : null}
-      </section>
-
-      {/* 3. 6-View Left Sub-Nav Command Workspace */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        <aside className="lg:col-span-3">
-          <nav className="sticky top-4 space-y-1 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-white/[0.08] dark:bg-[#181C24]">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveView(item.id)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition ${
-                    active
-                      ? "bg-[#3B5BDB] text-white dark:bg-[#4F6BFF]"
-                      : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.05]"
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-2 truncate">
-                    <Icon size={14} className="shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  {item.badge ? (
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] tabular-nums ${
+          <div className="grid gap-5 lg:grid-cols-12">
+            <aside aria-label="Off-Page SEO sections" className="lg:col-span-3">
+              <nav className="sticky top-4 space-y-1 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-white/[0.08] dark:bg-[#181C24]">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveView(item.id)}
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition ${
                         active
-                          ? "bg-white/20 text-white"
-                          : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                          ? "bg-[#3B5BDB] text-white shadow-sm dark:bg-[#4F6BFF]"
+                          : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.05]"
                       }`}
                     >
-                      {item.badge}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
-
-        <main className="min-w-0 space-y-5 lg:col-span-9">
-          {/* VIEW 1: AUTHORITY OVERVIEW & COMPETITOR BACKLINK GAP */}
-          {activeView === "authority-gap" && (
-            <div className="space-y-5">
-              <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-                <h3 className="text-sm font-semibold">
-                  Open PageRank Authority Benchmark &amp; Competitor Gap
-                </h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Real 0–10 domain authority comparison with zero fabricated DR numbers.
-                </p>
-                <div className="mt-3 space-y-2.5">
-                  {authorityRows.length === 0 ? (
-                    <p className="text-xs text-slate-400">
-                      Click Refresh Authority &amp; Queries above to benchmark{" "}
-                      {apexHost}.
-                    </p>
-                  ) : (
-                    authorityRows.map((row) => (
-                      <div
-                        key={row.domain}
-                        className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.06] dark:bg-[#14171D]"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold">
-                            {row.domain}{" "}
-                            {row.isOwnSite ? (
-                              <span className="ml-1 rounded bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] text-[#3B5BDB] dark:text-[#4F6BFF]">
-                                Your Site
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className="font-mono font-semibold tabular-nums">
-                            {row.pageRankDecimal !== null
-                              ? `${row.pageRankDecimal} / 10`
-                              : "N/A"}
-                          </span>
-                        </div>
-                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.08]">
-                          <div
-                            className="h-full rounded-full bg-[#3B5BDB] dark:bg-[#4F6BFF]"
-                            style={{
-                              width: `${row.pageRankDecimal !== null ? Math.min(100, row.pageRankDecimal * 10) : 0}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-
-                {isFreeGated ? (
-                  <div className="mt-4">
-                    <StudioUpgradeBlurOverlay
-                      title="Unlock 3-Competitor Backlink Gap Benchmarking"
-                      description="Compare your domain authority and overlapping link opportunities side-by-side against up to 3 competitors."
-                      badgeText="Pro Creator"
-                    />
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          )}
-
-          {/* VIEW 2: BACKLINK VERIFIER, GSC CSV, ANCHOR RATIO & DISAVOW GENERATOR */}
-          {activeView === "backlinks-disavow" && (
-            <div className="space-y-5">
-              <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-                <h3 className="text-sm font-semibold">
-                  Backlink Verification Tool &amp; Anchor Text Ratio Calculator
-                </h3>
-                <textarea
-                  rows={4}
-                  value={referringUrlsInput}
-                  onChange={(e) => setReferringUrlsInput(e.target.value)}
-                  placeholder="Paste referring URLs (one per line) to verify live HTTP status, dofollow/nofollow rel, and anchor text…"
-                  className="mt-3 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs dark:border-white/10 dark:bg-[#14171D]"
-                />
-                <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    disabled={loadingMode === "verify-backlinks"}
-                    onClick={() => void runBacklinkVerification()}
-                    className="rounded-lg bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#364FC7] disabled:opacity-50 dark:bg-[#4F6BFF]"
-                  >
-                    {loadingMode === "verify-backlinks"
-                      ? "Verifying Live Links…"
-                      : "Verify Backlinks Live"}
-                  </button>
-
-                  {!isFreeGated ? (
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200">
-                      <Upload size={13} />
-                      <span>Upload GSC Links CSV</span>
-                      <input
-                        type="file"
-                        accept=".csv,.txt"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            if (typeof reader.result === "string") {
-                              void runBacklinkVerification(reader.result);
-                            }
-                          };
-                          reader.readAsText(f);
-                        }}
-                      />
-                    </label>
-                  ) : null}
-                </div>
-
-                {isFreeGated ? (
-                  <div className="mt-4">
-                    <StudioUpgradeBlurOverlay
-                      title="Unlock Bulk GSC CSV Import (25 URLs/Batch)"
-                      description="Upload your Google Search Console External Links CSV to verify live backlinks and anchor ratios in bulk."
-                      badgeText="Pro Creator"
-                    />
-                  </div>
-                ) : null}
-
-                {anchorSummary ? (
-                  <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    {[
-                      { label: "Dofollow", val: anchorSummary.dofollowCount },
-                      { label: "Branded Anchor", val: anchorSummary.brandedCount },
-                      { label: "Descriptive", val: anchorSummary.descriptiveCount },
-                      { label: "Generic", val: anchorSummary.genericCount },
-                    ].map((stat) => (
-                      <div
-                        key={stat.label}
-                        className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-center dark:border-white/[0.06] dark:bg-[#14171D]"
-                      >
-                        <p className="text-[11px] text-slate-500">{stat.label}</p>
-                        <p className="mt-0.5 text-lg font-bold tabular-nums">
-                          {stat.val}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                {verifiedBacklinks.length > 0 ? (
-                  <div className="mt-4 max-h-64 divide-y divide-slate-100 overflow-y-auto dark:divide-white/[0.06]">
-                    {verifiedBacklinks.map((row) => (
-                      <div
-                        key={row.referringUrl}
-                        className="flex items-center justify-between gap-3 py-2 text-xs"
-                      >
-                        <span className="truncate font-mono text-[11px]">
-                          {row.referringUrl}
-                        </span>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase dark:bg-white/10">
-                            {row.relType}
-                          </span>
-                          {row.isLive ? (
-                            <CheckCircle2 size={14} className="text-emerald-500" />
-                          ) : (
-                            <XCircle size={14} className="text-rose-500" />
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Google Disavow File Generator & Validator */}
-              <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <FileWarning size={15} className="text-amber-500" />
-                    <h3 className="text-sm font-semibold">
-                      Google Disavow File Generator &amp; Validator
-                    </h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy("disavow", generatedDisavowText)}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-medium hover:border-[#3B5BDB] dark:border-white/10"
-                  >
-                    {copiedKey === "disavow" ? <Check size={11} /> : <Copy size={11} />}
-                    {copiedKey === "disavow" ? "Copied" : "Copy .txt"}
-                  </button>
-                </div>
-                {isFreeGated ? (
-                  <div className="mt-3">
-                    <StudioUpgradeBlurOverlay
-                      title="Unlock Google Disavow File Generator & Validator"
-                      description="Format and validate domain-level disavow files cleanly for Google Search Console."
-                      badgeText="Pro Creator"
-                    />
-                  </div>
-                ) : (
-                  <>
-                    <textarea
-                      rows={3}
-                      value={disavowDomainsInput}
-                      onChange={(e) => setDisavowDomainsInput(e.target.value)}
-                      placeholder="Paste toxic domains or URLs (one per line), e.g. spam-directory.example"
-                      className="mt-3 w-full rounded-lg border border-slate-200 bg-white p-2.5 font-mono text-xs dark:border-white/10 dark:bg-[#14171D]"
-                    />
-                    <pre className="mt-2.5 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] dark:border-white/[0.06] dark:bg-[#14171D]">
-                      {generatedDisavowText}
-                    </pre>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* VIEW 3: UNLINKED BRAND MENTIONS & BROKEN LINK FINDER */}
-          {activeView === "mentions-broken" && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-              <h3 className="text-sm font-semibold">
-                Unlinked Brand Mention Checker &amp; Broken Link Opportunity Finder
-              </h3>
-              <p className="mt-1 text-xs text-slate-500">
-                1-click search operators tailored to {brandLabel} ({apexHost}) and{" "}
-                {niche}.
-              </p>
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                {(prospectingQueries.length > 0
-                  ? prospectingQueries
-                  : [
-                      {
-                        id: "mentions",
-                        label: "Unlinked Brand Mentions",
-                        category: "mentions" as const,
-                        query: `"${brandLabel}" -site:${apexHost}`,
-                        searchUrl: `https://www.google.com/search?q=${encodeURIComponent(`"${brandLabel}" -site:${apexHost}`)}`,
-                      },
-                      {
-                        id: "broken-resources",
-                        label: "Broken Resource Page Opportunities",
-                        category: "roundups" as const,
-                        query: `"${niche}" (intitle:"resources" OR intitle:"links") -site:${apexHost}`,
-                        searchUrl: `https://www.google.com/search?q=${encodeURIComponent(`"${niche}" (intitle:"resources" OR intitle:"links") -site:${apexHost}`)}`,
-                      },
-                    ]
-                ).map((op) => (
-                  <a
-                    key={op.id}
-                    href={op.searchUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-xs font-semibold transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/[0.08] dark:bg-[#14171D]"
-                  >
-                    <span className="truncate">{op.label}</span>
-                    <ExternalLink size={13} className="shrink-0 opacity-70" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* VIEW 4: GUEST POST & LINK PLACEMENT QUALITY CHECKER */}
-          {activeView === "guest-post-quality" && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-semibold">
-                    Guest Post &amp; Link Placement Quality Checker
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Evaluate a target publisher before pitching or accepting a link
-                    placement.
-                  </p>
-                </div>
-                <span
-                  className={`rounded-lg px-3 py-1 text-sm font-bold tabular-nums ${
-                    guestQualityScore >= 75
-                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                      : guestQualityScore >= 50
-                        ? "bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                        : "bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                  }`}
-                >
-                  {guestQualityScore}/100 ·{" "}
-                  {guestQualityScore >= 75
-                    ? "Safe to Pitch"
-                    : guestQualityScore >= 50
-                      ? "Proceed with Caution"
-                      : "Skip (Link Farm Risk)"}
-                </span>
-              </div>
-
-              {isFreeGated && guestChecksUsed >= 2 ? (
-                <div className="mt-4">
-                  <StudioUpgradeBlurOverlay
-                    title="Unlock Unlimited Guest Post Quality Checks"
-                    description="Screen unlimited publisher prospects for link-farm signals and editorial authority."
-                    badgeText="Pro Creator"
-                  />
-                </div>
-              ) : (
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    value={guestDomain}
-                    onChange={(e) => setGuestDomain(e.target.value)}
-                    placeholder="publisher-site.com"
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
-                  />
-                  <select
-                    value={guestNicheMatch}
-                    onChange={(e) =>
-                      setGuestNicheMatch(
-                        e.target.value as "exact" | "adjacent" | "unrelated",
-                      )
-                    }
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
-                  >
-                    <option value="exact">Exact Niche Relevance (+25)</option>
-                    <option value="adjacent">Adjacent Niche (+10)</option>
-                    <option value="unrelated">Unrelated General Blog (-25)</option>
-                  </select>
-                  <select
-                    value={guestOutboundRatio}
-                    onChange={(e) =>
-                      setGuestOutboundRatio(
-                        e.target.value as "low" | "moderate" | "high",
-                      )
-                    }
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
-                  >
-                    <option value="low">Low Outbound Link Ratio (Editorial)</option>
-                    <option value="moderate">Moderate Outbound Links</option>
-                    <option value="high">High Outbound Links (Spam Signal)</option>
-                  </select>
-                  <div className="flex flex-wrap items-center gap-3 text-xs">
-                    <label className="inline-flex items-center gap-1.5">
-                      <input
-                        type="checkbox"
-                        checked={guestEditorialReview}
-                        onChange={(e) => setGuestEditorialReview(e.target.checked)}
-                      />
-                      Real Editorial Review
-                    </label>
-                    <label className="inline-flex items-center gap-1.5">
-                      <input
-                        type="checkbox"
-                        checked={guestWriteForUsBanner}
-                        onChange={(e) => setGuestWriteForUsBanner(e.target.checked)}
-                      />
-                      Public &ldquo;Paid Guest Post&rdquo; Page
-                    </label>
-                    <label className="inline-flex items-center gap-1.5">
-                      <input
-                        type="checkbox"
-                        checked={guestSponsoredTag}
-                        onChange={(e) => setGuestSponsoredTag(e.target.checked)}
-                      />
-                      Sponsored Tag
-                    </label>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <button
-                      type="button"
-                      onClick={() => setGuestChecksUsed((n) => n + 1)}
-                      className="rounded-lg bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#364FC7] dark:bg-[#4F6BFF]"
-                    >
-                      Log Placement Evaluation
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* VIEW 5: DIGITAL PR, HARO JOURNALIST RESPONDER & OUTREACH BUILDER */}
-          {activeView === "pr-haro-outreach" && (
-            <div className="space-y-5">
-              {/* HARO & Journalist Pitch Response Builder */}
-              <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Mail size={15} className="text-[#3B5BDB] dark:text-[#4F6BFF]" />
-                    <h3 className="text-sm font-semibold">
-                      HARO &amp; Journalist Pitch Response Builder
-                    </h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy("haro", generatedHaroPitch)}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-medium hover:border-[#3B5BDB] dark:border-white/10"
-                  >
-                    {copiedKey === "haro" ? <Check size={11} /> : <Copy size={11} />}
-                    {copiedKey === "haro" ? "Copied" : "Copy Pitch"}
-                  </button>
-                </div>
-                <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-                  <input
-                    type="text"
-                    value={haroJournalistName}
-                    onChange={(e) => setHaroJournalistName(e.target.value)}
-                    placeholder="Journalist name"
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
-                  />
-                  <input
-                    type="text"
-                    value={haroPublication}
-                    onChange={(e) => setHaroPublication(e.target.value)}
-                    placeholder="Publication (e.g. TechRadar)"
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
-                  />
-                  <input
-                    type="text"
-                    value={haroCredential}
-                    onChange={(e) => setHaroCredential(e.target.value)}
-                    placeholder="Your bio / credential"
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
-                  />
-                </div>
-                <textarea
-                  rows={2}
-                  value={haroQueryText}
-                  onChange={(e) => setHaroQueryText(e.target.value)}
-                  placeholder="Paste the journalist's HARO / Connectively / Qwoted question…"
-                  className="mt-2.5 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-white/10 dark:bg-[#14171D]"
-                />
-                <pre className="mt-2.5 whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 font-sans text-xs leading-relaxed dark:border-white/[0.06] dark:bg-[#14171D]">
-                  {generatedHaroPitch}
-                </pre>
-              </div>
-
-              {/* AI Digital PR & Personalized Outreach Email Builder */}
-              <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold">
-                    Digital PR Linkable Asset Planner &amp; Outreach Email Builder
-                  </h3>
-                  <button
-                    type="button"
-                    disabled={loadingMode === "pr-outreach"}
-                    onClick={() => void runPrOutreachPack()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#364FC7] disabled:opacity-50 dark:bg-[#4F6BFF]"
-                  >
-                    <Sparkles size={13} />
-                    <span>
-                      {loadingMode === "pr-outreach"
-                        ? "Generating Pack…"
-                        : "Generate AI PR & Outreach Pack"}
-                    </span>
-                  </button>
-                </div>
-
-                {isFreeGated && freePrPacksUsed >= 1 ? (
-                  <div className="mt-4">
-                    <StudioUpgradeBlurOverlay
-                      title="Unlock Unlimited AI Digital PR & Outreach Packs"
-                      description="Generate tailored linkable assets, guest post pitches, and human outreach email sequences for every page."
-                      badgeText="Pro Creator"
-                    />
-                  </div>
-                ) : prPack ? (
-                  <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                    <div className="space-y-2.5">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        Linkable Assets
-                      </p>
-                      {prPack.linkableAssets.map((asset, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.06] dark:bg-[#14171D]"
+                      <span className="inline-flex items-center gap-2 truncate">
+                        <Icon size={14} className="shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.badge ? (
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] tabular-nums ${
+                            active
+                              ? "bg-white/20 text-white"
+                              : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                          }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="rounded bg-[#3B5BDB]/10 px-2 py-0.5 text-[10px] font-semibold text-[#3B5BDB] dark:text-[#4F6BFF]">
-                              {asset.assetFormat}
-                            </span>
-                            {onDraftAssetInWriter ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onDraftAssetInWriter(
-                                    asset.title,
-                                    asset.whyPublishersLink,
-                                  )
-                                }
-                                className="inline-flex items-center gap-1 font-semibold text-[#3B5BDB] hover:underline dark:text-[#4F6BFF]"
-                              >
-                                <FilePenLine size={11} />
-                                Draft in Writer
-                              </button>
-                            ) : null}
+                          {item.badge}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </nav>
+            </aside>
+
+            <main className="min-w-0 space-y-5 lg:col-span-9">
+              {/* VIEW 1: AUTHORITY & COMPETITOR BACKLINK GAP */}
+              {activeView === "authority-gap" ? (
+                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                    <div>
+                      <h3 className="text-sm font-bold">
+                        Open PageRank Authority Benchmark &amp; Competitor Gap
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Verified 0–10 Open PageRank domain comparison (zero fabricated DR scores).
+                      </p>
+                    </div>
+                  </div>
+
+                  {authorityRows.length === 0 ? (
+                    <div className="p-8 text-center">
+                      <p className="text-xs text-slate-500">
+                        Click Refresh Live above to benchmark {apexHost} against competitors.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[540px] divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.06]">
+                        <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#14171D]">
+                          <tr>
+                            <th className="px-5 py-2.5">Domain</th>
+                            <th className="px-4 py-2.5">Open PageRank</th>
+                            <th className="px-4 py-2.5">Strength Scale</th>
+                            <th className="px-5 py-2.5 text-right">Global Rank</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 tabular-nums dark:divide-white/[0.05]">
+                          {authorityRows.map((row) => (
+                            <tr key={row.domain} className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02]">
+                              <td className="px-5 py-3.5 font-semibold">
+                                {row.domain}
+                                {row.isOwnSite ? (
+                                  <span className="ml-2 rounded bg-[#3B5BDB]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#3B5BDB] dark:text-[#8BA3FF]">
+                                    Your Site
+                                  </span>
+                                ) : null}
+                              </td>
+                              <td className="px-4 py-3.5 font-mono font-bold">
+                                {row.pageRankDecimal !== null
+                                  ? `${row.pageRankDecimal} / 10`
+                                  : "N/A"}
+                              </td>
+                              <td className="w-48 px-4 py-3.5">
+                                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                                  <div
+                                    className="h-full rounded-full bg-[#3B5BDB] dark:bg-[#4F6BFF]"
+                                    style={{
+                                      width: `${row.pageRankDecimal !== null ? Math.min(100, row.pageRankDecimal * 10) : 0}%`,
+                                    }}
+                                  />
+                                </div>
+                              </td>
+                              <td className="px-5 py-3.5 text-right font-mono text-[11px] text-slate-500">
+                                {row.globalRank ? `#${row.globalRank}` : "—"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {isFreeGated ? (
+                    <div className="border-t border-slate-200 p-5 dark:border-white/[0.08]">
+                      <StudioUpgradeBlurOverlay
+                        title="Unlock 3-Competitor Backlink Gap Benchmarking"
+                        description="Compare your domain authority and overlapping link opportunities side-by-side against up to 3 competitors."
+                        badgeText="Pro Creator"
+                      />
+                    </div>
+                  ) : null}
+                </section>
+              ) : null}
+
+              {/* VIEW 2: BACKLINKS, ANCHORS & DISAVOW */}
+              {activeView === "backlinks-disavow" ? (
+                <div className="space-y-5">
+                  {/* Semantic Anchor Ratio Summary Cards */}
+                  {anchorSummary ? (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {[
+                        {
+                          label: "Live Backlinks",
+                          val: String(anchorSummary.totalLive),
+                          sub: `${verifiedBacklinks.length} checked`,
+                          tone: (anchorSummary.totalLive > 0 ? "good" : "warn") as SemanticTone,
+                        },
+                        {
+                          label: "Dofollow Links",
+                          val: String(anchorSummary.dofollowCount),
+                          sub: `${anchorSummary.nofollowCount} nofollow/other`,
+                          tone: (anchorSummary.dofollowCount > 0 ? "good" : "neutral") as SemanticTone,
+                        },
+                        {
+                          label: "Branded & Descriptive",
+                          val: String(anchorSummary.brandedCount + anchorSummary.descriptiveCount),
+                          sub: `${anchorSummary.brandedCount}B · ${anchorSummary.descriptiveCount}D`,
+                          tone: "good" as SemanticTone,
+                        },
+                        {
+                          label: "Generic Anchors",
+                          val: String(anchorSummary.genericCount),
+                          sub: anchorSummary.genericCount > 3 ? "Diversify anchors" : "Healthy ratio",
+                          tone: (anchorSummary.genericCount > 3 ? "warn" : "good") as SemanticTone,
+                        },
+                      ].map((card) => {
+                        const st = semanticStyles(card.tone);
+                        return (
+                          <div key={card.label} className={`rounded-xl border p-4 ${st.card}`}>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                              {card.label}
+                            </p>
+                            <p className={`mt-1.5 text-2xl font-bold tabular-nums ${st.text}`}>
+                              {card.val}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-slate-500">{card.sub}</p>
                           </div>
-                          <p className="mt-1.5 font-semibold">{asset.title}</p>
-                          <p className="mt-1 text-slate-500">
-                            {asset.whyPublishersLink}
-                          </p>
-                        </div>
-                      ))}
+                        );
+                      })}
+                    </div>
+                  ) : null}
+
+                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                    <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                      <h3 className="text-sm font-bold">
+                        Backlink Verification Tool &amp; Anchor Text Ratio Calculator
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Verify live HTTP status, rel attributes, and anchor categories from referring URLs or a Google Search Console Links CSV.
+                      </p>
+                    </div>
+                    <div className="space-y-3 p-5">
+                      <textarea
+                        rows={4}
+                        value={referringUrlsInput}
+                        onChange={(e) => setReferringUrlsInput(e.target.value)}
+                        placeholder="Paste referring URLs (one per line)…"
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs dark:border-white/10 dark:bg-[#14171D]"
+                      />
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          disabled={loadingMode === "verify-backlinks"}
+                          onClick={() => void runBacklinkVerification()}
+                          className="rounded-lg bg-[#3B5BDB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#364FC7] disabled:opacity-50 dark:bg-[#4F6BFF]"
+                        >
+                          {loadingMode === "verify-backlinks"
+                            ? "Verifying Live Links…"
+                            : "Verify Backlinks Live"}
+                        </button>
+                        {!isFreeGated ? (
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200">
+                            <Upload size={13} />
+                            <span>Upload GSC Links CSV</span>
+                            <input
+                              type="file"
+                              accept=".csv,.txt"
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                const reader = new FileReader();
+                                reader.onload = () => {
+                                  if (typeof reader.result === "string") {
+                                    void runBacklinkVerification(reader.result);
+                                  }
+                                };
+                                reader.readAsText(f);
+                              }}
+                            />
+                          </label>
+                        ) : null}
+                      </div>
+
+                      {isFreeGated ? (
+                        <StudioUpgradeBlurOverlay
+                          title="Unlock Bulk GSC CSV Import (25 URLs/Batch)"
+                          description="Upload your Google Search Console External Links CSV to verify live backlinks and anchor ratios in bulk."
+                          badgeText="Pro Creator"
+                        />
+                      ) : null}
                     </div>
 
-                    <div className="space-y-2.5">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        Outreach Templates
-                      </p>
-                      {prPack.outreachTemplates.map((tpl, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.06] dark:bg-[#14171D]"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold">{tpl.scenario}</span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleCopy(
-                                  `tpl-${idx}`,
-                                  `Subject: ${tpl.subjectLine}\n\n${tpl.bodyTemplate}`,
-                                )
-                              }
-                              className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-0.5 text-[11px] dark:border-white/10"
-                            >
-                              {copiedKey === `tpl-${idx}` ? (
-                                <Check size={11} />
-                              ) : (
-                                <Copy size={11} />
-                              )}
-                              Copy
-                            </button>
-                          </div>
-                          <p className="mt-1 font-medium text-[#3B5BDB] dark:text-[#4F6BFF]">
-                            Subject: {tpl.subjectLine}
-                          </p>
-                          <pre className="mt-1 whitespace-pre-wrap font-sans text-slate-600 dark:text-slate-300">
-                            {tpl.bodyTemplate}
+                    {verifiedBacklinks.length > 0 ? (
+                      <div className="overflow-x-auto border-t border-slate-200 dark:border-white/[0.08]">
+                        <table className="w-full min-w-[640px] divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.06]">
+                          <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#14171D]">
+                            <tr>
+                              <th className="px-5 py-2.5">Referring URL</th>
+                              <th className="px-4 py-2.5">Status</th>
+                              <th className="px-4 py-2.5">Rel</th>
+                              <th className="px-5 py-2.5">Anchor Text</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+                            {verifiedBacklinks.map((row) => (
+                              <tr key={row.referringUrl} className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02]">
+                                <td className="max-w-xs truncate px-5 py-3 font-mono text-[11px]">
+                                  {row.referringUrl}
+                                </td>
+                                <td className="px-4 py-3">
+                                  {row.isLive ? (
+                                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                                      <CheckCircle2 size={13} /> Live ({row.httpStatus})
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 font-semibold text-rose-500">
+                                      <XCircle size={13} /> Missing ({row.httpStatus || "Err"})
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase dark:bg-white/10">
+                                    {row.relType}
+                                  </span>
+                                </td>
+                                <td className="px-5 py-3 text-slate-700 dark:text-slate-300">
+                                  {row.anchorText || "—"}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : null}
+                  </section>
+
+                  {/* Code-Editor Google Disavow Generator */}
+                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-3 dark:border-white/[0.08] dark:bg-[#14171D]">
+                      <div className="flex items-center gap-2">
+                        <FileWarning size={14} className="text-amber-500" />
+                        <span className="text-xs font-bold">
+                          Google Disavow File Generator &amp; Validator
+                        </span>
+                      </div>
+                      {!isFreeGated ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleCopy("disavow", generatedDisavowText)}
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
+                          >
+                            {copiedKey === "disavow" ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                            {copiedKey === "disavow" ? "Copied" : "Copy"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDownloadText(
+                                `disavow-${apexHost || "site"}.txt`,
+                                generatedDisavowText,
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
+                          >
+                            <Download size={11} />
+                            disavow.txt
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="p-5">
+                      {isFreeGated ? (
+                        <StudioUpgradeBlurOverlay
+                          title="Unlock Google Disavow File Generator & Validator"
+                          description="Format and validate domain-level disavow files cleanly for Google Search Console."
+                          badgeText="Pro Creator"
+                        />
+                      ) : (
+                        <div className="space-y-3">
+                          <textarea
+                            rows={3}
+                            value={disavowDomainsInput}
+                            onChange={(e) => setDisavowDomainsInput(e.target.value)}
+                            placeholder="Paste spam domains or URLs (one per line), e.g. spam-links.example"
+                            className="w-full rounded-lg border border-slate-200 bg-white p-2.5 font-mono text-xs dark:border-white/10 dark:bg-[#14171D]"
+                          />
+                          <pre className="overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3.5 font-mono text-[11px] leading-relaxed dark:border-white/[0.06] dark:bg-[#14171D]">
+                            {generatedDisavowText}
                           </pre>
                         </div>
-                      ))}
+                      )}
                     </div>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          )}
-
-          {/* VIEW 6: OUTREACH CRM (50/PAGE) */}
-          {activeView === "outreach-crm" && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
-              <h3 className="text-sm font-semibold">
-                Outreach &amp; Guest Post CRM ({crmRows.length} prospects)
-              </h3>
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-4">
-                <input
-                  type="text"
-                  value={newProspectDomain}
-                  onChange={(e) => setNewProspectDomain(e.target.value)}
-                  placeholder="prospect-blog.com"
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
-                />
-                <input
-                  type="text"
-                  value={newProspectUrl}
-                  onChange={(e) => setNewProspectUrl(e.target.value)}
-                  placeholder="https://prospect-blog.com/write-for-us"
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
-                />
-                <select
-                  value={newPitchType}
-                  onChange={(e) => setNewPitchType(e.target.value)}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
-                >
-                  <option value="guest-post">Guest Post</option>
-                  <option value="unlinked-mention">Unlinked Mention</option>
-                  <option value="broken-link">Broken Link</option>
-                  <option value="haro-pr">HARO / Digital PR</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={() => void handleAddCrmRow()}
-                  className="rounded-lg bg-[#3B5BDB] px-3 py-2 text-xs font-semibold text-white hover:bg-[#364FC7] dark:bg-[#4F6BFF]"
-                >
-                  Add Prospect
-                </button>
-              </div>
-
-              <div className="mt-4 divide-y divide-slate-100 dark:divide-white/[0.06]">
-                {crmPartition.visible.length === 0 ? (
-                  <p className="py-4 text-xs text-slate-500">
-                    No outreach prospects tracked yet. Add a publisher domain above.
-                  </p>
-                ) : (
-                  crmPartition.visible.map((row) => (
-                    <div
-                      key={row.id}
-                      className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
-                    >
-                      <div>
-                        <p className="font-semibold">{row.prospect_domain}</p>
-                        <p className="text-[11px] text-slate-500">
-                          {row.pitch_type} · {row.prospect_url || "No URL"}
-                        </p>
-                      </div>
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold capitalize dark:bg-white/10">
-                        {row.status}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {crmPartition.lockedCount > 0 ? (
-                <div className="mt-4">
-                  <StudioUpgradeBlurOverlay
-                    title="Unlock Full Outreach CRM (Up to 500–10,000 Prospects)"
-                    description="Track unlimited guest post pitches, HARO placements, and follow-up statuses across your connected sites."
-                    badgeText="Pro Creator"
-                    lockedCount={crmPartition.lockedCount}
-                  />
+                  </section>
                 </div>
               ) : null}
-            </div>
-          )}
-        </main>
-      </div>
+
+              {/* VIEW 3: UNLINKED BRAND MENTIONS & BROKEN LINK OPPORTUNITIES */}
+              {activeView === "mentions-broken" ? (
+                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                  <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                    <h3 className="text-sm font-bold">
+                      Unlinked Brand Mention Checker &amp; Broken Link Opportunity Finder
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Calibrated Google prospecting operators tailored to {brandLabel} ({apexHost}) and {niche}.
+                    </p>
+                  </div>
+                  <div className="divide-y divide-slate-200 dark:divide-white/[0.08]">
+                    {activeOperators.map((op) => (
+                      <div
+                        key={op.id}
+                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-slate-900 dark:text-white">
+                            {op.label}
+                          </p>
+                          <p className="mt-1 truncate font-mono text-[11px] text-slate-500">
+                            {op.query}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(`op-${op.id}`, op.query)}
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10"
+                          >
+                            {copiedKey === `op-${op.id}` ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                            Copy Query
+                          </button>
+                          <a
+                            href={op.searchUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-md bg-[#3B5BDB] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#364FC7] dark:bg-[#4F6BFF]"
+                          >
+                            <span>Open in Google</span>
+                            <ExternalLink size={11} />
+                          </a>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
+              {/* VIEW 4: GUEST POST & LINK PLACEMENT QUALITY CHECKER */}
+              {activeView === "guest-post-quality" ? (
+                <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C24]">
+                  <div className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 ${guestStyles.card}`}>
+                    <div>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">
+                        Guest Post &amp; Link Placement Quality Verdict
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Screen target publishers for editorial trust vs. link-farm risk before pitching.
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className={`text-2xl font-extrabold tabular-nums ${guestStyles.text}`}>
+                        {guestQualityScore}
+                        <span className="text-xs font-normal text-slate-400">/100</span>
+                      </p>
+                      <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-bold uppercase ${guestStyles.badge}`}>
+                        {guestQualityScore >= 75
+                          ? "Safe to Pitch"
+                          : guestQualityScore >= 50
+                            ? "Proceed with Caution"
+                            : "Skip — Link Farm Risk"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {isFreeGated && guestChecksUsed >= 2 ? (
+                    <StudioUpgradeBlurOverlay
+                      title="Unlock Unlimited Guest Post Quality Checks"
+                      description="Screen unlimited publisher prospects for link-farm signals and editorial authority."
+                      badgeText="Pro Creator"
+                    />
+                  ) : (
+                    <div className="grid gap-3.5 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                          Publisher Domain
+                        </label>
+                        <input
+                          type="text"
+                          value={guestDomain}
+                          onChange={(e) => setGuestDomain(e.target.value)}
+                          placeholder="publisher-site.com"
+                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                          Topical Relevance
+                        </label>
+                        <select
+                          value={guestNicheMatch}
+                          onChange={(e) =>
+                            setGuestNicheMatch(
+                              e.target.value as "exact" | "adjacent" | "unrelated",
+                            )
+                          }
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
+                        >
+                          <option value="exact">Exact Niche Relevance (+25)</option>
+                          <option value="adjacent">Adjacent Niche (+10)</option>
+                          <option value="unrelated">Unrelated General Blog (-25)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                          Outbound Link Ratio
+                        </label>
+                        <select
+                          value={guestOutboundRatio}
+                          onChange={(e) =>
+                            setGuestOutboundRatio(
+                              e.target.value as "low" | "moderate" | "high",
+                            )
+                          }
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
+                        >
+                          <option value="low">Low Outbound Links (Editorial)</option>
+                          <option value="moderate">Moderate Outbound Links</option>
+                          <option value="high">High Outbound Links (Spam Signal)</option>
+                        </select>
+                      </div>
+                      <div className="flex flex-wrap items-end gap-2">
+                        {[
+                          {
+                            label: "Editorial Review",
+                            active: guestEditorialReview,
+                            toggle: () => setGuestEditorialReview((v) => !v),
+                          },
+                          {
+                            label: "Paid Guest Post Page",
+                            active: guestWriteForUsBanner,
+                            toggle: () => setGuestWriteForUsBanner((v) => !v),
+                          },
+                          {
+                            label: "Sponsored Tag",
+                            active: guestSponsoredTag,
+                            toggle: () => setGuestSponsoredTag((v) => !v),
+                          },
+                        ].map((chip) => (
+                          <button
+                            key={chip.label}
+                            type="button"
+                            onClick={chip.toggle}
+                            className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                              chip.active
+                                ? "border-[#3B5BDB] bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#4F6BFF] dark:text-[#8BA3FF]"
+                                : "border-slate-200 text-slate-500 dark:border-white/10"
+                            }`}
+                          >
+                            {chip.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2.5 pt-2 sm:col-span-2">
+                        <button
+                          type="button"
+                          onClick={() => setGuestChecksUsed((n) => n + 1)}
+                          className="rounded-lg bg-[#3B5BDB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#364FC7] dark:bg-[#4F6BFF]"
+                        >
+                          Log Placement Score
+                        </button>
+                        {guestDomain.trim() ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void handleAddCrmRow({
+                                domain: guestDomain,
+                                pitchType: "guest-post",
+                              });
+                              setActiveView("outreach-crm");
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+                          >
+                            <Plus size={13} />
+                            Save to Outreach CRM
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              ) : null}
+
+              {/* VIEW 5: DIGITAL PR, HARO JOURNALIST RESPONDER & OUTREACH */}
+              {activeView === "pr-haro-outreach" ? (
+                <div className="space-y-5">
+                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-3 dark:border-white/[0.08] dark:bg-[#14171D]">
+                      <div className="flex items-center gap-2">
+                        <Mail size={14} className="text-[#3B5BDB] dark:text-[#4F6BFF]" />
+                        <span className="text-xs font-bold">
+                          HARO &amp; Journalist Pitch Response Builder
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                          {haroWordCount} words
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy("haro", generatedHaroPitch)}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
+                        >
+                          {copiedKey === "haro" ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                          {copiedKey === "haro" ? "Copied" : "Copy Pitch"}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="space-y-3 p-5">
+                      <div className="grid gap-2.5 sm:grid-cols-3">
+                        <input
+                          type="text"
+                          value={haroJournalistName}
+                          onChange={(e) => setHaroJournalistName(e.target.value)}
+                          placeholder="Journalist name"
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
+                        />
+                        <input
+                          type="text"
+                          value={haroPublication}
+                          onChange={(e) => setHaroPublication(e.target.value)}
+                          placeholder="Publication (e.g. Forbes)"
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
+                        />
+                        <input
+                          type="text"
+                          value={haroCredential}
+                          onChange={(e) => setHaroCredential(e.target.value)}
+                          placeholder="Your bio / credential"
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={haroQueryText}
+                        onChange={(e) => setHaroQueryText(e.target.value)}
+                        placeholder="Paste the journalist's HARO / Connectively / Qwoted prompt…"
+                        className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-white/10 dark:bg-[#14171D]"
+                      />
+                      <pre className="whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-4 font-sans text-xs leading-relaxed dark:border-white/[0.06] dark:bg-[#14171D]">
+                        {generatedHaroPitch}
+                      </pre>
+                    </div>
+                  </section>
+
+                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                      <div>
+                        <h3 className="text-sm font-bold">
+                          Digital PR Linkable Asset Planner &amp; Outreach Email Builder
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          White-hat linkable asset concepts, guest post angles, and personalized outreach scripts.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={loadingMode === "pr-outreach"}
+                        onClick={() => void runPrOutreachPack()}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#364FC7] disabled:opacity-50 dark:bg-[#4F6BFF]"
+                      >
+                        <Sparkles size={13} />
+                        <span>
+                          {loadingMode === "pr-outreach"
+                            ? "Generating Pack…"
+                            : "Generate AI PR & Outreach Pack"}
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="p-5">
+                      {isFreeGated && freePrPacksUsed >= 1 ? (
+                        <StudioUpgradeBlurOverlay
+                          title="Unlock Unlimited AI Digital PR & Outreach Packs"
+                          description="Generate tailored linkable assets, guest post pitches, and human outreach email sequences for every page."
+                          badgeText="Pro Creator"
+                        />
+                      ) : !prPack ? (
+                        <p className="py-4 text-center text-xs text-slate-500">
+                          Click <strong>Generate AI PR &amp; Outreach Pack</strong> above to build tailored linkable assets and outreach templates for{" "}
+                          <span className="font-mono">{formatShortUrlPath(targetPageUrl)}</span>.
+                        </p>
+                      ) : (
+                        <div className="space-y-6">
+                          {/* Linkable Assets Table */}
+                          <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-white/[0.08]">
+                            <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-white/[0.08] dark:bg-[#14171D]">
+                              Recommended Linkable Assets
+                            </div>
+                            <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                              {prPack.linkableAssets.map((asset, idx) => (
+                                <div key={idx} className="flex flex-wrap items-start justify-between gap-3 p-4 text-xs">
+                                  <div className="min-w-0 flex-1">
+                                    <span className="rounded bg-[#3B5BDB]/10 px-2 py-0.5 text-[10px] font-bold uppercase text-[#3B5BDB] dark:text-[#8BA3FF]">
+                                      {asset.assetFormat}
+                                    </span>
+                                    <p className="mt-1.5 font-bold text-slate-900 dark:text-white">
+                                      {asset.title}
+                                    </p>
+                                    <p className="mt-0.5 text-slate-500">
+                                      {asset.whyPublishersLink}
+                                    </p>
+                                  </div>
+                                  {onDraftAssetInWriter ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onDraftAssetInWriter(
+                                          asset.title,
+                                          asset.whyPublishersLink,
+                                        )
+                                      }
+                                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-3 py-1.5 text-[11px] font-semibold text-[#3B5BDB] hover:bg-[#3B5BDB]/15 dark:text-[#8BA3FF]"
+                                    >
+                                      <FilePenLine size={12} />
+                                      Draft in Writer
+                                    </button>
+                                  ) : null}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Outreach Templates */}
+                          <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-white/[0.08]">
+                            <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-white/[0.08] dark:bg-[#14171D]">
+                              Personalized Outreach Email Templates
+                            </div>
+                            <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                              {prPack.outreachTemplates.map((tpl, idx) => (
+                                <div key={idx} className="p-4 text-xs">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-bold text-slate-900 dark:text-white">
+                                      {tpl.scenario}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleCopy(
+                                          `tpl-${idx}`,
+                                          `Subject: ${tpl.subjectLine}\n\n${tpl.bodyTemplate}`,
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10"
+                                    >
+                                      {copiedKey === `tpl-${idx}` ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                                      Copy Email
+                                    </button>
+                                  </div>
+                                  <p className="mt-1.5 font-semibold text-[#3B5BDB] dark:text-[#8BA3FF]">
+                                    Subject: {tpl.subjectLine}
+                                  </p>
+                                  <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 font-sans leading-relaxed text-slate-700 dark:bg-[#14171D] dark:text-slate-300">
+                                    {tpl.bodyTemplate}
+                                  </pre>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                </div>
+              ) : null}
+
+              {/* VIEW 6: OUTREACH CRM (PIPELINE KPIS + LIVE TABLE) */}
+              {activeView === "outreach-crm" ? (
+                <div className="space-y-5">
+                  {/* 4 Pipeline KPI Cards */}
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {[
+                      {
+                        label: "Prospects",
+                        count: crmRows.filter((r) => r.status === "prospect").length,
+                        tone: "neutral" as SemanticTone,
+                      },
+                      {
+                        label: "Pitched / Follow-Up",
+                        count: crmRows.filter(
+                          (r) => r.status === "pitched" || r.status === "follow-up",
+                        ).length,
+                        tone: "warn" as SemanticTone,
+                      },
+                      {
+                        label: "Won Placements",
+                        count: crmRows.filter((r) => r.status === "won").length,
+                        tone: "good" as SemanticTone,
+                      },
+                      {
+                        label: "Verified Live",
+                        count: crmRows.filter((r) => r.status === "verified").length,
+                        tone: "good" as SemanticTone,
+                      },
+                    ].map((s) => {
+                      const st = semanticStyles(s.tone);
+                      return (
+                        <div key={s.label} className={`rounded-xl border p-4 ${st.card}`}>
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            {s.label}
+                          </p>
+                          <p className={`mt-1 text-2xl font-bold tabular-nums ${st.text}`}>
+                            {s.count}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                    <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                      <h3 className="text-sm font-bold">
+                        Outreach &amp; Guest Post CRM ({crmRows.length} total)
+                      </h3>
+                    </div>
+
+                    <div className="grid gap-2.5 border-b border-slate-200 p-4 sm:grid-cols-4 dark:border-white/[0.08]">
+                      <input
+                        type="text"
+                        value={newProspectDomain}
+                        onChange={(e) => setNewProspectDomain(e.target.value)}
+                        placeholder="publisher-blog.com"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
+                      />
+                      <input
+                        type="text"
+                        value={newProspectUrl}
+                        onChange={(e) => setNewProspectUrl(e.target.value)}
+                        placeholder="https://publisher-blog.com/write-for-us"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
+                      />
+                      <select
+                        value={newPitchType}
+                        onChange={(e) => setNewPitchType(e.target.value)}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-[#14171D]"
+                      >
+                        <option value="guest-post">Guest Post</option>
+                        <option value="unlinked-mention">Unlinked Mention</option>
+                        <option value="broken-link">Broken Link</option>
+                        <option value="haro-pr">HARO / Digital PR</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => void handleAddCrmRow()}
+                        className="rounded-lg bg-[#3B5BDB] px-3 py-2 text-xs font-semibold text-white hover:bg-[#364FC7] dark:bg-[#4F6BFF]"
+                      >
+                        Add Prospect
+                      </button>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[600px] divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.06]">
+                        <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#14171D]">
+                          <tr>
+                            <th className="px-5 py-2.5">Publisher</th>
+                            <th className="px-4 py-2.5">Pitch Type</th>
+                            <th className="px-5 py-2.5 text-right">Stage</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+                          {crmPartition.visible.length === 0 ? (
+                            <tr>
+                              <td colSpan={3} className="px-5 py-6 text-center text-slate-500">
+                                No outreach prospects tracked yet. Add a publisher domain above.
+                              </td>
+                            </tr>
+                          ) : (
+                            crmPartition.visible.map((row) => (
+                              <tr key={row.id} className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02]">
+                                <td className="px-5 py-3">
+                                  <p className="font-semibold text-slate-900 dark:text-white">
+                                    {row.prospect_domain}
+                                  </p>
+                                  <p className="truncate font-mono text-[11px] text-slate-500">
+                                    {row.prospect_url || "No URL"}
+                                  </p>
+                                </td>
+                                <td className="px-4 py-3 capitalize text-slate-600 dark:text-slate-300">
+                                  {row.pitch_type.replace("-", " ")}
+                                </td>
+                                <td className="px-5 py-3 text-right">
+                                  <select
+                                    value={row.status}
+                                    onChange={(e) =>
+                                      void handleUpdateCrmStatus(
+                                        row.id,
+                                        e.target.value as OffPageCrmRow["status"],
+                                      )
+                                    }
+                                    className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold capitalize dark:border-white/10 dark:bg-[#14171D]"
+                                  >
+                                    <option value="prospect">Prospect</option>
+                                    <option value="pitched">Pitched</option>
+                                    <option value="follow-up">Follow-Up</option>
+                                    <option value="won">Won</option>
+                                    <option value="verified">Verified Live</option>
+                                    <option value="declined">Declined</option>
+                                  </select>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {crmPartition.lockedCount > 0 ? (
+                      <div className="border-t border-slate-200 p-5 dark:border-white/[0.08]">
+                        <StudioUpgradeBlurOverlay
+                          title="Unlock Full Outreach CRM (Up to 500–10,000 Prospects)"
+                          description="Track unlimited guest post pitches, HARO placements, and follow-up statuses across your connected sites."
+                          badgeText="Pro Creator"
+                          lockedCount={crmPartition.lockedCount}
+                        />
+                      </div>
+                    ) : null}
+                  </section>
+                </div>
+              ) : null}
+            </main>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

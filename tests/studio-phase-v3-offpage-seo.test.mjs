@@ -7,16 +7,19 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
-test("Phase V3 Pillar 3: StudioOffPageV3Workspace unifies all 10 Off-Page tools into 6 views with Auto-Restore, History Cards, and Amber blur gating", () => {
+test("Phase V3.4 Pillar 3: StudioOffPageV3Workspace implements Ahrefs Master-Detail Off-Page campaign cards and unites all 10 Off-Page tools", () => {
   const ui = read("features/studio/StudioOffPageV3Workspace.tsx");
   assert.ok(ui.includes('data-testid="studio-offpage-v3-workspace"'));
-  assert.ok(ui.includes("Off-Page Audit History &amp; Instant Restore"));
-  assert.ok(ui.includes("Open PageRank Authority Benchmark"));
+  assert.ok(ui.includes('data-testid="offpage-history-list"'));
+  assert.ok(ui.includes('data-testid="offpage-detail-view"'));
+  assert.ok(ui.includes("Run Off-Page Audit"));
+  assert.ok(ui.includes("Open PageRank"));
   assert.ok(ui.includes("Backlink Verification Tool"));
   assert.ok(ui.includes("Upload GSC Links CSV"));
   assert.ok(ui.includes("Google Disavow File Generator &amp; Validator"));
+  assert.ok(ui.includes("disavow.txt"));
   assert.ok(ui.includes("Unlinked Brand Mention Checker"));
-  assert.ok(ui.includes("Guest Post &amp; Link Placement Quality Checker"));
+  assert.ok(ui.includes("Guest Post &amp; Link Placement Quality Verdict"));
   assert.ok(ui.includes("HARO &amp; Journalist Pitch Response Builder"));
   assert.ok(ui.includes("Digital PR Linkable Asset Planner"));
   assert.ok(ui.includes("Outreach &amp; Guest Post CRM"));
@@ -24,7 +27,7 @@ test("Phase V3 Pillar 3: StudioOffPageV3Workspace unifies all 10 Off-Page tools 
   assert.ok(ui.includes("StudioUpgradeBlurOverlay"));
 });
 
-test("Phase V3 Pillar 3: Stakeholder Master Plan doc marks all 3 V3 pillars implemented", () => {
+test("Phase V3.4 Pillar 3: Stakeholder Master Plan doc marks all 3 SEO Pillars completed at V3.3/V3.4 standard", () => {
   const doc = read("docs/STUDIO_SEO_WORKBENCHES_V3_MASTER_PLAN.md");
-  assert.ok(doc.includes("Pillar #3 — Off-Page SEO & Digital PR V3 (`/studio/off-page`) — **Implemented**"));
+  assert.ok(doc.includes("Pillar #3 — Off-Page SEO & Digital PR V3.4 (Completed)"));
 });
