@@ -39,7 +39,8 @@ import {
 import { useWorkspace } from "./useWorkspace";
 import { useGeneration } from "./useGeneration";
 import { WRITER_OPEN_PROJECT_EVENT } from "@/lib/studio/article-library";
-import { loadStudioState } from "@/lib/studio/store";
+import type { ConnectedStudioSite } from "@/lib/studio/types";
+import { bindStudioWriterWebsite, mergeStudioInternalLinks, writerProjectConflictsWithSite } from "./studio-website";
 import {
   articleMarkdown,
   computeContentScorecard,
@@ -132,7 +133,7 @@ function errorText(e: unknown) {
     : "Something went wrong. Please try again.";
 }
 
-export default function WriterWorkspace({ documentNavigation, articleSwitcher, repurposeActions, standaloneEntry, newArticleTopic, initialProject, initialJob }: {
+export default function WriterWorkspace({ documentNavigation, articleSwitcher, repurposeActions, standaloneEntry, newArticleTopic, initialProject, initialJob, studioWorkspaceSite, studioWorkspaceSites = [] }: {
   documentNavigation?: React.ReactNode;
   articleSwitcher?: React.ReactNode;
   repurposeActions?: React.ReactNode;
@@ -140,6 +141,8 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
   newArticleTopic?: string;
   initialProject?: Project;
   initialJob?: WriterJobView | null;
+  studioWorkspaceSite?: ConnectedStudioSite | null;
+  studioWorkspaceSites?: readonly ConnectedStudioSite[];
 } = {}) {
   const pathname = usePathname() || "";
   const isStudioEmbedded = pathname === "/studio" || pathname.startsWith("/studio/");
@@ -159,12 +162,31 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     w = workspace(p),
     report = useMemo(() => readiness(p), [p]);
 
-  const backgroundEnabled = isStudioEmbedded && Boolean(account?.user && !account.user.is_anonymous);
+  const managedStudioWriter = studioWorkspaceSite !== undefined;
+  const workspaceSiteConflict = Boolean(store.ready && studioWorkspaceSite &&
+    writerProjectConflictsWithSite(p, studioWorkspaceSite, studioWorkspaceSites));
+  const ensureStudioWebsite = () => {
+    if (!studioWorkspaceSite) return true;
+    if (writerProjectConflictsWithSite(current.current, studioWorkspaceSite, studioWorkspaceSites)) return false;
+    const bound = bindStudioWriterWebsite(current.current, studioWorkspaceSite);
+    if (bound !== current.current) update(bound);
+    return true;
+  };
+  useEffect(() => {
+    if (!store.ready || !studioWorkspaceSite || workspaceSiteConflict) return;
+    const bound = bindStudioWriterWebsite(p, studioWorkspaceSite);
+    if (bound !== p) update(bound);
+  }, [p, store.ready, studioWorkspaceSite, update, workspaceSiteConflict]);
+
+  const backgroundEnabled = !workspaceSiteConflict && isStudioEmbedded && Boolean(account?.user && !account.user.is_anonymous);
   const background = useBackgroundWriter(store, backgroundEnabled, initialJob);
   const generationBusy = gen.busy || background.running || background.pending;
   const showBackgroundCheckpoint = backgroundEnabled && (background.running || background.pending ||
     background.job?.status === "paused" || background.job?.status === "failed");
-  const beginDraft = () => backgroundEnabled ? background.start(false) : gen.draft();
+  const beginDraft = () => {
+    if (!ensureStudioWebsite()) return;
+    return backgroundEnabled ? background.start(false) : gen.draft();
+  };
   useEffect(() => {
     if (!showBackgroundCheckpoint) return;
     const scroll = document.querySelector<HTMLElement>("[data-studio-scroll]");
@@ -267,6 +289,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
   );
 
   const loadConnectedWebsites = React.useCallback(async () => {
+    if (managedStudioWriter) return;
     try {
       const res = await authorizedWebsiteFetch("/api/website-builder/overview", {
         cache: "no-store",
@@ -300,13 +323,13 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     } catch {
       /* Website bridge metadata is optional when offline or unauthenticated. */
     }
-  }, [syncSiteInternalLinks]);
+  }, [managedStudioWriter, syncSiteInternalLinks]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const fromQuery =
         new URLSearchParams(window.location.search).get("targetSiteId") || "";
-      if (fromQuery) setTargetSiteId(fromQuery);
+      if (fromQuery && !managedStudioWriter) setTargetSiteId(fromQuery);
       const manifest = loadWriterAutomationBatchManifest();
       if (manifest) {
         setBatchManifest(manifest);
@@ -658,7 +681,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
   };
 
   const refreshResearchPacket = async () => {
-    if (researchBusy || !requireAccount("refresh your research")) return;
+    if (researchBusy || !requireAccount("refresh your research") || !ensureStudioWebsite()) return;
     const projectId = current.current.projectId;
     setResearchBusy(true);
     setResearchNotice("");
@@ -666,11 +689,8 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     const directives = parseBriefDirectives(
       current.current.rawUserBriefOrSourceText,
     );
-    const site = (
-      current.current.brandSiteUrl ||
-      directives.websiteUrl ||
-      ""
-    ).trim();
+    const scoped = workspace(current.current).studioWebsite;
+    const site = (scoped?.url || current.current.brandSiteUrl || directives.websiteUrl || "").trim();
     try {
       const res = await writerAuthorizedFetch("/api/writer-workspace/research", {
         method: "POST",
@@ -684,6 +704,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
             "Article topic",
           keyword: current.current.keywordCluster.primaryKeyword,
           websiteUrl: site,
+          ...(scoped ? { workspaceSiteLocked: true } : {}),
           audience: current.current.keywordCluster.targetAudience,
           tone: current.current.keywordCluster.toneOfVoice,
           language: workspace(current.current).language,
@@ -713,9 +734,13 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
             });
           }
         }
+        const discovered = (packet.internalLinks || []).map((l) => ({
+          id: id(), anchorText: l.anchorText || l.title, targetTitle: l.title,
+          targetUrl: l.url, category: "pillar-guide" as const,
+        }));
         return {
           ...now,
-          brandSiteUrl: now.brandSiteUrl || packet.siteScanned || site,
+          brandSiteUrl: nw.studioWebsite?.url || now.brandSiteUrl || packet.siteScanned || site,
           keywordCluster: {
             ...now.keywordCluster,
             primaryKeyword:
@@ -727,13 +752,9 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
               ? packet.lsiEntities
               : now.keywordCluster.lsiEntities,
           },
-          internalLinks: (packet.internalLinks || []).map((l) => ({
-            id: id(),
-            anchorText: l.anchorText || l.title,
-            targetTitle: l.title,
-            targetUrl: l.url,
-            category: "pillar-guide" as const,
-          })),
+          internalLinks: nw.studioWebsite
+            ? mergeStudioInternalLinks(nw.studioWebsite.url, discovered, now.internalLinks)
+            : discovered,
           writerWorkspace: {
             ...nw,
             research: packet,
@@ -836,7 +857,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     const article = articleMarkdown(p);
     const score = assistantScore || computeContentScorecard(p);
 
-    const site = parseBriefDirectives(p.rawUserBriefOrSourceText).websiteUrl || p.brandSiteUrl || w.research?.siteScanned || "";
+    const site = studioWorkspaceSite?.url || parseBriefDirectives(p.rawUserBriefOrSourceText).websiteUrl || p.brandSiteUrl || w.research?.siteScanned || "";
     const hostname = (value: string) => {
       try { return new URL(value).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; }
     };
@@ -846,11 +867,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       ...(p.internalLinks || []).map((link) => ({ url: link.targetUrl, title: link.targetTitle, anchor: link.anchorText })),
     ].filter((link, index, links) => brandHost && hostname(link.url) === brandHost &&
       links.findIndex((candidate) => candidate.url === link.url) === index).slice(0, 30);
-    const studioState = loadStudioState();
-    const activeStudioSite =
-      studioState.sites.find((s) => s.id === studioState.activeSiteId) ||
-      studioState.sites[0] ||
-      null;
+    const activeStudioSite = studioWorkspaceSite || null;
     return {
       title: (p.metaPack.h1Title || p.projectTitle || "Article draft").slice(0, 250),
       site: site.slice(0, 700),
@@ -995,7 +1012,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     );
 
   const launchGeneration = async (mode: "all" | "plan") => {
-    if (!requireAccount(mode === "all" ? "generate your article" : "build your outline")) return;
+    if (!requireAccount(mode === "all" ? "generate your article" : "build your outline") || !ensureStudioWebsite()) return;
     const rawBrief = current.current.rawUserBriefOrSourceText.trim();
     const kw = current.current.keywordCluster.primaryKeyword.trim();
     const effectiveBrief = !rawBrief && kw ? `Topic: ${kw}\nKeyword: ${kw}` : rawBrief;
@@ -1342,6 +1359,12 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     />
   );
 
+  if (workspaceSiteConflict) {
+    return <div className={styles.error} role="alert">
+      This article belongs to another Studio website. Switch to that site in the sidebar, or open an article for the active site.
+    </div>;
+  }
+
   return (
     <div
       className={`${writerShellClass} ${focus && !isStudioEmbedded ? styles.focusMode : ""}`}
@@ -1586,6 +1609,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         <OnboardingGate
           key={p.projectId}
           project={p}
+          studioWorkspaceSite={studioWorkspaceSite}
           busy={gen.busy}
           errorMessage={background.error || w.run.error}
           onPatchProject={(patch) => update((now) => ({ ...now, ...patch }))}
@@ -1867,7 +1891,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
                     type="button"
                     onClick={() =>
                       backgroundEnabled ? void launchGeneration("all") :
-                        missing && p.sections.length ? void beginDraft() : void gen.plan()
+                        missing && p.sections.length ? void beginDraft() : ensureStudioWebsite() && void gen.plan()
                     }
                   >
                     Retry step
@@ -2399,6 +2423,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       <BriefSettingsModal
         open={briefModalOpen}
         project={p}
+        studioWebsiteLocked={Boolean(studioWorkspaceSite)}
         sourceUrl={sourceUrl}
         sourceBusy={sourceBusy}
         onChangeSourceUrl={setSourceUrl}
@@ -2409,7 +2434,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         onPatchWorkspace={(patch) => update((now) => patchWorkspace(now, patch))}
         onEditSectionTitle={editOutline}
         onTriggerLogoUpload={() => logoInput.current?.click()}
-        onRebuildPlan={() => { if (requireAccount("build your outline")) void gen.plan(); }}
+        onRebuildPlan={() => { if (requireAccount("build your outline") && ensureStudioWebsite()) void gen.plan(); }}
         onDraftMissing={() => { if (requireAccount("generate your article")) void beginDraft(); }}
         busy={gen.busy}
       />

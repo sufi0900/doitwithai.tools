@@ -4739,11 +4739,32 @@
   gap: 10px;
   align-items: end;
 }
+.activeWebsitePill {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  cursor: default;
+}
+.activeWebsitePill > svg { flex: none; color: var(--muted); }
+.activeWebsiteDetails {
+  display: grid;
+  min-width: 0;
+  line-height: 1.15;
+}
+.activeWebsiteDetails > span, .activeWebsiteDetails > small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activeWebsiteDetails > small { color: var(--muted); font-size: 11px; margin-top: 3px; }
+.activeWebsiteDetails > small[data-connected="true"] { color: var(--green, var(--muted)); }
 .autoModeReadout {
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 38px;
+  min-width: 0;
+  min-height: 44px;
   padding: 6px 11px;
   border-radius: 10px;
   border: 1px dashed rgba(99, 102, 241, 0.4);

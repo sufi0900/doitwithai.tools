@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import {
   ArrowRight,
+  LockKeyhole,
   PenLine,
   SlidersHorizontal,
   Sparkles,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import { patchWorkspace, workspace } from "./model";
 import type { Project } from "./types";
+import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import type { ConnectedWebsiteSummary } from "@/features/website-builder/ecosystem-bridge";
 import {
@@ -36,6 +38,7 @@ Finish with an actionable 30-day conclusion checklist.`;
 
 export function OnboardingGate({
   project,
+  studioWorkspaceSite,
   busy,
   errorMessage,
   onPatchProject,
@@ -45,6 +48,7 @@ export function OnboardingGate({
   onOpenStudioManually,
 }: {
   project: Project;
+  studioWorkspaceSite?: ConnectedStudioSite | null;
   busy: boolean;
   errorMessage?: string;
   onPatchProject: (patch: Partial<Project>) => void;
@@ -54,6 +58,9 @@ export function OnboardingGate({
   onOpenStudioManually: () => void;
 }) {
   const w = workspace(project);
+  const managedStudioWriter = studioWorkspaceSite !== undefined;
+  let activeDomain = studioWorkspaceSite?.url || "";
+  try { activeDomain = new URL(activeDomain).hostname.replace(/^www\./, ""); } catch {}
   const refresh = w.briefMode === "refresh";
   const [importing, setImporting] = useState(false);
   const canLaunch =
@@ -141,6 +148,7 @@ export function OnboardingGate({
   );
 
   useEffect(() => {
+    if (managedStudioWriter) return;
     let cancelled = false;
     async function detectUserWebsites() {
       const localSites = listLocalWebsitesAsConnectedSummaries();
@@ -201,7 +209,7 @@ export function OnboardingGate({
       );
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [managedStudioWriter]);
 
   const ensureBriefBeforeLaunch = (thenRun: () => void) => {
     if (
@@ -312,13 +320,24 @@ export function OnboardingGate({
 
         {/* Clean primary configuration strip (Length & Tone default to Auto) */}
         <div className={s.onboardingCompactRow}>
-          <div>
+          {studioWorkspaceSite ? (
+            <div className="min-w-0">
+              <span className={s.label}>Active Website</span>
+              <div className={`${s.input} ${s.activeWebsitePill} h-11`} title={`${studioWorkspaceSite.name} · ${activeDomain}`}>
+                <LockKeyhole size={14} aria-hidden="true" />
+                <span className={s.activeWebsiteDetails}>
+                  <span>{studioWorkspaceSite.name} · {activeDomain}</span>
+                  <small data-connected={Boolean(studioWorkspaceSite.sitemapUrls?.length)}>{studioWorkspaceSite.sitemapUrls?.length ? "Brand DNA & Sitemap Connected" : "Brand DNA connected · Sitemap not synced"}</small>
+                </span>
+              </div>
+            </div>
+          ) : <div>
             <label className={s.label} htmlFor="onboarding-detected-site">
               Connected Website
             </label>
             <select
               id="onboarding-detected-site"
-              className={s.input}
+              className={`${s.input} h-11`}
               value={selectedSiteId}
               onChange={(e) => applyDetectedWebsite(e.target.value)}
             >
@@ -331,13 +350,13 @@ export function OnboardingGate({
                 </option>
               ))}
             </select>
-          </div>
+          </div>}
 
           <WriterLanguagePicker language={w.language} onChange={(language) => onPatchWorkspace({ language })} />
 
           <div>
             <span className={s.label}>Length &amp; Editorial Tone</span>
-            <div className={s.autoModeReadout}>
+            <div className={`${s.autoModeReadout} h-11`}>
               <Sparkles className="w-3.5 h-3.5" aria-hidden />
               <span>
                 {w.lengthMode === "custom" ? `~${w.targetWords.toLocaleString()}w` : "Auto length"} ·{" "}
@@ -353,7 +372,7 @@ export function OnboardingGate({
               className="w-3.5 h-3.5 inline mr-1.5"
               aria-hidden
             />
-            Advanced Overrides: Target Length, Editorial Tone, Website URL &amp; Audience
+            Advanced Overrides: Target Length, Editorial Tone{studioWorkspaceSite ? "" : ", Website URL"} &amp; Audience
           </summary>
           <div className={s.onboardingAdvancedGrid}>
             <div>
@@ -427,7 +446,7 @@ export function OnboardingGate({
               </select>
             </div>
 
-            <div>
+            {!studioWorkspaceSite && <div>
               <label className={s.label} htmlFor="onboarding-website">
                 External Website URL (optional — samples voice &amp; links)
               </label>
@@ -439,7 +458,7 @@ export function OnboardingGate({
                 onChange={(e) => onPatchProject({ brandSiteUrl: e.target.value })}
                 placeholder="https://yoursite.com"
               />
-            </div>
+            </div>}
 
             <div>
               <label className={s.label} htmlFor="onboarding-audience">
@@ -484,7 +503,7 @@ export function OnboardingGate({
               />
             </div>
 
-            <div>
+            {!studioWorkspaceSite && <div>
               <label className={s.label} htmlFor="onboarding-brand">
                 Brand Name (optional)
               </label>
@@ -497,7 +516,7 @@ export function OnboardingGate({
                 }
                 placeholder="Neutral editorial author if blank"
               />
-            </div>
+            </div>}
 
             <div>
               <label className={s.label} htmlFor="onboarding-voice-notes">

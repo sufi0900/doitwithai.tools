@@ -21,6 +21,7 @@ import {
   workspace,
 } from "./model";
 import { canApplyResponse, draftPendingSections, pendingSections } from "./jobs";
+import { mergeStudioInternalLinks, writerSiteContains } from "./studio-website";
 import {
   allocateRoleWeightedSectionBudgets,
   auditAndRepairArticleFactualIntegrity,
@@ -56,7 +57,9 @@ export function generationContext(p: Project) {
   for (const rl of research?.internalLinks || []) {
     if (rl.snippet) linkMetaByUrl.set(rl.url, rl.snippet);
   }
-  const internalFromProject = (p.internalLinks || []).slice(0, 6).map((l) => ({
+  const scoped = w.studioWebsite;
+  const inScope = (url: string) => !scoped || writerSiteContains(scoped.url, url);
+  const internalFromProject = (p.internalLinks || []).filter((l) => inScope(l.targetUrl)).slice(0, 6).map((l) => ({
     url: l.targetUrl,
     title: l.targetTitle || l.anchorText,
     kind: "internal" as const,
@@ -64,7 +67,7 @@ export function generationContext(p: Project) {
       ? { snippet: linkMetaByUrl.get(l.targetUrl)!.slice(0, 220) }
       : {}),
   }));
-  const internalFromResearch = (research?.internalLinks || []).slice(0, 6).map((l) => ({
+  const internalFromResearch = (research?.internalLinks || []).filter((l) => inScope(l.url)).slice(0, 6).map((l) => ({
     url: l.url,
     title: l.title,
     kind: "internal" as const,
@@ -80,7 +83,7 @@ export function generationContext(p: Project) {
     })),
   ].filter((l) => Boolean(safeUrl(l.url)));
 
-  const brandVoice = p.brandSiteUrl.trim()
+  const sampledBrandVoice = p.brandSiteUrl.trim()
     ? w.brandVoiceOverride?.voiceSummary ||
       research?.brandVoice?.voiceSummary
       ? [
@@ -100,6 +103,7 @@ export function generationContext(p: Project) {
       : ""
     : "";
 
+  const brandVoice = [scoped?.brandDna, sampledBrandVoice].filter(Boolean).join("\n").slice(0, 800);
   const contract = research?.briefContract;
   const resolvedTargetWords =
     w.lengthMode !== "custom" && contract
@@ -179,6 +183,7 @@ export function generationContext(p: Project) {
     archetype: contract?.archetype || "",
     semanticTerms: (research?.semanticTerms || []).map((t) => t.term).slice(0, 20),
     brandVoiceSummary: brandVoice,
+    ...(scoped ? { websiteUrl: scoped.url, brandName: scoped.brandName } : {}),
     instruction: p.customUserInstructions.slice(0, 2000),
   };
 }
@@ -260,11 +265,7 @@ export function createWriterPipeline(
     const p = current.current;
     const directives = parseBriefDirectives(p.rawUserBriefOrSourceText);
     const wCurrent = workspace(p);
-    const targetSite = (
-      directives.websiteUrl ||
-      p.brandSiteUrl ||
-      ""
-    ).trim();
+    const targetSite = (wCurrent.studioWebsite?.url || directives.websiteUrl || p.brandSiteUrl || "").trim();
     status({
       status: "planning",
       stage: "analyze",
@@ -293,6 +294,7 @@ export function createWriterPipeline(
             `Write an article titled ${p.metaPack.h1Title || p.projectTitle}.`,
           keyword: p.keywordCluster.primaryKeyword,
           websiteUrl: targetSite,
+          ...(wCurrent.studioWebsite ? { workspaceSiteLocked: true } : {}),
           audience: p.keywordCluster.targetAudience,
           tone:
             wCurrent.toneMode === "custom"
@@ -335,9 +337,13 @@ export function createWriterPipeline(
             w.lengthMode !== "custom" && packet.briefContract
               ? packet.briefContract.recommendedTargetWords
               : w.targetWords;
+          const foundInternalLinks = (packet.internalLinks || []).map((l) => ({
+            id: id(), anchorText: l.anchorText || l.title, targetTitle: l.title,
+            targetUrl: l.url, category: "pillar-guide" as const,
+          }));
           return {
             ...now,
-            brandSiteUrl: targetSite || now.brandSiteUrl || packet.siteScanned || "",
+            brandSiteUrl: w.studioWebsite?.url || targetSite || now.brandSiteUrl || packet.siteScanned || "",
             keywordCluster: {
               ...now.keywordCluster,
               primaryKeyword:
@@ -349,13 +355,9 @@ export function createWriterPipeline(
                 ? now.keywordCluster.lsiEntities
                 : packet.lsiEntities || [],
             },
-            internalLinks: (packet.internalLinks || []).map((l) => ({
-              id: id(),
-              anchorText: l.anchorText || l.title,
-              targetTitle: l.title,
-              targetUrl: l.url,
-              category: "pillar-guide" as const,
-            })),
+            internalLinks: w.studioWebsite
+              ? mergeStudioInternalLinks(w.studioWebsite.url, foundInternalLinks, now.internalLinks)
+              : foundInternalLinks,
             writerWorkspace: {
               ...w,
               targetWords: nextTargetWords,
@@ -526,14 +528,16 @@ export function createWriterPipeline(
         const ctx = generationContext(p);
         const wNow = workspace(p);
         const secIdx = Math.max(0, p.sections.findIndex((x) => x.id === section.id));
-        const researchInternal = wNow.research?.internalLinks?.length
-          ? wNow.research.internalLinks
-          : (p.internalLinks || []).map((l) => ({
-              url: l.targetUrl,
-              title: l.targetTitle || l.anchorText,
-              anchorText: l.anchorText,
-              sourceKind: "internal" as const,
-            }));
+        const projectInternal = p.internalLinks.map((link) => ({
+          url: link.targetUrl, title: link.targetTitle || link.anchorText,
+          anchorText: link.anchorText, sourceKind: "internal" as const,
+        }));
+        const siteResearchLinks = wNow.research?.internalLinks || [];
+        const scopedUrl = wNow.studioWebsite?.url;
+        const researchInternal = scopedUrl
+          ? [...siteResearchLinks, ...projectInternal].filter((item, index, links) =>
+              writerSiteContains(scopedUrl, item.url) && links.findIndex((other) => other.url === item.url) === index)
+          : siteResearchLinks.length ? siteResearchLinks : projectInternal;
         const researchExternal = wNow.research?.externalLinks || [];
 
         const sectionLinks = matchSectionLinksByCapability({

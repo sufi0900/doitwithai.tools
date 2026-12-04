@@ -71,6 +71,7 @@ import {
   subscribeStudioState,
 } from "@/lib/studio/store";
 import type { StudioWorkspaceState } from "@/lib/studio/types";
+import { bindStudioWriterWebsite } from "@/features/writer-workspace/studio-website";
 
 const PLAN_LIMITS = {
   free: 1,
@@ -132,6 +133,7 @@ export default function StudioWriterClient() {
   );
   const [unlimitedTesting, setUnlimitedTesting] = useState(true);
   const [localReady, setLocalReady] = useState(false);
+  const [studioReady, setStudioReady] = useState(false);
   const [jobsSyncState, setJobsSyncState] = useState<"syncing" | "ok" | "offline" | "auth">("syncing");
   const libraryReady = localReady;
   const [libraryError, setLibraryError] = useState("");
@@ -160,6 +162,7 @@ export default function StudioWriterClient() {
 
   useEffect(() => {
     setStudio(loadStudioState());
+    setStudioReady(true);
     setActiveProjectId(readActiveProjectIdFromStorage());
 
     fetch("/api/studio/runtime")
@@ -444,7 +447,8 @@ export default function StudioWriterClient() {
     setLibraryError("");
     const launchUrl = window.location.href;
     try {
-      const project = await saveBlogProject(blankProject());
+      const draft = blankProject();
+      const project = await saveBlogProject(activeSite ? bindStudioWriterWebsite(draft, activeSite) : draft);
       if (window.location.href === launchUrl) openArticle(project.projectId);
     } catch {
       setLibraryError("Couldn’t create an article in browser storage. Try again.");
@@ -632,7 +636,7 @@ export default function StudioWriterClient() {
     });
   };
 
-  if (!libraryReady && viewMode === "table") {
+  if (!studioReady || (!libraryReady && viewMode === "table")) {
     return (
       <StudioPageCanvas>
         <div className={`h-20 animate-pulse ${STUDIO_TOKENS.card}`} />
@@ -1084,6 +1088,8 @@ export default function StudioWriterClient() {
           <RecentUrlsProvider>
             <WriterWorkspace
               key={articleId || newArticleTopic}
+              studioWorkspaceSite={activeSite}
+              studioWorkspaceSites={studio.sites}
               newArticleTopic={newArticleTopic || undefined}
               initialProject={selected?.project}
               initialJob={selected?.job}

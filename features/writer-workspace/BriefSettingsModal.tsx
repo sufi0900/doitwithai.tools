@@ -12,6 +12,7 @@ import s from "./workspace.module.css";
 export function BriefSettingsModal({
   open,
   project,
+  studioWebsiteLocked,
   sourceUrl,
   importVoiceSample,
   sourceBusy,
@@ -28,6 +29,7 @@ export function BriefSettingsModal({
 }: {
   open: boolean;
   project: Project;
+  studioWebsiteLocked?: boolean;
   sourceUrl: string;
   importVoiceSample?: boolean;
   sourceBusy: boolean;
@@ -107,7 +109,7 @@ export function BriefSettingsModal({
             />
 
             <div className={s.onboardingGrid2}>
-              <div>
+              {!studioWebsiteLocked && <div>
                 <label className={s.label} htmlFor="modal-website-input">
                   Website URL (for Internal Links)
                 </label>
@@ -120,7 +122,7 @@ export function BriefSettingsModal({
                   }
                   placeholder="https://yoursite.com"
                 />
-              </div>
+              </div>}
               <div>
                 <label className={s.label} htmlFor="modal-keyword-input">
                   Focus SEO Keyword
@@ -316,7 +318,7 @@ export function BriefSettingsModal({
             <div className={s.briefModalSectionBlock}>
               <strong>Brand &amp; Visual Preferences</strong>
               <div className={s.onboardingGrid2}>
-                <input
+                {!studioWebsiteLocked && <input
                   className={s.input}
                   value={w.brand.name}
                   placeholder="Brand name"
@@ -325,7 +327,7 @@ export function BriefSettingsModal({
                       brand: { ...w.brand, name: e.target.value },
                     })
                   }
-                />
+                />}
                 <div className={s.inlineBtnRow}>
                   <select
                     className={s.input}

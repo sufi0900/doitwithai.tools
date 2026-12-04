@@ -94,6 +94,7 @@ export function workspace(p: Project): WriterWorkspaceState {
     briefMode: raw?.briefMode,
     refreshSource: raw?.refreshSource,
     backgroundCheckpoint: raw?.backgroundCheckpoint,
+    studioWebsite: raw?.studioWebsite,
     metaDescriptions: raw?.metaDescriptions || [],
     serpTitles: raw?.serpTitles,
     quickAnswerBox: raw?.quickAnswerBox,

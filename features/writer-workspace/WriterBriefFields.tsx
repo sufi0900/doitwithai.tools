@@ -1,45 +1,23 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { safeUrl } from "./model";
 import { writerRefreshSourceSchema, type WriterRefreshSource } from "./refresh-source";
 import { writerLanguages, writerLanguageTag } from "./writer-languages";
 import s from "./workspace.module.css";
 import f1 from "./writer-brief.module.css";
 
-const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
 export function WriterLanguagePicker({ language, onChange }: { language: string; onChange: (language: string) => void }) {
   const selectId = useId();
-  const [query, setQuery] = useState("");
-  const options = useMemo(() => {
-    return writerLanguages.map(([tag, label]) => {
-      const nativeName = typeof Intl.DisplayNames === "function"
-        ? new Intl.DisplayNames([tag], { type: "language" }).of(tag)
-        : undefined;
-      return { tag, label, keywords: normalize([tag, label, nativeName].join(" ")) };
-    });
-  }, []);
-  const selected = options.find((option) => option.tag === writerLanguageTag(language));
-  const filter = normalize(query.trim());
-  const matches = options.filter((option) => option.keywords.includes(filter));
-  const visible = selected && !matches.includes(selected) ? [selected, ...matches] : matches;
-
+  const selected = writerLanguages.find(([tag]) => tag === writerLanguageTag(language));
   return (
     <div className={f1.language}>
       <label className={s.label} htmlFor={selectId}>Writing language</label>
-      <input className={s.input} type="search" aria-label="Find a writing language" placeholder="Find a language…"
-        value={query} onChange={(event) => setQuery(event.target.value)} />
-      <select id={selectId} className={s.input} value={selected?.label ?? language} onChange={(event) => {
-        onChange(event.target.value);
-        setQuery("");
-      }}>
-        {(!selected || selected.label !== language) && <option value={language}>{language}</option>}
-        {visible.map(({ tag, label }) => <option key={tag} value={label}>{label}</option>)}
+      <select id={selectId} className={`${s.input} h-11`} value={language}
+        onChange={(event) => onChange(event.target.value)}>
+        {selected?.[1] !== language && <option value={language}>{language}</option>}
+        {writerLanguages.map(([tag, label]) => <option key={tag} value={label}>{label}</option>)}
       </select>
-      {filter && <span className={f1.note} role="status">
-        {matches.length ? `${matches.length} matching ${matches.length === 1 ? "language" : "languages"}` : "No languages match your search."}
-      </span>}
     </div>
   );
 }

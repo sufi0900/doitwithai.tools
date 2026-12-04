@@ -34,6 +34,7 @@ export const researchRequestSchema = z.object({
   brief: z.string().min(3).max(16000),
   keyword: z.string().max(160).default(""),
   websiteUrl: z.string().max(500).default(""),
+  workspaceSiteLocked: z.boolean().default(false),
   audience: z.string().max(500).default(""),
   tone: z.string().max(100).default("auto"),
   language: z.string().max(60).default("English"),
@@ -913,7 +914,7 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
 
       const parsed = parseBrief(data.brief);
       const directives = parseBriefDirectives(data.brief);
-      const targetSite = (directives.websiteUrl || data.websiteUrl || "").trim();
+      const targetSite = (data.workspaceSiteLocked ? data.websiteUrl : directives.websiteUrl || data.websiteUrl).trim();
       const topic = parsed.topic || data.keyword || data.refreshSource?.title || "Article Topic";
       const focusKw = (
         data.keyword ||

@@ -250,7 +250,10 @@ export type ComprehensionQuizQuestion = {
   explanation: string;
 };
 
+export type StudioWriterWebsite = { id: string; url: string; brandName: string; brandDna: string };
+
 export interface WriterWorkspaceState {
+  studioWebsite?: StudioWriterWebsite;
   version: 1;
   studioUnlocked?: boolean;
   document?: RichNode;

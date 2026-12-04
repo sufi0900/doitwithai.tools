@@ -79,6 +79,8 @@ export const requestSchema = z.object({
   primaryKeywordUsesSoFar: z.number().min(0).max(100).default(0),
   semanticTerms: z.array(z.string().max(140)).max(24).default([]),
   brandVoiceSummary: z.string().max(900).default(""),
+  websiteUrl: z.string().max(500).optional(),
+  brandName: z.string().max(160).optional(),
   briefContractSummary: z.string().max(1600).default(""),
   archetype: z.string().max(80).default(""),
   sectionAssetDirective: z.string().max(650).default(""),
@@ -393,9 +395,10 @@ export function createGenerationHandler(deps: Deps = {}) {
         data.operation === "section" && data.sectionAssetDirective
           ? `\nPractical Section Asset Requirement: ${data.sectionAssetDirective}`
           : "";
-      const voiceHint = data.brandVoiceSummary
-        ? `\nBrand Voice DNA to match naturally: ${data.brandVoiceSummary}`
-        : "";
+      const voiceHint = [
+        data.websiteUrl && `Active workspace website: ${data.websiteUrl} (${data.brandName || "connected brand"}). Use only this website for internal links; do not substitute any site named in the brief.`,
+        data.brandVoiceSummary && `Brand Voice DNA to match naturally: ${data.brandVoiceSummary}`,
+      ].filter(Boolean).map((line) => `\n${line}`).join("");
       const semanticHint =
         data.operation === "section" && data.semanticTerms.length
           ? `\nNatural topical terms to cover where genuinely relevant (zero stuffing): ${data.semanticTerms.slice(0, 12).join(", ")}`

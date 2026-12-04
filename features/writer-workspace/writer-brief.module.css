@@ -23,12 +23,8 @@
   --brief-surface: #181c24;
   --brief-accent: #b4c2ff;
 }
-.language {
-  display: grid;
-  gap: 5px;
-}
-.language label { margin-bottom: 0; }
-.language input, .language select { min-width: 0; width: 100%; }
+.language { min-width: 0; }
+.language select { min-width: 0; width: 100%; }
 .sourceRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
