@@ -1,34 +1,41 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import {
-  Check,
-  CheckCircle2,
-  Copy,
-  FileSearch,
-  Loader2,
-  Sparkles,
-} from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FileSearch, Loader2 } from "lucide-react";
 import {
   STUDIO_TOKENS,
+  StudioErrorAlert,
   StudioPageCanvas,
   StudioPageHeader,
+  StudioPipelineProgressCard,
   StudioQuickToolsDropdown,
-  StudioStatusBadge,
+  type StudioPipelineStep,
 } from "./ui";
+import { OnPageRubricDashboard } from "./OnPageRubricDashboard";
 import {
   createDefaultStudioState,
   dispatchStudioDrawer,
   loadStudioState,
   subscribeStudioState,
-  upsertPageOptimizationPlan,
 } from "@/lib/studio/store";
-import type {
-  ExistingPageOptimizationPlan,
-  StudioWorkspaceState,
-} from "@/lib/studio/types";
+import { assertUrlMatchesConnectedSite } from "@/lib/studio/domain-lock";
+import {
+  studioApiPost,
+  type StudioApiClientError,
+} from "@/lib/studio/studio-api-client";
+import type { DeepOnPageDeterministicReport } from "@/lib/studio/on-page-rubric.server";
+import type { OnPageAiPatchV2 } from "@/app/api/studio/on-page-v2/route";
+import type { StudioWorkspaceState } from "@/lib/studio/types";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
+
+interface OnPageV2Response {
+  ok: true;
+  cached: boolean;
+  report: DeepOnPageDeterministicReport;
+  aiPatch: OnPageAiPatchV2;
+  usedAi: boolean;
+}
 
 const ONPAGE_DRAWER_TOOLS = [
   { slug: "on-page-ai-seo-analyzer", label: "36-Factor On-Page Analyzer" },
@@ -38,7 +45,26 @@ const ONPAGE_DRAWER_TOOLS = [
   { slug: "readability-checker", label: "Readability Scorer" },
 ];
 
+const ONPAGE_PIPELINE_STEPS: StudioPipelineStep[] = [
+  {
+    id: "fetch",
+    label: "Fetching live page HTML",
+    detail: "Verifying same-domain lock and downloading rendered markup",
+  },
+  {
+    id: "rubric",
+    label: "Scoring 8 On-Page & GEO categories",
+    detail: "Evaluating headings, metadata, entities, internal links & schema",
+  },
+  {
+    id: "patch",
+    label: "Synthesizing page-type-safe AI patch",
+    detail: "Drafting title, meta description, 50-word GEO capsule & FAQs",
+  },
+];
+
 export default function StudioOnPageClient() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
@@ -46,10 +72,13 @@ export default function StudioOnPageClient() {
   const [targetUrl, setTargetUrl] = useState("");
   const [targetKeyword, setTargetKeyword] = useState("");
   const [running, setRunning] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-  const [activePlan, setActivePlan] =
-    useState<ExistingPageOptimizationPlan | null>(null);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<StudioApiClientError | null>(
+    null,
+  );
+  const [auditReport, setAuditReport] =
+    useState<DeepOnPageDeterministicReport | null>(null);
+  const [aiPatch, setAiPatch] = useState<OnPageAiPatchV2 | null>(null);
+  const [cachedResult, setCachedResult] = useState(false);
 
   useEffect(() => {
     const initial = loadStudioState();
@@ -61,13 +90,6 @@ export default function StudioOnPageClient() {
     const defaultUrl = queryUrl || active?.url || "";
     setTargetUrl(defaultUrl);
 
-    if (defaultUrl) {
-      const existing = initial.pageOptimizations.find(
-        (p) => p.pageUrl.toLowerCase() === defaultUrl.toLowerCase(),
-      );
-      if (existing) setActivePlan(existing);
-    }
-
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, [searchParams]);
 
@@ -76,55 +98,56 @@ export default function StudioOnPageClient() {
     studio.sites[0] ||
     null;
 
-  const handleRunAudit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg("");
-    if (!targetUrl.trim()) {
-      setErrorMsg("Select a sitemap URL or enter a live page URL.");
+  const runAudit = async (forceRefresh = false) => {
+    setErrorState(null);
+    const connectedSiteUrl = activeSite?.url || "";
+    const check = assertUrlMatchesConnectedSite(targetUrl, connectedSiteUrl);
+    if ("reason" in check) {
+      setErrorState({
+        code: "FORBIDDEN",
+        message: check.reason,
+        status: 403,
+        retryable: false,
+      });
       return;
     }
 
     setRunning(true);
-    try {
-      const res = await fetch("/api/studio/seo-audit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "on-page",
-          siteId: activeSite?.id || "general",
-          url: targetUrl.trim(),
-          targetKeyword: targetKeyword.trim(),
-        }),
-      });
-      const payload = (await res.json()) as {
-        error?: string;
-        plan?: ExistingPageOptimizationPlan;
-      };
-      if (!res.ok || payload.error || !payload.plan) {
-        throw new Error(payload.error || "Unable to complete On-Page audit.");
-      }
-      setActivePlan(payload.plan);
-      upsertPageOptimizationPlan(payload.plan);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "On-Page audit failed.");
-    } finally {
-      setRunning(false);
+    const res = await studioApiPost<OnPageV2Response>("/api/studio/on-page-v2", {
+      url: check.normalizedUrl,
+      connectedSiteUrl,
+      targetKeyword: targetKeyword.trim(),
+      siteName: activeSite?.name || "",
+      niche: activeSite?.coreOfferSummary || activeSite?.niche || "",
+      audience: activeSite?.audience || "",
+      forceRefresh,
+      sitemapUrls: (activeSite?.sitemapUrls || []).slice(0, 500).map((u) => ({
+        url: u.url,
+        title: u.title || "",
+      })),
+    });
+    setRunning(false);
+
+    if ("error" in res) {
+      setErrorState(res.error);
+      return;
     }
+
+    setAuditReport(res.data.report);
+    setAiPatch(res.data.aiPatch);
+    setCachedResult(Boolean(res.data.cached));
   };
 
-  const copyText = (key: string, value: string) => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(value);
-      setCopiedField(key);
-      setTimeout(() => setCopiedField(null), 1800);
-    }
+  const handleRunAudit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runAudit(false);
   };
 
   return (
     <StudioPageCanvas>
       <StudioPageHeader
         title="On-Page SEO & Existing Page Optimizer"
-        subtitle="100-Point Objective On-Page Scorecard + Page-Type-Safe AI Meta, H1, 50-Word GEO Answer & FAQ Patches."
+        subtitle="Evidence-backed 8-Category On-Page & AI Search (GEO) Scorecard + Page-Type-Safe Meta, H1, 50-Word Capsule & FAQ Patches."
         actions={
           <StudioQuickToolsDropdown
             items={ONPAGE_DRAWER_TOOLS.map((tool) => ({
@@ -156,6 +179,7 @@ export default function StudioOnPageClient() {
               onChange={(e) => {
                 if (e.target.value !== "__custom__") {
                   setTargetUrl(e.target.value);
+                  setErrorState(null);
                 }
               }}
               className={`${STUDIO_TOKENS.select} lg:w-56`}
@@ -165,14 +189,18 @@ export default function StudioOnPageClient() {
                   {u.url}
                 </option>
               ))}
-              <option value="__custom__">Custom URL...</option>
+              <option value="__custom__">Custom same-domain URL...</option>
             </select>
           )}
 
           <ToolUrlInput
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
-            placeholder="https://yourdomain.com/page-to-audit"
+            placeholder={
+              activeSite?.url
+                ? `${activeSite.url.replace(/\/$/, "")}/page-to-audit`
+                : "https://yourdomain.com/page-to-audit"
+            }
             className={`${STUDIO_TOKENS.input} flex-1`}
           />
 
@@ -203,203 +231,48 @@ export default function StudioOnPageClient() {
           </button>
         </form>
 
-        {errorMsg && (
-          <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
-            {errorMsg}
-          </p>
+        {errorState && (
+          <StudioErrorAlert
+            className="mt-3"
+            title="On-Page audit blocked or failed"
+            message={errorState.message}
+            code={errorState.code}
+            retryable={errorState.retryable}
+            retryAfterSec={errorState.retryAfterSec}
+            onRetry={
+              errorState.retryable ? () => void runAudit(false) : undefined
+            }
+            onDismiss={() => setErrorState(null)}
+          />
         )}
       </div>
 
-      {/* 100-Point Scorecard + AI Optimization Patch Results */}
-      {activePlan && (
-        <div className="grid gap-5 lg:grid-cols-12">
-          {/* Left: 7-Category Objective 100-Point Rubric */}
-          <div className="lg:col-span-6">
-            <div className={`${STUDIO_TOKENS.card} overflow-hidden`}>
-              <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 p-5 dark:border-white/[0.06]">
-                <div className="min-w-0">
-                  <StudioStatusBadge
-                    tone="neutral"
-                    label={`Page Type: ${activePlan.pageType}`}
-                  />
-                  <h2 className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
-                    100-Point Objective On-Page Scorecard
-                  </h2>
-                  <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                    {activePlan.pageUrl}
-                  </p>
-                </div>
-                <div className="shrink-0 text-right tabular-nums">
-                  <span
-                    className={`text-2xl font-bold tracking-tight ${
-                      activePlan.overallScore >= 85
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : activePlan.overallScore >= 60
-                          ? "text-amber-600 dark:text-amber-400"
-                          : "text-rose-600 dark:text-rose-400"
-                    }`}
-                  >
-                    {activePlan.overallScore}
-                  </span>
-                  <span className="text-xs font-medium text-slate-400">
-                    /100
-                  </span>
-                </div>
-              </div>
+      {running && (
+        <StudioPipelineProgressCard
+          title="Running 8-Category On-Page & GEO Audit"
+          subtitle="Locked strictly to your connected domain"
+          steps={ONPAGE_PIPELINE_STEPS}
+          skeletonRows={4}
+        />
+      )}
 
-              <div className="divide-y divide-slate-200/80 dark:divide-white/[0.06]">
-                {activePlan.rubricCategories.map((cat) => (
-                  <div key={cat.id} className="px-5 py-3.5">
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <span className="text-slate-900 dark:text-white">
-                        {cat.label}
-                      </span>
-                      <span
-                        className={`tabular-nums ${
-                          cat.status === "strong"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : cat.status === "polish"
-                              ? "text-amber-600 dark:text-amber-400"
-                              : "text-rose-600 dark:text-rose-400"
-                        }`}
-                      >
-                        {cat.score}/{cat.maxScore} pts
-                      </span>
-                    </div>
-                    <ul className="mt-1.5 space-y-1 text-xs text-slate-600 dark:text-slate-400">
-                      {cat.findings.map((f, idx) => (
-                        <li key={idx}>• {f}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Ready-to-Copy AI Optimization Patch */}
-          <div className="lg:col-span-6">
-            <div className={`${STUDIO_TOKENS.card} overflow-hidden`}>
-              <div className="border-b border-slate-200/80 p-5 dark:border-white/[0.06]">
-                <div className="flex items-center gap-2">
-                  <Sparkles
-                    size={15}
-                    className="text-[#3B5BDB] dark:text-[#4F6BFF]"
-                  />
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                    Page-Type-Safe Optimization Patch
-                  </h2>
-                </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Tailored for a <strong>{activePlan.pageType}</strong> page
-                  targeting <strong>{activePlan.currentKeyword}</strong>.
-                </p>
-              </div>
-
-              <div className="divide-y divide-slate-200/80 dark:divide-white/[0.06]">
-                {[
-                  {
-                    key: "title",
-                    label: "Recommended Meta Title (<=60 chars)",
-                    current: activePlan.currentTitle,
-                    proposed: activePlan.recommendedTitle,
-                  },
-                  {
-                    key: "desc",
-                    label: "Recommended Meta Description (135–158 chars)",
-                    current: activePlan.currentMetaDescription,
-                    proposed: activePlan.recommendedMetaDescription,
-                  },
-                  {
-                    key: "h1",
-                    label: "Recommended Primary H1",
-                    current: activePlan.currentH1,
-                    proposed: activePlan.recommendedH1,
-                  },
-                  {
-                    key: "geo",
-                    label: "50-Word AI Overview / GEO Answer Capsule",
-                    current: "",
-                    proposed: activePlan.quickAnswer50Words,
-                  },
-                ].map((block) => (
-                  <div key={block.key} className="px-5 py-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                        {block.label}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => copyText(block.key, block.proposed)}
-                        className={STUDIO_TOKENS.secondaryBtn}
-                      >
-                        {copiedField === block.key ? (
-                          <>
-                            <Check size={11} className="text-emerald-500" />
-                            <span>Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={11} />
-                            <span>Copy</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    {block.current && (
-                      <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        Current: {block.current}
-                      </p>
-                    )}
-                    <p className="mt-1.5 text-xs font-medium text-slate-900 dark:text-white">
-                      {block.proposed}
-                    </p>
-                  </div>
-                ))}
-
-                {/* Missing Subtopic Gaps */}
-                <div className="px-5 py-3.5">
-                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                    Missing Long-Tail &amp; Subtopic Gaps to Weave In
-                  </p>
-                  <ul className="mt-2 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                    {activePlan.missingSubtopics.map((gap, i) => (
-                      <li key={i} className="flex items-center gap-2">
-                        <CheckCircle2
-                          size={13}
-                          className="shrink-0 text-[#3B5BDB] dark:text-[#4F6BFF]"
-                        />
-                        <span>{gap}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Recommended PAA FAQs */}
-                <div className="px-5 py-3.5">
-                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                    Recommended FAQ Pairs (For On-Page &amp; FAQPage Schema)
-                  </p>
-                  <div className="mt-2.5 space-y-2.5">
-                    {activePlan.recommendedFaqs.map((faq, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.06] dark:bg-white/[0.02]"
-                      >
-                        <p className="font-semibold text-slate-900 dark:text-white">
-                          Q: {faq.question}
-                        </p>
-                        <p className="mt-1 text-slate-600 dark:text-slate-300">
-                          A: {faq.answer}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      {!running && auditReport && (
+        <OnPageRubricDashboard
+          report={auditReport}
+          aiPatch={aiPatch}
+          cached={cachedResult}
+          aiPatchLocked={false}
+          onSelectNgramKeyword={(phrase) => setTargetKeyword(phrase)}
+          onOpenInWriter={(keyword, subtopics) => {
+            const params = new URLSearchParams({
+              keyword,
+              ...(subtopics.length > 0
+                ? { outline: subtopics.slice(0, 4).join(" | ") }
+                : {}),
+            });
+            router.push(`/studio/writer?${params.toString()}`);
+          }}
+        />
       )}
     </StudioPageCanvas>
   );

@@ -1,55 +1,57 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import {
-  Check,
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  Link2,
-  Loader2,
-  Sparkles,
-  XCircle,
-} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Gauge, Link2, Loader2, Sparkles } from "lucide-react";
 import {
   STUDIO_TOKENS,
+  StudioErrorAlert,
   StudioFilterBar,
   StudioPageCanvas,
   StudioPageHeader,
+  StudioPipelineProgressCard,
   StudioQuickToolsDropdown,
-  StudioStatusBadge,
-  StudioTableShell,
+  type StudioPipelineStep,
 } from "./ui";
+import { OffPageAuthorityDashboard } from "./OffPageAuthorityDashboard";
 import {
   createDefaultStudioState,
   dispatchStudioDrawer,
   loadStudioState,
   subscribeStudioState,
 } from "@/lib/studio/store";
+import { assertUrlMatchesConnectedSite } from "@/lib/studio/domain-lock";
+import {
+  studioApiPost,
+  type StudioApiClientError,
+} from "@/lib/studio/studio-api-client";
+import type {
+  AnchorDiversitySummary,
+  DomainAuthorityBenchmarkRow,
+  ProspectingOperatorItem,
+  VerifiedBacklinkV2,
+} from "@/lib/studio/off-page-audit.server";
+import type { OffPagePrOutreachPack } from "@/app/api/studio/off-page-v2/route";
 import type { StudioWorkspaceState } from "@/lib/studio/types";
 
-interface VerifiedBacklinkRow {
-  referringUrl: string;
-  httpStatus: number;
-  found: boolean;
-  anchorText: string;
-  relType: string;
-  targetHref: string;
+interface AuthorityBaselineResponse {
+  ok: true;
+  cached: boolean;
+  authority: DomainAuthorityBenchmarkRow[];
+  prospectingQueries: ProspectingOperatorItem[];
 }
 
-interface OffPageStrategy {
-  linkableAssets: Array<{
-    title: string;
-    assetFormat: string;
-    whyJournalistsAndBlogsLink: string;
-    targetLinkerPersona: string;
-  }>;
-  competitorGapAngles: string[];
-  outreachTemplates: Array<{
-    scenario: string;
-    subjectLine: string;
-    bodyTemplate: string;
-  }>;
+interface VerifyBacklinksResponse {
+  ok: true;
+  importedFromCsvCount: number;
+  verified: VerifiedBacklinkV2[];
+  anchorSummary: AnchorDiversitySummary;
+}
+
+interface PrOutreachResponse {
+  ok: true;
+  targetPageUrl: string;
+  pack: OffPagePrOutreachPack;
 }
 
 const OFFPAGE_DRAWER_TOOLS = [
@@ -61,22 +63,89 @@ const OFFPAGE_DRAWER_TOOLS = [
   { slug: "anchor-text-analyzer", label: "Anchor Text Analyzer" },
 ];
 
+const OFFPAGE_PIPELINE_STEPS: Record<
+  "authority" | "backlinks" | "outreach",
+  StudioPipelineStep[]
+> = {
+  authority: [
+    {
+      id: "opr",
+      label: "Querying Open PageRank domain authority",
+      detail: "Benchmarking your domain against selected competitors",
+    },
+    {
+      id: "queries",
+      label: "Building smart link-prospecting queries",
+      detail: "Generating unlinked mention & editorial roundup operators",
+    },
+  ],
+  backlinks: [
+    {
+      id: "parse",
+      label: "Parsing referring URLs & GSC Links CSV",
+      detail: "Deduplicating up to 25 referring pages with SSRF protection",
+    },
+    {
+      id: "verify",
+      label: "Verifying live links, rel & anchor diversity",
+      detail: "Checking HTTP status, dofollow/nofollow attributes & target hrefs",
+    },
+  ],
+  outreach: [
+    {
+      id: "context",
+      label: "Analyzing target page & brand positioning",
+      detail: "Aligning digital PR angles with your connected domain",
+    },
+    {
+      id: "pack",
+      label: "Generating linkable assets & pitch templates",
+      detail: "Creating white-hat guest post pitches & outreach scripts",
+    },
+  ],
+};
+
 export default function StudioOffPageClient() {
+  const router = useRouter();
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
-  const [activeTab, setActiveTab] = useState<"strategy" | "verifier">("strategy");
+  const [activeTab, setActiveTab] = useState<"strategy" | "verifier">(
+    "strategy",
+  );
+  const [targetPageUrl, setTargetPageUrl] = useState("");
   const [competitorInput, setCompetitorInput] = useState("");
-  const [generatingPlan, setGeneratingPlan] = useState(false);
-  const [strategy, setStrategy] = useState<OffPageStrategy | null>(null);
-
   const [referringInput, setReferringInput] = useState("");
-  const [verifyingLinks, setVerifyingLinks] = useState(false);
-  const [backlinkRows, setBacklinkRows] = useState<VerifiedBacklinkRow[]>([]);
-  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+
+  const [runningMode, setRunningMode] = useState<
+    "authority" | "backlinks" | "outreach" | null
+  >(null);
+  const [errorState, setErrorState] = useState<StudioApiClientError | null>(
+    null,
+  );
+
+  const [authorityRows, setAuthorityRows] = useState<
+    DomainAuthorityBenchmarkRow[]
+  >([]);
+  const [prospectingQueries, setProspectingQueries] = useState<
+    ProspectingOperatorItem[]
+  >([]);
+  const [verifiedBacklinks, setVerifiedBacklinks] = useState<
+    VerifiedBacklinkV2[]
+  >([]);
+  const [anchorSummary, setAnchorSummary] =
+    useState<AnchorDiversitySummary | null>(null);
+  const [prPack, setPrPack] = useState<OffPagePrOutreachPack | null>(null);
 
   useEffect(() => {
-    setStudio(loadStudioState());
+    const initial = loadStudioState();
+    setStudio(initial);
+    const active =
+      initial.sites.find((s) => s.id === initial.activeSiteId) ||
+      initial.sites[0];
+    if (active?.url) {
+      setTargetPageUrl(active.url);
+    }
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 
@@ -85,100 +154,156 @@ export default function StudioOffPageClient() {
     studio.sites[0] ||
     null;
 
-  const cleanDomain = activeSite
-    ? activeSite.url.replace(/^https?:\/\//, "").replace(/\/.*$/, "")
-    : "yourdomain.com";
   const brandName = activeSite?.name || "Your Brand";
+  const siteNiche =
+    activeSite?.coreOfferSummary || activeSite?.niche || "Digital Business";
+  const competitorDomains = competitorInput
+    .split(/[\n,;]+/)
+    .map((d) => d.trim())
+    .filter(Boolean)
+    .slice(0, 3);
 
-  const handleGenerateStrategy = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setGeneratingPlan(true);
-    try {
-      const competitors = competitorInput
-        .split(/[\n,;]+/)
-        .map((d) => d.trim())
-        .filter(Boolean);
-      const res = await fetch("/api/studio/seo-audit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "off-page",
-          siteUrl: activeSite?.url || "",
-          siteName: brandName,
-          niche: activeSite?.coreOfferSummary || activeSite?.niche || "SEO & SaaS",
-          competitorDomains: competitors,
-          generateStrategy: true,
-        }),
+  const ensureConnectedSite = (): string | null => {
+    if (!activeSite?.url) {
+      setErrorState({
+        code: "FORBIDDEN",
+        message:
+          "Connect a website in the Studio Workspace Hub before running Off-Page SEO.",
+        status: 403,
+        retryable: false,
       });
-      const payload = (await res.json()) as { strategy?: OffPageStrategy };
-      if (res.ok && payload.strategy) {
-        setStrategy(payload.strategy);
-      }
-    } finally {
-      setGeneratingPlan(false);
+      return null;
     }
+    return activeSite.url;
   };
 
-  const handleVerifyBacklinks = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const urls = referringInput
+  const handleRunAuthorityBaseline = async () => {
+    setErrorState(null);
+    const connectedSiteUrl = ensureConnectedSite();
+    if (!connectedSiteUrl) return;
+
+    setRunningMode("authority");
+    const res = await studioApiPost<AuthorityBaselineResponse>(
+      "/api/studio/off-page-v2",
+      {
+        mode: "authority-baseline",
+        connectedSiteUrl,
+        siteName: brandName,
+        niche: siteNiche,
+        competitorDomains,
+      },
+    );
+    setRunningMode(null);
+
+    if ("error" in res) {
+      setErrorState(res.error);
+      return;
+    }
+
+    setAuthorityRows(res.data.authority || []);
+    setProspectingQueries(res.data.prospectingQueries || []);
+  };
+
+  const handleGeneratePrOutreach = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setErrorState(null);
+    const connectedSiteUrl = ensureConnectedSite();
+    if (!connectedSiteUrl) return;
+
+    let resolvedTargetUrl = connectedSiteUrl;
+    if (targetPageUrl.trim()) {
+      const check = assertUrlMatchesConnectedSite(
+        targetPageUrl,
+        connectedSiteUrl,
+      );
+      if ("reason" in check) {
+        setErrorState({
+          code: "FORBIDDEN",
+          message: check.reason,
+          status: 403,
+          retryable: false,
+        });
+        return;
+      }
+      resolvedTargetUrl = check.normalizedUrl;
+    }
+
+    setRunningMode("outreach");
+    const res = await studioApiPost<PrOutreachResponse>(
+      "/api/studio/off-page-v2",
+      {
+        mode: "pr-outreach",
+        connectedSiteUrl,
+        siteName: brandName,
+        niche: siteNiche,
+        targetPageUrl: resolvedTargetUrl,
+        competitorDomains,
+      },
+    );
+    setRunningMode(null);
+
+    if ("error" in res) {
+      setErrorState(res.error);
+      return;
+    }
+
+    setPrPack(res.data.pack);
+  };
+
+  const handleVerifyBacklinks = async (
+    e?: React.FormEvent,
+    gscCsvText?: string,
+  ) => {
+    e?.preventDefault();
+    setErrorState(null);
+    const connectedSiteUrl = ensureConnectedSite();
+    if (!connectedSiteUrl) return;
+
+    const referringUrls = referringInput
       .split(/\r?\n/)
       .map((u) => u.trim())
       .filter(Boolean)
-      .slice(0, 10);
-    if (urls.length === 0) return;
+      .slice(0, 25);
 
-    setVerifyingLinks(true);
-    try {
-      const res = await fetch("/api/studio/seo-audit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "off-page",
-          siteUrl: activeSite?.url || `https://${cleanDomain}`,
-          verifyUrls: urls,
-          generateStrategy: false,
-        }),
+    if (referringUrls.length === 0 && !gscCsvText?.trim()) {
+      setErrorState({
+        code: "INVALID_INPUT",
+        message:
+          "Paste at least one referring URL or upload a Google Search Console Links CSV.",
+        status: 400,
+        retryable: false,
       });
-      const payload = (await res.json()) as {
-        verifiedBacklinks?: VerifiedBacklinkRow[];
-      };
-      if (res.ok && Array.isArray(payload.verifiedBacklinks)) {
-        setBacklinkRows(payload.verifiedBacklinks);
-      }
-    } finally {
-      setVerifyingLinks(false);
+      return;
     }
-  };
 
-  const copyOutreach = (idx: number, subject: string, body: string) => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
-      setCopiedIdx(idx);
-      setTimeout(() => setCopiedIdx(null), 1800);
+    setRunningMode("backlinks");
+    const res = await studioApiPost<VerifyBacklinksResponse>(
+      "/api/studio/off-page-v2",
+      {
+        mode: "verify-backlinks",
+        connectedSiteUrl,
+        siteName: brandName,
+        referringUrls,
+        ...(gscCsvText ? { gscCsvText } : {}),
+        maxUrls: 25,
+      },
+    );
+    setRunningMode(null);
+
+    if ("error" in res) {
+      setErrorState(res.error);
+      return;
     }
-  };
 
-  const searchOperators = [
-    {
-      label: "Unlinked Brand Mentions",
-      query: `"${brandName}" -site:${cleanDomain}`,
-    },
-    {
-      label: "Niche Resource & Roundup Pages",
-      query: `${activeSite?.niche || "seo tools"} (intitle:"resources" OR intitle:"best tools") -site:${cleanDomain}`,
-    },
-    {
-      label: "Guest Editorial & Comparison Opportunities",
-      query: `"${activeSite?.niche || "marketing"}" ("vs" OR "alternatives") -site:${cleanDomain}`,
-    },
-  ];
+    setVerifiedBacklinks(res.data.verified || []);
+    setAnchorSummary(res.data.anchorSummary || null);
+  };
 
   return (
     <StudioPageCanvas>
       <StudioPageHeader
         title="Off-Page SEO, Backlinks & Digital PR Workbench"
-        subtitle="Build niche linkable assets, uncover unlinked brand mentions, draft outreach pitches, and verify live dofollow backlinks & anchors."
+        subtitle="Benchmark Open PageRank authority, verify GSC CSV & referring backlinks, audit anchor diversity, and generate white-hat Digital PR outreach packs."
         actions={
           <StudioQuickToolsDropdown
             items={OFFPAGE_DRAWER_TOOLS.map((tool) => ({
@@ -196,247 +321,194 @@ export default function StudioOffPageClient() {
 
       <StudioFilterBar
         tabs={[
-          { id: "strategy", label: "Digital PR & Outreach Plan" },
-          { id: "verifier", label: "Live Backlink & Anchor Verifier" },
+          { id: "strategy", label: "Authority & Digital PR Pack" },
+          { id: "verifier", label: "GSC CSV & Live Backlink Verifier" },
         ]}
         activeTabId={activeTab}
-        onTabChange={(id) => setActiveTab(id as "strategy" | "verifier")}
+        onTabChange={(id) => {
+          setActiveTab(id as "strategy" | "verifier");
+          setErrorState(null);
+        }}
       />
 
       {activeTab === "strategy" ? (
-        <div className="space-y-5">
-          {/* AI Linkable Asset & Competitor Gap Generator */}
-          <div className={`${STUDIO_TOKENS.card} p-5`}>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Generate Niche Linkable Assets &amp; Outreach Playbook
-            </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Enter 1–3 competitor domains (optional) to tailor linkable
-              micro-tool, benchmark data, and outreach email angles for{" "}
-              {brandName}.
-            </p>
-            <form
-              onSubmit={handleGenerateStrategy}
-              className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center"
-            >
-              <input
-                type="text"
-                value={competitorInput}
-                onChange={(e) => setCompetitorInput(e.target.value)}
-                placeholder="Optional competitor domains (e.g., competitor1.com, competitor2.io)..."
-                className={`${STUDIO_TOKENS.input} flex-1`}
-              />
-              <button
-                type="submit"
-                disabled={generatingPlan}
-                className={`${STUDIO_TOKENS.primaryBtn} shrink-0`}
+        <div className={`${STUDIO_TOKENS.card} p-5`}>
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+            Authority Benchmark &amp; Digital PR Campaign Controls
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Select a same-domain target page and optional competitor domains to
+            benchmark authority or generate linkable asset &amp; outreach packs
+            for {brandName}.
+          </p>
+
+          <form
+            onSubmit={handleGeneratePrOutreach}
+            className="mt-4 flex flex-col gap-2.5 lg:flex-row lg:items-center"
+          >
+            {activeSite && activeSite.sitemapUrls.length > 0 && (
+              <select
+                aria-label="Select target page from connected sitemap"
+                value={targetPageUrl || activeSite.url}
+                onChange={(e) => {
+                  setTargetPageUrl(e.target.value);
+                  setErrorState(null);
+                }}
+                className={`${STUDIO_TOKENS.select} lg:w-64`}
               >
-                {generatingPlan ? (
-                  <>
-                    <Loader2 size={13} className="animate-spin" />
-                    <span>Generating...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles size={13} />
-                    <span>Generate Plan</span>
-                  </>
-                )}
-              </button>
-            </form>
+                <option value={activeSite.url}>
+                  Site Root ({activeSite.url})
+                </option>
+                {activeSite.sitemapUrls.map((u) => (
+                  <option key={u.url} value={u.url}>
+                    {u.url}
+                  </option>
+                ))}
+              </select>
+            )}
 
-            {/* 1-Click Live Search Prospecting Queries */}
-            <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
-              {searchOperators.map((op) => (
-                <a
-                  key={op.label}
-                  href={`https://www.google.com/search?q=${encodeURIComponent(
-                    op.query,
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.02] dark:text-slate-300 dark:hover:border-white/20 dark:hover:text-white"
-                >
-                  <span className="truncate">{op.label}</span>
-                  <ExternalLink size={12} className="shrink-0 opacity-60" />
-                </a>
-              ))}
-            </div>
-          </div>
+            <input
+              type="text"
+              value={competitorInput}
+              onChange={(e) => setCompetitorInput(e.target.value)}
+              placeholder="Optional competitor domains (e.g., ahrefs.com, semrush.com)"
+              className={`${STUDIO_TOKENS.input} flex-1`}
+            />
 
-          {strategy && (
-            <div className="grid gap-5 lg:grid-cols-12">
-              <div className={`${STUDIO_TOKENS.card} overflow-hidden lg:col-span-6`}>
-                <div className="border-b border-slate-200/80 p-5 dark:border-white/[0.06]">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                    Recommended Linkable Assets
-                  </h3>
-                </div>
-                <div className="divide-y divide-slate-200/80 dark:divide-white/[0.06]">
-                  {strategy.linkableAssets.map((asset, i) => (
-                    <div key={i} className="p-5">
-                      <StudioStatusBadge
-                        tone="info"
-                        label={asset.assetFormat}
-                      />
-                      <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
-                        {asset.title}
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                        {asset.whyJournalistsAndBlogsLink}
-                      </p>
-                      <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        Target linkers: {asset.targetLinkerPersona}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+            <button
+              type="button"
+              disabled={runningMode !== null}
+              onClick={() => void handleRunAuthorityBaseline()}
+              className={`${STUDIO_TOKENS.secondaryBtn} shrink-0`}
+            >
+              {runningMode === "authority" ? (
+                <>
+                  <Loader2 size={13} className="animate-spin" />
+                  <span>Checking...</span>
+                </>
+              ) : (
+                <>
+                  <Gauge size={13} />
+                  <span>Authority Baseline</span>
+                </>
+              )}
+            </button>
 
-              <div className={`${STUDIO_TOKENS.card} overflow-hidden lg:col-span-6`}>
-                <div className="border-b border-slate-200/80 p-5 dark:border-white/[0.06]">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                    Personalized Outreach Email Templates
-                  </h3>
-                </div>
-                <div className="divide-y divide-slate-200/80 dark:divide-white/[0.06]">
-                  {strategy.outreachTemplates.map((tpl, idx) => (
-                    <div key={idx} className="p-5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-slate-900 dark:text-white">
-                          {tpl.scenario}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyOutreach(
-                              idx,
-                              tpl.subjectLine,
-                              tpl.bodyTemplate,
-                            )
-                          }
-                          className={STUDIO_TOKENS.secondaryBtn}
-                        >
-                          {copiedIdx === idx ? (
-                            <>
-                              <Check size={11} className="text-emerald-500" />
-                              <span>Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy size={11} />
-                              <span>Copy</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                      <p className="mt-2 text-xs font-medium text-[#3B5BDB] dark:text-[#8DA2FF]">
-                        Subject: {tpl.subjectLine}
-                      </p>
-                      <pre className="mt-2 whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                        {tpl.bodyTemplate}
-                      </pre>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+            <button
+              type="submit"
+              disabled={runningMode !== null}
+              className={`${STUDIO_TOKENS.primaryBtn} shrink-0`}
+            >
+              {runningMode === "outreach" ? (
+                <>
+                  <Loader2 size={13} className="animate-spin" />
+                  <span>Generating...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles size={13} />
+                  <span>Generate PR &amp; Outreach</span>
+                </>
+              )}
+            </button>
+          </form>
         </div>
       ) : (
-        /* TAB 2: LIVE BACKLINK & DOFOLLOW ANCHOR VERIFIER */
-        <div className="space-y-4">
-          <div className={`${STUDIO_TOKENS.card} p-5`}>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Live Backlink, Anchor Text &amp; Dofollow Verifier
-            </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Paste up to 10 partner or referring page URLs (one per line) to
-              verify live links pointing to <strong>{cleanDomain}</strong>,
-              exact anchor text, and <code>dofollow</code> vs.{" "}
-              <code>nofollow</code> status.
-            </p>
+        <div className={`${STUDIO_TOKENS.card} p-5`}>
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+            Verify Referring URLs or Import Google Search Console Links CSV
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Paste up to 25 referring URLs (one per line) below, or upload a GSC
+            Links CSV inside the dashboard table to inspect live links,{" "}
+            <code>rel</code> attributes, and anchor diversity.
+          </p>
 
-            <form onSubmit={handleVerifyBacklinks} className="mt-4 space-y-3">
-              <textarea
-                rows={4}
-                value={referringInput}
-                onChange={(e) => setReferringInput(e.target.value)}
-                placeholder={
-                  "https://partnerblog.com/seo-guide\nhttps://example.org/resources"
-                }
-                className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#3B5BDB] focus:outline-none dark:border-white/[0.1] dark:bg-[#0D1017] dark:text-white dark:focus:border-[#4F6BFF]"
-              />
-              <button
-                type="submit"
-                disabled={verifyingLinks}
-                className={STUDIO_TOKENS.primaryBtn}
-              >
-                {verifyingLinks ? (
-                  <>
-                    <Loader2 size={13} className="animate-spin" />
-                    <span>Verifying...</span>
-                  </>
-                ) : (
-                  <>
-                    <Link2 size={13} />
-                    <span>Verify Live Backlinks</span>
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-
-          {backlinkRows.length > 0 && (
-            <StudioTableShell>
-              <table className="w-full min-w-[640px] lg:min-w-0 divide-y divide-slate-200/80 text-left text-xs dark:divide-white/[0.06]">
-                <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
-                  <tr>
-                    <th className="px-4 py-2.5">Referring Page</th>
-                    <th className="px-3 py-2.5">Link Status</th>
-                    <th className="px-3 py-2.5">Rel Attribute</th>
-                    <th className="px-4 py-2.5">Anchor Text</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
-                  {backlinkRows.map((row) => (
-                    <tr
-                      key={row.referringUrl}
-                      className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
-                    >
-                      <td className="max-w-xs truncate px-4 py-3 text-slate-700 dark:text-slate-300">
-                        {row.referringUrl}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3">
-                        {row.found ? (
-                          <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
-                            <CheckCircle2 size={13} /> Active Link
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 font-medium text-rose-600 dark:text-rose-400">
-                            <XCircle size={13} /> Not Found (HTTP{" "}
-                            {row.httpStatus || "Err"})
-                          </span>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 uppercase">
-                        <StudioStatusBadge
-                          tone={
-                            row.relType === "dofollow" ? "success" : "warning"
-                          }
-                          label={row.relType}
-                        />
-                      </td>
-                      <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">
-                        {row.anchorText || "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </StudioTableShell>
-          )}
+          <form onSubmit={(e) => void handleVerifyBacklinks(e)} className="mt-4 space-y-3">
+            <textarea
+              rows={4}
+              value={referringInput}
+              onChange={(e) => setReferringInput(e.target.value)}
+              placeholder={
+                "https://partnerblog.com/seo-guide\nhttps://example.org/resources"
+              }
+              className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#3B5BDB] focus:outline-none dark:border-white/[0.1] dark:bg-[#0D1017] dark:text-white dark:focus:border-[#4F6BFF]"
+            />
+            <button
+              type="submit"
+              disabled={runningMode !== null}
+              className={STUDIO_TOKENS.primaryBtn}
+            >
+              {runningMode === "backlinks" ? (
+                <>
+                  <Loader2 size={13} className="animate-spin" />
+                  <span>Verifying...</span>
+                </>
+              ) : (
+                <>
+                  <Link2 size={13} />
+                  <span>Verify Live Backlinks</span>
+                </>
+              )}
+            </button>
+          </form>
         </div>
+      )}
+
+      {errorState && (
+        <StudioErrorAlert
+          title="Off-Page SEO request failed"
+          message={errorState.message}
+          code={errorState.code}
+          retryable={errorState.retryable}
+          retryAfterSec={errorState.retryAfterSec}
+          onRetry={
+            errorState.retryable
+              ? () => {
+                  if (activeTab === "verifier") {
+                    void handleVerifyBacklinks();
+                  } else {
+                    void handleGeneratePrOutreach();
+                  }
+                }
+              : undefined
+          }
+          onDismiss={() => setErrorState(null)}
+        />
+      )}
+
+      {runningMode && (
+        <StudioPipelineProgressCard
+          title={
+            runningMode === "authority"
+              ? "Benchmarking Domain Authority & Prospecting Queries"
+              : runningMode === "backlinks"
+                ? "Verifying Live Backlinks & Anchor Diversity"
+                : "Generating Digital PR & Outreach Campaign Pack"
+          }
+          subtitle="Powered by /api/studio/off-page-v2"
+          steps={OFFPAGE_PIPELINE_STEPS[runningMode]}
+          skeletonRows={4}
+        />
+      )}
+
+      {!runningMode && (
+        <OffPageAuthorityDashboard
+          authorityRows={authorityRows}
+          prospectingQueries={prospectingQueries}
+          verifiedBacklinks={verifiedBacklinks}
+          anchorSummary={anchorSummary}
+          prPack={prPack}
+          aiOutreachLocked={false}
+          onCsvFileLoaded={(csvText) => void handleVerifyBacklinks(undefined, csvText)}
+          onDraftAssetInWriter={(title, angle) => {
+            const params = new URLSearchParams({
+              keyword: title,
+              outline: angle,
+            });
+            router.push(`/studio/writer?${params.toString()}`);
+          }}
+        />
       )}
     </StudioPageCanvas>
   );
