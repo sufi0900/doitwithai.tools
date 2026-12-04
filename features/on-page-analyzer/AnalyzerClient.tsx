@@ -1,6 +1,7 @@
 "use client";
 
 import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import type { StudioAnalyzerControlProps } from "@/lib/studio/seo-audit-history";
 
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
@@ -118,13 +119,17 @@ function Badge({ status }: { status: Status }) {
 }
 export default function AnalyzerClient({
   initialUrl = "",
-}: { initialUrl?: string } = {}) {
+  studioControl,
+}: {
+  initialUrl?: string;
+  studioControl?: StudioAnalyzerControlProps;
+} = {}) {
   const transferredRuntime = useTransferredToolRuntime();
   const embedded = Boolean(transferredRuntime?.workspaceOnly);
   const isTransferred = Boolean(transferredRuntime?.isTransferredTool);
   const suppressUrlHash = embedded || isTransferred;
   const [source, setSource] = useState<"url" | "paste">("url"),
-    [url, setUrl] = useState(initialUrl),
+    [url, setUrl] = useState(studioControl?.controlledUrl || initialUrl),
     [html, setHtml] = useState("");
 
   useEffect(() => {
@@ -132,8 +137,23 @@ export default function AnalyzerClient({
       setUrl(initialUrl);
     }
   }, [initialUrl]);
-  const [keyword, setKeyword] = useState("content planning"),
+
+  useEffect(() => {
+    if (studioControl?.controlledUrl !== undefined) {
+      setUrl(studioControl.controlledUrl);
+    }
+  }, [studioControl?.controlledUrl]);
+
+  const [keyword, setKeyword] = useState(
+      studioControl?.controlledKeyword ?? "content planning",
+    ),
     [audience, setAudience] = useState("");
+
+  useEffect(() => {
+    if (studioControl?.controlledKeyword !== undefined) {
+      setKeyword(studioControl.controlledKeyword);
+    }
+  }, [studioControl?.controlledKeyword]);
   const [secondary, setSecondary] = useState(""),
     [related, setRelated] = useState(""),
     [targetGrade, setTargetGrade] = useState(9);
@@ -171,6 +191,30 @@ export default function AnalyzerClient({
   const canvasRef = useRef<HTMLDivElement>(null);
   const pendingNavigation = useRef(false);
   const importScroll = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRunIdRef = useRef(0);
+
+  useEffect(() => {
+    if (studioControl?.restoredPage) {
+      setPage(studioControl.restoredPage as PageSnapshot);
+      setChanges([]);
+      setSection("overview");
+      setMode("audit");
+      setFilter("all");
+      setError("");
+    }
+  }, [studioControl?.restoredPage]);
+
+  useEffect(() => {
+    const runId = studioControl?.triggerRunId ?? 0;
+    if (runId > lastRunIdRef.current) {
+      lastRunIdRef.current = runId;
+      void runAudit(false, studioControl?.controlledUrl, false);
+    }
+  }, [studioControl?.triggerRunId]);
+
+  useEffect(() => {
+    studioControl?.onLoadingChange?.(loading);
+  }, [loading, studioControl]);
 
   const draft = useMemo(
     () => (page ? applyDraft(page, changes) : null),
@@ -354,6 +398,22 @@ export default function AnalyzerClient({
           data.error?.message || "The page could not be analyzed.",
         );
       setPage(data.result);
+      const auditedSummary = summarize(
+        auditPage(
+          data.result,
+          studioControl?.controlledKeyword ?? keyword,
+          targetGrade,
+        ),
+      );
+      studioControl?.onPageAudited?.({
+        pageUrl: data.result.url || currentUrl,
+        pageTitle: data.result.title || "",
+        overallScore: auditedSummary.score ?? 0,
+        criticalCount: auditedSummary.critical,
+        reviewCount: auditedSummary.warnings,
+        passedCount: auditedSummary.passed,
+        rawPage: data.result,
+      });
       setChanges([]);
       setSection(suppressUrlHash ? "overview" : sectionFromHash(window.location.hash) || "overview");
       setMode("audit");
@@ -635,7 +695,8 @@ export default function AnalyzerClient({
         title="Running on-page SEO & content audit"
         description="Inspecting metadata, headings, internal/external links, schema, and editorial signals."
       />
-      <section data-wb-input-panel className={styles.inputCard} aria-label="Start a page audit">
+      {!studioControl?.hideInputCard && (
+        <section data-wb-input-panel className={styles.inputCard} aria-label="Start a page audit">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className={styles.segment}>
             <button
@@ -805,6 +866,7 @@ export default function AnalyzerClient({
           </div>
         )}
       </section>
+      )}
 
       {page && active && (
         <EvidenceReviewScope key={page.checkedAt}>

@@ -37,4 +37,4 @@ After inspecting the live `/studio/on-page` preview, the founder flagged a criti
 - [x] **Pillar #1 V3.1 (Unified On-Page AI SEO):** Single Sitemap Combobox + single `Analyze Page` button + `StudioAnalyzerControlProps` + unified full-report History Cards + contextual `Re-Audit Live` + sharper non-echo AI rewrites.
 - [x] **Pillar #2 (Technical SEO V3):** `lib/studio/technical-audit.server.ts` (`PAGESPEED_API_KEY` + 4 Lighthouse scores + opportunities), `features/studio/StudioTechnicalV3Workspace.tsx`.
 - [x] **Pillar #3 (Off-Page SEO V3):** `features/studio/StudioOffPageV3Workspace.tsx` uniting all 10 Off-Page tools.
-- [ ] **Antigravity 1-Step Hook:** Wire `studioControl` prop inside `features/on-page-analyzer/AnalyzerClient.tsx` and run `pnpm exec tsc --noEmit` + Node tests.
+- [x] **Antigravity 1-Step Hook:** Wire `studioControl` prop inside `features/on-page-analyzer/AnalyzerClient.tsx` and run `pnpm exec tsc --noEmit` + Node tests.
