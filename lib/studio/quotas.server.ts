@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { Redis } from "@upstash/redis";
 import { isStudioUnlimitedTesting } from "./studio-llm-gateway.server";
 import type { PlanTierId } from "./types";
@@ -47,6 +48,45 @@ export const PLAN_ENTITLEMENTS: Record<PlanTierId, PlanEntitlements> = {
     customCnameAllowed: true,
   },
 };
+
+/**
+ * Resolves unlimited testing mode across both `process.env`, Cloudflare Workers
+ * runtime bindings (`getCloudflareContext().env`), and preview/local hostnames
+ * (`*.workers.dev`, `localhost`, `127.0.0.1`) so preview testing is never blocked
+ * by Free-tier 1/1 monthly article or daily snapshot caps.
+ */
+export function resolveStudioUnlimitedTesting(request?: Request): boolean {
+  if (isStudioUnlimitedTesting()) return true;
+
+  try {
+    const cfEnv = getCloudflareContext().env as Record<string, unknown> | undefined;
+    const raw = String(
+      cfEnv?.AGENCY_UNLIMITED_TESTING ?? cfEnv?.STUDIO_UNLIMITED_TESTING ?? "",
+    )
+      .trim()
+      .toLowerCase();
+    if (raw === "true" || raw === "1" || raw === "yes") return true;
+  } catch {
+    // Non-Workers runtime falls back to host check below.
+  }
+
+  if (request) {
+    try {
+      const host = new URL(request.url).hostname.toLowerCase();
+      if (
+        host.endsWith(".workers.dev") ||
+        host === "localhost" ||
+        host === "127.0.0.1"
+      ) {
+        return true;
+      }
+    } catch {
+      // Ignore malformed URLs.
+    }
+  }
+
+  return false;
+}
 
 type MemoryCounter = { count: number; expiresAt: number };
 const localQuotaWindows = new Map<string, MemoryCounter>();
@@ -122,7 +162,7 @@ export async function enforceStudioQuota(params: {
   upgradeRequired?: PlanTierId;
   message?: string;
 }> {
-  if (isStudioUnlimitedTesting()) {
+  if (resolveStudioUnlimitedTesting(params.request)) {
     return {
       allowed: true,
       used: 0,
@@ -165,8 +205,9 @@ export async function enforceStudioQuota(params: {
       limit,
       entitlements,
       upgradeRequired: params.planTier === "free" ? "pro_creator" : "pro_plus",
-      message: `Monthly Studio Article limit reached (${limit}/month on ${entitlements.label}). Upgrade to Pro Creator ($12/mo or $79/yr) for 20 publish-ready articles/month.`,
+      message: `Monthly Studio article limit reached (${limit}/month on ${entitlements.label}). Upgrade to Pro Creator for 20 monthly publish-ready articles.`,
     };
   }
+
   return { allowed: true, used: count, limit, entitlements };
 }

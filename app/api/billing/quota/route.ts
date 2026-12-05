@@ -11,15 +11,15 @@ import {
   UNLIMITED_TESTING_ENTITLEMENTS,
   enforceStudioQuota,
   normalizePlanTier,
+  resolveStudioUnlimitedTesting,
 } from "@/lib/studio/quotas.server";
-import { isStudioUnlimitedTesting } from "@/lib/studio/studio-llm-gateway.server";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const tier = normalizePlanTier(url.searchParams.get("tier"));
-  const unlimitedTesting = isStudioUnlimitedTesting();
+  const unlimitedTesting = resolveStudioUnlimitedTesting(request);
   const composableTier = normalizeComposablePlanTier(
     unlimitedTesting ? "pro_plus" : tier,
   );
