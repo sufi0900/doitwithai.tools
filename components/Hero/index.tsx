@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { resolveR2AssetUrl } from "@/lib/asset-url";
 
-const HERO_POSTER = "/hero/studio-showcase-poster.webp";
+const HERO_POSTER = resolveR2AssetUrl("/hero/studio-showcase-poster.webp");
+const HERO_VIDEO_WEBM = resolveR2AssetUrl("/hero/studio-showcase.webm");
+const HERO_VIDEO_MP4 = resolveR2AssetUrl("/hero/studio-showcase.mp4");
 const HERO_ALT =
   "Do It With AI Studio workflow preview: website connection, keyword intelligence, AI content writer, readability highlights, SERP & AEO preview, Article AI chat, and 10-channel distribution.";
 
@@ -146,8 +149,8 @@ export default function Hero() {
                   onError={() => setHasVideoFrame(false)}
                   className={`pointer-events-none absolute inset-0 h-full w-full object-cover motion-reduce:hidden ${hasVideoFrame ? "opacity-100" : "opacity-0"}`}
                 >
-                  <source src="/hero/studio-showcase.webm" type="video/webm" />
-                  <source src="/hero/studio-showcase.mp4" type="video/mp4" />
+                  <source src={HERO_VIDEO_WEBM} type="video/webm" />
+                  <source src={HERO_VIDEO_MP4} type="video/mp4" />
                 </video>
               )}
             </div>

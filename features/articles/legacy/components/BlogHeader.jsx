@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import Image from "next/image";
 import { urlForImage } from "@/sanity/lib/image";
+import { resolveR2AssetUrl } from "@/lib/asset-url";
 import { PortableText } from "@portabletext/react";
 
 const ImgDescPortableText = React.memo(({ value }) => {
@@ -60,7 +61,7 @@ const ArticleHeader = ({ data }) => {
     if (!data?.mainImage) return null;
     if (data.mainImage.localUrl) {
       return {
-        main: data.mainImage.localUrl,
+        main: resolveR2AssetUrl(data.mainImage.localUrl),
         blur: null,
       };
     }

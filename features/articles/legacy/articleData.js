@@ -3,6 +3,7 @@ import { cache } from "react";
 import { client } from "@/sanity/lib/client";
 import { redisHelpers } from "@/app/lib/redis";
 import { urlForImage } from "@/sanity/lib/image";
+import { resolveR2AssetUrl, rewriteDeepR2AssetUrls } from "@/lib/asset-url";
 import { articleMetrics } from "@/features/articles/legacy/content-metrics.mjs";
 import { applySeoOverrides } from "@/features/articles/legacy/seoArticleOverrides";
 import {
@@ -36,12 +37,13 @@ export const getArticleData = cache(async function getArticleData(slug, schemaTy
   // 1. Check code-managed static / snapshot articles first (0ms latency, 100% git-controlled)
   const staticDoc = getStaticArticle(slug, schemaTypeName);
   if (staticDoc) {
-    const metrics = articleMetrics(staticDoc.content);
+    const resolvedDoc = rewriteDeepR2AssetUrls(staticDoc);
+    const metrics = articleMetrics(resolvedDoc.content);
     const mergedStatic = {
-      ...staticDoc,
+      ...resolvedDoc,
       ...metrics,
-      readTime: staticDoc.readTime?.minutes
-        ? staticDoc.readTime
+      readTime: resolvedDoc.readTime?.minutes
+        ? resolvedDoc.readTime
         : { isAutomatic: true, minutes: metrics.estimatedReadingTime },
       __source: "code-static",
     };
@@ -54,13 +56,14 @@ export const getArticleData = cache(async function getArticleData(slug, schemaTy
   try {
     const cachedData = await redisHelpers.get(cacheKey);
     if (cachedData) {
-      const metrics = articleMetrics(cachedData.content);
+      const resolvedCached = rewriteDeepR2AssetUrls(cachedData);
+      const metrics = articleMetrics(resolvedCached.content);
       return applySeoOverrides(
         {
-          ...cachedData,
+          ...resolvedCached,
           ...metrics,
-          readTime: cachedData.readTime?.minutes
-            ? cachedData.readTime
+          readTime: resolvedCached.readTime?.minutes
+            ? resolvedCached.readTime
             : { isAutomatic: true, minutes: metrics.estimatedReadingTime },
           __source: "server-redis",
         },
@@ -131,9 +134,10 @@ export const getArticleData = cache(async function getArticleData(slug, schemaTy
 export function resolveArticleImageUrl(mainImage) {
   if (!mainImage) return null;
   if (mainImage.localUrl) {
-    return mainImage.localUrl.startsWith("http")
-      ? mainImage.localUrl
-      : `https://doitwithai.tools${mainImage.localUrl}`;
+    const resolved = resolveR2AssetUrl(mainImage.localUrl);
+    return resolved.startsWith("http")
+      ? resolved
+      : `https://doitwithai.tools${resolved}`;
   }
   if (mainImage.asset) {
     try {
