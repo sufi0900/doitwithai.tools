@@ -3,6 +3,7 @@
 import React, { useEffect, useId, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import { recordCompletedToolRun } from "@/features/tools-workspace/tool-usage";
 import styles from "./tool-run-overlay.module.css";
 
 /** Yield painted frames and a brief perceptible loading modal window before browser-only work. */
@@ -33,6 +34,15 @@ export function focusToolSection(node: HTMLElement | null) {
   });
 }
 
+function hasVisibleErrorAlert(): boolean {
+  if (typeof document === "undefined") return false;
+  const alerts = Array.from(document.querySelectorAll('[role="alert"]'));
+  return alerts.some((node) => {
+    if (node.closest("header, nav")) return false;
+    return (node.textContent || "").trim().length > 0;
+  });
+}
+
 export function ToolRunOverlay({
   active,
   title,
@@ -57,8 +67,11 @@ export function ToolRunOverlay({
       transferredRuntime?.isTransferredTool,
   );
   const dialog = useRef<HTMLDialogElement>(null);
+  const wasActiveRef = useRef(false);
+  const cancelledRef = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
+
   useEffect(() => {
     const node = dialog.current;
     if (!node) return;
@@ -66,13 +79,36 @@ export function ToolRunOverlay({
     else if (!active && node.open) node.close();
   }, [active, embedded]);
 
+  useEffect(() => {
+    if (active) {
+      wasActiveRef.current = true;
+      cancelledRef.current = false;
+      return;
+    }
+    if (!wasActiveRef.current) return;
+    wasActiveRef.current = false;
+    if (embedded || cancelledRef.current) return;
+
+    const timer = window.setTimeout(() => {
+      if (!cancelledRef.current && !hasVisibleErrorAlert()) {
+        recordCompletedToolRun();
+      }
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [active, embedded]);
+
+  const handleCancel = () => {
+    cancelledRef.current = true;
+    onCancel?.();
+  };
+
   if (embedded) {
     return active ? (
       <div role="status" className="mb-4 flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-white/10 dark:text-slate-200">
         <Loader2 size={16} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />
         <span>{title}</span>
         {progress && <span>{progress.completed} / {progress.total}</span>}
-        {onCancel && <button type="button" onClick={onCancel} className="ml-auto underline">{cancelLabel}</button>}
+        {onCancel && <button type="button" onClick={handleCancel} className="ml-auto underline">{cancelLabel}</button>}
       </div>
     ) : null;
   }
@@ -85,7 +121,7 @@ export function ToolRunOverlay({
       aria-describedby={descriptionId}
       onCancel={(event) => {
         event.preventDefault();
-        onCancel?.();
+        handleCancel();
       }}
     >
       <div className={styles.content}>
@@ -103,7 +139,7 @@ export function ToolRunOverlay({
         )}
         <p className={styles.hint}>{hint}</p>
         {onCancel && (
-          <button type="button" onClick={onCancel}>
+          <button type="button" onClick={handleCancel}>
             {cancelLabel}
           </button>
         )}

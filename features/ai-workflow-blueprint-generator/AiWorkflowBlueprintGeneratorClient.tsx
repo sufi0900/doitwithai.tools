@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { recordCompletedToolRun } from "@/features/tools-workspace/tool-usage";
 
 export default function AiWorkflowBlueprintGeneratorClient() {
   const [platform, setPlatform] = useState<"n8n" | "Make.com" | "Zapier">("n8n");
@@ -91,6 +92,7 @@ export default function AiWorkflowBlueprintGeneratorClient() {
               type="button"
               onClick={() => {
                 navigator.clipboard.writeText(blueprint.jsonBlueprint);
+                recordCompletedToolRun("ai-workflow-blueprint-generator");
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
               }}

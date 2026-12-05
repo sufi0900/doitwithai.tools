@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { recordCompletedToolRun } from "@/features/tools-workspace/tool-usage";
 
 export default function AiAutomationRoiCalculatorClient() {
   const [taskName, setTaskName] = useState<string>("Manual Lead Qualification, CRM Data Entry & Weekly Reporting");
@@ -154,6 +155,7 @@ export default function AiAutomationRoiCalculatorClient() {
               type="button"
               onClick={() => {
                 navigator.clipboard.writeText(metrics.summaryMarkdown);
+                recordCompletedToolRun("ai-automation-roi-calculator");
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
               }}

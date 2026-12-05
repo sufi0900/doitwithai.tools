@@ -1,26 +1,35 @@
 import { toolPath, tools } from "../tool-catalog/catalog";
 
-export const measuredToolSlugs = [
-  "meta-title-generator",
-  "keyword-clustering-tool",
-  "schema-markup-generator",
-] as const;
+export const measuredToolSlugs = tools.map((tool) => tool.slug);
 
-export const measuredToolIds = new Set(
-  tools.filter((tool) => measuredToolSlugs.some((slug) => slug === tool.slug)).map((tool) => tool.id),
-);
+export const measuredToolIds = new Set(tools.map((tool) => tool.id));
 
 export const TOOL_RUN_RECORDED = "doitwithai:tool-run-recorded";
+
+const DEDUPE_WINDOW_MS = 3_000;
+const recentRunTimestamps = new Map<string, number>();
 
 export function shouldRecordToolRun(slug: string, pathname: string, search: string) {
   const params = new URLSearchParams(search);
   return pathname === toolPath(slug) && !["embed", "studio", "app"].some((name) => params.get(name) === "1");
 }
 
-export function recordCompletedToolRun(slug: typeof measuredToolSlugs[number]) {
-  if (typeof window === "undefined" || window.top !== window || !shouldRecordToolRun(slug, location.pathname, location.search)) return;
-  const toolId = tools.find((tool) => tool.slug === slug)?.id;
-  if (!toolId || typeof crypto.randomUUID !== "function") return;
+export function resolveCanonicalToolSlug(pathname: string, search: string): string | undefined {
+  return tools.find((tool) => shouldRecordToolRun(tool.slug, pathname, search))?.slug;
+}
+
+export function recordCompletedToolRun(slug?: string) {
+  if (typeof window === "undefined" || window.top !== window) return;
+  const resolvedSlug = slug ?? resolveCanonicalToolSlug(location.pathname, location.search);
+  if (!resolvedSlug || !shouldRecordToolRun(resolvedSlug, location.pathname, location.search)) return;
+  const toolId = tools.find((tool) => tool.slug === resolvedSlug)?.id;
+  if (!toolId || !measuredToolIds.has(toolId) || typeof crypto.randomUUID !== "function") return;
+
+  const now = Date.now();
+  const lastAt = recentRunTimestamps.get(toolId) ?? 0;
+  if (now - lastAt < DEDUPE_WINDOW_MS) return;
+  recentRunTimestamps.set(toolId, now);
+
   // A telemetry failure never changes the tool's result or delays its rendering.
   void fetch("/api/tools/usage", {
     method: "POST",

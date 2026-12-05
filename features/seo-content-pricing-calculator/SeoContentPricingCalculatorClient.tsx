@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { recordCompletedToolRun } from "@/features/tools-workspace/tool-usage";
 
 export type ComplexityTier = "standard" | "saas-b2b" | "regulated-sme";
 
@@ -253,6 +254,7 @@ export default function SeoContentPricingCalculatorClient() {
   const handleCopy = async (key: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
+      recordCompletedToolRun("seo-content-pricing-calculator");
       setCopiedKey(key);
       setTimeout(() => setCopiedKey(null), 2000);
     } catch {
@@ -275,6 +277,7 @@ export default function SeoContentPricingCalculatorClient() {
     a.download = "seo-content-pricing-comparison-2026.csv";
     a.click();
     URL.revokeObjectURL(url);
+    recordCompletedToolRun("seo-content-pricing-calculator");
   };
 
   const handleGenerateAiBudgetMemo = async () => {
@@ -294,7 +297,10 @@ export default function SeoContentPricingCalculatorClient() {
         })
       });
       const data = await res.json();
-      if (data?.advisorMemo) setAiAdvisorMemo(data.advisorMemo);
+      if (data?.advisorMemo) {
+        setAiAdvisorMemo(data.advisorMemo);
+        recordCompletedToolRun("seo-content-pricing-calculator");
+      }
       if (data?.sourceTier) setAiSourceTier(data.sourceTier);
       setActiveTab("proposal");
     } catch {
