@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import dynamicImport from "next/dynamic";
 import FounderLoginGate from "@/features/founder-hub/FounderLoginGate";
+import PlatformUpdatesDec2026Section from "@/features/founder-hub/PlatformUpdatesDec2026Section";
 import ApexTechnicalSeoAgentHub from "@/features/founder-hub/ApexTechnicalSeoAgentHub";
 import GrandBlogWriterBlueprintSection from "@/features/founder-hub/GrandBlogWriterBlueprintSection";
 import WebsiteBuilderV6BlueprintSection from "@/features/founder-hub/WebsiteBuilderV6BlueprintSection";
@@ -72,6 +73,7 @@ export default async function FounderHubPage() {
 
   return (
     <>
+      <PlatformUpdatesDec2026Section />
       <WebsiteBuilderV6BlueprintSection />
       <GrandBlogWriterBlueprintSection />
       <ApexTechnicalSeoAgentHub />
