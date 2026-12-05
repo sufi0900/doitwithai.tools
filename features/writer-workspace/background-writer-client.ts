@@ -1,13 +1,85 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { WriterAuthClientError, writerAuthorizedFetch } from "./writer-auth-client";
 import { notifyStudioArticlesChanged } from "@/lib/studio/article-library";
-import { isWriterJobActive, type WriterJobSummary, type WriterJobView } from "./background-writer";
+import {
+  isWriterJobActive,
+  summarizeWriterJob,
+  type WriterJobStatus,
+  type WriterJobSummary,
+  type WriterJobView,
+  type WriterStep,
+} from "./background-writer";
 import { patchWorkspace, workspace } from "./model";
+import type { Project } from "./types";
 import type { useWorkspace } from "./useWorkspace";
 
 const endpoint = "/api/writer-workspace/jobs";
+
+/**
+ * In-memory cache of the latest known job summary per `projectId` from `listWriterJobs`,
+ * `readWriterJob`, and `changeWriterJob`. Prevents the "New article" onboarding gate from
+ * flashing for 5-7 seconds when opening an already-started or completed article from the list.
+ */
+const recentJobSummaries = new Map<string, WriterJobSummary>();
+
+function rememberSummary(summary: WriterJobSummary | null | undefined) {
+  if (!summary?.projectId) return;
+  recentJobSummaries.set(summary.projectId, summary);
+  if (recentJobSummaries.size > 200) {
+    const oldest = recentJobSummaries.keys().next().value;
+    if (oldest !== undefined) recentJobSummaries.delete(oldest);
+  }
+}
+
+function buildOptimisticJobView(project: Project): WriterJobView | null {
+  const cached = recentJobSummaries.get(project.projectId);
+  if (cached) {
+    return { ...cached, project };
+  }
+  const w = workspace(project);
+  const runStatus = w.run.status;
+  const hasPassedOnboarding =
+    runStatus === "planning" ||
+    runStatus === "drafting" ||
+    runStatus === "paused" ||
+    runStatus === "failed" ||
+    runStatus === "done" ||
+    Boolean(w.backgroundCheckpoint) ||
+    Boolean(w.research) ||
+    project.sections.length > 0;
+
+  if (!hasPassedOnboarding) return null;
+
+  const status: WriterJobStatus =
+    runStatus === "done"
+      ? "done"
+      : runStatus === "paused"
+        ? "paused"
+        : runStatus === "failed"
+          ? "failed"
+          : "running";
+
+  const step: WriterStep =
+    w.run.stage === "sections" || project.sections.some((s) => s.bodyMarkdown.trim())
+      ? "draft"
+      : w.run.stage === "outline" || w.run.stage === "serp_meta" || w.run.stage === "featured_image"
+        ? "outline"
+        : w.run.stage === "readability_eeat" || w.run.stage === "social_video"
+          ? "review"
+          : "research";
+
+  return {
+    ...summarizeWriterJob(
+      project,
+      status,
+      step,
+      w.backgroundCheckpoint || new Date(0).toISOString(),
+    ),
+    project,
+  };
+}
 
 export class WriterJobApiError extends Error {
   readonly status: number;
@@ -90,7 +162,9 @@ export async function listWriterJobs(
   timeoutMs = 8_000,
 ): Promise<WriterJobSummary[]> {
   const data = await writerRequest("", { signal }, timeoutMs);
-  return data.jobs;
+  const jobs = Array.isArray(data.jobs) ? (data.jobs as WriterJobSummary[]) : [];
+  for (const item of jobs) rememberSummary(item);
+  return jobs;
 }
 
 export async function readWriterJob(
@@ -99,6 +173,7 @@ export async function readWriterJob(
   timeoutMs = 8_000,
 ): Promise<WriterJobView | null> {
   const data = await writerRequest(`?id=${encodeURIComponent(id)}`, { signal }, timeoutMs);
+  if (data.job) rememberSummary(data.job as WriterJobSummary);
   return data.job;
 }
 
@@ -108,6 +183,8 @@ export async function changeWriterJob(id: string, action: "pause" | "resume" | "
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ id, action }),
   });
+  if (action === "delete") recentJobSummaries.delete(id);
+  else if (data.job) rememberSummary(data.job as WriterJobSummary);
   notifyStudioArticlesChanged();
   return data.job;
 }
@@ -117,7 +194,13 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
   const [job, setJob] = useState<WriterJobView | null>(initialJob ?? null);
   const [pendingId, setPendingId] = useState("");
   const [error, setError] = useState<{ id: string; message: string } | null>(null);
-  const selected = job?.projectId === id ? job : null;
+
+  const liveSelected = job?.projectId === id ? job : null;
+  const optimisticSelected = useMemo(
+    () => (liveSelected ? null : buildOptimisticJobView(store.project)),
+    [liveSelected, store.project],
+  );
+  const selected = liveSelected ?? optimisticSelected;
   const running = isWriterJobActive(selected?.status);
   const { ready, current, update, save } = store;
   const pending = pendingId === id;
@@ -157,12 +240,13 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
     };
   }, [enabled, id, ready, pending]);
 
+  // Only apply completed cloud payload when `liveSelected` (not optimistic cache) has arrived
   useEffect(() => {
-    if (!enabled || !ready || selected?.status !== "done") return;
-    if (current.current.projectId !== id || workspace(current.current).backgroundCheckpoint === selected.updatedAt) return;
-    const completed = patchWorkspace(selected.project, { backgroundCheckpoint: selected.updatedAt });
+    if (!enabled || !ready || liveSelected?.status !== "done") return;
+    if (current.current.projectId !== id || workspace(current.current).backgroundCheckpoint === liveSelected.updatedAt) return;
+    const completed = patchWorkspace(liveSelected.project, { backgroundCheckpoint: liveSelected.updatedAt });
     void save(update(completed));
-  }, [enabled, ready, selected, id, current, update, save]);
+  }, [enabled, ready, liveSelected, id, current, update, save]);
 
   async function start(prepareOutline = true) {
     if (pending || running) return;
@@ -178,6 +262,7 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
         body,
         keepalive: new Blob([body]).size < 60_000,
       });
+      if (result.job) rememberSummary(result.job as WriterJobSummary);
       setJob(result.job);
       notifyStudioArticlesChanged();
     } catch (e) {
@@ -200,7 +285,7 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
     }
   }
 
-  const applyingCompleted = selected?.status === "done" &&
-    workspace(store.project).backgroundCheckpoint !== selected.updatedAt;
+  const applyingCompleted = liveSelected?.status === "done" &&
+    workspace(store.project).backgroundCheckpoint !== liveSelected.updatedAt;
   return { job: selected, running, pending, applyingCompleted, error: error?.id === id ? error.message : "", dismissError: () => setError(null), start, change };
 }
