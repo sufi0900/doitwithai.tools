@@ -1,0 +1,20 @@
+{
+  "name": "doitwithai-studio-admin",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "wrangler dev --config wrangler.local.jsonc --local --ip 127.0.0.1",
+    "test": "node --test",
+    "verify": "npm test && wrangler deploy --dry-run",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "jose": "6.3.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.164.0"
+  }
+}

@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import worker from "../src/worker.mjs";
+import worker from "../src/local-worker.mjs";
 
-function request(path, method = "GET", env = { ADMIN_DATA_MODE: "demo" }) {
-  return worker.fetch(new Request("https://admin.example" + path, { method }), env);
+function request(path, method = "GET", env = {}) {
+  return worker.fetch(new Request("http://127.0.0.1" + path, { method }), env);
 }
 
-test("the preview fails closed without explicit demo mode", async () => {
-  for (const path of ["/", "/dashboard.mjs", "/api/overview"]) {
-    assert.equal((await request(path, "GET", {})).status, 503);
-    assert.equal((await request(path, "GET", { ADMIN_DATA_MODE: "production" })).status, 503);
-  }
+test("the local demo refuses non-loopback hostnames", async () => {
+  const response = await worker.fetch(new Request("https://admin.example/api/overview"), {});
+  assert.equal(response.status, 403);
 });
 
 test("returns consistent totals for all supported ranges", async () => {
@@ -43,7 +41,7 @@ test("rejects unsupported dates, writes, and unknown routes", async () => {
 });
 
 test("all dashboard assets go through the Worker and receive private headers", async () => {
-  const env = { ADMIN_DATA_MODE: "demo", ASSETS: { fetch: () => new Response("asset") } };
+  const env = { ASSETS: { fetch: () => new Response("asset") } };
   for (const path of ["/", "/dashboard.css", "/dashboard.mjs"]) {
     const response = await request(path, "GET", env);
     assert.equal(await response.text(), "asset");
