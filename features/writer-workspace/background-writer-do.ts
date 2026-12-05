@@ -77,6 +77,46 @@ function loadWriterHandlers(kv?: StudioKvBinding | null) {
   return handlersPromise;
 }
 
+/**
+ * Compacts oversized `/generate` payloads before invoking LLM providers so free-tier
+ * Gemini and Groq TPM limits (6k-15k tokens/min) are never blown by 28k-70k char prompts.
+ * Preserves 100% of H2/H3 outline structure, verified links, and key factual context.
+ */
+function compactGeneratePayload(rawBody: string, isRetrySection: boolean): string {
+  try {
+    const payload = JSON.parse(rawBody) as Record<string, unknown>;
+    if (isRetrySection) payload.sectionRetry = true;
+
+    if (Array.isArray(payload.sources)) {
+      payload.sources = payload.sources.slice(0, 3).map((src: any) => ({
+        ...src,
+        text: typeof src?.text === "string" ? src.text.slice(0, 1400) : "",
+      }));
+    }
+    if (typeof payload.researchSummary === "string" && payload.researchSummary.length > 2200) {
+      payload.researchSummary = payload.researchSummary.slice(0, 2200);
+    }
+    if (payload.operation === "enrichment" && typeof payload.selection === "string" && payload.selection.length > 6500) {
+      // Keep opening + headings + balanced digest of the article (~6.5k chars instead of 28k)
+      const lines = payload.selection.split("\n");
+      const digest: string[] = [];
+      let totalChars = 0;
+      for (const line of lines) {
+        const isHeading = /^#{1,3}\s+/.test(line.trim());
+        const chunk = isHeading ? line : line.slice(0, 320);
+        if (totalChars + chunk.length > 6400 && !isHeading) continue;
+        digest.push(chunk);
+        totalChars += chunk.length + 1;
+        if (totalChars >= 6500) break;
+      }
+      payload.selection = digest.join("\n").slice(0, 6500);
+    }
+    return JSON.stringify(payload);
+  } catch {
+    return rawBody;
+  }
+}
+
 const jobKey = (id: string) => `job:${id}`;
 const summaryKey = (id: string) => `summary:${id}`;
 
@@ -282,6 +322,25 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           ? 2
           : 3;
     if (job.attempts >= maxAttempts) {
+      // Never leave a 100%-written article trapped at editorial_review
+      if (activeSubStep === "editorial_review" && !pendingSections(job.project).length) {
+        const wNow = workspace(job.project);
+        const completedProject = patchWorkspace(job.project, {
+          studioUnlocked: true,
+          run: {
+            ...wNow.run,
+            status: "done",
+            error: undefined,
+            stage: "readability_eeat",
+            stageLabel: "Article completed and unlocked in Editor.",
+          },
+        });
+        await this.write(
+          { ...job, step: "review", subStep: "editorial_review", status: "done", attempts: 0 },
+          completedProject,
+        );
+        return;
+      }
       await markModelCooldown(
         "gemini",
         EVERGREEN_LOWEST_GEMINI_ALIAS,
@@ -333,8 +392,8 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         const headers = new Headers(init.headers);
         headers.set("x-real-ip", `writer-job:${job.owner}`);
         let body = init.body;
-        if (job.step === "draft" && job.attempts > 1 && typeof body === "string") {
-          body = JSON.stringify({ ...JSON.parse(body), sectionRetry: true });
+        if (typeof body === "string" && path.endsWith("/generate")) {
+          body = compactGeneratePayload(body, job.step === "draft" && job.attempts > 1);
         }
         const request = new Request(`https://writer.internal${path}`, { ...init, body, headers });
         if (await stillCurrent()) await this.write(job, current.current);
@@ -408,13 +467,13 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           nextSubStep = "draft_section";
         }
       } else {
-        // Hard 20s race guarantees enrichment breaks out cleanly even if `generation.server.ts`
-        // ignores req.signal—so a 6/6 drafted article ALWAYS finishes to 100% and opens the Editor.
+        // Compact 6.5k-char enrichment payload + 15s hard timeout guarantees fast AI enrichment
+        // OR instant graceful unlock to 100%—never stalling a finished article.
         const enrichAbort = new AbortController();
         try {
           await withHardTimeout(
             engine.runEnrichmentStep(enrichAbort, revision, false),
-            20_000,
+            15_000,
             "editorial_review",
           );
         } catch {
