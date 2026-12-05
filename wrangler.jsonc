@@ -17,6 +17,9 @@
   },
   "migrations": [{ "tag": "writer-jobs-v1", "new_sqlite_classes": ["WriterJobs"] }],
   "previews": {
+    "ratelimits": [
+      { "name": "STUDIO_API_RATELIMIT", "namespace_id": "11913", "simple": { "limit": 30, "period": 60 } }
+    ],
     "ai": {
       "binding": "AI"
     },
