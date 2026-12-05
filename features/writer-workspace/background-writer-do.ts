@@ -40,13 +40,13 @@ function loadWriterHandlers(kv?: StudioKvBinding | null) {
       import("./writer-pipeline"),
       import("./writer-atomic-runner"),
     ]).then(([genMod, resMod, atomicResMod, gwMod, pipeMod, atomicRunMod]) => {
-      // Route through evergreen lowest-tier alias (`gemini-flash-lite-latest`) with
-      // 16s fast-fail per model inside a 46s total step budget.
+      // 14s fast-fail per model inside a 42s total step budget so Model #1 never starves
+      // gemini-flash-latest or Groq llama-3.3-70b-versatile.
       const resilientGenerate = wrapResilientGatewayClient(
         gwMod.getStudioGeminiClient,
         kv ?? null,
-        46_000,
-        16_000,
+        42_000,
+        14_000,
       );
       const deps = {
         generate: resilientGenerate,
@@ -290,6 +290,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       return;
     }
     const abort = new AbortController();
+    let timedOutByWatchdog = false;
     this.active = { id, abort };
     const startedAt = Date.now();
     const revision = ++job.revision;
@@ -306,7 +307,10 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       );
     }
     job.runAfter = startedAt + 65_000;
-    const hardStepTimer = setTimeout(() => abort.abort(new Error("Step exceeded 50s hard deadline")), 50_000);
+    const hardStepTimer = setTimeout(() => {
+      timedOutByWatchdog = true;
+      abort.abort(new Error("Step exceeded 48s hard deadline"));
+    }, 48_000);
     try {
       await this.write(job, job.project, job.runAfter);
 
@@ -403,18 +407,31 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         status = "done";
       }
 
+      // If our 48s watchdog aborted mid-step and an inner helper returned early, force catch()
+      // so cooldown + fast retry executes immediately instead of waiting 65s for eviction.
+      if (timedOutByWatchdog) {
+        throw new Error("Step exceeded 48s hard deadline");
+      }
+
       if (await stillCurrent()) {
-        const runAfter = Date.now();
+        // 3.5s pacing breather between consecutive LLM-heavy section drafts prevents
+        // free-tier Gemini RPM/TPM burst 429s across back-to-back sections.
+        const interStepDelayMs =
+          nextSubStep === "draft_section" || nextSubStep === "editorial_review"
+            ? 3_500
+            : 250;
+        const now = Date.now();
+        const runAfter = now + interStepDelayMs;
         const telemetry: WriterStepTelemetry = {
           subStep: activeSubStep,
-          latencyMs: runAfter - startedAt,
+          latencyMs: now - startedAt,
           ...(providerUsed ? { provider: providerUsed } : {}),
           cacheHit,
         };
         await this.write(
           { ...job, step: nextStep, subStep: nextSubStep, status, attempts: 0, runAfter },
           current.current,
-          status === "queued" ? runAfter + 50 : undefined,
+          status === "queued" ? runAfter : undefined,
           telemetry,
         );
       }
@@ -430,7 +447,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       if (saved.attempts >= 3 || /not configured/i.test(message)) {
         await this.fail(saved, message, telemetry);
       } else {
-        const runAfter = Date.now() + 2_500 * saved.attempts;
+        const runAfter = Date.now() + 3_500 * saved.attempts;
         await this.write(
           { ...saved, status: "queued", runAfter },
           saved.project,
