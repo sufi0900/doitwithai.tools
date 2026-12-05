@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { applySiteCommand, formatCommandError, type SiteCommand } from "@/features/website-builder/domain/commands";
@@ -104,7 +105,7 @@ export function useAssemblyAIAgent({ document, contextReady, execute, undo, navi
     transcriptStorageKeyRef.current = key;
     skipTranscriptWriteRef.current = true;
     try {
-      const stored = JSON.parse(localStorage.getItem(key) ?? "null") as unknown;
+      const stored = JSON.parse(accountLocalStorage.getItem(key) ?? "null") as unknown;
       if (Array.isArray(stored)) {
         const valid = stored.filter(isTranscriptItem).filter((item) =>
           item.speaker !== "system" || !/^(?:system:\s*)?(?:project|portfolio) not found\.?$/i.test(item.text.trim()),
@@ -118,7 +119,7 @@ export function useAssemblyAIAgent({ document, contextReady, execute, undo, navi
     const key = transcriptStorageKeyRef.current;
     if (!key) return;
     if (skipTranscriptWriteRef.current) { skipTranscriptWriteRef.current = false; return; }
-    try { localStorage.setItem(key, JSON.stringify(transcript.filter((item) => item.final).slice(-40))); } catch {}
+    try { accountLocalStorage.setItem(key, JSON.stringify(transcript.filter((item) => item.final).slice(-40))); } catch {}
   }, [transcript]);
 
   const appendTranscript = useCallback((speaker: TranscriptItem["speaker"], text: string, final = true) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 /**
  * Lightweight localStorage manifest bridge for saved multi-article drafts inside
  * the Flagship AI Content Writer Workspace (`/ai-content-writer` & `/studio/writer`).
@@ -37,7 +38,7 @@ export interface WriterAutomationBatchManifest {
 export function loadWriterAutomationBatchManifest(): WriterAutomationBatchManifest | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(WRITER_AUTOMATION_BATCH_STORAGE_KEY);
+    const raw = accountLocalStorage.getItem(WRITER_AUTOMATION_BATCH_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as WriterAutomationBatchManifest;
     if (!parsed || !Array.isArray(parsed.items) || parsed.items.length === 0) {
@@ -52,7 +53,7 @@ export function loadWriterAutomationBatchManifest(): WriterAutomationBatchManife
 export function clearWriterAutomationBatchManifest(): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem(WRITER_AUTOMATION_BATCH_STORAGE_KEY);
+    accountLocalStorage.removeItem(WRITER_AUTOMATION_BATCH_STORAGE_KEY);
   } catch {
     // Ignore storage errors in private mode
   }

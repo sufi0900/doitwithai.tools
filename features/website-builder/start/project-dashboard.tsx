@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Check, ExternalLink, Pencil, Settings2, Sparkles, X, Bot } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createSupabaseBrowserClient } from "@/features/website-builder/lib/supabase/browser";
+import { useWorkspace } from "@/features/tools-workspace/WorkspaceProvider";
 
 type Project = { id: string; name: string; creation_mode: string; template_id: string | null; revision: number; updated_at: string; variant_of_project_id: string | null; source_revision: number | null; opportunity_status: "canonical" | "draft" | "review" | "published" | "archived"; visitorEnabled: boolean; publication: { slug: string; revision: number; published_at: string } | null };
 
@@ -33,7 +33,7 @@ export function ProjectDashboard({ projects: initialProjects, email }: { project
     catch(cause){setRenameError(cause instanceof Error?cause.message:"Could not delete. Please retry.");}
     finally{setDeleting("");}
   }
-  async function signOut() { const client = await createSupabaseBrowserClient(); await client.auth.signOut(); router.push("/do-it-ai?signin=1"); router.refresh(); }
+  const workspace = useWorkspace();
   function beginRename(project: Project) { setEditingId(project.id); setDraftName(project.name); setRenameError(""); }
   function cancelRename() { setEditingId(null); setDraftName(""); setRenameError(""); }
   async function saveName(projectId: string) {
@@ -63,7 +63,7 @@ export function ProjectDashboard({ projects: initialProjects, email }: { project
     finally { setCreatingVariant(false); }
   }
 
-  return <main className="website-builder-scope flow-page wide"><header className="flow-nav"><div className="flow-nav-start"><Link href="/ai-website-builder">Website Builder</Link><span>{email}</span></div><Link className="flow-brand" href="/do-it-ai">DOITWITHAI STUDIO</Link><button className="text-action" onClick={signOut}>Sign out</button></header>
+  return <main className="website-builder-scope flow-page wide"><header className="flow-nav"><div className="flow-nav-start"><Link href="/ai-website-builder">Website Builder</Link><span>{email}</span></div><Link className="flow-brand" href="/do-it-ai">DOITWITHAI STUDIO</Link><button className="text-action" onClick={() => workspace?.signOut()}>Sign out</button></header>
     <div className="dashboard-heading"><div><p className="eyebrow">YOUR WORKSPACE</p><h1>Saved portfolios</h1><p>Your main portfolios and their opportunity pages are below. Open Settings to manage Visitor AI Agent for each portfolio.</p></div><Link className="primary-action" href="/ai-website-builder/start">Create new</Link></div>
     <p className="dashboard-group-heading">Main portfolios · {projects.filter((entry) => !entry.variant_of_project_id).length}</p>
     {renameError && <div className="form-message dashboard-message">{renameError}</div>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import { useStudioSiteNavigation } from "./site-navigation";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -110,7 +111,7 @@ export default function StudioWorkspaceHubClient() {
     setStudio(loadStudioState());
     const unsub = subscribeStudioState(() => setStudio(loadStudioState()));
 
-    fetch("/api/website-builder/overview")
+    authorizedWebsiteFetch("/api/website-builder/overview")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data && Array.isArray(data.websites)) {
@@ -153,8 +154,14 @@ export default function StudioWorkspaceHubClient() {
       createdAtIso: nowIso,
       updatedAtIso: nowIso,
     };
-    upsertConnectedSite(mapped, []);
-    router.push("/studio/keywords");
+    void syncSiteToCloud(mapped).then(({ cloudSiteId }) => {
+      if (!cloudSiteId) {
+        setConnectError({ code: "SAVE_FAILED", message: "Could not connect this Builder website to your account.", status: 502, retryable: true });
+        return;
+      }
+      upsertConnectedSite({ ...mapped, id: cloudSiteId }, []);
+      router.push("/studio/keywords");
+    });
   };
 
   const handleQuickConnectSubmit = async (e?: React.FormEvent) => {
@@ -239,15 +246,14 @@ export default function StudioWorkspaceHubClient() {
         updatedAtIso: nowIso,
       };
 
-      upsertConnectedSite(newSite, payload.seedKeywords || []);
-      void syncSiteToCloud(newSite)
-        .then(({ cloudSiteId }) => {
-          if (cloudSiteId && payload.seedKeywords?.length) {
-            return syncKeywordsToCloud(cloudSiteId, payload.seedKeywords);
-          }
-        })
-        .catch(() => {});
-      // Default post-connect destination: Keyword Research so users immediately see tailored topics
+      const { cloudSiteId } = await syncSiteToCloud(newSite);
+      if (!cloudSiteId) {
+        setConnectError({ code: "SAVE_FAILED", message: "Could not save this website to your account. Please try again.", status: 502, retryable: true });
+        return;
+      }
+      const connectedSite = { ...newSite, id: cloudSiteId };
+      await syncKeywordsToCloud(cloudSiteId, payload.seedKeywords || []);
+      upsertConnectedSite(connectedSite, payload.seedKeywords || []);
       router.push("/studio/keywords");
     } finally {
       setConnecting(false);
@@ -475,7 +481,13 @@ export default function StudioWorkspaceHubClient() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => removeConnectedSite(site.id)}
+                          onClick={async () => {
+                            const response = await authorizedWebsiteFetch(
+                              `/api/studio/cloud/sites?url=${encodeURIComponent(site.url)}`, { method: "DELETE" }
+                            ).catch(() => null);
+                            if (response?.ok) removeConnectedSite(site.id);
+                            else setConnectError({ code: "DISCONNECT_FAILED", message: "Could not disconnect this website. Please try again.", status: response?.status ?? 0, retryable: true });
+                          }}
                           title="Remove from hub"
                           className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                         >

@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 /* eslint-disable react/no-unescaped-entities */
 
@@ -26,12 +27,12 @@ function getConsentKey(projectId: string) {
 
 function hasConsent(projectId: string) {
   if (typeof window === "undefined") return false;
-  return localStorage.getItem(getConsentKey(projectId)) === "true";
+  return accountLocalStorage.getItem(getConsentKey(projectId)) === "true";
 }
 
 function setConsent(projectId: string, value: boolean) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(getConsentKey(projectId), value ? "true" : "false");
+  accountLocalStorage.setItem(getConsentKey(projectId), value ? "true" : "false");
 }
 
 export function OpportunityShare({ document, publishedDocument }: { document: SiteDocument; publishedDocument?: SiteDocument }) {

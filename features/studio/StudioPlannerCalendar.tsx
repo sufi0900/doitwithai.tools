@@ -1,5 +1,6 @@
 "use client";
 
+import { accountSessionStorage } from "@/lib/auth/session-isolation";
 import { studioSiteKey } from "@/lib/studio/site-scope";
 
 import { useEffect, useMemo, useState } from "react";
@@ -34,7 +35,7 @@ export function StudioPlannerCalendar({ items, activeItem, onSelect, siteId }: {
   const [day, setDay] = useState(() => new Date());
   useEffect(() => {
     try {
-      const key = sessionStorage.getItem(calendarSessionKey);
+      const key = accountSessionStorage.getItem(calendarSessionKey);
       if (!key || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
       const saved = new Date(`${key}T12:00:00`);
       if (calendarDateKey(saved) === key) setDay(saved);
@@ -57,7 +58,7 @@ export function StudioPlannerCalendar({ items, activeItem, onSelect, siteId }: {
   const chooseDay = (date: Date, itemId: string | null = null) => {
     setDay(date);
     onSelect(itemId);
-    try { sessionStorage.setItem(calendarSessionKey, calendarDateKey(date)); } catch {}
+    try { accountSessionStorage.setItem(calendarSessionKey, calendarDateKey(date)); } catch {}
   };
   const changeMonth = (step: number) => chooseDay(new Date(day.getFullYear(), day.getMonth() + step, 1));
 

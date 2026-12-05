@@ -1,5 +1,6 @@
 "use client";
 
+import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -390,7 +391,7 @@ export function StudioOffPageV3Workspace({
             .map((s) => s.trim())
             .filter(Boolean)
             .slice(0, 3);
-      const res = await fetch("/api/studio/off-page-v2", {
+      const res = await authorizedWebsiteFetch("/api/studio/off-page-v2", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -455,7 +456,7 @@ export function StudioOffPageV3Workspace({
     }
     setLoadingMode("verify-backlinks");
     try {
-      const res = await fetch("/api/studio/off-page-v2", {
+      const res = await authorizedWebsiteFetch("/api/studio/off-page-v2", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -499,7 +500,7 @@ export function StudioOffPageV3Workspace({
     }
     setLoadingMode("pr-outreach");
     try {
-      const res = await fetch("/api/studio/off-page-v2", {
+      const res = await authorizedWebsiteFetch("/api/studio/off-page-v2", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

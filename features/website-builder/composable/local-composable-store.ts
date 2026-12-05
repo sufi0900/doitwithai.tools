@@ -1,5 +1,7 @@
 "use client";
 
+import { syncPrivateDocumentList } from "@/lib/studio/private-documents";
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { browserAccounts } from "@/features/tools-workspace/supabase";
 import {
   DEMO_COMPOSABLE_SLUG,
@@ -32,7 +34,7 @@ export function loadComposableUsageState(): ComposableUsageState {
     return { monthKey, creditsUsed: 0, freeDraftsUsed: 0 };
   }
   try {
-    const raw = window.localStorage.getItem(COMPOSABLE_CREDITS_STORAGE_KEY);
+    const raw = accountLocalStorage.getItem(COMPOSABLE_CREDITS_STORAGE_KEY);
     if (!raw) return { monthKey, creditsUsed: 0, freeDraftsUsed: 0 };
     const parsed = JSON.parse(raw) as Partial<ComposableUsageState>;
     if (parsed.monthKey !== monthKey) {
@@ -60,7 +62,7 @@ export function recordComposableUsageDelta(delta: {
   };
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(
+      accountLocalStorage.setItem(
         COMPOSABLE_CREDITS_STORAGE_KEY,
         JSON.stringify(next),
       );
@@ -91,7 +93,7 @@ export async function getComposableRequestHeaders(): Promise<Record<string, stri
 export function listComposableSites(): ComposableSiteDocument[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(COMPOSABLE_SITES_STORAGE_KEY);
+    const raw = accountLocalStorage.getItem(COMPOSABLE_SITES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -111,10 +113,12 @@ export function listComposableSites(): ComposableSiteDocument[] {
 function writeComposableSites(sites: ComposableSiteDocument[]) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(
+    const previous = listComposableSites();
+    accountLocalStorage.setItem(
       COMPOSABLE_SITES_STORAGE_KEY,
       JSON.stringify(sites),
     );
+    syncPrivateDocumentList("composable_site", previous, sites, (record) => record.projectId);
   } catch {
     // Ignore localStorage quota errors cleanly.
   }

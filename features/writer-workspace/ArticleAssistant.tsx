@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowUp, ChevronDown, Database, Globe2, Loader2, Maximize2, Minimize2, Plus, Sparkles, X } from "lucide-react";
 import { RichPreview } from "./ArticleEditor";
@@ -47,7 +48,7 @@ function normalizeThreads(stored: unknown): Thread[] {
 }
 
 function readLocalThreads(key: string) {
-  try { return normalizeThreads(JSON.parse(localStorage.getItem(key) || "[]")); } catch { return []; }
+  try { return normalizeThreads(JSON.parse(accountLocalStorage.getItem(key) || "[]")); } catch { return []; }
 }
 
 async function readReply(res: Response, onStage: (stage: Stage) => void): Promise<AssistantReply> {
@@ -124,11 +125,11 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
       const key = projectKey + suffix;
       if (projectKey !== legacyKey) {
         try {
-          if (localStorage.getItem(key) === null) {
-            const old = localStorage.getItem(legacyKey + suffix);
-            if (old !== null) localStorage.setItem(key, old);
-            const active = localStorage.getItem(legacyKey + suffix + ":active");
-            if (active !== null) localStorage.setItem(key + ":active", active);
+          if (accountLocalStorage.getItem(key) === null) {
+            const old = accountLocalStorage.getItem(legacyKey + suffix);
+            if (old !== null) accountLocalStorage.setItem(key, old);
+            const active = accountLocalStorage.getItem(legacyKey + suffix + ":active");
+            if (active !== null) accountLocalStorage.setItem(key + ":active", active);
           }
         } catch {}
       }
@@ -141,7 +142,7 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
       records.current = immediateLocal;
       setThreads(immediateLocal);
       let lastImmediate: string | null = null;
-      try { lastImmediate = localStorage.getItem(projectKey + ":active"); } catch {}
+      try { lastImmediate = accountLocalStorage.getItem(projectKey + ":active"); } catch {}
       const recentImmediate = immediateLocal.find((item) => item.id === lastImmediate) || immediateLocal[0];
       if (!launch.passage && !launch.prompt && recentImmediate) setActive(recentImmediate);
     }
@@ -158,7 +159,7 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
       const key = storageKey.current;
       const local = readThreads(account ? ":account:" + account.userId : "");
       if (account && readLocalAssistantThreadsSync(projectKey).length) {
-        try { setCanImport(localStorage.getItem(key + ":legacy-imported") !== "true"); } catch {}
+        try { setCanImport(accountLocalStorage.getItem(key + ":legacy-imported") !== "true"); } catch {}
       }
       const remote = account ? await account.read().catch(() => null) : [];
       if (disposed) return;
@@ -167,7 +168,7 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
       records.current = recordsToShow;
       setThreads(recordsToShow);
       let last: string | null = null;
-      try { last = localStorage.getItem(key + ":active"); } catch {}
+      try { last = accountLocalStorage.getItem(key + ":active"); } catch {}
       const recent = recordsToShow.find((item) => item.id === last) || recordsToShow[0];
       if (!launch.passage && !launch.prompt && recent) setActive(recent);
     }
@@ -210,7 +211,7 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
     records.current = saved;
     setThreads(saved);
     try {
-      localStorage.setItem(storageKey.current, JSON.stringify(saved));
+      accountLocalStorage.setItem(storageKey.current, JSON.stringify(saved));
       setSaveError("");
     } catch {
       setSaveError("This browser couldn’t save the latest conversation changes.");
@@ -224,7 +225,7 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
     for (const thread of readLocalThreads(projectKey).reverse()) {
       if (!records.current.some((saved) => saved.id === thread.id)) saveThread(thread);
     }
-    try { localStorage.setItem(storageKey.current + ":legacy-imported", "true"); } catch {}
+    try { accountLocalStorage.setItem(storageKey.current + ":legacy-imported", "true"); } catch {}
     setCanImport(false);
   }
 
@@ -237,7 +238,7 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
     scrollPinned.current = true;
     setActive(next);
     setDraft("");
-    try { localStorage.setItem(storageKey.current + ":active", next.id); } catch {}
+    try { accountLocalStorage.setItem(storageKey.current + ":active", next.id); } catch {}
     composer.current?.focus();
   }
 
@@ -253,7 +254,7 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
     saveThread({ ...target, turns: retry
       ? target.turns.map((item) => item.id === turn.id ? turn : item)
       : [...target.turns, turn].slice(-50) });
-    try { localStorage.setItem(storageKey.current + ":active", target.id); } catch {}
+    try { accountLocalStorage.setItem(storageKey.current + ":active", target.id); } catch {}
     const localStage = /\b(?:rewrite|revise|improve|shorten|simplify|expand|edit)\b/i.test(question) ? "edit" : "reply";
     setPending((state) => ({ ...state, [target.id]: explicitWeb ? "web" : direct ? "workspace" : localStage }));
     try {

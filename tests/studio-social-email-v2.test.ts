@@ -1,3 +1,4 @@
+import { setAccountStorageIdentity } from "../lib/auth/session-isolation";
 import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
@@ -108,6 +109,7 @@ test("structured-social-store handles SSR safely and round-trips localStorage sa
     },
   };
 
+  setAccountStorageIdentity(null);
   try {
     const samplePayload: LinkedInPlatformPayload = {
       platform: "LinkedIn",

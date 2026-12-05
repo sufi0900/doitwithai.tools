@@ -54,7 +54,7 @@ export async function GET(
   const { projectId, shareId } = params;
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user || user.is_anonymous) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   // Verify ownership
   const { data: share } = await supabase

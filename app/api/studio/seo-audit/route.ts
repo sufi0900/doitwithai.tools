@@ -1,3 +1,5 @@
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { studioErrorResponse } from "@/lib/studio/security-guard.server";
 import { NextResponse } from "next/server";
 import { load } from "cheerio";
 import { z } from "zod";
@@ -88,6 +90,8 @@ function inferPageType(
 }
 
 export async function POST(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
   try {
     const limit = await checkStudioRateLimit(request, "studio-seo-audit", {
       dailyLimit: 120,

@@ -1,6 +1,6 @@
 "use client";
 
-import { browserAccounts } from "@/features/tools-workspace/supabase";
+import { verifiedAccountAccessToken } from "@/features/tools-workspace/supabase";
 import { studioApiGet, studioApiPost } from "./studio-api-client";
 import type {
   ConnectedStudioSite,
@@ -27,11 +27,12 @@ export interface CloudSiteRecord {
   primary_goal: string;
   brand_color_hex: string;
   content_pillars?: string[];
-  audit_snapshot?: Record<string, unknown> | null;
+  audit_snapshot?: (NonNullable<ConnectedStudioSite["auditSnapshot"]> & { studioBuilderProjectId?: string }) | null;
   plan_tier?: string;
   storage_bytes_used?: number;
   created_at: string;
   updated_at: string;
+  studio_sitemap_urls?: ConnectedStudioSite["sitemapUrls"];
 }
 
 export interface CloudKeywordPageResponse {
@@ -58,16 +59,7 @@ export interface CloudKeywordPageResponse {
   totalPages: number;
 }
 
-export async function getStudioAccessToken(): Promise<string | null> {
-  try {
-    const sb = await browserAccounts();
-    if (!sb) return null;
-    const { data } = await sb.auth.getSession();
-    return data?.session?.access_token || null;
-  } catch {
-    return null;
-  }
-}
+export const getStudioAccessToken = verifiedAccountAccessToken;
 
 export async function fetchCloudSites(): Promise<CloudSiteRecord[] | null> {
   const token = await getStudioAccessToken();
@@ -82,6 +74,21 @@ export async function fetchCloudSites(): Promise<CloudSiteRecord[] | null> {
   );
   if ("error" in res) return null;
   return Array.isArray(res.data.sites) ? res.data.sites : [];
+}
+
+export async function studioCloudKeywords(): Promise<CloudKeywordPageResponse["items"] | null> {
+  const token = await getStudioAccessToken();
+  if (!token) return null;
+  const items: CloudKeywordPageResponse["items"] = [];
+  for (let page = 1; ; page++) {
+    const response = await studioApiGet<CloudKeywordPageResponse>(
+      `/api/studio/cloud/keywords?page=${page}&pageSize=100`,
+      { headers: { Authorization: `Bearer ${token}` }, timeoutMs: 12_000 },
+    );
+    if (!response.ok) return null;
+    items.push(...response.data.items);
+    if (page >= response.data.totalPages) return items;
+  }
 }
 
 export async function syncSiteToCloud(
@@ -104,7 +111,9 @@ export async function syncSiteToCloud(
       primaryGoal: site.primaryGoal,
       brandColorHex: site.brandColorHex || "#4F6BFF",
       contentPillars: site.detectedContentPillars || [],
-      auditSnapshot: site.auditSnapshot || null,
+      auditSnapshot: site.builderProjectId
+        ? { ...site.auditSnapshot, studioBuilderProjectId: site.builderProjectId }
+        : site.auditSnapshot || null,
       sitemapUrls: (site.sitemapUrls || []).slice(0, 500),
     },
     {

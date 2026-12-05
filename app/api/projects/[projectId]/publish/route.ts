@@ -15,7 +15,7 @@ export async function POST(request: Request, { params }: { params: { projectId: 
   if (!input.success) return NextResponse.json({ error: "Use 3–64 lowercase letters, numbers, and single hyphens for the public URL." }, { status: 400 });
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user || user.is_anonymous) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { data: project } = await supabase.from("website_projects").select("document,revision").eq("id", projectId).eq("owner_id", user.id).single();
   if (!project) return NextResponse.json({ error: "Project not found." }, { status: 404 });
   if (project.revision !== input.data.expectedRevision) return NextResponse.json({ error: "The draft changed before publishing. Save the latest revision first." }, { status: 409 });
@@ -50,7 +50,7 @@ export async function DELETE(_: Request, { params }: { params: { projectId: stri
   const { projectId } = params;
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user || user.is_anonymous) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { data: livePub } = await supabase
     .from("website_publications")
     .select("slug")
@@ -68,7 +68,7 @@ export async function DELETE(_: Request, { params }: { params: { projectId: stri
 
 export async function GET(_:Request,{params}:{params:{projectId:string}}){
  const {projectId}=params;const db=await createSupabaseServerClient();const {data:{user}}=await db.auth.getUser();
- if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
+ if(!user || user.is_anonymous)return NextResponse.json({error:"Unauthorized"},{status:401});
  const {data,error}=await db.from("website_publications").select("slug").eq("project_id",projectId).eq("owner_id",user.id).is("superseded_at",null).maybeSingle();
  if(error)return NextResponse.json({error:error.message},{status:500});return NextResponse.json({publication:data});
 }

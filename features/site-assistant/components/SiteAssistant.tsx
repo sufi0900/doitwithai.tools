@@ -1,5 +1,6 @@
 "use client";
 
+import { accountSessionStorage } from "@/lib/auth/session-isolation";
 import {
   Bot,
   ChevronDown,
@@ -57,7 +58,7 @@ export default function SiteAssistant() {
 
   useEffect(() => {
     try {
-      const stored = sessionStorage.getItem(STORAGE_KEY);
+      const stored = accountSessionStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored) as SiteAssistantMessage[];
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -65,14 +66,14 @@ export default function SiteAssistant() {
         }
       }
     } catch {
-      sessionStorage.removeItem(STORAGE_KEY);
+      accountSessionStorage.removeItem(STORAGE_KEY);
     }
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-20)));
+    accountSessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-20)));
   }, [hydrated, messages]);
 
   useEffect(() => {
@@ -162,7 +163,7 @@ export default function SiteAssistant() {
     setMessages([welcomeMessage()]);
     setInput("");
     setLoading(false);
-    sessionStorage.removeItem(STORAGE_KEY);
+    accountSessionStorage.removeItem(STORAGE_KEY);
     track("site_assistant_reset");
   }
 

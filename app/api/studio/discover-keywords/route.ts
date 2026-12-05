@@ -1,3 +1,4 @@
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
@@ -42,6 +43,8 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
   try {
     const edgeLimit = await enforceEdgeRateLimit(
       request,
@@ -89,7 +92,7 @@ export async function POST(request: Request) {
 
     const idempotencyKey = getIdempotencyKey(request);
     const kvCacheKey = idempotencyKey
-      ? `studio:idemp:keywords:v2:${idempotencyKey}`
+      ? `studio:idemp:keywords:v2:${auth.userId}:${idempotencyKey}`
       : "";
 
     if (kvCacheKey) {
@@ -100,7 +103,7 @@ export async function POST(request: Request) {
     }
 
     const payload = await runWithIdempotency(
-      idempotencyKey ? `keywords:v2:${idempotencyKey}` : "",
+      idempotencyKey ? `keywords:v2:${auth.userId}:${idempotencyKey}` : "",
       60_000,
       async () => {
         const synthesis = await synthesizeAiSiteKeywordsAndIdeas({

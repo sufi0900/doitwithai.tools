@@ -1,5 +1,7 @@
 "use client";
 
+import { syncPrivateDocumentList } from "@/lib/studio/private-documents";
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import {
   validateSiteDocument,
   type SiteDocument,
@@ -66,7 +68,7 @@ function notifyLocalWebsitesUpdated() {
 export function listLocalWebsiteRecords(): LocalWebsiteRecord[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(LOCAL_WEBSITES_STORAGE_KEY);
+    const raw = accountLocalStorage.getItem(LOCAL_WEBSITES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -110,7 +112,9 @@ export function listLocalWebsiteRecords(): LocalWebsiteRecord[] {
 function writeLocalWebsiteRecords(records: LocalWebsiteRecord[]) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(LOCAL_WEBSITES_STORAGE_KEY, JSON.stringify(records));
+    const previous = listLocalWebsiteRecords();
+    accountLocalStorage.setItem(LOCAL_WEBSITES_STORAGE_KEY, JSON.stringify(records));
+    syncPrivateDocumentList("builder_site", previous, records, (record) => record.id);
     notifyLocalWebsitesUpdated();
   } catch {
     /* Ignore quota errors */
@@ -495,7 +499,7 @@ export function getSelectedWriterTargetSiteId(): string {
   try {
     return (
       new URLSearchParams(window.location.search).get("targetSiteId") ||
-      window.localStorage.getItem(WRITER_TARGET_SITE_STORAGE_KEY) ||
+      accountLocalStorage.getItem(WRITER_TARGET_SITE_STORAGE_KEY) ||
       ""
     );
   } catch {
@@ -507,9 +511,9 @@ export function setSelectedWriterTargetSiteId(siteId: string): void {
   if (typeof window === "undefined") return;
   try {
     if (siteId) {
-      window.localStorage.setItem(WRITER_TARGET_SITE_STORAGE_KEY, siteId);
+      accountLocalStorage.setItem(WRITER_TARGET_SITE_STORAGE_KEY, siteId);
     } else {
-      window.localStorage.removeItem(WRITER_TARGET_SITE_STORAGE_KEY);
+      accountLocalStorage.removeItem(WRITER_TARGET_SITE_STORAGE_KEY);
     }
     window.dispatchEvent(
       new CustomEvent("doitwithai-target-site-changed", { detail: { siteId } }),

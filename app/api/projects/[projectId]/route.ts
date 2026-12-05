@@ -13,7 +13,7 @@ export async function GET(_: Request, { params }: { params: { projectId: string 
   const { projectId } = params;
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user || user.is_anonymous) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { data, error } = await supabase
     .from("website_projects")
     .select("id,name,document,revision,updated_at")
@@ -39,11 +39,11 @@ export async function PATCH(request: Request, { params }: { params: { projectId:
   const body: unknown = await request.json();
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user || user.is_anonymous) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const rename = renameSchema.safeParse(body);
   if (rename.success) {
-    const { data, error } = await supabase.from("website_projects").update({ name: rename.data.name }).eq("id", projectId).select("name").single();
+    const { data, error } = await supabase.from("website_projects").update({ name: rename.data.name }).eq("id", projectId).eq("owner_id", user.id).select("name").single();
     if (error || !data) return NextResponse.json({ error: error?.message ?? "Project not found" }, { status: error ? 500 : 404 });
     return NextResponse.json({ name: data.name });
   }
@@ -59,7 +59,7 @@ export async function DELETE(_: Request, {params}:{params:{projectId:string}}) {
  const {projectId}=params;
  const db=await createSupabaseServerClient();
  const {data:{user}}=await db.auth.getUser();
- if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
+ if(!user || user.is_anonymous)return NextResponse.json({error:"Unauthorized"},{status:401});
  const {data:children,error:childError}=await db.from("website_projects").select("id").eq("owner_id",user.id).eq("variant_of_project_id",projectId).limit(1);
  if(childError)return NextResponse.json({error:childError.message},{status:500});
  if(children?.length)return NextResponse.json({error:"Delete this portfolio’s opportunity pages first, so they do not lose their source portfolio."},{status:409});

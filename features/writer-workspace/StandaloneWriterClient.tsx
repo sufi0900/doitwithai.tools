@@ -1,5 +1,6 @@
 "use client";
 
+import { accountSessionStorage } from "@/lib/auth/session-isolation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,11 +18,11 @@ import styles from "./standalone.module.css";
 const WriterWorkspace = dynamic(() => import("./WriterWorkspace"));
 
 function readSession<T>(key: string): T | undefined {
-  try { return JSON.parse(sessionStorage.getItem(key) || "null") ?? undefined; } catch { return undefined; }
+  try { return JSON.parse(accountSessionStorage.getItem(key) || "null") ?? undefined; } catch { return undefined; }
 }
 
 function writeSession(key: string, value: unknown) {
-  try { sessionStorage.setItem(key, JSON.stringify(value)); } catch {}
+  try { accountSessionStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
 
 export default function StandaloneWriterClient({ topic }: { topic: string }) {

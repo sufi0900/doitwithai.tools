@@ -1,3 +1,4 @@
+import { privateResponseHeaders } from "@/lib/auth/private-response";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
@@ -14,8 +15,8 @@ const CORS_HEADERS: Record<string, string> = {
 
 const NOINDEX_HEADERS: Record<string, string> = {
   "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet, noimageindex",
-  "Cache-Control": "private, no-store, no-cache, must-revalidate",
-  "CDN-Cache-Control": "private, no-store",
+  ...privateResponseHeaders,
+  Vary: "RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Url, Cookie, Authorization",
 };
 
 export function middleware(request: NextRequest) {
@@ -53,6 +54,7 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/s/") ||
     pathname.startsWith("/api/website-builder") ||
     pathname.startsWith("/api/projects") ||
+    pathname.startsWith("/api/account/") ||
     pathname.startsWith("/api/billing") ||
     pathname.startsWith("/api/writer-workspace") ||
     pathname === "/auth" ||
@@ -93,6 +95,7 @@ export const config = {
     "/s/:path*",
     "/api/website-builder/:path*",
     "/api/projects/:path*",
+    "/api/account/:path*",
     "/api/billing/:path*",
     "/api/writer-workspace/:path*",
     "/auth",

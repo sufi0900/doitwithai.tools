@@ -1,5 +1,6 @@
 "use client";
 
+import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -72,7 +73,7 @@ export function ModularSiteInspector({
       formData.append("file", file);
       formData.append("kind", "featured-banner");
 
-      const res = await fetch("/api/studio/media/upload", {
+      const res = await authorizedWebsiteFetch("/api/studio/media/upload", {
         method: "POST",
         body: formData,
       });

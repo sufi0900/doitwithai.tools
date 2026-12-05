@@ -1,5 +1,6 @@
 "use client";
 
+import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -333,7 +334,7 @@ export function StudioTechnicalV3Workspace({
       setLoading(true);
 
       try {
-        const res = await fetch("/api/studio/technical-v2", {
+        const res = await authorizedWebsiteFetch("/api/studio/technical-v2", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: { params: { projectId: 
 
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user || user.is_anonymous) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { data: canonical, error } = await supabase
     .from("website_projects")

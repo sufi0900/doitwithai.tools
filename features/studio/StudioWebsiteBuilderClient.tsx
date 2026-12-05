@@ -1,5 +1,6 @@
 "use client";
 
+import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -93,7 +94,7 @@ export default function StudioWebsiteBuilderClient() {
 
     const unsub = subscribeStudioState(() => setStudio(loadStudioState()));
 
-    fetch("/api/website-builder/overview")
+    authorizedWebsiteFetch("/api/website-builder/overview")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data && Array.isArray(data.websites)) {

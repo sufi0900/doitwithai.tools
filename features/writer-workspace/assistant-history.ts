@@ -1,3 +1,4 @@
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { browserAccounts } from "@/features/tools-workspace/supabase";
 import type { AssistantThread } from "./article-assistant";
 
@@ -8,7 +9,7 @@ import type { AssistantThread } from "./article-assistant";
 export function readLocalAssistantThreadsSync(storageKey: string): AssistantThread[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(storageKey);
+    const raw = accountLocalStorage.getItem(storageKey);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -29,7 +30,7 @@ export function writeLocalAssistantThreadsSync(
 ): boolean {
   if (typeof window === "undefined") return false;
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 30)));
+    accountLocalStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 30)));
     return true;
   } catch {
     return false;

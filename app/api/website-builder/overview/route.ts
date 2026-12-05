@@ -1,3 +1,4 @@
+import { privateResponseHeaders } from "@/lib/auth/private-response";
 import { NextResponse } from "next/server";
 import { hasSupabaseConfig } from "@/features/website-builder/lib/supabase/config";
 import { createSupabaseServerClient } from "@/features/website-builder/lib/supabase/server";
@@ -34,14 +35,14 @@ export async function GET() {
     error: authError,
   } = await supabase.auth.getUser();
 
-  if (authError || !user) {
+  if (authError || !user || user.is_anonymous) {
     return NextResponse.json({
       authenticated: false,
       userEmail: null,
       websites: [],
       internalLinks: [],
       storageConfigured: true,
-    });
+    }, { status: 401, headers: privateResponseHeaders });
   }
 
   const { data: rows, error } = await supabase
@@ -49,6 +50,7 @@ export async function GET() {
     .select(
       "id, name, creation_mode, template_id, revision, document, updated_at, variant_of_project_id",
     )
+    .eq("owner_id", user.id)
     .order("updated_at", { ascending: false });
 
   if (error) {
@@ -176,5 +178,5 @@ export async function GET() {
     websites,
     internalLinks,
     storageConfigured: true,
-  });
+  }, { headers: privateResponseHeaders });
 }

@@ -1,6 +1,7 @@
 "use client";
 import {
   createContext,
+  Fragment,
   useCallback,
   useContext,
   useEffect,
@@ -12,16 +13,19 @@ import { Info, X } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import {
   browserAccounts,
+  browserAuthStorageKey,
   accountsConfigured,
   safeReturnPath,
 } from "./supabase";
+import { accountLocalStorage, setAccountStorageIdentity } from "@/lib/auth/session-isolation";
+import { hydratePrivateDocuments } from "@/lib/studio/private-documents";
 import { tools } from "../tool-catalog/catalog";
 
 const valid = new Set(tools.map((t) => t.id));
 
 function read(key: string): string[] {
   try {
-    const data = JSON.parse(localStorage.getItem(key) || "[]");
+    const data = JSON.parse(accountLocalStorage.getItem(key) || "[]");
     return Array.isArray(data)
       ? data.filter((x) => typeof x === "string" && valid.has(x)).slice(0, 100)
       : [];
@@ -100,7 +104,8 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     [activeTopic, setActiveTopic] = useState(""),
     [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const identity = useRef<string | null>(null),
+  const identity = useRef<string | null | undefined>(undefined),
+    signingOut = useRef(false),
     busy = useRef(new Set<string>());
 
   // Sync view with URL hash on mount, hashchange, and popstate
@@ -143,46 +148,102 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setSaved(read("tools:saved"));
-    setLocalCount(read("tools:saved").length);
-    setRecent(read("tools:recent"));
     let active = true;
+    let verification = 0;
     let dispose = () => {};
+    const finish = (verifiedUser: User | null) => {
+      identity.current = verifiedUser?.id ?? null;
+      setAccountStorageIdentity(identity.current);
+      const update = () => {
+        if (!active || signingOut.current || identity.current !== (verifiedUser?.id ?? null)) return;
+        setUser(verifiedUser);
+        const bookmarks = read("tools:saved");
+        setSaved(bookmarks);
+        setLocalCount(bookmarks.length);
+        setRecent(read("tools:recent"));
+        setLikes([]);
+        setReady(!verifiedUser);
+        setAuthReady(true);
+      };
+      if (verifiedUser && window.location.pathname !== "/auth/callback") {
+        void hydratePrivateDocuments(verifiedUser.id).catch(() => {}).finally(update);
+      } else {
+        update();
+      }
+    };
+    const fence = () => {
+      ++verification;
+      identity.current = undefined;
+      setAccountStorageIdentity(undefined);
+      setAuthReady(false);
+      setUser(null);
+      setSaved([]);
+      setRecent([]);
+      setLikes([]);
+      setPending([]);
+    };
+    const restorePage = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        fence();
+        window.location.reload();
+      }
+    };
+    const storageChanged = (event: StorageEvent) => {
+      if (identity.current && event.key === browserAuthStorageKey() && event.newValue === null) {
+        fence();
+        window.location.replace("/");
+      }
+    };
+    const cloudFailure = () => setMessage("Cloud sync failed. Your device copy is still available.");
+    window.addEventListener("pageshow", restorePage);
+    window.addEventListener("storage", storageChanged);
+    window.addEventListener("studio:cloud-save-failed", cloudFailure);
     browserAccounts()
       .then((client) => {
         if (!active) return;
         if (!client) {
-          setAuthReady(true);
-          setReady(true);
+          finish(null);
           return;
         }
-        const {
-          data: { subscription },
-        } = client.auth.onAuthStateChange((_event, session) => {
-          if (active) {
-            const nextId = session?.user.id || null;
-            if (identity.current !== nextId || _event === "INITIAL_SESSION") {
-              identity.current = nextId;
-              setSaved(read("tools:saved"));
-              setLikes([]);
-              setReady(!session);
-              setMessage("");
-            }
-            setUser(session?.user || null);
-            setAuthReady(true);
+        const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
+          if (!active || signingOut.current) return;
+          const announcedId = session?.user.is_anonymous ? null : session?.user.id ?? null;
+          if (identity.current === announcedId && event !== "INITIAL_SESSION") return;
+          if (identity.current !== undefined && identity.current !== announcedId) {
+            fence();
+            if (window.location.pathname === "/auth/callback") return;
+            window.location.replace(announcedId ? window.location.href : "/");
+            return;
           }
+          const request = ++verification;
+          if (!announcedId) {
+            finish(null);
+            return;
+          }
+          // Supabase serializes its callback. Verify outside the callback to avoid deadlocking it.
+          window.setTimeout(() => {
+            void client.auth.getUser(session?.access_token)
+              .then(({ data, error }) => {
+                if (!active || request !== verification || signingOut.current) return;
+                const verified = data.user;
+                finish(!error && verified?.id === announcedId && !verified.is_anonymous ? verified : null);
+              })
+              .catch(() => {
+                if (active && request === verification && !signingOut.current) finish(null);
+              });
+          }, 0);
         });
         dispose = () => subscription.unsubscribe();
       })
       .catch(() => {
-        if (active) {
-          setAuthReady(true);
-          setReady(true);
-        }
+        if (active && !signingOut.current) finish(null);
       });
     return () => {
       active = false;
       dispose();
+      window.removeEventListener("pageshow", restorePage);
+      window.removeEventListener("storage", storageChanged);
+      window.removeEventListener("studio:cloud-save-failed", cloudFailure);
     };
   }, []);
 
@@ -354,7 +415,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
               ? Array.from(new Set([...old, id]))
               : old.filter((x) => x !== id);
             try {
-              localStorage.setItem("tools:saved", JSON.stringify(next));
+              accountLocalStorage.setItem("tools:saved", JSON.stringify(next));
               setLocalCount(next.length);
             } catch {
               /* ignore */
@@ -387,7 +448,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
         const isRemoving = old.includes(id);
         const next = isRemoving ? old.filter((x) => x !== id) : [...old, id];
         try {
-          localStorage.setItem("tools:saved", JSON.stringify(next));
+          accountLocalStorage.setItem("tools:saved", JSON.stringify(next));
           setLocalCount(next.length);
           setMessage(
             isRemoving
@@ -410,7 +471,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     setRecent((old) => {
       const next = [id, ...old.filter((x) => x !== id)].slice(0, 12);
       try {
-        localStorage.setItem("tools:recent", JSON.stringify(next));
+        accountLocalStorage.setItem("tools:recent", JSON.stringify(next));
       } catch {}
       return next;
     });
@@ -424,7 +485,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       if (!saved.includes(id) && !(await action(id, "bookmark", true))) return;
     }
     try {
-      localStorage.removeItem("tools:saved");
+      accountLocalStorage.removeItem("tools:saved");
       setLocalCount(0);
     } catch {}
     setMessage("Your device bookmarks are now saved to your account.");
@@ -448,13 +509,18 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
           void signIn(returnPath);
         },
         signOut: () => {
-          void browserAccounts()
-            .then(async (c) => {
-              const result = await c?.auth.signOut();
-              if (result?.error) throw result.error;
-              window.location.replace("/");
-            })
-            .catch(() => setMessage("Sign-out failed. Please try again."));
+          if (signingOut.current) return;
+          signingOut.current = true;
+          identity.current = undefined;
+          setAccountStorageIdentity(undefined);
+          setAuthReady(false);
+          setUser(null);
+          setSaved([]);
+          setRecent([]);
+          setLikes([]);
+          setPending([]);
+          void import("./sign-out").then(({ signOutOfWorkspace }) => signOutOfWorkspace())
+            .catch(() => window.location.replace("/"));
         },
         visit,
         sync: () => {
@@ -471,7 +537,11 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
         setSidebarCollapsed,
       }}
     >
-      {children}
+      <Fragment key={typeof window !== "undefined" && window.location.pathname === "/auth/callback"
+        ? "oauth-callback"
+        : user?.id ?? (authReady ? "guest" : "pending")}>
+        {children}
+      </Fragment>
       {message && (
         <div
           role="status"

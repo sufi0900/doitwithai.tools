@@ -1,5 +1,6 @@
 "use client";
 
+import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -387,7 +388,7 @@ export default function StudioKeywordsClient() {
 
     setLaunchingId(item.id);
     try {
-      const quotaRes = await fetch("/api/billing/quota", {
+      const quotaRes = await authorizedWebsiteFetch("/api/billing/quota", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -404,6 +405,10 @@ export default function StudioKeywordsClient() {
         return;
       }
 
+      if (!quotaRes.ok) {
+        setDiscoveryError({ code: "QUOTA_UNAVAILABLE", message: "Could not verify your account quota. Please try again.", status: quotaRes.status, retryable: true });
+        return;
+      }
       const projectId = await seedKeywordIntoWriterStudio({
         keyword: item.keyword,
         suggestedTitle: item.suggestedTitle,
@@ -424,6 +429,7 @@ export default function StudioKeywordsClient() {
             : k,
         ),
       }));
+      void updateSavedKeyword(item, "drafting");
       const latest = loadStudioState();
       const currentSiteId = latest.sites.find((site) => site.id === latest.activeSiteId)?.id || latest.sites[0]?.id;
       if (currentSiteId === activeSite?.id && window.location.pathname === "/studio/keywords") {
@@ -432,6 +438,19 @@ export default function StudioKeywordsClient() {
     } finally {
       setLaunchingId(null);
     }
+  };
+
+  const updateSavedKeyword = async (item: SavedKeywordItem, status?: SavedKeywordItem["status"]) => {
+    const resource = { siteId: item.siteId, keyword: item.keyword };
+    const path = "/api/studio/cloud/keywords";
+    const response = await authorizedWebsiteFetch(status ? path : `${path}?${new URLSearchParams(resource)}`, status
+      ? { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...resource, status }) }
+      : { method: "DELETE" }).catch(() => null);
+    if (!response?.ok) {
+      setDiscoveryError({ code: "SAVE_FAILED", message: "Could not update this keyword in your account. Please try again.", status: response?.status ?? 0, retryable: true });
+      return false;
+    }
+    return true;
   };
 
   const handleOpenLinkedArticle = (item: SavedKeywordItem) => {
@@ -449,8 +468,9 @@ export default function StudioKeywordsClient() {
     void handleSendToWriter(item);
   };
 
-  const handleToggleKeywordPublished = (item: SavedKeywordItem) => {
+  const handleToggleKeywordPublished = async (item: SavedKeywordItem) => {
     const nextPublished = item.status !== "published";
+    if (!await updateSavedKeyword(item, nextPublished ? "published" : "written")) return;
     const linkedId =
       articles.find((a) => a.projectId === item.articleProjectId)?.projectId ||
       articles.find(
@@ -471,7 +491,8 @@ export default function StudioKeywordsClient() {
     }));
   };
 
-  const handleScheduleInPlanner = (item: SavedKeywordItem) => {
+  const handleScheduleInPlanner = async (item: SavedKeywordItem) => {
+    if (!await updateSavedKeyword(item, "planned")) return;
     const due = new Date(Date.now() + 3 * 86_400_000)
       .toISOString()
       .slice(0, 10);
@@ -502,10 +523,11 @@ export default function StudioKeywordsClient() {
     router.push("/studio/planner");
   };
 
-  const handleDeleteKeyword = (id: string) => {
+  const handleDeleteKeyword = async (item: SavedKeywordItem) => {
+    if (!await updateSavedKeyword(item)) return;
     saveStudioStateOptimistic((prev) => ({
       ...prev,
-      keywords: prev.keywords.filter((k) => k.id !== id),
+      keywords: prev.keywords.filter((k) => k.id !== item.id),
     }));
   };
 
@@ -979,7 +1001,7 @@ export default function StudioKeywordsClient() {
 
                           <button
                             type="button"
-                            onClick={() => handleDeleteKeyword(item.id)}
+                            onClick={() => void handleDeleteKeyword(item)}
                             title="Remove keyword"
                             className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                           >

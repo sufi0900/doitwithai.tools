@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage, accountSessionStorage } from "@/lib/auth/session-isolation";
 import { Code2, Copy, RotateCcw, Volume2, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -102,8 +103,8 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     if (!contextReady) return;
     try {
       const raw =
-        sessionStorage.getItem(`wb_held_items:${projectId}`) ||
-        localStorage.getItem(`wb_held_items:${projectId}`);
+        accountSessionStorage.getItem(`wb_held_items:${projectId}`) ||
+        accountLocalStorage.getItem(`wb_held_items:${projectId}`);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) setHeldItems(parsed);
@@ -155,7 +156,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     if (!isMultiToolFlagship || isEmbeddedPreview) return;
     const pid = state.present.projectId;
     try {
-      const savedBp = window.localStorage.getItem(`wb_blueprint_v2:${pid}`);
+      const savedBp = accountLocalStorage.getItem(`wb_blueprint_v2:${pid}`);
       if (savedBp) {
         const parsed = JSON.parse(savedBp) as SiteBlueprintV2;
         if (parsed && parsed.schemaVersion === 2) {
@@ -194,7 +195,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     (next: SiteBlueprintV2) => {
       setBlueprint(next);
       try {
-        window.localStorage.setItem(
+        accountLocalStorage.setItem(
           `wb_blueprint_v2:${state.present.projectId}`,
           JSON.stringify(next),
         );
@@ -331,7 +332,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     let stored: unknown = hydratedDocument.current;
     if (!stored) {
       try {
-        stored = JSON.parse(localStorage.getItem(DEMO_STUDIO_STORAGE_KEY) ?? "null");
+        stored = JSON.parse(accountLocalStorage.getItem(DEMO_STUDIO_STORAGE_KEY) ?? "null");
       } catch {
         stored = undefined;
       }
@@ -345,7 +346,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     if (persistence === "local" && !isDemoMode) {
       if (!workspaceHref && state.present.projectId === "demo-portfolio") {
         try {
-          localStorage.setItem(DEMO_STUDIO_STORAGE_KEY, JSON.stringify(state.present));
+          accountLocalStorage.setItem(DEMO_STUDIO_STORAGE_KEY, JSON.stringify(state.present));
         } catch {}
       }
       if (workspaceHref || isLocalPreviewAuthBypassEnabled()) {
@@ -794,8 +795,8 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
               setHeldItems([]);
               try {
                 const pid = state.present.projectId;
-                sessionStorage.removeItem(`wb_held_items:${pid}`);
-                localStorage.removeItem(`wb_held_items:${pid}`);
+                accountSessionStorage.removeItem(`wb_held_items:${pid}`);
+                accountLocalStorage.removeItem(`wb_held_items:${pid}`);
               } catch {}
             }}
           >

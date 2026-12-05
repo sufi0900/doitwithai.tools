@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 /**
  * Studio Article Library
  * ----------------------
@@ -64,7 +65,7 @@ export const ARTICLE_STATUS_LABELS: Record<StudioArticleStatus, string> = {
 export function getPublishedArticleIds(siteId?: string | null): Set<string> {
   if (typeof window === "undefined") return new Set();
   try {
-    const raw = window.localStorage.getItem(studioSiteKey(siteId, "writer:published"));
+    const raw = accountLocalStorage.getItem(studioSiteKey(siteId, "writer:published"));
     const parsed: Record<string, boolean> = raw ? JSON.parse(raw) : {};
     return new Set(Object.keys(parsed).filter((id) => parsed[id] === true));
   } catch {
@@ -95,10 +96,10 @@ export function toggleArticlePublished(
   if (!projectId || typeof window === "undefined") return;
   try {
     const key = studioSiteKey(siteId, "writer:published");
-    const raw = window.localStorage.getItem(key);
+    const raw = accountLocalStorage.getItem(key);
     const records = raw ? JSON.parse(raw) as Record<string, boolean> : {};
     records[projectId] = published;
-    window.localStorage.setItem(key, JSON.stringify(records));
+    accountLocalStorage.setItem(key, JSON.stringify(records));
   } catch {
     /* ignore storage restrictions */
   }
@@ -157,8 +158,8 @@ export async function loadStudioArticleLibrary(
   // The old publication index is keyed by unique project ID. Read only IDs
   // belonging to this scope and persist them with the scoped publication flags.
   try {
-    const legacy = JSON.parse(window.localStorage.getItem(STUDIO_PUBLISHED_ARTICLES_KEY) || "[]") as unknown;
-    const scoped = JSON.parse(window.localStorage.getItem(studioSiteKey(site?.id, "writer:published")) || "{}") as Record<string, boolean>;
+    const legacy = JSON.parse(accountLocalStorage.getItem(STUDIO_PUBLISHED_ARTICLES_KEY) || "[]") as unknown;
+    const scoped = JSON.parse(accountLocalStorage.getItem(studioSiteKey(site?.id, "writer:published")) || "{}") as Record<string, boolean>;
     const summaryIds = new Set(summaries.filter((article) => studioArticleMatchesSite(article, site, sites)).map((article) => article.projectId));
     if (Array.isArray(legacy)) {
       for (const id of legacy) {
@@ -219,7 +220,7 @@ export function filterArticlesForSite(
 
 export function readActiveWriterProject(siteId?: string | null): string {
   try {
-    return window.localStorage.getItem(studioSiteKey(siteId, "writer:lastArticleId")) || "";
+    return accountLocalStorage.getItem(studioSiteKey(siteId, "writer:lastArticleId")) || "";
   } catch {
     return "";
   }
@@ -228,8 +229,8 @@ export function readActiveWriterProject(siteId?: string | null): string {
 export function setActiveWriterProject(projectId: string, siteId?: string | null): void {
   try {
     const key = studioSiteKey(siteId, "writer:lastArticleId");
-    if (projectId) window.localStorage.setItem(key, projectId);
-    else window.localStorage.removeItem(key);
+    if (projectId) accountLocalStorage.setItem(key, projectId);
+    else accountLocalStorage.removeItem(key);
   } catch {}
 }
 

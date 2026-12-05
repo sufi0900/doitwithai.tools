@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { accountLocalStorage, setAccountStorageIdentity } from "../lib/auth/session-isolation";
 import { test } from "node:test";
 import { blankProject, workspace } from "../features/writer-workspace/model";
 import { bindStudioWriterWebsite } from "../features/writer-workspace/studio-website";
@@ -17,7 +18,7 @@ function website(id: string, url: string): ConnectedStudioSite {
   return {
     id, url, name: id, niche: "", audience: "", primaryGoal: "",
     brandColorHex: "#5271FF", sitemapUrls: [], auditSnapshot: null,
-    createdAtIso: "", updatedAtIso: "",
+    sourceType: "external-url", createdAtIso: "", updatedAtIso: "",
   };
 }
 
@@ -27,6 +28,8 @@ function storage() {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => values.set(key, value),
     removeItem: (key: string) => values.delete(key),
+    get length() { return values.size; },
+    key: (index: number) => [...values.keys()][index] ?? null,
   };
 }
 
@@ -59,6 +62,7 @@ test("legacy Studio data migrates by site ID and article, keyword, social, and a
     configurable: true,
     value: { localStorage, sessionStorage, dispatchEvent: () => true },
   });
+  setAccountStorageIdentity("site-test-user");
   try {
     const first = website("site-a", "https://alpha.example");
     const second = website("site-b", "https://beta.example");
@@ -68,15 +72,15 @@ test("legacy Studio data migrates by site ID and article, keyword, social, and a
       status: "backlog", intent: "informational", clusterName: "Cluster",
       kdEstimate: 5, suggestedTitle: "", suggestedSlug: "", createdAtIso: "",
     }));
-    localStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify({
+    accountLocalStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify({
       ...createDefaultStudioState(), activeSiteId: first.id, sites, keywords,
     }));
     saveStudioStateOptimistic((state) => ({ ...state, activeSiteId: second.id }));
     assert.equal(loadStudioState().activeSiteId, second.id);
     assert.deepEqual(loadStudioState().keywords.map((item) => item.id), keywords.map((item) => item.id));
-    assert.doesNotMatch(localStorage.getItem(STUDIO_STORAGE_KEY)!, /shared keyword|alpha\.example/);
-    assert.doesNotMatch(localStorage.getItem(studioSiteKey(first.id, "workspace"))!, /beta\.example|term-site-b/);
-    assert.doesNotMatch(localStorage.getItem(studioSiteKey(second.id, "workspace"))!, /alpha\.example|term-site-a/);
+    assert.doesNotMatch(accountLocalStorage.getItem(STUDIO_STORAGE_KEY)!, /shared keyword|alpha\.example/);
+    assert.doesNotMatch(accountLocalStorage.getItem(studioSiteKey(first.id, "workspace"))!, /beta\.example|term-site-b/);
+    assert.doesNotMatch(accountLocalStorage.getItem(studioSiteKey(second.id, "workspace"))!, /alpha\.example|term-site-a/);
 
     const draft = blankProject();
     draft.keywordCluster.primaryKeyword = "shared keyword";
@@ -86,12 +90,12 @@ test("legacy Studio data migrates by site ID and article, keyword, social, and a
     setActiveWriterProject(article.projectId, first.id);
     assert.equal(readActiveWriterProject(first.id), article.projectId);
     assert.equal(readActiveWriterProject(second.id), "");
-    assert.equal(localStorage.getItem("prism-writer-active-v1"), null);
-    assert.equal(localStorage.getItem("doitwithai_blog_active_project_v1"), null);
-    assert.equal(localStorage.getItem("doitwithai_blog_projects_index_v1"), null);
-    assert.ok(localStorage.getItem(studioSiteKey(first.id, "writer:projectIndex"))?.includes(article.projectId));
+    assert.equal(accountLocalStorage.getItem("prism-writer-active-v1"), null);
+    assert.equal(accountLocalStorage.getItem("doitwithai_blog_active_project_v1"), null);
+    assert.equal(accountLocalStorage.getItem("doitwithai_blog_projects_index_v1"), null);
+    assert.ok(accountLocalStorage.getItem(studioSiteKey(first.id, "writer:projectIndex"))?.includes(article.projectId));
 
-    localStorage.setItem(STUDIO_PUBLISHED_ARTICLES_KEY, JSON.stringify([article.projectId]));
+    accountLocalStorage.setItem(STUDIO_PUBLISHED_ARTICLES_KEY, JSON.stringify([article.projectId]));
     const firstArticles = await loadStudioArticleLibrary(first, sites);
     assert.equal(firstArticles[0]?.status, "published");
     assert.deepEqual(await loadStudioArticleLibrary(second, sites), []);
@@ -120,6 +124,7 @@ test("legacy Studio data migrates by site ID and article, keyword, social, and a
       assert.equal(readLocalAuditHistory(pillar, first.url, first.id).length, 1);
     }
   } finally {
+    setAccountStorageIdentity(undefined);
     Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
   }
 });
@@ -131,7 +136,9 @@ test("refresh replaces junk Brand DNA and unused starter ideas for only the refr
     configurable: true,
     value: { localStorage, sessionStorage: storage(), dispatchEvent: () => true },
   });
+  setAccountStorageIdentity("site-test-user");
   t.after(() => {
+    setAccountStorageIdentity(undefined);
     Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
   });
   const ai = { ...website("ai", "https://doitwithai.tools"), niche: "Join our newsletter" };
@@ -143,7 +150,7 @@ test("refresh replaces junk Brand DNA and unused starter ideas for only the refr
   };
   const planned = { ...legacy, id: "kept-plan", keyword: "planned keyword", status: "planned" as const };
   const other = { ...legacy, id: "other-site-keyword", siteId: rugs.id };
-  localStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify({
+  accountLocalStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify({
     ...createDefaultStudioState(), activeSiteId: rugs.id, sites: [ai, rugs],
     keywords: [legacy, planned, other],
   }));

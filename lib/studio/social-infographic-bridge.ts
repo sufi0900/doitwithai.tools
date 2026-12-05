@@ -1,3 +1,4 @@
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 /**
  * Studio Social & Email Infographic Bridge
  * ----------------------------------------
@@ -589,7 +590,7 @@ export function buildStandaloneCampaignProject(
 }
 
 function readSocialStore<T>(key: string, fallback: T): T {
-  try { return JSON.parse(window.localStorage.getItem(key) || "null") as T ?? fallback; }
+  try { return JSON.parse(accountLocalStorage.getItem(key) || "null") as T ?? fallback; }
   catch { return fallback; }
 }
 
@@ -604,7 +605,7 @@ export function loadStandaloneCampaigns(
   const migrated = Array.isArray(legacy) ? legacy.filter((c) =>
     c?.id && ((c.siteId && c.siteId !== "general" ? c.siteId : undefined) === scope),
   ) : [];
-  try { window.localStorage.setItem(key, JSON.stringify(migrated)); } catch {}
+  try { accountLocalStorage.setItem(key, JSON.stringify(migrated)); } catch {}
   return migrated;
 }
 
@@ -615,7 +616,7 @@ export function saveStandaloneCampaign(
   const all = loadStandaloneCampaigns(campaign.siteId).filter((c) => c.id !== campaign.id);
   const next = [campaign, ...all].slice(0, 100);
   try {
-    window.localStorage.setItem(
+    accountLocalStorage.setItem(
       studioSiteKey(campaign.siteId === "general" ? null : campaign.siteId, "social:campaigns"),
       JSON.stringify(next),
     );
@@ -630,7 +631,7 @@ export function deleteStandaloneCampaign(id: string, siteId?: string): void {
   if (typeof window === "undefined") return;
   const next = loadStandaloneCampaigns(siteId).filter((c) => c.id !== id);
   try {
-    window.localStorage.setItem(
+    accountLocalStorage.setItem(
       studioSiteKey(siteId, "social:campaigns"),
       JSON.stringify(next),
     );
@@ -650,7 +651,7 @@ function migrateChannelStatuses(ids: Set<string>, siteId?: string) {
   const matched = Object.fromEntries(Object.entries(legacy).filter(([key]) => ids.has(key.split("::")[0]!)));
   if (!Object.keys(matched).some((key) => !(key in scoped))) return;
   try {
-    window.localStorage.setItem(studioSiteKey(siteId, "social:status"), JSON.stringify({ ...matched, ...scoped }));
+    accountLocalStorage.setItem(studioSiteKey(siteId, "social:status"), JSON.stringify({ ...matched, ...scoped }));
   } catch {}
 }
 
@@ -671,7 +672,7 @@ export function setChannelAssetStatus(
   };
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(studioSiteKey(siteId, "social:status"), JSON.stringify(next));
+      accountLocalStorage.setItem(studioSiteKey(siteId, "social:status"), JSON.stringify(next));
     } catch {
       /* ignore */
     }

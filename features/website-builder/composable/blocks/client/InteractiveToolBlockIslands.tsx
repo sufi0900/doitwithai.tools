@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import React, { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, KeyRound, Play, Search } from "lucide-react";
@@ -31,7 +32,7 @@ function useOptionalByokKey(): [string | null, (next: string | null) => void] {
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(BYOK_STORAGE_KEY);
+      const saved = accountLocalStorage.getItem(BYOK_STORAGE_KEY);
       if (saved && saved.trim()) {
         setByokKey(saved.trim());
       }
@@ -44,9 +45,9 @@ function useOptionalByokKey(): [string | null, (next: string | null) => void] {
     setByokKey(next);
     try {
       if (next && next.trim()) {
-        window.localStorage.setItem(BYOK_STORAGE_KEY, next.trim());
+        accountLocalStorage.setItem(BYOK_STORAGE_KEY, next.trim());
       } else {
-        window.localStorage.removeItem(BYOK_STORAGE_KEY);
+        accountLocalStorage.removeItem(BYOK_STORAGE_KEY);
       }
     } catch {
       // Ignore storage access errors in sandboxed iframes
@@ -900,7 +901,7 @@ export function SyncedWriterBlogClient({
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem("doitwithai-website-builder-sites-v1");
+      const raw = accountLocalStorage.getItem("doitwithai-website-builder-sites-v1");
       if (!raw) return;
       const parsed = JSON.parse(raw) as unknown;
       if (!Array.isArray(parsed)) return;

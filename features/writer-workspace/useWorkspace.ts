@@ -1,4 +1,5 @@
 "use client";
+import { accountLocalStorage, accountSessionStorage, accountStorageGeneration, currentAccountId } from "@/lib/auth/session-isolation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   listSavedBlogProjects,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/blog-writer/project-storage-db";
 import type { BlogProjectMetaSummary } from "@/lib/blog-writer/project-storage-db";
 import type { Project } from "./types";
+import { saveWriterCloudCopy } from "./writer-cloud";
 import { blankProject, workspace } from "./model";
 import { notifyStudioArticlesChanged, setActiveWriterProject } from "@/lib/studio/article-library";
 import { studioArticleMatchesSite } from "@/lib/studio/site-scope";
@@ -41,21 +43,24 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
   const save = useCallback(
     (p: Project = current.current) => {
       lastQueued.current = p;
+      const generation = accountStorageGeneration();
       const task = async () => {
+        if (generation !== accountStorageGeneration()) return;
         if (mounted.current) setSaving(true);
         try {
           await saveBlogProject(p, { activate: !managed });
           const durable = (await getBlogStorageBackend()) === "indexeddb";
+          if (generation !== accountStorageGeneration()) return;
+          const cloudSaved = currentAccountId() ? await saveWriterCloudCopy(p).then(() => true, () => false) : undefined;
+          if (generation !== accountStorageGeneration()) return;
           if (mounted.current) {
             setPersistent(durable);
             if (current.current === p) {
               persisted.current = p;
-              setSaved(durable);
-              setSaveError(
-                durable
-                  ? ""
-                  : "Browser storage is unavailable. This session is temporary; download a project backup.",
-              );
+              setSaved(durable || cloudSaved === true);
+              setSaveError(cloudSaved === false
+                ? (durable ? "Saved on this device. Cloud sync failed." : "Could not save this draft. Download a backup before leaving.")
+                : (durable || cloudSaved ? "" : "Browser storage is unavailable. Download a project backup."));
             }
           }
           await refresh();
@@ -90,11 +95,11 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
         try {
           pendingNew =
             typeof window !== "undefined" &&
-            !managed && window.sessionStorage.getItem("prism-writer-pending-new") === "1";
+            !managed && accountSessionStorage.getItem("prism-writer-pending-new") === "1";
         } catch {}
         let active = "";
         try {
-          if (!managed) active = localStorage.getItem(ACTIVE) || "";
+          if (!managed) active = accountLocalStorage.getItem(ACTIVE) || "";
         } catch {}
         const selected = initialProjectId
           ? list.find((p) => p.projectId === initialProjectId)
@@ -108,8 +113,8 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
           try {
             if (managed) setActiveWriterProject(p.projectId, initialSite?.id);
             else {
-              window.sessionStorage.removeItem("prism-writer-pending-new");
-              localStorage.setItem(ACTIVE, p.projectId);
+              accountSessionStorage.removeItem("prism-writer-pending-new");
+              accountLocalStorage.setItem(ACTIVE, p.projectId);
             }
           } catch {}
         }
@@ -200,7 +205,7 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
   const activate = (p: Project) => {
     try {
       if (managed) setActiveWriterProject(p.projectId, studioSite?.id);
-      else localStorage.setItem(ACTIVE, p.projectId);
+      else accountLocalStorage.setItem(ACTIVE, p.projectId);
     } catch {}
     current.current = p;
     setState(p);

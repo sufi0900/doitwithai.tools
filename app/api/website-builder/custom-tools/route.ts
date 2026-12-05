@@ -5,7 +5,7 @@ import {
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
 import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
-import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { getAuthenticatedStudioSupabase, getOwnedBuilderSite } from "@/lib/studio/supabase-auth.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 15;
@@ -94,6 +94,9 @@ export async function POST(request: Request) {
 
   try {
     const body = submitToolSchema.parse(await request.json());
+    if (body.siteId && !await getOwnedBuilderSite(auth, body.siteId)) {
+      return studioErrorResponse("FORBIDDEN", "This website is unavailable.", 403);
+    }
 
     const { data, error } = await auth.supabase
       .from("builder_custom_tool_submissions")

@@ -1,5 +1,6 @@
 "use client";
 
+import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -161,7 +162,7 @@ export function ComposableStudioClient({
     setFreeDraftsUsed(usage.freeDraftsUsed);
 
     const controller = new AbortController();
-    fetch("/api/billing/quota", { signal: controller.signal })
+    authorizedWebsiteFetch("/api/billing/quota", { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then(
         (

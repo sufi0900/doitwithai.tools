@@ -1,3 +1,4 @@
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { NextResponse } from "next/server";
 import {
   STUDIO_SECURITY_HEADERS,
@@ -20,6 +21,8 @@ export const maxDuration = 20;
  * or JSON `{ dataUrl, kind, siteId, projectId }`.
  */
 export async function POST(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
   try {
     const edgeLimit = await enforceEdgeRateLimit(
       request,
@@ -41,7 +44,7 @@ export async function POST(request: Request) {
     let kind: StudioMediaKind = "featured-banner";
     let siteId = "";
     let projectId = "";
-    let userId = "workspace";
+    const userId = auth.userId;
 
     if (contentType.includes("multipart/form-data")) {
       const form = await request.formData();
@@ -67,14 +70,12 @@ export async function POST(request: Request) {
       kind = (String(form.get("kind") || "featured-banner") as StudioMediaKind);
       siteId = String(form.get("siteId") || "");
       projectId = String(form.get("projectId") || "");
-      userId = String(form.get("userId") || "workspace");
     } else {
       const body = (await request.json()) as {
         dataUrl?: string;
         kind?: StudioMediaKind;
         siteId?: string;
         projectId?: string;
-        userId?: string;
       };
       const match = /^data:([^;]+);base64,([A-Za-z0-9+/=]+)$/.exec(
         (body.dataUrl || "").trim(),
@@ -93,7 +94,6 @@ export async function POST(request: Request) {
       kind = body.kind || "featured-banner";
       siteId = body.siteId || "";
       projectId = body.projectId || "";
-      userId = body.userId || "workspace";
     }
 
     const check = validateStudioMediaUpload({

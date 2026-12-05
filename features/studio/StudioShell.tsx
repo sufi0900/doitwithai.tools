@@ -1,5 +1,6 @@
 "use client";
 
+import { accountSessionStorage } from "@/lib/auth/session-isolation";
 import React, { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -27,6 +28,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { hydrateOwnedStudioSites } from "@/lib/studio/cloud-hydration";
 import { useWorkspace } from "@/features/tools-workspace/WorkspaceProvider";
 import RecentUrlsProvider from "@/features/tool-ui/recent-urls/RecentUrlsProvider";
 import {
@@ -207,13 +209,39 @@ function PublicStudio({ children, returnPath, directSignIn }: {
   );
 }
 
+function OwnedStudioFrame({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    hydrateOwnedStudioSites()
+      .then(() => { if (active) setStatus("ready"); })
+      .catch(() => { if (active) setStatus("error"); });
+    return () => { active = false; };
+  }, [attempt]);
+  if (status === "ready") return <StudioShellFrame>{children}</StudioShellFrame>;
+  return (
+    <main className="p-6 text-sm">
+      {status === "loading" ? <p role="status">Loading your Studio workspace…</p> : (
+        <div role="alert">
+          <p>Could not load your synced Studio workspace.</p>
+          <button className="mt-2 underline" type="button" onClick={() => {
+            setStatus("loading");
+            setAttempt((value) => value + 1);
+          }}>Try again</button>
+        </div>
+      )}
+    </main>
+  );
+}
+
 function PrivateStudio({ children, returnPath }: { children: ReactNode; returnPath: string }) {
   const account = useWorkspace();
   if (account?.authReady && account.user && !account.user.is_anonymous) {
     if (/^\/studio\/website-builder\/(?:draft|edit|visual|templates)\/[^/]+/.test(returnPath)) {
       return <div className="h-full min-h-0 w-full overflow-hidden">{children}</div>;
     }
-    return <StudioShellFrame key={account.user.id}>{children}</StudioShellFrame>;
+    return <OwnedStudioFrame key={account.user.id}>{children}</OwnedStudioFrame>;
   }
   return (
     <PublicStudio returnPath={returnPath}>
@@ -292,7 +320,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
     rememberActiveStudioSite(site?.id ?? null);
     setStudio(initial);
     try {
-      if (window.sessionStorage.getItem("doitwithai_studio_unlimited") === "1") {
+      if (accountSessionStorage.getItem("doitwithai_studio_unlimited") === "1") {
         setRuntime((prev) => ({ ...prev, unlimitedTesting: true }));
       }
     } catch {
@@ -311,7 +339,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
             providerLabel: String(data.providerLabel || "Studio Gateway"),
           });
           try {
-            window.sessionStorage.setItem(
+            accountSessionStorage.setItem(
               "doitwithai_studio_unlimited",
               isUnlim ? "1" : "0",
             );

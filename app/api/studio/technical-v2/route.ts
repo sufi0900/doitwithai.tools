@@ -1,3 +1,4 @@
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -36,6 +37,8 @@ interface CachedTechnicalPayload {
 }
 
 export async function POST(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
   try {
     const edgeLimit = await enforceEdgeRateLimit(
       request,
@@ -82,7 +85,7 @@ export async function POST(request: Request) {
       .update(`${safeUrl.href}|${body.includeCwv ? "cwv" : "nocwv"}`)
       .digest("hex")
       .slice(0, 24);
-    const kvKey = `studio:technical:v3:${cacheHash}`;
+    const kvKey = `studio:technical:v3:${auth.userId}:${cacheHash}`;
 
     if (!body.forceRefresh) {
       const cached = await readStudioKvJson<CachedTechnicalPayload>(kvKey);

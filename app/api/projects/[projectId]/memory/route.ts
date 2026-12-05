@@ -14,7 +14,7 @@ async function authorize({ params }: Context) {
   const { projectId } = params;
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user || user.is_anonymous) return null;
   const context = await ownedMemoryContext(supabase, projectId, user.id);
   return context ? { supabase, user, ...context } : null;
 }

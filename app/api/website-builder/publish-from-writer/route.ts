@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
-  if (authError || !user) {
+  if (authError || !user || user.is_anonymous) {
     return NextResponse.json(
       { error: "Sign in with Google to publish articles to your website." },
       { status: 401 },
@@ -71,6 +71,7 @@ export async function POST(request: Request) {
     .from("website_projects")
     .select("id, owner_id, name, revision, document")
     .eq("id", websiteId)
+    .eq("owner_id", user.id)
     .maybeSingle();
 
   if (projectError || !project) {

@@ -5,7 +5,7 @@ import {
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
 import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
-import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { getAuthenticatedStudioSupabase, getOwnedStudioSite } from "@/lib/studio/supabase-auth.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 15;
@@ -61,6 +61,9 @@ export async function GET(request: Request) {
     Math.max(1, Number.parseInt(url.searchParams.get("pageSize") || "50", 10) || 50),
   );
   const siteId = url.searchParams.get("siteId")?.trim() || "";
+  if (siteId && !await getOwnedStudioSite(auth, siteId)) {
+    return studioErrorResponse("FORBIDDEN", "This website is unavailable.", 403);
+  }
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
@@ -113,6 +116,9 @@ export async function POST(request: Request) {
 
   try {
     const body = createCampaignSchema.parse(await request.json());
+    if (body.siteId && !await getOwnedStudioSite(auth, body.siteId)) {
+      return studioErrorResponse("FORBIDDEN", "This website is unavailable.", 403);
+    }
     const { data, error } = await auth.supabase
       .from("studio_outreach_campaigns")
       .insert({

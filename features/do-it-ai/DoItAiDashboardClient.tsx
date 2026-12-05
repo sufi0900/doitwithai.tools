@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -796,11 +797,11 @@ export default function DoItAiDashboardClient() {
         return nonEmpty.length > 0 ? nonEmpty.slice(0, 25) : merged.slice(0, 5);
       };
 
-      const rawGuest = localStorage.getItem(STORAGE_KEY);
+      const rawGuest = accountLocalStorage.getItem(STORAGE_KEY);
       const guestSessions: ChatSession[] = rawGuest ? JSON.parse(rawGuest) : [];
 
       if (googleUser?.id) {
-        const rawUser = localStorage.getItem(
+        const rawUser = accountLocalStorage.getItem(
           `${STORAGE_KEY}_user_${googleUser.id}`,
         );
         const userLocalSessions: ChatSession[] = rawUser
@@ -845,13 +846,13 @@ export default function DoItAiDashboardClient() {
   useEffect(() => {
     if (sessions.length === 0) return;
     try {
-      localStorage.setItem(
+      accountLocalStorage.setItem(
         activeStorageKey,
         JSON.stringify(sessions.slice(0, 25)),
       );
       if (googleUser?.id) {
         // Also keep guest storage updated so history is never lost on sign-out
-        localStorage.setItem(
+        accountLocalStorage.setItem(
           STORAGE_KEY,
           JSON.stringify(sessions.slice(0, 15)),
         );

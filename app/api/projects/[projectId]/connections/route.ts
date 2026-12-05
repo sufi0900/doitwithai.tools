@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 async function owner(projectId: string) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user || user.is_anonymous) return null;
   const { data } = await supabase.from("website_projects").select("id").eq("owner_id",user.id).eq("id",projectId).maybeSingle();
   return data ? { supabase, user } : null;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 
@@ -88,7 +89,7 @@ export default function IndexNowClient() {
   // Restore the last host and key from this browser only.
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
+      const saved = accountLocalStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as { host?: string; key?: string };
         if (typeof parsed.host === "string" && parsed.host) {
@@ -105,7 +106,7 @@ export default function IndexNowClient() {
   useEffect(() => {
     try {
       if (!demo && (hostInput || key))
-        window.localStorage.setItem(
+        accountLocalStorage.setItem(
           STORAGE_KEY,
           JSON.stringify({ host: hostInput, key }),
         );

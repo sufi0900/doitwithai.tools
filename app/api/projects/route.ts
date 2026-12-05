@@ -17,8 +17,8 @@ const createSchema = z.discriminatedUnion("mode", [
 export async function GET() {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const { data, error } = await supabase.from("website_projects").select("id,name,creation_mode,template_id,revision,created_at,updated_at,variant_of_project_id,source_revision,opportunity_status").order("updated_at", { ascending: false });
+  if (!user || user.is_anonymous) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { data, error } = await supabase.from("website_projects").select("id,name,creation_mode,template_id,revision,created_at,updated_at,variant_of_project_id,source_revision,opportunity_status").eq("owner_id", user.id).order("updated_at", { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ projects: data });
 }
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   if (!input.success) return NextResponse.json({ error: describeCreationIssue(input.error.issues[0]), issues: input.error.issues }, { status: 400 });
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user || user.is_anonymous) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const projectId = crypto.randomUUID();
   const document = input.data.mode === "template"
     ? { ...getTemplate(input.data.templateId)?.document, projectId, updatedAt: new Date().toISOString() }

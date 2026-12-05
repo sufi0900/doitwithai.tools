@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 /**
  * Structured Social & Email Payload Store (Phase 4)
  * File: lib/studio/structured-social-store.ts
@@ -14,6 +15,7 @@ import type {
   StudioSocialPlatformKey,
 } from "@/lib/studio/social-prompts";
 
+import { savePrivateDocument } from "./private-documents";
 import { studioSiteKey } from "./site-scope";
 
 const LEGACY_STORAGE_KEY = "doitwithai_studio_structured_social_v1";
@@ -38,7 +40,7 @@ function makeRecordKey(
 function readAllRecords(key: string): StructuredSocialMap {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = accountLocalStorage.getItem(key);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object") return {};
@@ -51,7 +53,7 @@ function readAllRecords(key: string): StructuredSocialMap {
 function writeAllRecords(records: StructuredSocialMap, siteId?: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(studioSiteKey(siteId, "social:structured"), JSON.stringify(records));
+    accountLocalStorage.setItem(studioSiteKey(siteId, "social:structured"), JSON.stringify(records));
   } catch {
     // Ignore storage quota errors cleanly
   }
@@ -84,6 +86,9 @@ export function saveStructuredSocialRecord(
   const map = readAllRecords(studioSiteKey(siteId, "social:structured"));
   map[makeRecordKey(sourceId, platform)] = record;
   writeAllRecords(map, siteId);
+  const key = studioSiteKey(siteId, "social:structured");
+  const id = makeRecordKey(sourceId, platform);
+  savePrivateDocument("social_draft", `${key}:${id}`, { key, id, record });
   return record;
 }
 
@@ -95,6 +100,7 @@ export function deleteStructuredSocialRecordsForSource(sourceId: string, siteId?
   for (const key of Object.keys(map)) {
     if (key.startsWith(prefix)) {
       delete map[key];
+      savePrivateDocument("social_draft", `${studioSiteKey(siteId, "social:structured")}:${key}`, null);
       changed = true;
     }
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -170,7 +171,7 @@ function readStoredGeminiKey(): string {
   if (typeof window === "undefined") return "";
   try {
     for (const key of BYOK_STORAGE_KEYS) {
-      const val = window.localStorage.getItem(key)?.trim();
+      const val = accountLocalStorage.getItem(key)?.trim();
       if (val) return val;
     }
   } catch {
@@ -185,9 +186,9 @@ function saveStoredGeminiKey(value: string) {
   try {
     for (const key of BYOK_STORAGE_KEYS) {
       if (trimmed) {
-        window.localStorage.setItem(key, trimmed);
+        accountLocalStorage.setItem(key, trimmed);
       } else {
-        window.localStorage.removeItem(key);
+        accountLocalStorage.removeItem(key);
       }
     }
   } catch {

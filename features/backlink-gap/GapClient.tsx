@@ -1,4 +1,5 @@
 "use client";
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -624,7 +625,7 @@ export default function GapClient() {
         throw new Error(
           "This review is too large for browser storage. Download the project instead.",
         );
-      localStorage.setItem(reviewKey, text);
+      accountLocalStorage.setItem(reviewKey, text);
       setMessage(
         "Review decisions saved on this device. Exported backlink data was not saved to browser storage.",
       );
@@ -639,7 +640,7 @@ export default function GapClient() {
   function loadReview() {
     if (!report) return;
     try {
-      const text = localStorage.getItem(reviewKey) || "";
+      const text = accountLocalStorage.getItem(reviewKey) || "";
       if (!text || text.length > 750000)
         throw new Error("No readable review is saved on this device.");
       const value = JSON.parse(text);

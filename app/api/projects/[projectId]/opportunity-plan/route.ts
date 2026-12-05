@@ -18,7 +18,7 @@ export async function POST(request: Request, { params }: { params: { projectId: 
   if (!input.success) return NextResponse.json({ error: "Save the latest draft before planning." }, { status: 400 });
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Sign in to plan an opportunity." }, { status: 401 });
+  if (!user || user.is_anonymous) return NextResponse.json({ error: "Sign in to plan an opportunity." }, { status: 401 });
   const { data, error } = await supabase.from("website_projects").select("document,revision,variant_of_project_id").eq("id", projectId).eq("owner_id", user.id).single();
   if (error || !data) return NextResponse.json({ error: "Opportunity not found." }, { status: 404 });
   if (data.revision !== input.data.expectedRevision) return NextResponse.json({ error: "The draft changed. Save and generate a fresh plan." }, { status: 409 });

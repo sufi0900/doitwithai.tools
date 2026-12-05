@@ -1,4 +1,5 @@
 "use client";
+import { accountLocalStorage, accountSessionStorage } from "@/lib/auth/session-isolation";
 import {
   createContext,
   useCallback,
@@ -32,11 +33,11 @@ export default function RecentUrlsProvider({
     [ready, setReady] = useState(false);
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(deviceKey);
+      const saved = accountLocalStorage.getItem(deviceKey);
       updatePersistent(saved !== null);
       setUrls(
         recentUrls(
-          JSON.parse(saved ?? sessionStorage.getItem(sessionKey) ?? "[]"),
+          JSON.parse(saved ?? accountSessionStorage.getItem(sessionKey) ?? "[]"),
         ),
       );
     } catch {}
@@ -45,11 +46,11 @@ export default function RecentUrlsProvider({
   useEffect(() => {
     if (!ready) return;
     try {
-      sessionStorage.setItem(sessionKey, JSON.stringify(urls));
+      accountSessionStorage.setItem(sessionKey, JSON.stringify(urls));
     } catch {}
     try {
-      if (persistent) localStorage.setItem(deviceKey, JSON.stringify(urls));
-      else localStorage.removeItem(deviceKey);
+      if (persistent) accountLocalStorage.setItem(deviceKey, JSON.stringify(urls));
+      else accountLocalStorage.removeItem(deviceKey);
     } catch {}
   }, [urls, persistent, ready, deviceKey, sessionKey]);
   const remember = useCallback(
@@ -59,8 +60,8 @@ export default function RecentUrlsProvider({
   const clear = useCallback(() => {
     setUrls([]);
     try {
-      sessionStorage.removeItem(sessionKey);
-      localStorage.removeItem(deviceKey);
+      accountSessionStorage.removeItem(sessionKey);
+      accountLocalStorage.removeItem(deviceKey);
     } catch {}
     updatePersistent(false);
   }, [deviceKey, sessionKey]);

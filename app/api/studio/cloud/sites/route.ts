@@ -69,11 +69,11 @@ export async function GET(request: Request) {
   const { data, error } = await auth.supabase
     .from("studio_sites")
     .select(
-      "id, name, url, niche, audience, core_offer_summary, primary_goal, brand_color_hex, content_pillars, audit_snapshot, plan_tier, storage_bytes_used, created_at, updated_at",
+      "id, name, url, niche, audience, core_offer_summary, primary_goal, brand_color_hex, content_pillars, audit_snapshot, plan_tier, storage_bytes_used, created_at, updated_at, studio_sitemap_urls(url,title)",
     )
     .eq("user_id", auth.userId)
     .order("updated_at", { ascending: false })
-    .limit(50);
+    .limit(1000);
 
   if (error) {
     return studioErrorResponse(
@@ -211,4 +211,22 @@ export async function POST(request: Request) {
       { retryable: false },
     );
   }
+}
+
+
+export async function DELETE(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
+  const url = new URL(request.url).searchParams.get("url");
+  if (!url) return studioErrorResponse("INVALID_INPUT", "Select a website to disconnect.", 400);
+
+  let origin: string;
+  try { origin = assertSafePublicUrl(url).origin; }
+  catch { return studioErrorResponse("INVALID_INPUT", "Select a valid website to disconnect.", 400); }
+
+  const { data, error } = await auth.supabase.from("studio_sites")
+    .delete().eq("user_id", auth.userId).eq("url", origin).select("id").maybeSingle();
+  if (error) return studioErrorResponse("UPSTREAM_UNAVAILABLE", "Could not disconnect the website.", 502);
+  if (!data) return studioErrorResponse("FORBIDDEN", "This website is unavailable.", 403);
+  return NextResponse.json({ ok: true }, { headers: STUDIO_SECURITY_HEADERS });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { accountSessionStorage } from "@/lib/auth/session-isolation";
 import { studioSiteKey } from "@/lib/studio/site-scope";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -86,7 +87,7 @@ export default function StudioPlannerClient() {
 
   useEffect(() => {
     setStudio(loadStudioState());
-    try { if (sessionStorage.getItem(plannerViewKey) === "calendar") setView("calendar"); } catch {}
+    try { if (accountSessionStorage.getItem(plannerViewKey) === "calendar") setView("calendar"); } catch {}
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, [plannerViewKey]);
 
@@ -278,7 +279,7 @@ export default function StudioPlannerClient() {
           const selected = id === "calendar" ? "calendar" : "list";
           setView(selected);
           setActiveItem(null);
-          try { sessionStorage.setItem(plannerViewKey, selected); } catch {}
+          try { accountSessionStorage.setItem(plannerViewKey, selected); } catch {}
         }}
       />
       {openError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{openError}</p>}

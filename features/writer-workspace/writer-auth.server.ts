@@ -1,3 +1,4 @@
+import { privateResponseHeaders } from "@/lib/auth/private-response";
 import { createClient } from "@supabase/supabase-js";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { NextRequest } from "next/server";
@@ -71,7 +72,7 @@ function verifyOnce(config: AuthConfig, token: string): Promise<AuthResult> {
 }
 
 const authError = (status: number, code: string, error: string) =>
-  Response.json({ code, error }, { status, headers: { "Cache-Control": "private, no-store" } });
+  Response.json({ code, error }, { status, headers: privateResponseHeaders });
 const unavailable = () =>
   authError(503, "writer_auth_unavailable", "Studio couldn’t verify your session right now. Try again in a moment.");
 
@@ -86,7 +87,11 @@ export function requireWriterAccount(
     if (!config) return unavailable();
 
     const result = await verifyOnce(config, token);
-    if ("userId" in result) return handler(request, result.userId);
+    if ("userId" in result) {
+      const response = await handler(request, result.userId);
+      for (const [header, value] of Object.entries(privateResponseHeaders)) response.headers.set(header, value);
+      return response;
+    }
     if (result.failure === "anonymous") {
       return authError(401, "writer_session_missing", "Sign in with Google to continue writing.");
     }

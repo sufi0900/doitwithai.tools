@@ -1,3 +1,4 @@
+import { accountLocalStorage, setAccountStorageIdentity } from "../lib/auth/session-isolation";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
@@ -24,6 +25,7 @@ let values: Map<string, string>;
 
 beforeEach(() => {
   values = new Map();
+  setAccountStorageIdentity(null);
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: {
@@ -37,12 +39,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setAccountStorageIdentity(undefined);
   Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
 });
 
 test("every gallery template retains its exact slug and opens with its own defaults", () => {
   const urls = new Set<string>();
-  values.set(WRITER_TARGET_SITE_STORAGE_KEY, "connected-site");
+  accountLocalStorage.setItem(WRITER_TARGET_SITE_STORAGE_KEY, "connected-site");
   for (const contract of TEMPLATE_CONTRACTS) {
     const draft = createTemplateDraftV6({ templateSlug: contract.id });
     const url = getEditorHrefForProjectV6(draft);
@@ -73,7 +76,7 @@ test("every gallery template retains its exact slug and opens with its own defau
   assert.equal(getWebsiteProjectByIdV6(draft.id)?.templateSlug, "ecommerce-storefront");
   assert.deepEqual(draft.documentJson.pages, storefront.pages);
   assert.equal(draft.documentJson.blueprintV2, undefined);
-  assert.equal(values.get(WRITER_TARGET_SITE_STORAGE_KEY), "connected-site");
+  assert.equal(accountLocalStorage.getItem(WRITER_TARGET_SITE_STORAGE_KEY), "connected-site");
 });
 
 test("Velocity opens as a 3D scene with portfolio sections and draft edits stay with the same project", () => {

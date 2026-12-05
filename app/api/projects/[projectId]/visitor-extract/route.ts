@@ -9,7 +9,7 @@ export async function POST(request: Request, { params }: { params: { projectId: 
   const { projectId } = params;
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  if (!user || user.is_anonymous) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const { data: project } = await supabase.from("website_projects").select("id").eq("id", projectId).eq("owner_id", user.id).maybeSingle();
   if (!project) return NextResponse.json({ error: "Portfolio not found." }, { status: 404 });
   const form = await request.formData().catch(() => null);

@@ -1,5 +1,6 @@
 "use client";
 
+import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Bot,
@@ -103,7 +104,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
             .map((k) => k.keyword)
         : [];
 
-      const res = await fetch("/api/studio/copilot", {
+      const res = await authorizedWebsiteFetch("/api/studio/copilot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

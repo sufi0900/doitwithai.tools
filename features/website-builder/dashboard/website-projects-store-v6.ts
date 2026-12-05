@@ -1,3 +1,5 @@
+import { syncPrivateDocumentList } from "@/lib/studio/private-documents";
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { getTemplate } from "../domain/templates";
 import { createDefaultMultiToolBlueprint } from "@/lib/website-builder/preset-registry";
 import type { SiteDocument } from "../domain/site-document";
@@ -117,7 +119,7 @@ function generateDraftId(prefix: "tpl" | "vis"): string {
 export function listWebsiteProjectsV6(): WebsiteProjectRecordV6[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = accountLocalStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -143,7 +145,9 @@ export function listWebsiteProjectsV6(): WebsiteProjectRecordV6[] {
 function writeProjects(projects: WebsiteProjectRecordV6[]): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+    const previous = listWebsiteProjectsV6();
+    accountLocalStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+    syncPrivateDocumentList("builder_index", previous, projects, (record) => record.id);
   } catch {
     // Ignore storage quota errors gracefully
   }

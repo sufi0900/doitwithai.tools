@@ -5,7 +5,7 @@ import {
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
 import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
-import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { getAuthenticatedStudioSupabase, getOwnedStudioSite } from "@/lib/studio/supabase-auth.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
@@ -33,9 +33,11 @@ const bulkInsertKeywordsSchema = z.object({
 });
 
 const patchKeywordSchema = z.object({
-  id: z.string().uuid(),
-  status: z.enum(["to-write", "backlog", "planned", "drafting", "published"]),
-});
+  id: z.string().uuid().optional(),
+  siteId: z.string().uuid().optional(),
+  keyword: z.string().trim().min(2).max(180).optional(),
+  status: z.enum(["to-write", "backlog", "planned", "drafting", "written", "published"]),
+}).refine((value) => Boolean(value.id || value.siteId && value.keyword), "Select a saved keyword.");
 
 /**
  * High-Scale Server-Side Paginated Keywords Endpoint (50/page default, up to 100/page).
@@ -68,6 +70,9 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const siteId = url.searchParams.get("siteId")?.trim() || "";
+  if (siteId && !await getOwnedStudioSite(auth, siteId)) {
+    return studioErrorResponse("FORBIDDEN", "This website is unavailable.", 403);
+  }
   const page = Math.max(1, Number.parseInt(url.searchParams.get("page") || "1", 10) || 1);
   const pageSize = Math.min(
     100,
@@ -155,6 +160,9 @@ export async function POST(request: Request) {
 
   try {
     const body = bulkInsertKeywordsSchema.parse(await request.json());
+    if (body.siteId && !await getOwnedStudioSite(auth, body.siteId)) {
+      return studioErrorResponse("FORBIDDEN", "This website is unavailable.", 403);
+    }
 
     const rows = body.keywords.map((k) => ({
       site_id: body.siteId,
@@ -216,11 +224,11 @@ export async function PATCH(request: Request) {
 
   try {
     const body = patchKeywordSchema.parse(await request.json());
-    const { error } = await auth.supabase
-      .from("studio_keywords")
-      .update({ status: body.status })
-      .eq("id", body.id)
+    const query = auth.supabase.from("studio_keywords").update({ status: body.status })
       .eq("user_id", auth.userId);
+    if (body.id) query.eq("id", body.id);
+    else query.eq("site_id", body.siteId).eq("keyword", body.keyword);
+    const { data, error } = await query.select("id").maybeSingle();
 
     if (error) {
       return studioErrorResponse(
@@ -231,8 +239,9 @@ export async function PATCH(request: Request) {
       );
     }
 
+    if (!data) return studioErrorResponse("FORBIDDEN", "This keyword is unavailable.", 403);
     return NextResponse.json(
-      { ok: true, id: body.id, status: body.status },
+      { ok: true, id: data.id, status: body.status },
       { headers: STUDIO_SECURITY_HEADERS },
     );
   } catch (err) {
@@ -258,20 +267,17 @@ export async function DELETE(request: Request) {
 
   const url = new URL(request.url);
   const id = url.searchParams.get("id")?.trim() || "";
-  if (!/^[0-9a-f-]{36}$/i.test(id)) {
-    return studioErrorResponse(
-      "INVALID_INPUT",
-      "A valid keyword id is required.",
-      400,
-      { retryable: false },
-    );
+  const siteId = url.searchParams.get("siteId")?.trim() || "";
+  const keyword = url.searchParams.get("keyword")?.trim() || "";
+  const uuid = z.string().uuid();
+  if (!uuid.safeParse(id).success && !(uuid.safeParse(siteId).success && keyword.length > 1 && keyword.length <= 180)) {
+    return studioErrorResponse("INVALID_INPUT", "Select a saved keyword.", 400);
   }
 
-  const { error } = await auth.supabase
-    .from("studio_keywords")
-    .delete()
-    .eq("id", id)
-    .eq("user_id", auth.userId);
+  const query = auth.supabase.from("studio_keywords").delete().eq("user_id", auth.userId);
+  if (id) query.eq("id", id);
+  else query.eq("site_id", siteId).eq("keyword", keyword);
+  const { data, error } = await query.select("id").maybeSingle();
 
   if (error) {
     return studioErrorResponse(
@@ -282,8 +288,9 @@ export async function DELETE(request: Request) {
     );
   }
 
+  if (!data) return studioErrorResponse("FORBIDDEN", "This keyword is unavailable.", 403);
   return NextResponse.json(
-    { ok: true, deletedId: id },
+    { ok: true, deletedId: data.id },
     { headers: STUDIO_SECURITY_HEADERS },
   );
 }

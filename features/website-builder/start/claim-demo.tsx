@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,7 +19,7 @@ export function ClaimDemo({ email }: { email: string }) {
 
   useEffect(() => {
     try {
-      const parsed = siteDocumentSchema.safeParse(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null"));
+      const parsed = siteDocumentSchema.safeParse(JSON.parse(accountLocalStorage.getItem(STORAGE_KEY) ?? "null"));
       if (parsed.success) { setDocument(parsed.data); setProjectName(`${parsed.data.identity.name} — Portfolio`); }
     } catch { setDocument(null); }
   }, []);
@@ -29,7 +30,7 @@ export function ClaimDemo({ email }: { email: string }) {
     const response = await authorizedWebsiteFetch("/api/projects", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "demo", projectName, document }) });
     const result = await response.json(); setBusy(false);
     if (!response.ok) return setError(result.error ?? "Could not save this portfolio.");
-    localStorage.removeItem(STORAGE_KEY);
+    accountLocalStorage.removeItem(STORAGE_KEY);
     router.replace(`/do-it-ai/website-studio/${result.projectId}`); router.refresh();
   }
 

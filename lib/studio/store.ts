@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage, accountSessionStorage, scopedBrowserKey } from "@/lib/auth/session-isolation";
 import type {
   ConnectedStudioSite,
   EditorialPlannerItem,
@@ -78,21 +79,21 @@ export function createDefaultStudioState(): StudioWorkspaceState {
 
 export function rememberActiveStudioSite(siteId: string | null): void {
   try {
-    if (siteId) window.sessionStorage.setItem(TAB_SITE_KEY, siteId);
-    else window.sessionStorage.removeItem(TAB_SITE_KEY);
+    if (siteId) accountSessionStorage.setItem(TAB_SITE_KEY, siteId);
+    else accountSessionStorage.removeItem(TAB_SITE_KEY);
   } catch {}
 }
 
 export function loadStudioState(): StudioWorkspaceState {
   if (typeof window === "undefined") return createDefaultStudioState();
   try {
-    const raw = window.localStorage.getItem(STUDIO_STORAGE_KEY);
+    const raw = accountLocalStorage.getItem(STUDIO_STORAGE_KEY);
     if (!raw) return createDefaultStudioState();
     const parsed = JSON.parse(raw) as Partial<StudioWorkspaceState> & { scopedSiteIds?: string[] };
     if (Array.isArray(parsed.scopedSiteIds)) {
       const scopes = [...parsed.scopedSiteIds, null].map((id) => {
         try {
-          return JSON.parse(window.localStorage.getItem(studioSiteKey(id, "workspace")) || "{}") as Partial<StudioWorkspaceState>;
+          return JSON.parse(accountLocalStorage.getItem(studioSiteKey(id, "workspace")) || "{}") as Partial<StudioWorkspaceState>;
         } catch {
           return {};
         }
@@ -104,7 +105,7 @@ export function loadStudioState(): StudioWorkspaceState {
       parsed.copilotMessagesBySite = Object.assign({}, ...scopes.map((scope) => scope.copilotMessagesBySite));
     }
     let tabSite: string | null = null;
-    try { tabSite = window.sessionStorage.getItem(TAB_SITE_KEY); } catch {}
+    try { tabSite = accountSessionStorage.getItem(TAB_SITE_KEY); } catch {}
     if (tabSite && parsed.sites?.some((site) => site.id === tabSite)) parsed.activeSiteId = tabSite;
     const defaults = createDefaultStudioState();
     const monthKey = currentUtcMonthKey();
@@ -175,11 +176,11 @@ export function saveStudioStateOptimistic(
       for (const [id, data] of scopes) {
         const key = studioSiteKey(id, "workspace");
         const value = JSON.stringify(data);
-        if (window.localStorage.getItem(key) !== value) window.localStorage.setItem(key, value);
+        if (accountLocalStorage.getItem(key) !== value) accountLocalStorage.setItem(key, value);
       }
-      window.localStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify({ ...preferences, scopedSiteIds: [...scopeIds] }));
+      accountLocalStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify({ ...preferences, scopedSiteIds: [...scopeIds] }));
       for (const site of prev.sites) {
-        if (!scopeIds.has(site.id)) window.localStorage.removeItem(studioSiteKey(site.id, "workspace"));
+        if (!scopeIds.has(site.id)) accountLocalStorage.removeItem(studioSiteKey(site.id, "workspace"));
       }
       window.dispatchEvent(new CustomEvent(STUDIO_EVENT));
     } catch {
@@ -192,7 +193,8 @@ export function saveStudioStateOptimistic(
 export function subscribeStudioState(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const handleStorage = (e: StorageEvent) => {
-    if (e.key === STUDIO_STORAGE_KEY || (e.key?.startsWith("studio:") && e.key.endsWith(":workspace"))) listener();
+    const workspacePrefix = scopedBrowserKey("studio:");
+    if (e.key === scopedBrowserKey(STUDIO_STORAGE_KEY) || (workspacePrefix && e.key?.startsWith(workspacePrefix) && e.key.endsWith(":workspace"))) listener();
   };
   window.addEventListener(STUDIO_EVENT, listener);
   window.addEventListener("storage", handleStorage);

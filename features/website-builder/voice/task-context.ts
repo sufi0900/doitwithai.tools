@@ -1,3 +1,4 @@
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import type { SiteDocument } from "@/features/website-builder/domain/site-document";
 
 export type VoiceTaskContext = { section: string; panel: string; itemId?: string; lastRequest?: string };
@@ -6,7 +7,7 @@ const storageKey = (projectId: string) => `voxfolio-voice-task:${projectId}`;
 
 export function readVoiceTask(projectId: string): VoiceTaskContext | null {
   try {
-    const raw = localStorage.getItem(storageKey(projectId));
+    const raw = accountLocalStorage.getItem(storageKey(projectId));
     if (!raw) return null;
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return null;
@@ -19,7 +20,7 @@ export function readVoiceTask(projectId: string): VoiceTaskContext | null {
 }
 
 export function saveVoiceTask(projectId: string, task: VoiceTaskContext) {
-  try { localStorage.setItem(storageKey(projectId), JSON.stringify(task)); } catch {}
+  try { accountLocalStorage.setItem(storageKey(projectId), JSON.stringify(task)); } catch {}
 }
 
 export function describeVoiceResume(document: SiteDocument, task: VoiceTaskContext | null) {

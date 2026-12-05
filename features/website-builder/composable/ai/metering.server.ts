@@ -10,7 +10,6 @@ import {
   COMPOSABLE_CREDIT_COSTS,
   COMPOSABLE_PLAN_POLICIES,
   evaluateComposableCreditAccess,
-  normalizeComposablePlanTier,
   type ComposableCreditAction,
   type ComposablePlanTier,
   type CreditCheckDecision,
@@ -70,9 +69,9 @@ export function resolveComposableGeminiApiKey(): string {
   );
 }
 
-async function resolveOptionalAuthenticatedUserId(
+async function resolveMeteringAccount(
   request: Request,
-): Promise<string | undefined> {
+) {
   if (!hasSupabaseConfig) return undefined;
   const authHeader = request.headers.get("authorization");
   const cookieHeader = request.headers.get("cookie");
@@ -86,7 +85,13 @@ async function resolveOptionalAuthenticatedUserId(
     if (error || !data?.user || data.user.is_anonymous) {
       return undefined;
     }
-    return data.user.id;
+    const { data: entitlement } = await supabase.from("studio_user_entitlements")
+      .select("plan_tier,period_end").eq("user_id", data.user.id).maybeSingle();
+    const expired = entitlement?.period_end && Date.parse(entitlement.period_end) <= Date.now();
+    const plan = expired ? "free" : entitlement?.plan_tier;
+    const tier: ComposablePlanTier = plan === "pro_creator" ? plan
+      : plan === "pro_plus" || plan === "agency" ? "pro_plus" : "free";
+    return { userId: data.user.id, tier };
   } catch {
     return undefined;
   }
@@ -136,14 +141,9 @@ export async function enforceComposableMetering(params: {
   meta?: ComposableMeteringRequestMeta;
 }): Promise<ComposableMeteringOutcome> {
   const unlimitedTesting = isStudioUnlimitedTesting();
-  const hasExplicitPlan = params.meta?.planTier !== undefined;
-  const effectivePlanTier: ComposablePlanTier = hasExplicitPlan
-    ? normalizeComposablePlanTier(params.meta?.planTier)
-    : unlimitedTesting
-      ? "pro_plus"
-      : "free";
-
-  const userId = await resolveOptionalAuthenticatedUserId(params.request);
+  const account = await resolveMeteringAccount(params.request);
+  const userId = account?.userId;
+  const effectivePlanTier = unlimitedTesting ? "pro_plus" : account?.tier ?? "free";
   const subjectKey = resolveRequestSubjectKey(params.request, userId);
 
   const rateLimit = checkComposableRateLimit(subjectKey, effectivePlanTier);
@@ -165,9 +165,9 @@ export async function enforceComposableMetering(params: {
     };
   }
 
-  // In Cloudflare preview unlimited testing mode (when no explicit test tier is passed),
+  // In Cloudflare preview unlimited testing mode,
   // keep rate limiting active while allowing unlimited preview QA runs.
-  if (unlimitedTesting && !hasExplicitPlan) {
+  if (unlimitedTesting) {
     const previewPolicy = COMPOSABLE_PLAN_POLICIES.pro_plus;
     return {
       allowed: true,
@@ -249,7 +249,7 @@ export async function enforceComposableMetering(params: {
     try {
       const service = createSupabaseServiceClient();
       if (!service) return { recorded: false };
-      const { error } = await service.rpc("debit_composable_ai_credits", {
+      const { data, error } = await service.rpc("debit_composable_ai_credits", {
         p_user_id: userId,
         p_project_id: params.projectId,
         p_plan_tier: effectivePlanTier,
@@ -259,7 +259,7 @@ export async function enforceComposableMetering(params: {
         p_model_used: modelUsed,
         p_metadata: metadata,
       });
-      return { recorded: !error };
+      return { recorded: !error && Array.isArray(data) && data[0]?.allowed === true };
     } catch {
       return { recorded: false };
     }

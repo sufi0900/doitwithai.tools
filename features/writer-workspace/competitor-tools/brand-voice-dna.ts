@@ -1,3 +1,4 @@
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 export interface BrandVoiceProfile {
   id: string;
   name: string;
@@ -107,7 +108,7 @@ export function analyzeBrandVoiceSample(
 export function loadSavedBrandVoices(): BrandVoiceProfile[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = accountLocalStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as BrandVoiceProfile[]) : [];
@@ -123,7 +124,7 @@ export function saveBrandVoiceProfile(
   const next = [profile, ...existing].slice(0, 12);
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      accountLocalStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
       // ignore quota error
     }
@@ -135,7 +136,7 @@ export function deleteBrandVoiceProfile(id: string): BrandVoiceProfile[] {
   const next = loadSavedBrandVoices().filter((v) => v.id !== id);
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      accountLocalStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
       // ignore
     }

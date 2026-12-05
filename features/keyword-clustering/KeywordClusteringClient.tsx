@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
 
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
@@ -567,7 +568,7 @@ export default function KeywordClusteringClient() {
               disabled={busy}
               onClick={() =>
                 action(() => {
-                  const saved = localStorage.getItem(storageKey);
+                  const saved = accountLocalStorage.getItem(storageKey);
                   if (!saved)
                     throw Error("No saved project exists in this browser.");
                   restore(readProject(saved));
@@ -618,7 +619,7 @@ export default function KeywordClusteringClient() {
               className={button}
               onClick={() =>
                 action(() => {
-                  localStorage.setItem(storageKey, writeProject(project()));
+                  accountLocalStorage.setItem(storageKey, writeProject(project()));
                   setStatus(
                     "Project saved in this browser. Later edits need another save.",
                   );
@@ -641,7 +642,7 @@ export default function KeywordClusteringClient() {
               className={button}
               onClick={() =>
                 action(() => {
-                  localStorage.removeItem(storageKey);
+                  accountLocalStorage.removeItem(storageKey);
                   setStatus(
                     "Browser save removed. Your open workspace is unchanged.",
                   );

@@ -1,3 +1,5 @@
+import { getAuthenticatedStudioSupabase, getVerifiedStudioPlan } from "@/lib/studio/supabase-auth.server";
+import { privateResponseHeaders } from "@/lib/auth/private-response";
 import { NextResponse } from "next/server";
 import {
   COMPOSABLE_CREDIT_COSTS,
@@ -44,19 +46,19 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) return NextResponse.json({ error: auth.reason }, { status: auth.status, headers: privateResponseHeaders });
   try {
     const body = (await request.json()) as {
       action?: "snapshot" | "article";
-      planTier?: string;
-      userId?: string;
     };
     const action = body.action === "article" ? "article" : "snapshot";
-    const planTier = normalizePlanTier(body.planTier);
+    const planTier = await getVerifiedStudioPlan(auth);
     const result = await enforceStudioQuota({
       request,
       action,
       planTier,
-      userId: body.userId,
+      userId: auth.userId,
     });
 
     return NextResponse.json(result, {

@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { studioSiteKey, studioArticleOwner } from "./site-scope";
 import { loadStudioState } from "./store";
 import type React from "react";
@@ -108,10 +109,10 @@ export function readLocalAuditHistory<TPayload = Record<string, unknown>>(
   if (typeof window === "undefined") return [];
   try {
     const key = historyStorageKey(pillar, siteId);
-    const saved = window.localStorage.getItem(key);
+    const saved = accountLocalStorage.getItem(key);
     const host = normalizeApexHost(connectedSiteUrl);
     const legacy = !saved && siteId && host;
-    const raw = saved || (legacy && window.localStorage.getItem(`${STORAGE_PREFIX}:${pillar}:${host}`));
+    const raw = saved || (legacy && accountLocalStorage.getItem(`${STORAGE_PREFIX}:${pillar}:${host}`));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -125,7 +126,7 @@ export function readLocalAuditHistory<TPayload = Record<string, unknown>>(
         (!legacy || studioArticleOwner({ siteUrl: item.pageUrl }, sites) === siteId),
     );
     if (legacy) {
-      try { window.localStorage.setItem(key, JSON.stringify(history)); } catch {}
+      try { accountLocalStorage.setItem(key, JSON.stringify(history)); } catch {}
     }
     return history;
   } catch {
@@ -141,7 +142,7 @@ export function readLastAuditedUrl(
   if (typeof window === "undefined") return "";
   try {
     return (
-      window.localStorage.getItem(lastUrlStorageKey(pillar, siteId)) ||
+      accountLocalStorage.getItem(lastUrlStorageKey(pillar, siteId)) ||
       readLocalAuditHistory(pillar, connectedSiteUrl, siteId)[0]?.pageUrl ||
       ""
     );
@@ -219,17 +220,17 @@ export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(param
 
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(
+      accountLocalStorage.setItem(
         historyStorageKey(params.pillar, params.siteId),
         JSON.stringify(deduped),
       );
-      window.localStorage.setItem(
+      accountLocalStorage.setItem(
         lastUrlStorageKey(params.pillar, params.siteId),
         params.pageUrl,
       );
     } catch {
       try {
-        window.localStorage.setItem(
+        accountLocalStorage.setItem(
           historyStorageKey(params.pillar, params.siteId),
           JSON.stringify(deduped.slice(0, 8)),
         );
@@ -255,19 +256,19 @@ export function deleteLocalAuditSnapshot<TPayload = Record<string, unknown>>(
   );
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(
+      accountLocalStorage.setItem(
         historyStorageKey(pillar, siteId),
         JSON.stringify(remaining),
       );
       const last = readLastAuditedUrl(pillar, connectedSiteUrl, siteId);
       if (normalizeHistoryUrl(last) === norm) {
         if (remaining[0]?.pageUrl) {
-          window.localStorage.setItem(
+          accountLocalStorage.setItem(
             lastUrlStorageKey(pillar, siteId),
             remaining[0].pageUrl,
           );
         } else {
-          window.localStorage.removeItem(
+          accountLocalStorage.removeItem(
             lastUrlStorageKey(pillar, siteId),
           );
         }
@@ -410,7 +411,7 @@ export async function hydrateOnPageHistoryFromCloud<TPayload = Record<string, un
 
     if (typeof window !== "undefined" && sorted.length > 0) {
       try {
-        window.localStorage.setItem(
+        accountLocalStorage.setItem(
           historyStorageKey("on-page", params.siteId),
           JSON.stringify(sorted),
         );

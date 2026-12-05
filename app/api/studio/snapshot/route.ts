@@ -1,8 +1,8 @@
+import { getAuthenticatedStudioSupabase, getVerifiedStudioPlan } from "@/lib/studio/supabase-auth.server";
 import { NextResponse } from "next/server";
 import { runCombinedSiteSnapshot } from "@/lib/studio/site-snapshot.server";
 import {
   enforceStudioQuota,
-  normalizePlanTier,
 } from "@/lib/studio/quotas.server";
 import {
   STUDIO_SECURITY_HEADERS,
@@ -21,6 +21,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 55;
 
 export async function POST(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
   try {
     const edgeLimit = await enforceEdgeRateLimit(
       request,
@@ -42,8 +44,6 @@ export async function POST(request: Request) {
       audience?: string;
       primaryGoal?: string;
       existingKeywords?: unknown;
-      planTier?: string;
-      userId?: string;
     };
 
     if (!body?.url || typeof body.url !== "string" || !body.url.trim()) {
@@ -72,8 +72,8 @@ export async function POST(request: Request) {
     const quota = await enforceStudioQuota({
       request,
       action: "snapshot",
-      planTier: normalizePlanTier(body.planTier),
-      userId: body.userId,
+      planTier: await getVerifiedStudioPlan(auth),
+      userId: auth.userId,
     });
 
     if (!quota.allowed) {
@@ -95,7 +95,7 @@ export async function POST(request: Request) {
 
     const idempotencyKey = getIdempotencyKey(request);
     const kvCacheKey = idempotencyKey
-      ? `studio:idemp:snapshot:v2:${idempotencyKey}`
+      ? `studio:idemp:snapshot:v2:${auth.userId}:${idempotencyKey}`
       : "";
 
     if (kvCacheKey) {
@@ -106,7 +106,7 @@ export async function POST(request: Request) {
     }
 
     const result = await runWithIdempotency(
-      idempotencyKey ? `snapshot:v2:${idempotencyKey}` : "",
+      idempotencyKey ? `snapshot:v2:${auth.userId}:${idempotencyKey}` : "",
       60_000,
       async () =>
         runCombinedSiteSnapshot({

@@ -1,3 +1,4 @@
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -78,6 +79,8 @@ export type AiDirectorBlueprintPatch = z.infer<typeof aiDirectorPatchSchema>;
  * with 1-click Undo and zero layout corruption.
  */
 export async function POST(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
   try {
     const edgeLimit = await enforceEdgeRateLimit(
       request,

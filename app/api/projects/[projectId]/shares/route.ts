@@ -10,7 +10,7 @@ export const maxDuration = 30;
 async function ownedProject(projectId: string) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { supabase, user: null, project: null };
+  if (!user || user.is_anonymous) return { supabase, user: null, project: null };
   const { data: project } = await supabase.from("website_projects").select("document").eq("id", projectId).eq("owner_id", user.id).single();
   return { supabase, user, project };
 }

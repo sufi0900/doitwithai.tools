@@ -1,6 +1,6 @@
 "use client";
 
-import { browserAccounts } from "@/features/tools-workspace/supabase";
+import { browserAccounts, verifiedAccountAccessToken } from "@/features/tools-workspace/supabase";
 
 /**
  * Reuses the unified doitwithai.tools Google OAuth / Supabase Auth session so users
@@ -14,25 +14,19 @@ export async function createSupabaseBrowserClient() {
   return client;
 }
 
-export async function getWebsiteAccessToken(): Promise<string | null> {
-  try {
-    const client = await browserAccounts();
-    if (!client) return null;
-    const { data } = await client.auth.getSession();
-    return data.session?.access_token ?? null;
-  } catch {
-    return null;
-  }
-}
+export const getWebsiteAccessToken = verifiedAccountAccessToken;
 
 export async function authorizedWebsiteFetch(
   input: RequestInfo | URL,
   init: RequestInit = {},
 ): Promise<Response> {
+  const origin = window.location.origin;
+  const url = new URL(input instanceof Request ? input.url : input, origin);
+  if (url.origin !== origin) throw new Error("Private requests must stay on this origin.");
   const token = await getWebsiteAccessToken();
   const headers = new Headers(init.headers);
   if (token && !headers.has("authorization")) {
     headers.set("Authorization", `Bearer ${token}`);
   }
-  return fetch(input, { ...init, headers });
+  return fetch(input, { ...init, headers, cache: "no-store", redirect: "error" });
 }

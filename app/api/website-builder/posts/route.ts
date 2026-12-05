@@ -8,7 +8,7 @@ import {
   enforceEdgeRateLimit,
   getStudioCloudflareEnv,
 } from "@/lib/studio/cloudflare-bindings.server";
-import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { getAuthenticatedStudioSupabase, getOwnedBuilderSite } from "@/lib/studio/supabase-auth.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
@@ -80,6 +80,10 @@ export async function GET(request: Request) {
       400,
       { retryable: false },
     );
+  }
+
+  if (!await getOwnedBuilderSite(auth, siteId)) {
+    return studioErrorResponse("FORBIDDEN", "This website is unavailable.", 403);
   }
 
   if (slug) {
@@ -170,6 +174,9 @@ export async function POST(request: Request) {
 
   try {
     const body = publishPostSchema.parse(await request.json());
+    if (!await getOwnedBuilderSite(auth, body.siteId)) {
+      return studioErrorResponse("FORBIDDEN", "This website is unavailable.", 403);
+    }
     const cleanSlug = body.slug.toLowerCase().trim();
     const readingTimeMin = estimateReadingMinutes(body.markdownBody);
 
@@ -199,7 +206,7 @@ export async function POST(request: Request) {
           published_at:
             body.status === "published" ? new Date().toISOString() : null,
         },
-        { onConflict: "site_id,lower(slug)" },
+        { onConflict: "site_id,slug" },
       )
       .select("id, site_id, slug, title, status, reading_time_min, published_at")
       .single();
@@ -264,11 +271,9 @@ export async function DELETE(request: Request) {
     );
   }
 
-  const { error } = await auth.supabase
+  const { data, error } = await auth.supabase
     .from("builder_site_posts")
-    .delete()
-    .eq("id", id)
-    .eq("user_id", auth.userId);
+    .delete().eq("id", id).eq("user_id", auth.userId).select("id").maybeSingle();
 
   if (error) {
     return studioErrorResponse(
@@ -279,6 +284,7 @@ export async function DELETE(request: Request) {
     );
   }
 
+  if (!data) return studioErrorResponse("FORBIDDEN", "This post is unavailable.", 403);
   return NextResponse.json(
     { ok: true, deletedId: id },
     { headers: STUDIO_SECURITY_HEADERS },

@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage, accountSessionStorage } from "@/lib/auth/session-isolation";
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -222,7 +223,7 @@ export function CreationFlow({
   useEffect(() => {
     if (!voiceEnabled) return;
     try {
-      const stored = sessionStorage.getItem(`voxfolio-creation:${ownerId}`);
+      const stored = accountSessionStorage.getItem(`voxfolio-creation:${ownerId}`);
       if (stored) {
         const parsed = (awaitVoiceState(JSON.parse(stored)));
         setVoiceState(parsed);
@@ -246,7 +247,7 @@ export function CreationFlow({
     if (next.selectedTemplate) setTemplateId(next.selectedTemplate);
     setInterview(normalized.direction);
     setForm(current => ({ ...current, ...Object.fromEntries(Object.entries(next.confirmed).filter(([key]) => ["name","role","intro","skills","education","website"].includes(key))), projectName: current.projectName === "My portfolio" && next.confirmed.name ? `${next.confirmed.name} Portfolio`.slice(0,80) : current.projectName }));
-    try { sessionStorage.setItem(`voxfolio-creation:${ownerId}`, JSON.stringify(normalized)); } catch { /* The open tab still retains confirmed values. */ }
+    try { accountSessionStorage.setItem(`voxfolio-creation:${ownerId}`, JSON.stringify(normalized)); } catch { /* The open tab still retains confirmed values. */ }
   }
   function approveTypedRequired(field: "name" | "role" | "intro") {
     const value = form[field].trim().replace(/\s+/g," ");
@@ -339,7 +340,7 @@ export function CreationFlow({
         document: doc,
         autoPublish: true,
       });
-      try { sessionStorage.removeItem(`voxfolio-creation:${ownerId}`); } catch {}
+      try { accountSessionStorage.removeItem(`voxfolio-creation:${ownerId}`); } catch {}
       createdProject.current = rec.id;
       router.push(
         mode === "guided"
@@ -368,7 +369,7 @@ export function CreationFlow({
         }
         const message = result.error ?? "Could not create the project."; setError(message); return {ok:false,error:message};
       }
-      try { sessionStorage.removeItem(`voxfolio-creation:${ownerId}`); } catch {}
+      try { accountSessionStorage.removeItem(`voxfolio-creation:${ownerId}`); } catch {}
       const projectId: string = result.projectId;
       createdProject.current = projectId;
       if (mode === "guided") window.setTimeout(() => router.push(`/ai-website-builder/studio/${projectId}?welcome=vox`), 450);
@@ -426,8 +427,8 @@ export function CreationFlow({
       if (result.heldItems && result.heldItems.length > 0) {
         const serialized = JSON.stringify(result.heldItems);
         try {
-          sessionStorage.setItem(`wb_held_items:${projectId}`, serialized);
-          localStorage.setItem(`wb_held_items:${projectId}`, serialized);
+          accountSessionStorage.setItem(`wb_held_items:${projectId}`, serialized);
+          accountLocalStorage.setItem(`wb_held_items:${projectId}`, serialized);
         } catch {}
       }
     };

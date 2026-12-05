@@ -100,10 +100,14 @@ export default function StudioOnboardingClient() {
         updatedAtIso: nowIso,
       };
 
-      upsertConnectedSite(newSite, payload.seedKeywords || []);
-      void syncSiteToCloud(newSite)
-        .then(({ cloudSiteId }) => cloudSiteId ? syncKeywordsToCloud(cloudSiteId, payload.seedKeywords || []) : undefined)
-        .catch(() => {});
+      const { cloudSiteId } = await syncSiteToCloud(newSite);
+      if (!cloudSiteId) {
+        setErrorMsg("Could not save this website to your account. Please try again.");
+        return;
+      }
+      const connectedSite = { ...newSite, id: cloudSiteId };
+      await syncKeywordsToCloud(cloudSiteId, payload.seedKeywords || []);
+      upsertConnectedSite(connectedSite, payload.seedKeywords || []);
       router.push("/studio/keywords");
     } catch (err) {
       setErrorMsg(

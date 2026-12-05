@@ -1,5 +1,7 @@
 "use client";
 
+import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+
 /**
  * Resilient Client API Fetcher for /api/studio/* endpoints.
  * - Auto-attaches a unique Idempotency-Key on POST mutations to prevent duplicate submissions
@@ -104,7 +106,7 @@ export async function studioApiPost<TResponse>(
   const idempotencyKey = options.idempotencyKey || createIdempotencyKey("post");
 
   try {
-    const res = await fetch(url, {
+    const res = await authorizedWebsiteFetch(url, {
       method: "POST",
       signal: controller.signal,
       headers: {
@@ -160,7 +162,7 @@ export async function studioApiGet<TResponse>(
   options.signal?.addEventListener("abort", onExternalAbort, { once: true });
 
   try {
-    const res = await fetch(url, {
+    const res = await authorizedWebsiteFetch(url, {
       method: "GET",
       signal: controller.signal,
       headers: {

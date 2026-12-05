@@ -1,3 +1,4 @@
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -124,6 +125,8 @@ function buildFallbackAiPatch(
 }
 
 export async function POST(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
   try {
     const edgeLimit = await enforceEdgeRateLimit(
       request,
@@ -169,7 +172,7 @@ export async function POST(request: Request) {
       .update(`${safeUrl.href}|${body.targetKeyword.trim().toLowerCase()}`)
       .digest("hex")
       .slice(0, 24);
-    const kvKey = `studio:onpage:v3:${cacheHash}`;
+    const kvKey = `studio:onpage:v3:${auth.userId}:${cacheHash}`;
 
     const cached = await readStudioKvJson<CachedOnPagePayload>(kvKey);
     if (cached && !body.forceRefresh) {

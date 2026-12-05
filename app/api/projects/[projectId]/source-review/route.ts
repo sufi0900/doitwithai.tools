@@ -14,7 +14,7 @@ async function contextFor({ params }: Context) {
   const { projectId } = params;
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user || user.is_anonymous) return null;
   const { data: variant } = await supabase.from("website_projects").select("id,revision,document,variant_of_project_id").eq("id", projectId).eq("owner_id", user.id).maybeSingle();
   if (!variant?.variant_of_project_id) return null;
   const { data: source } = await supabase.from("website_projects").select("id,revision,document,variant_of_project_id").eq("id", variant.variant_of_project_id).eq("owner_id", user.id).maybeSingle();

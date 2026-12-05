@@ -1,4 +1,5 @@
 "use client";
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drainDraftQueue } from "./drain-draft-queue";
 import type { SiteDocument } from "@/features/website-builder/domain/site-document";
@@ -36,7 +37,7 @@ export function useDraftSave(document: SiteDocument, hydrated: boolean, server: 
           if (snapshot.projectId && snapshot.projectId !== "demo-portfolio") {
             saveLocalWebsiteDraft(snapshot.projectId, snapshot);
           } else {
-            localStorage.setItem(DEMO_STUDIO_STORAGE_KEY, JSON.stringify(snapshot));
+            accountLocalStorage.setItem(DEMO_STUDIO_STORAGE_KEY, JSON.stringify(snapshot));
           }
           return expectedRevision;
         });
@@ -54,7 +55,7 @@ export function useDraftSave(document: SiteDocument, hydrated: boolean, server: 
     if (!initialized.current) { initialized.current = true; confirmed.current = document; setSaved(true); return; }
     if (JSON.stringify(confirmed.current) === JSON.stringify(document)) { setError(""); setSaved(true); return; }
     setSaved(false);
-    try { localStorage.setItem(`voxfolio-recovery-${document.projectId}`, JSON.stringify(document)); } catch { /* Cloud saving still works when browser storage is full. */ }
+    try { accountLocalStorage.setItem(`voxfolio-recovery-${document.projectId}`, JSON.stringify(document)); } catch { /* Cloud saving still works when browser storage is full. */ }
     const timer = window.setTimeout(() => { void flush().catch(() => undefined); }, 650);
     return () => window.clearTimeout(timer);
   }, [document, hydrated, flush]);
