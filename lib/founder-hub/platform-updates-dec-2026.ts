@@ -25,22 +25,50 @@ export interface Dec2026CommitRecord {
 }
 
 export const PLATFORM_UPDATES_DEC_2026_META = {
-  title: "Platform Updates, R2 CDN Migration & Security Hardening Log (Dec 4–5, 2026)",
+  title: "Platform Updates, Writer Engine V4, R2 CDN & Security Log (Dec 4–6, 2026)",
   subtitle:
-    "Sprints 20–23 shipped on preview: Studio SEO V3.3–V3.5, P0 multi-tenant & Supabase hardening, 125-tool public run counter, 2D Website Builder editorial showcase restoration, and ~250 MB Cloudflare R2 CDN offload.",
-  lastUpdated: "2026-12-05",
+    "Sprints 20–24 shipped on preview: Writer Engine V4 atomic micro-steps & Live Stage Scanner, ~250 MB Cloudflare R2 CDN offload, 125-tool public run counter, 2D Website Builder restoration, P0 multi-tenant & Supabase hardening, and Studio SEO V3.3–V3.5.",
+  lastUpdated: "2026-12-06",
   branch: "codex/infographic-studio-redesign",
   productionBranchPolicy: "production-cloudflare untouched",
   docPath: "docs/PLATFORM_UPDATES_LOG_DEC_2026.md",
   kpis: [
-    { label: "Sprints Shipped", value: "Sprints 20–23", note: "Dec 4 – Dec 5, 2026" },
+    { label: "Sprints Shipped", value: "Sprints 20–24", note: "Dec 4 – Dec 6, 2026" },
+    { label: "Writer Engine V4", value: "Atomic DO + KV", note: "Zero 1% stalls · 12s image fallback" },
     { label: "Static Media Offloaded", value: "~250 MB", note: "450 files on assets.doitwithai.tools" },
     { label: "Live Tool Run Tracking", value: "125 / 125", note: "116 overlay + 3 standalone + 6 redirects" },
-    { label: "Supabase Linter Fixes", value: "0011 -> 0", note: "0028: 6->2 · 0029: 15->12" },
   ],
 };
 
 export const DEC_2026_SPRINTS: Dec2026SprintItem[] = [
+  {
+    sprintNumber: 24,
+    date: "2026-12-06",
+    title:
+      "Writer Engine V4 Full-Stack Overhaul: Atomic Micro-Step Durable Object, Shared KV Circuit Breaker, 12s Image Fallback & Live Stage-Aware Intelligence Scanner",
+    category: "Flagship Architecture Overhaul",
+    status: "Completed & Live",
+    summary:
+      "Eliminated the 1% research eviction freeze and Featured Image stalls by decomposing monolithic research/planning into atomic KV-cached micro-steps with strict deadlines, adding a multi-user KV model circuit breaker, and upgrading the frontend theatre to single-active-card pacing, smooth 1%-by-1% progress, and a dynamic live scanner preview.",
+    highlights: [
+      "Built lib/studio/writer-kv-resilience.server.ts with L1 + STUDIO_CACHE_KV model health circuit breaking (60–90s cooldown on HTTP 429/5xx), 6h public domain link caching, 12h public topic search caching, withHardTimeout, and wrapResilientGatewayClient.",
+      "Created modular research-atomic.server.ts and writer-atomic-runner.ts and upgraded background-writer-do.ts so each Durable Object alarm runs 1 bounded micro-step (brief_policy -> internal_links -> web_research -> keyword_intent -> serp_outline -> featured_image -> draft_section -> editorial_review) with a 65s watchdog and per-step telemetry.",
+      "Hardened app/api/writer-workspace/generate-image/route.ts with a strict 12-second Workers AI deadline and automatic fallback to vector-brand-surface for featured banners so image generation never stalls an article.",
+      "Upgraded AgentPipelineTheatre.tsx and writing-progress.module.css with strictly 1 active stage card at a time (~3.8s natural dwell), smooth 1%-by-1% milestone-bounded progress, and a stage-aware Live Intelligence Scanner (including progressive blurred 16:9 hero banner preview), backed by unit tests in tests/ai-tools/writer-v4-atomic-resilience.test.ts.",
+    ],
+    commits: ["d9a57f3", "3939f27", "a161f22"],
+    filesTouched: [
+      "lib/studio/writer-kv-resilience.server.ts",
+      "features/writer-workspace/research-atomic.server.ts",
+      "features/writer-workspace/writer-atomic-runner.ts",
+      "features/writer-workspace/background-writer.ts",
+      "features/writer-workspace/background-writer-do.ts",
+      "app/api/writer-workspace/generate-image/route.ts",
+      "features/writer-workspace/AgentPipelineTheatre.tsx",
+      "features/writer-workspace/writing-progress.module.css",
+      "tests/ai-tools/writer-v4-atomic-resilience.test.ts",
+    ],
+  },
   {
     sprintNumber: 23,
     date: "2026-12-05",
@@ -140,6 +168,22 @@ export const DEC_2026_SPRINTS: Dec2026SprintItem[] = [
 
 export const DEC_2026_DECISIONS: Dec2026DecisionItem[] = [
   {
+    date: "2026-12-05",
+    area: "Permanent Systems Engineering Standard",
+    decision:
+      "Always operate as a senior full-stack systems engineer: audit root causes end-to-end and build durable, multi-user scalable architectures—never temporary band-aid workarounds.",
+    rationale:
+      "Ensures flagship tools like the Content Writer handle hundreds of concurrent users cleanly on Cloudflare Workers + Supabase without cascading failures.",
+  },
+  {
+    date: "2026-12-06",
+    area: "Writer Engine V4 Atomic Architecture",
+    decision:
+      "Execute 1 bounded micro-step per Durable Object alarm with shared STUDIO_CACHE_KV circuit breaking, 6h/12h research caching, 12s image fallback, and single-active-card UI pacing.",
+    rationale:
+      "Eliminates DO eviction freezes at 1%, prevents multi-user 429 retry storms, and gives users transparent stage-by-stage visual progress.",
+  },
+  {
     date: "2026-12-04",
     area: "Studio UX Loading Standard",
     decision:
@@ -171,14 +215,6 @@ export const DEC_2026_DECISIONS: Dec2026DecisionItem[] = [
     rationale:
       "Prevents cross-account browser state leaks and closes Supabase Security Advisor Linter 0011/0028/0029 findings while preserving public guest RPCs.",
   },
-  {
-    date: "2026-12-05",
-    area: "Branch Safety Policy",
-    decision:
-      "Ship and verify all active engineering on codex/infographic-studio-redesign; never touch production-cloudflare until explicit sign-off.",
-    rationale:
-      "Protects live production traffic while enabling rapid preview iteration on workers.dev.",
-  },
 ];
 
 export const DEC_2026_R2_INCIDENT_TIMELINE = [
@@ -205,6 +241,10 @@ export const DEC_2026_R2_INCIDENT_TIMELINE = [
 ];
 
 export const DEC_2026_COMMIT_LEDGER: Dec2026CommitRecord[] = [
+  { sha: "a161f22", date: "2026-12-06", scope: "Writer V4 UI", summary: "Single-active-card ~3.8s pacing, smooth 1% progress & Live Stage Scanner" },
+  { sha: "3939f27", date: "2026-12-06", scope: "Writer V4 DO", summary: "Atomic micro-step research handler, single-active runner & DO state machine" },
+  { sha: "d9a57f3", date: "2026-12-06", scope: "Writer V4 Edge", summary: "KV circuit breaker, 6h/12h research cache, 12s image fallback & subStep types" },
+  { sha: "3f47a5a", date: "2026-12-05", scope: "Founder Hub", summary: "Publish Dec 4–5 platform updates log & Founder Hub dashboard section" },
   { sha: "ed416a4", date: "2026-12-05", scope: "R2 Client Hydration", summary: "Wire rewriteDeepR2AssetUrls into ArticleChildComp.jsx" },
   { sha: "6672435", date: "2026-12-05", scope: "R2 Asset Helper", summary: "Add lib/asset-url.ts & wire direct R2 URLs across cards/headers/hero" },
   { sha: "bd6fb0a", date: "2026-12-05", scope: "Next.js Config", summary: "Switch R2 asset routes from external rewrites() to 308 CDN redirects" },
