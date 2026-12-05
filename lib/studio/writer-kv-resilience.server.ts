@@ -12,13 +12,14 @@ import {
  * primitives designed for hundreds of concurrent users on free-tier LLM/search APIs:
  *
  *  1. Shared Model Health Circuit Breaker (`isModelInCooldown` / `markModelCooldown`)
- *     Prevents multi-user retry storms when a Gemini or Groq model hits HTTP 429/5xx.
+ *     Prevents multi-user retry storms when a Gemini or Groq model hits HTTP 429/5xx or hangs.
  *  2. Public Domain Link & Brand Voice Cache (6h TTL)
  *     Avoids redundant sitemap/homepage crawling across articles targeting the same site.
  *  3. Public Grounded Topic Search Cache (12h TTL)
  *     Avoids redundant search/grounding subrequests for overlapping keywords.
- *  4. Hard Deadline Race Helper (`withHardTimeout`) & Gateway Decorator (`wrapResilientGatewayClient`)
- *     Guarantees every LLM and image call honors strict step deadlines so Durable Objects never evict.
+ *  4. Fast-Fail Per-Model Timeout + Total Step Deadline Decorator (`wrapResilientGatewayClient`)
+ *     Ensures Model #1 can NEVER starve fallback models (gemini-2.5-flash-lite / Groq)
+ *     of time within the Durable Object alarm budget.
  *
  * Privacy Contract:
  *  - NEVER store private user briefs, drafts, user IDs, or PII in KV caches.
@@ -240,7 +241,7 @@ export async function setCachedTopicSearch<TGrounded = unknown, TWeb = unknown>(
 }
 
 /* ============================================================================
- * 4. Hard Deadline Race Helper & Gateway Deadline/Circuit-Breaker Decorator
+ * 4. Hard Deadline Race Helper & Fast-Fail Gateway Decorator
  * ========================================================================== */
 
 export async function withHardTimeout<T>(
@@ -262,50 +263,73 @@ export async function withHardTimeout<T>(
 }
 
 /**
- * Wraps any Studio LLM client factory so every `generate()` call receives a strict
- * hard deadline (`AbortSignal.timeout`) and automatically records HTTP 429/5xx model
- * cooldowns into `STUDIO_CACHE_KV` for shared multi-user circuit breaking.
+ * Wraps any Studio LLM client factory with:
+ * - Fast-fail per-model timeout (`16s`) inside a `46s` total step deadline so a slow
+ *   `gemini-2.5-flash` thinking call can NEVER starve `gemini-2.5-flash-lite` or Groq.
+ * - Automatic `profile: "fast"` (`thinkingBudget: 0`) when the editorial model is in
+ *   cooldown or when the caller requests fast-fail mode, eliminating 35–45s thinking stalls.
+ * - Shared `STUDIO_CACHE_KV` cooldown recording for HTTP 429/5xx AND model timeouts.
  */
 export function wrapResilientGatewayClient<
   TFactory extends () => { generate: (...args: any[]) => Promise<any> },
 >(
   factory: TFactory,
   kv?: StudioKvBinding | null,
-  maxStepDeadlineMs = 40_000,
+  totalStepDeadlineMs = 46_000,
+  perModelTimeoutMs = 16_000,
 ): TFactory {
   const wrapped = () => {
     const client = factory();
     return {
       ...client,
       generate: async (params: Record<string, unknown>, options: Record<string, unknown> = {}) => {
-        const requestedTimeout =
-          typeof options.timeout === "number" ? options.timeout : 34_000;
-        const boundedTimeout = Math.min(Math.max(requestedTimeout, 12_000), maxStepDeadlineMs);
-        const deadlineSignal = options.deadline instanceof AbortSignal
-          ? AbortSignal.any([options.deadline, AbortSignal.timeout(boundedTimeout + 4_000)])
-          : AbortSignal.timeout(boundedTimeout + 4_000);
+        const boundedPerModelTimeout = Math.min(
+          Math.max(perModelTimeoutMs, 12_000),
+          18_000,
+        );
+        const deadlineSignal =
+          options.deadline instanceof AbortSignal
+            ? AbortSignal.any([options.deadline, AbortSignal.timeout(totalStepDeadlineMs)])
+            : AbortSignal.timeout(totalStepDeadlineMs);
 
         const candidateModel = typeof params.model === "string" ? params.model : "";
         let nextParams = params;
+        const nextOptions: Record<string, unknown> = {
+          ...options,
+          timeout: boundedPerModelTimeout,
+          deadline: deadlineSignal,
+        };
+
+        // If gemini-2.5-flash (editorial thinking model) is in cooldown, switch directly
+        // to the fast zero-thinking cascade (gemini-flash-lite-latest -> 2.5-flash-lite -> Groq).
+        const editorialCooledDown = await isModelInCooldown("gemini", "gemini-2.5-flash", kv);
+        if (editorialCooledDown && nextOptions.profile === "editorial") {
+          nextOptions.profile = "fast";
+          nextOptions.allowThinking = false;
+        }
         if (candidateModel && (await isModelInCooldown("gemini", candidateModel, kv))) {
           nextParams = { ...params, model: "" };
         }
 
         try {
-          return await client.generate(nextParams, {
-            ...options,
-            timeout: boundedTimeout,
-            deadline: deadlineSignal,
-          });
+          return await client.generate(nextParams, nextOptions);
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
-          const match = msg.match(/STUDIO_GEMINI_HTTP_(429|502|503|504)_([^\s]+)/i);
-          if (match) {
+          const httpMatch = msg.match(/STUDIO_GEMINI_HTTP_(429|502|503|504)_([^\s]+)/i);
+          if (httpMatch) {
             void markModelCooldown(
               "gemini",
-              match[2],
-              `HTTP_${match[1]}`,
-              match[1] === "429" ? 90 : 60,
+              httpMatch[2],
+              `HTTP_${httpMatch[1]}`,
+              httpMatch[1] === "429" ? 90 : 60,
+              kv,
+            );
+          } else if (/abort|timeout|STUDIO_JSON_TRUNCATED/i.test(msg)) {
+            void markModelCooldown(
+              "gemini",
+              nextOptions.profile === "editorial" ? "gemini-2.5-flash" : candidateModel || "gemini-flash-lite-latest",
+              "TIMEOUT_OR_TRUNCATED",
+              75,
               kv,
             );
           }

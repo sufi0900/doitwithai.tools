@@ -1,7 +1,10 @@
 // @ts-ignore Cloudflare provides this module at runtime.
 import { DurableObject } from "cloudflare:workers";
 import type { StudioKvBinding } from "@/lib/studio/cloudflare-bindings.server";
-import { wrapResilientGatewayClient } from "@/lib/studio/writer-kv-resilience.server";
+import {
+  markModelCooldown,
+  wrapResilientGatewayClient,
+} from "@/lib/studio/writer-kv-resilience.server";
 import {
   isWriterJobActive,
   summarizeWriterJob,
@@ -36,10 +39,13 @@ function loadWriterHandlers(kv?: StudioKvBinding | null) {
       import("./writer-pipeline"),
       import("./writer-atomic-runner"),
     ]).then(([genMod, resMod, atomicResMod, gwMod, pipeMod, atomicRunMod]) => {
+      // 16s fast-fail per model inside a 46s total step budget so Model #1 never starves
+      // gemini-2.5-flash-lite or Groq llama-3.3-70b-versatile.
       const resilientGenerate = wrapResilientGatewayClient(
         gwMod.getStudioGeminiClient,
         kv ?? null,
-        40_000,
+        46_000,
+        16_000,
       );
       const deps = {
         generate: resilientGenerate,
@@ -268,9 +274,11 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     const id = job.projectId;
     const activeSubStep: WriterSubStep = job.subStep || defaultSubStepFor(job.step);
     if (job.attempts >= 3) {
+      // Put slow editorial thinking model into cooldown so manual Retry uses fast cascade immediately
+      await markModelCooldown("gemini", "gemini-2.5-flash", "REPEATED_DO_INTERRUPTION", 90, this.kvBinding);
       await this.fail(
         job,
-        `Step "${activeSubStep.replace(/_/g, " ")}" was interrupted repeatedly. Retry to resume from this exact saved checkpoint.`,
+        `Step "${activeSubStep.replace(/_/g, " ")}" timed out on the primary model. Click Retry to immediately switch to the fast fallback engine from this saved checkpoint.`,
         { subStep: activeSubStep, errorCode: "STEP_INTERRUPTED_REPEATEDLY" },
       );
       return;
@@ -282,7 +290,13 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     job.attempts++;
     job.status = "running";
     job.subStep = activeSubStep;
+    // On retry attempts for drafting, immediately cool down gemini-2.5-flash (thinking)
+    // so the fast zero-thinking cascade (flash-lite -> Groq) executes in 3–8 seconds.
+    if (activeSubStep === "draft_section" && job.attempts >= 2) {
+      await markModelCooldown("gemini", "gemini-2.5-flash", "DRAFT_RETRY_FAST_FALLBACK", 90, this.kvBinding);
+    }
     job.runAfter = startedAt + 65_000;
+    const hardStepTimer = setTimeout(() => abort.abort(new Error("Step exceeded 50s hard deadline")), 50_000);
     try {
       await this.write(job, job.project, job.runAfter);
 
@@ -396,12 +410,12 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       }
     } catch (error) {
       const saved = await this.storage.get<Job>(jobKey(id));
-      if (!saved || saved.revision !== revision || saved.status !== "running" || abort.signal.aborted) return;
+      if (!saved || saved.revision !== revision || saved.status !== "running") return;
       const message = error instanceof Error ? error.message : "The writing step could not finish.";
       const telemetry: WriterStepTelemetry = {
         subStep: activeSubStep,
         latencyMs: Date.now() - startedAt,
-        errorCode: /timed out|abort/i.test(message) ? "STEP_TIMEOUT" : "STEP_ERROR",
+        errorCode: /timed out|abort|deadline/i.test(message) ? "STEP_TIMEOUT" : "STEP_ERROR",
       };
       if (saved.attempts >= 3 || /not configured/i.test(message)) {
         await this.fail(saved, message, telemetry);
@@ -415,6 +429,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         );
       }
     } finally {
+      clearTimeout(hardStepTimer);
       this.active = undefined;
     }
   }
