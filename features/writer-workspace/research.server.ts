@@ -581,7 +581,7 @@ export async function discoverPublicAuthorityLinks(
   return { links: links.slice(0, 6), snippets: snippets.slice(0, 6), warnings };
 }
 
-function defaultCompetitorBenchmarks(targetWords: number): ResearchCompetitorBenchmarks {
+export function defaultCompetitorBenchmarks(targetWords: number): ResearchCompetitorBenchmarks {
   const baseWords = Math.max(800, Math.min(3600, targetWords || 1600));
   const targetH2Min = baseWords <= 1100 ? 4 : baseWords >= 2400 ? 7 : 5;
   const targetH2Max = targetH2Min + 3;
@@ -814,7 +814,7 @@ async function extractWebsiteBrandVoice(
   };
 }
 
-function buildWeightedSemanticTerms(
+export function buildWeightedSemanticTerms(
   primaryKeyword: string,
   secondaryKeywords: string[],
   lsiEntities: string[],

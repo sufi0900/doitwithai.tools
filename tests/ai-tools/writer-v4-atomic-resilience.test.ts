@@ -11,7 +11,8 @@ import {
 } from "../../lib/studio/writer-kv-resilience.server";
 import { writerProgress } from "../../features/writer-workspace/background-writer";
 import { createAtomicResearchHandler } from "../../features/writer-workspace/research-atomic.server";
-import type { Project } from "../../features/writer-workspace/types";
+import { blankProject, makeSection, setSectionBody } from "../../features/writer-workspace/model";
+import type { Project, ResearchPacket } from "../../features/writer-workspace/types";
 
 function createMockKv() {
   const store = new Map<string, string>();
@@ -27,38 +28,15 @@ function createMockKv() {
   };
 }
 
-function makeMinimalProject(sectionCount = 4, writtenCount = 0): Project {
-  const sections = Array.from({ length: sectionCount }, (_, i) => ({
-    id: `sec-${i + 1}`,
-    h2Text: `Section ${i + 1}`,
-    targetWordCount: 300,
-    bodyMarkdown: i < writtenCount ? "Written body content with real facts and examples." : "",
-    subHeadings: [],
-    infographicConfig: { nodes: [] },
-  }));
-  return {
-    projectId: "proj-v4-test",
-    projectTitle: "Topical Map Guide",
-    brandSiteUrl: "https://doitwithai.tools",
-    rawUserBriefOrSourceText: "Write a complete guide on building a topical map using AI.",
-    customUserInstructions: "",
-    keywordCluster: {
-      primaryKeyword: "topical map using ai",
-      secondaryKeywords: [],
-      lsiEntities: [],
-      targetAudience: "SEO teams",
-      toneOfVoice: "Clear and practical",
-    },
-    metaPack: {
-      h1Title: "How to Build a Complete Topical Map Using AI",
-      metaTitle: "",
-      metaDescription: "",
-      urlSlug: "topical-map-using-ai",
-      aeoDirectAnswer50Words: "",
-    },
-    internalLinks: [],
-    sections,
-  } as unknown as Project;
+function makeMinimalProject(sectionCount: number, writtenCount: number): Project {
+  const project = blankProject();
+  project.sections = Array.from({ length: sectionCount }, (_, index) => {
+    const section = makeSection({ heading: `Section ${index + 1}`, subheadings: [], words: 300 }, index);
+    return index < writtenCount
+      ? setSectionBody(section, "A completed section gives a reader enough context to use the workflow and review the results. ".repeat(4))
+      : section;
+  });
+  return project;
 }
 
 test("KV circuit breaker marks and detects model cooldowns across L1 and KV", async () => {
@@ -154,9 +132,18 @@ test("createAtomicResearchHandler completes brief_policy and falls back graceful
   });
   const briefRes = await handler(briefReq);
   assert.equal(briefRes.status, 200);
-  const briefJson = (await briefRes.json()) as { ok: boolean; packet: { briefContract?: unknown } };
+  const briefJson = (await briefRes.json()) as { ok: boolean; packet: ResearchPacket };
   assert.equal(briefJson.ok, true);
   assert.ok(briefJson.packet.briefContract, "Expected briefContract on brief_policy stage");
+
+  assert.deepEqual(briefJson.packet.competitorBenchmarks?.analyzedPages, []);
+  assert.ok((briefJson.packet.competitorBenchmarks?.targetH2Min ?? 0) > 0);
+  assert.deepEqual(briefJson.packet.semanticTerms?.[0], {
+    term: "topical map using ai",
+    minCount: 1,
+    maxCount: 3,
+    category: "primary",
+  });
 
   const kwReq = new Request("https://writer.internal/api/writer-workspace/research-atomic", {
     method: "POST",
