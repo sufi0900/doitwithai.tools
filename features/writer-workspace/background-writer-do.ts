@@ -115,8 +115,6 @@ function defaultSubStepFor(step: WriterStep): WriterSubStep {
   return "editorial_review";
 }
 
-// RPM-window-aware retry schedule (~54s total recovery window) so late sections
-// ride out free-tier 60s Gemini burst windows automatically without manual retries.
 const RETRY_BACKOFF_MS = [4_000, 8_000, 16_000, 26_000];
 
 export class WriterJobs extends DurableObject implements WriterJobService {
@@ -409,10 +407,28 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           nextSubStep = "draft_section";
         }
       } else {
-        // Attempt 1 tries full AI enrichment strictly; Attempt 2 gracefully completes
-        // with local factual verification + studio unlock so a 6/6 written article
-        // can NEVER remain trapped at 94%.
-        await engine.runEnrichmentStep(abort, revision, job.attempts < 2);
+        // Bound the optional AI enrichment call with its OWN 22s inner AbortController
+        // so `epoch()` stays valid and `runEnrichmentStep`'s built-in graceful completion
+        // (local factual audit + status: "done" + unlock editor) always finishes cleanly to 100%.
+        const enrichAbort = new AbortController();
+        const onOuterAbort = () => enrichAbort.abort(abort.signal.reason);
+        abort.signal.addEventListener("abort", onOuterAbort, { once: true });
+        const enrichTimer = setTimeout(
+          () => enrichAbort.abort(new Error("Optional enrichment exceeded 22s budget")),
+          22_000,
+        );
+        try {
+          await engine.runEnrichmentStep(enrichAbort, revision, false);
+        } catch {
+          // Non-fatal: all sections are already drafted and saved; unlock the studio editor.
+          current.current = patchWorkspace(current.current, {
+            studioUnlocked: true,
+            run: { ...workspace(current.current).run, status: "done", error: undefined },
+          });
+        } finally {
+          clearTimeout(enrichTimer);
+          abort.signal.removeEventListener("abort", onOuterAbort);
+        }
         nextStep = "review";
         nextSubStep = "editorial_review";
         status = "done";
