@@ -3,13 +3,32 @@ import { pendingSections } from "./jobs";
 import type { Project } from "./types";
 
 export type WriterStep = "research" | "outline" | "draft" | "review";
+export type WriterSubStep =
+  | "brief_policy"
+  | "internal_links"
+  | "web_research"
+  | "keyword_intent"
+  | "serp_outline"
+  | "featured_image"
+  | "draft_section"
+  | "editorial_review";
 export type WriterJobStatus = "queued" | "running" | "paused" | "failed" | "done";
+
+export type WriterStepTelemetry = {
+  subStep?: WriterSubStep;
+  latencyMs?: number;
+  provider?: string;
+  cacheHit?: boolean;
+  errorCode?: string;
+};
 
 export type WriterJobSummary = {
   projectId: string;
   status: WriterJobStatus;
   progress: number;
   step: WriterStep;
+  subStep?: WriterSubStep;
+  stepMeta?: WriterStepTelemetry;
   title: string;
   keyword: string;
   metaTitle: string;
@@ -58,8 +77,27 @@ export const writerStepLabels: Record<WriterStep, string> = {
   review: "Final review",
 };
 
-export function writerProgress(project: Project, step: WriterStep, done = false) {
+const SUB_STEP_PROGRESS: Record<WriterSubStep, number> = {
+  brief_policy: 4,
+  internal_links: 10,
+  web_research: 16,
+  keyword_intent: 22,
+  serp_outline: 26,
+  featured_image: 29,
+  draft_section: 30,
+  editorial_review: 92,
+};
+
+export function writerProgress(
+  project: Project,
+  step: WriterStep,
+  done = false,
+  subStep?: WriterSubStep,
+) {
   if (done) return 100;
+  if (subStep && subStep !== "draft_section" && subStep !== "editorial_review") {
+    return SUB_STEP_PROGRESS[subStep];
+  }
   if (step === "research") return 1;
   if (step === "outline") return 15;
   if (step === "review") return 92;
@@ -75,11 +113,24 @@ export function writerProjectTitle(project: Project) {
     : project.keywordCluster.primaryKeyword || "Untitled article";
 }
 
-export function summarizeWriterJob(project: Project, status: WriterJobStatus, step: WriterStep, updatedAt: string, retrying = false): WriterJobSummary {
+export function summarizeWriterJob(
+  project: Project,
+  status: WriterJobStatus,
+  step: WriterStep,
+  updatedAt: string,
+  retrying = false,
+  subStep?: WriterSubStep,
+  stepMeta?: WriterStepTelemetry,
+): WriterJobSummary {
   return {
     projectId: project.projectId,
-    status, step, updatedAt, retrying,
-    progress: writerProgress(project, step, status === "done"),
+    status,
+    step,
+    ...(subStep ? { subStep } : {}),
+    ...(stepMeta ? { stepMeta } : {}),
+    updatedAt,
+    retrying,
+    progress: writerProgress(project, step, status === "done", subStep),
     title: writerProjectTitle(project),
     keyword: project.keywordCluster.primaryKeyword,
     metaTitle: project.metaPack.metaTitle || "",

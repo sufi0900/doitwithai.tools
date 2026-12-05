@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getGenerateWriterImageSchema } from "@/features/writer-workspace/ai-images/types";
 import { directWriterVisualPrompt } from "@/features/writer-workspace/ai-images/art-director.server";
 import { generateCloudflareWorkersImage } from "@/features/writer-workspace/ai-images/cloudflare-image.server";
+import { withHardTimeout } from "@/lib/studio/writer-kv-resilience.server";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,8 @@ const PRIVATE_HEADERS = {
   "Cache-Control": "no-store, private, max-age=0",
   "X-Robots-Tag": "noindex, nofollow",
 };
+
+const IMAGE_GENERATION_DEADLINE_MS = 12_000;
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
@@ -58,16 +61,8 @@ export async function POST(request: Request) {
     );
   }
 
-  // Step 2 (V4 Clean Engine Separation):
-  // - Infographics (`hybrid-infographic`) & brand-surface banners skip diffusion completely
-  //   (zero muddy backgrounds, zero wasted Cloudflare Neurons, 3x faster, 100% brand-editable).
-  // - Cloudflare Workers AI diffusion runs ONLY for `editorial-photo` or photo-backed `featured-banner`.
-  const needsDiffusionPhoto =
-    input.mode === "editorial-photo" ||
-    (input.mode === "featured-banner" && input.useAiBackdrop !== false);
-
-  if (!needsDiffusionPhoto) {
-    return NextResponse.json(
+  const buildVectorFallbackResponse = (fallbackReason?: string) =>
+    NextResponse.json(
       {
         ok: true,
         artDirection,
@@ -90,22 +85,40 @@ export async function POST(request: Request) {
           provider: "cloudflare-free",
           modelUsed: "vector-brand-surface",
           costUsdEstimate: 0,
+          fallbackUsed: Boolean(fallbackReason),
+          ...(fallbackReason ? { fallbackReason } : {}),
           generatedAt: new Date().toISOString(),
           latencyMs: Date.now() - startedAt,
         },
       },
       { status: 200, headers: PRIVATE_HEADERS },
     );
+
+  // Step 2 (V4 Clean Engine Separation):
+  // - Infographics (`hybrid-infographic`) & brand-surface banners skip diffusion completely
+  //   (zero muddy backgrounds, zero wasted Cloudflare Neurons, 3x faster, 100% brand-editable).
+  // - Cloudflare Workers AI diffusion runs ONLY for `editorial-photo` or photo-backed `featured-banner`.
+  const needsDiffusionPhoto =
+    input.mode === "editorial-photo" ||
+    (input.mode === "featured-banner" && input.useAiBackdrop !== false);
+
+  if (!needsDiffusionPhoto) {
+    return buildVectorFallbackResponse();
   }
 
   // Step 2B: Cloudflare Workers AI generates photorealistic text-free photography
+  // Bounded by a strict 12s deadline so featured banner generation can NEVER stall the writer.
   try {
-    const generated = await generateCloudflareWorkersImage({
-      prompt: artDirection.imagePrompt,
-      preferredModel: input.preferredModel || "lucid-origin",
-      width: 1152,
-      height: 640,
-    });
+    const generated = await withHardTimeout(
+      generateCloudflareWorkersImage({
+        prompt: artDirection.imagePrompt,
+        preferredModel: input.preferredModel || "lucid-origin",
+        width: 1152,
+        height: 640,
+      }),
+      IMAGE_GENERATION_DEADLINE_MS,
+      "Cloudflare Workers AI image generation",
+    );
 
     return NextResponse.json(
       {
@@ -131,6 +144,7 @@ export async function POST(request: Request) {
           provider: generated.provider,
           modelUsed: generated.modelUsed,
           costUsdEstimate: 0,
+          fallbackUsed: false,
           generatedAt: new Date().toISOString(),
           latencyMs: Date.now() - startedAt,
         },
@@ -142,6 +156,13 @@ export async function POST(request: Request) {
       err instanceof Error
         ? err.message
         : "Cloudflare Workers AI image generation failed.";
+    if (input.mode === "featured-banner") {
+      console.warn(
+        "[writer-workspace/generate-image] falling back to vector-brand-surface:",
+        message,
+      );
+      return buildVectorFallbackResponse(message.slice(0, 160));
+    }
     return NextResponse.json(
       { ok: false, error: message, artDirection },
       { status: 502, headers: PRIVATE_HEADERS },
