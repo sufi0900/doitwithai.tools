@@ -270,7 +270,8 @@ test("safe HTML keeps formatting and separates metadata from article content", (
 test("social drafts and newsletter overrides follow article revisions and survive backup import", () => {
   let p = draft();
   const posts = socialDrafts(p);
-  assert.equal(posts.length, 9);
+  assert.equal(posts.length, 10);
+  assert.ok(posts.some((post) => post.channel === "TikTok"));
   assert.ok(
     posts.some((x) => x.channel === "YouTube" && x.caption.length > 100),
   );
@@ -647,7 +648,8 @@ test("Featured Banner, WCAG Alt Text Sub-Agent and JSON-LD Schema avoid fabricat
 test("SocialVisualRegistry adapters use 2026 platform aspect ratios and build grounded carousels", async () => {
   const { CHANNELS, sizes } =
     await import("../../features/writer-workspace/assets");
-  assert.equal(CHANNELS.length, 9);
+  assert.equal(CHANNELS.length, 10);
+  assert.deepEqual(sizes.TikTok, [1080, 1920]);
   assert.deepEqual(sizes.Instagram, [1080, 1350]);
   assert.deepEqual(sizes.LinkedIn, [1080, 1350]);
   assert.deepEqual(sizes.X, [1600, 900]);

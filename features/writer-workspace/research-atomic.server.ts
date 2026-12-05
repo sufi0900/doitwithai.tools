@@ -26,14 +26,14 @@ import { writerRefreshSourceSchema } from "./refresh-source";
 import {
   analyzeCompetitorUrls,
   buildQueryFanOutQuestions,
+  buildWeightedSemanticTerms,
+  defaultCompetitorBenchmarks,
   discoverPublicAuthorityLinks,
   discoverSiteInternalLinks,
 } from "./research.server";
 import type {
-  ResearchCompetitorBenchmarks,
   ResearchLinkItem,
   ResearchPacket,
-  SemanticTermTarget,
 } from "./types";
 
 const atomicResearchSchema = z.object({
@@ -88,35 +88,6 @@ export type AtomicResearchDeps = {
     signal?: AbortSignal;
   }) => Promise<StudioGroundedSearchResult>;
 };
-
-function defaultBenchmarks(targetWords: number): ResearchCompetitorBenchmarks {
-  return {
-    analyzedPages: [],
-    avgWordCount: targetWords,
-    targetWordsMin: Math.max(900, Math.round(targetWords * 0.85)),
-    targetWordsMax: Math.min(3600, Math.round(targetWords * 1.15)),
-    commonHeadings: [],
-  };
-}
-
-function buildWeightedTerms(
-  primary: string,
-  secondary: string[],
-  entities: string[],
-): SemanticTermTarget[] {
-  const out: SemanticTermTarget[] = [];
-  const seen = new Set<string>();
-  const add = (term: string, targetMin: number, targetMax: number, weight: "high" | "medium") => {
-    const clean = term.trim();
-    if (!clean || seen.has(clean.toLowerCase())) return;
-    seen.add(clean.toLowerCase());
-    out.push({ term: clean, targetMin, targetMax, weight });
-  };
-  add(primary, 3, 7, "high");
-  for (const s of secondary.slice(0, 6)) add(s, 1, 3, "high");
-  for (const e of entities.slice(0, 10)) add(e, 1, 2, "medium");
-  return out;
-}
 
 /**
  * Writer Engine V4 — Atomic Micro-Step Research Handler
@@ -227,8 +198,8 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           competitorBenchmarks:
             overrides.competitorBenchmarks ??
             prev.competitorBenchmarks ??
-            defaultBenchmarks(effectiveTargetWords),
-          semanticTerms: buildWeightedTerms(primaryKeyword, secondaryKeywords, lsiEntities),
+            defaultCompetitorBenchmarks(effectiveTargetWords),
+          semanticTerms: buildWeightedSemanticTerms(primaryKeyword, secondaryKeywords, lsiEntities),
           evidencePassages: externalLinks
             .filter((l) => l.snippet)
             .slice(0, 10)
@@ -388,8 +359,8 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 effectiveTargetWords,
                 req.signal,
                 fetcher,
-              ).catch(() => defaultBenchmarks(effectiveTargetWords))
-            : defaultBenchmarks(effectiveTargetWords);
+              ).catch(() => defaultCompetitorBenchmarks(effectiveTargetWords))
+            : defaultCompetitorBenchmarks(effectiveTargetWords);
 
         const researchMode: ResearchPacket["researchMode"] =
           grounded.provider === "gemini-google-search"
