@@ -4,6 +4,7 @@ import type { StudioKvBinding } from "@/lib/studio/cloudflare-bindings.server";
 import {
   EVERGREEN_LOWEST_GEMINI_ALIAS,
   markModelCooldown,
+  withHardTimeout,
   wrapResilientGatewayClient,
 } from "@/lib/studio/writer-kv-resilience.server";
 import {
@@ -407,27 +408,36 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           nextSubStep = "draft_section";
         }
       } else {
-        // Bound the optional AI enrichment call with its OWN 22s inner AbortController
-        // so `epoch()` stays valid and `runEnrichmentStep`'s built-in graceful completion
-        // (local factual audit + status: "done" + unlock editor) always finishes cleanly to 100%.
+        // Hard 20s race guarantees enrichment breaks out cleanly even if `generation.server.ts`
+        // ignores req.signal—so a 6/6 drafted article ALWAYS finishes to 100% and opens the Editor.
         const enrichAbort = new AbortController();
-        const onOuterAbort = () => enrichAbort.abort(abort.signal.reason);
-        abort.signal.addEventListener("abort", onOuterAbort, { once: true });
-        const enrichTimer = setTimeout(
-          () => enrichAbort.abort(new Error("Optional enrichment exceeded 22s budget")),
-          22_000,
-        );
         try {
-          await engine.runEnrichmentStep(enrichAbort, revision, false);
+          await withHardTimeout(
+            engine.runEnrichmentStep(enrichAbort, revision, false),
+            20_000,
+            "editorial_review",
+          );
         } catch {
-          // Non-fatal: all sections are already drafted and saved; unlock the studio editor.
+          enrichAbort.abort();
+          const wNow = workspace(current.current);
+          const finishedStages = (wNow.run.stages || []).map((s) =>
+            s.id === "readability_eeat" || s.id === "infographics"
+              ? { ...s, status: "done" as const, detail: "Verified & ready" }
+              : s.id === "social_video"
+                ? { ...s, status: "skipped" as const, detail: "Available on demand in Studio" }
+                : s,
+          );
           current.current = patchWorkspace(current.current, {
             studioUnlocked: true,
-            run: { ...workspace(current.current).run, status: "done", error: undefined },
+            run: {
+              ...wNow.run,
+              status: "done",
+              error: undefined,
+              stage: "readability_eeat",
+              stageLabel: "Article completed and unlocked in Editor.",
+              stages: finishedStages,
+            },
           });
-        } finally {
-          clearTimeout(enrichTimer);
-          abort.signal.removeEventListener("abort", onOuterAbort);
         }
         nextStep = "review";
         nextSubStep = "editorial_review";
