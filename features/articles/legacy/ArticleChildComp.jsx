@@ -11,6 +11,7 @@ import { CACHE_KEYS } from "@/React_Query_Caching/cacheKeys";
 
 import BlogLayout from "@/features/articles/legacy/components/BlogLayout";
 import { applySeoOverrides } from "@/features/articles/legacy/seoArticleOverrides";
+import { rewriteDeepR2AssetUrls } from "@/lib/asset-url";
 import {
   getStaticArticle,
   getStaticArticlesByType,
@@ -19,10 +20,10 @@ import {
 
 export default function ArticleChildComp({ serverData, params, schemaType }) {
   const currentSlug = params.slug;
-  const staticFallback = useMemo(
-    () => getStaticArticle(currentSlug, schemaType),
-    [currentSlug, schemaType]
-  );
+  const staticFallback = useMemo(() => {
+    const doc = getStaticArticle(currentSlug, schemaType);
+    return doc ? rewriteDeepR2AssetUrls(doc) : null;
+  }, [currentSlug, schemaType]);
   const initialArticle = serverData || staticFallback;
   const isCodeStatic = Boolean(
     initialArticle?.__source === "code-static" || staticFallback
@@ -105,7 +106,7 @@ export default function ArticleChildComp({ serverData, params, schemaType }) {
     const base = isCodeStatic
       ? initialArticle
       : cachedArticleData || initialArticle;
-    return applySeoOverrides(base, schemaType);
+    return base ? rewriteDeepR2AssetUrls(applySeoOverrides(base, schemaType)) : null;
   }, [isCodeStatic, initialArticle, cachedArticleData, schemaType]);
 
   const currentPostId = finalArticleData?._id;
@@ -129,7 +130,7 @@ export default function ArticleChildComp({ serverData, params, schemaType }) {
 
   const staticRelatedPosts = useMemo(() => {
     return getClusterRelatedArticles(currentSlug, schemaType, 3).map((doc) =>
-      applySeoOverrides(doc, schemaType)
+      rewriteDeepR2AssetUrls(applySeoOverrides(doc, schemaType))
     );
   }, [schemaType, currentSlug]);
 
@@ -170,7 +171,9 @@ export default function ArticleChildComp({ serverData, params, schemaType }) {
 
   const relatedPosts = useMemo(() => {
     if (Array.isArray(fetchedRelatedPosts) && fetchedRelatedPosts.length > 0) {
-      return fetchedRelatedPosts.map((p) => applySeoOverrides(p, schemaType));
+      return fetchedRelatedPosts.map((p) =>
+        rewriteDeepR2AssetUrls(applySeoOverrides(p, schemaType))
+      );
     }
     return staticRelatedPosts;
   }, [fetchedRelatedPosts, staticRelatedPosts, schemaType]);
