@@ -1,5 +1,6 @@
 "use client";
 
+import { recordCompletedToolRun } from "@/features/tools-workspace/tool-usage";
 import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
 
@@ -465,6 +466,7 @@ export default function KeywordClusteringClient() {
     assertCoverage(next, input.data.keywords);
     setSource(input.data);
     setResult(builtOutput);
+    recordCompletedToolRun("keyword-clustering-tool");
     setWorkspace(next);
     setHistory([]);
     setSelected([]);
@@ -517,6 +519,7 @@ export default function KeywordClusteringClient() {
       assertCoverage(next, input.data.keywords);
       setSource(input.data);
       setResult(valid);
+      recordCompletedToolRun("keyword-clustering-tool");
       setWorkspace(next);
       setHistory([]);
       setSelected([]);

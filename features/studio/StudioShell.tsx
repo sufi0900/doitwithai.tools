@@ -56,6 +56,7 @@ import StudioGlobalDrawer from "./StudioGlobalDrawer";
 import StudioTopBar from "./StudioTopBar";
 import styles from "./studio-shell.module.css";
 import StudioInlineEmbedPanel, {
+  resolveStudioToolPath,
   type StudioInlineItem,
 } from "./StudioInlineEmbedPanel";
 import { getSocialBrandMeta, SocialBrandIcon } from "./SocialBrandIcon";
@@ -138,7 +139,7 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
   },
   {
     href: "/studio/vault",
-    label: "Prompts, Tools & Playbooks",
+    label: "Prompts & Playbooks",
     icon: BookOpen,
     group: "resources",
   },
@@ -402,16 +403,12 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     return subscribeStudioDrawer((action) => {
-      // /studio/vault renders inline tools & playbooks directly inside its own workspace so tabs remain on screen.
+      // The vault owns its playbook panel and public tool links.
       if (pathname === "/studio/vault" || pathname.startsWith("/studio/vault/")) {
         return;
       }
       if (action.type === "open-tool") {
-        setInlineWorkspaceItem({
-          type: "tool",
-          slug: action.slug,
-          title: action.title || action.slug.replace(/-/g, " "),
-        });
+        router.push(resolveStudioToolPath(action.slug));
       } else if (action.type === "open-playbook") {
         setInlineWorkspaceItem({
           type: "playbook",
@@ -422,7 +419,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
         });
       }
     });
-  }, [pathname]);
+  }, [pathname, router]);
 
   const activeSite =
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
@@ -969,7 +966,6 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                   backLabel={`Back to ${currentNavItem?.label || "Dashboard"}`}
                   completedPlaybookSlugs={studio.completedPlaybookSlugs}
                   onBack={() => setInlineWorkspaceItem(null)}
-                  onSwitchItem={(next) => setInlineWorkspaceItem(next)}
                 />
               ) : (
                 children

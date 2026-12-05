@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import {
   Bot,
@@ -9,7 +11,8 @@ import {
   Copy,
   Loader2,
   Search,
-  Wrench,
+  ArrowUpRight,
+  Bookmark,
 } from "lucide-react";
 import {
   STUDIO_TOKENS,
@@ -27,6 +30,7 @@ import {
 } from "@/lib/studio/store";
 import type { ConnectedStudioSite, StudioWorkspaceState } from "@/lib/studio/types";
 import StudioInlineEmbedPanel, {
+  resolveStudioToolPath,
   type StudioInlineItem,
 } from "./StudioInlineEmbedPanel";
 
@@ -38,14 +42,6 @@ interface VaultPromptItem {
   hubUrl: string;
   toolName?: string;
   toolHref?: string;
-}
-
-interface VaultToolItem {
-  slug: string;
-  name: string;
-  shortDescription: string;
-  category: string;
-  tags: string[];
 }
 
 interface VaultPlaybookItem {
@@ -119,10 +115,11 @@ function injectConnectedSiteVariables(
 }
 
 export default function StudioVaultClient() {
+  const router = useRouter();
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
-  const [activeTab, setActiveTab] = useState<"prompts" | "tools" | "playbooks">(
+  const [activeTab, setActiveTab] = useState<"prompts" | "playbooks">(
     "prompts",
   );
   const [activeInlineItem, setActiveInlineItem] =
@@ -131,12 +128,10 @@ export default function StudioVaultClient() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [loading, setLoading] = useState(true);
 
-  const [totals, setTotals] = useState({ prompts: 0, tools: 0, playbooks: 0 });
+  const [totals, setTotals] = useState({ prompts: 0, playbooks: 0 });
   const [promptCategories, setPromptCategories] = useState<string[]>([]);
-  const [toolCategories, setToolCategories] = useState<string[]>([]);
   const [playbookTracks, setPlaybookTracks] = useState<string[]>([]);
   const [prompts, setPrompts] = useState<VaultPromptItem[]>([]);
-  const [tools, setTools] = useState<VaultToolItem[]>([]);
   const [playbooks, setPlaybooks] = useState<VaultPlaybookItem[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -149,12 +144,7 @@ export default function StudioVaultClient() {
   useEffect(() => {
     return subscribeStudioDrawer((action) => {
       if (action.type === "open-tool") {
-        setActiveTab("tools");
-        setActiveInlineItem({
-          type: "tool",
-          slug: action.slug,
-          title: action.title || formatSlugName(action.slug),
-        });
+        router.push(resolveStudioToolPath(action.slug));
       } else if (action.type === "open-playbook") {
         setActiveTab("playbooks");
         setActiveInlineItem({
@@ -166,7 +156,7 @@ export default function StudioVaultClient() {
         });
       }
     });
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -187,12 +177,9 @@ export default function StudioVaultClient() {
           if (data.totals) setTotals(data.totals);
           if (Array.isArray(data.promptCategories))
             setPromptCategories(data.promptCategories);
-          if (Array.isArray(data.toolCategories))
-            setToolCategories(data.toolCategories);
           if (Array.isArray(data.playbookTracks))
             setPlaybookTracks(data.playbookTracks);
           if (Array.isArray(data.prompts)) setPrompts(data.prompts);
-          if (Array.isArray(data.tools)) setTools(data.tools);
           if (Array.isArray(data.playbooks)) setPlaybooks(data.playbooks);
         })
         .catch(() => {})
@@ -233,26 +220,26 @@ export default function StudioVaultClient() {
   const categoryList =
     activeTab === "prompts"
       ? promptCategories
-      : activeTab === "tools"
-        ? toolCategories
-        : playbookTracks;
+      : playbookTracks;
 
   const categoryLabelAll =
     activeTab === "playbooks" ? "All Tracks" : "All Categories";
 
-  const backLabel =
-    activeTab === "tools"
-      ? "Back to Tools"
-      : activeTab === "playbooks"
-        ? "Back to Playbooks"
-        : "Back to Prompts";
+  const backLabel = activeTab === "playbooks" ? "Back to Playbooks" : "Back to Prompts";
 
   return (
     <StudioPageCanvas>
       <StudioPageHeader
-        title="Prompts, Tools & Playbooks"
-        subtitle={`Ready-to-use prompts tailored to ${activeSite ? activeSite.name : "your site"}, interactive SEO tools, and step-by-step playbooks.`}
+        title="Prompts & Playbooks"
+        subtitle={`Ready-to-use prompts tailored to ${activeSite ? activeSite.name : "your site"} and step-by-step playbooks.`}
         actions={
+          <>
+          <Link href="/tools#view=saved" className={STUDIO_TOKENS.secondaryBtn}>
+            <Bookmark size={13} aria-hidden="true" /> Saved tools
+          </Link>
+          <Link href="/tools" className={STUDIO_TOKENS.secondaryBtn}>
+            Browse free tools <ArrowUpRight size={13} aria-hidden="true" />
+          </Link>
           <button
             type="button"
             onClick={() => dispatchStudioDrawer({ type: "open-copilot" })}
@@ -261,6 +248,7 @@ export default function StudioVaultClient() {
             <Bot size={13} />
             <span>Ask Article AI</span>
           </button>
+          </>
         }
       />
 
@@ -272,11 +260,6 @@ export default function StudioVaultClient() {
             count: totals.prompts || undefined,
           },
           {
-            id: "tools",
-            label: "Tools",
-            count: totals.tools || undefined,
-          },
-          {
             id: "playbooks",
             label: "Playbooks",
             count: totals.playbooks || undefined,
@@ -284,7 +267,7 @@ export default function StudioVaultClient() {
         ]}
         activeTabId={activeTab}
         onTabChange={(id) => {
-          setActiveTab(id as "prompts" | "tools" | "playbooks");
+          setActiveTab(id as "prompts" | "playbooks");
           setSelectedCategory("all");
           setActiveInlineItem(null);
         }}
@@ -337,7 +320,6 @@ export default function StudioVaultClient() {
           backLabel={backLabel}
           completedPlaybookSlugs={studio.completedPlaybookSlugs}
           onBack={() => setActiveInlineItem(null)}
-          onSwitchItem={(next) => openInlineItem(next)}
         />
       ) : loading ? (
         <div className={`${STUDIO_TOKENS.card} flex items-center justify-center py-14`}>
@@ -415,51 +397,6 @@ export default function StudioVaultClient() {
                 </div>
               );
             })}
-          </div>
-        )
-      ) : activeTab === "tools" ? (
-        /* TAB 2: INTERACTIVE SEO TOOLS (Opens Inline) */
-        tools.length === 0 ? (
-          <div className={`${STUDIO_TOKENS.card} p-8 text-center text-xs text-slate-500 dark:text-slate-400`}>
-            No matching tools found. Try clearing your search or category
-            filter.
-          </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tools.map((tool) => (
-              <div
-                key={tool.slug}
-                className={`${STUDIO_TOKENS.card} flex flex-col justify-between p-5`}
-              >
-                <div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[#3B5BDB] dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#4F6BFF]">
-                    <Wrench size={14} />
-                  </div>
-                  <h2 className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
-                    {tool.name}
-                  </h2>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    {tool.shortDescription}
-                  </p>
-                </div>
-
-                <div className="mt-4 border-t border-slate-200/80 pt-3 dark:border-white/[0.06]">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openInlineItem({
-                        type: "tool",
-                        slug: tool.slug,
-                        title: tool.name,
-                      })
-                    }
-                    className="text-xs font-medium text-[#3B5BDB] transition hover:underline dark:text-[#8DA2FF]"
-                  >
-                    Open Tool →
-                  </button>
-                </div>
-              </div>
-            ))}
           </div>
         )
       ) : /* TAB 3: ACTION PLAYBOOKS (Opens Inline) */

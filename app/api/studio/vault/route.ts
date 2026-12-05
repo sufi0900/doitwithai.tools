@@ -43,10 +43,6 @@ export async function GET(request: Request) {
   const promptCategories = Array.from(
     new Set(ALL_SITE_PROMPTS.map((p) => p.category)),
   );
-  const toolCategories = Array.from(
-    new Set(ALL_LIVE_TOOLS.map((t) => t.category)),
-  );
-
   const mappedPlaybooks = ALL_PUBLISHED_ARTICLES.map((art) => ({
     slug: art.slug,
     title: art.title,
@@ -81,23 +77,6 @@ export async function GET(request: Request) {
     );
   }).slice(0, limit);
 
-  const filteredTools = ALL_LIVE_TOOLS.filter((t) => {
-    if (
-      category !== "all" &&
-      (toolCategories.includes(category) || t.categories.includes(category)) &&
-      t.category !== category &&
-      !t.categories.includes(category)
-    ) {
-      return false;
-    }
-    if (!q) return true;
-    return (
-      t.name.toLowerCase().includes(q) ||
-      t.shortDescription.toLowerCase().includes(q) ||
-      t.tags.some((tag) => tag.toLowerCase().includes(q))
-    );
-  }).slice(0, 150);
-
   const playbooks = mappedPlaybooks
     .filter((pb) => {
       if (
@@ -121,14 +100,11 @@ export async function GET(request: Request) {
       ok: true,
       totals: {
         prompts: ALL_SITE_PROMPTS.length,
-        tools: ALL_LIVE_TOOLS.length,
         playbooks: ALL_PUBLISHED_ARTICLES.length,
       },
       promptCategories,
-      toolCategories,
       playbookTracks,
       prompts: filteredPrompts,
-      tools: filteredTools,
       playbooks,
     },
     {

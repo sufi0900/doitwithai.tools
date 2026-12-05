@@ -1,5 +1,6 @@
 "use client";
 
+import { recordCompletedToolRun } from "@/features/tools-workspace/tool-usage";
 import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
 
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
@@ -306,6 +307,7 @@ export default function MetaTitleGeneratorClient() {
     try {
       const response = await generateMetaTitles(input);
       setResult(response);
+      recordCompletedToolRun("meta-title-generator");
       window.setTimeout(
         () =>
           resultRef.current?.scrollIntoView({

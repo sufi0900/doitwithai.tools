@@ -1,5 +1,5 @@
 "use client";
-import { Bookmark, Heart } from "lucide-react";
+import { Activity, Bookmark, Heart } from "lucide-react";
 import { useWorkspace } from "./WorkspaceProvider";
 
 export function ToolActions({
@@ -11,13 +11,15 @@ export function ToolActions({
 }) {
   const w = useWorkspace();
   if (!w) return null;
+  const runs = w.runCounts[id];
+  const likes = w.counts[id];
   const saved = w.saved.includes(id),
     liked = w.likes.includes(id);
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <button
         type="button"
-        disabled={!!w.user && (!w.ready || w.pending.includes("bookmark" + id))}
+        disabled={!w.authReady || (!!w.user && (!w.ready || w.pending.includes("bookmark" + id)))}
         aria-label={saved ? "Remove bookmark" : "Bookmark tool"}
         title={saved ? "Remove from saved tools" : "Save tool to workspace"}
         aria-busy={w.pending.includes("bookmark" + id)}
@@ -47,12 +49,11 @@ export function ToolActions({
           </span>
         )}
       </button>
-      {!compact && (
-        <button
+      <button
           type="button"
-          disabled={!!w.user && (!w.ready || w.pending.includes("like" + id))}
-          aria-label={liked ? "Remove like" : "Like tool"}
-          title={liked ? "Remove vote" : "Upvote this tool"}
+          disabled={!w.authReady || w.signingIn || (!!w.user && (!w.ready || w.pending.includes("like" + id)))}
+          aria-label={`${liked ? "Remove like" : w.user ? "Like tool" : "Sign in to like tool"}${likes === undefined ? "" : `, ${likes.toLocaleString()} likes`}`}
+          title={liked ? "Remove like" : w.user ? "Like this tool" : "Sign in to like this tool"}
           aria-busy={w.pending.includes("like" + id)}
           aria-pressed={liked}
           onClick={() => w.toggle(id, "like")}
@@ -66,12 +67,21 @@ export function ToolActions({
             size={15}
             className={liked ? "fill-rose-500 text-rose-500" : ""}
           />
-          <span className="text-xs font-semibold">
-            {w.pending.includes("like" + id)
-              ? "Saving…"
-              : (w.counts[id] ?? "Like")}
-          </span>
-        </button>
+          {compact && likes !== undefined && (
+            <span className="text-[11px] font-semibold tabular-nums" aria-hidden="true">
+              {new Intl.NumberFormat(undefined, { notation: "compact" }).format(likes)}
+            </span>
+          )}
+          {!compact && <span className="text-xs font-semibold">
+            {w.pending.includes("like" + id) ? "Saving…" : likes === undefined
+              ? "Like" : `${likes.toLocaleString()} ${likes === 1 ? "like" : "likes"}`}
+          </span>}
+      </button>
+      {!compact && runs !== undefined && (
+        <span className="workspace-icon" title="Completed runs recorded for this public tool">
+          <Activity size={15} aria-hidden="true" />
+          <span className="text-xs font-semibold">{runs.toLocaleString()} {runs === 1 ? "run" : "runs"}</span>
+        </span>
       )}
     </div>
   );

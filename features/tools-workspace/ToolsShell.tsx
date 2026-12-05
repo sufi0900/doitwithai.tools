@@ -476,7 +476,6 @@ export default function ToolsShell({ children }: { children: ReactNode }) {
           <span className="workspace-current-name" title={current.name}>
             {current.name}
           </span>
-          <ToolActions id={current.id} />
         </div>
       )}
     </div>
@@ -555,9 +554,15 @@ export default function ToolsShell({ children }: { children: ReactNode }) {
             <Icon size={18} />
           </button>
         ))}
-        {current && <ToolActions id={current.id} compact />}
       </aside>
-      <div className="workspace-body">{children}</div>
+      <div className="workspace-body">
+        {current && (
+          <div className="flex justify-end border-b border-slate-200/80 bg-white px-4 py-2 dark:border-slate-800 dark:bg-[#14171D] sm:px-6" aria-label="Tool actions" role="group">
+            <ToolActions id={current.id} />
+          </div>
+        )}
+        {children}
+      </div>
       <button
         ref={triggerRef}
         type="button"

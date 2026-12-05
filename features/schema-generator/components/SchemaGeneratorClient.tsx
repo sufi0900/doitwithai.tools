@@ -1,5 +1,6 @@
 "use client";
 
+import { recordCompletedToolRun } from "@/features/tools-workspace/tool-usage";
 import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
 
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
@@ -111,6 +112,7 @@ export default function SchemaGeneratorClient() {
         visibleContentConfirmed: false,
       }));
       setAnalysis(response);
+      recordCompletedToolRun("schema-markup-generator");
     } catch (error) {
       setAnalysisError(
         error instanceof Error

@@ -19,7 +19,8 @@ import {
 } from "./supabase";
 import { accountLocalStorage, setAccountStorageIdentity } from "@/lib/auth/session-isolation";
 import { hydratePrivateDocuments } from "@/lib/studio/private-documents";
-import { tools } from "../tool-catalog/catalog";
+import { toolPath, tools } from "../tool-catalog/catalog";
+import { measuredToolIds, TOOL_RUN_RECORDED } from "./tool-usage";
 
 const valid = new Set(tools.map((t) => t.id));
 
@@ -52,6 +53,7 @@ type Workspace = {
   recent: string[];
   likes: string[];
   counts: Record<string, number>;
+  runCounts: Record<string, number>;
   authReady: boolean;
   privateDocumentsStatus: "loading" | "ready" | "unavailable";
   retryPrivateDocuments: () => void;
@@ -96,6 +98,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     [recent, setRecent] = useState<string[]>([]),
     [likes, setLikes] = useState<string[]>([]),
     [counts, setCounts] = useState<Record<string, number>>({}),
+    [runCounts, setRunCounts] = useState<Record<string, number>>({}),
     [authReady, setAuthReady] = useState(false),
     [privateDocumentsStatus, setPrivateDocumentsStatus] = useState<Workspace["privateDocumentsStatus"]>("loading"),
     [documentRetry, setDocumentRetry] = useState(0),
@@ -341,6 +344,30 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const update = (event: Event) => {
+      const { toolId, count } = (event as CustomEvent<{ toolId: string; count: number }>).detail;
+      if (measuredToolIds.has(toolId)) {
+        setRunCounts((previous) => ({ ...previous, [toolId]: Math.max(previous[toolId] ?? 0, count) }));
+      }
+    };
+    window.addEventListener(TOOL_RUN_RECORDED, update);
+    void browserAccounts().then(async (client) => {
+      if (!client) return;
+      const { data, error } = await client.from("tool_usage_stats").select("tool_id,run_count");
+      if (!active || error || !data) return;
+      const counts = new Map<string, number>(data.map((row) => [row.tool_id, Number(row.run_count)]));
+      setRunCounts((previous) => Object.fromEntries([...measuredToolIds].map((id) => [
+        id, Math.max(previous[id] ?? 0, counts.get(id) ?? 0),
+      ])));
+    }).catch(() => {});
+    return () => {
+      active = false;
+      window.removeEventListener(TOOL_RUN_RECORDED, update);
+    };
+  }, []);
+
   async function signIn(returnPath?: string) {
     if (signingIn) return;
     setMessage("");
@@ -456,7 +483,8 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     if (!valid.has(id)) return;
     if (!user) {
       if (kind === "like") {
-        void signIn();
+        const tool = tools.find((candidate) => candidate.id === id);
+        void signIn(tool ? toolPath(tool.slug) : "/tools");
         return;
       }
       setSaved((old) => {
@@ -514,6 +542,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
         recent,
         likes,
         counts,
+        runCounts,
         authReady,
         privateDocumentsStatus,
         retryPrivateDocuments: () => {
