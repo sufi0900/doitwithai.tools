@@ -115,7 +115,7 @@ function defaultSubStepFor(step: WriterStep): WriterSubStep {
   return "editorial_review";
 }
 
-// RPM-window-aware retry schedule (~54s total recovery window) so late sections (49%/59%/89%)
+// RPM-window-aware retry schedule (~54s total recovery window) so late sections
 // ride out free-tier 60s Gemini burst windows automatically without manual retries.
 const RETRY_BACKOFF_MS = [4_000, 8_000, 16_000, 26_000];
 
@@ -277,7 +277,11 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     const id = job.projectId;
     const activeSubStep: WriterSubStep = job.subStep || defaultSubStepFor(job.step);
     const maxAttempts =
-      activeSubStep === "draft_section" || activeSubStep === "editorial_review" ? 5 : 3;
+      activeSubStep === "draft_section"
+        ? 5
+        : activeSubStep === "editorial_review"
+          ? 2
+          : 3;
     if (job.attempts >= maxAttempts) {
       await markModelCooldown(
         "gemini",
@@ -301,11 +305,11 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     job.attempts++;
     job.status = "running";
     job.subStep = activeSubStep;
-    if (activeSubStep === "draft_section" && job.attempts >= 2) {
+    if ((activeSubStep === "draft_section" || activeSubStep === "editorial_review") && job.attempts >= 2) {
       await markModelCooldown(
         "gemini",
         EVERGREEN_LOWEST_GEMINI_ALIAS,
-        "DRAFT_RETRY_FAILOVER",
+        "RETRY_FAILOVER_EVERGREEN",
         90,
         this.kvBinding,
       );
@@ -405,7 +409,10 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           nextSubStep = "draft_section";
         }
       } else {
-        await engine.runEnrichmentStep(abort, revision, true);
+        // Attempt 1 tries full AI enrichment strictly; Attempt 2 gracefully completes
+        // with local factual verification + studio unlock so a 6/6 written article
+        // can NEVER remain trapped at 94%.
+        await engine.runEnrichmentStep(abort, revision, job.attempts < 2);
         nextStep = "review";
         nextSubStep = "editorial_review";
         status = "done";
@@ -416,8 +423,6 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       }
 
       if (await stillCurrent()) {
-        // 4.5s breather between consecutive LLM-heavy section drafts spreads 6 sections
-        // cleanly across free-tier 60s RPM/TPM windows.
         const interStepDelayMs =
           nextSubStep === "draft_section" || nextSubStep === "editorial_review"
             ? 4_500
