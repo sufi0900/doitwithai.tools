@@ -360,3 +360,188 @@
     gap: 4px;
   }
 }
+
+/* Upgraded 2D Publication Header & Showcase Polish */
+.portfolio-site-nav.is-editorial-nav {
+  display: block;
+  padding: 0;
+  border-bottom: 1px solid var(--showcase-line);
+  background: var(--showcase-surface);
+}
+
+.portfolio-site-nav.is-editorial-nav .editorial-nav-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: 14px clamp(16px, 4.5cqi, 60px);
+}
+
+.portfolio-site-nav.is-editorial-nav .editorial-nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--showcase-ink);
+  text-decoration: none;
+}
+
+.portfolio-site-nav.is-editorial-nav .editorial-nav-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--showcase-action);
+  color: var(--showcase-action-ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.portfolio-site-nav.is-editorial-nav .editorial-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+
+.portfolio-site-nav.is-editorial-nav .editorial-nav-links :is(a, button) {
+  font-size: 0.85rem;
+  font-weight: 550;
+  color: var(--showcase-muted);
+  background: transparent;
+  border: 0;
+  padding: 4px 2px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.portfolio-site-nav.is-editorial-nav .editorial-nav-links :is(a, button):hover {
+  color: var(--showcase-ink);
+}
+
+.template-founder-authority-brand .portfolio-hero.editorial-showcase {
+  background:
+    radial-gradient(60rem 30rem at 12% 0%, rgba(99, 102, 241, 0.14), transparent 62%),
+    var(--showcase-paper);
+}
+
+.template-creator-newsletter-hub .editorial-showcase[data-alignment="center"] .showcase-intro {
+  justify-items: start;
+  text-align: start;
+}
+
+.showcase-feature,
+.showcase-subscribe {
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.template-authority-niche-blog .showcase-feature {
+  border-top: 3px solid var(--showcase-action);
+}
+
+.showcase-feature-head {
+  justify-content: space-between;
+}
+
+.showcase-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--showcase-action);
+  color: var(--showcase-action-ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.showcase-review-cta-group {
+  display: grid;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.showcase-trust-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.showcase-trust-strip span {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--showcase-line);
+  background: var(--showcase-surface);
+  color: var(--showcase-ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.showcase-subscribe {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.showcase-subscribe-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.showcase-subscribe-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.showcase-subscribe-input {
+  flex: 1 1 200px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--showcase-line);
+  background: var(--showcase-paper);
+  color: var(--showcase-ink);
+  font-size: 0.875rem;
+}
+
+.showcase-subscribe-input:focus {
+  outline: 2px solid var(--showcase-action);
+  outline-offset: 1px;
+}
+
+.showcase-subscribed-note {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--showcase-line);
+  background: var(--showcase-paper);
+  color: var(--showcase-ink);
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+
+.template-founder-authority-brand .showcase-timeline {
+  background: var(--showcase-surface);
+  border: 1px solid var(--showcase-line);
+  border-radius: 12px;
+  padding: 20px 24px;
+}
+
+.showcase-services li {
+  border-radius: 10px;
+}

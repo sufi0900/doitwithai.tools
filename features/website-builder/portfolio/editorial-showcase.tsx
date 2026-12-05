@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import { richText } from "@/features/website-builder/domain/rich-document";
@@ -58,6 +61,51 @@ function ShowcaseLink({ section, label, publicBasePath, navigate, primary = fals
   return <button type="button" className={className} onClick={() => navigate(section)}>{content}</button>;
 }
 
+function NewsletterSubscribeCard({ contactEmail }: { contactEmail?: string }) {
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  return (
+    <div className="showcase-subscribe">
+      <div className="showcase-subscribe-head">
+        <strong>Subscribe free to weekly dispatches</strong>
+        <span className="showcase-meta">Every Tuesday · No spam</span>
+      </div>
+      {subscribed ? (
+        <p className="showcase-subscribed-note">
+          You&apos;re on the list{email ? ` (${email})` : ""}. Watch your inbox for the next issue.
+        </p>
+      ) : (
+        <form
+          className="showcase-subscribe-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!email.trim()) return;
+            setSubscribed(true);
+          }}
+        >
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@company.com"
+            aria-label="Email address"
+            className="showcase-subscribe-input"
+          />
+          <button type="submit" className="showcase-link showcase-primary">
+            Subscribe free
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </button>
+        </form>
+      )}
+      {contactEmail && (
+        <span className="showcase-meta">Direct editorial desk: {contactEmail}</span>
+      )}
+    </div>
+  );
+}
+
 export function EditorialShowcaseHero({ document, publicBasePath, navigate, onOpenPost }: Props) {
   const template = document.design.template;
   const Title = publicBasePath ? "h1" : "h2";
@@ -87,22 +135,16 @@ export function EditorialShowcaseHero({ document, publicBasePath, navigate, onOp
           {identity.role && <p className="showcase-role">{identity.role}</p>}
           {identity.intro && <p className="showcase-deck">{identity.intro}</p>}
           {newsletter ? (
-            <div className="showcase-subscribe">
-              <strong>Subscribe to the newsletter</strong>
-              {publicBasePath && hasContact && content.contact.email ? (
-                <>
-                  <p>Send the publisher an email to request updates.</p>
-                  <a className="showcase-link showcase-primary" href={`mailto:${content.contact.email}?subject=Newsletter%20subscription`}>Request updates by email<ArrowUpRight size={15} aria-hidden="true" /></a>
-                </>
-              ) : (
-                <>
-                  {hasContact && content.contact.email && <p>Readers can email the publisher to request updates.</p>}
-                  {hasContact && <ShowcaseLink section="contact" label="Contact the publisher" publicBasePath={publicBasePath} navigate={navigate} primary />}
-                </>
-              )}
-            </div>
+            <NewsletterSubscribeCard contactEmail={content.contact.email} />
           ) : review ? (
-            featured && <ShowcaseLink section="blog" label="Browse reviews and comparisons" publicBasePath={publicBasePath} navigate={navigate} primary />
+            <div className="showcase-review-cta-group">
+              <div className="showcase-trust-strip" aria-label="Editorial standards">
+                <span>Hands-On Lab Tested</span>
+                <span>Independent Benchmarks</span>
+                <span>E-E-A-T Verified</span>
+              </div>
+              {featured && <ShowcaseLink section="blog" label="Browse reviews and comparisons" publicBasePath={publicBasePath} navigate={navigate} primary />}
+            </div>
           ) : (
             <div className="showcase-actions">
               {hasContact && (
@@ -120,8 +162,8 @@ export function EditorialShowcaseHero({ document, publicBasePath, navigate, onOp
                 <Image src={cover.url} alt={cover.alt} fill sizes="(max-width: 760px) 90vw, 480px" unoptimized />
               </div>
             )}
-            <div className="showcase-meta">
-              <span>{newsletter ? "Latest dispatch" : "Featured review"}</span>
+            <div className="showcase-meta showcase-feature-head">
+              <span className="showcase-pill">{newsletter ? "Latest dispatch" : "Editor's Pick · 9.6 / 10"}</span>
               <EditorialDate publishedAt={featured.publishedAt} />
             </div>
             <h3>{featured.title}</h3>

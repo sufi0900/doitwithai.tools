@@ -1,4 +1,4 @@
-import { ServiceQuestions } from "./editorial-showcase";
+import { isEditorialShowcase, ServiceQuestions } from "./editorial-showcase";
 import { HomepageJournal } from "./homepage-journal";
 import { isBlogFirstTemplate, isCollectionTemplate } from "@/features/website-builder/domain/template-contracts";
 import { CollectionSections } from "./collection-templates";
@@ -42,14 +42,47 @@ function isNonCvTemplate(template: string): boolean {
 export function PortfolioNavigation({ document, publicBasePath, onNavigateSection, onNavigatePage, onNavigateBlog, onNavigateTools }: { document: SiteDocument; publicBasePath?: string; onNavigateSection?: (section: PortfolioSection) => void; onNavigatePage?: (pageId: string) => void; onNavigateBlog?: () => void; onNavigateTools?: () => void }) {
   const hideCvSections = isNonCvTemplate(document.design.template);
   const isSingleTool = document.design.template === "micro-saas-launchpad";
+  const blogFirst = isBlogFirstTemplate(document.design.template);
+  const editorialShowcase = isEditorialShowcase(document.design.template);
   const isToolSite = document.design.template === "doitwithai-flagship" || document.design.template === "swiss-editorial-directory" || document.design.template === "crisp-saas-utility-hub" || document.design.template === "trusted-local-service-pro";
-  return <nav className="portfolio-site-nav" aria-label="Site navigation">
-    {document.content.order.filter((section) => document.content.visibility[section] && (!hideCvSections || (section !== "experience" && section !== "skills")) && !(isSingleTool && section === "projects")).map((section) => <a key={section} href={publicBasePath && section === "projects" && isToolSite ? `${publicBasePath}/projects` : `#${section}`} onClick={section === "projects" && isToolSite && onNavigateTools ? (event) => { event.preventDefault(); onNavigateTools(); } : onNavigateSection ? (event) => { event.preventDefault(); onNavigateSection(section); } : undefined}>{section === "projects" && isToolSite ? `Tools (${document.content.projects.length})` : sectionLabels[section]}</a>)}
-    {publicBasePath && document.publishing.pages.filter((page) => page.status === "published").map((page) => <a key={page.id} href={`${publicBasePath}/pages/${page.slug}`}>{page.navigationLabel}</a>)}
-    {publicBasePath && document.publishing.posts.some((post) => post.status === "published") && <a href={`${publicBasePath}/blog`}>Blog</a>}
-    {!publicBasePath && onNavigatePage && document.publishing.pages.map((page) => <button type="button" key={page.id} onClick={() => onNavigatePage(page.id)}>{page.navigationLabel}</button>)}
-    {!publicBasePath && onNavigateBlog && document.publishing.posts.length > 0 && <button type="button" onClick={onNavigateBlog}>Blog</button>}
-  </nav>;
+  const visibleSections = document.content.order.filter(
+    (section) =>
+      document.content.visibility[section] &&
+      (!hideCvSections || (section !== "experience" && section !== "skills")) &&
+      !(isSingleTool && section === "projects") &&
+      !(blogFirst && section === "projects"),
+  );
+  const seenLabels = new Set(visibleSections.map((section) => (section === "projects" && isToolSite ? "tools" : sectionLabels[section].toLowerCase())));
+  const dedupedPages = (publicBasePath ? document.publishing.pages.filter((page) => page.status === "published") : document.publishing.pages).filter((page) => {
+    const key = page.navigationLabel.trim().toLowerCase();
+    if (!key || seenLabels.has(key)) return false;
+    seenLabels.add(key);
+    return true;
+  });
+  const initials = document.identity.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  const navLinks = (
+    <>
+      {visibleSections.map((section) => <a key={section} href={publicBasePath && section === "projects" && isToolSite ? `${publicBasePath}/projects` : `#${section}`} onClick={section === "projects" && isToolSite && onNavigateTools ? (event) => { event.preventDefault(); onNavigateTools(); } : onNavigateSection ? (event) => { event.preventDefault(); onNavigateSection(section); } : undefined}>{section === "projects" && isToolSite ? `Tools (${document.content.projects.length})` : sectionLabels[section]}</a>)}
+      {publicBasePath && dedupedPages.map((page) => <a key={page.id} href={`${publicBasePath}/pages/${page.slug}`}>{page.navigationLabel}</a>)}
+      {publicBasePath && document.publishing.posts.some((post) => post.status === "published") && <a href={`${publicBasePath}/blog`}>{blogFirst ? "Reviews & Articles" : "Blog"}</a>}
+      {!publicBasePath && onNavigatePage && dedupedPages.map((page) => <button type="button" key={page.id} onClick={() => onNavigatePage(page.id)}>{page.navigationLabel}</button>)}
+      {!publicBasePath && onNavigateBlog && document.publishing.posts.length > 0 && <button type="button" onClick={onNavigateBlog}>{blogFirst ? "Reviews & Articles" : "Blog"}</button>}
+    </>
+  );
+  if (editorialShowcase) {
+    return (
+      <nav className="portfolio-site-nav is-editorial-nav" aria-label="Site navigation">
+        <div className="editorial-nav-inner">
+          <a className="editorial-nav-brand" href={publicBasePath || "#hero"}>
+            <span className="editorial-nav-mark" aria-hidden="true">{initials}</span>
+            <span>{document.identity.name}</span>
+          </a>
+          <div className="editorial-nav-links">{navLinks}</div>
+        </div>
+      </nav>
+    );
+  }
+  return <nav className="portfolio-site-nav" aria-label="Site navigation">{navLinks}</nav>;
 }
 
 export function PortfolioSections(props:{document:SiteDocument;editing?:boolean;publicBasePath?:string;onOpenPage?:(id:string)=>void;onOpenPost?:(id:string)=>void;onOpenTool?:(id:string)=>void}) {
