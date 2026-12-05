@@ -1,0 +1,256 @@
+const $ = (id) => document.getElementById(id);
+const integer = new Intl.NumberFormat("en");
+const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+const longDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const formatDate = (value, formatter = shortDate) => formatter.format(new Date(value + "T00:00:00Z"));
+const descriptions = {
+  overview: ["Overview", "Account activity, connected sites, and tool usage."],
+  accounts: ["Accounts", "Find an account and review its plan, sites, and usage."],
+  tools: ["Tools", "Compare completed runs and likes across the demo catalog."],
+};
+
+let snapshot;
+let pendingRequest;
+let activeView = "overview";
+
+function element(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+
+function set(id, ...children) {
+  $(id).replaceChildren(...children);
+}
+
+function table(columns, rows, empty, compact = false) {
+  if (!rows.length) return element("p", empty, "empty");
+  const wrap = element("div", undefined, compact ? "table-wrap compact" : "table-wrap");
+  const data = element("table");
+  const head = data.createTHead().insertRow();
+  for (const column of columns) {
+    const label = element("th", column);
+    label.scope = "col";
+    head.append(label);
+  }
+  const body = data.createTBody();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    row.forEach((content, index) => {
+      const td = tr.insertCell();
+      td.dataset.label = columns[index];
+      td.append(content);
+    });
+  }
+  wrap.append(data);
+  return wrap;
+}
+
+function accountLink(account) {
+  const button = element("button", account.name, "account-link");
+  button.type = "button";
+  button.addEventListener("click", () => showAccount(account));
+  return button;
+}
+
+function showAccount(account) {
+  $("detail-title").textContent = account.name;
+  $("detail-subtitle").textContent = account.id + " · " + account.emailHost;
+  const fields = [
+    ["Plan", account.plan], ["Access", account.access],
+    ["Joined", formatDate(account.joined, longDate)], ["Last sign-in", formatDate(account.lastSignIn, longDate)],
+    ["Connected sites", integer.format(account.sites)], ["Primary domain", account.domain ?? "No connected domain"],
+    ["Articles used", account.articlesUsed + " of " + account.articleLimit],
+    ["Articles left", integer.format(account.articleLimit - account.articlesUsed)],
+    ["Allowance window", account.plan === "Free" ? "Lifetime" : "Current plan period"],
+    ["Signed-in tool runs", integer.format(account.toolRuns)],
+  ];
+  set("detail-fields", ...fields.map(([label, value]) => {
+    const row = element("div");
+    row.append(element("dt", label), element("dd", value));
+    return row;
+  }));
+  $("account-detail").showModal();
+}
+
+function renderMetrics() {
+  const { totals, days } = snapshot;
+  const metrics = [
+    ["Sign-ins today", totals.signInsToday, integer.format(totals.signInsInRange) + " in the last " + days + " days", "activity-mark"],
+    ["New accounts today", totals.signupsToday, integer.format(totals.signupsInRange) + " in the last " + days + " days", "new-mark"],
+    ["Paying accounts", totals.paidAccounts, integer.format(snapshot.accounts.length) + " accounts total", "paying-mark"],
+    ["Tool runs", totals.toolRuns, "Last " + days + " days · all visitors", "runs-mark"],
+  ];
+  set("metrics", ...metrics.map(([label, value, note, icon]) => {
+    const card = element("article", undefined, "metric");
+    const heading = element("div", undefined, "metric-label");
+    const mark = element("span", undefined, "metric-mark " + icon);
+    mark.setAttribute("aria-hidden", "true");
+    heading.append(element("h2", label), mark);
+    card.append(heading, element("strong", integer.format(value)), element("p", note));
+    return card;
+  }));
+}
+
+function renderChart() {
+  const { activity, days } = snapshot;
+  const high = Math.max(4, Math.ceil(Math.max(...activity.flatMap(({ signIns, signups }) => [signIns, signups])) / 4) * 4);
+  const axis = element("div", undefined, "axis");
+  for (let line = 4; line >= 0; line--) axis.append(element("span", String(high * line / 4)));
+  const plot = element("div", undefined, "plot");
+  const labelEvery = days === 7 ? 1 : days === 14 ? 3 : 7;
+  activity.forEach(({ date, signIns, signups }, index) => {
+    const group = element("div", undefined, "chart-group");
+    const pair = element("div", undefined, "bar-pair");
+    for (const [value, type] of [[signIns, "signins"], [signups, "signups"]]) {
+      const bar = element("span", undefined, "bar " + type);
+      bar.style.height = (value / high * 100) + "%";
+      pair.append(bar);
+    }
+    const label = index % labelEvery === 0 && index < days - labelEvery || index === days - 1;
+    group.title = formatDate(date) + " · " + signIns + " sign-ins · " + signups + " new accounts";
+    group.append(pair, element("span", label ? formatDate(date) : "", "axis-label"));
+    plot.append(group);
+  });
+  $("range-summary").textContent = formatDate(activity[0].date) + " – " + formatDate(activity.at(-1).date) + " · UTC";
+  set("chart", axis, plot);
+  set("chart-data", table(["Date", "Sign-ins", "New accounts"], [...activity].reverse().map((day) => [
+    formatDate(day.date), integer.format(day.signIns), integer.format(day.signups),
+  ]), "", true));
+}
+
+function renderPlans() {
+  const plans = [["Free", "free"], ["Pro Creator", "creator"], ["Pro Plus", "plus"]];
+  const mix = element("div", undefined, "plan-mix");
+  const track = element("div", undefined, "plan-track");
+  track.setAttribute("aria-hidden", "true");
+  const legend = element("ul", undefined, "plan-legend");
+  for (const [plan, className] of plans) {
+    const count = snapshot.accounts.filter((account) => account.plan === plan).length;
+    const segment = element("span", undefined, className);
+    segment.style.flexGrow = String(count);
+    track.append(segment);
+    const row = element("li");
+    const name = element("span");
+    name.append(element("span", undefined, "swatch " + className), document.createTextNode(plan));
+    row.append(name, element("strong", integer.format(count)));
+    legend.append(row);
+  }
+  const sites = element("div", undefined, "site-total");
+  sites.append(element("span", "Connected sites"), element("strong", integer.format(snapshot.totals.connectedSites)));
+  mix.append(track, legend, sites);
+  set("plan-mix", mix);
+}
+
+function renderOverview() {
+  renderMetrics();
+  renderChart();
+  renderPlans();
+  const list = element("ul", undefined, "summary-list");
+  const sorted = [...snapshot.accounts].sort((a, b) => b.joined.localeCompare(a.joined));
+  for (const account of sorted.slice(0, 4)) {
+    const row = element("li");
+    const initials = account.name.split(" ").map((part) => part[0]).join("");
+    const identity = element("span", undefined, "summary-identity");
+    identity.append(element("span", initials, "avatar"), accountLink(account));
+    row.append(identity, element("span", formatDate(account.joined), "summary-value"));
+    list.append(row);
+  }
+  set("recent-accounts", list);
+  const tools = element("ul", undefined, "summary-list");
+  for (const tool of [...snapshot.tools].sort((a, b) => b.runs - a.runs).slice(0, 4)) {
+    const row = element("li");
+    row.append(element("span", tool.name), element("strong", integer.format(tool.runs) + " runs", "summary-value"));
+    tools.append(row);
+  }
+  set("top-tools", tools);
+}
+
+function renderAccounts() {
+  const term = $("account-search").value.trim().toLowerCase();
+  const plan = $("plan-filter").value;
+  const rows = snapshot.accounts.filter((item) =>
+    (plan === "All plans" || plan === item.plan) &&
+    [item.id, item.name, item.domain ?? "", item.emailHost].some((value) => value.toLowerCase().includes(term))
+  ).sort((a, b) => b.joined.localeCompare(a.joined)).map((item) => [
+    accountLink(item),
+    element("span", item.plan, "plan-pill"),
+    item.access,
+    item.domain ?? "—",
+    formatDate(item.lastSignIn),
+  ]);
+  set("account-list", element("p", integer.format(rows.length) + " accounts", "result-count"),
+    table(["Account", "Plan", "Access", "Primary domain", "Last sign-in"], rows, "No accounts match your filters."));
+}
+
+function renderTools() {
+  const term = $("tool-search").value.trim().toLowerCase();
+  const sort = $("tool-sort").value;
+  const rows = snapshot.tools.filter((item) => [item.name, item.category].some((value) => value.toLowerCase().includes(term)))
+    .sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : b[sort] - a[sort])
+    .map((item) => [element("strong", item.name), item.category, integer.format(item.runs), integer.format(item.likes)]);
+  set("tool-list", element("p", rows.length + " tools · Runs in last " + snapshot.days + " days · Current likes", "result-count"),
+    table(["Tool", "Category", "Runs", "Likes"], rows, "No tools match your search."));
+}
+
+function showView() {
+  const hash = location.hash.slice(1);
+  activeView = Object.hasOwn(descriptions, hash) ? hash : "overview";
+  const [title, description] = descriptions[activeView];
+  $("page-title").textContent = title;
+  $("page-description").textContent = description;
+  $("breadcrumb").textContent = title;
+  $("range-control").hidden = activeView === "accounts";
+  document.querySelectorAll("[data-nav]").forEach((link) => {
+    if (link.dataset.nav === activeView) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  for (const view of Object.keys(descriptions)) $(view).hidden = !snapshot || view !== activeView;
+  if (snapshot) {
+    if (activeView === "overview") renderOverview();
+    if (activeView === "accounts") renderAccounts();
+    if (activeView === "tools") renderTools();
+  }
+}
+
+async function loadOverview() {
+  pendingRequest?.abort();
+  const controller = new AbortController();
+  pendingRequest = controller;
+  const status = $("status");
+  status.hidden = false;
+  status.textContent = snapshot ? "Updating date range…" : "Loading demo data…";
+  try {
+    const response = await fetch("/api/overview?days=" + encodeURIComponent($("days").value), { signal: controller.signal });
+    if (!response.ok) throw new Error("Unavailable");
+    const next = await response.json();
+    if (pendingRequest !== controller) return;
+    snapshot = next;
+    status.hidden = true;
+    $("dataset-footer").textContent = "Fictional dataset · Snapshot as of " + formatDate(snapshot.datasetDate, longDate) + " UTC";
+    showView();
+  } catch {
+    if (controller.signal.aborted) return;
+    const retry = element("button", "Retry", "inline-link");
+    retry.type = "button";
+    retry.addEventListener("click", loadOverview);
+    status.replaceChildren(document.createTextNode("The demo data could not be loaded. "), retry);
+  }
+}
+
+window.addEventListener("hashchange", showView);
+document.querySelector(".skip").addEventListener("click", (event) => {
+  event.preventDefault();
+  $("main").focus();
+});
+$("days").addEventListener("change", loadOverview);
+for (const id of ["account-search", "plan-filter"]) {
+  $(id).addEventListener(id === "account-search" ? "input" : "change", () => { if (snapshot) renderAccounts(); });
+}
+for (const id of ["tool-search", "tool-sort"]) {
+  $(id).addEventListener(id === "tool-search" ? "input" : "change", () => { if (snapshot) renderTools(); });
+}
+
+showView();
+void loadOverview();
