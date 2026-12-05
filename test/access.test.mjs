@@ -38,8 +38,8 @@ function request(path, token, origin = "https://admin.example") {
   return new Request(origin + path, { headers });
 }
 
-test("hosted Worker stays disabled until demo and valid Access settings are present", async () => {
-  for (const bindings of [{}, { ...env, ACCESS_TEAM_URL: "https://example.org" }, { ...env, ADMIN_DATA_MODE: "live" }]) {
+test("hosted Worker stays disabled until a supported mode and valid Access settings are present", async () => {
+  for (const bindings of [{}, { ...env, ACCESS_TEAM_URL: "https://example.org" }, { ...env, ADMIN_DATA_MODE: "unsupported" }]) {
     const response = await worker.fetch(request("/api/overview"), bindings);
     assert.equal(response.status, 503);
     assert.equal(response.headers.get("Cache-Control"), "private, no-store");

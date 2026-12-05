@@ -1,6 +1,6 @@
 # Do It With AI · Studio Admin
 
-This dashboard-only Next.js app deploys independently. Its home route is Studio Admin. Overview, Accounts and Tools use a clearly marked fictional dataset.
+This dashboard-only Next.js app deploys independently. Its home route is Studio Admin. Demo mode shows a clearly marked fictional dataset. Live mode shows only verified aggregate counts.
 
 ## Build and test
 
@@ -28,6 +28,14 @@ Before routing `admin.doitwithai.tools` to the Worker, configure an owner-only C
 | `ACCESS_OWNER_EMAIL` | Verified owner email |
 | `ADMIN_DATA_MODE` | `demo` |
 
-The private Worker stays closed without valid configuration and a verified token. It uses fictional data. A future live adapter requires its own permission and data review.
+The private Worker stays closed without valid configuration and a verified token. Start in demo mode while validating owner access. The live overview has a separate, narrowly scoped read credential.
 
 For an isolated review deployment, `npm run build:demo` produces `.preview/demo-worker.mjs`. It includes only the dashboard shell and fictional data. Use a different Worker name and hostname from the owner deployment.
+
+## Enable the private live overview
+
+Apply the migration in `supabase/migrations/` to the existing DoItWithAI Supabase project. Provision a randomly generated 32-byte key encoded as 64 lowercase hexadecimal characters. Insert only its SHA-256 digest into the single row of `studio_admin_private.read_key`. Set the original key as the private Worker's `ADMIN_METRICS_READ_KEY` secret. Keep the key out of migration files and logs.
+
+On the owner-only Worker, set `ADMIN_SUPABASE_URL` and `ADMIN_SUPABASE_PUBLISHABLE_KEY` to the existing project's URL and publishable key, then set `ADMIN_DATA_MODE` to `live`. The RPC accepts only the scoped metrics key and returns aggregate counts. It excludes anonymous and deleted accounts, measures today from midnight in Pakistan, and reports all-time tracked public tool runs. It never returns row-level account or tool events. The live page omits demo charts and tabs whose data is not wired yet.
+
+Leave the separate public demo Worker in its current fixture-only setup. Set the private Worker's mode to `demo` to switch off the live view without changing DNS or Access.

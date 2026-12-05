@@ -76,7 +76,11 @@ function showAccount(account) {
 
 function renderMetrics() {
   const { totals, days } = snapshot;
-  const metrics = [
+  const metrics = snapshot.mode === "live" ? [
+    ["Total accounts", totals.accounts, "Registered accounts", "activity-mark"],
+    ["New accounts today", totals.signupsToday, "Since midnight in Pakistan", "new-mark"],
+    ["Public tool runs", totals.toolRuns, "All-time recorded completions", "runs-mark"],
+  ] : [
     ["Sign-ins today", totals.signInsToday, integer.format(totals.signInsInRange) + " in the last " + days + " days", "activity-mark"],
     ["New accounts today", totals.signupsToday, integer.format(totals.signupsInRange) + " in the last " + days + " days", "new-mark"],
     ["Paying accounts", totals.paidAccounts, integer.format(snapshot.accounts.length) + " accounts total", "paying-mark"],
@@ -145,6 +149,7 @@ function renderPlans() {
 
 function renderOverview() {
   renderMetrics();
+  if (snapshot.mode === "live") return;
   renderChart();
   renderPlans();
   const list = element("ul", undefined, "summary-list");
@@ -196,13 +201,18 @@ function renderTools() {
 
 function showView() {
   const hash = location.hash.slice(1);
-  activeView = Object.hasOwn(descriptions, hash) ? hash : "overview";
+  const live = snapshot?.mode === "live";
+  activeView = !live && Object.hasOwn(descriptions, hash) ? hash : "overview";
+  for (const panel of document.querySelectorAll("[data-demo-only]")) panel.hidden = live;
+  $("live-actions").hidden = !live;
+  $("metrics").classList.toggle("metrics-live", live);
   const [title, description] = descriptions[activeView];
   $("page-title").textContent = title;
-  $("page-description").textContent = description;
+  $("page-description").textContent = live ? "Current account and public tool totals." : description;
   $("breadcrumb").textContent = title;
-  $("range-control").hidden = activeView === "accounts";
+  $("range-control").hidden = !snapshot || live || activeView === "accounts";
   document.querySelectorAll("[data-nav]").forEach((link) => {
+    link.hidden = live && link.dataset.nav !== "overview";
     if (link.dataset.nav === activeView) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
@@ -220,7 +230,7 @@ async function loadOverview() {
   pendingRequest = controller;
   const status = $("status");
   status.hidden = false;
-  status.textContent = snapshot ? "Updating date range…" : "Loading demo data…";
+  status.textContent = snapshot ? "Refreshing dashboard…" : "Loading dashboard…";
   try {
     const response = await fetch("/api/overview?days=" + encodeURIComponent($("days").value), { signal: controller.signal });
     if (!response.ok) throw new Error("Unavailable");
@@ -228,14 +238,23 @@ async function loadOverview() {
     if (pendingRequest !== controller) return;
     snapshot = next;
     status.hidden = true;
-    $("dataset-footer").textContent = "Fictional dataset · Snapshot as of " + formatDate(snapshot.datasetDate, longDate) + " UTC";
+    const live = snapshot.mode === "live";
+    $("dataset-label").textContent = live ? "Live data" : "Demo data";
+    $("dataset-label").parentElement.classList.toggle("live-label", live);
+    $("dataset-footer").textContent = live
+      ? "Last refreshed " + new Intl.DateTimeFormat("en", {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "Asia/Karachi",
+        }).format(new Date(snapshot.asOf)) + " PKT"
+      : "Fictional dataset · Snapshot as of " + formatDate(snapshot.datasetDate, longDate) + " UTC";
     showView();
   } catch {
     if (controller.signal.aborted) return;
     const retry = element("button", "Retry", "inline-link");
     retry.type = "button";
     retry.addEventListener("click", loadOverview);
-    status.replaceChildren(document.createTextNode("The demo data could not be loaded. "), retry);
+    status.replaceChildren(document.createTextNode("Dashboard data could not be loaded. "), retry);
   }
 }
 
@@ -245,11 +264,12 @@ document.querySelector(".skip").addEventListener("click", (event) => {
   $("main").focus();
 });
 $("days").addEventListener("change", loadOverview);
+$("refresh-metrics").addEventListener("click", loadOverview);
 for (const id of ["account-search", "plan-filter"]) {
-  $(id).addEventListener(id === "account-search" ? "input" : "change", () => { if (snapshot) renderAccounts(); });
+  $(id).addEventListener(id === "account-search" ? "input" : "change", () => { if (snapshot?.mode === "demo") renderAccounts(); });
 }
 for (const id of ["tool-search", "tool-sort"]) {
-  $(id).addEventListener(id === "tool-search" ? "input" : "change", () => { if (snapshot) renderTools(); });
+  $(id).addEventListener(id === "tool-search" ? "input" : "change", () => { if (snapshot?.mode === "demo") renderTools(); });
 }
 
 showView();

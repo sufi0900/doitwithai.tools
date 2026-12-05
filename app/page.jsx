@@ -17,7 +17,7 @@ export default function Dashboard() {
       <div className="workspace">
         <header className="topbar">
           <span>Workspace <span className="breadcrumb-divider">/</span> <strong id="breadcrumb">Overview</strong></span>
-          <span className="demo-label"><span aria-hidden="true"></span> Demo data</span>
+          <span className="demo-label"><span aria-hidden="true"></span> <span id="dataset-label">Loading</span></span>
         </header>
         <main id="main" tabIndex={-1}>
           <header className="page-header">
@@ -30,10 +30,11 @@ export default function Dashboard() {
               </select>
             </label>
           </header>
-          <p id="status" className="notice" role="status">Loading demo data…</p>
+          <p id="status" className="notice" role="status">Loading dashboard…</p>
           <section id="overview" className="view" aria-labelledby="page-title" hidden>
             <div id="metrics" className="metrics"></div>
-            <div className="overview-grid">
+            <div id="live-actions" hidden><button type="button" id="refresh-metrics" className="inline-link">Refresh counts</button></div>
+            <div className="overview-grid" data-demo-only>
               <section className="panel activity">
                 <div className="panel-heading"><div><h2>Account activity</h2><p id="range-summary"></p></div></div>
                 <ul className="legend"><li><span className="swatch signins"></span>Sign-ins</li><li><span className="swatch signups"></span>New accounts</li></ul>
@@ -46,7 +47,7 @@ export default function Dashboard() {
                 <p className="panel-footnote">Paid subscriptions and manual grants are counted separately.</p>
               </section>
             </div>
-            <div className="overview-grid summary-grid">
+            <div className="overview-grid summary-grid" data-demo-only>
               <section className="panel">
                 <div className="panel-heading"><div><h2>Recent signups</h2><p>Newest demo accounts</p></div><a className="inline-link" href="#accounts">View accounts</a></div>
                 <div id="recent-accounts"></div>
