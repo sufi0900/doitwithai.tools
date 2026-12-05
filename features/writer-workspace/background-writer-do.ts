@@ -1,6 +1,17 @@
 // @ts-ignore Cloudflare provides this module at runtime.
 import { DurableObject } from "cloudflare:workers";
-import { isWriterJobActive, summarizeWriterJob, type WriterJobStatus, type WriterJobSummary, type WriterJobView, type WriterStep } from "./background-writer";
+import type { StudioKvBinding } from "@/lib/studio/cloudflare-bindings.server";
+import { wrapResilientGatewayClient } from "@/lib/studio/writer-kv-resilience.server";
+import {
+  isWriterJobActive,
+  summarizeWriterJob,
+  type WriterJobStatus,
+  type WriterJobSummary,
+  type WriterJobView,
+  type WriterStep,
+  type WriterStepTelemetry,
+  type WriterSubStep,
+} from "./background-writer";
 import { pendingSections } from "./jobs";
 import { patchWorkspace, workspace } from "./model";
 import type { Project } from "./types";
@@ -9,20 +20,29 @@ let handlersPromise:
   | Promise<{
       generate: (request: Request) => Promise<Response>;
       research: (request: Request) => Promise<Response>;
+      atomicResearch: (request: Request) => Promise<Response>;
       createWriterPipeline: typeof import("./writer-pipeline").createWriterPipeline;
+      createAtomicRunner: typeof import("./writer-atomic-runner").createAtomicRunner;
     }>
   | null = null;
 
-function loadWriterHandlers() {
+function loadWriterHandlers(kv?: StudioKvBinding | null) {
   if (!handlersPromise) {
     handlersPromise = Promise.all([
       import("./generation.server"),
       import("./research.server"),
+      import("./research-atomic.server"),
       import("@/lib/studio/studio-llm-gateway.server"),
       import("./writer-pipeline"),
-    ]).then(([genMod, resMod, gwMod, pipeMod]) => {
+      import("./writer-atomic-runner"),
+    ]).then(([genMod, resMod, atomicResMod, gwMod, pipeMod, atomicRunMod]) => {
+      const resilientGenerate = wrapResilientGatewayClient(
+        gwMod.getStudioGeminiClient,
+        kv ?? null,
+        40_000,
+      );
       const deps = {
-        generate: gwMod.getStudioGeminiClient,
+        generate: resilientGenerate,
         configured: gwMod.isStudioAiConfigured,
         limit: gwMod.checkStudioRateLimit,
       };
@@ -35,7 +55,13 @@ function loadWriterHandlers() {
           ...deps,
           groundedSearch: gwMod.executeStudioGroundedSearch,
         }),
+        atomicResearch: atomicResMod.createAtomicResearchHandler({
+          ...deps,
+          kv: kv ?? null,
+          groundedSearch: gwMod.executeStudioGroundedSearch,
+        }),
         createWriterPipeline: pipeMod.createWriterPipeline,
+        createAtomicRunner: atomicRunMod.createAtomicRunner,
       };
     }).catch((error) => {
       handlersPromise = null;
@@ -77,13 +103,27 @@ function view(job: Job): WriterJobView {
   return publicJob;
 }
 
+function defaultSubStepFor(step: WriterStep): WriterSubStep {
+  if (step === "research") return "brief_policy";
+  if (step === "outline") return "serp_outline";
+  if (step === "draft") return "draft_section";
+  return "editorial_review";
+}
+
 export class WriterJobs extends DurableObject implements WriterJobService {
   private readonly storage: Store;
+  private readonly runtimeEnv: Record<string, unknown>;
   private active?: { id: string; abort: AbortController };
 
   constructor(state: { storage: Store }, env: unknown) {
     super(state, env);
     this.storage = state.storage;
+    this.runtimeEnv = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
+  }
+
+  private get kvBinding(): StudioKvBinding | null {
+    const kv = this.runtimeEnv.STUDIO_CACHE_KV as StudioKvBinding | undefined;
+    return kv && typeof kv.get === "function" ? kv : null;
   }
 
   private async summaries() {
@@ -118,11 +158,24 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     if (alarm === null || alarm > time) await this.storage.setAlarm(time);
   }
 
-  private async write(job: Job, project: Project = job.project, wakeAt?: number) {
-    // Read before writing so storage can commit the checkpoint and wakeup together.
+  private async write(
+    job: Job,
+    project: Project = job.project,
+    wakeAt?: number,
+    stepMeta?: WriterStepTelemetry,
+  ) {
     const alarm = wakeAt === undefined ? null : await this.storage.getAlarm();
     const updatedAt = new Date().toISOString();
-    const summary = summarizeWriterJob(project, job.status, job.step, updatedAt, job.attempts > 0 && job.status === "queued");
+    const resolvedMeta = stepMeta ?? job.stepMeta;
+    const summary = summarizeWriterJob(
+      project,
+      job.status,
+      job.step,
+      updatedAt,
+      job.attempts > 0 && job.status === "queued",
+      job.subStep,
+      resolvedMeta,
+    );
     const checkpoint = this.storage.put({
       [jobKey(job.projectId)]: { ...job, ...summary, project },
       [summaryKey(job.projectId)]: { ...summary, runAfter: job.runAfter },
@@ -146,11 +199,16 @@ export class WriterJobs extends DurableObject implements WriterJobService {
 
     const forceOutline = prepareOutline && !project.metaPack.metaDescription &&
       pendingSections(project).length === project.sections.length;
-    const step = forceOutline || !workspace(project).research ? "research" : project.sections.length ? "draft" : "outline";
+    const step: WriterStep = forceOutline || !workspace(project).research
+      ? "research"
+      : project.sections.length
+        ? "draft"
+        : "outline";
+    const subStep = defaultSubStepFor(step);
     const now = Date.now();
     const queued = patchWorkspace(project, { run: { ...workspace(project).run, status: "planning", error: undefined } });
     return this.write({
-      ...summarizeWriterJob(queued, "queued", step, new Date(now).toISOString()),
+      ...summarizeWriterJob(queued, "queued", step, new Date(now).toISOString(), false, subStep),
       project: queued, owner, forceOutline, runAfter: now,
       attempts: 0, revision: (existing?.revision ?? 0) + 1,
     }, queued, now + 100);
@@ -174,6 +232,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       if (atCapacity) throw new Error("You can queue three articles at a time.");
       job.status = "queued";
       job.attempts = 0;
+      job.subStep = job.subStep || defaultSubStepFor(job.step);
       job.runAfter = Date.now();
     } else {
       if (isWriterJobActive(existing.status)) await this.wakeAt(existing.runAfter);
@@ -207,18 +266,24 @@ export class WriterJobs extends DurableObject implements WriterJobService {
 
   private async advance(job: Job) {
     const id = job.projectId;
+    const activeSubStep: WriterSubStep = job.subStep || defaultSubStepFor(job.step);
     if (job.attempts >= 3) {
-      await this.fail(job, "This step was interrupted repeatedly. Retry to continue from the saved checkpoint.");
+      await this.fail(
+        job,
+        `Step "${activeSubStep.replace(/_/g, " ")}" was interrupted repeatedly. Retry to resume from this exact saved checkpoint.`,
+        { subStep: activeSubStep, errorCode: "STEP_INTERRUPTED_REPEATEDLY" },
+      );
       return;
     }
     const abort = new AbortController();
     this.active = { id, abort };
+    const startedAt = Date.now();
     const revision = ++job.revision;
     job.attempts++;
     job.status = "running";
-    job.runAfter = Date.now() + 95_000;
+    job.subStep = activeSubStep;
+    job.runAfter = startedAt + 65_000;
     try {
-      // A future alarm recovers the running checkpoint if the process is evicted.
       await this.write(job, job.project, job.runAfter);
 
       const current = { current: job.project };
@@ -226,17 +291,9 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         const stored = await this.storage.get<Job>(jobKey(id));
         return !abort.signal.aborted && stored?.revision === revision && stored.status === "running";
       };
-      const { generate, research, createWriterPipeline } = await loadWriterHandlers();
-      const engine = createWriterPipeline({
-        current,
-        update: (patch) => {
-          current.current = typeof patch === "function" ? patch(current.current) : patch;
-          return current.current;
-        },
-        save: async (project) => {
-          if (await stillCurrent()) await this.write(job, project);
-        },
-      }, async (path, init) => {
+      const { generate, research, atomicResearch, createWriterPipeline, createAtomicRunner } =
+        await loadWriterHandlers(this.kvBinding);
+      const transport = async (path: string, init: RequestInit) => {
         abort.signal.throwIfAborted();
         const headers = new Headers(init.headers);
         headers.set("x-real-ip", `writer-job:${job.owner}`);
@@ -244,50 +301,132 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         if (job.step === "draft" && job.attempts > 1 && typeof body === "string") {
           body = JSON.stringify({ ...JSON.parse(body), sectionRetry: true });
         }
-        // Job ownership is checked at enqueue time; no browser token is needed by later steps.
         const request = new Request(`https://writer.internal${path}`, { ...init, body, headers });
         if (await stillCurrent()) await this.write(job, current.current);
+        if (path.endsWith("/research-atomic")) return atomicResearch(request);
         return path.endsWith("/research") ? research(request) : generate(request);
-      }, () => abort.signal.aborted ? -1 : revision, false);
+      };
+      const storeAdapter = {
+        current,
+        update: (patch: Project | ((project: Project) => Project)) => {
+          current.current = typeof patch === "function" ? patch(current.current) : patch;
+          return current.current;
+        },
+        save: async (project: Project) => {
+          if (await stillCurrent()) await this.write(job, project);
+        },
+      };
+      const epochFn = () => (abort.signal.aborted ? -1 : revision);
+      const engine = createWriterPipeline(storeAdapter, transport, epochFn, false);
+      const atomic = createAtomicRunner(storeAdapter, transport, epochFn);
 
-      let step: WriterStep = job.step;
+      let nextStep: WriterStep = job.step;
+      let nextSubStep: WriterSubStep = activeSubStep;
       let status: WriterJobStatus = "queued";
-      if (step === "research") {
-        await engine.runResearchStep(abort, revision, true);
-        step = job.forceOutline || !current.current.sections.length ? "outline" : "draft";
-      } else if (step === "outline") {
+      let providerUsed: string | undefined;
+      let cacheHit = false;
+
+      if (activeSubStep === "brief_policy") {
+        const res = await atomic.runResearchSubStep("brief_policy", abort, revision);
+        providerUsed = res.provider;
+        cacheHit = Boolean(res.cacheHit);
+        nextStep = "research";
+        nextSubStep = "internal_links";
+      } else if (activeSubStep === "internal_links") {
+        const res = await atomic.runResearchSubStep("internal_links", abort, revision);
+        providerUsed = res.provider;
+        cacheHit = Boolean(res.cacheHit);
+        nextStep = "research";
+        nextSubStep = "web_research";
+      } else if (activeSubStep === "web_research") {
+        const res = await atomic.runResearchSubStep("web_research", abort, revision);
+        providerUsed = res.provider;
+        cacheHit = Boolean(res.cacheHit);
+        nextStep = "research";
+        nextSubStep = "keyword_intent";
+      } else if (activeSubStep === "keyword_intent") {
+        const res = await atomic.runResearchSubStep("keyword_intent", abort, revision);
+        providerUsed = res.provider;
+        cacheHit = Boolean(res.cacheHit);
+        if (job.forceOutline || !current.current.sections.length) {
+          nextStep = "outline";
+          nextSubStep = "serp_outline";
+        } else {
+          nextStep = "draft";
+          nextSubStep = "draft_section";
+        }
+      } else if (activeSubStep === "serp_outline") {
         await engine.runPlanStep(abort, revision, id);
-        step = "draft";
-      } else if (step === "draft") {
+        nextStep = "outline";
+        nextSubStep = "featured_image";
+      } else if (activeSubStep === "featured_image") {
+        await atomic.runFeaturedImageStep(abort, revision);
+        nextStep = "draft";
+        nextSubStep = "draft_section";
+      } else if (activeSubStep === "draft_section") {
         await engine.runDraftStep(abort, revision, 1);
-        if (!pendingSections(current.current).length) step = "review";
+        if (!pendingSections(current.current).length) {
+          nextStep = "review";
+          nextSubStep = "editorial_review";
+        } else {
+          nextStep = "draft";
+          nextSubStep = "draft_section";
+        }
       } else {
         await engine.runEnrichmentStep(abort, revision, true);
+        nextStep = "review";
+        nextSubStep = "editorial_review";
         status = "done";
       }
+
       if (await stillCurrent()) {
         const runAfter = Date.now();
-        await this.write({ ...job, step, status, attempts: 0, runAfter }, current.current,
-          status === "queued" ? runAfter + 50 : undefined);
+        const telemetry: WriterStepTelemetry = {
+          subStep: activeSubStep,
+          latencyMs: runAfter - startedAt,
+          ...(providerUsed ? { provider: providerUsed } : {}),
+          cacheHit,
+        };
+        await this.write(
+          { ...job, step: nextStep, subStep: nextSubStep, status, attempts: 0, runAfter },
+          current.current,
+          status === "queued" ? runAfter + 50 : undefined,
+          telemetry,
+        );
       }
     } catch (error) {
       const saved = await this.storage.get<Job>(jobKey(id));
       if (!saved || saved.revision !== revision || saved.status !== "running" || abort.signal.aborted) return;
       const message = error instanceof Error ? error.message : "The writing step could not finish.";
+      const telemetry: WriterStepTelemetry = {
+        subStep: activeSubStep,
+        latencyMs: Date.now() - startedAt,
+        errorCode: /timed out|abort/i.test(message) ? "STEP_TIMEOUT" : "STEP_ERROR",
+      };
       if (saved.attempts >= 3 || /not configured/i.test(message)) {
-        await this.fail(saved, message);
+        await this.fail(saved, message, telemetry);
       } else {
-        const runAfter = Date.now() + 3_000 * saved.attempts;
-        await this.write({ ...saved, status: "queued", runAfter }, saved.project, runAfter);
+        const runAfter = Date.now() + 2_500 * saved.attempts;
+        await this.write(
+          { ...saved, status: "queued", runAfter },
+          saved.project,
+          runAfter,
+          telemetry,
+        );
       }
     } finally {
       this.active = undefined;
     }
   }
 
-  private async fail(job: Job, error: string) {
-    return this.write({ ...job, status: "failed" }, patchWorkspace(job.project, {
-      run: { ...workspace(job.project).run, status: "failed", error },
-    }));
+  private async fail(job: Job, error: string, telemetry?: WriterStepTelemetry) {
+    return this.write(
+      { ...job, status: "failed" },
+      patchWorkspace(job.project, {
+        run: { ...workspace(job.project).run, status: "failed", error },
+      }),
+      undefined,
+      telemetry,
+    );
   }
 }
