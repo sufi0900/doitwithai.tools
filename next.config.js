@@ -142,6 +142,22 @@ const nextConfig = {
     ];
   },
 
+  async rewrites() {
+    const assetOrigin = (process.env.NEXT_PUBLIC_ASSET_ORIGIN || 'https://assets.doitwithai.tools').replace(/\/+$/, '');
+    return {
+      afterFiles: [
+        { source: '/images/:path*', destination: `${assetOrigin}/images/:path*` },
+        { source: '/hero/:path*', destination: `${assetOrigin}/hero/:path*` },
+        { source: '/downloads/:path*', destination: `${assetOrigin}/downloads/:path*` },
+        { source: '/visual-studio/:path*', destination: `${assetOrigin}/visual-studio/:path*` },
+        {
+          source: '/prompts/:path(.*\\.(?:png|jpe?g|webp|avif|gif|svg|ico|mp4|webm))',
+          destination: `${assetOrigin}/prompts/:path`,
+        },
+      ],
+    };
+  },
+
   async headers() {
     const PUBLIC_HTML_CACHE_HEADERS = [
       {
@@ -240,6 +256,11 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'cdn.sanity.io',
+        port: '',
+      },
+      {
+        protocol: 'https',
+        hostname: 'assets.doitwithai.tools',
         port: '',
       },
     ],
