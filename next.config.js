@@ -139,23 +139,22 @@ const nextConfig = {
         destination: '/tools',
         statusCode: 301,
       },
+      // Cloudflare R2 static media redirects (direct browser-to-R2 CDN fetch; bypasses OpenNext external rewrite proxy)
+      ...(() => {
+        const assetOrigin = (process.env.NEXT_PUBLIC_ASSET_ORIGIN || 'https://assets.doitwithai.tools').replace(/\/+$/, '');
+        return [
+          { source: '/images/:path*', destination: `${assetOrigin}/images/:path*`, statusCode: 308 },
+          { source: '/hero/:path*', destination: `${assetOrigin}/hero/:path*`, statusCode: 308 },
+          { source: '/downloads/:path*', destination: `${assetOrigin}/downloads/:path*`, statusCode: 308 },
+          { source: '/visual-studio/:path*', destination: `${assetOrigin}/visual-studio/:path*`, statusCode: 308 },
+          {
+            source: '/prompts/:path(.*\\.(?:png|jpe?g|webp|avif|gif|svg|ico|mp4|webm))',
+            destination: `${assetOrigin}/prompts/:path`,
+            statusCode: 308,
+          },
+        ];
+      })(),
     ];
-  },
-
-  async rewrites() {
-    const assetOrigin = (process.env.NEXT_PUBLIC_ASSET_ORIGIN || 'https://assets.doitwithai.tools').replace(/\/+$/, '');
-    return {
-      afterFiles: [
-        { source: '/images/:path*', destination: `${assetOrigin}/images/:path*` },
-        { source: '/hero/:path*', destination: `${assetOrigin}/hero/:path*` },
-        { source: '/downloads/:path*', destination: `${assetOrigin}/downloads/:path*` },
-        { source: '/visual-studio/:path*', destination: `${assetOrigin}/visual-studio/:path*` },
-        {
-          source: '/prompts/:path(.*\\.(?:png|jpe?g|webp|avif|gif|svg|ico|mp4|webm))',
-          destination: `${assetOrigin}/prompts/:path`,
-        },
-      ],
-    };
   },
 
   async headers() {
