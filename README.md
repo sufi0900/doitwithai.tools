@@ -1,54 +1,33 @@
-# Do It With AI Tools — Phase 1
+# Do It With AI · Studio Admin
 
-Start with [the Phase 1 release and testing guide](docs/PHASE1_RELEASE.md).
-The [Phase 1.5 and agency handoff](docs/PHASE1_5_AND_AGENCY_HANDOFF.md) records the next steps.
-Existing cache and article logic is preserved. Test on a preview deployment before production.
+This dashboard-only Next.js app deploys independently. Its home route is Studio Admin. Overview, Accounts and Tools use a clearly marked fictional dataset.
 
-## Original template documentation
+## Build and test
 
-# Startup - Free Next.js Startup Website Template
+Use Node.js 24 and run from the repository root.
 
-Startup free, open-source, and premium-quality startup website template for Next.js comes with everything you need to launch a startup, business, or SaaS website, including all essential sections, components, and pages.
+```sh
+npm ci
+npm run verify
+npm run dev
+```
 
-If you're looking for a high-quality and visually appealing, feature-rich Next.js Template for your next startup, SaaS, or business website, this is the perfect choice and starting point for you!
+Next.js renders the dashboard document at build time. The dashboard module powers the interactive controls, and the Worker serves the bounded read-only API. The export omits Next hydration scripts because the dashboard layout uses only server components. This keeps the deployed shell under a strict content security policy.
 
-### ✨ Key Features
-- Crafted for Startup and SaaS Business
-- Next.js 13 and Tailwind CSS
-- All Essential Business Sections and Pages
-- High-quality and Clean Design
-- Dark and Light Version
-- TypeScript Support
-and Much More ...
+## Deploy
 
-### [🔥 Get Startup Pro](https://nextjstemplates.com/templates/saas-starter-startup)
+Configure a dedicated Cloudflare Worker named `doitwithai-studio-admin` for branch `codex/studio-admin-standalone`. The build directory is the repository root. Use `npm run verify` as the build command and `npm run deploy` as the deploy command.
 
-[![Startup Pro](https://cdn.nextjstemplates.com/Startup-Pro---Next.js-Starter-Template-for-SaaS-Startups-282e26f7-f543-4ae4-a777-ac306c08cce8.png)](https://nextjstemplates.com/templates/saas-starter-startup)
+Before routing `admin.doitwithai.tools` to the Worker, configure an owner-only Cloudflare Access application with MFA at the identity provider. Set the Worker runtime values below.
 
-Startup Pro - Expertly crafted for fully-functional, high-performing SaaS startup websites. Comes with with Authentication, Database, Blog, and all the essential integrations necessary for SaaS business sites.
+| Variable | Value |
+| --- | --- |
+| `ADMIN_HOST` | `admin.doitwithai.tools`, supplied by Wrangler |
+| `ACCESS_TEAM_URL` | HTTPS Cloudflare Access team URL with no trailing slash |
+| `ACCESS_AUDIENCE` | Application audience tag |
+| `ACCESS_OWNER_EMAIL` | Verified owner email |
+| `ADMIN_DATA_MODE` | `demo` |
 
+The private Worker stays closed without valid configuration and a verified token. It uses fictional data. A future live adapter requires its own permission and data review.
 
-### [🚀 View Free Demo](https://startup.nextjstemplates.com/)
-
-### [🚀 View Pro Demo](https://startup-pro.nextjstemplates.com/)
-
-### [📦 Download](https://nextjstemplates.com/templates/startup)
-
-### [🔥 Get Pro](https://nextjstemplates.com/templates/saas-starter-startup)
-
-### [🔌 Documentation](https://nextjstemplates.com/docs)
-
-### ⚡ Deploy Now
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNextJSTemplates%2Fstartup-nextjs)
-
-[![Deploy with Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/NextJSTemplates/startup-nextjs)
-
-
-### 📄 License
-Startup is 100% free and open-source, feel free to use with your personal and commercial projects.
-
-### 💜 Support
-If you like the template, please star this repository to inspire the team to create more stuff like this and reach more users like you!
-
-### ✨ Explore and Download - Free [Next.js Templates](https://nextjstemplates.com)
+For an isolated review deployment, `npm run build:demo` produces `.preview/demo-worker.mjs`. It includes only the dashboard shell and fictional data. Use a different Worker name and hostname from the owner deployment.

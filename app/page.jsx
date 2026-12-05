@@ -1,58 +1,85 @@
-import HomePageCode from "./HomePageCode";
-import { homepage } from "@/features/homepage/content";
-import { getHomepageData } from "@/features/homepage/data";
-import { homepageSchema } from "@/features/homepage/schema";
-const origin = "https://doitwithai.tools";
-const image = `${origin}/api/og?variant=homepage&title=${encodeURIComponent("Put AI to work on your SEO and content")}`;
-export const revalidate = 3600;
-export const metadata = {
-  metadataBase: new URL(origin),
-  title: { absolute: homepage.title },
-  description: homepage.description,
-  applicationName: homepage.brand,
-  authors: [{ name: "Sufian Mustafa", url: `${origin}/author/sufian-mustafa` }],
-  creator: "Sufian Mustafa",
-  publisher: homepage.brand,
-  alternates: { canonical: `${origin}/` },
-  other: {
-    "google-adsense-account": "ca-pub-1402360917878288",
-  },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    siteName: homepage.brand,
-    url: `${origin}/`,
-    title: "Put AI to Work on Your SEO and Content",
-    description: homepage.description,
-    images: [
-      {
-        url: image,
-        width: 1200,
-        height: 630,
-        alt: "Do It With AI Tools: practical AI tools and guides for SEO and content",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Put AI to Work on Your SEO and Content",
-    description: homepage.description,
-    images: [image],
-  },
-};
-export default async function Page() {
-  const data = await getHomepageData();
-  const schema = JSON.stringify(
-    homepageSchema(data.articles, data.resources),
-  ).replace(/</g, "\\u003c");
+export default function Dashboard() {
   return (
     <>
-      <script
-        id="homepage-schema"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: schema }}
-      />
-      <HomePageCode initialServerData={data} />
+      <a className="skip" href="#main">Skip to dashboard</a>
+      <aside className="rail">
+        <a className="brand" href="#overview" aria-label="Do It With AI Studio Admin overview">
+          <span className="brand-mark" aria-hidden="true">D<span>.</span></span>
+          <span><strong>Studio Admin</strong><small>Do It With AI</small></span>
+        </a>
+        <nav aria-label="Dashboard">
+          <a href="#overview" data-nav="overview"><span className="nav-icon overview-icon" aria-hidden="true"></span>Overview</a>
+          <a href="#accounts" data-nav="accounts"><span className="nav-icon accounts-icon" aria-hidden="true"></span>Accounts</a>
+          <a href="#tools" data-nav="tools"><span className="nav-icon tools-icon" aria-hidden="true"></span>Tools</a>
+        </nav>
+        <div className="rail-footer"><span className="owner-mark" aria-hidden="true">O</span><span><strong>Owner workspace</strong><small>Prototype</small></span></div>
+      </aside>
+      <div className="workspace">
+        <header className="topbar">
+          <span>Workspace <span className="breadcrumb-divider">/</span> <strong id="breadcrumb">Overview</strong></span>
+          <span className="demo-label"><span aria-hidden="true"></span> Demo data</span>
+        </header>
+        <main id="main" tabIndex={-1}>
+          <header className="page-header">
+            <div><h1 id="page-title">Overview</h1><p id="page-description">Account activity, connected sites, and tool usage.</p></div>
+            <label className="range-control" htmlFor="days" id="range-control"><span>Date range</span>
+              <select id="days" defaultValue="7">
+                <option value="7">Last 7 days</option>
+                <option value="14">Last 14 days</option>
+                <option value="30">Last 30 days</option>
+              </select>
+            </label>
+          </header>
+          <p id="status" className="notice" role="status">Loading demo data…</p>
+          <section id="overview" className="view" aria-labelledby="page-title" hidden>
+            <div id="metrics" className="metrics"></div>
+            <div className="overview-grid">
+              <section className="panel activity">
+                <div className="panel-heading"><div><h2>Account activity</h2><p id="range-summary"></p></div></div>
+                <ul className="legend"><li><span className="swatch signins"></span>Sign-ins</li><li><span className="swatch signups"></span>New accounts</li></ul>
+                <div id="chart" className="chart" aria-hidden="true"></div>
+                <details className="chart-data"><summary>View daily counts</summary><div id="chart-data"></div></details>
+              </section>
+              <section className="panel plans">
+                <div className="panel-heading"><div><h2>Account plans</h2><p>Current access by plan</p></div></div>
+                <div id="plan-mix"></div>
+                <p className="panel-footnote">Paid subscriptions and manual grants are counted separately.</p>
+              </section>
+            </div>
+            <div className="overview-grid summary-grid">
+              <section className="panel">
+                <div className="panel-heading"><div><h2>Recent signups</h2><p>Newest demo accounts</p></div><a className="inline-link" href="#accounts">View accounts</a></div>
+                <div id="recent-accounts"></div>
+              </section>
+              <section className="panel">
+                <div className="panel-heading"><div><h2>Most-used tools</h2><p>Completed runs in this range</p></div><a className="inline-link" href="#tools">View tools</a></div>
+                <div id="top-tools"></div>
+              </section>
+            </div>
+          </section>
+          <section id="accounts" className="view" aria-labelledby="page-title" hidden>
+            <div className="panel">
+              <div className="toolbar"><label>Search accounts<input id="account-search" type="search" placeholder="Name, domain, or account ID" /></label>
+                <label>Plan<select id="plan-filter"><option>All plans</option><option>Free</option><option>Pro Creator</option><option>Pro Plus</option></select></label>
+              </div>
+              <div id="account-list" aria-live="polite"></div>
+            </div>
+          </section>
+          <section id="tools" className="view" aria-labelledby="page-title" hidden>
+            <div className="panel">
+              <div className="toolbar"><label>Search tools<input id="tool-search" type="search" placeholder="Name or category" /></label>
+                <label>Sort by<select id="tool-sort"><option value="runs">Most runs</option><option value="likes">Most likes</option><option value="name">Tool name</option></select></label>
+              </div>
+              <div id="tool-list" aria-live="polite"></div>
+            </div>
+          </section>
+          <footer id="dataset-footer"></footer>
+        </main>
+      </div>
+      <dialog id="account-detail" aria-labelledby="detail-title">
+        <div className="dialog-head"><div><h2 id="detail-title"></h2><p id="detail-subtitle"></p></div><form method="dialog"><button aria-label="Close account details">Close</button></form></div>
+        <dl id="detail-fields"></dl>
+      </dialog>
     </>
   );
 }
