@@ -53,6 +53,8 @@ type Workspace = {
   likes: string[];
   counts: Record<string, number>;
   authReady: boolean;
+  privateDocumentsStatus: "loading" | "ready" | "unavailable";
+  retryPrivateDocuments: () => void;
   ready: boolean;
   message: string;
   dismissMessage: () => void;
@@ -95,6 +97,8 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     [likes, setLikes] = useState<string[]>([]),
     [counts, setCounts] = useState<Record<string, number>>({}),
     [authReady, setAuthReady] = useState(false),
+    [privateDocumentsStatus, setPrivateDocumentsStatus] = useState<Workspace["privateDocumentsStatus"]>("loading"),
+    [documentRetry, setDocumentRetry] = useState(0),
     [ready, setReady] = useState(false),
     [message, setMessage] = useState(""),
     [pending, setPending] = useState<string[]>([]),
@@ -154,28 +158,22 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     const finish = (verifiedUser: User | null) => {
       identity.current = verifiedUser?.id ?? null;
       setAccountStorageIdentity(identity.current);
-      const update = () => {
-        if (!active || signingOut.current || identity.current !== (verifiedUser?.id ?? null)) return;
-        setUser(verifiedUser);
-        const bookmarks = read("tools:saved");
-        setSaved(bookmarks);
-        setLocalCount(bookmarks.length);
-        setRecent(read("tools:recent"));
-        setLikes([]);
-        setReady(!verifiedUser);
-        setAuthReady(true);
-      };
-      if (verifiedUser && window.location.pathname !== "/auth/callback") {
-        void hydratePrivateDocuments(verifiedUser.id).catch(() => {}).finally(update);
-      } else {
-        update();
-      }
+      setUser(verifiedUser);
+      const bookmarks = read("tools:saved");
+      setSaved(bookmarks);
+      setLocalCount(bookmarks.length);
+      setRecent(read("tools:recent"));
+      setLikes([]);
+      setReady(!verifiedUser);
+      setSigningIn(false);
+      setAuthReady(true);
     };
     const fence = () => {
       ++verification;
       identity.current = undefined;
       setAccountStorageIdentity(undefined);
       setAuthReady(false);
+      setPrivateDocumentsStatus("loading");
       setUser(null);
       setSaved([]);
       setRecent([]);
@@ -211,9 +209,10 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
           if (identity.current === announcedId && event !== "INITIAL_SESSION") return;
           if (identity.current !== undefined && identity.current !== announcedId) {
             fence();
-            if (window.location.pathname === "/auth/callback") return;
-            window.location.replace(announcedId ? window.location.href : "/");
-            return;
+            if (window.location.pathname !== "/auth/callback") {
+              window.location.replace(announcedId ? window.location.href : "/");
+              return;
+            }
           }
           const request = ++verification;
           if (!announcedId) {
@@ -246,6 +245,22 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       window.removeEventListener("studio:cloud-save-failed", cloudFailure);
     };
   }, []);
+
+  useEffect(() => {
+    if (!authReady) return;
+    if (!user) {
+      setPrivateDocumentsStatus("ready");
+      return;
+    }
+    let active = true;
+    const id = user.id;
+    setPrivateDocumentsStatus("loading");
+    void hydratePrivateDocuments(id).then(
+      () => { if (active && identity.current === id) setPrivateDocumentsStatus("ready"); },
+      () => { if (active && identity.current === id) setPrivateDocumentsStatus("unavailable"); },
+    );
+    return () => { active = false; };
+  }, [authReady, user?.id, documentRetry]);
 
   useEffect(() => {
     let active = true;
@@ -339,7 +354,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       const client = await browserAccounts();
       sessionStorage.setItem(
         "tools:return",
-        safeReturnPath(returnPath ?? location.pathname + location.search + location.hash),
+        safeReturnPath(returnPath ?? null),
       );
       setSigningIn(true);
       const result = await client!.auth.signInWithOAuth({
@@ -500,6 +515,11 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
         likes,
         counts,
         authReady,
+        privateDocumentsStatus,
+        retryPrivateDocuments: () => {
+          setPrivateDocumentsStatus("loading");
+          setDocumentRetry((attempt) => attempt + 1);
+        },
         ready,
         message,
         dismissMessage: () => setMessage(""),
@@ -514,6 +534,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
           identity.current = undefined;
           setAccountStorageIdentity(undefined);
           setAuthReady(false);
+          setPrivateDocumentsStatus("loading");
           setUser(null);
           setSaved([]);
           setRecent([]);

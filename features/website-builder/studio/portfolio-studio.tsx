@@ -1,5 +1,6 @@
 "use client";
 
+import { publishSavedWebsite, unpublishSavedWebsite } from "../lib/builder-publication-client";
 import { accountLocalStorage, accountSessionStorage } from "@/lib/auth/session-isolation";
 import { Code2, Copy, RotateCcw, Volume2, X } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -35,6 +36,7 @@ import {
   DEMO_STUDIO_STORAGE_KEY,
   isLocalPreviewAuthBypassEnabled,
   publishLocalWebsiteProject,
+  rememberWebsitePublication,
   saveLocalWebsiteDraft,
   unpublishLocalWebsiteProject,
 } from "@/features/website-builder/lib/local-websites-store";
@@ -507,12 +509,21 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
           dispatch({ type: "hydrate", document: nextDoc });
         }
         const targetId = nextDoc.projectId === "demo-portfolio" ? "demo-local-site" : nextDoc.projectId;
-        saveLocalWebsiteDraft(targetId, { ...nextDoc, projectId: targetId }, displayedProjectName);
-        const localResult = publishLocalWebsiteProject(targetId, targetSlug, selection, itemAction);
+        const record = saveLocalWebsiteDraft(targetId, { ...nextDoc, projectId: targetId }, displayedProjectName);
+        const localResult = authenticated
+          ? await publishSavedWebsite("builder_site", record, targetSlug, { selection, itemAction })
+              .then((result) => {
+                const publication = { slug: result.slug, revision: result.document.revision, published_at: result.published_at, document: result.document };
+                rememberWebsitePublication(targetId, publication);
+                return { publication, document: result.document };
+              })
+          : publishLocalWebsiteProject(targetId, targetSlug, selection, itemAction);
         setPublishedDocument(localResult.document);
         setPublication({ ...localResult.publication, document: localResult.document });
         setPublishOpen(false);
-        return { ok: true, message: `Published locally at /p/${localResult.publication.slug}.` };
+        return { ok: true, message: authenticated
+          ? `Published at /p/${localResult.publication.slug}.`
+          : `Saved a browser preview at /p/${localResult.publication.slug}.` };
       }
       const confirmedRevision = await flush();
       const result = await requestJson(`/api/projects/${latestDraft.current.projectId}/publish`, {
@@ -552,6 +563,7 @@ export function PortfolioStudio({ initialDocument, projectName = "Demo portfolio
     setPublishError("");
     try {
       if (persistence !== "server") {
+        if (authenticated) await unpublishSavedWebsite("builder_site", state.present.projectId);
         unpublishLocalWebsiteProject(state.present.projectId);
         setPublication(undefined);
         setPublishedDocument(undefined);

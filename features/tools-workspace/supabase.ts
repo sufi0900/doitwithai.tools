@@ -42,6 +42,8 @@ export function browserAccounts() {
     ),
   ));
 }
+export const DEFAULT_SIGN_IN_DESTINATION = "/studio";
+
 export function safeReturnPath(value: string | null) {
   const allowedPattern =
     /^\/(?:tools|studio|pricing|do-it-ai|ai-website-builder|ai-content-writer|p|s)(?:\/|\?|#|$)/;
@@ -53,12 +55,12 @@ export function safeReturnPath(value: string | null) {
     /[\\\u0000-\u0020]/.test(value) ||
     !allowedPattern.test(value)
   )
-    return "/tools";
+    return DEFAULT_SIGN_IN_DESTINATION;
   const target = new URL(value, "https://return.invalid");
   if (
     target.origin !== "https://return.invalid" ||
     !pathnamePattern.test(target.pathname)
   )
-    return "/tools";
+    return DEFAULT_SIGN_IN_DESTINATION;
   return value;
 }

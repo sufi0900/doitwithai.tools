@@ -238,10 +238,23 @@ function OwnedStudioFrame({ children }: { children: ReactNode }) {
 function PrivateStudio({ children, returnPath }: { children: ReactNode; returnPath: string }) {
   const account = useWorkspace();
   if (account?.authReady && account.user && !account.user.is_anonymous) {
-    if (/^\/studio\/website-builder\/(?:draft|edit|visual|templates)\/[^/]+/.test(returnPath)) {
-      return <div className="h-full min-h-0 w-full overflow-hidden">{children}</div>;
+    const loadsDrafts = /^\/studio\/(?:website-builder|social)(?:[/?]|$)/.test(returnPath);
+    if (loadsDrafts && account.privateDocumentsStatus === "loading") {
+      return <PublicStudio returnPath={returnPath}>
+        <p className="p-4 text-sm" role="status">Loading your saved drafts…</p>
+      </PublicStudio>;
     }
-    return <OwnedStudioFrame key={account.user.id}>{children}</OwnedStudioFrame>;
+    const content = loadsDrafts && account.privateDocumentsStatus === "unavailable" ? <>
+      <div className="flex items-center gap-3 px-4 py-2 text-sm" role="alert">
+        <span>Cloud drafts could not load. Drafts saved on this device are still available.</span>
+        <button className="shrink-0 underline" type="button" onClick={account.retryPrivateDocuments}>Retry</button>
+      </div>
+      {children}
+    </> : children;
+    if (/^\/studio\/website-builder\/(?:draft|edit|visual|templates)\/[^/]+/.test(returnPath)) {
+      return <div className="h-full min-h-0 w-full overflow-hidden">{content}</div>;
+    }
+    return <OwnedStudioFrame key={account.user.id}>{content}</OwnedStudioFrame>;
   }
   return (
     <PublicStudio returnPath={returnPath}>

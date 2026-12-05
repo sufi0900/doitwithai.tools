@@ -17,7 +17,8 @@ export function WebsiteSettingsClientLoader({
 }: {
   projectId: string;
 }) {
-  const { user, ready, signIn, signingIn } = useWorkspace();
+  const account = useWorkspace();
+  const { user, authReady, privateDocumentsStatus, signIn, signingIn } = account;
   const [loading, setLoading] = useState(true);
   const [unauthorized, setUnauthorized] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +28,7 @@ export function WebsiteSettingsClientLoader({
   } | null>(null);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!authReady || privateDocumentsStatus === "loading") return;
     if (!user) {
       setLoading(false);
       setUnauthorized(true);
@@ -79,9 +80,9 @@ export function WebsiteSettingsClientLoader({
     return () => {
       cancelled = true;
     };
-  }, [ready, user, projectId]);
+  }, [authReady, privateDocumentsStatus, user, projectId]);
 
-  if (!ready || loading) {
+  if (!authReady || privateDocumentsStatus === "loading" || loading) {
     return (
       <main className="website-builder-scope flow-page">
         <header className="flow-nav">
@@ -118,7 +119,7 @@ export function WebsiteSettingsClientLoader({
               type="button"
               className="primary-action"
               disabled={signingIn}
-              onClick={() => void signIn()}
+              onClick={() => signIn(window.location.pathname + window.location.search)}
             >
               {signingIn ? "Connecting to Google…" : "Sign in with Google"}
             </button>

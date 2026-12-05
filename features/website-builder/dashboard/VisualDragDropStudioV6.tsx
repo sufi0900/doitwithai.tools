@@ -1,5 +1,6 @@
 "use client";
 
+import { publishSavedWebsite } from "../lib/builder-publication-client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -30,7 +31,6 @@ import { ECOMMERCE_MEDIA_BLOCKS_V5 } from "../composable/blocks/ecommerce-media-
 import type { BlueprintPageSpec } from "../composable/blueprints/pro-industry-blueprints-v4";
 import {
   getWebsiteProjectByIdV6,
-  publishWebsiteProjectV6,
   saveWebsiteProjectV6,
   slugifySiteTitleV6,
   type WebsiteProjectRecordV6,
@@ -201,6 +201,8 @@ export function VisualDragDropStudioV6({ draftId }: VisualDragDropStudioV6Props)
   >(null);
   const [isPublishOpen, setPublishOpen] = useState(false);
   const [publishSlugInput, setPublishSlugInput] = useState("");
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState("");
   const [savedNotice, setSavedNotice] = useState("Saved");
 
   useEffect(() => {
@@ -395,13 +397,27 @@ export function VisualDragDropStudioV6({ draftId }: VisualDragDropStudioV6Props)
     setSelectedBlockIndex(0);
   };
 
-  const handlePublish = (e: React.FormEvent) => {
-    e.preventDefault();
-    const published = publishWebsiteProjectV6(project.id, publishSlugInput);
-    if (published) {
+  const handlePublish = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (publishing) return;
+    setPublishError("");
+    setPublishing(true);
+    try {
+      const slug = slugifySiteTitleV6(publishSlugInput || project.title);
+      const result = await publishSavedWebsite("builder_index", project, slug);
+      const published = saveWebsiteProjectV6({
+        ...getWebsiteProjectByIdV6(project.id) ?? project,
+        publicSlug: result.slug,
+        status: "published",
+        publishedAt: result.published_at,
+      });
       setProject(published);
-      setPublishSlugInput(published.publicSlug || publishSlugInput);
+      setPublishSlugInput(result.slug);
       setPublishOpen(false);
+    } catch (error) {
+      setPublishError(error instanceof Error ? error.message : "Could not publish this website.");
+    } finally {
+      setPublishing(false);
     }
   };
 
@@ -852,8 +868,10 @@ export function VisualDragDropStudioV6({ draftId }: VisualDragDropStudioV6Props)
               >
                 Cancel
               </button>
+              {publishError && <p className="text-sm text-rose-300" role="alert">{publishError}</p>}
               <button
                 type="submit"
+                disabled={publishing}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
               >
                 <Check className="h-3.5 w-3.5" />

@@ -18,7 +18,7 @@ export default function WriterSignInDialog({ action, close }: { action: string; 
       <h2 id="writer-sign-in-title">Sign in to {action}</h2>
       <p>Continue with Google to return to this article. You can keep reviewing your preview without signing in.</p>
       <div className={styles.actions}>
-        <button type="button" className={styles.primary} disabled={!account?.ready || account.signingIn} onClick={() => account?.signIn()}>
+        <button type="button" className={styles.primary} disabled={!account?.ready || account.signingIn} onClick={() => account?.signIn(window.location.pathname + window.location.search)}>
           {account?.signingIn ? "Opening Google…" : "Continue with Google"}
         </button>
         <button type="button" className={styles.secondary} onClick={close}>Back to writing</button>

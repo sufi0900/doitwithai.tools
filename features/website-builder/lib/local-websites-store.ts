@@ -131,13 +131,7 @@ export function deleteLocalWebsiteRecord(projectId: string): void {
 
 export function getLocalWebsiteBySlug(slug: string): LocalWebsiteRecord | null {
   const clean = normalizePublicationSlug(slug);
-  const records = listLocalWebsiteRecords();
-  return (
-    records.find((r) => r.publication?.slug === clean) ??
-    records.find((r) => normalizePublicationSlug(r.name) === clean) ??
-    records.find((r) => r.id === slug) ??
-    null
-  );
+  return listLocalWebsiteRecords().find((record) => record.publication?.slug === clean) ?? null;
 }
 
 function uniqueLocalPublicSlug(desired: string, exceptProjectId?: string): string {
@@ -225,14 +219,7 @@ export function saveLocalWebsiteDraft(
         revision: validated.revision,
         updatedAt: now,
         document: validated,
-        publication: existing.publication
-          ? {
-              ...existing.publication,
-              revision: validated.revision,
-              published_at: now,
-              document: validated,
-            }
-          : null,
+
       }
     : {
         id: projectId,
@@ -243,12 +230,7 @@ export function saveLocalWebsiteDraft(
         createdAt: now,
         updatedAt: now,
         document: validated,
-        publication: {
-          slug: uniqueLocalPublicSlug(validated.identity.name, projectId),
-          revision: validated.revision,
-          published_at: now,
-          document: validated,
-        },
+        publication: null,
       };
 
   const remaining = records.filter((r) => r.id !== projectId);
@@ -279,17 +261,7 @@ export function publishLocalWebsiteProject(
           .filter((row) => !row.missing.length)
           .map((row) => row.key);
 
-  let snapshot: SiteDocument;
-  try {
-    snapshot = buildPublicationSnapshot(
-      record.document,
-      liveDoc,
-      effectiveSelection,
-      itemAction,
-    );
-  } catch {
-    snapshot = record.document;
-  }
+  const snapshot = buildPublicationSnapshot(record.document, liveDoc, effectiveSelection, itemAction);
 
   const now = new Date().toISOString();
   const publication = {
@@ -301,7 +273,6 @@ export function publishLocalWebsiteProject(
   record = {
     ...record,
     updatedAt: now,
-    document: snapshot,
     publication,
   };
   writeLocalWebsiteRecords([
@@ -309,6 +280,12 @@ export function publishLocalWebsiteProject(
     ...records.filter((r) => r.id !== projectId),
   ]);
   return { publication, document: snapshot };
+}
+
+export function rememberWebsitePublication(projectId: string, publication: LocalWebsiteRecord["publication"]) {
+  const records = listLocalWebsiteRecords();
+  const record = records.find((item) => item.id === projectId);
+  if (record) writeLocalWebsiteRecords(records.map((item) => item.id === projectId ? { ...item, publication } : item));
 }
 
 export function unpublishLocalWebsiteProject(projectId: string): void {

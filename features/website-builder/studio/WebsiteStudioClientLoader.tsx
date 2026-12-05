@@ -36,7 +36,8 @@ export function WebsiteStudioClientLoader({
   projectId: string;
   welcomeFromVox?: boolean;
 }) {
-  const { user, ready, signIn, signingIn } = useWorkspace();
+  const account = useWorkspace();
+  const { user, authReady, privateDocumentsStatus, signIn, signingIn } = account;
   const [loading, setLoading] = useState(true);
   const [unauthorized, setUnauthorized] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +54,7 @@ export function WebsiteStudioClientLoader({
   } | null>(null);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!authReady || privateDocumentsStatus === "loading") return;
 
     // 1. Check browser localStorage first (supports Vercel preview testing without Google OAuth)
     const localRec = getLocalWebsiteRecord(projectId);
@@ -71,7 +72,7 @@ export function WebsiteStudioClientLoader({
 
     // 2. If not signed in and local preview auth bypass is enabled, auto-provision a local project
     if (!user) {
-      if (isLocalPreviewAuthBypassEnabled()) {
+      if (isLocalPreviewAuthBypassEnabled() && projectId === "demo") {
         const created = createLocalWebsiteProject({
           id: projectId,
           name: "My AI Website",
@@ -104,22 +105,6 @@ export function WebsiteStudioClientLoader({
         });
         if (cancelled) return;
         if (res.status === 401 || res.status === 403 || res.status === 404) {
-          if (isLocalPreviewAuthBypassEnabled()) {
-            const fallback = createLocalWebsiteProject({
-              id: projectId,
-              name: "My AI Website",
-              templateId: "doitwithai-flagship",
-              creationMode: "template",
-            });
-            setLoaded({
-              document: fallback.document,
-              projectName: fallback.name,
-              persistence: "local",
-              publication: fallback.publication ?? undefined,
-            });
-            setLoading(false);
-            return;
-          }
           if (res.status === 404) {
             setError("Could not find this website project.");
           } else {
@@ -169,9 +154,9 @@ export function WebsiteStudioClientLoader({
     return () => {
       cancelled = true;
     };
-  }, [ready, user, projectId]);
+  }, [authReady, privateDocumentsStatus, user, projectId]);
 
-  if (!ready || loading) {
+  if (!authReady || privateDocumentsStatus === "loading" || loading) {
     return (
       <main className="website-builder-scope flow-page">
         <header className="flow-nav">
@@ -207,7 +192,7 @@ export function WebsiteStudioClientLoader({
               type="button"
               className="primary-action"
               disabled={signingIn}
-              onClick={() => void signIn()}
+              onClick={() => signIn(window.location.pathname + window.location.search)}
             >
               {signingIn ? "Connecting to Google…" : "Sign in with Google"}
             </button>

@@ -2,17 +2,18 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, CheckCircle2, Globe, Lock, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Globe, Sparkles } from "lucide-react";
 import { useWorkspace } from "@/features/tools-workspace/WorkspaceProvider";
-import { safeReturnPath } from "@/features/tools-workspace/supabase";
+import { DEFAULT_SIGN_IN_DESTINATION, safeReturnPath } from "@/features/tools-workspace/supabase";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 
 export default function AuthPageClient() {
   const searchParams = useSearchParams();
   const workspace = useWorkspace();
 
-  const requestedNext = searchParams.get("next") || "/studio/onboarding";
+  const requestedNext = searchParams.get("next") || DEFAULT_SIGN_IN_DESTINATION;
   const nextPath = safeReturnPath(requestedNext);
 
   const handleGoogleSignIn = () => workspace?.signIn(nextPath);
@@ -54,9 +55,9 @@ export default function AuthPageClient() {
   return (
     <div className="min-h-[80vh] bg-slate-50 px-4 py-16 dark:bg-[#080E1E]">
       <div className="mx-auto max-w-lg rounded-3xl border border-slate-200/90 bg-white p-8 shadow-2xl dark:border-slate-800 dark:bg-[#0F172A]">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-xs font-bold text-[#5271FF] dark:text-[#9aabff]">
-          <Lock size={12} />
-          <span>DoItWithAI Studio · DIY Workspace</span>
+        <div className="flex items-center gap-3 text-sm font-semibold text-slate-900 dark:text-white">
+          <Image src="/logoForHeader.png" width={32} height={32} alt="" />
+          Do It With AI Tools
         </div>
 
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
@@ -72,7 +73,7 @@ export default function AuthPageClient() {
           <button
             type="button"
             onClick={handleGoogleSignIn}
-            disabled={workspace?.signingIn}
+            disabled={!workspace?.authReady || workspace.signingIn}
             className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#5271FF] px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#5271FF]/25 transition hover:bg-[#4361EE] disabled:opacity-60"
           >
             <Globe size={16} />

@@ -1486,6 +1486,10 @@ const Header = () => {
                         </div>
                       )}
                     </>
+                  ) : !workspace.authReady ? (
+                    <span className="inline-flex h-10 w-10 items-center justify-center" role="status" aria-label="Checking your account">
+                      <span className="h-7 w-7 animate-pulse rounded-full bg-slate-200 motion-reduce:animate-none dark:bg-slate-700" />
+                    </span>
                   ) : (
                     <button
                       type="button"

@@ -55,7 +55,7 @@ export function LocalPublicWebsiteFallback({
     );
   }
 
-  if (!record) {
+  if (!record?.publication) {
     return (
       <main className="website-builder-scope flow-page">
         <header className="flow-nav">
@@ -66,7 +66,7 @@ export function LocalPublicWebsiteFallback({
         <div className="empty-projects">
           <h2>Website /p/{slug} not found in this browser</h2>
           <p>
-            This URL has not been published to the cloud yet and no matching draft was found in this browser&apos;s local storage.
+            This URL has not been published to the cloud yet and no matching published preview was found in this browser&apos;s local storage.
           </p>
           <div className="flow-actions">
             <Link className="primary-action" href="/ai-website-builder/start">
@@ -81,7 +81,7 @@ export function LocalPublicWebsiteFallback({
     );
   }
 
-  const document = record.publication?.document ?? record.document;
+  const document = record.publication.document;
 
   if (view.kind === "home") {
     return <PublicPortfolio document={document} slug={slug} />;

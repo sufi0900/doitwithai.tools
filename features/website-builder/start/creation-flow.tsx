@@ -354,7 +354,7 @@ export function CreationFlow({
       if (isLocalPreviewAuthBypassEnabled()) {
         return createInLocalStorage();
       }
-      if (workspace) { workspace.signIn(); return { ok: false, error: "Sign in with Google to save your private website draft." }; }
+      if (workspace) { workspace.signIn(window.location.pathname + window.location.search); return { ok: false, error: "Sign in with Google to save your private website draft." }; }
       router.push("/do-it-ai?signin=1&next=/ai-website-builder/start");
       return { ok: false, error: "Sign in to create your private draft." };
     }
@@ -452,7 +452,7 @@ export function CreationFlow({
         return;
       }
       if (workspace) {
-        workspace.signIn();
+        workspace.signIn(window.location.pathname + window.location.search);
         return;
       }
       router.push("/do-it-ai?signin=1&next=/ai-website-builder/start");

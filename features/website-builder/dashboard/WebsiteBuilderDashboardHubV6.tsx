@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { authorizedWebsiteFetch } from "../lib/supabase/browser";
 import {
   ArrowRight,
   Copy,
@@ -23,6 +24,49 @@ import {
   listWebsiteProjectsV6,
   type WebsiteProjectRecordV6,
 } from "./website-projects-store-v6";
+
+type HostedWebsite = { projectId: string; name: string; publicSlug: string | null };
+
+function HostedWebsites() {
+  const [websites, setWebsites] = useState<HostedWebsite[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    authorizedWebsiteFetch("/api/website-builder/overview", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load hosted websites.");
+        const result = await response.json();
+        if (controller.signal.aborted) return;
+        setWebsites(result.websites ?? []);
+        setStatus("ready");
+      })
+      .catch(() => { if (!controller.signal.aborted) setStatus("error"); });
+    return () => controller.abort();
+  }, [attempt]);
+
+  if (status === "loading") return <p className="mt-5 text-sm text-slate-400" role="status">Loading your hosted websites…</p>;
+  if (status === "error") return <p className="mt-5 text-sm text-slate-300" role="alert">
+    Hosted websites could not load. <button className="underline" type="button" onClick={() => {
+      setStatus("loading");
+      setAttempt((value) => value + 1);
+    }}>Retry</button>
+  </p>;
+  if (!websites.length) return null;
+
+  return <section className="mt-8" aria-labelledby="hosted-websites">
+    <h2 id="hosted-websites" className="mb-3 text-lg font-semibold">Hosted websites</h2>
+    <ul className="divide-y divide-white/10 rounded-xl border border-white/10 bg-[#10141D]">
+      {websites.map((site) => <li key={site.projectId} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+        <Link className="mr-auto min-w-0 break-words font-semibold hover:underline" href={`/ai-website-builder/studio/${encodeURIComponent(site.projectId)}`}>
+          {site.name}
+        </Link>
+        {site.publicSlug ? <Link className="text-sky-300 hover:underline" href={`/p/${encodeURIComponent(site.publicSlug)}`}>View live</Link> : <span className="text-slate-400">Draft</span>}
+      </li>)}
+    </ul>
+  </section>;
+}
 
 export interface WebsiteBuilderDashboardHubV6Props {
   initialPrompt?: string;
@@ -110,6 +154,8 @@ export function WebsiteBuilderDashboardHubV6({
           </div>
         </div>
       </div>
+
+      <HostedWebsites />
 
       {/* Optional Prompt Carryover Banner (from /ai-website-builder landing CTA) */}
       {initialPrompt.trim() && (

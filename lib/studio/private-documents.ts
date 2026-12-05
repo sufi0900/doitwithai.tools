@@ -12,7 +12,7 @@ type DocumentListKind = keyof typeof documentKeys;
 type DocumentKind = DocumentListKind | "social_draft";
 type PendingDocument = { kind: DocumentKind; id: string; payload: object | null };
 const pendingPrefix = "studio:cloud-pending:";
-const writes = new Map<string, Promise<void>>();
+const writes = new Map<string, Promise<boolean>>();
 
 function saveFailed() {
   window.dispatchEvent(new CustomEvent("studio:cloud-save-failed"));
@@ -21,7 +21,7 @@ function saveFailed() {
 export function savePrivateDocument(kind: DocumentKind, id: string, payload: object | null) {
   const userId = currentAccountId();
   const generation = accountStorageGeneration();
-  if (!userId) return;
+  if (!userId) return Promise.resolve(false);
   const current = () => accountStorageGeneration() === generation;
   const key = `${pendingPrefix}${kind}:${id}`;
   const queueKey = JSON.stringify([userId, kind, id]);
@@ -29,7 +29,7 @@ export function savePrivateDocument(kind: DocumentKind, id: string, payload: obj
   try { accountLocalStorage.setItem(key, write); } catch {}
   const task = (writes.get(queueKey) ?? Promise.resolve()).then(async () => {
     const client = await browserAccounts();
-    if (!client || !current()) return;
+    if (!client || !current()) return false;
     const table = client.from("studio_private_documents");
     const query = payload
       ? table.upsert({ user_id: userId, kind, document_id: id, payload, updated_at: new Date().toISOString() })
@@ -37,9 +37,11 @@ export function savePrivateDocument(kind: DocumentKind, id: string, payload: obj
     const { error } = await query.abortSignal(AbortSignal.timeout(8_000));
     if (current() && error) saveFailed();
     else if (current() && accountLocalStorage.getItem(key) === write) accountLocalStorage.removeItem(key);
-  }).catch(() => { if (current()) saveFailed(); });
+    return current() && !error;
+  }).catch(() => { if (current()) saveFailed(); return false; });
   writes.set(queueKey, task);
   void task.finally(() => { if (writes.get(queueKey) === task) writes.delete(queueKey); });
+  return task;
 }
 
 export function syncPrivateDocumentList<T extends object>(
@@ -64,7 +66,8 @@ export async function hydratePrivateDocuments(userId: string): Promise<void> {
     const { data, error } = await client.from("studio_private_documents")
       .select("kind,document_id,payload").eq("user_id", userId)
       .order("kind").order("document_id").range(offset, offset + 74).abortSignal(timeout);
-    if (error || generation !== accountStorageGeneration()) return;
+    if (generation !== accountStorageGeneration()) return;
+    if (error) throw new Error("Could not load account drafts.");
     for (const row of data) {
       documents.set(`${row.kind}:${row.document_id}`, { kind: row.kind, id: row.document_id, payload: row.payload });
     }

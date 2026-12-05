@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { ComposableSiteThemeScope } from "../composable/theme/ComposableSiteThemeScope";
 import { CURATED_MEDIA_PRESETS_V5 } from "../composable/media/MediaSlotField";
@@ -9,15 +9,12 @@ import {
   renderV4BlockSafe,
 } from "../composable/v4-unified-extension";
 import { ECOMMERCE_MEDIA_BLOCKS_V5 } from "../composable/blocks/ecommerce-media-blocks";
-import type { BlueprintPageSpec } from "../composable/blueprints/pro-industry-blueprints-v4";
-import {
-  listWebsiteProjectsV6,
-  type WebsiteProjectRecordV6,
-} from "./website-projects-store-v6";
+import type { V6PublicSnapshot } from "./public-snapshot";
 import type { TemplateSiteDocumentV6 } from "./curated-template-blueprints-v6";
 
 export interface PublishedSiteRendererV6Props {
   publicSlug: string;
+  project: V6PublicSnapshot | null;
 }
 
 /**
@@ -26,34 +23,9 @@ export interface PublishedSiteRendererV6Props {
  * and Pathway 2 (Visual Drag & Drop) with zero editor chrome.
  */
 export function PublishedSiteRendererV6({
-  publicSlug,
+  publicSlug, project,
 }: PublishedSiteRendererV6Props) {
-  const [project, setProject] = useState<WebsiteProjectRecordV6 | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const [activePageId, setActivePageId] = useState<string>("home");
-
-  useEffect(() => {
-    const found =
-      listWebsiteProjectsV6().find(
-        (p) => p.status === "published" && p.publicSlug === publicSlug,
-      ) || null;
-    setProject(found);
-    if (found) {
-      const doc = found.documentJson as { pages?: Array<{ id: string }> };
-      if (Array.isArray(doc?.pages) && doc.pages[0]?.id) {
-        setActivePageId(doc.pages[0].id);
-      }
-    }
-    setLoaded(true);
-  }, [publicSlug]);
-
-  if (!loaded) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#080B10] text-xs text-slate-400">
-        Loading published website...
-      </div>
-    );
-  }
+  const [activePageId, setActivePageId] = useState(project?.documentJson.pages[0]?.id || "home");
 
   if (!project) {
     return (
@@ -236,11 +208,7 @@ export function PublishedSiteRendererV6({
   }
 
   // Pathway 2: Published Visual Drag & Drop Site
-  const visualDoc = project.documentJson as {
-    siteName?: string;
-    pages?: BlueprintPageSpec[];
-  };
-  const visualPages = Array.isArray(visualDoc?.pages) ? visualDoc.pages : [];
+  const visualPages = project.documentJson.pages;
   const activeVisualPage =
     visualPages.find((p) => p.id === activePageId) || visualPages[0];
 
