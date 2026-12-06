@@ -10,6 +10,7 @@ import {
 } from "@/lib/blog-writer/deterministic-analyzers";
 import {
   createPrismSample,
+  type PrismLayout,
   visualFromWriterSection,
 } from "@/lib/blog-infographic-studio/visual-brief";
 import { brandColors } from "@/lib/blog-infographic-studio/appearance";
@@ -462,8 +463,16 @@ export function refreshVisual(
   section: BlogSectionNode,
   p: Project,
 ): BlogSectionNode {
-  const w = workspace(p),
-    c = visualFromWriterSection(section);
+  const w = workspace(p);
+  const usedLayouts = p.sections
+    .filter((s) => s.id !== section.id)
+    .map((s) => s.infographicConfig?.prismLayout)
+    .filter((layout): layout is PrismLayout => Boolean(layout));
+  const sectionIndex = Math.max(
+    0,
+    p.sections.findIndex((s) => s.id === section.id),
+  );
+  const c = visualFromWriterSection(section, { usedLayouts, sectionIndex });
   c.brand = {
     ...section.infographicConfig?.brand,
     logoDataUrl: w.brand.logo || section.infographicConfig?.brand?.logoDataUrl,

@@ -47,6 +47,8 @@ import {
   type SectionVisualFitProfile,
   type VisualContentIntent,
 } from "./visual-fit";
+import { selectDiversePrismLayout } from "./layout-diversity";
+import { sanitizeInfographicConfigForStandalone } from "./standalone-copy";
 
 export { PRISM_LAYOUTS, PRISM_LAYOUT_CATEGORIES } from "./layout-registry";
 export type { PrismLayout, PrismLayoutCategory } from "./layout-registry";
@@ -640,13 +642,23 @@ export function recommendPrismLayout(
   brief: VisualBrief,
   points: number,
   topicText = "",
+  usedLayouts?: PrismLayout[],
+  sectionBody = "",
+  sectionIndex?: number,
 ): PrismLayout {
   const fit = getSectionVisualFitProfile({
     title: topicText,
     nodeCount: points,
     relationship: brief.relationship,
   });
-  return fit.compatibleLayouts[0] || "editorial";
+  return selectDiversePrismLayout({
+    compatibleLayouts: fit.compatibleLayouts,
+    usedLayouts,
+    sectionTitle: topicText,
+    sectionBody,
+    nodeCount: points,
+    sectionIndex,
+  });
 }
 
 function buildConceptVariantForLayout(
@@ -1317,6 +1329,11 @@ function sectionHeadline(
 /** Direct writer adapter. It consumes section bodies, never re-scrapes generated article HTML. */
 export function visualFromWriterSection(
   section: BlogSectionNode,
+  options?: {
+    usedLayouts?: PrismLayout[];
+    sectionIndex?: number;
+    forceDiverseLayout?: boolean;
+  },
 ): BlogInfographicConfig {
   const text = [
     section.bodyMarkdown,
@@ -1329,7 +1346,23 @@ export function visualFromWriterSection(
   const result = buildSectionVisual(
     sectionFromText(section.h2Text, text, section.id),
   );
-  return runInfographicQaCritic(
+  const existingLayout = section.infographicConfig.prismLayout;
+  const shouldRebalance =
+    !existingLayout ||
+    options?.forceDiverseLayout ||
+    Boolean(options?.usedLayouts?.includes(existingLayout));
+  const chosenLayout = shouldRebalance
+    ? recommendPrismLayout(
+        result.brief,
+        result.nodes.length,
+        section.h2Text,
+        options?.usedLayouts,
+        text,
+        options?.sectionIndex,
+      )
+    : existingLayout;
+
+  const built = runInfographicQaCritic(
     withPrismLayout(
       {
         ...section.infographicConfig,
@@ -1337,10 +1370,10 @@ export function visualFromWriterSection(
         nodes: result.nodes,
         visualBrief: result.brief,
       },
-      section.infographicConfig.prismLayout ||
-        recommendPrismLayout(result.brief, result.nodes.length),
+      chosenLayout,
     ),
   );
+  return sanitizeInfographicConfigForStandalone(built);
 }
 export function createPrismSample(): BlogInfographicConfig {
   return {
