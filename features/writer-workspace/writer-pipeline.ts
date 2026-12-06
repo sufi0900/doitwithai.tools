@@ -17,6 +17,7 @@ import {
   parseBrief,
   parseBriefDirectives,
   patchWorkspace,
+  resolveCompetitorDomains,
   safeUrl,
   workspace,
 } from "./model";
@@ -153,6 +154,7 @@ export function generationContext(p: Project) {
     ),
   ].filter((reference) => reference.url !== refreshSource?.url);
 
+  const competitorDomains = resolveCompetitorDomains(w).slice(0, 10);
   return {
     brief:
       p.rawUserBriefOrSourceText ||
@@ -183,13 +185,13 @@ export function generationContext(p: Project) {
     archetype: contract?.archetype || "",
     semanticTerms: (research?.semanticTerms || []).map((t) => t.term).slice(0, 20),
     brandVoiceSummary: brandVoice,
+    ...(competitorDomains.length
+      ? { declaredCompetitorDomains: competitorDomains }
+      : {}),
     ...(scoped
       ? {
           websiteUrl: scoped.url,
           brandName: scoped.brandName,
-          ...(scoped.declaredCompetitorDomains?.length
-            ? { declaredCompetitorDomains: scoped.declaredCompetitorDomains.slice(0, 10) }
-            : {}),
         }
       : {}),
     instruction: p.customUserInstructions.slice(0, 2000),
@@ -312,8 +314,8 @@ export function createWriterPipeline(
           keyword: p.keywordCluster.primaryKeyword,
           websiteUrl: targetSite,
           ...(wCurrent.studioWebsite ? { workspaceSiteLocked: true } : {}),
-          ...(wCurrent.studioWebsite?.declaredCompetitorDomains?.length
-            ? { declaredCompetitorDomains: wCurrent.studioWebsite.declaredCompetitorDomains.slice(0, 10) }
+          ...(resolveCompetitorDomains(wCurrent).length
+            ? { declaredCompetitorDomains: resolveCompetitorDomains(wCurrent).slice(0, 10) }
             : {}),
           audience: p.keywordCluster.targetAudience,
           tone:

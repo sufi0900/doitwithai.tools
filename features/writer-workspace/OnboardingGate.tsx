@@ -9,7 +9,7 @@ import {
   Sparkles,
   Wand2,
 } from "lucide-react";
-import { patchWorkspace, workspace } from "./model";
+import { patchWorkspace, resolveCompetitorDomains, workspace } from "./model";
 import type { Project } from "./types";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
@@ -61,6 +61,17 @@ export function OnboardingGate({
   const managedStudioWriter = studioWorkspaceSite !== undefined;
   let activeDomain = studioWorkspaceSite?.url || "";
   try { activeDomain = new URL(activeDomain).hostname.replace(/^www\./, ""); } catch {}
+  const savedCompetitorDomains = resolveCompetitorDomains(
+    w,
+    studioWorkspaceSite?.declaredCompetitorDomains,
+  );
+  const [competitorText, setCompetitorText] = useState(() =>
+    savedCompetitorDomains.join(", "),
+  );
+  useEffect(() => {
+    setCompetitorText(savedCompetitorDomains.join(", "));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project.projectId, studioWorkspaceSite?.id]);
   const refresh = w.briefMode === "refresh";
   const [importing, setImporting] = useState(false);
   const canLaunch =
@@ -372,7 +383,7 @@ export function OnboardingGate({
               className="w-3.5 h-3.5 inline mr-1.5"
               aria-hidden
             />
-            Advanced Overrides: Target Length, Editorial Tone{studioWorkspaceSite ? "" : ", Website URL"} &amp; Audience
+            Advanced Overrides: Target Length, Editorial Tone{studioWorkspaceSite ? "" : ", Website URL"}, Audience &amp; Competitors
           </summary>
           <div className={s.onboardingAdvancedGrid}>
             <div>
@@ -500,6 +511,28 @@ export function OnboardingGate({
                   })
                 }
                 placeholder="term one, term two, term three"
+              />
+            </div>
+
+            <div>
+              <label className={s.label} htmlFor="onboarding-competitors">
+                Competitor Websites (comma separated)
+              </label>
+              <input
+                id="onboarding-competitors"
+                className={s.input}
+                value={competitorText}
+                onChange={(e) => {
+                  const nextText = e.target.value;
+                  setCompetitorText(nextText);
+                  const parsed = nextText
+                    .split(/[,;\n]+/)
+                    .map((item) => item.trim())
+                    .filter(Boolean)
+                    .slice(0, 15);
+                  onPatchWorkspace({ competitorDomains: parsed });
+                }}
+                placeholder="e.g. ahrefs.com, semrush.com"
               />
             </div>
 

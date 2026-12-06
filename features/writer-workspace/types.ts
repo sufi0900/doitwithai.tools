@@ -260,6 +260,7 @@ export type StudioWriterWebsite = {
 
 export interface WriterWorkspaceState {
   studioWebsite?: StudioWriterWebsite;
+  competitorDomains?: string[];
   version: 1;
   studioUnlocked?: boolean;
   document?: RichNode;

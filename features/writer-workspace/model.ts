@@ -96,6 +96,9 @@ export function workspace(p: Project): WriterWorkspaceState {
     refreshSource: raw?.refreshSource,
     backgroundCheckpoint: raw?.backgroundCheckpoint,
     studioWebsite: raw?.studioWebsite,
+    competitorDomains: Array.isArray(raw?.competitorDomains)
+      ? raw.competitorDomains.filter((d): d is string => typeof d === "string").slice(0, 15)
+      : undefined,
     metaDescriptions: raw?.metaDescriptions || [],
     serpTitles: raw?.serpTitles,
     quickAnswerBox: raw?.quickAnswerBox,
@@ -127,6 +130,19 @@ export function workspace(p: Project): WriterWorkspaceState {
     document: raw?.document,
     trackedTerms: Array.isArray(raw?.trackedTerms) ? raw.trackedTerms.filter((term) => typeof term === "string").slice(0, 20) : [],
   };
+}
+export function resolveCompetitorDomains(
+  w: WriterWorkspaceState,
+  fallback?: readonly string[],
+): string[] {
+  const source =
+    w.competitorDomains !== undefined
+      ? w.competitorDomains
+      : (w.studioWebsite?.declaredCompetitorDomains ?? fallback ?? []);
+  return source
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 15);
 }
 export function safeImageSrc(raw: unknown): string {
   const s = String(raw || "").trim();

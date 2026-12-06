@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, RotateCcw, SearchCheck, ShieldCheck, X } from "lucide-react";
 import { studioApiPost } from "@/lib/studio/studio-api-client";
-import { articleMarkdown, workspace } from "./model";
+import { articleMarkdown, resolveCompetitorDomains, workspace } from "./model";
 import type { Project } from "./types";
 import s from "./workspace.module.css";
 
@@ -76,7 +76,7 @@ export function CompetitorEvidencePanel({
   onAskArticleAi?: (prompt: string) => void;
 }) {
   const w = workspace(project);
-  const declaredDomains = w.studioWebsite?.declaredCompetitorDomains || [];
+  const declaredDomains = resolveCompetitorDomains(w);
   const headings = useMemo(
     () => project.sections.map((sec) => sec.h2Text).filter(Boolean),
     [project.sections],

@@ -4759,6 +4759,18 @@
 }
 .activeWebsiteDetails > small { color: var(--muted); font-size: 11px; margin-top: 3px; }
 .activeWebsiteDetails > small[data-connected="true"] { color: var(--green, var(--muted)); }
+.darkShell .input,
+.darkShell .activeWebsitePill {
+  background: #0b1326;
+  color: #e2e8f0;
+  border-color: #243352;
+}
+.darkShell .activeWebsitePill > svg {
+  color: #94a3b8;
+}
+.darkShell .activeWebsiteDetails > small[data-connected="true"] {
+  color: #34d399;
+}
 .autoModeReadout {
   display: flex;
   align-items: center;

@@ -66,6 +66,7 @@ import {
   patchWorkspace,
   readiness,
   refreshVisual,
+  resolveCompetitorDomains,
   safeUrl,
   projectDocument,
   syncDocument,
@@ -705,6 +706,17 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
           keyword: current.current.keywordCluster.primaryKeyword,
           websiteUrl: site,
           ...(scoped ? { workspaceSiteLocked: true } : {}),
+          ...(resolveCompetitorDomains(
+            workspace(current.current),
+            studioWorkspaceSite?.declaredCompetitorDomains,
+          ).length
+            ? {
+                declaredCompetitorDomains: resolveCompetitorDomains(
+                  workspace(current.current),
+                  studioWorkspaceSite?.declaredCompetitorDomains,
+                ).slice(0, 10),
+              }
+            : {}),
           audience: current.current.keywordCluster.targetAudience,
           tone: current.current.keywordCluster.toneOfVoice,
           language: workspace(current.current).language,
@@ -871,7 +883,10 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     return {
       title: (p.metaPack.h1Title || p.projectTitle || "Article draft").slice(0, 250),
       site: site.slice(0, 700),
-      declaredCompetitorDomains: (activeStudioSite?.declaredCompetitorDomains || []).slice(0, 10),
+      declaredCompetitorDomains: resolveCompetitorDomains(
+        w,
+        activeStudioSite?.declaredCompetitorDomains,
+      ).slice(0, 10),
       revision: assistantRevision(p),
       article: article.slice(0, 48000),
       diagnostics: JSON.stringify({

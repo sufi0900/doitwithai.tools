@@ -4,6 +4,7 @@ import {
   id,
   parseBriefDirectives,
   patchWorkspace,
+  resolveCompetitorDomains,
   safeUrl,
   workspace,
 } from "./model";
@@ -116,8 +117,8 @@ export function createAtomicRunner(
           keyword: p.keywordCluster.primaryKeyword,
           websiteUrl: targetSite,
           ...(wCurrent.studioWebsite ? { workspaceSiteLocked: true } : {}),
-          ...(wCurrent.studioWebsite?.declaredCompetitorDomains?.length
-            ? { declaredCompetitorDomains: wCurrent.studioWebsite.declaredCompetitorDomains.slice(0, 10) }
+          ...(resolveCompetitorDomains(wCurrent).length
+            ? { declaredCompetitorDomains: resolveCompetitorDomains(wCurrent).slice(0, 10) }
             : {}),
           audience: p.keywordCluster.targetAudience,
           tone: wCurrent.toneMode === "custom" ? p.keywordCluster.toneOfVoice : "auto",
