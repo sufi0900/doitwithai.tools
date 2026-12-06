@@ -1,11 +1,13 @@
 import { createAccessVerifier, readAccessConfig } from "./access.mjs";
 import { json, serveDashboard } from "./dashboard-handler.mjs";
 import { fetchLiveOverview, LiveMetricsError } from "./live-data.mjs";
+import { fetchLiveAccounts } from "./live-accounts.mjs";
 
 export function createAdminWorker(
   verifyOwner = createAccessVerifier(),
   loadLive = fetchLiveOverview,
   log = (event) => console.info(event),
+  loadAccounts = fetchLiveAccounts,
 ) {
   return {
     async fetch(request, env) {
@@ -16,7 +18,22 @@ export function createAdminWorker(
       if (new URL(request.url).origin !== config.origin || !await verifyOwner(request, config)) {
         return json({ error: "Owner access required." }, 403);
       }
-      if (env.ADMIN_DATA_MODE === "live" && new URL(request.url).pathname === "/api/overview") {
+      const url = new URL(request.url);
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/accounts") {
+        if (request.method !== "GET") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        }
+        const page = url.searchParams.get("page") ?? "1";
+        if (!/^[1-9][0-9]{0,6}$/.test(page) || Number(page) > 1000000) {
+          return json({ error: "Invalid account page." }, 400);
+        }
+        try {
+          return json(await loadAccounts(env, Number(page)));
+        } catch {
+          return json({ error: "Account directory is temporarily unavailable." }, 503);
+        }
+      }
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/overview") {
         if (request.method !== "GET") {
           return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
         }

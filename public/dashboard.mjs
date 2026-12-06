@@ -12,6 +12,10 @@ const descriptions = {
 let snapshot;
 let pendingRequest;
 let activeView = "overview";
+let accountRequest;
+const accountDate = new Intl.DateTimeFormat("en", {
+  dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi",
+});
 
 function element(tag, text, className) {
   const el = document.createElement(tag);
@@ -249,10 +253,57 @@ function renderTools() {
     table(["Tool", "Category", "Runs", "Likes"], rows, "No tools match your search."));
 }
 
+async function loadAccounts(page) {
+  accountRequest?.abort();
+  const controller = new AbortController();
+  accountRequest = controller;
+  set("account-list", element("p", "Loading accounts…", "empty"));
+  const button = (label, handler, disabled = false) => {
+    const item = element("button", label, "inline-link");
+    item.type = "button";
+    item.disabled = disabled;
+    item.addEventListener("click", handler);
+    return item;
+  };
+  try {
+    const response = await fetch("/api/accounts?page=" + page, { signal: controller.signal });
+    if (!response.ok) throw new Error("Unavailable");
+    const { accounts, hasMore } = await response.json();
+    if (accountRequest !== controller || controller.signal.aborted) return;
+    const rows = accounts.map((account) => [
+      element("strong", account.name ?? "Name unavailable"),
+      account.email ?? "No email",
+      account.email ? (account.emailVerified ? "Verified" : "Unverified") : "—",
+      account.providers.map((name) => name === "google" ? "Google" : name).join(", ") || "Unavailable",
+      accountDate.format(new Date(account.createdAt)),
+      accountDate.format(new Date(account.lastSignedInAt)),
+      account.id,
+    ]);
+    const toolbar = element("div", undefined, "toolbar");
+    toolbar.append(
+      button("Previous", () => loadAccounts(page - 1), page === 1),
+      element("span", "Page " + integer.format(page)),
+      button("Next", () => loadAccounts(page + 1), !hasMore),
+    );
+    set("account-list",
+      table(["Name", "Email", "Email status", "Linked sign-in providers", "Registered (PKT)", "Last sign-in (PKT)", "User ID"],
+        rows, "No signed-in accounts on this page."),
+      toolbar);
+  } catch {
+    if (controller.signal.aborted || accountRequest !== controller) return;
+    set("account-list", element("p", "Accounts could not be loaded.", "empty"),
+      button("Retry", () => loadAccounts(page)));
+  }
+}
+
 function showView() {
   const hash = location.hash.slice(1);
   const live = snapshot?.mode === "live";
-  activeView = !live && Object.hasOwn(descriptions, hash) ? hash : "overview";
+  activeView = Object.hasOwn(descriptions, hash) && (!live || hash !== "tools") ? hash : "overview";
+  if (live && activeView !== "accounts") {
+    accountRequest?.abort();
+    set("account-list");
+  }
   for (const panel of document.querySelectorAll("[data-demo-only]")) panel.hidden = live;
   $("live-actions").hidden = !live;
   $("live-usage").hidden = !live;
@@ -260,18 +311,21 @@ function showView() {
   $("metrics").classList.toggle("metrics-live", live);
   const [title, description] = descriptions[activeView];
   $("page-title").textContent = title;
-  $("page-description").textContent = live ? "Account totals, public tool usage, and recorded Agency activity." : description;
+  $("page-description").textContent = live && activeView === "accounts" ? "Signed-in accounts, linked providers, and sign-in times." : live ? "Account totals, public tool usage, and recorded Agency activity." : description;
   $("breadcrumb").textContent = title;
   $("range-control").hidden = !snapshot || live || activeView === "accounts";
   document.querySelectorAll("[data-nav]").forEach((link) => {
-    link.hidden = live && link.dataset.nav !== "overview";
+    link.hidden = live && link.dataset.nav === "tools";
     if (link.dataset.nav === activeView) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   for (const view of Object.keys(descriptions)) $(view).hidden = !snapshot || view !== activeView;
   if (snapshot) {
     if (activeView === "overview") renderOverview();
-    if (activeView === "accounts") renderAccounts();
+    if (activeView === "accounts") {
+      if (live) void loadAccounts(1);
+      else renderAccounts();
+    }
     if (activeView === "tools") renderTools();
   }
 }

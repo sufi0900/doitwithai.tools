@@ -83,7 +83,7 @@ export default function Dashboard() {
           </section>
           <section id="accounts" className="view" aria-labelledby="page-title" hidden>
             <div className="panel">
-              <div className="toolbar"><label>Search accounts<input id="account-search" type="search" placeholder="Name, domain, or account ID" /></label>
+              <div className="toolbar" data-demo-only><label>Search accounts<input id="account-search" type="search" placeholder="Name, domain, or account ID" /></label>
                 <label>Plan<select id="plan-filter"><option>All plans</option><option>Free</option><option>Pro Creator</option><option>Pro Plus</option></select></label>
               </div>
               <div id="account-list" aria-live="polite"></div>

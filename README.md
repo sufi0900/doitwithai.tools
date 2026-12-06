@@ -91,3 +91,18 @@ accounts using their latest Supabase Auth sign-in, with day boundaries in
 Asia/Karachi. The seven-day window includes today and the preceding six days.
 Anonymous and deleted accounts are excluded. These cards report aggregate
 account counts and do not reconstruct historical login-event totals.
+
+## Live Accounts directory
+
+The owner-only Accounts tab lists permanent accounts with a recorded sign-in.
+It shows the saved display name, email and verification status, linked Auth
+providers, account ID, and registration and last sign-in times in Pakistan
+time. Linked providers identify the available sign-in methods. The project has
+no verified geographic login data in the SQL-backed Auth audit log. The directory
+does not read raw profile metadata, IP addresses, or private content.
+
+Provision a distinct random 32-byte key as the private Worker's
+`ADMIN_DIRECTORY_READ_KEY` and store only its SHA-256 digest in
+`studio_admin_private.account_directory_key`. The aggregate metrics key cannot
+read the directory. The Accounts route requires the same verified Cloudflare
+Access owner session and serves at most 25 records per request.
