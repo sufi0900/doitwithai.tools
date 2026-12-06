@@ -1,3 +1,7 @@
+function isCount(value) {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
 export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
   const { ADMIN_SUPABASE_URL, ADMIN_SUPABASE_PUBLISHABLE_KEY, ADMIN_METRICS_READ_KEY } = env;
   if (
@@ -6,7 +10,7 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
     !/^[a-f0-9]{64}$/.test(ADMIN_METRICS_READ_KEY ?? "")
   ) throw new Error("Live metrics are not configured.");
 
-  const response = await fetcher(ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v1", {
+  const response = await fetcher(ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v2", {
     method: "POST",
     headers: {
       apikey: ADMIN_SUPABASE_PUBLISHABLE_KEY,
@@ -26,11 +30,36 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
     signupsToday: data?.signupsToday,
     toolRuns: data?.toolRuns,
   };
+  const toolBreakdown = data?.usage?.toolBreakdown;
+  const agency = data?.usage?.agency;
+  const jobs = {
+    drafting: agency?.jobs?.drafting,
+    approved: agency?.jobs?.approved,
+    published: agency?.jobs?.published,
+    blocked: agency?.jobs?.blocked,
+    other: agency?.jobs?.other,
+  };
+  const ids = new Set();
   if (
     typeof asOf !== "string" || !Number.isFinite(Date.parse(asOf)) ||
-    !Object.values(totals).every((n) => Number.isSafeInteger(n) && n >= 0) ||
-    totals.signupsToday > totals.accounts
+    !Object.values(totals).every(isCount) || totals.signupsToday > totals.accounts ||
+    !isCount(agency?.tokenEntries) || !isCount(agency?.totalTokens) ||
+    !Object.values(jobs).every(isCount) ||
+    !Array.isArray(toolBreakdown) || toolBreakdown.length > 10
+  ) throw new Error("Unexpected live metrics response.");
+  const tools = toolBreakdown.map((row) => {
+    if (
+      typeof row?.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(row.id) ||
+      !isCount(row.runs) || row.runs === 0 || ids.has(row.id)
+    ) throw new Error("Unexpected live metrics response.");
+    ids.add(row.id);
+    return { id: row.id, runs: row.runs };
+  });
+  if (tools.reduce((sum, tool) => sum + tool.runs, 0) > totals.toolRuns
   ) throw new Error("Unexpected live metrics response.");
 
-  return { mode: "live", asOf, totals };
+  return {
+    mode: "live", asOf, totals,
+    usage: { toolBreakdown: tools, agency: { tokenEntries: agency.tokenEntries, totalTokens: agency.totalTokens, jobs } },
+  };
 }

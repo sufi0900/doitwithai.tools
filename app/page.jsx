@@ -34,6 +34,17 @@ export default function Dashboard() {
           <section id="overview" className="view" aria-labelledby="page-title" hidden>
             <div id="metrics" className="metrics"></div>
             <div id="live-actions" hidden><button type="button" id="refresh-metrics" className="inline-link">Refresh counts</button></div>
+            <div className="overview-grid summary-grid" id="live-usage" hidden>
+              <section className="panel">
+                <div className="panel-heading"><div><h2>Most-used public tools</h2><p>Top 10 by recorded runs · All time</p></div></div>
+                <div id="live-tools"></div>
+              </section>
+              <section className="panel">
+                <div className="panel-heading"><div><h2>Recorded Agency activity</h2><p>Last 30 days</p></div></div>
+                <div id="live-agency"></div>
+                <p className="panel-footnote">Job counts reflect the latest stored state of runs started during this period.</p>
+              </section>
+            </div>
             <div className="overview-grid" data-demo-only>
               <section className="panel activity">
                 <div className="panel-heading"><div><h2>Account activity</h2><p id="range-summary"></p></div></div>

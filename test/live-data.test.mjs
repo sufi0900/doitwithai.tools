@@ -5,7 +5,17 @@ import { createAdminWorker } from "../src/worker.mjs";
 
 const totals = { accounts: 14, signupsToday: 3, toolRuns: 60 };
 const asOf = "2026-12-06T00:12:00+00:00";
-const source = { ...totals, asOf, ignored: "never forward upstream fields" };
+const usage = {
+  toolBreakdown: [{ id: "meta-title-generator", runs: 36 }],
+  agency: { tokenEntries: 12, totalTokens: 1234, jobs: { drafting: 1, approved: 1, published: 4, blocked: 1, other: 2 } },
+};
+const source = {
+  ...totals, asOf, ignored: "never forward upstream fields",
+  usage: {
+    toolBreakdown: [{ ...usage.toolBreakdown[0], userId: "private" }],
+    agency: { ...usage.agency, jobs: { ...usage.agency.jobs, content: "private" }, jobRows: ["private"] },
+  },
+};
 const setup = {
   ADMIN_DATA_MODE: "live",
   ADMIN_HOST: "admin.example",
@@ -19,19 +29,41 @@ const setup = {
 
 test("live metrics send only the scoped credential to the expected Supabase endpoint", async () => {
   const result = await fetchLiveOverview(setup, async (url, init) => {
-    assert.equal(url, setup.ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v1");
+    assert.equal(url, setup.ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v2");
     assert.equal(init.headers["X-Studio-Admin-Read-Key"], setup.ADMIN_METRICS_READ_KEY);
     assert.equal(init.headers.apikey, setup.ADMIN_SUPABASE_PUBLISHABLE_KEY);
     assert.equal(init.redirect, "manual");
     return Response.json(source);
   });
-  assert.deepEqual(result, { mode: "live", totals, asOf });
+  assert.deepEqual(result, { mode: "live", totals, asOf, usage });
 });
 
 test("live metrics reject foreign endpoints and invalid statistics", async () => {
   await assert.rejects(fetchLiveOverview({ ...setup, ADMIN_SUPABASE_URL: "https://testproject.supabase.co.bad.example" },
     () => assert.fail("Unexpected outbound request")));
   await assert.rejects(fetchLiveOverview(setup, async () => Response.json({ ...source, signupsToday: -1 })));
+});
+
+test("live metrics reject unbounded, malformed, and inconsistent usage aggregates", async () => {
+  for (const invalidUsage of [
+    { ...usage, toolBreakdown: Array.from({ length: 11 }, (_, i) => ({ id: `tool-${i}`, runs: 1 })) },
+    { ...usage, toolBreakdown: [{ id: "account@example.test", runs: 1 }] },
+    { ...usage, toolBreakdown: [{ id: "meta-title-generator", runs: 61 }] },
+    { ...usage, toolBreakdown: [...usage.toolBreakdown, ...usage.toolBreakdown] },
+    { ...usage, agency: { ...usage.agency, jobs: { ...usage.agency.jobs, other: -1 } } },
+  ]) {
+    await assert.rejects(fetchLiveOverview(setup, async () => Response.json({ ...source, usage: invalidUsage })),
+      /Unexpected live metrics response/);
+  }
+});
+
+test("live metrics preserve empty tool counts and explicit zeroes for recorded activity", async () => {
+  const empty = {
+    toolBreakdown: [],
+    agency: { tokenEntries: 0, totalTokens: 0, jobs: { drafting: 0, approved: 0, published: 0, blocked: 0, other: 0 } },
+  };
+  const result = await fetchLiveOverview(setup, async () => Response.json({ ...source, usage: empty }));
+  assert.deepEqual(result.usage, empty);
 });
 
 test("live metrics refuse redirects from the Supabase endpoint", async () => {
@@ -60,8 +92,8 @@ test("Worker gates live metrics before talking to Supabase and keeps failed read
   assert.equal(loads, 1);
 });
 
-test("Worker returns live totals with no fictional records", async () => {
-  const owner = createAdminWorker(async () => true, async () => ({ mode: "live", asOf, totals }));
+test("Worker returns live aggregates with no fictional records", async () => {
+  const owner = createAdminWorker(async () => true, async () => ({ mode: "live", asOf, totals, usage }));
   const response = await owner.fetch(new Request("https://admin.example/api/overview?days=30"), setup);
-  assert.deepEqual(await response.json(), { mode: "live", asOf, totals });
+  assert.deepEqual(await response.json(), { mode: "live", asOf, totals, usage });
 });

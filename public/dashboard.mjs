@@ -147,9 +147,37 @@ function renderPlans() {
   set("plan-mix", mix);
 }
 
+function renderLiveUsage() {
+  const { toolBreakdown, agency } = snapshot.usage;
+  set("live-tools", table(["Tool", "Runs"], toolBreakdown.map(({ id, runs }) => [
+    id.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" "),
+    integer.format(runs),
+  ]), "No public tool runs recorded.", true));
+
+  const rows = [
+    ["Token ledger entries", agency.tokenEntries],
+    ["Recorded tokens", agency.totalTokens],
+    ["Drafting", agency.jobs.drafting],
+    ["Approved", agency.jobs.approved],
+    ["Published", agency.jobs.published],
+    ["Blocked", agency.jobs.blocked],
+    ["Other job states", agency.jobs.other],
+  ];
+  const list = element("ul", undefined, "summary-list");
+  for (const [label, count] of rows) {
+    const row = element("li");
+    row.append(element("span", label), element("strong", integer.format(count), "summary-value"));
+    list.append(row);
+  }
+  set("live-agency", list);
+}
+
 function renderOverview() {
   renderMetrics();
-  if (snapshot.mode === "live") return;
+  if (snapshot.mode === "live") {
+    renderLiveUsage();
+    return;
+  }
   renderChart();
   renderPlans();
   const list = element("ul", undefined, "summary-list");
@@ -205,10 +233,11 @@ function showView() {
   activeView = !live && Object.hasOwn(descriptions, hash) ? hash : "overview";
   for (const panel of document.querySelectorAll("[data-demo-only]")) panel.hidden = live;
   $("live-actions").hidden = !live;
+  $("live-usage").hidden = !live;
   $("metrics").classList.toggle("metrics-live", live);
   const [title, description] = descriptions[activeView];
   $("page-title").textContent = title;
-  $("page-description").textContent = live ? "Current account and public tool totals." : description;
+  $("page-description").textContent = live ? "Account totals, public tool usage, and recorded Agency activity." : description;
   $("breadcrumb").textContent = title;
   $("range-control").hidden = !snapshot || live || activeView === "accounts";
   document.querySelectorAll("[data-nav]").forEach((link) => {
