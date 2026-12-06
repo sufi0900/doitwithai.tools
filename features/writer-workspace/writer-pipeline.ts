@@ -218,11 +218,19 @@ async function request(
     }),
   });
   const data = await res.json().catch(() => null);
-  if (!res.ok || !data?.ok || data.requestId !== requestId)
-    throw new Error(
+  if (!res.ok || !data?.ok || data.requestId !== requestId) {
+    const err = new Error(
       data?.error ||
         "The writing service did not return a valid response. Retry this step.",
-    );
+    ) as Error & { errorCode?: string; diagnosticReason?: string };
+    if (typeof data?.errorCode === "string" && data.errorCode) {
+      err.errorCode = data.errorCode;
+    }
+    if (typeof data?.diagnosticReason === "string" && data.diagnosticReason) {
+      err.diagnosticReason = data.diagnosticReason;
+    }
+    throw err;
+  }
   return data;
 }
 

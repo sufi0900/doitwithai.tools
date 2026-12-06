@@ -14,6 +14,17 @@ export type WriterSubStep =
   | "editorial_review";
 export type WriterJobStatus = "queued" | "running" | "paused" | "failed" | "done";
 
+export type WriterJobLogEntry = {
+  ts: string;
+  step: WriterSubStep;
+  level: "info" | "warn" | "error";
+  event: string;
+  provider?: string;
+  latencyMs?: number;
+  errorCode?: string;
+  detail?: string;
+};
+
 export type WriterStepTelemetry = {
   subStep?: WriterSubStep;
   latencyMs?: number;
@@ -42,7 +53,20 @@ export type WriterJobSummary = {
   error?: string;
 };
 
-export type WriterJobView = WriterJobSummary & { project: Project };
+export type WriterJobView = WriterJobSummary & {
+  project: Project;
+  logs?: WriterJobLogEntry[];
+};
+
+export function appendWriterJobLog(
+  existing: WriterJobLogEntry[] | undefined,
+  entry: WriterJobLogEntry,
+  maxEntries = 40,
+): WriterJobLogEntry[] {
+  const list = Array.isArray(existing) ? existing : [];
+  const next = [...list, entry];
+  return next.length > maxEntries ? next.slice(next.length - maxEntries) : next;
+}
 
 export type WriterJobsNamespace<TService> = {
   getByName?: (name: string) => TService;

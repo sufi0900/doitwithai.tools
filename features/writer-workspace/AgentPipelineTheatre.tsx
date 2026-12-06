@@ -5,6 +5,7 @@ import {
   BarChart3,
   Check,
   CirclePause,
+  Copy,
   FileText,
   Globe,
   Image as ImageIcon,
@@ -18,6 +19,7 @@ import {
   Share2,
   ShieldCheck,
   Sparkles,
+  Terminal,
 } from "lucide-react";
 import { bodyOf, workspace } from "./model";
 import { isSectionWritten } from "./jobs";
@@ -25,6 +27,7 @@ import {
   writerProgress,
   writerProjectTitle,
   writerStepLabels,
+  type WriterJobLogEntry,
   type WriterJobView,
   type WriterStep,
   type WriterSubStep,
@@ -211,6 +214,49 @@ export function AgentPipelineTheatre({
 
     return () => window.clearInterval(timer);
   }, [backendProgress, busy, displayProgress, isDone, progressCeiling]);
+
+  const [showTerminal, setShowTerminal] = useState(false);
+  const [copiedLog, setCopiedLog] = useState(false);
+
+  const terminalEntries: WriterJobLogEntry[] = useMemo(() => {
+    if (job?.logs?.length) return job.logs;
+    const entries: WriterJobLogEntry[] = [];
+    if (job?.stepMeta?.subStep) {
+      entries.push({
+        ts: job.updatedAt,
+        step: job.stepMeta.subStep,
+        level: job.stepMeta.errorCode ? "error" : "info",
+        event: job.stepMeta.errorCode ? "step_error" : "step_update",
+        provider: job.stepMeta.provider,
+        latencyMs: job.stepMeta.latencyMs,
+        errorCode: job.stepMeta.errorCode,
+        detail: job.error || run.stageLabel,
+      });
+    } else if (error || job?.error) {
+      entries.push({
+        ts: job?.updatedAt || new Date().toISOString(),
+        step: job?.subStep || "brief_policy",
+        level: "error",
+        event: "pipeline_error",
+        detail: error || job?.error,
+      });
+    }
+    return entries;
+  }, [error, job?.error, job?.logs, job?.stepMeta, job?.subStep, job?.updatedAt, run.stageLabel]);
+
+  const formatLogLine = (entry: WriterJobLogEntry) => {
+    const time = entry.ts.slice(11, 19);
+    const parts = [
+      `[${time}]`,
+      `[${entry.step}]`,
+      entry.event.toUpperCase(),
+      entry.provider ? `provider=${entry.provider}` : "",
+      typeof entry.latencyMs === "number" ? `${entry.latencyMs}ms` : "",
+      entry.errorCode ? `code=${entry.errorCode}` : "",
+      entry.detail ? `— ${entry.detail}` : "",
+    ].filter(Boolean);
+    return parts.join(" ");
+  };
 
   const status = paused
     ? "Paused"
@@ -466,17 +512,32 @@ export function AgentPipelineTheatre({
             job && busy && <p>You can leave Studio. Writing will continue in the background.</p>
           )}
         </div>
-        {onResume ? (
-          <button type="button" disabled={actionPending} onClick={onResume}>
-            <RotateCcw size={16} /> {job?.status === "failed" ? "Retry step" : "Resume writing"}
+        <div className={styles.headerActions}>
+          <button
+            type="button"
+            className={styles.terminalToggle}
+            data-open={showTerminal}
+            data-has-error={job?.status === "failed" || Boolean(error)}
+            onClick={() => setShowTerminal((v) => !v)}
+          >
+            <Terminal size={15} aria-hidden="true" />
+            <span>Live Log</span>
+            {terminalEntries.length > 0 && (
+              <span className={styles.logBadge}>{terminalEntries.length}</span>
+            )}
           </button>
-        ) : (
-          (!actionPending || job) && (
-            <button type="button" disabled={actionPending} onClick={onStop}>
-              <CirclePause size={16} /> Pause writing
+          {onResume ? (
+            <button type="button" disabled={actionPending} onClick={onResume}>
+              <RotateCcw size={16} /> {job?.status === "failed" ? "Retry step" : "Resume writing"}
             </button>
-          )
-        )}
+          ) : (
+            (!actionPending || job) && (
+              <button type="button" disabled={actionPending} onClick={onStop}>
+                <CirclePause size={16} /> Pause writing
+              </button>
+            )
+          )}
+        </div>
       </header>
 
       <div className={styles.progress}>
@@ -485,6 +546,45 @@ export function AgentPipelineTheatre({
         </div>
         <strong>{displayProgress}%</strong>
       </div>
+
+      {showTerminal && (
+        <div className={styles.terminalPanel} role="region" aria-label="Pipeline live execution terminal log">
+          <div className={styles.terminalHeader}>
+            <span className={styles.terminalTitle}>
+              <Terminal size={13} aria-hidden="true" />
+              Pipeline Terminal · {job?.projectId || project.projectId} · stage:{job?.subStep || step}
+            </span>
+            <button
+              type="button"
+              className={styles.terminalCopyBtn}
+              onClick={() => {
+                const payload = terminalEntries.length
+                  ? terminalEntries.map(formatLogLine).join("\n")
+                  : `[${new Date().toISOString().slice(11, 19)}] [${job?.subStep || step}] status=${status}`;
+                void navigator.clipboard?.writeText(payload);
+                setCopiedLog(true);
+                window.setTimeout(() => setCopiedLog(false), 1800);
+              }}
+            >
+              {copiedLog ? <Check size={12} /> : <Copy size={12} />}
+              <span>{copiedLog ? "Copied" : "Copy Log"}</span>
+            </button>
+          </div>
+          <div className={styles.terminalBody}>
+            {terminalEntries.length > 0 ? (
+              terminalEntries.map((entry, idx) => (
+                <div key={`${entry.ts}-${idx}`} className={styles.terminalLine} data-level={entry.level}>
+                  {formatLogLine(entry)}
+                </div>
+              ))
+            ) : (
+              <div className={styles.terminalLine} data-level="info">
+                Waiting for pipeline telemetry events on step &ldquo;{job?.subStep || step}&rdquo;...
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {error && (
         <p className={styles.error} role="alert">

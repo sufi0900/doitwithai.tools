@@ -128,6 +128,13 @@ export function getStudioGroqKeys(): string[] {
   return keys;
 }
 
+export function getStudioOpenAiKey(): string {
+  if (typeof process === "undefined" || !process.env) return "";
+  return cleanSecret(
+    process.env.STUDIO_OPENAI_API_KEY || process.env.OPENAI_API_KEY,
+  );
+}
+
 export function getPreferredStudioGeminiModel(): string {
   if (typeof process !== "undefined" && process.env) {
     const explicit = (
@@ -142,7 +149,11 @@ export function getPreferredStudioGeminiModel(): string {
 }
 
 export function isStudioAiConfigured(_model?: string): boolean {
-  return getStudioGeminiKeys().length > 0 || getStudioGroqKeys().length > 0;
+  return (
+    getStudioGeminiKeys().length > 0 ||
+    getStudioGroqKeys().length > 0 ||
+    Boolean(getStudioOpenAiKey())
+  );
 }
 
 export function getStudioRuntimeDiagnostics() {
@@ -455,8 +466,9 @@ async function executeStudioGeneration<T>(
 }> {
   const geminiKeys = getStudioGeminiKeys();
   const groqKeys = getStudioGroqKeys();
+  const openAiKey = getStudioOpenAiKey();
 
-  if (geminiKeys.length === 0 && groqKeys.length === 0) {
+  if (geminiKeys.length === 0 && groqKeys.length === 0 && !openAiKey) {
     throw new Error("STUDIO_AI_NOT_CONFIGURED");
   }
 
@@ -485,6 +497,7 @@ async function executeStudioGeneration<T>(
   const temperature = options.temperature ?? (isEditorial ? 0.58 : 0.35);
 
   let lastError: Error | null = null;
+  const attemptTrace: string[] = [];
 
   // 1. Dedicated Gemini Key Pool + Model Cascade
   for (let keyIdx = 0; keyIdx < geminiKeys.length; keyIdx++) {
@@ -495,8 +508,10 @@ async function executeStudioGeneration<T>(
       const hasFallbackRemaining =
         modelIdx < candidateModels.length - 1 ||
         keyIdx < geminiKeys.length - 1 ||
-        groqKeys.length > 0;
+        groqKeys.length > 0 ||
+        Boolean(openAiKey);
       if (hasFallbackRemaining && (await isModelInCooldown("gemini", targetModel))) {
+        attemptTrace.push(`${targetModel}:cooldown`);
         continue;
       }
       const isPrimaryModel = modelIdx === 0;
@@ -586,6 +601,7 @@ async function executeStudioGeneration<T>(
 
           if (!response.ok) {
             const status = response.status;
+            attemptTrace.push(`${targetModel}:HTTP_${status}`);
             lastError = new Error(`STUDIO_GEMINI_HTTP_${status}_${targetModel}`);
             if (status === 401 || status === 403) {
               moveNextKey = true;
@@ -643,6 +659,7 @@ async function executeStudioGeneration<T>(
               .trim() || "";
 
           if (!text) {
+            attemptTrace.push(`${targetModel}:empty`);
             lastError = new Error(`STUDIO_GEMINI_EMPTY_${targetModel}`);
             if (attempt < attemptCount) {
               const backoffMs = DEFAULT_RETRY_DELAYS_MS[attempt - 1] ?? 1500;
@@ -662,6 +679,7 @@ async function executeStudioGeneration<T>(
               provider: "gemini",
             };
           } catch (parseErr) {
+            attemptTrace.push(`${targetModel}:json_invalid`);
             lastError =
               parseErr instanceof Error
                 ? new Error(`STUDIO_JSON_VALIDATION_FAILED: ${parseErr.message}`)
@@ -676,6 +694,7 @@ async function executeStudioGeneration<T>(
           }
         } catch (err) {
           lastError = err instanceof Error ? err : new Error("STUDIO_FETCH_FAILED");
+          attemptTrace.push(`${targetModel}:err`);
           if (options.deadline?.aborted) throw lastError;
           if (attempt < attemptCount) {
             const backoffMs = DEFAULT_RETRY_DELAYS_MS[attempt - 1] ?? 1500;
@@ -693,86 +712,122 @@ async function executeStudioGeneration<T>(
     }
   }
 
-  // 2. Optional Dedicated Groq LPU Fallback (if configured via AUTONOMOUS_AUTOMATION_GROQ_KEY)
-  for (let keyIdx = 0; keyIdx < groqKeys.length; keyIdx++) {
+  const callOpenAiCompatibleJson = async (cfg: {
+    endpoint: string;
+    apiKey: string;
+    model: string;
+    provider: "groq" | "openrouter";
+    label: "groq" | "openai";
+    maxTokensCap: number;
+  }) => {
     options.deadline?.throwIfAborted();
-    const activeKey = groqKeys[keyIdx]!;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, 18_000));
     try {
-      const systemText = params.input
-        .filter((item) => item.role === "system")
-        .map((item) =>
-          typeof item.content === "string"
-            ? item.content
-            : item.content
-                .map((p) => (p.type === "input_text" ? p.text : ""))
-                .join("\n"),
-        )
-        .join("\n\n");
-      const userText = params.input
-        .filter((item) => item.role === "user")
-        .map((item) =>
-          typeof item.content === "string"
-            ? item.content
-            : item.content
-                .map((p) => (p.type === "input_text" ? p.text : ""))
-                .join("\n"),
-        )
-        .join("\n\n");
+      const extractRoleText = (role: "system" | "user") =>
+        params.input
+          .filter((item) => item.role === role)
+          .map((item) =>
+            typeof item.content === "string"
+              ? item.content
+              : item.content
+                  .map((p) => (p.type === "input_text" ? p.text : ""))
+                  .join("\n"),
+          )
+          .join("\n\n");
 
-      const response = await fetch(
-        "https://api.groq.com/openai/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${activeKey}`,
-          },
-          cache: "no-store",
-          signal: options.deadline ? AbortSignal.any([options.deadline, controller.signal]) : controller.signal,
-          body: JSON.stringify({
-            model: STUDIO_GROQ_DEFAULT_MODEL,
-            messages: [
-              {
-                role: "system",
-                content: `${systemText}\n\nReturn ONLY valid JSON matching this schema: ${JSON.stringify(
-                  params.text.format.schema,
-                )}`,
-              },
-              { role: "user", content: userText },
-            ],
-            response_format: { type: "json_object" },
-            max_completion_tokens: Math.min(effectiveMaxTokens, 6000),
-            temperature,
-          }),
+      const response = await fetch(cfg.endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cfg.apiKey}`,
         },
-      );
+        cache: "no-store",
+        signal: options.deadline
+          ? AbortSignal.any([options.deadline, controller.signal])
+          : controller.signal,
+        body: JSON.stringify({
+          model: cfg.model,
+          messages: [
+            {
+              role: "system",
+              content: `${extractRoleText("system")}\n\nReturn ONLY valid JSON matching this schema: ${JSON.stringify(
+                params.text.format.schema,
+              )}`,
+            },
+            { role: "user", content: extractRoleText("user") },
+          ],
+          response_format: { type: "json_object" },
+          max_completion_tokens: Math.min(effectiveMaxTokens, cfg.maxTokensCap),
+          temperature,
+        }),
+      });
 
-      if (response.ok) {
-        const payload = (await response.json()) as {
-          choices?: Array<{ message?: { content?: string } }>;
-        };
-        const raw = payload.choices?.[0]?.message?.content?.trim() || "";
-        if (raw) {
-          const validated = params.text.format.parse(
-            JSON.parse(extractJsonText(raw)),
-          );
-          return {
-            output_parsed: validated,
-            model: STUDIO_GROQ_DEFAULT_MODEL,
-            provider: "groq",
-          };
-        }
+      if (!response.ok) {
+        attemptTrace.push(`${cfg.label}:HTTP_${response.status}`);
+        console.warn(`[studio-llm-gateway] ${cfg.label} fallback HTTP ${response.status} on ${cfg.model}`);
+        lastError = new Error(`STUDIO_${cfg.label.toUpperCase()}_HTTP_${response.status}_${cfg.model}`);
+        return null;
       }
+      const payload = (await response.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const raw = payload.choices?.[0]?.message?.content?.trim() || "";
+      if (!raw) {
+        attemptTrace.push(`${cfg.label}:empty`);
+        lastError = new Error(`STUDIO_${cfg.label.toUpperCase()}_EMPTY_${cfg.model}`);
+        return null;
+      }
+      const validated = params.text.format.parse(
+        JSON.parse(extractJsonText(raw)),
+      );
+      return {
+        output_parsed: validated,
+        model: cfg.model,
+        provider: cfg.provider,
+      };
     } catch (err) {
-      lastError = err instanceof Error ? err : new Error("STUDIO_GROQ_FAILED");
+      const msg = err instanceof Error ? err.message : "FAILED";
+      attemptTrace.push(`${cfg.label}:${msg.slice(0, 48)}`);
+      console.warn(`[studio-llm-gateway] ${cfg.label} fallback error:`, msg);
+      lastError = err instanceof Error ? err : new Error(`STUDIO_${cfg.label.toUpperCase()}_FAILED`);
+      return null;
     } finally {
       clearTimeout(timer);
     }
+  };
+
+  // 2. Groq LPU Fallback (uses STUDIO_GROQ_API_KEY / AUTONOMOUS_AUTOMATION_GROQ_KEY / GROQ_API_KEY)
+  for (let keyIdx = 0; keyIdx < groqKeys.length; keyIdx++) {
+    const out = await callOpenAiCompatibleJson({
+      endpoint: "https://api.groq.com/openai/v1/chat/completions",
+      apiKey: groqKeys[keyIdx]!,
+      model: STUDIO_GROQ_DEFAULT_MODEL,
+      provider: "groq",
+      label: "groq",
+      maxTokensCap: 6000,
+    });
+    if (out) return out;
   }
 
-  throw lastError || new Error("STUDIO_PROVIDER_UNAVAILABLE");
+  // 3. Tier 3 OpenAI Fallback (uses STUDIO_OPENAI_API_KEY / OPENAI_API_KEY)
+  if (openAiKey) {
+    const out = await callOpenAiCompatibleJson({
+      endpoint: "https://api.openai.com/v1/chat/completions",
+      apiKey: openAiKey,
+      model: "gpt-4o-mini",
+      provider: "openrouter",
+      label: "openai",
+      maxTokensCap: 6000,
+    });
+    if (out) return out;
+  }
+
+  const baseMessage = lastError?.message || "STUDIO_PROVIDER_UNAVAILABLE";
+  const traceSuffix = attemptTrace.length
+    ? ` [trace: ${attemptTrace.join(" -> ").slice(0, 300)}]`
+    : "";
+  throw new Error(`${baseMessage}${traceSuffix}`);
 }
 
 /**

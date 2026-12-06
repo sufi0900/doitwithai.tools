@@ -8,8 +8,10 @@ import {
   wrapResilientGatewayClient,
 } from "@/lib/studio/writer-kv-resilience.server";
 import {
+  appendWriterJobLog,
   isWriterJobActive,
   summarizeWriterJob,
+  type WriterJobLogEntry,
   type WriterJobStatus,
   type WriterJobSummary,
   type WriterJobView,
@@ -471,6 +473,14 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         const next = advancePastNonBlockingStep(job, job.project, activeSubStep);
         const now = Date.now();
         const runAfter = next.status === "queued" ? now + 250 : undefined;
+        const logs = appendWriterJobLog(job.logs, {
+          ts: new Date(now).toISOString(),
+          step: activeSubStep,
+          level: "warn",
+          event: "max_attempts_skipped",
+          provider: "graceful-fallback",
+          detail: `Skipped after ${maxAttempts} attempts to prevent pipeline stall`,
+        });
         await this.write(
           {
             ...job,
@@ -478,6 +488,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
             subStep: next.nextSubStep,
             status: next.status,
             attempts: 0,
+            logs,
             ...(runAfter !== undefined ? { runAfter } : {}),
           },
           next.project,
@@ -497,9 +508,20 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         90,
         this.kvBinding,
       );
+      const failMessage = `Step "${activeSubStep.replace(/_/g, " ")}" timed out after ${maxAttempts} automatic attempts. Click Retry to resume from this saved checkpoint.`;
       await this.fail(
-        job,
-        `Step "${activeSubStep.replace(/_/g, " ")}" timed out after ${maxAttempts} automatic attempts. Click Retry to resume from this saved checkpoint.`,
+        {
+          ...job,
+          logs: appendWriterJobLog(job.logs, {
+            ts: new Date().toISOString(),
+            step: activeSubStep,
+            level: "error",
+            event: "max_attempts_failed",
+            errorCode: "STEP_INTERRUPTED_REPEATEDLY",
+            detail: failMessage,
+          }),
+        },
+        failMessage,
         { subStep: activeSubStep, errorCode: "STEP_INTERRUPTED_REPEATEDLY" },
       );
       return;
@@ -742,14 +764,25 @@ export class WriterJobs extends DurableObject implements WriterJobService {
             : 250;
         const now = Date.now();
         const runAfter = now + interStepDelayMs;
+        const latencyMs = now - startedAt;
         const telemetry: WriterStepTelemetry = {
           subStep: activeSubStep,
-          latencyMs: now - startedAt,
+          latencyMs,
           ...(providerUsed ? { provider: providerUsed } : {}),
           cacheHit,
         };
+        const latestSaved = await this.storage.get<Job>(jobKey(id));
+        const logs = appendWriterJobLog(latestSaved?.logs ?? job.logs, {
+          ts: new Date(now).toISOString(),
+          step: activeSubStep,
+          level: providerUsed === "graceful-fallback" ? "warn" : "info",
+          event: providerUsed === "graceful-fallback" ? "step_fallback" : "step_ok",
+          ...(providerUsed ? { provider: providerUsed } : {}),
+          latencyMs,
+          ...(cacheHit ? { detail: "edge cache hit" } : {}),
+        });
         await this.write(
-          { ...job, step: nextStep, subStep: nextSubStep, status, attempts: 0, runAfter },
+          { ...job, step: nextStep, subStep: nextSubStep, status, attempts: 0, runAfter, logs },
           current.current,
           status === "queued" ? runAfter : undefined,
           telemetry,
@@ -758,19 +791,41 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     } catch (error) {
       const saved = await this.storage.get<Job>(jobKey(id));
       if (!saved || saved.revision !== revision || saved.status !== "running") return;
+      const errObj = error as { message?: unknown; errorCode?: unknown; diagnosticReason?: unknown } | null;
       const message = error instanceof Error ? error.message : "The writing step could not finish.";
+      const latencyMs = Date.now() - startedAt;
+      const errorCode =
+        typeof errObj?.errorCode === "string" && errObj.errorCode
+          ? errObj.errorCode
+          : /timed out|abort|deadline/i.test(message)
+            ? "STEP_TIMEOUT"
+            : "STEP_ERROR";
+      const diagnosticDetail =
+        typeof errObj?.diagnosticReason === "string" && errObj.diagnosticReason
+          ? errObj.diagnosticReason
+          : message;
       const telemetry: WriterStepTelemetry = {
         subStep: activeSubStep,
-        latencyMs: Date.now() - startedAt,
-        errorCode: /timed out|abort|deadline/i.test(message) ? "STEP_TIMEOUT" : "STEP_ERROR",
+        latencyMs,
+        errorCode,
       };
-      if (saved.attempts >= maxAttempts || /not configured/i.test(message)) {
-        await this.fail(saved, message, telemetry);
+      const isFinalFail = saved.attempts >= maxAttempts || /not configured/i.test(message);
+      const logs = appendWriterJobLog(saved.logs, {
+        ts: new Date().toISOString(),
+        step: activeSubStep,
+        level: isFinalFail ? "error" : "warn",
+        event: isFinalFail ? "step_failed" : "step_retry",
+        latencyMs,
+        errorCode,
+        detail: diagnosticDetail.slice(0, 260),
+      });
+      if (isFinalFail) {
+        await this.fail({ ...saved, logs }, message, telemetry);
       } else {
         const delayMs = RETRY_BACKOFF_MS[Math.min(saved.attempts - 1, RETRY_BACKOFF_MS.length - 1)] ?? 16_000;
         const runAfter = Date.now() + delayMs;
         await this.write(
-          { ...saved, status: "queued", runAfter },
+          { ...saved, status: "queued", runAfter, logs },
           saved.project,
           runAfter,
           telemetry,

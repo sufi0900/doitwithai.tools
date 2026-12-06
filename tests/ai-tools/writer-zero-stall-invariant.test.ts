@@ -15,7 +15,10 @@ import { withHardTimeout } from "../../lib/studio/writer-kv-resilience.server";
 import {
   executeStudioGroundedSearch,
   getStudioGroqKeys,
+  getStudioOpenAiKey,
+  isStudioAiConfigured,
 } from "../../lib/studio/studio-llm-gateway.server";
+import { appendWriterJobLog } from "../../features/writer-workspace/background-writer";
 
 function createMockKv() {
   const store = new Map<string, string>();
@@ -345,4 +348,51 @@ test("worker.ts lazily imports OpenNext handler to avoid loading full Next.js bu
     workerSource,
     /^\s*import\s+[^\n]*from\s+["']\.\/\.open-next\/worker\.js["']/m,
   );
+});
+
+test("appendWriterJobLog keeps a bounded circular history of at most 40 entries", () => {
+  let logs: ReturnType<typeof appendWriterJobLog> = [];
+  for (let i = 1; i <= 45; i++) {
+    logs = appendWriterJobLog(logs, {
+      ts: new Date(1796592000000 + i * 1000).toISOString(),
+      step: "draft_section",
+      level: i % 2 === 0 ? "info" : "warn",
+      event: `event_${i}`,
+    });
+  }
+  assert.equal(logs.length, 40);
+  assert.equal(logs[0]?.event, "event_6");
+  assert.equal(logs[39]?.event, "event_45");
+});
+
+test("getStudioOpenAiKey and isStudioAiConfigured support OPENAI_API_KEY tier-3 fallback", () => {
+  const prevStudioOpenAi = process.env.STUDIO_OPENAI_API_KEY;
+  const prevOpenAi = process.env.OPENAI_API_KEY;
+  const prevStudioGemini = process.env.STUDIO_GEMINI_API_KEY;
+  const prevAutoGemini = process.env.AUTONOMOUS_AUTOMATION_GEMINI_KEY;
+  const prevGroq = process.env.GROQ_API_KEY;
+  const prevStudioGroq = process.env.STUDIO_GROQ_API_KEY;
+  try {
+    delete process.env.STUDIO_OPENAI_API_KEY;
+    delete process.env.STUDIO_GEMINI_API_KEY;
+    delete process.env.AUTONOMOUS_AUTOMATION_GEMINI_KEY;
+    delete process.env.GROQ_API_KEY;
+    delete process.env.STUDIO_GROQ_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test-openai-fallback-123456";
+    assert.equal(getStudioOpenAiKey(), "sk-test-openai-fallback-123456");
+    assert.equal(isStudioAiConfigured(), true);
+  } finally {
+    if (prevStudioOpenAi === undefined) delete process.env.STUDIO_OPENAI_API_KEY;
+    else process.env.STUDIO_OPENAI_API_KEY = prevStudioOpenAi;
+    if (prevOpenAi === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = prevOpenAi;
+    if (prevStudioGemini === undefined) delete process.env.STUDIO_GEMINI_API_KEY;
+    else process.env.STUDIO_GEMINI_API_KEY = prevStudioGemini;
+    if (prevAutoGemini === undefined) delete process.env.AUTONOMOUS_AUTOMATION_GEMINI_KEY;
+    else process.env.AUTONOMOUS_AUTOMATION_GEMINI_KEY = prevAutoGemini;
+    if (prevGroq === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = prevGroq;
+    if (prevStudioGroq === undefined) delete process.env.STUDIO_GROQ_API_KEY;
+    else process.env.STUDIO_GROQ_API_KEY = prevStudioGroq;
+  }
 });
