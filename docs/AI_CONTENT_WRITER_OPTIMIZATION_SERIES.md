@@ -2,96 +2,68 @@
 
 **Platform:** DoItWithAI.tools Studio (`AI Content Writer`)  
 **Series Lead:** Sufian Mustafa (Founder & SEO Architect) + Systems Engineering  
-**Status:** Living Technical Whitepaper & Engineering Record (Started December 6, 2026)  
-**Active Track:** Module 1 Complete (Universal 2027 Internal Linking) · Module 2 Backend Complete (External Linking, 3-Domain Isolation & QA/Freshness Agent) → Module 3 Next (Semantic Depth & Anti-Fluff)
+**Status:** Living Technical Whitepaper & Engineering Record (Updated December 6, 2026)  
+**Active Track:** Modules 1, 2 & 3 **Completed & Live** on Preview (`codex/infographic-studio-redesign`)
 
 ---
 
 ## Abstract
 
-Most commercial AI content writers treat internal and external linking as an afterthought: they either inject flat lists of scraped URLs into a bloated drafting prompt—causing token waste, tools-only or homepage-heavy bias, repetitive anchor lead-ins (*"using this tool..."*), grammatically broken H1 tagline anchors, competitor leaks, and unverified external URLs—or they overload a single LLM call until the prose turns robotic and disconnected.
+Most commercial AI content writers suffer from three compounding quality failures: (1) broken, repetitive, or tools-skewed internal linking that fails on large sites, (2) unverified external links that leak backlinks to direct competitors or omit Google `rel="sponsored"` qualification, and (3) repetitive section infographics that reuse the exact same visual template across an entire article while leaking raw Markdown (`> Key Takeaway:`) and article-dependent prose (*"use this template"*) into shareable cards.
 
-This living technical paper documents the **DoItWithAI AI Content Writer Optimization Series**, built on Cloudflare Workers + Durable Objects + `STUDIO_CACHE_KV` + Supabase Postgres 17:
+This living technical paper documents the **DoItWithAI AI Content Writer Optimization Series**, engineered across Cloudflare Workers, Durable Objects, `STUDIO_CACHE_KV`, and Supabase Postgres 17:
 
 1. **Module 1 (Universal 2027 Internal Linking Engine):** Zero-token, sub-30ms site-wide retrieval across **100 to 10,000+ pages** via Postgres GIN FTS (`public.studio_site_pages`), universal 8-role page classification, balanced recursive `<sitemapindex>` quotas, 5-signal diversity reranking, raw homepage tagline stripping, and server-side prose-preserving verification + reverse-link discovery.
-2. **Module 2 (Universal 2027 External Linking, 3-Domain Isolation & Multi-Agent QA):** Claim-first external linking unified with single-pass web research, strict 3-domain isolation (`own_site` vs. `declared_competitor` vs. `external_authority`), Relevance/Freshness/Unique-Value competitor gates, SSRF-safe budgeted destination verification (3.5s/64 KB/24h KV cache), Google `rel="sponsored" | "ugc" | "nofollow"` enforcement, and a dedicated **QA & Freshness Agent** so the Prose Drafting Agent stays 90% focused on engaging human flow.
+2. **Module 2 (Universal 2027 External Linking, Competitor Intelligence & QA Agent):** Claim-first external linking unified with single-pass web research, strict 3-domain isolation (`own_site` vs. `declared_competitor` vs. `external_authority`), Relevance/Freshness/Unique-Value competitor gates, SSRF-safe budgeted verification (3.5s / 64 KB / 24h KV cache), Google `rel="sponsored" | "ugc" | "nofollow"` enforcement, Onboarding & Right-Panel Competitor Copilot, and a zero-token **QA & Freshness Agent**. *(Full standalone whitepaper: `docs/AI_CONTENT_WRITER_EXTERNAL_LINKING_AND_RESEARCH_ARCHITECTURE.md`.)*
+3. **Module 3 (Section Infographic Diversity & Standalone Visual Copy Engine):** Article-wide layout memory across all 21 Prism layouts (eliminating consecutive duplicate templates), raw Markdown & deictic-phrase sanitization (*"use this template"*, *"in this section"*, `> Key Takeaway:`), phrase-boundary condensation (zero mid-word cutoffs), and 95–100/100 WCAG descriptive alt text.
 
 ---
 
-## 1. Founder Discussion & Real-World SEO Problem Discovery
+## 1. Founder Discussions & Strategic Engineering Decisions
 
 ### Module 1 Discussion (Internal Linking — Dec 6, 2026)
-1. **Broken Grammar from Raw Meta Title / H1 Anchors:** Copying raw marketing H1 slogans (e.g., *"Put AI to work on your SEO and content"*) mid-sentence breaks grammar and intent; homepage links belong naturally in closing CTAs.
-2. **Repetitive Lead-In Phrasing:** Identical boilerplate (*"using this tool..."*) across sections exposes mechanical AI writing.
-3. **Skewed Site Coverage & Token Ceiling:** Stopping early at 25 URLs starves blog/service/pillar pages behind `/tools/*`, while reading full pages on 1,000–10,000+ page sites explodes API costs.
+- Eliminated raw homepage H1 marketing taglines pasted verbatim mid-sentence, repetitive *"using this tool..."* lead-ins, tools-only sitemap skew, and LLM token blowups on 100–10,000+ page sites.
 
-### Module 2 Discussion (External Linking, Onboarding Competitors & Narrative Flow — Dec 6, 2026)
-1. **Unified Research + External Linking + Credit/Abuse Discipline:** Because the writer already runs web research before drafting, external linking must share that exact single-pass search (zero extra search credits or LLM calls), with hard per-article HTTP/timeout/size caps and SSRF protection so multi-user load never abuses or breaks Cloudflare Workers.
-2. **Strict 3-Domain Isolation (Zero Confusion):** Users should be able to declare competitor domains during **Onboarding** (and analyze new competitor URLs on-demand in the right panel / Article AI). The AI must never confuse the user's own site, declared competitors, and independent primary authorities—and must automatically ignore irrelevant, redundant, or outdated competitor URLs.
-3. **Protecting Engaging Prose via Multi-Agent Separation of Concerns:** Stuffing competitor HTML, internal links, external links, and QA rules into one drafting prompt degrades writing flow and causes disconnected phrasing. Splitting the pipeline into **Research & Intelligence Agent → Prose Drafting Agent → QA & Freshness Agent → Article AI Competitor Copilot** keeps the writer focused on smooth, engaging human prose while guaranteeing up-to-date, verified citations.
+### Module 2 Discussion (External Linking, Competitors & Multi-Agent Flow — Dec 6, 2026)
+- Unified web research and external linking into one single-pass search with hard HTTP/credit/SSRF budgets, added Onboarding & Right-Panel competitor analysis with automatic Relevance/Freshness/Unique-Value filtering, and separated **Research → Prose Drafting → QA/Freshness → Article AI Copilot** to protect natural writing flow.
 
----
+### Critical Founder Decision: Rejecting "AI Word Blacklists" & Destructive Auto-Rewriting (Dec 6, 2026)
+- **Founder Insight:** English owns English—not AI. Banning normal English words (*"crucial"*, *"moreover"*, *"comprehensive"*) or running an aggressive post-write LLM rewriter to chase "AI-sounding" phrasing breaks natural narrative flow and makes authoritative articles **worse**, not better. Google's official guidance rewards original, helpful content however it is produced.
+- **Locked Policy:** Never build destructive post-write "AI word blacklist" auto-rewriters. Improve editorial quality *upstream* (via verified research, non-overlapping outlines, and user-provided insights) and keep post-draft checks strictly non-destructive and advisory.
 
-## 2. Independent 2027 Research Synthesis
-
-| Failure Mode in Typical AI Writers | 2027 SEO & GEO Best Practice | DoItWithAI Engineering Solution |
-| :--- | :--- | :--- |
-| Dumping 50–500 raw internal URLs into prompts | Pre-filter to 3–6 diverse candidates per section | Zero-token Postgres GIN FTS + 5-signal diversity reranker |
-| Copying `<title>`/`<h1>` verbatim as anchor text | Context-native 3–6 word natural descriptive anchors | `cleanNaturalTitle()` + Natural Anchor & Anti-Repetition Contract |
-| Linking competing blogs or decorative authority domains | Claim-first primary sources; separate discovery from policy | Dual-Bucket single-pass partitioner + 4-mode `WorkspaceExternalLinkPolicy` |
-| Missing `rel="sponsored"` on paid/affiliate links | Qualify paid/affiliate as `sponsored`, UGC as `ugc`, editorial as normal | `resolveExternalRelQualifier()` + server-side HTML `rel` enforcer |
-| Stale stats, retired tools, or unverified YMYL rules | Verify live redirects/dates; gate consequential claims to official authorities | SSRF-safe 24h KV verifier + **QA & Freshness Agent** |
+### Module 3 Discussion (Section Infographics & Standalone Shareability — Dec 6, 2026)
+- **Root Cause Found in Live Testing:** `recommendPrismLayout()` always picked `fit.compatibleLayouts[0]` (`winding-roadmap`) with zero article-wide memory—causing 5 consecutive sections in a 6-section guide to render identical horizontal wavy roadmaps. Meanwhile, raw `> Key Takeaway:` Markdown syntax, ongoing article phrases (*"use this template"*, *"Apply these 3 pillars"*), and mid-phrase truncations (*"The Anatomy of an Exhaustive Topical"*) leaked into infographic cards, while WCAG alt scores sat at `78/100`.
+- **Resolution:** Built an article-wide 21-layout diversity planner (`layout-diversity.ts`) + deterministic standalone copy sanitizer & WCAG alt builder (`standalone-copy.ts`), wired directly into `visual-brief.ts` and `model.ts`.
 
 ---
 
-## 3. Module 1: Universal 2027 Internal Linking Engine (Completed & Live)
+## 2. Completed Modules & Architecture Summary
 
-- **Phase 1 (`features/writer-workspace/internal-linking-engine.ts`):** Universal 8-role page classifier (`homepage`, `pillar_hub`, `blog_guide`, `tool_app`, `service_product`, `news_update`, `category_index`, `utility`), balanced recursive `<sitemapindex>` discovery (45% blogs / 25% tools / 15% hubs / 10% services), `cleanNaturalTitle()`, 5-signal diversity reranker, and anti-repetition contract.
-- **Phase 2 (`supabase/migrations/20261206_studio_site_pages_inventory.sql`, `lib/studio/site-inventory.server.ts`, `app/api/studio/site-inventory/route.ts`):** Multi-tenant `public.studio_site_pages` table with language-neutral `'simple'` weighted GIN `tsvector` FTS (`< 30ms`, `0` LLM tokens across 10,000+ pages), `(select auth.uid())` RLS InitPlan optimization (verified 0 security & 0 performance warnings), and rate-limited 250-row batch upserts.
-- **Phase 3 & 4 (`features/writer-workspace/internal-linking-verify.server.ts`, `app/api/studio/internal-links/route.ts`):** Pre-write duplicate-intent preflight, server-side prose-preserving link sanitizer, post-publish inbound reverse-link discovery, and automated test suites (`internal-linking-v1.test.ts`, `internal-linking-verify.test.ts`).
+### Module 1 — Universal 2027 Internal Linking Engine (**Completed & Live**)
+- **Core Files:** `features/writer-workspace/internal-linking-engine.ts`, `lib/studio/site-inventory.server.ts`, `supabase/migrations/20261206_studio_site_pages_inventory.sql`, `app/api/studio/site-inventory/route.ts`, `features/writer-workspace/internal-linking-verify.server.ts`, `app/api/studio/internal-links/route.ts`.
+- **Live Supabase Migrations:** `studio_site_pages_inventory` + `studio_site_pages_rls_initplan` (`(select auth.uid())`, verified **0 security** and **0 performance** warnings).
+- **Commits:** `ca0d183`, `a9a338d`, `1dcf1af`, `e76073c`.
 
----
+### Module 2 — Universal 2027 External Linking, Competitor Intelligence & QA Agent (**Completed & Live**)
+- **Full Whitepaper:** `docs/AI_CONTENT_WRITER_EXTERNAL_LINKING_AND_RESEARCH_ARCHITECTURE.md` (`89ac08e`).
+- **Core Files:** `features/writer-workspace/external-linking-engine.ts`, `features/writer-workspace/external-evidence.server.ts`, `features/writer-workspace/external-linking-verify.server.ts`, `app/api/studio/external-links/route.ts`, `features/writer-workspace/generation.server.ts`, plus Phase 4 UI wiring (`StudioOnboardingClient.tsx`, right-panel Competitors & Evidence tab, `article-assistant.ts`, `ArticleEditor.tsx`, `assets.tsx`).
+- **Commits:** `57ff54c`, `cb678b4`, `14b17cd`, `ed6b6f2`, `5c891ac`.
 
-## 4. Module 2: Universal 2027 External Linking, Competitor Intelligence & QA Agent
-
-### Phase 1 — Universal 6-Role Classifier, 3-Domain Isolation & Low-Noise Drafting Contract
-**Files:** `features/writer-workspace/external-linking-engine.ts`, `features/writer-workspace/generation.server.ts`, `tests/ai-tools/external-linking-v1.test.ts`
-
-- **3-Domain Isolation:** Strictly partitions `own_site` (Module 1 internal links only), `declared_competitor` (read-only Competitor Intel Bucket A; blocked from external linking in guides), and `external_authority` (publishable Evidence Bucket B).
-- **6 Universal Source Roles:** `official_authority` (`.gov`, `.edu`, Google Search Central, Schema.org, W3C, Home Affairs, CRICOS, etc.), `primary_study_dataset`, `first_party_vendor`, `independent_review`, `original_reporting`, and `secondary_blog`.
-- **4 Workspace Policies:** `guide_tutorial`, `comparison_review` (official product pages allowed on merit + `rel="sponsored"` when compensated), `news_commentary` (fixed legacy `!isNewsUpdate` bug so news articles cite originating publishers), and `consequential_ymyl` (holds non-official agency blogs for editorial review).
-- **Low-Noise Drafting Prompt:** Passes at most 2 non-repeating approved evidence cards per section so the Drafting Agent stays focused on narrative flow and readability.
-
-### Phase 2 — Budgeted SSRF-Safe Destination Verifier, 24h KV Cache & Competitor Gates
-**File:** `features/writer-workspace/external-evidence.server.ts`
-
-- **Hard Worker & Anti-Abuse Budgets:** Max **4** live uncached HTTP checks/article, **3.5s** hard timeout/URL, **64 KB** max body cap, SSRF private-IP blocking via `publicUrl()`, and **24h `STUDIO_CACHE_KV`** + L1 isolate public URL health cache (zero PII).
-- **Redirect-Trap & Deprecation Detection:** Resolves final redirect destinations, rejects redirects landing on declared competitors, and detects explicit deprecation/superseded notices.
-- **Competitor Relevance, Freshness & Unique-Value Gates (`evaluateDeclaredCompetitors`):** Automatically filters out irrelevant (`< 15%` overlap), stale (`> 3 years` or deprecated), or redundant competitor pages, surfacing only genuinely net-new subtopics.
-
-### Phase 3 — Server-Side Link Verifier, `rel` Enforcer, QA/Freshness Agent & API
-**Files:** `features/writer-workspace/external-linking-verify.server.ts`, `app/api/studio/external-links/route.ts`, `tests/ai-tools/external-linking-verify.test.ts`
-
-- **Prose-Preserving External Sanitizer (`auditAndSanitizeExternalLinks`):** Unwraps hallucinated, broken, or policy-blocked competitor links while preserving surrounding sentence grammar, and enforces `rel="noopener noreferrer sponsored"` / `ugc` / `nofollow` on HTML anchors.
-- **Agent 3 — QA & Freshness Agent (`runEditorialQaAndFreshnessAudit`):** Zero-token post-draft check flagging retired tech/models, stale "current year" claims, and unsupported consequential/YMYL claims (`review_required`).
-- **Selection & Whole-Article Competitor Placement (`mapCompetitorGapsToArticlePlacements`):** Maps net-new competitor subtopics either to a user's selected section or to the exact best-fitting H2 section across the full article.
-- **Authenticated Rate-Limited API (`/api/studio/external-links`):** Exposes `verify_destinations`, `audit_draft`, and `evaluate_competitors` behind `getAuthenticatedStudioSupabase`, `checkStudioRateLimit`, and `Cache-Control: private, no-store`.
+### Module 3 — Section Infographic Diversity & Standalone Copy Engine (**Completed & Live**)
+- **Core Files:**
+  - `lib/blog-infographic-studio/layout-diversity.ts` (`30aa1da`) — Semantic scoring across all 21 Prism layouts + `usedLayouts` article memory + hard ban on consecutive duplicate layouts and visual-family variety scoring (`selectDiversePrismLayout`, `planArticleInfographicLayouts`).
+  - `lib/blog-infographic-studio/standalone-copy.ts` (`30aa1da`) — `stripMarkdownForInfographic()`, `makeStandaloneInfographicCopy()`, `condenseCompletePhrase()` (zero mid-word or dangling preposition cutoffs), `buildStandaloneInfographicAltText()` (85–150 char layout-aware WCAG alt text), and `sanitizeInfographicConfigForStandalone()`.
+  - Wired into `lib/blog-infographic-studio/visual-brief.ts` and `features/writer-workspace/model.ts` (`d223afd`).
+  - Verified by `tests/ai-tools/infographic-diversity-standalone.test.ts` (`30aa1da`).
+- **Commits:** `30aa1da`, `d223afd`.
 
 ---
 
-## 5. Verification & Production Commit Ledger (`codex/infographic-studio-redesign`)
-
-- **Module 1 (Internal Linking):** `ca0d183`, `a9a338d`, `1dcf1af`, `e76073c` + live Supabase migrations `studio_site_pages_inventory` & `studio_site_pages_rls_initplan`.
-- **Evergreen Model Cleanup:** `0c5a6e6`, `3592881`, `50f5f77`, `4bba6f1` (removed retired `gemini-2.5-*` / `gemini-2.0-*` fallbacks across 7 core gateways & routes).
-- **Module 2 (External Linking & QA Agent):** `57ff54c`, `cb678b4`, `14b17cd`, `ed6b6f2`.
-
----
-
-## 6. Living Roadmap — AI Content Writer Optimization Series
+## 3. Living Roadmap — AI Content Writer Optimization Series
 
 | Module | Focus Area | Status |
 | :--- | :--- | :--- |
 | **Module 1** | **Universal 2027 Internal Linking Engine** (8-role taxonomy, 10k-page Postgres GIN FTS, natural anchors, server verifier, reverse links) | **Completed & Live** |
-| **Module 2** | **Universal 2027 External Linking, Competitor Intelligence & QA/Freshness Agent** (3-domain isolation, 6-role classifier, 24h KV verifier, `rel` qualification, QA agent, right-panel competitor copilot) | **Backend Complete · UI Wiring Ready** |
-| **Module 3** | **Semantic Depth, Entity Coverage & Anti-Fluff Editorial Engine** (information-gain scoring, practitioner specificity, structural variety) | **Queued** |
-| **Module 4** | **Visual/Media Grounding & SERP/GEO Snippet Optimization** (answer-first formatting, schema parity, custom visual grounding) | **Queued** |
+| **Module 2** | **Universal 2027 External Linking, Competitor Intelligence & QA/Freshness Agent** (3-domain isolation, 6-role classifier, 24h KV verifier, `rel` qualification, QA agent, Onboarding & Right-Panel Copilot) | **Completed & Live** |
+| **Module 3** | **Section Infographic Diversity & Standalone Copy Engine** (21-layout anti-repeat planner, raw Markdown/deictic sanitizer, complete-phrase condensation, 95–100/100 WCAG alt text) | **Completed & Live** |
+| **Module 4** | **Optional Future Enhancements** (1-click AI Visual Copy Polish in `AssetDeck.tsx`; optional user first-hand insights/data input if live testing warrants) | **On-Demand After Live QA** |
