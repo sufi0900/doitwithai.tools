@@ -28,7 +28,7 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
   const signal = AbortSignal.timeout(5000);
   let response;
   try {
-    response = await fetcher(ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v3", {
+    response = await fetcher(ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v4", {
       method: "POST",
       headers: {
         apikey: ADMIN_SUPABASE_PUBLISHABLE_KEY,
@@ -59,6 +59,11 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
     signupsToday: data?.signupsToday,
     toolRuns: data?.toolRuns,
   };
+  const accountActivity = {
+    signedInEver: data?.accountActivity?.signedInEver,
+    signedInToday: data?.accountActivity?.signedInToday,
+    signedInLastSevenDays: data?.accountActivity?.signedInLastSevenDays,
+  };
   const toolBreakdown = data?.usage?.toolBreakdown;
   const agency = data?.usage?.agency;
   const jobs = {
@@ -78,6 +83,10 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
   if (
     typeof asOf !== "string" || !Number.isFinite(Date.parse(asOf)) ||
     !Object.values(totals).every(isCount) || totals.signupsToday > totals.accounts ||
+    !Object.values(accountActivity).every(isCount) ||
+    accountActivity.signedInToday > accountActivity.signedInLastSevenDays ||
+    accountActivity.signedInLastSevenDays > accountActivity.signedInEver ||
+    accountActivity.signedInEver > totals.accounts ||
     !isCount(agency?.tokenEntries) || !isCount(agency?.totalTokens) ||
     !Object.values(jobs).every(isCount) ||
     !Object.values(planCounts).every(isCount) || !isCount(recordedEntitlements) ||
@@ -97,7 +106,7 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
   ) throw new LiveMetricsError("invalid_snapshot");
 
   return {
-    mode: "live", asOf, totals,
+    mode: "live", asOf, totals, accountActivity,
     billing: { recordedEntitlements, planCounts },
     usage: { toolBreakdown: tools, agency: { tokenEntries: agency.tokenEntries, totalTokens: agency.totalTokens, jobs } },
   };

@@ -4,6 +4,7 @@ import { fetchLiveOverview } from "../src/live-data.mjs";
 import { createAdminWorker } from "../src/worker.mjs";
 
 const totals = { accounts: 14, signupsToday: 3, toolRuns: 60 };
+const accountActivity = { signedInEver: 12, signedInToday: 2, signedInLastSevenDays: 8 };
 const asOf = "2026-12-06T00:12:00+00:00";
 const usage = {
   toolBreakdown: [{ id: "meta-title-generator", runs: 36 }],
@@ -11,7 +12,7 @@ const usage = {
 };
 const billing = { recordedEntitlements: 6, planCounts: { free: 10, proCreator: 3, proPlus: 1 } };
 const source = {
-  ...totals, asOf, ignored: "never forward upstream fields",
+  ...totals, asOf, accountActivity: { ...accountActivity, accountId: "private" }, ignored: "never forward upstream fields",
   billing: { ...billing, providerCustomerId: "private", planCounts: { ...billing.planCounts, accountId: "private" } },
   usage: {
     toolBreakdown: [{ ...usage.toolBreakdown[0], userId: "private" }],
@@ -31,13 +32,13 @@ const setup = {
 
 test("live metrics send only the scoped credential to the expected Supabase endpoint", async () => {
   const result = await fetchLiveOverview(setup, async (url, init) => {
-    assert.equal(url, setup.ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v3");
+    assert.equal(url, setup.ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v4");
     assert.equal(init.headers["X-Studio-Admin-Read-Key"], setup.ADMIN_METRICS_READ_KEY);
     assert.equal(init.headers.apikey, setup.ADMIN_SUPABASE_PUBLISHABLE_KEY);
     assert.equal(init.redirect, "manual");
     return Response.json(source);
   });
-  assert.deepEqual(result, { mode: "live", totals, asOf, usage, billing });
+  assert.deepEqual(result, { mode: "live", totals, asOf, accountActivity, usage, billing });
 });
 
 test("live metrics reject foreign endpoints and invalid statistics", async () => {
@@ -125,10 +126,10 @@ test("Worker gates live metrics before talking to Supabase and keeps failed read
 
 test("Worker returns live aggregates and logs a success without metric values", async () => {
   const logs = [];
-  const owner = createAdminWorker(async () => true, async () => ({ mode: "live", asOf, totals, usage, billing }),
+  const owner = createAdminWorker(async () => true, async () => ({ mode: "live", asOf, totals, accountActivity, usage, billing }),
     (event) => logs.push(event));
   const response = await owner.fetch(new Request("https://admin.example/api/overview?days=30"), setup);
-  assert.deepEqual(await response.json(), { mode: "live", asOf, totals, usage, billing });
+  assert.deepEqual(await response.json(), { mode: "live", asOf, totals, accountActivity, usage, billing });
   assert.equal(logs.length, 1);
   assert.deepEqual(Object.keys(logs[0]).sort(), ["durationMs", "event", "outcome", "reference"]);
   assert.equal(logs[0].outcome, "ok");
@@ -163,4 +164,17 @@ test("Worker issues a fresh support reference for each recognized upstream failu
   assert.equal(logs[1].reference, second.headers.get("X-Studio-Admin-Reference"));
   assert.notEqual(logs[0].reference, logs[1].reference);
   assert.ok(logs.every(({ outcome }) => outcome === "upstream_rejected"));
+});
+
+test("live sign-in windows must be valid and bounded by the registered population", async () => {
+  for (const invalid of [
+    undefined,
+    { ...accountActivity, signedInToday: -1 },
+    { ...accountActivity, signedInToday: 9 },
+    { ...accountActivity, signedInLastSevenDays: 13 },
+    { ...accountActivity, signedInEver: 15 },
+  ]) {
+    await assert.rejects(fetchLiveOverview(setup, async () => Response.json({ ...source, accountActivity: invalid })),
+      { code: "invalid_snapshot" });
+  }
 });

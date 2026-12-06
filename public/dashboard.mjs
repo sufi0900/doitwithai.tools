@@ -75,10 +75,13 @@ function showAccount(account) {
 }
 
 function renderMetrics() {
-  const { totals, days } = snapshot;
+  const { totals, days, accountActivity } = snapshot;
   const metrics = snapshot.mode === "live" ? [
-    ["Total accounts", totals.accounts, "Registered accounts", "activity-mark"],
+    ["Registered accounts", totals.accounts, "Total signups", "activity-mark"],
     ["New accounts today", totals.signupsToday, "Since midnight in Pakistan", "new-mark"],
+    ["Accounts signed in today", accountActivity.signedInToday, "Unique accounts since midnight in Pakistan", "activity-mark"],
+    ["Accounts signed in over 7 days", accountActivity.signedInLastSevenDays, "Today and the preceding 6 days in Pakistan", "activity-mark"],
+    ["Accounts ever signed in", accountActivity.signedInEver, "Unique accounts with a recorded sign-in", "activity-mark"],
     ["Public tool runs", totals.toolRuns, "All-time recorded completions", "runs-mark"],
   ] : [
     ["Sign-ins today", totals.signInsToday, integer.format(totals.signInsInRange) + " in the last " + days + " days", "activity-mark"],

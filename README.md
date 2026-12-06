@@ -82,3 +82,12 @@ its support reference to find the outcome in the Worker logs.
 The authenticated live page preloads its first overview request alongside
 the dashboard script. Each metrics request still passes through owner
 authentication and receives `Cache-Control: private, no-store`.
+
+## Account activity
+
+The live overview separates registered accounts and new signups from accounts
+with a recorded sign-in. The daily and seven-day sign-in cards count unique
+accounts using their latest Supabase Auth sign-in, with day boundaries in
+Asia/Karachi. The seven-day window includes today and the preceding six days.
+Anonymous and deleted accounts are excluded. These cards report aggregate
+account counts and do not reconstruct historical login-event totals.
