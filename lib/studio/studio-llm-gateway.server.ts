@@ -16,6 +16,10 @@ import { Redis } from "@upstash/redis";
 import { z } from "zod";
 import { geminiTextFormat, type GenerationParams } from "@/lib/ai-tools/gemini";
 import { extractJsonText, readBoundedJson } from "@/lib/ai-tools/request-body";
+import {
+  isModelInCooldown,
+  markModelCooldown,
+} from "./writer-kv-resilience.server";
 import type {
   MultiModelFailoverOptions,
   MultiModelFailoverResult,
@@ -23,16 +27,11 @@ import type {
 
 export const STUDIO_GEMINI_MODEL_CASCADE = [
   "gemini-flash-lite-latest",
-  "gemini-2.5-flash-lite",
   "gemini-flash-latest",
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
 ] as const;
 
 export const STUDIO_EDITORIAL_MODEL_CASCADE = [
-  "gemini-2.5-flash",
   "gemini-flash-latest",
-  "gemini-2.5-flash-lite",
   "gemini-flash-lite-latest",
 ] as const;
 
@@ -490,6 +489,13 @@ async function executeStudioGeneration<T>(
     for (let modelIdx = 0; modelIdx < candidateModels.length; modelIdx++) {
       options.deadline?.throwIfAborted();
       const targetModel = candidateModels[modelIdx]!;
+      const hasFallbackRemaining =
+        modelIdx < candidateModels.length - 1 ||
+        keyIdx < geminiKeys.length - 1 ||
+        groqKeys.length > 0;
+      if (hasFallbackRemaining && (await isModelInCooldown("gemini", targetModel))) {
+        continue;
+      }
       const isPrimaryModel = modelIdx === 0;
       const attemptCount = isPrimaryModel && !options.deadline?.aborted ? 3 : 1;
       let moveNextKey = false;
@@ -583,6 +589,9 @@ async function executeStudioGeneration<T>(
             }
             if (status === 404 || status === 400) {
               break;
+            }
+            if (status === 429 || status === 502 || status === 503 || status === 504) {
+              void markModelCooldown("gemini", targetModel, `HTTP_${status}`, status === 429 ? 90 : 60);
             }
             if (
               (status === 408 || status === 429 || status >= 500) &&
@@ -785,7 +794,7 @@ export type StudioGroundedSearchResult = {
 
 /**
  * Runs live web research using optional SERP APIs (`SERPER_API_KEY` / `TAVILY_API_KEY`)
- * or Gemini 2.5 Flash native Google Search Grounding (`tools: [{ google_search: {} }]`)
+ * or Gemini evergreen native Google Search Grounding (`tools: [{ google_search: {} }]`)
  * on the isolated Studio Gemini key pool. Never throws on upstream unavailability.
  */
 async function resolveGroundingRedirectUri(
@@ -972,7 +981,7 @@ export async function executeStudioGroundedSearch(params: {
     };
   }
 
-  const groundingModels = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"];
+  const groundingModels = ["gemini-flash-lite-latest", "gemini-flash-latest"];
   const promptText = `Search the live web for current, authoritative facts, benchmarks, common practitioner questions, and official documentation about: "${query}".
 Language context: ${params.language || "English"}.
 Brief context: ${params.brief.slice(0, 600)}
