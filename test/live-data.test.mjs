@@ -22,7 +22,7 @@ test("live metrics send only the scoped credential to the expected Supabase endp
     assert.equal(url, setup.ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v1");
     assert.equal(init.headers["X-Studio-Admin-Read-Key"], setup.ADMIN_METRICS_READ_KEY);
     assert.equal(init.headers.apikey, setup.ADMIN_SUPABASE_PUBLISHABLE_KEY);
-    assert.equal(init.redirect, "error");
+    assert.equal(init.redirect, "manual");
     return Response.json(source);
   });
   assert.deepEqual(result, { mode: "live", totals, asOf });
@@ -32,6 +32,15 @@ test("live metrics reject foreign endpoints and invalid statistics", async () =>
   await assert.rejects(fetchLiveOverview({ ...setup, ADMIN_SUPABASE_URL: "https://testproject.supabase.co.bad.example" },
     () => assert.fail("Unexpected outbound request")));
   await assert.rejects(fetchLiveOverview(setup, async () => Response.json({ ...source, signupsToday: -1 })));
+});
+
+test("live metrics refuse redirects from the Supabase endpoint", async () => {
+  let requests = 0;
+  await assert.rejects(fetchLiveOverview(setup, async () => {
+    requests++;
+    return Response.redirect("https://example.test", 307);
+  }), /Live metrics request failed/);
+  assert.equal(requests, 1);
 });
 
 test("Worker gates live metrics before talking to Supabase and keeps failed reads private", async () => {

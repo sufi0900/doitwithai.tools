@@ -15,7 +15,7 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
     },
     body: "{}",
     cache: "no-store",
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error("Live metrics request failed.");
