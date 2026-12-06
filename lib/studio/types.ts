@@ -16,6 +16,7 @@ export interface ConnectedStudioSite {
   coreOfferSummary?: string;
   businessModel?: string;
   detectedContentPillars?: string[];
+  declaredCompetitorDomains?: string[];
   robotsTxtPreview?: string;
   hasLlmsTxt?: boolean;
   sitemapUrls: Array<{ url: string; title: string }>;

@@ -49,7 +49,7 @@ import {
   Copy,
   Unlink,
 } from "lucide-react";
-import { SafeLink } from "@/features/readability/components/rich-text";
+import { composeLinkRel, SafeLink, sanitizeLinkRel } from "@/features/readability/components/rich-text";
 import {
   annotate,
   scoreSentences,
@@ -80,7 +80,7 @@ export type EditorHandle = {
   selection: () => { from: number; to: number; text: string };
   replace: (from: number, to: number, text: string) => boolean;
   findRevisedPassage: (markdown: string, near: number) => { from: number; to: number; text: string } | undefined;
-  insertLink: (anchor: string, url: string) => void;
+  insertLink: (anchor: string, url: string, rel?: string | null) => void;
   section: (id: string) => void;
   insertVisual: (id: string) => void;
   highlightAndScrollToTerm: (term: string) => boolean;
@@ -157,7 +157,11 @@ export function RichPreview({ md }: { md: string }) {
           else if (m.type === "code") el = <code>{el}</code>;
           else if (m.type === "link" && safeUrl(m.attrs?.href))
             el = (
-              <a href={safeUrl(m.attrs?.href)} target="_blank" rel="noopener noreferrer">
+              <a
+                href={safeUrl(m.attrs?.href)}
+                target="_blank"
+                rel={composeLinkRel(typeof m.attrs?.rel === "string" ? m.attrs.rel : null, true)}
+              >
                 {el}
               </a>
             );
@@ -305,6 +309,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
 
     const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
     const [linkValue, setLinkValue] = useState("");
+    const [linkRel, setLinkRel] = useState<"" | "sponsored" | "ugc" | "nofollow">("");
     const [linkTargetRange, setLinkTargetRange] = useState<{ from: number; to: number } | null>(null);
 
     const [imageModalOpen, setImageModalOpen] = useState(false);
@@ -340,6 +345,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
 
     const [linkCard, setLinkCard] = useState<{
       href: string;
+      rel: string | null;
       x: number;
       y: number;
       from: number;
@@ -1037,6 +1043,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
       const y = Math.max(66, aRect.bottom - sRect.top + 6);
       setLinkCard((prev) => ({
         href,
+        rel: sanitizeLinkRel(anchor.getAttribute("rel")),
         x,
         y,
         from,
@@ -1428,7 +1435,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
           });
           return matches.length === 1 && Math.abs(matches[0].from - near) <= 1 ? matches[0] : undefined;
         },
-        insertLink: (anchor, url) => {
+        insertLink: (anchor, url, rel) => {
           if (!editor) return;
           if (anchor.startsWith("__MD_BLOCK__:")) {
             const mdPayload = anchor.slice("__MD_BLOCK__:".length).trim();
@@ -1438,12 +1445,14 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
           }
           const valid = safeUrl(url);
           if (!valid) return;
+          const cleanRel = sanitizeLinkRel(rel);
+          const attrs = { href: valid, ...(cleanRel ? { rel: cleanRel } : { rel: null }) };
           const { from, to } = editor.state.selection;
           if (to > from) {
             editor
               .chain()
               .focus()
-              .setMark("link", { href: valid })
+              .setMark("link", attrs)
               .run();
           } else {
             editor
@@ -1452,7 +1461,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
               .insertContent({
                 type: "text",
                 text: anchor || valid,
-                marks: [{ type: "link", attrs: { href: valid } }],
+                marks: [{ type: "link", attrs }],
               })
               .run();
           }
@@ -1676,7 +1685,14 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
       if (!editor) return;
       const r = range || savedSelectionRef.current || editor.state.selection;
       setLinkTargetRange({ from: r.from, to: r.to });
-      setLinkValue(editor.getAttributes("link").href || "");
+      const attrs = editor.getAttributes("link");
+      setLinkValue(attrs.href || "");
+      const existingRel = sanitizeLinkRel(typeof attrs.rel === "string" ? attrs.rel : null);
+      setLinkRel(
+        existingRel === "sponsored" || existingRel === "ugc" || existingRel === "nofollow"
+          ? existingRel
+          : "",
+      );
       setLinkPopoverOpen(true);
     };
 
@@ -1703,7 +1719,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
         .chain()
         .focus()
         .setTextSelection(range)
-        .setMark("link", { href: valid })
+        .setMark("link", { href: valid, rel: linkRel || null })
         .run();
       setLinkPopoverOpen(false);
     };
@@ -1844,6 +1860,18 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
               placeholder="Paste public URL (https://...)"
               autoFocus
             />
+            <select
+              aria-label="Link rel qualification"
+              value={linkRel}
+              onChange={(e) =>
+                setLinkRel(e.target.value as "" | "sponsored" | "ugc" | "nofollow")
+              }
+            >
+              <option value="">Editorial</option>
+              <option value="sponsored">rel="sponsored"</option>
+              <option value="ugc">rel="ugc"</option>
+              <option value="nofollow">rel="nofollow"</option>
+            </select>
             <button type="button" onClick={applyInlineLink}>
               Apply
             </button>
@@ -2201,6 +2229,18 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                     placeholder="https://example.com"
                     autoFocus
                   />
+                  <select
+                    aria-label="Link rel qualification"
+                    value={linkRel}
+                    onChange={(e) =>
+                      setLinkRel(e.target.value as "" | "sponsored" | "ugc" | "nofollow")
+                    }
+                  >
+                    <option value="">Editorial</option>
+                    <option value="sponsored">sponsored</option>
+                    <option value="ugc">ugc</option>
+                    <option value="nofollow">nofollow</option>
+                  </select>
                   <button type="button" onClick={applyInlineLink}>
                     Apply
                   </button>
@@ -2414,7 +2454,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                 <span
                   className={`${styles.linkInfoKind} ${!isInternal ? styles.linkInfoKindExternal : ""}`}
                 >
-                  {isInternal ? "Internal" : "External"}
+                  {isInternal ? "Internal" : linkCard.rel ? `External · ${linkCard.rel}` : "External"}
                 </span>
               );
             })()}
@@ -2422,7 +2462,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
               className={styles.linkInfoUrl}
               href={linkCard.href}
               target="_blank"
-              rel="noopener noreferrer"
+              rel={composeLinkRel(linkCard.rel, true)}
               title={linkCard.href}
             >
               {linkCard.href}
@@ -2460,6 +2500,11 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                 setAiPanelOpen(false);
                 setLinkTargetRange({ from: linkCard.from, to: linkCard.to });
                 setLinkValue(linkCard.href);
+                setLinkRel(
+                  linkCard.rel === "sponsored" || linkCard.rel === "ugc" || linkCard.rel === "nofollow"
+                    ? linkCard.rel
+                    : "",
+                );
                 setLinkPopoverOpen(true);
                 setLinkCard(null);
               }}

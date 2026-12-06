@@ -871,6 +871,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     return {
       title: (p.metaPack.h1Title || p.projectTitle || "Article draft").slice(0, 250),
       site: site.slice(0, 700),
+      declaredCompetitorDomains: (activeStudioSite?.declaredCompetitorDomains || []).slice(0, 10),
       revision: assistantRevision(p),
       article: article.slice(0, 48000),
       diagnostics: JSON.stringify({
@@ -1356,6 +1357,18 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       onRunResearch={() => void refreshResearchPacket()}
       researchBusy={researchBusy}
       researchNotice={researchNotice}
+      onJumpToHeading={(headingText) =>
+        navigateEditor((handle) => handle.scrollToHeading(headingText))
+      }
+      onApplySanitizedMarkdown={(sanitizedMd) => {
+        const body = markdownNodes(sanitizedMd);
+        if (!body.length) return;
+        update((now) => {
+          const doc = projectDocument(now);
+          return syncDocument(now, { ...doc, content: body });
+        });
+        setMessage("Applied sanitized external links across the draft.");
+      }}
     />
   );
 

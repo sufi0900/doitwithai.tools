@@ -36,6 +36,7 @@ import {
   workspace,
 } from "./model";
 import type { Project } from "./types";
+import { CompetitorEvidencePanel } from "./CompetitorEvidencePanel";
 import s from "./workspace.module.css";
 
 export type StudioLeftTab = "readability" | "seo";
@@ -73,6 +74,8 @@ export function LeftStudioPanel({
   onRunResearch,
   researchBusy,
   researchNotice,
+  onJumpToHeading,
+  onApplySanitizedMarkdown,
 }: {
   project: Project;
   activeTab: StudioLeftTab;
@@ -105,6 +108,8 @@ export function LeftStudioPanel({
   onRunResearch?: () => void;
   researchBusy?: boolean;
   researchNotice?: string;
+  onJumpToHeading?: (headingText: string) => void;
+  onApplySanitizedMarkdown?: (markdown: string) => void;
 }) {
   const w = workspace(project);
   const [linkNotice, setLinkNotice] = useState("");
@@ -315,6 +320,13 @@ export function LeftStudioPanel({
             </li>)}
           </ul>
         </details>}
+
+        <CompetitorEvidencePanel
+          project={project}
+          onJumpToHeading={onJumpToHeading}
+          onApplySanitizedMarkdown={onApplySanitizedMarkdown}
+          onAskArticleAi={(prompt) => onRunAiHelper(prompt, "article")}
+        />
       </section>
     );
   }
@@ -1240,6 +1252,13 @@ export function LeftStudioPanel({
               })}
             </div>
           </div>
+
+          <CompetitorEvidencePanel
+            project={project}
+            onJumpToHeading={onJumpToHeading}
+            onApplySanitizedMarkdown={onApplySanitizedMarkdown}
+            onAskArticleAi={(prompt) => onRunAiHelper(prompt, "article")}
+          />
         </div>
       ) : null}
     </aside>

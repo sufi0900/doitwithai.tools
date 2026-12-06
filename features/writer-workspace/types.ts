@@ -250,7 +250,13 @@ export type ComprehensionQuizQuestion = {
   explanation: string;
 };
 
-export type StudioWriterWebsite = { id: string; url: string; brandName: string; brandDna: string };
+export type StudioWriterWebsite = {
+  id: string;
+  url: string;
+  brandName: string;
+  brandDna: string;
+  declaredCompetitorDomains?: string[];
+};
 
 export interface WriterWorkspaceState {
   studioWebsite?: StudioWriterWebsite;

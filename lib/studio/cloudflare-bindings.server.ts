@@ -65,6 +65,11 @@ export async function getStudioCloudflareEnv(): Promise<StudioCloudflareEnv | nu
   }
 }
 
+export async function getStudioCacheKv(): Promise<StudioKvBinding | null> {
+  const env = await getStudioCloudflareEnv();
+  return env?.STUDIO_CACHE_KV ?? null;
+}
+
 export function resolveEdgeClientFingerprint(
   request: Request,
   explicitKey?: string,

@@ -51,7 +51,16 @@ export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioS
     site.primaryGoal && "Goal: " + site.primaryGoal,
     site.detectedContentPillars?.length && "Content pillars: " + site.detectedContentPillars.join(", "),
   ].filter(Boolean).join(" | ").slice(0, 600);
-  const studioWebsite: StudioWriterWebsite = { id: site.id, url, brandName, brandDna };
+  const declaredCompetitorDomains = site.declaredCompetitorDomains?.length
+    ? site.declaredCompetitorDomains.slice(0, 10)
+    : undefined;
+  const studioWebsite: StudioWriterWebsite = {
+    id: site.id,
+    url,
+    brandName,
+    brandDna,
+    ...(declaredCompetitorDomains ? { declaredCompetitorDomains } : {}),
+  };
   const formerUrl = state.studioWebsite?.url || project.brandSiteUrl;
   const wrongResearch = Boolean(
     (state.research?.siteScanned && !writerSiteContains(url, state.research.siteScanned)) ||

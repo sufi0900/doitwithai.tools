@@ -11,6 +11,8 @@ import {
   Globe,
   Layers,
   Loader2,
+  Plus,
+  X,
 } from "lucide-react";
 import { upsertConnectedSite } from "@/lib/studio/store";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
@@ -22,6 +24,20 @@ import type {
   SiteAuditSnapshot,
 } from "@/lib/studio/types";
 
+function normalizeCompetitorDomainInput(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .split(/[/?#]/)[0]
+    ?.replace(/:\d+$/, "")
+    .trim();
+  if (!cleaned || cleaned.length < 3 || cleaned.length > 160) return "";
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(cleaned)) return "";
+  return cleaned;
+}
+
 export default function StudioOnboardingClient() {
   const router = useRouter();
 
@@ -31,8 +47,27 @@ export default function StudioOnboardingClient() {
   const [primaryGoal, setPrimaryGoal] = useState(
     "Publish high-ranking informational & commercial articles and strengthen site-wide SEO",
   );
+  const [competitorInput, setCompetitorInput] = useState("");
+  const [competitorDomains, setCompetitorDomains] = useState<string[]>([]);
   const [runningSnapshot, setRunningSnapshot] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  const addCompetitorDomains = (rawText: string) => {
+    const parts = rawText
+      .split(/[\s,;]+/)
+      .map(normalizeCompetitorDomainInput)
+      .filter(Boolean);
+    if (!parts.length) return;
+    setCompetitorDomains((prev) => {
+      const next = [...prev];
+      for (const domain of parts) {
+        if (next.length >= 10) break;
+        if (!next.includes(domain)) next.push(domain);
+      }
+      return next;
+    });
+    setCompetitorInput("");
+  };
 
   const handleConnectExistingSite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,6 +112,13 @@ export default function StudioOnboardingClient() {
 
       const nowIso = new Date().toISOString();
       const siteId = `site-${Date.now()}`;
+      const pendingDomains = competitorInput
+        .split(/[\s,;]+/)
+        .map(normalizeCompetitorDomainInput)
+        .filter(Boolean);
+      const mergedCompetitorDomains = Array.from(
+        new Set([...competitorDomains, ...pendingDomains]),
+      ).slice(0, 10);
       const newSite: ConnectedStudioSite = {
         id: siteId,
         name: payload.siteName || new URL(payload.normalizedUrl).hostname,
@@ -92,6 +134,9 @@ export default function StudioOnboardingClient() {
         coreOfferSummary: payload.coreOfferSummary,
         businessModel: payload.businessModel,
         detectedContentPillars: payload.detectedContentPillars,
+        declaredCompetitorDomains: mergedCompetitorDomains.length
+          ? mergedCompetitorDomains
+          : undefined,
         robotsTxtPreview: payload.robotsTxtPreview,
         hasLlmsTxt: payload.hasLlmsTxt,
         sitemapUrls: payload.sitemapUrls || [],
@@ -195,6 +240,67 @@ export default function StudioOnboardingClient() {
               onChange={(e) => setPrimaryGoal(e.target.value)}
               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-200">
+              Competitor Websites{" "}
+              <span className="font-normal text-slate-400">
+                (optional — up to 10 domains)
+              </span>
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={competitorInput}
+                onChange={(e) => setCompetitorInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === ",") {
+                    e.preventDefault();
+                    addCompetitorDomains(competitorInput);
+                  }
+                }}
+                placeholder="e.g., ahrefs.com, semrush.com (press Enter or Add)"
+                disabled={competitorDomains.length >= 10}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#5271FF] focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              />
+              <button
+                type="button"
+                onClick={() => addCompetitorDomains(competitorInput)}
+                disabled={!competitorInput.trim() || competitorDomains.length >= 10}
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#5271FF] hover:text-[#5271FF] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <Plus size={14} />
+                <span>Add</span>
+              </button>
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              Strictly excluded from external citations in guides and analyzed for net-new topical gaps.
+            </p>
+            {competitorDomains.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {competitorDomains.map((domain) => (
+                  <span
+                    key={domain}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    {domain}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${domain}`}
+                      onClick={() =>
+                        setCompetitorDomains((prev) =>
+                          prev.filter((item) => item !== domain),
+                        )
+                      }
+                      className="rounded-full text-slate-400 hover:text-rose-500"
+                    >
+                      <X size={12} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {errorMsg && (

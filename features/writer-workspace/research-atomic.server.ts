@@ -23,6 +23,12 @@ import {
   DOITWITHAI_CAPABILITY_CATALOG,
   isFirstPartyAuthorityUrl,
 } from "./niche-policies";
+import {
+  inferWorkspaceExternalPolicy,
+  partitionResearchSources,
+  toResearchExternalLinks,
+} from "./external-linking-engine";
+import { evaluateDeclaredCompetitors } from "./external-evidence.server";
 import { writerRefreshSourceSchema } from "./refresh-source";
 import {
   analyzeCompetitorUrls,
@@ -47,6 +53,7 @@ const atomicResearchSchema = z.object({
   keyword: z.string().max(160).default(""),
   websiteUrl: z.string().max(500).default(""),
   workspaceSiteLocked: z.boolean().default(false),
+  declaredCompetitorDomains: z.array(z.string().max(250)).max(15).default([]),
   audience: z.string().max(500).default(""),
   tone: z.string().max(100).default("auto"),
   language: z.string().max(60).default("English"),
@@ -385,12 +392,12 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           }
         }
 
-        const mergedExternal: ResearchLinkItem[] = [];
+        const rawExternal: ResearchLinkItem[] = [];
         const seen = new Set<string>();
         for (const gs of grounded.groundedSources || []) {
           if (gs.url && !seen.has(gs.url) && isFirstPartyAuthorityUrl(gs.url, data.websiteUrl)) {
             seen.add(gs.url);
-            mergedExternal.push({
+            rawExternal.push({
               url: gs.url,
               title: gs.title,
               snippet: gs.snippet,
@@ -402,13 +409,31 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
         for (const wl of webRes.links) {
           if (wl.url && !seen.has(wl.url) && isFirstPartyAuthorityUrl(wl.url, data.websiteUrl)) {
             seen.add(wl.url);
-            mergedExternal.push(wl);
+            rawExternal.push(wl);
           }
         }
 
-        const benchmarks =
+        const externalPolicy = inferWorkspaceExternalPolicy({
+          topic: `${focusKw} ${topic}`,
+        });
+        const partitionedExternal = partitionResearchSources({
+          candidates: rawExternal.map((l) => ({
+            url: l.url,
+            title: l.title,
+            snippet: l.snippet,
+          })),
+          ownSiteOrigin: data.websiteUrl,
+          declaredCompetitorDomains: data.declaredCompetitorDomains,
+          policy: externalPolicy,
+          topicQuery: `${focusKw} ${topic}`,
+        });
+        const mergedExternal: ResearchLinkItem[] = toResearchExternalLinks(
+          partitionedExternal.approvedExternalBucket,
+        );
+
+        const [benchmarks, declaredInsights] = await Promise.all([
           mergedExternal.length > 0
-            ? await analyzeCompetitorUrls(
+            ? analyzeCompetitorUrls(
                 mergedExternal
                   .slice(0, 2)
                   .map((l) => l.url)
@@ -417,7 +442,27 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 req.signal,
                 fetcher,
               ).catch(() => defaultBenchmarks(effectiveTargetWords))
-            : defaultBenchmarks(effectiveTargetWords);
+            : Promise.resolve(defaultBenchmarks(effectiveTargetWords)),
+          data.includeWebResearch && data.declaredCompetitorDomains.length > 0
+            ? evaluateDeclaredCompetitors({
+                competitorUrls: data.declaredCompetitorDomains,
+                topicQuery: `${focusKw} ${topic}`,
+                existingOutlineHeadings: parsed.outline.map((o) => o.heading),
+                kv: deps.kv,
+                signal: req.signal,
+                maxLiveChecks: 2,
+                fetcher,
+              }).catch(() => [])
+            : Promise.resolve([]),
+        ]);
+        const declaredAngles = declaredInsights
+          .filter((item) => item.status === "accepted")
+          .flatMap((item) =>
+            item.uniqueSubtopics.map(
+              (subtopic) => `Differentiator vs. ${item.domain}: ${subtopic}`,
+            ),
+          )
+          .slice(0, 4);
 
         const researchMode: ResearchPacket["researchMode"] =
           grounded.provider === "gemini-google-search"
@@ -441,6 +486,9 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
               searchQueriesUsed: grounded.searchQueries,
               observedQuestions: grounded.peopleAlsoAsk,
               competitorBenchmarks: benchmarks,
+              ...(declaredAngles.length
+                ? { competitorAngles: [...declaredAngles, ...(prev.competitorAngles || [])].slice(0, 6) }
+                : {}),
               warnings: [...(prev.warnings || []), ...webRes.warnings],
             }),
           },

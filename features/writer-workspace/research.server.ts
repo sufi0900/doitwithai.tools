@@ -18,6 +18,12 @@ import {
   isFirstPartyAuthorityUrl,
   isSeoOrWebTopic,
 } from "./niche-policies";
+import {
+  inferWorkspaceExternalPolicy,
+  partitionResearchSources,
+  toResearchExternalLinks,
+} from "./external-linking-engine";
+import { evaluateDeclaredCompetitors } from "./external-evidence.server";
 import type {
   BrandVoiceProfile,
   OutlineItem,
@@ -35,6 +41,7 @@ export const researchRequestSchema = z.object({
   keyword: z.string().max(160).default(""),
   websiteUrl: z.string().max(500).default(""),
   workspaceSiteLocked: z.boolean().default(false),
+  declaredCompetitorDomains: z.array(z.string().max(250)).max(15).default([]),
   audience: z.string().max(500).default(""),
   tone: z.string().max(100).default("auto"),
   language: z.string().max(60).default("English"),
@@ -984,7 +991,7 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
           : Promise.resolve({ links: [], snippets: [], warnings: [] }),
       ]);
 
-      const mergedExternalLinks: ResearchLinkItem[] = [];
+      const rawExternalLinks: ResearchLinkItem[] = [];
       const seenExt = new Set<string>();
       for (const gs of groundedResult.groundedSources || []) {
         if (
@@ -993,7 +1000,7 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
           isFirstPartyAuthorityUrl(gs.url, data.websiteUrl)
         ) {
           seenExt.add(gs.url);
-          mergedExternalLinks.push({
+          rawExternalLinks.push({
             url: gs.url,
             title: gs.title,
             snippet: gs.snippet,
@@ -1009,14 +1016,32 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
           isFirstPartyAuthorityUrl(wl.url, data.websiteUrl)
         ) {
           seenExt.add(wl.url);
-          mergedExternalLinks.push(wl);
+          rawExternalLinks.push(wl);
         }
       }
+
+      const externalPolicy = inferWorkspaceExternalPolicy({
+        topic: `${focusKw} ${topic}`,
+      });
+      const partitionedExternal = partitionResearchSources({
+        candidates: rawExternalLinks.map((l) => ({
+          url: l.url,
+          title: l.title,
+          snippet: l.snippet,
+        })),
+        ownSiteOrigin: data.websiteUrl,
+        declaredCompetitorDomains: data.declaredCompetitorDomains,
+        policy: externalPolicy,
+        topicQuery: `${focusKw} ${topic}`,
+      });
+      const mergedExternalLinks: ResearchLinkItem[] = toResearchExternalLinks(
+        partitionedExternal.approvedExternalBucket,
+      );
 
       const benchmarkSources = groundedResult.groundedSources.length
         ? groundedResult.groundedSources
         : mergedExternalLinks;
-      const [competitorBenchmarks, brandVoice] = await Promise.all([
+      const [competitorBenchmarks, brandVoice, declaredCompetitorInsights] = await Promise.all([
         data.includeWebResearch
           ? analyzeCompetitorUrls(
               benchmarkSources.map((l) => l.url).filter((url) => url !== data.refreshSource?.url),
@@ -1033,7 +1058,25 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
               fetcher,
             )
           : Promise.resolve(undefined),
+        data.includeWebResearch && data.declaredCompetitorDomains.length > 0
+          ? evaluateDeclaredCompetitors({
+              competitorUrls: data.declaredCompetitorDomains,
+              topicQuery: `${focusKw} ${topic}`,
+              existingOutlineHeadings: parsed.outline.map((o) => o.heading),
+              signal: req.signal,
+              maxLiveChecks: 2,
+              fetcher,
+            }).catch(() => [])
+          : Promise.resolve([]),
       ]);
+      const declaredCompetitorAngles = declaredCompetitorInsights
+        .filter((item) => item.status === "accepted")
+        .flatMap((item) =>
+          item.uniqueSubtopics.map(
+            (subtopic) => `Differentiator vs. ${item.domain}: ${subtopic}`,
+          ),
+        )
+        .slice(0, 4);
 
       const briefContract = classifyBriefAndBuildContract({
         topic,
@@ -1096,10 +1139,11 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
           observedQuestions: groundedResult.peopleAlsoAsk,
           refreshSourceUrl: data.refreshSource?.url,
           competitorAngles: [
+            ...declaredCompetitorAngles,
             `Compare real ${focusKw} options and explain explicit decision criteria`,
             `Highlight common mistakes, edge cases, and when simpler alternatives work better`,
             `Provide verifiable steps and concrete examples tailored to ${data.audience || "practitioners"}`,
-          ],
+          ].slice(0, 6),
           eeatSignals: [
             "Support claims with grounded documentation or explicit practitioner observations",
             "State concrete conditions, limitations, and scope clearly",
@@ -1203,6 +1247,10 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
         parsedAi.primaryKeyword.length <= 75 ? parsedAi.primaryKeyword : focusKw;
       const packet: ResearchPacket = {
         ...parsedAi,
+        competitorAngles: [
+          ...declaredCompetitorAngles,
+          ...parsedAi.competitorAngles,
+        ].slice(0, 6),
         primaryKeyword: finalPrimaryKw,
         questionsToAnswer: mergedQuestions,
         observedQuestions: groundedResult.peopleAlsoAsk,

@@ -17,7 +17,54 @@ export type ResearchMode = "auto" | "web" | "off";
 
 export function requestsResearch(question: string) {
   if (/\b(?:do not|don't|without|no need to)\s+(?:use the web|research|search|browse)\b/i.test(question)) return false;
-  return requestsEmpiricalEvidence(question) || /https?:\/\/|\b(?:web research|web search|search (?:the web|online|for)|look up|browse|research (?:online|this|a|the|for)|competitor analysis|(?:find|add|include|verify).{0,55}(?:stats|statistics?|research|current data|sources|competitors)|latest|up-to-date)\b/i.test(question);
+  return requestsEmpiricalEvidence(question) || requestsCompetitorAnalysis(question) || /https?:\/\/|\b(?:web research|web search|search (?:the web|online|for)|look up|browse|research (?:online|this|a|the|for)|competitor analysis|(?:find|add|include|verify).{0,55}(?:stats|statistics?|research|current data|sources|competitors)|latest|up-to-date)\b/i.test(question);
+}
+
+export function extractCompetitorUrlsFromPrompt(
+  question: string,
+  ownSiteUrl = "",
+  declaredCompetitorDomains: string[] = [],
+): string[] {
+  const ownHost = (() => {
+    try {
+      return ownSiteUrl ? new URL(ownSiteUrl).hostname.toLowerCase().replace(/^www\./, "") : "";
+    } catch {
+      return "";
+    }
+  })();
+  const urls = [...new Set(question.match(/https?:\/\/[^\s<>"\]]+/gi) || [])]
+    .map((u) => u.replace(/[).,;!?]+$/, ""))
+    .filter((u) => {
+      try {
+        const h = new URL(u).hostname.toLowerCase().replace(/^www\./, "");
+        return !ownHost || (h !== ownHost && !h.endsWith(`.${ownHost}`));
+      } catch {
+        return false;
+      }
+    });
+  if (urls.length > 0) return urls.slice(0, 3);
+  if (/\b(?:competitor|competitors|compare (?:against|with)|rival|gap analysis|our competitors)\b/i.test(question)) {
+    return declaredCompetitorDomains
+      .map((d) => d.trim())
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((d) => (/^https?:\/\//i.test(d) ? d : `https://${d}`));
+  }
+  return [];
+}
+
+export function requestsCompetitorAnalysis(
+  question: string,
+  ownSiteUrl = "",
+  declaredCompetitorDomains: string[] = [],
+): boolean {
+  if (disablesResearch(question)) return false;
+  const hasExplicitCompetitorIntent =
+    /\b(?:competitor|competitors|gap|gaps|out[- ]?rank|beat|compare (?:this |our )?(?:article |draft |section )?(?:to|with|against)|analyze (?:this )?(?:url|page|competitor))\b/i.test(
+      question,
+    );
+  const compUrls = extractCompetitorUrlsFromPrompt(question, ownSiteUrl, declaredCompetitorDomains);
+  return compUrls.length > 0 && hasExplicitCompetitorIntent;
 }
 
 export type AssistantReply = {

@@ -27,7 +27,10 @@ export interface CloudSiteRecord {
   primary_goal: string;
   brand_color_hex: string;
   content_pillars?: string[];
-  audit_snapshot?: (NonNullable<ConnectedStudioSite["auditSnapshot"]> & { studioBuilderProjectId?: string }) | null;
+  audit_snapshot?: (NonNullable<ConnectedStudioSite["auditSnapshot"]> & {
+    studioBuilderProjectId?: string;
+    declaredCompetitorDomains?: string[];
+  }) | null;
   plan_tier?: string;
   storage_bytes_used?: number;
   created_at: string;
@@ -111,9 +114,16 @@ export async function syncSiteToCloud(
       primaryGoal: site.primaryGoal,
       brandColorHex: site.brandColorHex || "#4F6BFF",
       contentPillars: site.detectedContentPillars || [],
-      auditSnapshot: site.builderProjectId
-        ? { ...site.auditSnapshot, studioBuilderProjectId: site.builderProjectId }
-        : site.auditSnapshot || null,
+      auditSnapshot:
+        site.builderProjectId || site.declaredCompetitorDomains?.length
+          ? {
+              ...(site.auditSnapshot || {}),
+              ...(site.builderProjectId ? { studioBuilderProjectId: site.builderProjectId } : {}),
+              ...(site.declaredCompetitorDomains?.length
+                ? { declaredCompetitorDomains: site.declaredCompetitorDomains.slice(0, 10) }
+                : {}),
+            }
+          : site.auditSnapshot || null,
       sitemapUrls: (site.sitemapUrls || []).slice(0, 500),
     },
     {

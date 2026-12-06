@@ -411,19 +411,50 @@ function dataImageMeta(src: string): { mime: string; ext: string; bytes: Uint8Ar
 }
 function renderArticleBody(p: Project, document: RichNode, fragment = false) {
   const w = workspace(p);
+  const ownHost = (() => {
+    try {
+      const siteUrl = w.studioWebsite?.url || p.brandSiteUrl || "";
+      return siteUrl ? new URL(siteUrl).hostname.toLowerCase().replace(/^www\./, "") : "";
+    } catch {
+      return "";
+    }
+  })();
+  const buildExportRel = (href: string, rawRel?: unknown) => {
+    const cleanQual =
+      typeof rawRel === "string"
+        ? ["sponsored", "ugc", "nofollow"].filter((t) =>
+            rawRel.toLowerCase().split(/\s+/).includes(t),
+          )
+        : [];
+    let isExternal = false;
+    try {
+      const h = new URL(href).hostname.toLowerCase().replace(/^www\./, "");
+      isExternal = Boolean(h && (!ownHost || (h !== ownHost && !h.endsWith(`.${ownHost}`))));
+    } catch {
+      isExternal = /^https?:\/\//i.test(href);
+    }
+    const tokens = [
+      ...(isExternal ? ["noopener", "noreferrer"] : []),
+      ...cleanQual,
+    ];
+    return { isExternal, rel: tokens.join(" ") };
+  };
   const render = (n: RichNode): string => {
     if (n.type === "text")
       return (n.marks || []).reduce(
-        (s, m) =>
-          m.type === "bold"
-            ? `<strong>${s}</strong>`
-            : m.type === "italic"
-              ? `<em>${s}</em>`
-              : m.type === "code"
-                ? `<code>${s}</code>`
-                : m.type === "link" && safeUrl(m.attrs?.href)
-                  ? `<a href="${escapeHtml(safeUrl(m.attrs?.href))}">${s}</a>`
-                  : s,
+        (s, m) => {
+          if (m.type === "bold") return `<strong>${s}</strong>`;
+          if (m.type === "italic") return `<em>${s}</em>`;
+          if (m.type === "code") return `<code>${s}</code>`;
+          if (m.type === "link" && safeUrl(m.attrs?.href)) {
+            const href = safeUrl(m.attrs?.href);
+            const { isExternal, rel } = buildExportRel(href, m.attrs?.rel);
+            const relAttr = rel ? ` rel="${escapeHtml(rel)}"` : "";
+            const targetAttr = isExternal ? ` target="_blank"` : "";
+            return `<a href="${escapeHtml(href)}"${targetAttr}${relAttr}>${s}</a>`;
+          }
+          return s;
+        },
         escapeHtml(n.text || ""),
       );
     if (n.type === "sectionVisual") {

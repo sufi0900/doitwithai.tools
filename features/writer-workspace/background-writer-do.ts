@@ -97,6 +97,11 @@ function compactGeneratePayload(rawBody: string, isRetrySection: boolean): strin
     if (typeof payload.researchSummary === "string" && payload.researchSummary.length > 2200) {
       payload.researchSummary = payload.researchSummary.slice(0, 2200);
     }
+    if (Array.isArray(payload.declaredCompetitorDomains)) {
+      payload.declaredCompetitorDomains = payload.declaredCompetitorDomains
+        .filter((d): d is string => typeof d === "string" && d.trim().length > 0)
+        .slice(0, 10);
+    }
     if (payload.operation === "section") {
       enhanceSectionLinkingPayload(payload);
     }
