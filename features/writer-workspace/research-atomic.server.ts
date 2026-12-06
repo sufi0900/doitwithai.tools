@@ -16,6 +16,7 @@ import {
   setCachedDomainResearch,
   setCachedTopicSearch,
 } from "@/lib/studio/writer-kv-resilience.server";
+import { discoverBalancedSitemapLinks } from "./internal-linking-engine";
 import { parseBrief, parseBriefDirectives } from "./model";
 import {
   classifyBriefAndBuildContract,
@@ -26,14 +27,14 @@ import { writerRefreshSourceSchema } from "./refresh-source";
 import {
   analyzeCompetitorUrls,
   buildQueryFanOutQuestions,
-  buildWeightedSemanticTerms,
-  defaultCompetitorBenchmarks,
   discoverPublicAuthorityLinks,
   discoverSiteInternalLinks,
 } from "./research.server";
 import type {
+  ResearchCompetitorBenchmarks,
   ResearchLinkItem,
   ResearchPacket,
+  SemanticTermTarget,
 } from "./types";
 
 const atomicResearchSchema = z.object({
@@ -88,6 +89,35 @@ export type AtomicResearchDeps = {
     signal?: AbortSignal;
   }) => Promise<StudioGroundedSearchResult>;
 };
+
+function defaultBenchmarks(targetWords: number): ResearchCompetitorBenchmarks {
+  return {
+    analyzedPages: [],
+    avgWordCount: targetWords,
+    targetWordsMin: Math.max(900, Math.round(targetWords * 0.85)),
+    targetWordsMax: Math.min(3600, Math.round(targetWords * 1.15)),
+    commonHeadings: [],
+  };
+}
+
+function buildWeightedTerms(
+  primary: string,
+  secondary: string[],
+  entities: string[],
+): SemanticTermTarget[] {
+  const out: SemanticTermTarget[] = [];
+  const seen = new Set<string>();
+  const add = (term: string, targetMin: number, targetMax: number, weight: "high" | "medium") => {
+    const clean = term.trim();
+    if (!clean || seen.has(clean.toLowerCase())) return;
+    seen.add(clean.toLowerCase());
+    out.push({ term: clean, targetMin, targetMax, weight });
+  };
+  add(primary, 3, 7, "high");
+  for (const s of secondary.slice(0, 6)) add(s, 1, 3, "high");
+  for (const e of entities.slice(0, 10)) add(e, 1, 2, "medium");
+  return out;
+}
 
 /**
  * Writer Engine V4 — Atomic Micro-Step Research Handler
@@ -198,8 +228,8 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           competitorBenchmarks:
             overrides.competitorBenchmarks ??
             prev.competitorBenchmarks ??
-            defaultCompetitorBenchmarks(effectiveTargetWords),
-          semanticTerms: buildWeightedSemanticTerms(primaryKeyword, secondaryKeywords, lsiEntities),
+            defaultBenchmarks(effectiveTargetWords),
+          semanticTerms: buildWeightedTerms(primaryKeyword, secondaryKeywords, lsiEntities),
           evidencePassages: externalLinks
             .filter((l) => l.snippet)
             .slice(0, 10)
@@ -241,20 +271,38 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
             links = cached.links;
             origin = cached.origin;
           } else {
-            const scanned = await discoverSiteInternalLinks(
-              targetSite,
+            // Phase 1 Universal Balanced Discovery: reads sitemap / sitemapindex across ALL
+            // page types (blogs, guides, pillars, services, tools) without the legacy >=25 skip.
+            const balanced = await discoverBalancedSitemapLinks({
+              rawSiteUrl: targetSite,
               topic,
-              focusKw,
-              req.signal,
+              keyword: focusKw,
+              signal: req.signal,
               fetcher,
-            ).catch(() => ({ links: [], warnings: ["Site crawl skipped"], origin: undefined }));
-            links = scanned.links;
-            origin = scanned.origin;
-            warnings = [...warnings, ...scanned.warnings];
+              maxResults: 36,
+            }).catch(() => ({ links: [] as ResearchLinkItem[], warnings: [] as string[], origin: undefined }));
+
+            if (balanced.links.length > 0) {
+              links = balanced.links;
+              origin = balanced.origin;
+              warnings = [...warnings, ...balanced.warnings];
+            } else {
+              const scanned = await discoverSiteInternalLinks(
+                targetSite,
+                topic,
+                focusKw,
+                req.signal,
+                fetcher,
+              ).catch(() => ({ links: [], warnings: ["Site crawl skipped"], origin: undefined }));
+              links = scanned.links;
+              origin = scanned.origin;
+              warnings = [...warnings, ...scanned.warnings];
+            }
+
             if (origin && links.length > 0) {
               await setCachedDomainResearch(
                 targetSite,
-                { origin, links, warnings: scanned.warnings, cachedAt: new Date().toISOString() },
+                { origin, links, warnings, cachedAt: new Date().toISOString() },
                 deps.kv,
               );
             }
@@ -265,7 +313,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           {
             ok: true,
             stage: data.stage,
-            provider: cacheHit ? "kv-cache" : "live-crawl",
+            provider: cacheHit ? "kv-cache" : "balanced-sitemap-crawl",
             cacheHit,
             packet: makeBasePacket({ internalLinks: links, siteScanned: origin, warnings }),
           },
@@ -359,8 +407,8 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 effectiveTargetWords,
                 req.signal,
                 fetcher,
-              ).catch(() => defaultCompetitorBenchmarks(effectiveTargetWords))
-            : defaultCompetitorBenchmarks(effectiveTargetWords);
+              ).catch(() => defaultBenchmarks(effectiveTargetWords))
+            : defaultBenchmarks(effectiveTargetWords);
 
         const researchMode: ResearchPacket["researchMode"] =
           grounded.provider === "gemini-google-search"

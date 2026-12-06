@@ -17,6 +17,7 @@ import {
   type WriterStepTelemetry,
   type WriterSubStep,
 } from "./background-writer";
+import { enhanceSectionLinkingPayload } from "./internal-linking-engine";
 import { pendingSections } from "./jobs";
 import { patchWorkspace, workspace } from "./model";
 import type { Project } from "./types";
@@ -78,9 +79,9 @@ function loadWriterHandlers(kv?: StudioKvBinding | null) {
 }
 
 /**
- * Compacts oversized `/generate` payloads before invoking LLM providers so free-tier
- * Gemini and Groq TPM limits (6k-15k tokens/min) are never blown by 28k-70k char prompts.
- * Preserves 100% of H2/H3 outline structure, verified links, and key factual context.
+ * Compacts oversized `/generate` payloads and applies the Phase 1 Universal
+ * Internal Linking Engine (page-type diversity, homepage mid-body guard,
+ * raw-H1 tagline stripping, and natural anchor anti-repetition contract).
  */
 function compactGeneratePayload(rawBody: string, isRetrySection: boolean): string {
   try {
@@ -96,8 +97,10 @@ function compactGeneratePayload(rawBody: string, isRetrySection: boolean): strin
     if (typeof payload.researchSummary === "string" && payload.researchSummary.length > 2200) {
       payload.researchSummary = payload.researchSummary.slice(0, 2200);
     }
+    if (payload.operation === "section") {
+      enhanceSectionLinkingPayload(payload);
+    }
     if (payload.operation === "enrichment" && typeof payload.selection === "string" && payload.selection.length > 6500) {
-      // Keep opening + headings + balanced digest of the article (~6.5k chars instead of 28k)
       const lines = payload.selection.split("\n");
       const digest: string[] = [];
       let totalChars = 0;
@@ -322,7 +325,6 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           ? 2
           : 3;
     if (job.attempts >= maxAttempts) {
-      // Never leave a 100%-written article trapped at editorial_review
       if (activeSubStep === "editorial_review" && !pendingSections(job.project).length) {
         const wNow = workspace(job.project);
         const completedProject = patchWorkspace(job.project, {
@@ -467,8 +469,6 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           nextSubStep = "draft_section";
         }
       } else {
-        // Compact 6.5k-char enrichment payload + 15s hard timeout guarantees fast AI enrichment
-        // OR instant graceful unlock to 100%—never stalling a finished article.
         const enrichAbort = new AbortController();
         try {
           await withHardTimeout(
