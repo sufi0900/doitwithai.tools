@@ -177,3 +177,21 @@ dd { margin: 0; font-weight: 590; overflow-wrap: anywhere; }
 .account-page { display: grid; gap: 1rem; min-width: 0; }
 .account-section { min-width: 0; scroll-margin-top: 1rem; }
 .account-pager { flex-wrap: wrap; }
+
+.workspace-trail { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem; }
+.workspace-trail a:first-child { padding: .55rem .85rem; border: 1px solid var(--line); border-radius: .55rem; }
+.workspace-tabs { display: flex; flex-wrap: wrap; gap: .45rem; padding: .55rem; border: 1px solid var(--line); border-radius: .8rem; }
+.workspace-tab { padding: .55rem .7rem; border-radius: .5rem; color: inherit; text-decoration: none; font-size: .84rem; white-space: nowrap; }
+.workspace-tab:hover { background: rgba(100, 133, 255, .12); }
+.workspace-tab[aria-current="location"] { background: rgba(100, 133, 255, .2); box-shadow: inset 0 0 0 1px rgba(120, 151, 255, .45); font-weight: 650; }
+.workspace-panel { display: grid; gap: 1rem; min-width: 0; }
+.workspace-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px),1fr)); gap: .7rem; }
+.workspace-stat { display: grid; gap: .45rem; padding: .85rem; border: 1px solid var(--line); border-radius: .7rem; }
+.workspace-stat span, .account-note { color: var(--muted); font-size: .83rem; }
+.workspace-stat strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.account-section .workspace-cards { margin: 0 .9rem .8rem; }
+.account-note { padding: .7rem .9rem; }
+@media (max-width: 560px) {
+  .workspace-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .workspace-cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}

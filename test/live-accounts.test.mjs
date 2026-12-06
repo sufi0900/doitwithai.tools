@@ -120,6 +120,9 @@ test("site responses omit raw records and reject a different site ID", async () 
   const date = "2026-12-05T00:00:00Z";
   const source = {
     profile: { name: "Test", email: null, metadata: "private" }, asOf: date,
+    channels: [{ platform: "LinkedIn", studioDrafts: 1, writerCopies: 3, lastSavedAt: date, raw: "private" }],
+    news: [{ title: "News story", status: "draft", at: date, body: "private" }],
+    seo: [{ kind: "on-page", at: date, score: 87, report: "private" }],
     website: { id: siteId, name: "Example", domain: "example.test", urls: 3, articles: 1, keywords: 1,
       onPageAudits: 1, technicalAudits: 2, backlinks: 0, outreach: 0, modelEntries: 0 },
     articles: [{ title: "Article title", at: date, body: "private" }],
@@ -132,5 +135,9 @@ test("site responses omit raw records and reject a different site ID", async () 
   assert.deepEqual(result.articles, [{ title: "Article title", at: date }]);
   assert.deepEqual(result.keywords, [{ keyword: "topic", at: date }]);
   assert.equal(result.profile.metadata, undefined);
+  assert.equal(result.channels[0].studioDrafts, 1);
+  assert.equal(result.channels[0].raw, undefined);
+  assert.equal(result.news[0].body, undefined);
+  assert.equal(result.seo[0].report, undefined);
   await assert.rejects(fetchLiveAccountPage(env, row.id, row.id, 1, async () => Response.json(source)));
 });

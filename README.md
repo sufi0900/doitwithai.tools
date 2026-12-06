@@ -135,3 +135,18 @@ matched using their saved Studio site ID on the same account. Account pages
 also show the latest recorded activity and count canonical Website Builder
 projects, with publication status from current publication records. The detail
 view omits Free/Pro comparisons while public signup for paid plans is pending.
+
+### Workspace tabs and distribution coverage
+
+Account and site pages use addressable workspace tabs. The Social and Email
+tabs show two counts per channel: synced standalone Studio drafts from
+`studio_private_documents`, and Writer cloud copies containing saved material
+for that channel. A Writer copy counts once per channel. These sources can
+overlap and are shown separately. The existing Studio private-document client
+can sync pending structured drafts when the signed-in user next opens Studio.
+Drafts kept only in browser storage or never synced cannot be read by Admin.
+
+News lists the latest Website Builder posts with a News category. On-Page,
+Technical and Off-Page show saved records and the available scores or activity
+times. The report excludes post bodies, draft payloads, SEO report contents,
+prompts and credentials.
