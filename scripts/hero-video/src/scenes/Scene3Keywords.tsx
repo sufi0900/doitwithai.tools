@@ -26,20 +26,13 @@ const ROWS: KeywordRow[] = [
 ];
 
 const ROW_HEIGHT = 76;
-const CONTAINER_LEFT = 88;
-const CONTAINER_TOP = 64;
-const CONTAINER_WIDTH = 1264;
-const CONTAINER_HEIGHT = 832;
-const HEADER_HEIGHT = 112;
-const THEAD_HEIGHT = 50;
-// Scroll viewport spans y = 64 + 112 + 50 = 226 .. 896 (height = 670)
-const BODY_TOP = CONTAINER_TOP + HEADER_HEIGHT + THEAD_HEIGHT; // 226
-const BODY_HEIGHT = CONTAINER_HEIGHT - HEADER_HEIGHT - THEAD_HEIGHT; // 670
-// Total rows = 12 * 76 = 912. maxScroll = 912 - 670 = 242 -> zero bottom white gap!
-const MAX_SCROLL = ROWS.length * ROW_HEIGHT - BODY_HEIGHT; // 242
-const TARGET_SCROLL = 200; // <= 242! Row 4 center y = 226 + (4 * 76 + 38 - 200) = 368!
-// Action button right-aligned inside 1264px card with 28px right padding, width 124px:
-// x center = 88 + 1264 - 28 - 62 = 1262!
+const HEADER_HEIGHT = 104;
+const THEAD_HEIGHT = 48;
+// Full-bleed edge-to-edge 1440x960 layout: body spans y = 152..960 (height = 808)
+const BODY_HEIGHT = 960 - HEADER_HEIGHT - THEAD_HEIGHT; // 808
+const MAX_SCROLL = ROWS.length * ROW_HEIGHT - BODY_HEIGHT; // 104
+const TARGET_SCROLL = 88; // Row 4 center y = 152 + (4 * 76 + 38 - 88) = 406
+// Write -> button right padding 28px, width 124px => centerX = 1440 - 28 - 62 = 1350
 
 export const Scene3Keywords: React.FC = () => {
   const frame = useCurrentFrame();
@@ -51,12 +44,12 @@ export const Scene3Keywords: React.FC = () => {
   });
 
   // Pixel-exact target coordinates for row 4 ("what is ai seo & geo") Write -> button center:
-  const targetX = 1262;
-  const targetY = 368;
+  const targetX = 1350;
+  const targetY = 406;
 
   const cursorPos = useCursorPosition([
     { frame: 0, x: 740, y: 690 },
-    { frame: 108, x: 860, y: 520 },
+    { frame: 108, x: 920, y: 520 },
     { frame: 186, x: targetX, y: targetY },
     { frame: 252, x: targetX, y: targetY },
   ]);
@@ -65,12 +58,6 @@ export const Scene3Keywords: React.FC = () => {
   const isPressed = frame >= 195 && frame < 204;
   const isClicked = frame >= 195;
 
-  const zoomIn = interpolate(frame, [206, 252], [1, 1.12], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: Easing.bezier(0.32, 0, 0.2, 1),
-  });
-
   return (
     <SceneStage durationInFrames={SCENES.s3.duration}>
       <div
@@ -78,24 +65,10 @@ export const Scene3Keywords: React.FC = () => {
           position: "absolute",
           inset: 0,
           fontFamily: FONT_SANS,
-          transform: `scale(${zoomIn})`,
-          transformOrigin: "72% 38%",
+          backgroundColor: "#0E111A",
+          overflow: "hidden",
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            left: CONTAINER_LEFT,
-            top: CONTAINER_TOP,
-            width: CONTAINER_WIDTH,
-            height: CONTAINER_HEIGHT,
-            borderRadius: 22,
-            backgroundColor: THEME.surface,
-            border: `1px solid ${THEME.borderStrong}`,
-            boxShadow: "0 28px 80px rgba(0, 0, 0, 0.55)",
-            overflow: "hidden",
-          }}
-        >
           {/* Workspace Top Bar */}
           <div
             style={{
@@ -346,7 +319,6 @@ export const Scene3Keywords: React.FC = () => {
               })}
             </div>
           </div>
-        </div>
       </div>
 
       <VectorCursor x={cursorPos.x} y={cursorPos.y} clickFrames={[195]} />

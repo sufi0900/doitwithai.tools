@@ -3,367 +3,395 @@ import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { FONT_MONO, FONT_SANS, SCENES, THEME } from "../styles";
 import { CheckBadge, SceneStage, VectorCursor, useCursorPosition } from "../components/MotionPrimitives";
 
-const USER_PROMPT = "Improve the intro hook";
+const INSPECTOR_TABS = ["Score", "Readability", "SEO & Links", "Outline", "Article AI"];
+
+const EXISTING_INTRO =
+  "Many websites publish isolated blog articles targeting disconnected keywords. Without a structured topical map, search engines struggle to recognize subject depth and authority across your domain.";
+
+const IMPROVED_INTRO =
+  "Publishing isolated keyword posts no longer earns lasting organic visibility. Modern search engines and AI answer engines cite domains that connect every core entity, intent stage, and internal link into one coherent topical architecture.";
 
 export const Scene7ArticleAi: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Choreography (local frames 0..252 = 24.4s -> 28.6s):
-  // 8->64: user types "Improve the intro hook" in bottom input
-  // 64->72: cursor glides to Send arrow center (1298, 822)
-  // 72->81 (150ms): hover on send button
-  // 81: click ripple -> right-aligned blue message bubble pops in
-  // 84->123 (~0.65s = 39 frames): smooth animated thinking indicator
-  // 123: assistant reply card appears + left article intro flashes emerald as updated!
-  const typedLen = Math.floor(
-    interpolate(frame, [8, 62], [0, USER_PROMPT.length], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }),
-  );
-  const sent = frame >= 81;
-  const thinking = frame >= 82 && frame < 123;
-  const replied = frame >= 123;
+  // Choreography (local frames 0..252):
+  // Exact full-bleed 1440x960 Studio Writer (Left 1040px full article + Right 400px Article AI)
+  // Top 5-tab bar: 52px; Article AI Header: 50px -> Body starts at y = 102
+  // 0..54: Initial chips screen (matching Bandicam frame_09_23.5s) -> chip "Improve the intro hook" at center (1146, 232)
+  // 54: Click "Improve the intro hook"!
+  // 56..98: User bubble appears + brief thinking dots
+  // 98..142: "Intro Revision Proposed" card appears with blue "Apply to Draft" button at center (1240, 326)
+  // 142: Click "Apply to Draft"! Existing intro inside full article on Left visibly updates in-place!
+  const chipClicked = frame >= 54;
+  const thinking = frame >= 56 && frame < 98;
+  const proposalVisible = frame >= 98;
+  const applied = frame >= 142;
 
   const cursorPos = useCursorPosition([
-    { frame: 0, x: 960, y: 740 },
-    { frame: 64, x: 1298, y: 822 },
-    { frame: 252, x: 1298, y: 822 },
+    { frame: 0, x: 880, y: 540 },
+    { frame: 44, x: 1146, y: 232 },
+    { frame: 86, x: 1146, y: 232 },
+    { frame: 132, x: 1240, y: 326 },
+    { frame: 252, x: 1240, y: 326 },
   ]);
 
-  const sendHover = frame >= 72 && frame < 81;
-  const sendPressed = frame >= 81 && frame < 89;
+  const chipHover = frame >= 44 && frame < 54;
+  const applyHover = frame >= 132 && frame < 142;
 
-  const userBubbleSpring = spring({
-    frame: Math.max(0, frame - 81),
+  const proposalSpring = spring({
+    frame: Math.max(0, frame - 98),
     fps,
-    config: { damping: 16, stiffness: 170 },
+    config: { damping: 18, stiffness: 160 },
   });
 
-  const replySpring = spring({
-    frame: Math.max(0, frame - 123),
-    fps,
-    config: { damping: 17, stiffness: 150 },
-  });
-
-  // Emerald flash on left live article intro when AI updates it at frame 123
-  const emeraldFlash =
-    frame >= 123
-      ? interpolate(frame, [123, 140, 210], [0, 0.35, 0.14], {
-          extrapolateLeft: "clamp",
-          extrapolateRight: "clamp",
-        })
-      : 0;
+  // Smooth emerald highlight transition on the live intro block inside full article when replaced at frame 142
+  const emeraldGlow = applied
+    ? interpolate(frame, [142, 162, 230], [0, 0.26, 0.1], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      })
+    : 0;
 
   return (
     <SceneStage durationInFrames={SCENES.s7.duration}>
+      {/* Full-bleed 1440x960 Studio Writer (1040px Left Full Article + 400px Right Article AI) */}
       <div
         style={{
           position: "absolute",
-          left: 52,
-          top: 48,
-          width: 1336,
-          height: 864,
-          borderRadius: 22,
-          backgroundColor: THEME.surface,
-          border: `1px solid ${THEME.borderStrong}`,
-          boxShadow: "0 30px 90px rgba(0,0,0,0.6)",
-          overflow: "hidden",
+          inset: 0,
+          backgroundColor: "#0E111A",
           fontFamily: FONT_SANS,
           display: "grid",
-          gridTemplateColumns: "39% 61%",
+          gridTemplateColumns: "1040px 400px",
         }}
       >
-        {/* Left Article Intro Live Context Panel */}
-        <div
-          style={{
-            padding: "34px 32px",
-            borderRight: `1px solid ${THEME.border}`,
-            backgroundColor: THEME.canvasElevated,
-            display: "flex",
-            flexDirection: "column",
-            gap: 20,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: THEME.textSecondary, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-              Live Draft · Intro Block
-            </span>
-            {replied && (
-              <span
+        {/* LEFT COLUMN (1040px): Top Toolbar + FULL Real Live Article with In-Place Intro Replacement */}
+        <div style={{ display: "flex", flexDirection: "column", minWidth: 0, backgroundColor: "#0E111A" }}>
+          {/* Authentic Top Rich-Text Formatting Bar */}
+          <div
+            style={{
+              height: 52,
+              padding: "0 20px",
+              borderBottom: `1px solid ${THEME.border}`,
+              backgroundColor: "#0B101B",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexShrink: 0,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <div
                 style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                  backgroundColor: THEME.emeraldTint,
-                  color: "#6EE7B7",
-                  fontSize: 12,
-                  fontWeight: 700,
+                  padding: "5px 12px",
+                  borderRadius: 7,
+                  backgroundColor: "#141A29",
+                  border: `1px solid ${THEME.borderStrong}`,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: THEME.textPrimary,
                 }}
               >
-                Updated ✓
+                Heading 1 ▾
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, color: "#CBD5E1", fontSize: 14, fontWeight: 700 }}>
+                <span>B</span>
+                <span style={{ fontStyle: "italic", fontFamily: "Georgia, serif" }}>I</span>
+                <span>•≡</span>
+                <span>1.</span>
+                <span>”</span>
+                <span>🔗</span>
+              </div>
+            </div>
+
+            <div style={{ fontFamily: FONT_MONO, fontSize: 13, color: "#CBD5E1" }}>
+              3,394 words · 16 min
+            </div>
+          </div>
+
+          {/* Full Live Article Content */}
+          <div style={{ flex: 1, overflow: "hidden", padding: "38px 120px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <h1 style={{ margin: 0, fontSize: 33, fontWeight: 800, lineHeight: 1.18, color: "#F8FAFC", letterSpacing: "-0.025em" }}>
+                How to Build a Complete Topical Map Using AI: Step-by-Step Architecture Guide
+              </h1>
+
+              {/* INTRO BLOCK IN CONTEXT — Shows original intro first, then visibly replaces it live! */}
+              <div
+                style={{
+                  borderRadius: 12,
+                  padding: applied ? "14px 18px" : "8px 12px",
+                  marginLeft: applied ? -18 : -12,
+                  marginRight: applied ? -18 : -12,
+                  backgroundColor: applied ? `rgba(16, 185, 129, ${emeraldGlow})` : "transparent",
+                  border: applied
+                    ? "1.5px solid rgba(16, 185, 129, 0.55)"
+                    : "1.5px solid transparent",
+                }}
+              >
+                {applied && (
+                  <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 8, padding: "2px 9px", borderRadius: 999, backgroundColor: THEME.emeraldTint, color: "#6EE7B7", fontSize: 11.5, fontWeight: 700 }}>
+                    ✓ Intro Hook Updated in Draft
+                  </div>
+                )}
+                <p style={{ margin: 0, fontSize: 17, lineHeight: 1.72, color: applied ? "#ECFDF5" : "#E2E8F0" }}>
+                  {applied ? IMPROVED_INTRO : EXISTING_INTRO}
+                </p>
+              </div>
+
+              {/* Continuing Article Sections Below Intro (unchanged & visible) */}
+              <h2 style={{ margin: "6px 0 0", fontSize: 24, fontWeight: 800, color: "#F8FAFC" }}>
+                Topical Authority and Semantic Search: Why Structure Beats Keywords
+              </h2>
+
+              <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.72, color: "#CBD5E1" }}>
+                Every cluster node requires a distinct intent profile so pages reinforce each other instead of competing in rankings. Combine primary entity hubs with concise{" "}
+                <span style={{ color: "#60A5FA", textDecoration: "underline" }}>
+                  Search Intent &amp; SERP Alignment Checker
+                </span>{" "}
+                workflows before writing a single paragraph.
+              </p>
+
+              <ul style={{ margin: 0, paddingLeft: 22, display: "flex", flexDirection: "column", gap: 9, fontSize: 16, lineHeight: 1.65, color: "#CBD5E1" }}>
+                <li>
+                  <strong style={{ color: "#F8FAFC" }}>Map parent, child &amp; sibling topics</strong> chronologically across the buyer journey.
+                </li>
+                <li>
+                  <strong style={{ color: "#F8FAFC" }}>Lead each H2 with a 45-word answer block</strong> tailored for Google AI Overviews and LLMs.
+                </li>
+                <li>
+                  <strong style={{ color: "#F8FAFC" }}>Cross-link verified guides &amp; tools</strong> without repeating generic anchor text.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN (400px): Docked Article AI Panel matching Bandicam frame_09_23.5s */}
+        <div
+          style={{
+            backgroundColor: "#111622",
+            borderLeft: `1px solid ${THEME.border}`,
+            display: "flex",
+            flexDirection: "column",
+            padding: "0 18px 18px",
+          }}
+        >
+          {/* 5 Top Inspector Tabs (Article AI active) */}
+          <div
+            style={{
+              height: 52,
+              display: "grid",
+              gridTemplateColumns: "repeat(5, 1fr)",
+              borderBottom: `1px solid ${THEME.border}`,
+              margin: "0 -18px",
+              padding: "0 8px",
+              alignItems: "center",
+              flexShrink: 0,
+            }}
+          >
+            {INSPECTOR_TABS.map((t, i) => (
+              <div
+                key={t}
+                style={{
+                  height: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 12,
+                  fontWeight: i === 4 ? 700 : 600,
+                  color: i === 4 ? "#F8FAFC" : THEME.textSecondary,
+                  borderBottom: i === 4 ? `2.5px solid ${THEME.blueBright}` : "2.5px solid transparent",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {t}
+              </div>
+            ))}
+          </div>
+
+          {/* Article AI Sub-header */}
+          <div
+            style={{
+              height: 50,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderBottom: `1px solid ${THEME.border}`,
+              flexShrink: 0,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14.5, fontWeight: 700, color: THEME.textPrimary }}>
+              <span style={{ color: "#93B4FF" }}>✦</span>
+              <span>Article AI</span>
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+              <span style={{ padding: "5px 10px", borderRadius: 8, backgroundColor: "#171F33", border: `1px solid ${THEME.borderStrong}`, fontSize: 12, fontWeight: 600, color: THEME.textPrimary }}>
+                + New chat
               </span>
+              <span style={{ padding: "5px 10px", borderRadius: 8, backgroundColor: "#0B101B", border: `1px solid ${THEME.border}`, fontSize: 12, color: THEME.textSecondary }}>
+                History ▾
+              </span>
+            </div>
+          </div>
+
+          {/* Interactive Chat Area (starts at y = 102) */}
+          <div style={{ flex: 1, paddingTop: 18, display: "flex", flexDirection: "column", gap: 14 }}>
+            {!chipClicked ? (
+              /* Initial Welcome Screen + Prompt Chips matching Bandicam frame_09_23.5s */
+              <div>
+                <div style={{ height: 68 }}>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: THEME.textPrimary }}>
+                    What would you like to work on?
+                  </div>
+                  <div style={{ fontSize: 13, color: THEME.textSecondary, marginTop: 4, lineHeight: 1.45 }}>
+                    Ask about your draft, refine a section, or verify a claim.
+                  </div>
+                </div>
+
+                {/* First Quick Chip: centerX = 1058 + 88 = 1146, top = 102 + 18 + 68 + 25 = 213 -> centerY = 232 */}
+                <div style={{ marginTop: 25, display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <div
+                    style={{
+                      width: 176,
+                      height: 38,
+                      borderRadius: 10,
+                      backgroundColor: chipHover ? "rgba(59,110,245,0.22)" : "#171F33",
+                      border: `1px solid ${chipHover ? THEME.blueBright : THEME.borderStrong}`,
+                      color: THEME.textPrimary,
+                      fontSize: 13,
+                      fontWeight: 600,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      transform: chipHover ? "scale(1.02)" : "scale(1)",
+                    }}
+                  >
+                    Improve the intro hook
+                  </div>
+                  <div style={{ height: 38, padding: "0 14px", borderRadius: 10, backgroundColor: "#171F33", border: `1px solid ${THEME.border}`, color: THEME.textSecondary, fontSize: 13, display: "flex", alignItems: "center" }}>
+                    Strengthen credibility
+                  </div>
+                  <div style={{ height: 38, padding: "0 14px", borderRadius: 10, backgroundColor: "#171F33", border: `1px solid ${THEME.border}`, color: THEME.textSecondary, fontSize: 13, display: "flex", alignItems: "center" }}>
+                    Fix readability
+                  </div>
+                  <div style={{ height: 38, padding: "0 14px", borderRadius: 10, backgroundColor: "#171F33", border: `1px solid ${THEME.border}`, color: THEME.textSecondary, fontSize: 13, display: "flex", alignItems: "center" }}>
+                    Generate FAQ
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* User Message Bubble (fixed 46px height) */}
+                <div style={{ height: 46, display: "flex", justifyContent: "flex-end", alignItems: "center" }}>
+                  <div
+                    style={{
+                      padding: "10px 16px",
+                      borderRadius: "14px 14px 4px 14px",
+                      backgroundColor: THEME.blue,
+                      color: "#FFFFFF",
+                      fontSize: 14,
+                      fontWeight: 600,
+                    }}
+                  >
+                    Improve the intro hook
+                  </div>
+                </div>
+
+                {thinking && (
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: "#93B4FF", padding: "8px 4px" }}>
+                    ✦ Rewriting `__intro__` in context...
+                  </div>
+                )}
+
+                {proposalVisible && (
+                  /* Assistant Revision Card with Exact Deterministic "Apply to Draft" at center (1240, 326) */
+                  <div
+                    style={{
+                      borderRadius: 14,
+                      backgroundColor: "#0B101B",
+                      border: `1px solid ${applied ? "rgba(16,185,129,0.5)" : THEME.borderStrong}`,
+                      padding: 16,
+                      transform: `translateY(${(1 - proposalSpring) * 10}px)`,
+                      opacity: proposalSpring,
+                    }}
+                  >
+                    <div style={{ height: 110, display: "flex", flexDirection: "column", gap: 6 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span style={{ fontSize: 11.5, fontWeight: 800, color: "#93B4FF", textTransform: "uppercase" }}>
+                          Intro Revision Proposed
+                        </span>
+                        <span style={{ fontSize: 11.5, fontFamily: FONT_MONO, color: THEME.textMuted }}>
+                          __intro__
+                        </span>
+                      </div>
+                      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "#CBD5E1" }}>
+                        Sharpened your opening thesis to connect entity architecture directly with AI answer engine citations cleanly.
+                      </p>
+                    </div>
+
+                    {/* Apply Button: exact height = 40 -> top = 102+18+46+14+16+110 = 306, centerY = 326 */}
+                    <div
+                      style={{
+                        height: 40,
+                        borderRadius: 10,
+                        backgroundColor: applied ? THEME.emeraldTint : applyHover ? THEME.blueBright : THEME.blue,
+                        border: applied ? "1px solid rgba(16,185,129,0.45)" : "none",
+                        color: applied ? "#6EE7B7" : "#FFFFFF",
+                        fontSize: 13.5,
+                        fontWeight: 700,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 8,
+                        boxShadow: applyHover && !applied ? "0 8px 20px rgba(59,110,245,0.45)" : "none",
+                      }}
+                    >
+                      {applied ? (
+                        <>
+                          <CheckBadge size={16} />
+                          <span>Applied to Draft</span>
+                        </>
+                      ) : (
+                        <span>Apply Revision to Intro</span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
-          <h2 style={{ margin: 0, fontSize: 25, fontWeight: 800, color: THEME.textPrimary, lineHeight: 1.25 }}>
-            What Is AI SEO &amp; GEO? Complete Workflow Guide
-          </h2>
-
-          <div
-            style={{
-              borderRadius: 16,
-              padding: "20px 22px",
-              backgroundColor: `rgba(16, 185, 129, ${emeraldFlash})`,
-              border: `1.5px solid ${replied ? "rgba(16, 185, 129, 0.55)" : THEME.border}`,
-            }}
-          >
-            <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.72, color: replied ? "#ECFDF5" : "#CBD5E1" }}>
-              {replied
-                ? "Most guides chase legacy 10-blue-link rankings while AI search engines already capture 42% of buyer research queries. Here is the exact dual-engine system turning topical authority into Google traffic and cited LLM answers."
-                : "Modern organic visibility requires optimizing for both classic blue links and generative engines through search intent optimization and verified SERP entities."}
-            </p>
-          </div>
-
+          {/* Bottom Composer Box matching Bandicam frame_09_23.5s */}
           <div
             style={{
               marginTop: "auto",
               borderRadius: 12,
-              backgroundColor: THEME.surfaceAlt,
-              border: `1px solid ${THEME.border}`,
-              padding: "14px 16px",
-              fontSize: 13.5,
-              color: THEME.textSecondary,
-              lineHeight: 1.5,
-            }}
-          >
-            <strong style={{ color: THEME.textPrimary }}>Context Active:</strong> Brand DNA + Live Article Structure (`__intro__` direct targeting)
-          </div>
-        </div>
-
-        {/* Right Enlarged Dedicated Article AI Chat Clip */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            backgroundColor: THEME.surface,
-            padding: "24px 30px",
-          }}
-        >
-          {/* Chat Header matching real ArticleAssistant */}
-          <div
-            style={{
+              backgroundColor: "#0B101B",
+              border: `1px solid ${THEME.borderStrong}`,
+              padding: "12px 14px",
               display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              paddingBottom: 18,
-              borderBottom: `1px solid ${THEME.border}`,
+              flexDirection: "column",
+              gap: 10,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  backgroundColor: THEME.blueTint,
-                  border: "1px solid rgba(59,110,245,0.4)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "#93B4FF",
-                  fontWeight: 800,
-                  fontSize: 16,
-                }}
-              >
-                ✦
-              </div>
-              <div>
-                <div style={{ fontSize: 18, fontWeight: 800, color: THEME.textPrimary }}>Article AI</div>
-                <div style={{ fontSize: 12.5, color: THEME.textSecondary }}>
-                  Dual-Context Editor · Instant Local Threads
-                </div>
-              </div>
+            <div style={{ fontSize: 13.5, color: THEME.textMuted }}>
+              Ask Article AI...
             </div>
-
-            <div
-              style={{
-                padding: "8px 14px",
-                borderRadius: 10,
-                backgroundColor: THEME.surfaceAlt,
-                border: `1px solid ${THEME.borderStrong}`,
-                color: THEME.textPrimary,
-                fontSize: 13.5,
-                fontWeight: 700,
-              }}
-            >
-              + New chat
-            </div>
-          </div>
-
-          {/* Messages Viewport */}
-          <div style={{ flex: 1, padding: "26px 4px", display: "flex", flexDirection: "column", gap: 18 }}>
-            {sent && (
-              <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                <div
-                  style={{
-                    maxWidth: "75%",
-                    borderRadius: "16px 16px 4px 16px",
-                    backgroundColor: THEME.blue,
-                    color: "#FFFFFF",
-                    padding: "14px 20px",
-                    fontSize: 17,
-                    fontWeight: 600,
-                    boxShadow: "0 10px 26px rgba(59, 110, 245, 0.35)",
-                    transform: `translateY(${(1 - userBubbleSpring) * 14}px) scale(${0.92 + 0.08 * userBubbleSpring})`,
-                    opacity: userBubbleSpring,
-                  }}
-                >
-                  Improve the intro hook
-                </div>
-              </div>
-            )}
-
-            {/* 0.65s Animated Thinking Indicator */}
-            {thinking && (
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px" }}>
-                <div style={{ display: "flex", gap: 5 }}>
-                  {[0, 1, 2].map((d) => {
-                    const pulse = 0.4 + 0.6 * Math.abs(Math.sin((frame - 82) * 0.25 + d * 1.1));
-                    return (
-                      <span
-                        key={d}
-                        style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: 999,
-                          backgroundColor: THEME.blueBright,
-                          opacity: pulse,
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-                <span style={{ fontSize: 15, fontWeight: 600, color: "#93B4FF" }}>
-                  Refining intro hook &amp; AEO lead...
-                </span>
-              </div>
-            )}
-
-            {/* Left-aligned Dark Assistant Reply Card */}
-            {replied && (
-              <div
-                style={{
-                  maxWidth: "88%",
-                  borderRadius: "18px 18px 18px 4px",
-                  backgroundColor: "#090F1D",
-                  border: `1px solid ${THEME.borderStrong}`,
-                  padding: "20px 24px",
-                  transform: `translateY(${(1 - replySpring) * 14}px)`,
-                  opacity: replySpring,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: "#93B4FF", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                    Intro Revision Ready
-                  </span>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, color: "#6EE7B7" }}>
-                    <CheckBadge size={16} /> Applied to Draft
-                  </span>
-                </div>
-
-                <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.6, color: "#CBD5E1" }}>
-                  Sharpened the opening contrast around AI search behavior and tightened sentence cadence to 18 words per sentence so Google AI Overview and Perplexity extract your core thesis immediately.
-                </p>
-
-                <div
-                  style={{
-                    marginTop: 14,
-                    padding: "10px 14px",
-                    borderRadius: 10,
-                    backgroundColor: THEME.emeraldTint,
-                    border: "1px solid rgba(16,185,129,0.3)",
-                    fontFamily: FONT_MONO,
-                    fontSize: 12.5,
-                    color: "#6EE7B7",
-                  }}
-                >
-                  Target: __intro__ · Zero citations invented · Draft updated ✓
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Bottom Composer matching exact "Ask Article AI..." + "Search: Auto" */}
-          <div
-            style={{
-              height: 82,
-              borderRadius: 16,
-              backgroundColor: "#090F1D",
-              border: `1.5px solid ${!sent ? THEME.blue : THEME.borderStrong}`,
-              padding: "0 14px 0 20px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 14,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1 }}>
-              <span
-                style={{
-                  padding: "5px 11px",
-                  borderRadius: 8,
-                  backgroundColor: THEME.surfaceAlt,
-                  border: `1px solid ${THEME.borderStrong}`,
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  color: "#93B4FF",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                Search: Auto
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <span style={{ padding: "4px 10px", borderRadius: 999, backgroundColor: "#141A29", border: `1px solid ${THEME.border}`, fontSize: 12, color: "#CBD5E1" }}>
+                🌐 Search: Auto ▾
               </span>
-              <span
-                style={{
-                  fontSize: 17,
-                  fontWeight: 500,
-                  color: !sent && typedLen > 0 ? THEME.textPrimary : THEME.textMuted,
-                }}
-              >
-                {!sent && typedLen > 0 ? USER_PROMPT.slice(0, typedLen) : "Ask Article AI..."}
+              <span style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: "#171F33", display: "flex", alignItems: "center", justifyContent: "center", color: THEME.textMuted, fontSize: 14 }}>
+                ↑
               </span>
-            </div>
-
-            {/* Send Arrow Button positioned accurately around (1298, 822) */}
-            <div
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 12,
-                backgroundColor: sendHover ? THEME.blueBright : THEME.blue,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                boxShadow: sendHover ? "0 8px 22px rgba(59,110,245,0.55)" : "none",
-                transform: sendPressed
-                  ? "scale(0.92)"
-                  : sendHover
-                    ? "scale(1.06)"
-                    : "scale(1)",
-              }}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M12 19V5m-6 6 6-6 6 6" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
             </div>
           </div>
         </div>
       </div>
 
-      <VectorCursor x={cursorPos.x} y={cursorPos.y} clickFrames={[81]} />
+      <VectorCursor x={cursorPos.x} y={cursorPos.y} clickFrames={[54, 142]} />
     </SceneStage>
   );
 };
