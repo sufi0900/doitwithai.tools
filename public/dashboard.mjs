@@ -13,7 +13,7 @@ let snapshot;
 let pendingRequest;
 let activeView = "overview";
 let accountRequest;
-let activityRequest;
+const accountPageId = /^\/accounts\/([a-f0-9-]+)$/.exec(location.pathname)?.[1];
 const accountDate = new Intl.DateTimeFormat("en", {
   dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi",
 });
@@ -60,7 +60,6 @@ function accountLink(account) {
 }
 
 function showAccount(account) {
-  $("detail-activity").hidden = true;
   $("detail-title").textContent = account.name;
   $("detail-subtitle").textContent = account.id + " · " + account.emailHost;
   const fields = [
@@ -265,62 +264,134 @@ const dollars = new Intl.NumberFormat("en", {
   style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 6,
 });
 
-function activityButton(account) {
-  const button = element("button", account.id, "account-link");
-  button.type = "button";
-  button.setAttribute("aria-label", "View activity for " + (account.name ?? account.email ?? account.id));
-  button.addEventListener("click", () => showActivity(account));
-  return button;
+function link(label, href, className = "inline-link") {
+  const anchor = element("a", label, className);
+  anchor.href = href;
+  return anchor;
 }
 
-async function showActivity(account) {
-  activityRequest?.abort();
-  const controller = new AbortController();
-  activityRequest = controller;
-  const dialog = $("account-detail");
-  $("detail-title").textContent = account.name ?? account.email ?? "Account activity";
-  $("detail-subtitle").textContent = account.id;
-  set("detail-fields");
-  $("detail-activity").hidden = false;
-  set("detail-activity", element("p", "Loading activity…"));
-  if (!dialog.open) dialog.showModal();
-  try {
-    const response = await fetch("/api/account-activity?id=" + encodeURIComponent(account.id), { signal: controller.signal });
-    if (!response.ok) throw new Error("Unavailable");
-    const data = await response.json();
-    if (controller.signal.aborted || !dialog.open) return;
-    set("detail-activity",
-      element("p", "Current access: " + data.plan + " · Updated " + accountDate.format(new Date(data.asOf)) + " PKT"),
-      element("h3", "Recorded Studio activity"),
+function accountLinkToPage(account) {
+  const item = link(account.id, "/accounts/" + encodeURIComponent(account.id), "account-link");
+  item.setAttribute("aria-label", "View account for " + (account.name ?? account.email ?? account.id));
+  return item;
+}
+
+function detailSection(id, title, content) {
+  const section = element("section", undefined, "panel account-section");
+  section.id = id;
+  const heading = element("div", undefined, "panel-heading");
+  heading.append(element("h2", title));
+  section.append(heading, content);
+  return section;
+}
+
+function detailPager(base, site, page, total) {
+  const pager = element("nav", undefined, "toolbar account-pager");
+  pager.setAttribute("aria-label", "Account activity pages");
+  const href = (number) => base + "?" + new URLSearchParams({ ...(site && { site }), page: number });
+  if (page > 1) pager.append(link("Previous", href(page - 1)));
+  pager.append(element("span", "Page " + integer.format(page)));
+  if (page * 25 < total) pager.append(link("Next", href(page + 1)));
+  return pager;
+}
+
+function renderSitePage(data, base, page) {
+  const { website, siteActivity, articles, keywords } = data;
+  const results = [
+    ["Sitemap URLs", website.urls], ["Writer cloud copies", website.articles], ["Saved keywords", website.keywords],
+    ["On-page audits", siteActivity.onPageAudits], ["Technical audits", siteActivity.technicalAudits],
+    ["Backlinks", siteActivity.backlinks], ["Outreach records", siteActivity.outreach], ["LLM entries", siteActivity.modelEntries],
+  ];
+  return [
+    link("Back to account", base),
+    detailSection("site-overview", (website.name ?? website.domain ?? "Connected site") + " activity",
+      table(["Metric", "Recorded total"], results.map(([label, value]) => [label, integer.format(value)]), "")),
+    detailSection("site-articles", "Writer cloud copies",
+      table(["Article title", "Last saved (PKT)"], articles.map((item) => [
+        item.title ?? "Untitled Writer project", accountDate.format(new Date(item.at)),
+      ]), "No linked Writer cloud copies on this page.")),
+    detailSection("site-keywords", "Saved keywords",
+      table(["Keyword", "Saved (PKT)"], keywords.map((item) => [
+        item.keyword ?? "Unnamed keyword", accountDate.format(new Date(item.at)),
+      ]), "No saved keywords on this page.")),
+    detailPager(base, website.id, page, Math.max(website.articles, website.keywords)),
+  ];
+}
+
+function renderAccountPage(data, base, page) {
+  const sections = [
+    detailSection("websites", "Connected websites",
+      table(["Site", "Domain", "Sitemap URLs", "Writer copies", "Keywords"], data.websites.map((site) => [
+        link(site.name ?? site.domain ?? "Unnamed site", base + "?" + new URLSearchParams({ site: site.id })),
+        site.domain ?? "Unavailable", integer.format(site.urls), integer.format(site.articles), integer.format(site.keywords),
+      ]), "No connected Studio sites on this page.")),
+    detailSection("builder", "Website Builder projects (" + integer.format(data.builderTotal) + ")",
+      table(["Website", "Status", "Last updated (PKT)"], data.builderSites.map((site) => [
+        site.name ?? "Unnamed project", site.published ? "Published" : "Draft",
+        accountDate.format(new Date(site.updatedAt)),
+      ]), "No Builder projects on this page.")),
+    detailSection("recent", "Recent recorded activity",
+      table(["Activity", "Time (PKT)"], data.recent.map((item) => [item.category, accountDate.format(new Date(item.at))]),
+        "No recent activity in the connected sources.")),
+    detailSection("counts", "Studio activity totals",
       table(["Activity", "Today (PKT)", "Total"], Object.entries(activityLabels).map(([key, label]) => [
         label, integer.format(data.activity[key].today), integer.format(data.activity[key].total),
-      ]), ""),
-      element("h3", "Recent Writer cloud copies"),
+      ]), "")),
+    detailSection("articles", "Recent Writer cloud copies",
       table(["Title", "Last saved (PKT)"], data.titles.map((item) => [
         item.title, accountDate.format(new Date(item.savedAt)),
-      ]), "No titled cloud copies. Local Writer drafts are outside this view."),
-      element("h3", "Connected websites"),
-      table(["Site", "Domain", "Sitemap URLs"], data.sites.map((site) => [
-        site.name ?? "Unnamed site", site.domain ?? "Unavailable", integer.format(site.urlCount),
-      ]), "No connected Studio sites."),
-      element("h3", "Recorded LLM usage by model"),
-      table(["Model", "Today", "Entries", "Tokens", "With cost estimate", "Without cost estimate", "Estimated cost"],
-        data.models.map((usage) => [
-          usage.model, integer.format(usage.today), integer.format(usage.calls), integer.format(usage.tokens),
-          integer.format(usage.withCostEstimate), integer.format(usage.calls - usage.withCostEstimate),
-          usage.withCostEstimate ? dollars.format(usage.costMicros / 1000000) : "—",
-        ]), "No attributed LLM ledger entries. Usage outside this ledger is untracked here."),
-      element("h3", "Builder credits by plan at the time of the debit"),
-      table(["Plan", "Today (PKT)", "Total"], [["free", "Free"], ["pro", "Pro"]].map(([key, label]) => [
-        label, integer.format(data.builderCredits[key].today), integer.format(data.builderCredits[key].total),
-      ]), ""),
-      element("p", "Plan access, Builder credits, and model cost estimates measure different things. Provider charges and individual public tool runs are unavailable."));
+      ]), "No titled cloud copies.")),
+    detailSection("models", "Recorded model usage (" + integer.format(data.modelEntries) + " entries)",
+      table(["Model", "Today", "Entries", "Tokens", "Estimated cost"], data.models.map((usage) => [
+        usage.model, integer.format(usage.today), integer.format(usage.calls), integer.format(usage.tokens),
+        usage.withCostEstimate ? dollars.format(usage.costMicros / 1000000) : "—",
+      ]), "No LLM ledger entries. Untracked calls are outside this view.")),
+  ];
+  const jump = element("nav", undefined, "toolbar account-pager");
+  jump.setAttribute("aria-label", "Jump to account activity");
+  for (const section of sections) jump.append(link(section.querySelector("h2").textContent, "#" + section.id));
+  return [jump, ...sections.slice(0, 2),
+    detailPager(base, null, page, Math.max(data.activity.connectedSites.total, data.builderTotal)), ...sections.slice(2)];
+}
+
+async function loadAccountPage() {
+  const params = new URLSearchParams(location.search);
+  const site = params.get("site");
+  const page = Number(params.get("page") ?? "1");
+  const root = $("account-page");
+  root.hidden = false;
+  $("page-title").textContent = site ? "Connected website" : "Account activity";
+  $("page-description").textContent = "";
+  $("breadcrumb").textContent = "Accounts";
+  $("range-control").hidden = true;
+  $("dataset-label").textContent = "Live data";
+  $("dataset-label").parentElement.classList.add("live-label");
+  document.querySelector('[data-nav="tools"]').hidden = true;
+  document.querySelector('[data-nav="accounts"]').setAttribute("aria-current", "true");
+  const base = "/accounts/" + encodeURIComponent(accountPageId);
+  const back = link("All accounts", "/#accounts");
+  const status = $("status");
+  status.textContent = "Loading account activity…";
+  const search = new URLSearchParams({ id: accountPageId, page: params.get("page") ?? "1" });
+  if (site !== null) search.set("site", site);
+  try {
+    const response = await fetch("/api/account-page?" + search);
+    if (!response.ok) throw new Error("Unavailable");
+    const data = await response.json();
+    $("page-title").textContent = data.website?.name ?? data.website?.domain ?? data.profile.name ?? data.profile.email ?? "Account activity";
+    $("page-description").textContent = [
+      data.website?.domain, data.website ? data.profile.name : data.profile.email,
+      "Updated " + accountDate.format(new Date(data.asOf)) + " PKT",
+    ].filter(Boolean).join(" · ");
+    status.hidden = true;
+    set("account-page", back, ...(site ? renderSitePage(data, base, page) : renderAccountPage(data, base, page)));
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   } catch {
-    if (controller.signal.aborted || !dialog.open) return;
+    status.textContent = "Account or website activity could not be loaded.";
     const retry = element("button", "Retry", "inline-link");
     retry.type = "button";
-    retry.addEventListener("click", () => showActivity(account));
-    set("detail-activity", element("p", "Account activity could not be loaded."), retry);
+    retry.addEventListener("click", loadAccountPage);
+    set("account-page", back, retry);
   }
 }
 
@@ -348,7 +419,7 @@ async function loadAccounts(page) {
       account.providers.map((name) => name === "google" ? "Google" : name).join(", ") || "Unavailable",
       accountDate.format(new Date(account.createdAt)),
       accountDate.format(new Date(account.lastSignedInAt)),
-      activityButton(account),
+      accountLinkToPage(account),
     ]);
     const toolbar = element("div", undefined, "toolbar");
     toolbar.append(
@@ -442,12 +513,9 @@ async function loadOverview() {
 }
 
 window.addEventListener("hashchange", () => {
+  if (accountPageId) return;
   if ($("account-detail").open) $("account-detail").close();
   showView();
-});
-$("account-detail").addEventListener("close", () => {
-  activityRequest?.abort();
-  set("detail-activity");
 });
 document.querySelector(".skip").addEventListener("click", (event) => {
   event.preventDefault();
@@ -462,5 +530,9 @@ for (const id of ["tool-search", "tool-sort"]) {
   $(id).addEventListener(id === "tool-search" ? "input" : "change", () => { if (snapshot?.mode === "demo") renderTools(); });
 }
 
-showView();
-void loadOverview();
+if (accountPageId) {
+  void loadAccountPage();
+} else {
+  showView();
+  void loadOverview();
+}

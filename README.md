@@ -109,7 +109,7 @@ Access owner session and serves at most 25 records per request.
 
 ## Per-account activity
 
-Open **Accounts** and select a User ID for a fresh read. The details combine
+Open **Accounts** and select a User ID to open its dedicated account page. The details combine
 records linked to that account and show totals and the current Pakistan day.
 Saved Writer cloud copies contribute their latest save date and title.
 Connected site cards show the hostname and stored sitemap URL count. Keyword,
@@ -128,3 +128,10 @@ successful responses at the Studio LLM gateway and other providers' server
 entry points. Use provider billing records to reconcile actual charges.
 Keep prompt text, model output and credential values out of these events.
 Historical global counters cannot be backfilled into account-level runs.
+
+Select a connected site to see its cloud-saved Writer titles, saved keywords,
+sitemap totals, and attributed SEO and model-ledger counts. Writer projects are
+matched using their saved Studio site ID on the same account. Account pages
+also show the latest recorded activity and count canonical Website Builder
+projects, with publication status from current publication records. The detail
+view omits Free/Pro comparisons while public signup for paid plans is pending.

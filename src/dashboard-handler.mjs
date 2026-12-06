@@ -1,3 +1,4 @@
+import { accountIdPattern } from "./live-accounts.mjs";
 import { buildOverview } from "./demo-data.mjs";
 
 const allowedAssets = new Set(["/", "/dashboard.css", "/dashboard.mjs"]);
@@ -24,12 +25,16 @@ export async function serveDashboard(request, env) {
     return json(buildOverview(Number(days)));
   }
 
-  if (!allowedAssets.has(url.pathname)) return json({ error: "Not found." }, 404);
+  const accountId = url.pathname.startsWith("/accounts/") ? url.pathname.slice("/accounts/".length) : "";
+  const accountPage = env.ADMIN_DATA_MODE === "live" && accountIdPattern.test(accountId);
+  if (!accountPage && !allowedAssets.has(url.pathname)) return json({ error: "Not found." }, 404);
   if (request.method !== "GET" && request.method !== "HEAD") {
     return json({ error: "Method not allowed." }, 405, { Allow: "GET, HEAD" });
   }
 
-  const asset = await env.ASSETS.fetch(request);
+  const asset = await env.ASSETS.fetch(accountPage
+    ? new Request(new URL("/", url), { method: request.method })
+    : request);
   const response = new Response(asset.body, { status: asset.status, headers: asset.headers });
   for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
   if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/" && request.method === "GET" && asset.status === 200) {

@@ -84,3 +84,53 @@ test("account activity validates the owner, user ID, and response fields", async
   assert.deepEqual(await response.json(), normalized);
   assert.equal(calls, 1);
 });
+
+test("the account page shell and site API require an authenticated owner", async () => {
+  const siteId = "12345678-abcd-4def-8abc-0123456789ab";
+  const htmlPath = "https://admin.example/accounts/" + row.id;
+  const worker = createAdminWorker(async (req) => req.headers.has("fixture-owner"),
+    undefined, undefined, undefined, undefined, async (_env, id, site, pageNumber) => {
+      assert.equal(id, row.id);
+      assert.equal(site, siteId);
+      assert.equal(pageNumber, 2);
+      return { ok: true };
+    });
+  const settings = { ...env, ASSETS: { fetch(request) {
+    assert.equal(new URL(request.url).pathname, "/");
+    return new Response("private shell");
+  } } };
+  const owner = { headers: { "fixture-owner": "1" } };
+  assert.equal((await worker.fetch(new Request(htmlPath), settings)).status, 403);
+  const shell = await worker.fetch(new Request(htmlPath, owner), settings);
+  assert.equal(await shell.text(), "private shell");
+  assert.equal(shell.headers.get("Cache-Control"), "private, no-store");
+  assert.equal(shell.headers.get("Link"), null);
+  assert.equal((await worker.fetch(new Request(htmlPath, owner), { ...settings, ADMIN_DATA_MODE: "demo" })).status, 404);
+  const api = "https://admin.example/api/account-page?id=" + row.id;
+  assert.equal((await worker.fetch(new Request(api), settings)).status, 403);
+  assert.equal((await worker.fetch(new Request(api + "&site=bad", owner), settings)).status, 400);
+  const result = await worker.fetch(new Request(api + "&site=" + siteId + "&page=2", owner), settings);
+  assert.equal(result.headers.get("Cache-Control"), "private, no-store");
+  assert.deepEqual(await result.json(), { ok: true });
+});
+
+test("site responses omit raw records and reject a different site ID", async () => {
+  const { fetchLiveAccountPage } = await import("../src/live-accounts.mjs");
+  const siteId = "12345678-abcd-4def-8abc-0123456789ab";
+  const date = "2026-12-05T00:00:00Z";
+  const source = {
+    profile: { name: "Test", email: null, metadata: "private" }, asOf: date,
+    website: { id: siteId, name: "Example", domain: "example.test", urls: 3, articles: 1, keywords: 1,
+      onPageAudits: 1, technicalAudits: 2, backlinks: 0, outreach: 0, modelEntries: 0 },
+    articles: [{ title: "Article title", at: date, body: "private" }],
+    keywords: [{ keyword: "topic", at: date, raw: "private" }],
+  };
+  const result = await fetchLiveAccountPage(env, row.id, siteId, 1, async (_url, options) => {
+    assert.deepEqual(JSON.parse(options.body), { p_user_id: row.id, p_site_id: siteId, p_page: 1 });
+    return Response.json(source);
+  });
+  assert.deepEqual(result.articles, [{ title: "Article title", at: date }]);
+  assert.deepEqual(result.keywords, [{ keyword: "topic", at: date }]);
+  assert.equal(result.profile.metadata, undefined);
+  await assert.rejects(fetchLiveAccountPage(env, row.id, row.id, 1, async () => Response.json(source)));
+});

@@ -1,7 +1,7 @@
 import { createAccessVerifier, readAccessConfig } from "./access.mjs";
 import { json, serveDashboard } from "./dashboard-handler.mjs";
 import { fetchLiveOverview, LiveMetricsError } from "./live-data.mjs";
-import { accountIdPattern, fetchLiveAccountActivity, fetchLiveAccounts } from "./live-accounts.mjs";
+import { accountIdPattern, fetchLiveAccountActivity, fetchLiveAccountPage, fetchLiveAccounts } from "./live-accounts.mjs";
 
 export function createAdminWorker(
   verifyOwner = createAccessVerifier(),
@@ -9,6 +9,7 @@ export function createAdminWorker(
   log = (event) => console.info(event),
   loadAccounts = fetchLiveAccounts,
   loadActivity = fetchLiveAccountActivity,
+  loadPage = fetchLiveAccountPage,
 ) {
   return {
     async fetch(request, env) {
@@ -20,6 +21,22 @@ export function createAdminWorker(
         return json({ error: "Owner access required." }, 403);
       }
       const url = new URL(request.url);
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/account-page") {
+        if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        const id = url.searchParams.get("id") ?? "";
+        const site = url.searchParams.get("site");
+        const page = url.searchParams.get("page") ?? "1";
+        if (!accountIdPattern.test(id) || (site !== null && !accountIdPattern.test(site)) ||
+          !/^[1-9][0-9]{0,6}$/.test(page) || Number(page) > 1000000) {
+          return json({ error: "Invalid account, site, or page." }, 400);
+        }
+        try {
+          const result = await loadPage(env, id, site, Number(page));
+          return result ? json(result) : json({ error: "Account or site unavailable." }, 404);
+        } catch {
+          return json({ error: "Account details are temporarily unavailable." }, 503);
+        }
+      }
       if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/account-activity") {
         if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
         const id = url.searchParams.get("id") ?? "";

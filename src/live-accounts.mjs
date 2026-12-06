@@ -61,16 +61,19 @@ function readCounts(data, keys) {
 
 export async function fetchLiveAccountActivity(env, userId, fetcher = globalThis.fetch) {
   const data = await fetchAccountData(env, "studio_admin_account_activity_details_v1", { p_user_id: userId }, fetcher);
+  return normalizeActivity(data);
+}
+
+function normalizeActivity(data) {
   if (data === null) return null;
-  if (!date(data?.asOf) || !["Free", "Pro Creator", "Pro Plus"].includes(data.plan) ||
-      !Array.isArray(data.titles) || data.titles.length > 10 ||
-      !Array.isArray(data.sites) || data.sites.length > 10 ||
+  if (!date(data?.asOf) || !Array.isArray(data.titles) || data.titles.length > 10 ||
+      (data.sites !== undefined && (!Array.isArray(data.sites) || data.sites.length > 10)) ||
       !Array.isArray(data.models) || data.models.length > 15) throw invalid();
   const titles = data.titles.map((row) => {
     if (!text(row?.title, 320) || !date(row.savedAt)) throw invalid();
     return { title: row.title, savedAt: row.savedAt };
   });
-  const sites = data.sites.map((row) => {
+  const sites = (data.sites ?? []).map((row) => {
     if (!row || !(text(row.name, 240) || row.name === null) ||
       !(row.domain === null || /^[a-zA-Z0-9.-]{1,253}$/.test(row.domain)) || !count(row.urlCount)) throw invalid();
     return { name: row.name, domain: row.domain, urlCount: row.urlCount };
@@ -83,4 +86,49 @@ export async function fetchLiveAccountActivity(env, userId, fetcher = globalThis
   });
   return { asOf: data.asOf, plan: data.plan, titles, sites, models,
     activity: readCounts(data.activity, activityKeys), builderCredits: readCounts(data.builderCredits, ["free", "pro"]) };
+}
+
+function rowsOf(value, max, map) {
+  if (!Array.isArray(value) || value.length > max) throw invalid();
+  return value.map(map);
+}
+function siteInfo(row) {
+  if (!accountIdPattern.test(row?.id ?? "") || !(row.name === null || text(row.name, 240)) ||
+    !(row.domain === null || /^[a-zA-Z0-9.-]{1,253}$/.test(row.domain)) ||
+    ![row.urls, row.articles, row.keywords].every(count)) throw invalid();
+  const { id, name, domain, urls, articles, keywords } = row;
+  return { id, name, domain, urls, articles, keywords };
+}
+function itemAt(row, key, max) {
+  if (!row || !(row[key] === null || text(row[key], max)) || !date(row.at)) throw invalid();
+  return { [key]: row[key], at: row.at };
+}
+
+export async function fetchLiveAccountPage(env, userId, siteId, page, fetcher = globalThis.fetch) {
+  const data = await fetchAccountData(env, "studio_admin_account_page_v1",
+    { p_user_id: userId, p_site_id: siteId, p_page: page }, fetcher);
+  if (data === null) return null;
+  const { profile, asOf } = data;
+  if (!profile || !(profile.name === null || text(profile.name, 320)) ||
+    !(profile.email === null || text(profile.email, 320)) || !date(asOf)) throw invalid();
+  const identity = { name: profile.name, email: profile.email };
+  if (siteId) {
+    const website = siteInfo(data.website);
+    const fields = ["onPageAudits", "technicalAudits", "backlinks", "outreach", "modelEntries"];
+    if (website.id !== siteId || !fields.every((key) => count(data.website[key]))) throw invalid();
+    const siteActivity = Object.fromEntries(fields.map((key) => [key, data.website[key]]));
+    return { profile: identity, asOf, website, siteActivity,
+      articles: rowsOf(data.articles, 25, (row) => itemAt(row, "title", 320)),
+      keywords: rowsOf(data.keywords, 25, (row) => itemAt(row, "keyword", 320)) };
+  }
+  if (!count(data.builderTotal) || !count(data.modelEntries)) throw invalid();
+  const { activity, titles, models } = normalizeActivity(data);
+  return { profile: identity, asOf, activity, titles, models, builderTotal: data.builderTotal, modelEntries: data.modelEntries,
+    websites: rowsOf(data.websites, 25, siteInfo),
+    builderSites: rowsOf(data.builderSites, 25, (row) => {
+      if (!row || !(row.name === null || text(row.name, 240)) ||
+        typeof row.published !== "boolean" || !date(row.updatedAt)) throw invalid();
+      return { name: row.name, published: row.published, updatedAt: row.updatedAt };
+    }),
+    recent: rowsOf(data.recent, 20, (row) => itemAt(row, "category", 80)) };
 }

@@ -3,14 +3,14 @@ export default function Dashboard() {
     <>
       <a className="skip" href="#main">Skip to dashboard</a>
       <aside className="rail">
-        <a className="brand" href="#overview" aria-label="Do It With AI Studio Admin overview">
+        <a className="brand" href="/#overview" aria-label="Do It With AI Studio Admin overview">
           <span className="brand-mark" aria-hidden="true">D<span>.</span></span>
           <span><strong>Studio Admin</strong><small>Do It With AI</small></span>
         </a>
         <nav aria-label="Dashboard">
-          <a href="#overview" data-nav="overview"><span className="nav-icon overview-icon" aria-hidden="true"></span>Overview</a>
-          <a href="#accounts" data-nav="accounts"><span className="nav-icon accounts-icon" aria-hidden="true"></span>Accounts</a>
-          <a href="#tools" data-nav="tools"><span className="nav-icon tools-icon" aria-hidden="true"></span>Tools</a>
+          <a href="/#overview" data-nav="overview"><span className="nav-icon overview-icon" aria-hidden="true"></span>Overview</a>
+          <a href="/#accounts" data-nav="accounts"><span className="nav-icon accounts-icon" aria-hidden="true"></span>Accounts</a>
+          <a href="/#tools" data-nav="tools"><span className="nav-icon tools-icon" aria-hidden="true"></span>Tools</a>
         </nav>
         <div className="rail-footer"><span className="owner-mark" aria-hidden="true">O</span><span><strong>Owner workspace</strong><small>Prototype</small></span></div>
       </aside>
@@ -72,11 +72,11 @@ export default function Dashboard() {
             </div>
             <div className="overview-grid summary-grid" data-demo-only>
               <section className="panel">
-                <div className="panel-heading"><div><h2>Recent signups</h2><p>Newest demo accounts</p></div><a className="inline-link" href="#accounts">View accounts</a></div>
+                <div className="panel-heading"><div><h2>Recent signups</h2><p>Newest demo accounts</p></div><a className="inline-link" href="/#accounts">View accounts</a></div>
                 <div id="recent-accounts"></div>
               </section>
               <section className="panel">
-                <div className="panel-heading"><div><h2>Most-used tools</h2><p>Completed runs in this range</p></div><a className="inline-link" href="#tools">View tools</a></div>
+                <div className="panel-heading"><div><h2>Most-used tools</h2><p>Completed runs in this range</p></div><a className="inline-link" href="/#tools">View tools</a></div>
                 <div id="top-tools"></div>
               </section>
             </div>
@@ -97,13 +97,13 @@ export default function Dashboard() {
               <div id="tool-list" aria-live="polite"></div>
             </div>
           </section>
+          <section id="account-page" className="view account-page" aria-labelledby="page-title" hidden></section>
           <footer id="dataset-footer"></footer>
         </main>
       </div>
       <dialog id="account-detail" aria-labelledby="detail-title">
         <div className="dialog-head"><div><h2 id="detail-title"></h2><p id="detail-subtitle"></p></div><form method="dialog"><button aria-label="Close account details">Close</button></form></div>
         <dl id="detail-fields"></dl>
-        <div id="detail-activity" className="detail-activity" aria-live="polite" hidden></div>
       </dialog>
     </>
   );
