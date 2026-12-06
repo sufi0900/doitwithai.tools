@@ -15,6 +15,7 @@ import {
   getCachedTopicSearch,
   setCachedDomainResearch,
   setCachedTopicSearch,
+  withHardTimeout,
 } from "@/lib/studio/writer-kv-resilience.server";
 import { discoverBalancedSitemapLinks } from "./internal-linking-engine";
 import { parseBrief, parseBriefDirectives } from "./model";
@@ -82,12 +83,21 @@ const aiKeywordSchema = z.object({
   eeatSignals: z.array(z.string().min(5).max(220)).min(2).max(5),
 });
 
+export type AtomicResearchTimeouts = {
+  internalLinksMs?: number;
+  webResearchMs?: number;
+  searchMs?: number;
+  competitorInnerMs?: number;
+  keywordIntentMs?: number;
+};
+
 export type AtomicResearchDeps = {
   generate?: typeof getGeminiClient;
   configured?: (model: string) => boolean;
   limit?: typeof checkAiToolRateLimit;
   fetchPage?: typeof fetchPublic;
   kv?: StudioKvBinding | null;
+  timeouts?: AtomicResearchTimeouts;
   groundedSearch?: (params: {
     query: string;
     brief: string;
@@ -96,6 +106,34 @@ export type AtomicResearchDeps = {
     signal?: AbortSignal;
   }) => Promise<StudioGroundedSearchResult>;
 };
+
+async function runBoundedStep<T>(opts: {
+  outerSignal?: AbortSignal;
+  timeoutMs: number;
+  label: string;
+  run: (signal: AbortSignal) => Promise<T>;
+}): Promise<T> {
+  if (opts.outerSignal?.aborted) {
+    throw opts.outerSignal.reason instanceof Error
+      ? opts.outerSignal.reason
+      : new DOMException("Aborted", "AbortError");
+  }
+  const local = new AbortController();
+  const onOuterAbort = () => local.abort(opts.outerSignal?.reason);
+  opts.outerSignal?.addEventListener("abort", onOuterAbort, { once: true });
+  try {
+    return await withHardTimeout(
+      opts.run(local.signal),
+      opts.timeoutMs,
+      opts.label,
+    );
+  } catch (err) {
+    local.abort(err);
+    throw err;
+  } finally {
+    opts.outerSignal?.removeEventListener("abort", onOuterAbort);
+  }
+}
 
 function defaultBenchmarks(targetWords: number): ResearchCompetitorBenchmarks {
   return {
@@ -275,53 +313,70 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
       }
 
       if (data.stage === "internal_links") {
+        const internalLinksMs = deps.timeouts?.internalLinksMs ?? 15_000;
         let links: ResearchLinkItem[] = prev.internalLinks || [];
         let origin = prev.siteScanned;
         let warnings = [...(prev.warnings || [])];
         let cacheHit = false;
+        let fellBack = false;
 
         if (targetSite) {
-          const cached = await getCachedDomainResearch<ResearchLinkItem>(targetSite, deps.kv);
-          if (cached && cached.links.length > 0) {
-            cacheHit = true;
-            links = cached.links;
-            origin = cached.origin;
-          } else {
-            // Phase 1 Universal Balanced Discovery: reads sitemap / sitemapindex across ALL
-            // page types (blogs, guides, pillars, services, tools) without the legacy >=25 skip.
-            const balanced = await discoverBalancedSitemapLinks({
-              rawSiteUrl: targetSite,
-              topic,
-              keyword: focusKw,
-              signal: req.signal,
-              fetcher,
-              maxResults: 36,
-            }).catch(() => ({ links: [] as ResearchLinkItem[], warnings: [] as string[], origin: undefined }));
+          try {
+            await runBoundedStep({
+              outerSignal: req.signal,
+              timeoutMs: internalLinksMs,
+              label: "internal_links",
+              run: async (stepSignal) => {
+                const cached = await getCachedDomainResearch<ResearchLinkItem>(targetSite, deps.kv);
+                if (cached && cached.links.length > 0) {
+                  cacheHit = true;
+                  links = cached.links;
+                  origin = cached.origin;
+                  return;
+                }
+                // Phase 1 Universal Balanced Discovery: reads sitemap / sitemapindex across ALL
+                // page types (blogs, guides, pillars, services, tools) without the legacy >=25 skip.
+                const balanced = await discoverBalancedSitemapLinks({
+                  rawSiteUrl: targetSite,
+                  topic,
+                  keyword: focusKw,
+                  signal: stepSignal,
+                  fetcher,
+                  maxResults: 36,
+                }).catch(() => ({ links: [] as ResearchLinkItem[], warnings: [] as string[], origin: undefined }));
 
-            if (balanced.links.length > 0) {
-              links = balanced.links;
-              origin = balanced.origin;
-              warnings = [...warnings, ...balanced.warnings];
-            } else {
-              const scanned = await discoverSiteInternalLinks(
-                targetSite,
-                topic,
-                focusKw,
-                req.signal,
-                fetcher,
-              ).catch(() => ({ links: [], warnings: ["Site crawl skipped"], origin: undefined }));
-              links = scanned.links;
-              origin = scanned.origin;
-              warnings = [...warnings, ...scanned.warnings];
-            }
+                if (balanced.links.length > 0) {
+                  links = balanced.links;
+                  origin = balanced.origin;
+                  warnings = [...warnings, ...balanced.warnings];
+                } else {
+                  const scanned = await discoverSiteInternalLinks(
+                    targetSite,
+                    topic,
+                    focusKw,
+                    stepSignal,
+                    fetcher,
+                  ).catch(() => ({ links: [], warnings: ["Site crawl skipped"], origin: undefined }));
+                  links = scanned.links;
+                  origin = scanned.origin;
+                  warnings = [...warnings, ...scanned.warnings];
+                }
 
-            if (origin && links.length > 0) {
-              await setCachedDomainResearch(
-                targetSite,
-                { origin, links, warnings, cachedAt: new Date().toISOString() },
-                deps.kv,
-              );
-            }
+                if (origin && links.length > 0) {
+                  await setCachedDomainResearch(
+                    targetSite,
+                    { origin, links, warnings, cachedAt: new Date().toISOString() },
+                    deps.kv,
+                  );
+                }
+              },
+            });
+          } catch {
+            fellBack = true;
+            warnings = [
+              ...warnings,
+              "Internal link scan timed out — continuing with saved links.",
+            ];
           }
         }
 
@@ -329,7 +384,11 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           {
             ok: true,
             stage: data.stage,
-            provider: cacheHit ? "kv-cache" : "balanced-sitemap-crawl",
+            provider: cacheHit
+              ? "kv-cache"
+              : fellBack
+                ? "graceful-fallback"
+                : "balanced-sitemap-crawl",
             cacheHit,
             packet: makeBasePacket({ internalLinks: links, siteScanned: origin, warnings }),
           },
@@ -338,6 +397,10 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
       }
 
       if (data.stage === "web_research") {
+        const webResearchMs = deps.timeouts?.webResearchMs ?? 16_000;
+        const searchMs = deps.timeouts?.searchMs ?? 11_000;
+        const competitorInnerMs = deps.timeouts?.competitorInnerMs ?? 5_000;
+
         let cacheHit = false;
         let grounded: StudioGroundedSearchResult = {
           groundedSummary: "",
@@ -351,151 +414,232 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           snippets: [],
           warnings: [],
         };
+        const nonBlockingWarnings: string[] = [];
 
-        if (data.includeWebResearch) {
-          const cached = await getCachedTopicSearch<
-            StudioGroundedSearchResult,
-            { links: ResearchLinkItem[]; snippets: string[]; warnings: string[] }
-          >(focusKw, data.language, deps.kv);
+        try {
+          return await runBoundedStep({
+            outerSignal: req.signal,
+            timeoutMs: webResearchMs,
+            label: "web_research",
+            run: async (stageSignal) => {
+              if (data.includeWebResearch) {
+                const cached = await getCachedTopicSearch<
+                  StudioGroundedSearchResult,
+                  { links: ResearchLinkItem[]; snippets: string[]; warnings: string[] }
+                >(focusKw, data.language, deps.kv).catch(() => null);
 
-          if (cached && cached.groundedResult) {
-            cacheHit = true;
-            grounded = cached.groundedResult;
-            webRes = cached.webResult || webRes;
-          } else {
-            const [gOut, wOut] = await Promise.all([
-              deps.groundedSearch
-                ? deps
-                    .groundedSearch({
-                      query: focusKw,
-                      brief: data.brief,
-                      language: data.language,
-                      timeoutMs: 10_000,
-                      signal: req.signal,
-                    })
-                    .catch(() => grounded)
-                : Promise.resolve(grounded),
-              discoverPublicAuthorityLinks(topic, focusKw, data.language, req.signal, fetcher).catch(
-                () => webRes,
-              ),
-            ]);
-            grounded = gOut;
-            webRes = wOut;
-            if (grounded.groundedSources.length > 0 || webRes.links.length > 0) {
-              await setCachedTopicSearch(
-                focusKw,
-                data.language,
-                { groundedResult: grounded, webResult: webRes, cachedAt: new Date().toISOString() },
-                deps.kv,
-              );
-            }
-          }
-        }
+                if (cached && cached.groundedResult) {
+                  cacheHit = true;
+                  grounded = cached.groundedResult;
+                  webRes = cached.webResult || webRes;
+                } else {
+                  const [gOut, wOut] = await Promise.all([
+                    deps.groundedSearch
+                      ? runBoundedStep({
+                          outerSignal: stageSignal,
+                          timeoutMs: searchMs,
+                          label: "grounded_search",
+                          run: (s) =>
+                            deps.groundedSearch!({
+                              query: focusKw,
+                              brief: data.brief,
+                              language: data.language,
+                              timeoutMs: searchMs,
+                              signal: s,
+                            }),
+                        }).catch(() => {
+                          nonBlockingWarnings.push(
+                            "Live grounded search timed out — using partial/fallback sources.",
+                          );
+                          return grounded;
+                        })
+                      : Promise.resolve(grounded),
+                    runBoundedStep({
+                      outerSignal: stageSignal,
+                      timeoutMs: searchMs,
+                      label: "public_authority_links",
+                      run: (s) =>
+                        discoverPublicAuthorityLinks(topic, focusKw, data.language, s, fetcher),
+                    }).catch(() => {
+                      nonBlockingWarnings.push(
+                        "Public authority link scan timed out — continuing.",
+                      );
+                      return webRes;
+                    }),
+                  ]);
+                  grounded = gOut;
+                  webRes = wOut;
+                  if (grounded.groundedSources.length > 0 || webRes.links.length > 0) {
+                    await setCachedTopicSearch(
+                      focusKw,
+                      data.language,
+                      {
+                        groundedResult: grounded,
+                        webResult: webRes,
+                        cachedAt: new Date().toISOString(),
+                      },
+                      deps.kv,
+                    ).catch(() => {});
+                  }
+                }
+              }
 
-        const rawExternal: ResearchLinkItem[] = [];
-        const seen = new Set<string>();
-        for (const gs of grounded.groundedSources || []) {
-          if (gs.url && !seen.has(gs.url) && isFirstPartyAuthorityUrl(gs.url, data.websiteUrl)) {
-            seen.add(gs.url);
-            rawExternal.push({
-              url: gs.url,
-              title: gs.title,
-              snippet: gs.snippet,
-              sourceKind: "external",
-              relevanceScore: 10,
-            });
-          }
-        }
-        for (const wl of webRes.links) {
-          if (wl.url && !seen.has(wl.url) && isFirstPartyAuthorityUrl(wl.url, data.websiteUrl)) {
-            seen.add(wl.url);
-            rawExternal.push(wl);
-          }
-        }
+              const rawExternal: ResearchLinkItem[] = [];
+              const seen = new Set<string>();
+              for (const gs of grounded.groundedSources || []) {
+                if (gs.url && !seen.has(gs.url) && isFirstPartyAuthorityUrl(gs.url, data.websiteUrl)) {
+                  seen.add(gs.url);
+                  rawExternal.push({
+                    url: gs.url,
+                    title: gs.title,
+                    snippet: gs.snippet,
+                    sourceKind: "external",
+                    relevanceScore: 10,
+                  });
+                }
+              }
+              for (const wl of webRes.links) {
+                if (wl.url && !seen.has(wl.url) && isFirstPartyAuthorityUrl(wl.url, data.websiteUrl)) {
+                  seen.add(wl.url);
+                  rawExternal.push(wl);
+                }
+              }
 
-        const externalPolicy = inferWorkspaceExternalPolicy({
-          topic: `${focusKw} ${topic}`,
-        });
-        const partitionedExternal = partitionResearchSources({
-          candidates: rawExternal.map((l) => ({
-            url: l.url,
-            title: l.title,
-            snippet: l.snippet,
-          })),
-          ownSiteOrigin: data.websiteUrl,
-          declaredCompetitorDomains: data.declaredCompetitorDomains,
-          policy: externalPolicy,
-          topicQuery: `${focusKw} ${topic}`,
-        });
-        const mergedExternal: ResearchLinkItem[] = toResearchExternalLinks(
-          partitionedExternal.approvedExternalBucket,
-        );
-
-        const [benchmarks, declaredInsights] = await Promise.all([
-          mergedExternal.length > 0
-            ? analyzeCompetitorUrls(
-                mergedExternal
-                  .slice(0, 2)
-                  .map((l) => l.url)
-                  .filter((u) => u !== data.refreshSource?.url),
-                effectiveTargetWords,
-                req.signal,
-                fetcher,
-              ).catch(() => defaultBenchmarks(effectiveTargetWords))
-            : Promise.resolve(defaultBenchmarks(effectiveTargetWords)),
-          data.includeWebResearch && data.declaredCompetitorDomains.length > 0
-            ? evaluateDeclaredCompetitors({
-                competitorUrls: data.declaredCompetitorDomains,
+              const externalPolicy = inferWorkspaceExternalPolicy({
+                topic: `${focusKw} ${topic}`,
+              });
+              const partitionedExternal = partitionResearchSources({
+                candidates: rawExternal.map((l) => ({
+                  url: l.url,
+                  title: l.title,
+                  snippet: l.snippet,
+                })),
+                ownSiteOrigin: data.websiteUrl,
+                declaredCompetitorDomains: data.declaredCompetitorDomains,
+                policy: externalPolicy,
                 topicQuery: `${focusKw} ${topic}`,
-                existingOutlineHeadings: parsed.outline.map((o) => o.heading),
-                kv: deps.kv,
-                signal: req.signal,
-                maxLiveChecks: 2,
-                fetcher,
-              }).catch(() => [])
-            : Promise.resolve([]),
-        ]);
-        const declaredAngles = declaredInsights
-          .filter((item) => item.status === "accepted")
-          .flatMap((item) =>
-            item.uniqueSubtopics.map(
-              (subtopic) => `Differentiator vs. ${item.domain}: ${subtopic}`,
-            ),
-          )
-          .slice(0, 4);
+              });
+              const mergedExternal: ResearchLinkItem[] = toResearchExternalLinks(
+                partitionedExternal.approvedExternalBucket,
+              );
 
-        const researchMode: ResearchPacket["researchMode"] =
-          grounded.provider === "gemini-google-search"
-            ? "live-google-grounding"
-            : grounded.provider === "serper" || grounded.provider === "tavily"
-              ? "live-serp-api"
-              : mergedExternal.length > 0
-                ? "public-reference"
-                : "brief-only";
+              const [benchmarks, declaredInsights] = await Promise.all([
+                mergedExternal.length > 0
+                  ? runBoundedStep({
+                      outerSignal: stageSignal,
+                      timeoutMs: competitorInnerMs,
+                      label: "competitor_benchmarks",
+                      run: (s) =>
+                        analyzeCompetitorUrls(
+                          mergedExternal
+                            .slice(0, 2)
+                            .map((l) => l.url)
+                            .filter((u) => u !== data.refreshSource?.url),
+                          effectiveTargetWords,
+                          s,
+                          fetcher,
+                        ),
+                    }).catch(() => {
+                      nonBlockingWarnings.push(
+                        "Competitor benchmark scan timed out at 5s — using default benchmarks.",
+                      );
+                      return defaultBenchmarks(effectiveTargetWords);
+                    })
+                  : Promise.resolve(defaultBenchmarks(effectiveTargetWords)),
+                data.includeWebResearch && data.declaredCompetitorDomains.length > 0
+                  ? runBoundedStep({
+                      outerSignal: stageSignal,
+                      timeoutMs: competitorInnerMs,
+                      label: "declared_competitors",
+                      run: (s) =>
+                        evaluateDeclaredCompetitors({
+                          competitorUrls: data.declaredCompetitorDomains,
+                          topicQuery: `${focusKw} ${topic}`,
+                          existingOutlineHeadings: parsed.outline.map((o) => o.heading),
+                          kv: deps.kv,
+                          signal: s,
+                          maxLiveChecks: 2,
+                          fetcher,
+                        }),
+                    }).catch(() => {
+                      nonBlockingWarnings.push(
+                        "Declared competitor check timed out at 5s — continuing.",
+                      );
+                      return [];
+                    })
+                  : Promise.resolve([]),
+              ]);
+              const declaredAngles = declaredInsights
+                .filter((item) => item.status === "accepted")
+                .flatMap((item) =>
+                  item.uniqueSubtopics.map(
+                    (subtopic) => `Differentiator vs. ${item.domain}: ${subtopic}`,
+                  ),
+                )
+                .slice(0, 4);
 
-        return Response.json(
-          {
-            ok: true,
-            stage: data.stage,
-            provider: cacheHit ? "kv-cache" : grounded.provider || "public-reference",
-            cacheHit,
-            packet: makeBasePacket({
-              externalLinks: mergedExternal,
-              researchMode,
-              groundedSummary: grounded.groundedSummary || undefined,
-              searchQueriesUsed: grounded.searchQueries,
-              observedQuestions: grounded.peopleAlsoAsk,
-              competitorBenchmarks: benchmarks,
-              ...(declaredAngles.length
-                ? { competitorAngles: [...declaredAngles, ...(prev.competitorAngles || [])].slice(0, 6) }
-                : {}),
-              warnings: [...(prev.warnings || []), ...webRes.warnings],
-            }),
-          },
-          { headers: { "Cache-Control": "no-store" } },
-        );
+              const researchMode: ResearchPacket["researchMode"] =
+                grounded.provider === "gemini-google-search"
+                  ? "live-google-grounding"
+                  : grounded.provider === "serper" || grounded.provider === "tavily"
+                    ? "live-serp-api"
+                    : mergedExternal.length > 0
+                      ? "public-reference"
+                      : "brief-only";
+
+              return Response.json(
+                {
+                  ok: true,
+                  stage: data.stage,
+                  provider: cacheHit ? "kv-cache" : grounded.provider || "public-reference",
+                  cacheHit,
+                  packet: makeBasePacket({
+                    externalLinks: mergedExternal,
+                    researchMode,
+                    groundedSummary: grounded.groundedSummary || undefined,
+                    searchQueriesUsed: grounded.searchQueries,
+                    observedQuestions: grounded.peopleAlsoAsk,
+                    competitorBenchmarks: benchmarks,
+                    ...(declaredAngles.length
+                      ? { competitorAngles: [...declaredAngles, ...(prev.competitorAngles || [])].slice(0, 6) }
+                      : {}),
+                    warnings: [
+                      ...(prev.warnings || []),
+                      ...webRes.warnings,
+                      ...nonBlockingWarnings,
+                    ],
+                  }),
+                },
+                { headers: { "Cache-Control": "no-store" } },
+              );
+            },
+          });
+        } catch {
+          return Response.json(
+            {
+              ok: true,
+              stage: data.stage,
+              provider: "graceful-fallback",
+              cacheHit: false,
+              packet: makeBasePacket({
+                externalLinks: prev.externalLinks || [],
+                researchMode: prev.researchMode || "brief-only",
+                competitorBenchmarks:
+                  prev.competitorBenchmarks || defaultBenchmarks(effectiveTargetWords),
+                warnings: [
+                  ...(prev.warnings || []),
+                  ...webRes.warnings,
+                  ...nonBlockingWarnings,
+                  "Web research timed out — continuing with fallback metadata.",
+                ],
+              }),
+            },
+            { headers: { "Cache-Control": "no-store" } },
+          );
+        }
       }
 
+      const keywordIntentMs = deps.timeouts?.keywordIntentMs ?? 15_000;
       const model = getGeminiModel("CONTENT_WRITER");
       if (!(deps.configured || isAiConfigured)(model)) {
         return Response.json(
@@ -511,40 +655,46 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
       }
 
       try {
-        const aiRes = await (deps.generate || getGeminiClient)().generate(
-          {
-            model,
-            max_output_tokens: 1600,
-            store: false,
-            input: [
+        const aiRes = await runBoundedStep({
+          outerSignal: req.signal,
+          timeoutMs: keywordIntentMs,
+          label: "keyword_intent",
+          run: (stageSignal) =>
+            (deps.generate || getGeminiClient)().generate(
               {
-                role: "system",
-                content:
-                  "You are an SEO, AEO & Information Gain research strategist. Analyze the brief and grounded web findings to return primaryKeyword (2-6 words), searchIntent, secondaryKeywords, lsiEntities, 5-6 PAA questionsToAnswer ending with '?', competitorAngles, and eeatSignals. Never fabricate URLs or statistics. Return only requested JSON.",
+                model,
+                max_output_tokens: 1600,
+                store: false,
+                input: [
+                  {
+                    role: "system",
+                    content:
+                      "You are an SEO, AEO & Information Gain research strategist. Analyze the brief and grounded web findings to return primaryKeyword (2-6 words), searchIntent, secondaryKeywords, lsiEntities, 5-6 PAA questionsToAnswer ending with '?', competitorAngles, and eeatSignals. Never fabricate URLs or statistics. Return only requested JSON.",
+                  },
+                  {
+                    role: "user",
+                    content: JSON.stringify({
+                      brief: data.brief,
+                      topic,
+                      keyword: focusKw,
+                      audience: data.audience,
+                      language: data.language,
+                      groundedSummary: prev.groundedSummary?.slice(0, 2200) || "",
+                      internalPagesFound: (prev.internalLinks || []).slice(0, 8).map((l) => l.title),
+                    }),
+                  },
+                ],
+                text: {
+                  format: geminiTextFormat(aiKeywordSchema, "writer_keyword_intent"),
+                },
               },
-              {
-                role: "user",
-                content: JSON.stringify({
-                  brief: data.brief,
-                  topic,
-                  keyword: focusKw,
-                  audience: data.audience,
-                  language: data.language,
-                  groundedSummary: prev.groundedSummary?.slice(0, 2200) || "",
-                  internalPagesFound: (prev.internalLinks || []).slice(0, 8).map((l) => l.title),
-                }),
+              { timeout: keywordIntentMs, maxRetries: 0, deadline: stageSignal } as {
+                timeout?: number;
+                maxRetries?: number;
+                deadline?: AbortSignal;
               },
-            ],
-            text: {
-              format: geminiTextFormat(aiKeywordSchema, "writer_keyword_intent"),
-            },
-          },
-          { timeout: 20_000, maxRetries: 0, deadline: req.signal } as {
-            timeout?: number;
-            maxRetries?: number;
-            deadline?: AbortSignal;
-          },
-        );
+            ),
+        });
 
         const parsedAi = aiKeywordSchema.parse(aiRes.output_parsed);
         const mergedQuestions = [...parsedAi.questionsToAnswer, ...fanOutQuestions]
@@ -570,8 +720,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           },
           { headers: { "Cache-Control": "no-store" } },
         );
-      } catch (aiErr) {
-        if (req.signal.aborted) throw aiErr;
+      } catch {
         return Response.json(
           {
             ok: true,

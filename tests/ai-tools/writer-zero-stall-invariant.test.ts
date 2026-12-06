@@ -1,0 +1,299 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAtomicResearchHandler } from "../../features/writer-workspace/research-atomic.server";
+import { createAtomicRunner } from "../../features/writer-workspace/writer-atomic-runner";
+import { createWriterPipeline } from "../../features/writer-workspace/writer-pipeline";
+import {
+  blankProject,
+  makeSection,
+  setSectionBody,
+  workspace,
+} from "../../features/writer-workspace/model";
+import { withHardTimeout } from "../../lib/studio/writer-kv-resilience.server";
+import { executeStudioGroundedSearch } from "../../lib/studio/studio-llm-gateway.server";
+
+function createMockKv() {
+  const store = new Map<string, string>();
+  return {
+    get: async (key: string) => store.get(key) ?? null,
+    put: async (key: string, value: string) => {
+      store.set(key, value);
+    },
+    delete: async (key: string) => {
+      store.delete(key);
+    },
+  };
+}
+
+function makeAtomicRequest(stage: string, extra: Record<string, unknown> = {}) {
+  return new Request("https://writer.internal/api/writer-workspace/research-atomic", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      requestId: `req-zero-stall-${stage}`,
+      stage,
+      brief: "Topic: How to Find Striking Distance Keywords in GSC\nKeyword: striking distance keywords",
+      keyword: "striking distance keywords",
+      websiteUrl: "https://doitwithai.tools",
+      audience: "SEO specialists",
+      language: "English",
+      includeWebResearch: true,
+      ...extra,
+    }),
+  });
+}
+
+test("internal_links resolves within timeout budget with ok:true when upstream fetch hangs or returns 500", async () => {
+  const kv = createMockKv();
+  const hangingHandler = createAtomicResearchHandler({
+    kv,
+    configured: () => false,
+    limit: async () => ({ allowed: true, remaining: 50, retryAfterSeconds: 0 }),
+    fetchPage: (async () => new Promise<never>(() => {})) as any,
+    timeouts: { internalLinksMs: 60 },
+  });
+
+  const startedAt = Date.now();
+  const res = await hangingHandler(makeAtomicRequest("internal_links"));
+  const elapsedMs = Date.now() - startedAt;
+  const json = (await res.json()) as {
+    ok: boolean;
+    provider: string;
+    packet: { warnings: string[] };
+  };
+
+  assert.equal(res.status, 200);
+  assert.equal(json.ok, true);
+  assert.equal(json.provider, "graceful-fallback");
+  assert.ok(elapsedMs < 1_000, `Expected < 1000ms, got ${elapsedMs}ms`);
+  assert.ok(json.packet.warnings.some((w) => /timed out/i.test(w)));
+
+  const error500Handler = createAtomicResearchHandler({
+    kv: createMockKv(),
+    configured: () => false,
+    limit: async () => ({ allowed: true, remaining: 50, retryAfterSeconds: 0 }),
+    fetchPage: (async () => ({
+      ok: false,
+      status: 500,
+      url: "https://doitwithai.tools/sitemap.xml",
+      text: "",
+      headers: new Headers(),
+    })) as any,
+    timeouts: { internalLinksMs: 100 },
+  });
+  const res500 = await error500Handler(makeAtomicRequest("internal_links"));
+  const json500 = (await res500.json()) as { ok: boolean };
+  assert.equal(res500.status, 200);
+  assert.equal(json500.ok, true);
+});
+
+test("web_research with hanging groundedSearch and 429/500 fetches resolves cleanly with ok:true", async () => {
+  const handler = createAtomicResearchHandler({
+    kv: createMockKv(),
+    configured: () => false,
+    limit: async () => ({ allowed: true, remaining: 50, retryAfterSeconds: 0 }),
+    groundedSearch: async () => new Promise<never>(() => {}),
+    fetchPage: (async () => {
+      throw new Error("HTTP 429 Too Many Requests");
+    }) as any,
+    timeouts: { webResearchMs: 120, searchMs: 50, competitorInnerMs: 50 },
+  });
+
+  const startedAt = Date.now();
+  const res = await handler(makeAtomicRequest("web_research"));
+  const elapsedMs = Date.now() - startedAt;
+  const json = (await res.json()) as {
+    ok: boolean;
+    packet: {
+      competitorBenchmarks: { targetWordsMin: number };
+      warnings: string[];
+    };
+  };
+
+  assert.equal(res.status, 200);
+  assert.equal(json.ok, true);
+  assert.ok(elapsedMs < 1_000, `Expected < 1000ms, got ${elapsedMs}ms`);
+  assert.ok(json.packet.competitorBenchmarks.targetWordsMin >= 900);
+  assert.ok(json.packet.warnings.some((w) => /timed out/i.test(w)));
+});
+
+test("web_research preserves partial grounded sources when competitor scans hang past inner timeout", async () => {
+  const handler = createAtomicResearchHandler({
+    kv: createMockKv(),
+    configured: () => false,
+    limit: async () => ({ allowed: true, remaining: 50, retryAfterSeconds: 0 }),
+    groundedSearch: async () => ({
+      provider: "gemini-google-search",
+      groundedSummary: "Google Search Console reveals striking distance queries ranking on page 2.",
+      searchQueries: ["striking distance keywords gsc"],
+      groundedSources: [
+        {
+          url: "https://developers.google.com/search/docs/monitor-debug/search-console-start",
+          title: "Search Console Documentation",
+          snippet: "Track impressions and average position in Google Search Console.",
+        },
+        {
+          url: "https://ahrefs.com/blog/gsc-guide",
+          title: "Competitor Post",
+          snippet: "Should be filtered out as declared competitor.",
+        },
+      ],
+      peopleAlsoAsk: ["How do I find striking distance keywords in GSC?"],
+    }),
+    fetchPage: (async () => new Promise<never>(() => {})) as any,
+    timeouts: { webResearchMs: 600, searchMs: 150, competitorInnerMs: 50 },
+  });
+
+  const startedAt = Date.now();
+  const res = await handler(
+    makeAtomicRequest("web_research", {
+      declaredCompetitorDomains: ["ahrefs.com"],
+    }),
+  );
+  const elapsedMs = Date.now() - startedAt;
+  const json = (await res.json()) as {
+    ok: boolean;
+    packet: {
+      externalLinks: Array<{ url: string }>;
+      warnings: string[];
+      competitorBenchmarks: { analyzedPages: unknown[] };
+    };
+  };
+
+  assert.equal(res.status, 200);
+  assert.equal(json.ok, true);
+  assert.ok(elapsedMs < 1_000, `Expected < 1000ms, got ${elapsedMs}ms`);
+  assert.ok(
+    json.packet.externalLinks.some((l) => l.url.includes("developers.google.com")),
+    "Expected grounded non-competitor source to be preserved",
+  );
+  assert.equal(json.packet.competitorBenchmarks.analyzedPages.length, 0);
+  assert.ok(json.packet.warnings.some((w) => /5s|timed out/i.test(w)));
+});
+
+test("writer-atomic-runner gracefully skips hanging or 429/500 research and featured_image steps", async () => {
+  const stages: Array<"internal_links" | "web_research" | "keyword_intent"> = [
+    "internal_links",
+    "web_research",
+    "keyword_intent",
+  ];
+
+  for (const stage of stages) {
+    const project = blankProject();
+    project.keywordCluster.primaryKeyword = "striking distance keywords";
+    const store = {
+      current: { current: project },
+      update: (patch: any) => {
+        store.current.current = typeof patch === "function" ? patch(store.current.current) : patch;
+        return store.current.current;
+      },
+      save: async () => {},
+    };
+
+    const hangingRunner = createAtomicRunner(
+      store,
+      async () => new Promise<never>(() => {}),
+      () => 1,
+      { internal_links: 50, web_research: 50, keyword_intent: 50, featured_image: 50 },
+    );
+
+    const outHang = await hangingRunner.runResearchSubStep(stage, new AbortController(), 1);
+    assert.equal(outHang.ok, true);
+    assert.equal(outHang.provider, "graceful-skip");
+
+    const errorRunner = createAtomicRunner(
+      store,
+      async () =>
+        new Response(JSON.stringify({ error: "Rate limited" }), {
+          status: 429,
+          headers: { "Content-Type": "application/json" },
+        }),
+      () => 1,
+      { internal_links: 50, web_research: 50, keyword_intent: 50, featured_image: 50 },
+    );
+
+    const out429 = await errorRunner.runResearchSubStep(stage, new AbortController(), 1);
+    assert.equal(out429.ok, true);
+    assert.equal(out429.provider, "graceful-skip");
+  }
+
+  // Hanging save during featured_image falls back without throwing
+  const featuredProject = blankProject();
+  featuredProject.keywordCluster.primaryKeyword = "striking distance keywords";
+  const featuredStore = {
+    current: { current: featuredProject },
+    update: (patch: any) => {
+      featuredStore.current.current =
+        typeof patch === "function" ? patch(featuredStore.current.current) : patch;
+      return featuredStore.current.current;
+    },
+    save: async () => new Promise<never>(() => {}),
+  };
+  const featuredRunner = createAtomicRunner(
+    featuredStore,
+    async () => new Response("{}", { status: 200 }),
+    () => 1,
+    { featured_image: 50 },
+  );
+  const featuredOk = await featuredRunner.runFeaturedImageStep(new AbortController(), 1);
+  assert.equal(featuredOk, true);
+  assert.ok(workspace(featuredStore.current.current).featuredBanner?.headline);
+});
+
+test("editorial_review handles upstream 429/500 and hanging timeout budget without halting", async () => {
+  const project = blankProject();
+  project.keywordCluster.primaryKeyword = "striking distance keywords";
+  project.sections = [
+    setSectionBody(
+      makeSection({ heading: "How to Find Striking Distance Queries", subheadings: [], words: 250 }, 0),
+      "Open Google Search Console and filter queries ranking in positions 8 through 20. ".repeat(6),
+    ),
+  ];
+  const store = {
+    current: { current: project },
+    update: (patch: any) => {
+      store.current.current = typeof patch === "function" ? patch(store.current.current) : patch;
+      return store.current.current;
+    },
+    save: async () => {},
+  };
+
+  // Non-strict 500 failure saves & finishes cleanly
+  const pipeline500 = createWriterPipeline(
+    store,
+    async () => new Response(JSON.stringify({ error: "Upstream 500" }), { status: 500 }),
+    () => 1,
+    false,
+  );
+  await pipeline500.runEnrichmentStep(new AbortController(), 1, false);
+  assert.equal(workspace(store.current.current).run.status, "done");
+
+  // Hard timeout fallback pattern used by Background DO unlocks cleanly
+  const hangAbort = new AbortController();
+  const pipelineHang = createWriterPipeline(
+    store,
+    async () => new Promise<never>(() => {}),
+    () => 1,
+    false,
+  );
+  await assert.rejects(
+    () => withHardTimeout(pipelineHang.runEnrichmentStep(hangAbort, 1, false), 60, "editorial_review"),
+    /editorial_review timed out after 60ms/,
+  );
+  hangAbort.abort();
+});
+
+test("executeStudioGroundedSearch exits immediately when caller signal is already aborted", async () => {
+  const abort = new AbortController();
+  abort.abort();
+  const startedAt = Date.now();
+  const res = await executeStudioGroundedSearch({
+    query: "striking distance keywords",
+    brief: "GSC guide",
+    timeoutMs: 12_000,
+    signal: abort.signal,
+  });
+  const elapsedMs = Date.now() - startedAt;
+  assert.ok(elapsedMs < 250, `Expected immediate exit on aborted signal, took ${elapsedMs}ms`);
+  assert.equal(res.groundedSources.length, 0);
+});

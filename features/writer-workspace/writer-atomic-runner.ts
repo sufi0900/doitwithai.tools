@@ -1,3 +1,4 @@
+import { withHardTimeout } from "@/lib/studio/writer-kv-resilience.server";
 import {
   defaultFeaturedBanner,
   evaluateAltText,
@@ -39,6 +40,7 @@ export function createAtomicRunner(
   },
   transport: WriterTransport,
   epoch: () => number,
+  timeouts?: Partial<Record<AtomicResearchSubStep | "featured_image", number>>,
 ) {
   const { current, update, save } = store;
 
@@ -68,7 +70,7 @@ export function createAtomicRunner(
         stageId: "analyze",
         label: "Classifying article format, niche policy & word budget...",
         detail: "Classifying format & niche policy",
-        timeoutMs: 12_000,
+        timeoutMs: timeouts?.brief_policy ?? 12_000,
       },
       internal_links: {
         stageId: "internal_links",
@@ -76,19 +78,19 @@ export function createAtomicRunner(
           ? `Scanning ${targetSite} for verified internal links...`
           : "Checking workspace internal link index...",
         detail: targetSite ? `Scanning ${targetSite}` : "No website supplied",
-        timeoutMs: 18_000,
+        timeoutMs: timeouts?.internal_links ?? 18_000,
       },
       web_research: {
         stageId: "web_research",
         label: "Gathering grounded web sources & authority references...",
         detail: "Gathering live grounded web sources",
-        timeoutMs: 24_000,
+        timeoutMs: timeouts?.web_research ?? 18_000,
       },
       keyword_intent: {
         stageId: "keywords",
         label: "Mapping primary keyword, search intent & LSI entities...",
         detail: "Mapping primary & LSI entities",
-        timeoutMs: 26_000,
+        timeoutMs: timeouts?.keyword_intent ?? 18_000,
       },
     };
 
@@ -102,35 +104,45 @@ export function createAtomicRunner(
       }),
     });
 
+    const stepAbort = new AbortController();
+    const onParentAbort = () => stepAbort.abort(abort.signal.reason);
+    abort.signal.addEventListener("abort", onParentAbort, { once: true });
     try {
-      const res = await transport("/api/writer-workspace/research-atomic", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.any([abort.signal, AbortSignal.timeout(meta.timeoutMs)]),
-        body: JSON.stringify({
-          requestId: id(),
-          stage: subStep,
-          existingPacket: wCurrent.research || undefined,
-          brief:
-            p.rawUserBriefOrSourceText ||
-            `Write an article titled ${p.metaPack.h1Title || p.projectTitle}.`,
-          keyword: p.keywordCluster.primaryKeyword,
-          websiteUrl: targetSite,
-          ...(wCurrent.studioWebsite ? { workspaceSiteLocked: true } : {}),
-          ...(resolveCompetitorDomains(wCurrent).length
-            ? { declaredCompetitorDomains: resolveCompetitorDomains(wCurrent).slice(0, 10) }
-            : {}),
-          audience: p.keywordCluster.targetAudience,
-          tone: wCurrent.toneMode === "custom" ? p.keywordCluster.toneOfVoice : "auto",
-          language: wCurrent.language,
-          targetWords: wCurrent.targetWords,
-          lengthMode: wCurrent.lengthMode || "auto",
-          toneMode: wCurrent.toneMode || "auto",
-          includeWebResearch: true,
-          refreshSource: wCurrent.briefMode === "refresh" ? wCurrent.refreshSource : undefined,
-        }),
-      });
-      const json = await res.json().catch(() => null);
+      const { res, json } = await withHardTimeout(
+        (async () => {
+          const res = await transport("/api/writer-workspace/research-atomic", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: stepAbort.signal,
+            body: JSON.stringify({
+              requestId: id(),
+              stage: subStep,
+              existingPacket: wCurrent.research || undefined,
+              brief:
+                p.rawUserBriefOrSourceText ||
+                `Write an article titled ${p.metaPack.h1Title || p.projectTitle}.`,
+              keyword: p.keywordCluster.primaryKeyword,
+              websiteUrl: targetSite,
+              ...(wCurrent.studioWebsite ? { workspaceSiteLocked: true } : {}),
+              ...(resolveCompetitorDomains(wCurrent).length
+                ? { declaredCompetitorDomains: resolveCompetitorDomains(wCurrent).slice(0, 10) }
+                : {}),
+              audience: p.keywordCluster.targetAudience,
+              tone: wCurrent.toneMode === "custom" ? p.keywordCluster.toneOfVoice : "auto",
+              language: wCurrent.language,
+              targetWords: wCurrent.targetWords,
+              lengthMode: wCurrent.lengthMode || "auto",
+              toneMode: wCurrent.toneMode || "auto",
+              includeWebResearch: true,
+              refreshSource: wCurrent.briefMode === "refresh" ? wCurrent.refreshSource : undefined,
+            }),
+          });
+          const json = await res.json().catch(() => null);
+          return { res, json };
+        })(),
+        meta.timeoutMs,
+        subStep,
+      );
       if (ticket !== epoch()) return { ok: false };
       if (!res.ok || !json?.ok || !json.packet) {
         throw new Error(json?.error || `Atomic research stage "${subStep}" unavailable`);
@@ -237,22 +249,29 @@ export function createAtomicRunner(
           },
         };
       });
-      await save(current.current);
+      await save(current.current).catch(() => {});
       return { ok: true, provider: json.provider, cacheHit: Boolean(json.cacheHit) };
     } catch {
+      stepAbort.abort();
       if (ticket !== epoch()) return { ok: false };
       setStatus({
         stages: updateStageList(workspace(current.current).run.stages, {
           [meta.stageId]: { status: "skipped", detail: "Degraded gracefully — continuing" },
         }),
       });
-      await save(current.current);
+      await withHardTimeout(
+        save(current.current),
+        Math.min(2_000, meta.timeoutMs),
+        `${subStep}_fallback_save`,
+      ).catch(() => {});
       return { ok: true, provider: "graceful-skip", cacheHit: false };
+    } finally {
+      abort.signal.removeEventListener("abort", onParentAbort);
     }
   };
 
   const runFeaturedImageStep = async (abort: AbortController, ticket: number) => {
-    abort.signal.throwIfAborted();
+    const featuredTimeoutMs = timeouts?.featured_image ?? 12_000;
     const p = current.current;
     const w = workspace(p);
     setStatus({
@@ -264,30 +283,64 @@ export function createAtomicRunner(
       }),
     });
 
-    const banner = w.featuredBanner?.headline ? w.featuredBanner : defaultFeaturedBanner(p);
-    const altCheck = evaluateAltText(banner.altText, banner.headline);
-    const updated = patchWorkspace(p, {
-      featuredBanner: {
-        ...banner,
-        altScore: altCheck.score,
-        altVerdict: altCheck.verdict,
-      },
-      run: {
-        ...workspace(p).run,
-        stage: "sections",
-        stageLabel: "Featured banner ready — starting section-by-section writer...",
-        stages: updateStageList(workspace(p).run.stages, {
-          featured_image: {
-            status: "done",
-            detail: `1200×630 banner ready · Alt ${altCheck.score}/100`,
+    try {
+      await withHardTimeout(
+        (async () => {
+          abort.signal.throwIfAborted();
+          const banner = w.featuredBanner?.headline ? w.featuredBanner : defaultFeaturedBanner(p);
+          const altCheck = evaluateAltText(banner.altText, banner.headline);
+          const updated = patchWorkspace(p, {
+            featuredBanner: {
+              ...banner,
+              altScore: altCheck.score,
+              altVerdict: altCheck.verdict,
+            },
+            run: {
+              ...workspace(p).run,
+              stage: "sections",
+              stageLabel: "Featured banner ready — starting section-by-section writer...",
+              stages: updateStageList(workspace(p).run.stages, {
+                featured_image: {
+                  status: "done",
+                  detail: `1200×630 banner ready · Alt ${altCheck.score}/100`,
+                },
+              }),
+            },
+          });
+          if (ticket !== epoch()) return;
+          update(updated);
+          await save(current.current);
+        })(),
+        featuredTimeoutMs,
+        "featured_image",
+      );
+      return true;
+    } catch {
+      if (ticket !== epoch()) return false;
+      const fallbackBanner = w.featuredBanner?.headline ? w.featuredBanner : defaultFeaturedBanner(p);
+      update(
+        patchWorkspace(current.current, {
+          featuredBanner: fallbackBanner,
+          run: {
+            ...workspace(current.current).run,
+            stage: "sections",
+            stageLabel: "Fallback banner ready — starting section-by-section writer...",
+            stages: updateStageList(workspace(current.current).run.stages, {
+              featured_image: {
+                status: "skipped",
+                detail: "Fallback banner ready — continuing",
+              },
+            }),
           },
         }),
-      },
-    });
-    if (ticket !== epoch()) return false;
-    update(updated);
-    await save(current.current);
-    return true;
+      );
+      await withHardTimeout(
+        save(current.current),
+        Math.min(2_000, featuredTimeoutMs),
+        "featured_image_fallback_save",
+      ).catch(() => {});
+      return true;
+    }
   };
 
   return { runResearchSubStep, runFeaturedImageStep };

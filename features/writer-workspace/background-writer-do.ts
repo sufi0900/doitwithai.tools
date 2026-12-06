@@ -166,6 +166,118 @@ function defaultSubStepFor(step: WriterStep): WriterSubStep {
 
 const RETRY_BACKOFF_MS = [4_000, 8_000, 16_000, 26_000];
 
+const NON_BLOCKING_SUBSTEPS = new Set<WriterSubStep>([
+  "internal_links",
+  "web_research",
+  "keyword_intent",
+  "featured_image",
+  "editorial_review",
+]);
+
+function isNonBlockingSubStep(subStep: WriterSubStep): boolean {
+  return NON_BLOCKING_SUBSTEPS.has(subStep);
+}
+
+function advancePastNonBlockingStep(
+  job: Pick<Job, "forceOutline">,
+  project: Project,
+  subStep: WriterSubStep,
+): {
+  nextStep: WriterStep;
+  nextSubStep: WriterSubStep;
+  status: WriterJobStatus;
+  project: Project;
+} {
+  const wNow = workspace(project);
+  const stages = wNow.run.stages || [];
+  const markStageSkipped = (stageId: string, detail: string) =>
+    stages.map((s) => (s.id === stageId ? { ...s, status: "skipped" as const, detail } : s));
+
+  if (subStep === "internal_links") {
+    return {
+      nextStep: "research",
+      nextSubStep: "web_research",
+      status: "queued",
+      project: patchWorkspace(project, {
+        run: {
+          ...wNow.run,
+          error: undefined,
+          stages: markStageSkipped("internal_links", "Skipped after timeout — continuing"),
+        },
+      }),
+    };
+  }
+  if (subStep === "web_research") {
+    return {
+      nextStep: "research",
+      nextSubStep: "keyword_intent",
+      status: "queued",
+      project: patchWorkspace(project, {
+        run: {
+          ...wNow.run,
+          error: undefined,
+          stages: markStageSkipped("web_research", "Skipped after timeout — continuing"),
+        },
+      }),
+    };
+  }
+  if (subStep === "keyword_intent") {
+    const nextStep: WriterStep =
+      job.forceOutline || !project.sections.length ? "outline" : "draft";
+    const nextSubStep: WriterSubStep =
+      nextStep === "outline" ? "serp_outline" : "draft_section";
+    return {
+      nextStep,
+      nextSubStep,
+      status: "queued",
+      project: patchWorkspace(project, {
+        run: {
+          ...wNow.run,
+          error: undefined,
+          stages: markStageSkipped("keywords", "Fallback entity clustering ready"),
+        },
+      }),
+    };
+  }
+  if (subStep === "featured_image") {
+    return {
+      nextStep: "draft",
+      nextSubStep: "draft_section",
+      status: "queued",
+      project: patchWorkspace(project, {
+        run: {
+          ...wNow.run,
+          error: undefined,
+          stages: markStageSkipped("featured_image", "Fallback banner ready — continuing"),
+        },
+      }),
+    };
+  }
+  const finishedStages = stages.map((s) =>
+    s.id === "readability_eeat" || s.id === "infographics"
+      ? { ...s, status: "done" as const, detail: "Verified & ready" }
+      : s.id === "social_video"
+        ? { ...s, status: "skipped" as const, detail: "Available on demand in Studio" }
+        : s,
+  );
+  return {
+    nextStep: "review",
+    nextSubStep: "editorial_review",
+    status: "done",
+    project: patchWorkspace(project, {
+      studioUnlocked: true,
+      run: {
+        ...wNow.run,
+        status: "done",
+        error: undefined,
+        stage: "readability_eeat",
+        stageLabel: "Article completed and unlocked in Editor.",
+        stages: finishedStages,
+      },
+    }),
+  };
+}
+
 export class WriterJobs extends DurableObject implements WriterJobService {
   private readonly storage: Store;
   private readonly runtimeEnv: Record<string, unknown>;
@@ -330,21 +442,29 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           ? 2
           : 3;
     if (job.attempts >= maxAttempts) {
-      if (activeSubStep === "editorial_review" && !pendingSections(job.project).length) {
-        const wNow = workspace(job.project);
-        const completedProject = patchWorkspace(job.project, {
-          studioUnlocked: true,
-          run: {
-            ...wNow.run,
-            status: "done",
-            error: undefined,
-            stage: "readability_eeat",
-            stageLabel: "Article completed and unlocked in Editor.",
-          },
-        });
+      if (
+        isNonBlockingSubStep(activeSubStep) &&
+        (activeSubStep !== "editorial_review" || !pendingSections(job.project).length)
+      ) {
+        const next = advancePastNonBlockingStep(job, job.project, activeSubStep);
+        const now = Date.now();
+        const runAfter = next.status === "queued" ? now + 250 : undefined;
         await this.write(
-          { ...job, step: "review", subStep: "editorial_review", status: "done", attempts: 0 },
-          completedProject,
+          {
+            ...job,
+            step: next.nextStep,
+            subStep: next.nextSubStep,
+            status: next.status,
+            attempts: 0,
+            ...(runAfter !== undefined ? { runAfter } : {}),
+          },
+          next.project,
+          runAfter,
+          {
+            subStep: activeSubStep,
+            latencyMs: 0,
+            provider: "graceful-fallback",
+          },
         );
         return;
       }
@@ -434,36 +554,112 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         nextStep = "research";
         nextSubStep = "internal_links";
       } else if (activeSubStep === "internal_links") {
-        const res = await atomic.runResearchSubStep("internal_links", abort, revision);
-        providerUsed = res.provider;
-        cacheHit = Boolean(res.cacheHit);
-        nextStep = "research";
-        nextSubStep = "web_research";
+        const stepAbort = new AbortController();
+        const onOuter = () => stepAbort.abort(abort.signal.reason);
+        abort.signal.addEventListener("abort", onOuter, { once: true });
+        try {
+          const res = await withHardTimeout(
+            atomic.runResearchSubStep("internal_links", stepAbort, revision),
+            18_000,
+            "internal_links",
+          );
+          providerUsed = res.provider;
+          cacheHit = Boolean(res.cacheHit);
+          nextStep = "research";
+          nextSubStep = "web_research";
+        } catch {
+          stepAbort.abort();
+          const fallback = advancePastNonBlockingStep(job, current.current, "internal_links");
+          current.current = fallback.project;
+          nextStep = fallback.nextStep;
+          nextSubStep = fallback.nextSubStep;
+          status = fallback.status;
+          providerUsed = "graceful-fallback";
+        } finally {
+          abort.signal.removeEventListener("abort", onOuter);
+        }
       } else if (activeSubStep === "web_research") {
-        const res = await atomic.runResearchSubStep("web_research", abort, revision);
-        providerUsed = res.provider;
-        cacheHit = Boolean(res.cacheHit);
-        nextStep = "research";
-        nextSubStep = "keyword_intent";
+        const stepAbort = new AbortController();
+        const onOuter = () => stepAbort.abort(abort.signal.reason);
+        abort.signal.addEventListener("abort", onOuter, { once: true });
+        try {
+          const res = await withHardTimeout(
+            atomic.runResearchSubStep("web_research", stepAbort, revision),
+            18_000,
+            "web_research",
+          );
+          providerUsed = res.provider;
+          cacheHit = Boolean(res.cacheHit);
+          nextStep = "research";
+          nextSubStep = "keyword_intent";
+        } catch {
+          stepAbort.abort();
+          const fallback = advancePastNonBlockingStep(job, current.current, "web_research");
+          current.current = fallback.project;
+          nextStep = fallback.nextStep;
+          nextSubStep = fallback.nextSubStep;
+          status = fallback.status;
+          providerUsed = "graceful-fallback";
+        } finally {
+          abort.signal.removeEventListener("abort", onOuter);
+        }
       } else if (activeSubStep === "keyword_intent") {
-        const res = await atomic.runResearchSubStep("keyword_intent", abort, revision);
-        providerUsed = res.provider;
-        cacheHit = Boolean(res.cacheHit);
-        if (job.forceOutline || !current.current.sections.length) {
-          nextStep = "outline";
-          nextSubStep = "serp_outline";
-        } else {
-          nextStep = "draft";
-          nextSubStep = "draft_section";
+        const stepAbort = new AbortController();
+        const onOuter = () => stepAbort.abort(abort.signal.reason);
+        abort.signal.addEventListener("abort", onOuter, { once: true });
+        try {
+          const res = await withHardTimeout(
+            atomic.runResearchSubStep("keyword_intent", stepAbort, revision),
+            18_000,
+            "keyword_intent",
+          );
+          providerUsed = res.provider;
+          cacheHit = Boolean(res.cacheHit);
+          if (job.forceOutline || !current.current.sections.length) {
+            nextStep = "outline";
+            nextSubStep = "serp_outline";
+          } else {
+            nextStep = "draft";
+            nextSubStep = "draft_section";
+          }
+        } catch {
+          stepAbort.abort();
+          const fallback = advancePastNonBlockingStep(job, current.current, "keyword_intent");
+          current.current = fallback.project;
+          nextStep = fallback.nextStep;
+          nextSubStep = fallback.nextSubStep;
+          status = fallback.status;
+          providerUsed = "graceful-fallback";
+        } finally {
+          abort.signal.removeEventListener("abort", onOuter);
         }
       } else if (activeSubStep === "serp_outline") {
         await engine.runPlanStep(abort, revision, id);
         nextStep = "outline";
         nextSubStep = "featured_image";
       } else if (activeSubStep === "featured_image") {
-        await atomic.runFeaturedImageStep(abort, revision);
-        nextStep = "draft";
-        nextSubStep = "draft_section";
+        const stepAbort = new AbortController();
+        const onOuter = () => stepAbort.abort(abort.signal.reason);
+        abort.signal.addEventListener("abort", onOuter, { once: true });
+        try {
+          await withHardTimeout(
+            atomic.runFeaturedImageStep(stepAbort, revision),
+            12_000,
+            "featured_image",
+          );
+          nextStep = "draft";
+          nextSubStep = "draft_section";
+        } catch {
+          stepAbort.abort();
+          const fallback = advancePastNonBlockingStep(job, current.current, "featured_image");
+          current.current = fallback.project;
+          nextStep = fallback.nextStep;
+          nextSubStep = fallback.nextSubStep;
+          status = fallback.status;
+          providerUsed = "graceful-fallback";
+        } finally {
+          abort.signal.removeEventListener("abort", onOuter);
+        }
       } else if (activeSubStep === "draft_section") {
         await engine.runDraftStep(abort, revision, 1);
         if (!pendingSections(current.current).length) {
@@ -478,30 +674,14 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         try {
           await withHardTimeout(
             engine.runEnrichmentStep(enrichAbort, revision, false),
-            15_000,
+            18_000,
             "editorial_review",
           );
         } catch {
           enrichAbort.abort();
-          const wNow = workspace(current.current);
-          const finishedStages = (wNow.run.stages || []).map((s) =>
-            s.id === "readability_eeat" || s.id === "infographics"
-              ? { ...s, status: "done" as const, detail: "Verified & ready" }
-              : s.id === "social_video"
-                ? { ...s, status: "skipped" as const, detail: "Available on demand in Studio" }
-                : s,
-          );
-          current.current = patchWorkspace(current.current, {
-            studioUnlocked: true,
-            run: {
-              ...wNow.run,
-              status: "done",
-              error: undefined,
-              stage: "readability_eeat",
-              stageLabel: "Article completed and unlocked in Editor.",
-              stages: finishedStages,
-            },
-          });
+          const fallback = advancePastNonBlockingStep(job, current.current, "editorial_review");
+          current.current = fallback.project;
+          providerUsed = "graceful-fallback";
         }
         nextStep = "review";
         nextSubStep = "editorial_review";

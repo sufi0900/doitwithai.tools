@@ -800,12 +800,16 @@ export type StudioGroundedSearchResult = {
 async function resolveGroundingRedirectUri(
   uri: string,
   signal?: AbortSignal,
+  maxWaitMs = 2200,
 ): Promise<string> {
   if (!/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/i.test(uri)) {
     return uri;
   }
+  if (signal?.aborted || maxWaitMs <= 300) {
+    return uri;
+  }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2200);
+  const timer = setTimeout(() => controller.abort(), Math.min(2200, maxWaitMs));
   try {
     const res = await fetch(uri, {
       method: "HEAD",
@@ -849,15 +853,19 @@ export async function executeStudioGroundedSearch(params: {
     };
   }
 
-  const perAttemptTimeoutMs = Math.min(Math.max(params.timeoutMs ?? 12_000, 5_000), 14_000);
-  const deadlineMs = Date.now() + 21_000;
-  const timeoutMs = perAttemptTimeoutMs;
+  const perAttemptTimeoutMs = Math.min(Math.max(params.timeoutMs ?? 12_000, 3_000), 12_000);
+  const totalDeadlineMs = Math.min(Math.max(params.timeoutMs ?? 12_000, 3_000), 12_000);
+  const deadlineMs = Date.now() + totalDeadlineMs;
 
   // 1. Optional Serper (Google SERP JSON) if configured
   const serperKey = cleanSecret(process.env.SERPER_API_KEY);
-  if (serperKey) {
+  if (serperKey && !params.signal?.aborted && Date.now() < deadlineMs) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const remainingMs = Math.max(500, deadlineMs - Date.now());
+    const timer = setTimeout(
+      () => controller.abort(),
+      Math.min(perAttemptTimeoutMs, remainingMs),
+    );
     try {
       const res = await fetch("https://google.serper.dev/search", {
         method: "POST",
@@ -917,9 +925,13 @@ export async function executeStudioGroundedSearch(params: {
 
   // 2. Optional Tavily Search API if configured
   const tavilyKey = cleanSecret(process.env.TAVILY_API_KEY);
-  if (tavilyKey) {
+  if (tavilyKey && !params.signal?.aborted && Date.now() < deadlineMs) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const remainingMs = Math.max(500, deadlineMs - Date.now());
+    const timer = setTimeout(
+      () => controller.abort(),
+      Math.min(perAttemptTimeoutMs, remainingMs),
+    );
     try {
       const res = await fetch("https://api.tavily.com/search", {
         method: "POST",
@@ -993,11 +1005,14 @@ Provide a dense, source-grounded research briefing covering:
 Cite the exact web findings accurately without inventing numbers or fake URLs.`;
 
   for (let keyIdx = 0; keyIdx < geminiKeys.length; keyIdx++) {
+    if (params.signal?.aborted || Date.now() >= deadlineMs) break;
     const activeKey = geminiKeys[keyIdx]!;
     for (const targetModel of groundingModels) {
-      if (Date.now() >= deadlineMs) break;
+      if (params.signal?.aborted || Date.now() >= deadlineMs) break;
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs <= 300) break;
       const controller = new AbortController();
-      const attemptTimeout = Math.max(3500, Math.min(timeoutMs, deadlineMs - Date.now()));
+      const attemptTimeout = Math.min(perAttemptTimeoutMs, remainingMs);
       const timer = setTimeout(() => controller.abort(), attemptTimeout);
       try {
         const res = await fetch(
@@ -1056,10 +1071,15 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
           chunks.map(async (chunk, chunkIdx) => {
             const rawUri = chunk.web?.uri?.trim();
             if (!rawUri || !/^https?:\/\//i.test(rawUri)) return null;
-            const canonicalUri = await resolveGroundingRedirectUri(
-              rawUri,
-              params.signal,
-            );
+            const remainingForRedirect = deadlineMs - Date.now();
+            const canonicalUri =
+              params.signal?.aborted || remainingForRedirect <= 400
+                ? rawUri
+                : await resolveGroundingRedirectUri(
+                    rawUri,
+                    params.signal,
+                    Math.min(2_500, remainingForRedirect),
+                  );
             const title = (chunk.web?.title || canonicalUri || "Web Source").trim();
             const supportText = supports
               .filter((s) => s.groundingChunkIndices?.includes(chunkIdx))
