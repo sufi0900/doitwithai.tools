@@ -12,36 +12,44 @@ const BENCHMARKS = [
 
 const INSPECTOR_TABS = ["Score", "Readability", "SEO & Links", "Outline", "Article AI"];
 
+const CLUSTER_TABLE = [
+  { role: "Pillar Hub", intent: "Informational", words: "2,600–3,200", links: "6–8 Cluster Links" },
+  { role: "Comparison Guide", intent: "Commercial", words: "1,800–2,400", links: "4–6 Product Links" },
+  { role: "Workflow Tutorial", intent: "How-To / Tactical", words: "1,400–1,800", links: "3–5 Tool Links" },
+  { role: "FAQ & Glossary", intent: "Direct AEO", words: "900–1,200", links: "3–4 Entity Hubs" },
+];
+
 export const Scene4Writer: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Phase 4A: 0..76s quick full-screen generation progress, smoothly crossfading into Phase 4B 68..86
-  const genOpacity = interpolate(frame, [66, 84], [1, 0], {
+  // Phase 4A: 0..64 focused generation bar, smoothly crossfading into Phase 4B 58..78
+  const genOpacity = interpolate(frame, [58, 76], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const editorOpacity = interpolate(frame, [68, 86], [0, 1], {
+  const editorOpacity = interpolate(frame, [60, 78], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const genProgress = interpolate(frame, [4, 68], [12, 100], {
+  const genProgress = interpolate(frame, [4, 60], [16, 100], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.bezier(0.22, 1, 0.36, 1),
   });
 
-  // Left Editor Smooth Scroll showing full drafted article + inline infographic + prompt box (~1960px tall inside 908px viewport)
-  const editorScrollY = interpolate(frame, [96, 386], [0, 960], {
+  // Left Editor Smooth Scroll through ~2,810px rich article inside 908px viewport:
+  // Featured banner (y=28..418) exits completely long before Inline Infographic (y=~1510) enters.
+  // Ends at 1590 (bottom seen = 2498 < 2810), ensuring ZERO bottom dark void.
+  const editorScrollY = interpolate(frame, [88, 386], [0, 1590], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.inOut(Easing.cubic),
   });
 
-  // Content Score Ring Animation (77 -> 88 / 100)
   const scoreValue = Math.round(
-    interpolate(frame, [94, 210], [77, 88], {
+    interpolate(frame, [86, 210], [77, 88], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
       easing: Easing.out(Easing.cubic),
@@ -52,20 +60,20 @@ export const Scene4Writer: React.FC = () => {
   const dashOffset = circumference - (scoreValue / 100) * circumference;
 
   const kpiPop = spring({
-    frame: Math.max(0, frame - 120),
+    frame: Math.max(0, frame - 110),
     fps,
     config: { damping: 18, stiffness: 140 },
   });
 
   return (
     <SceneStage durationInFrames={SCENES.s4.duration}>
-      {/* Phase 4A — Full-bleed Studio Generation Pipeline */}
+      {/* Phase 4A — Focused Generation Pipeline Bar */}
       {genOpacity > 0.01 && (
         <div
           style={{
             position: "absolute",
             inset: 0,
-            backgroundColor: "#0E111A",
+            backgroundColor: "#0B101D",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -97,10 +105,10 @@ export const Scene4Writer: React.FC = () => {
 
             <div style={{ marginTop: 26, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14 }}>
               {[
-                { label: "Grounded SERP Brief", at: 12 },
-                { label: "Sitemap Internal Links", at: 26 },
-                { label: "Section-by-Section Draft", at: 44 },
-                { label: "Infographics & Schema", at: 58 },
+                { label: "Grounded SERP Brief", at: 10 },
+                { label: "Sitemap Internal Links", at: 24 },
+                { label: "Section-by-Section Draft", at: 40 },
+                { label: "Infographics & Schema", at: 54 },
               ].map((step) => {
                 const done = frame >= step.at;
                 return (
@@ -128,7 +136,7 @@ export const Scene4Writer: React.FC = () => {
         </div>
       )}
 
-      {/* Phase 4B — Full-Bleed Authentic Studio Content Writer (1040px Editor + 400px 5-Tab Inspector) */}
+      {/* Phase 4B — Full-Bleed Authentic Studio Content Writer */}
       <div
         style={{
           position: "absolute",
@@ -140,9 +148,8 @@ export const Scene4Writer: React.FC = () => {
           gridTemplateColumns: "1040px 400px",
         }}
       >
-        {/* LEFT COLUMN (1040px): Formatting Toolbar + Full Real Article Canvas */}
+        {/* LEFT COLUMN (1040px): Formatting Toolbar + Rich Multi-Format Article Canvas */}
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0, backgroundColor: "#0E111A" }}>
-          {/* Authentic Top Rich-Text Formatting Bar (52px) */}
           <div
             style={{
               height: 52,
@@ -191,20 +198,20 @@ export const Scene4Writer: React.FC = () => {
             </div>
           </div>
 
-          {/* Scrolling Real Article Canvas (height = 908px) */}
+          {/* Scrolling Real Article Viewport (height = 908px) */}
           <div style={{ height: 908, overflow: "hidden", position: "relative" }}>
             <div
               style={{
-                width: 780,
+                width: 820,
                 margin: "0 auto",
-                padding: "28px 0 80px",
+                padding: "28px 0 60px",
                 transform: `translateY(${-editorScrollY}px)`,
                 display: "flex",
                 flexDirection: "column",
-                gap: 20,
+                gap: 22,
               }}
             >
-              {/* Crisp Dark Featured Article Banner */}
+              {/* 1. Top Featured Banner (only image visible in frames ~60..145) */}
               <div
                 style={{
                   borderRadius: 14,
@@ -215,29 +222,103 @@ export const Scene4Writer: React.FC = () => {
               >
                 <Img
                   src={staticFile("featured-image.webp")}
-                  style={{ width: "100%", height: 220, objectFit: "cover", display: "block" }}
+                  style={{ width: "100%", height: 390, objectFit: "contain", backgroundColor: "#0B1221", display: "block" }}
                 />
               </div>
 
-              {/* Bold H1 matching Bandicam reference */}
-              <h1 style={{ margin: "6px 0 0", fontSize: 34, fontWeight: 800, lineHeight: 1.18, color: "#F8FAFC", letterSpacing: "-0.025em" }}>
+              {/* 2. Article H1 */}
+              <h1 style={{ margin: "2px 0 0", fontSize: 34, fontWeight: 800, lineHeight: 1.18, color: "#F8FAFC", letterSpacing: "-0.025em" }}>
                 How to Build a Complete Topical Map Using AI: Step-by-Step Architecture Guide
               </h1>
 
-              {/* Authentic Editorial Prose + Underlined Blue Internal Links */}
-              <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.75, color: "#CBD5E1" }}>
-                Establishing search visibility for a new website or expanding into an untested market requires more than targeting disconnected keywords. Search engines evaluate how thoroughly your domain covers an entire subject—its core entities, practical subtopics, and contextual relationships—before assigning topical authority.
+              {/* 3. 50-Word AEO Direct Answer Box */}
+              <div
+                style={{
+                  borderRadius: 12,
+                  backgroundColor: "rgba(59, 110, 245, 0.09)",
+                  border: "1px solid rgba(59, 110, 245, 0.35)",
+                  borderLeft: `4px solid ${THEME.blueBright}`,
+                  padding: "16px 20px",
+                }}
+              >
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: "#93B4FF", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>
+                  50-Word AEO Direct Answer
+                </div>
+                <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.62, color: "#E2E8F0" }}>
+                  An AI topical map organizes your entire domain into one parent pillar page and mutually reinforcing cluster articles mapped by search intent, verified entities, and contextual internal links—helping both Google and AI answer engines cite your site as an authoritative source.
+                </p>
+              </div>
+
+              {/* 4. Editorial Paragraphs with Blue Internal Links */}
+              <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.72, color: "#CBD5E1" }}>
+                Establishing search visibility for a growing website requires more than targeting disconnected keywords. Search engines evaluate how thoroughly your domain covers an entire subject—its core entities, practical workflows, and internal pathways—before rewarding rankings.
               </p>
 
-              <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.75, color: "#CBD5E1" }}>
-                Every core entity in your semantic architecture must match user intent across every buyer stage. Instead of publishing isolated posts, pair{" "}
+              <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.72, color: "#CBD5E1" }}>
+                Every cluster node must serve one clear search intent without overlapping sibling URLs. Pair{" "}
                 <span style={{ color: "#60A5FA", textDecoration: "underline" }}>
                   Search Intent &amp; SERP Alignment Checker
                 </span>{" "}
-                clustering with structured internal link pathways that lift both classic rankings and AI citations.
+                audits with entity clustering before drafting individual pages.
               </p>
 
-              {/* Inline Section Visual Infographic */}
+              {/* 5. H2 + 4-Column Comparison Table (keeps Banner well off-screen before Infographic enters!) */}
+              <h2 style={{ margin: "6px 0 0", fontSize: 25, fontWeight: 800, color: "#F8FAFC", letterSpacing: "-0.02em" }}>
+                Mapping Core Pillar &amp; Cluster Page Roles
+              </h2>
+
+              <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.72, color: "#CBD5E1" }}>
+                Assign each topic a distinct page role so tutorials, interactive tools, and commercial comparisons never cannibalize one another:
+              </p>
+
+              <div
+                style={{
+                  borderRadius: 12,
+                  overflow: "hidden",
+                  border: `1px solid ${THEME.borderStrong}`,
+                  backgroundColor: "#0B101B",
+                }}
+              >
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1.2fr 1fr 0.9fr 1.1fr",
+                    padding: "12px 16px",
+                    backgroundColor: "#141B2D",
+                    borderBottom: `1px solid ${THEME.borderStrong}`,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: "#93B4FF",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                  }}
+                >
+                  <div>Page Role</div>
+                  <div>Search Intent</div>
+                  <div>Target Length</div>
+                  <div>Link Budget</div>
+                </div>
+                {CLUSTER_TABLE.map((row, idx) => (
+                  <div
+                    key={row.role}
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1.2fr 1fr 0.9fr 1.1fr",
+                      padding: "12px 16px",
+                      borderBottom: idx < CLUSTER_TABLE.length - 1 ? `1px solid ${THEME.border}` : "none",
+                      fontSize: 14,
+                      color: "#CBD5E1",
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, color: "#F8FAFC" }}>{row.role}</div>
+                    <div>{row.intent}</div>
+                    <div style={{ fontFamily: FONT_MONO, color: "#6EE7B7" }}>{row.words}</div>
+                    <div>{row.links}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* 6. Single Inline Section Infographic (starts well past y=1380 -> Featured Banner already exited!) */}
               <div style={{ borderRadius: 14, overflow: "hidden", border: `1px solid ${THEME.borderStrong}`, backgroundColor: "#090D16" }}>
                 <Img
                   src={staticFile("infographic-sample.webp")}
@@ -245,29 +326,28 @@ export const Scene4Writer: React.FC = () => {
                 />
               </div>
 
-              {/* H2 Section matching Bandicam frame_02_6s.png */}
-              <h2 style={{ margin: "8px 0 0", fontSize: 25, fontWeight: 800, lineHeight: 1.25, color: "#F8FAFC", letterSpacing: "-0.02em" }}>
+              {/* 7. H2 + Prompt Callout Block */}
+              <h2 style={{ margin: "6px 0 0", fontSize: 25, fontWeight: 800, lineHeight: 1.25, color: "#F8FAFC", letterSpacing: "-0.02em" }}>
                 Deconstructing Informational, Commercial, and Technical Needs
               </h2>
 
-              <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.75, color: "#CBD5E1" }}>
-                A common pitfall is generating only &ldquo;what is&rdquo; articles while ignoring comparison pages and workflow breakdowns. When auditing legacy domains, start with{" "}
+              <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.72, color: "#CBD5E1" }}>
+                When auditing existing content, start with{" "}
                 <span style={{ color: "#60A5FA", textDecoration: "underline" }}>
                   GSC Striking Distance &amp; Opportunity Finder
                 </span>{" "}
-                and expand entities using this structured matrix prompt:
+                and expand subtopics using this structured prompt:
               </p>
 
-              {/* Dark Monospace Prompt Block matching Bandicam reference */}
               <div
                 style={{
                   borderRadius: 12,
                   backgroundColor: "#0A0F1D",
                   border: `1px solid ${THEME.borderStrong}`,
-                  padding: "18px 20px",
+                  padding: "16px 20px",
                   fontFamily: FONT_MONO,
                   fontSize: 13.5,
-                  lineHeight: 1.68,
+                  lineHeight: 1.65,
                   color: "#CBD5E1",
                 }}
               >
@@ -276,11 +356,12 @@ export const Scene4Writer: React.FC = () => {
                 <div>Requirements: Output 4-column table; zero fluff variations; map H2-H3 depth.</div>
               </div>
 
-              <h2 style={{ margin: "8px 0 0", fontSize: 25, fontWeight: 800, color: "#F8FAFC" }}>
+              {/* 8. H2 + Checklist + Key Takeaway Block */}
+              <h2 style={{ margin: "6px 0 0", fontSize: 25, fontWeight: 800, color: "#F8FAFC" }}>
                 Applying Intent Verification to Assign Distinct Page Roles
               </h2>
 
-              <ul style={{ margin: 0, paddingLeft: 22, display: "flex", flexDirection: "column", gap: 10, fontSize: 16, lineHeight: 1.68, color: "#CBD5E1" }}>
+              <ul style={{ margin: 0, paddingLeft: 22, display: "flex", flexDirection: "column", gap: 10, fontSize: 16, lineHeight: 1.65, color: "#CBD5E1" }}>
                 <li>
                   <strong style={{ color: "#F8FAFC" }}>Merge overlapping concepts</strong> into one pillar guide when search intent aligns.
                 </li>
@@ -291,11 +372,61 @@ export const Scene4Writer: React.FC = () => {
                   <strong style={{ color: "#F8FAFC" }}>Enforce first-party evidence</strong> and 50-word AEO answer blocks on every primary H2.
                 </li>
               </ul>
+
+              <div
+                style={{
+                  borderRadius: 12,
+                  backgroundColor: "rgba(16, 185, 129, 0.08)",
+                  border: "1px solid rgba(16, 185, 129, 0.35)",
+                  borderLeft: `4px solid ${THEME.emerald}`,
+                  padding: "16px 20px",
+                }}
+              >
+                <div style={{ fontSize: 12, fontWeight: 800, color: "#6EE7B7", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>
+                  Key Takeaway
+                </div>
+                <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.62, color: "#E2E8F0" }}>
+                  One verified entity per URL plus descriptive mid-body internal anchors eliminates keyword cannibalization across your entire topical map.
+                </p>
+              </div>
+
+              {/* 9. FAQs (keeps bottom of 908px viewport 100% populated at max scroll) */}
+              <h2 style={{ margin: "6px 0 0", fontSize: 25, fontWeight: 800, color: "#F8FAFC" }}>
+                Frequently Asked Questions
+              </h2>
+
+              {[
+                {
+                  q: "How many cluster articles should support one pillar page?",
+                  a: "Start with 6–10 intent-distinct cluster guides covering foundational definitions, step-by-step workflows, comparisons, and troubleshooting before expanding horizontally.",
+                },
+                {
+                  q: "How often should topical maps be refreshed in Google Search Console?",
+                  a: "Audit impressions every 30 days to promote pages sitting at positions 8–20 with fresh entity depth and contextual internal links.",
+                },
+              ].map((faq) => (
+                <div
+                  key={faq.q}
+                  style={{
+                    borderRadius: 12,
+                    backgroundColor: "#0B101B",
+                    border: `1px solid ${THEME.borderStrong}`,
+                    padding: "16px 20px",
+                  }}
+                >
+                  <div style={{ fontSize: 16.5, fontWeight: 700, color: "#F8FAFC", marginBottom: 6 }}>
+                    {faq.q}
+                  </div>
+                  <div style={{ fontSize: 15, lineHeight: 1.6, color: "#CBD5E1" }}>
+                    {faq.a}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* RIGHT COLUMN (400px): Docked 5-Tab Studio Inspector matching exact Bandicam UI */}
+        {/* RIGHT COLUMN (400px): Docked 5-Tab Studio Inspector */}
         <div
           style={{
             backgroundColor: "#111622",
@@ -305,7 +436,6 @@ export const Scene4Writer: React.FC = () => {
             padding: "0 18px 18px",
           }}
         >
-          {/* 5 Top Inspector Tabs */}
           <div
             style={{
               height: 52,
@@ -337,7 +467,6 @@ export const Scene4Writer: React.FC = () => {
             ))}
           </div>
 
-          {/* CONTENT SCORE Big Ring Card */}
           <div
             style={{
               borderRadius: 12,
@@ -395,7 +524,6 @@ export const Scene4Writer: React.FC = () => {
               Optimal Progress
             </div>
 
-            {/* 3 Stat Mini Columns matching Bandicam reference */}
             <div
               style={{
                 width: "100%",
@@ -423,7 +551,6 @@ export const Scene4Writer: React.FC = () => {
             </div>
           </div>
 
-          {/* SERP Competitor Benchmark Section */}
           <div
             style={{
               marginTop: 14,

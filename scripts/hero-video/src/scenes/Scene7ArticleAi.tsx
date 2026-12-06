@@ -110,10 +110,10 @@ export const Scene7ArticleAi: React.FC = () => {
             </div>
           </div>
 
-          {/* Full Live Article Content */}
-          <div style={{ flex: 1, overflow: "hidden", padding: "38px 120px" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              <h1 style={{ margin: 0, fontSize: 33, fontWeight: 800, lineHeight: 1.18, color: "#F8FAFC", letterSpacing: "-0.025em" }}>
+          {/* Full Live Article Content (fills entire 908px left canvas edge-to-edge with zero bottom gap) */}
+          <div style={{ flex: 1, overflow: "hidden", padding: "26px 88px 32px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <h1 style={{ margin: 0, fontSize: 32, fontWeight: 800, lineHeight: 1.18, color: "#F8FAFC", letterSpacing: "-0.025em" }}>
                 How to Build a Complete Topical Map Using AI: Step-by-Step Architecture Guide
               </h1>
 
@@ -135,17 +135,17 @@ export const Scene7ArticleAi: React.FC = () => {
                     ✓ Intro Hook Updated in Draft
                   </div>
                 )}
-                <p style={{ margin: 0, fontSize: 17, lineHeight: 1.72, color: applied ? "#ECFDF5" : "#E2E8F0" }}>
+                <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.7, color: applied ? "#ECFDF5" : "#E2E8F0" }}>
                   {applied ? IMPROVED_INTRO : EXISTING_INTRO}
                 </p>
               </div>
 
-              {/* Continuing Article Sections Below Intro (unchanged & visible) */}
-              <h2 style={{ margin: "6px 0 0", fontSize: 24, fontWeight: 800, color: "#F8FAFC" }}>
+              {/* Continuing Article Sections Filling Full Height */}
+              <h2 style={{ margin: "2px 0 0", fontSize: 23, fontWeight: 800, color: "#F8FAFC" }}>
                 Topical Authority and Semantic Search: Why Structure Beats Keywords
               </h2>
 
-              <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.72, color: "#CBD5E1" }}>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.68, color: "#CBD5E1" }}>
                 Every cluster node requires a distinct intent profile so pages reinforce each other instead of competing in rankings. Combine primary entity hubs with concise{" "}
                 <span style={{ color: "#60A5FA", textDecoration: "underline" }}>
                   Search Intent &amp; SERP Alignment Checker
@@ -153,7 +153,7 @@ export const Scene7ArticleAi: React.FC = () => {
                 workflows before writing a single paragraph.
               </p>
 
-              <ul style={{ margin: 0, paddingLeft: 22, display: "flex", flexDirection: "column", gap: 9, fontSize: 16, lineHeight: 1.65, color: "#CBD5E1" }}>
+              <ul style={{ margin: 0, paddingLeft: 22, display: "flex", flexDirection: "column", gap: 8, fontSize: 15.5, lineHeight: 1.6, color: "#CBD5E1" }}>
                 <li>
                   <strong style={{ color: "#F8FAFC" }}>Map parent, child &amp; sibling topics</strong> chronologically across the buyer journey.
                 </li>
@@ -162,6 +162,40 @@ export const Scene7ArticleAi: React.FC = () => {
                 </li>
                 <li>
                   <strong style={{ color: "#F8FAFC" }}>Cross-link verified guides &amp; tools</strong> without repeating generic anchor text.
+                </li>
+              </ul>
+
+              <div
+                style={{
+                  borderRadius: 12,
+                  backgroundColor: "rgba(59, 110, 245, 0.08)",
+                  border: "1px solid rgba(59, 110, 245, 0.35)",
+                  borderLeft: `4px solid ${THEME.blueBright}`,
+                  padding: "14px 18px",
+                }}
+              >
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: "#93B4FF", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>
+                  Key Takeaway · Entity Integrity
+                </div>
+                <p style={{ margin: 0, fontSize: 15, lineHeight: 1.56, color: "#E2E8F0" }}>
+                  Targeted AI revisions edit the exact section in context while preserving every verified statistic, citation, and internal link anchor.
+                </p>
+              </div>
+
+              <h2 style={{ margin: "2px 0 0", fontSize: 22, fontWeight: 800, color: "#F8FAFC" }}>
+                Measuring AI Citation &amp; Organic Search Lift
+              </h2>
+
+              <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.65, color: "#CBD5E1" }}>
+                Track non-branded impressions across Google Search Console alongside LLM referral visibility as each supporting cluster guide ships live. Review 30-day click trends to promote striking-distance URLs ranking on page two.
+              </p>
+
+              <ul style={{ margin: 0, paddingLeft: 22, display: "flex", flexDirection: "column", gap: 7, fontSize: 15, lineHeight: 1.56, color: "#CBD5E1" }}>
+                <li>
+                  <strong style={{ color: "#F8FAFC" }}>Search Console Audit:</strong> Identify queries ranking in positions 8–20 for rapid internal link reinforcement.
+                </li>
+                <li>
+                  <strong style={{ color: "#F8FAFC" }}>Answer Engine Check:</strong> Verify Perplexity and Google AI Overview citations extract your summary cleanly.
                 </li>
               </ul>
             </div>

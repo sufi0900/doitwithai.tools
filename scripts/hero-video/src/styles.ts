@@ -1,7 +1,7 @@
 export const FPS = 60;
 export const WIDTH = 1440;
 export const HEIGHT = 960;
-export const TOTAL_FRAMES = 2430; // 40.5s @ 60fps
+export const TOTAL_FRAMES = 2316; // 38.6s @ 60fps
 
 export const THEME = {
   canvas: "#0B1221",
@@ -39,5 +39,5 @@ export const SCENES = {
   s6: { from: 1248, duration: 228 },    // 20.8s - 24.6s (overlaps into s7 at 1464)
   s7: { from: 1464, duration: 252 },    // 24.4s - 28.6s (overlaps into s8 at 1704)
   s8: { from: 1704, duration: 252 },    // 28.4s - 32.6s (overlaps into s9 at 1944)
-  s9: { from: 1944, duration: 486 },    // 32.4s - 40.5s (9A 1944-2172, 9B 2172-2430)
+  s9: { from: 1944, duration: 372 },    // 32.4s - 38.6s (9A 1944-2130, 9B 2116-2316)
 } as const;

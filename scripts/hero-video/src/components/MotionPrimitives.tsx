@@ -100,15 +100,32 @@ export const VectorCursor: React.FC<{
           position: "absolute",
           left: x,
           top: y,
-          transform: `translate(-3px, -2px) scale(${pressScale})`,
-          transformOrigin: "3px 2px",
-          filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.55))",
+          transform: `translate(-4px, -3px) scale(${pressScale})`,
+          transformOrigin: "4px 3px",
+          filter: "drop-shadow(0 8px 18px rgba(0,0,0,0.6))",
         }}
       >
-        <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+        <div
+          style={{
+            position: "absolute",
+            left: -4,
+            top: -5,
+            width: 14,
+            height: 14,
+            borderRadius: "9999px",
+            background: "radial-gradient(circle, rgba(82,113,255,0.55) 0%, rgba(82,113,255,0) 72%)",
+          }}
+        />
+        <svg width="30" height="34" viewBox="0 0 30 34" fill="none">
+          <defs>
+            <linearGradient id="saasCursorGrad" x1="4" y1="3" x2="22" y2="27" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#DCE8FF" />
+            </linearGradient>
+          </defs>
           <path
-            d="M3.5 2.5L23.5 14.8L14.2 17.1L19.1 26.2L15.4 28.1L10.5 19.0L4.1 24.5L3.5 2.5Z"
-            fill="#FFFFFF"
+            d="M4.2 4.8C4.1 3.3 5.7 2.4 7.0 3.2L25.4 14.3C26.7 15.1 26.4 17.1 24.9 17.5L16.3 19.7L21.0 27.6C21.6 28.6 21.2 29.8 20.2 30.3L18.2 31.3C17.2 31.8 16.0 31.4 15.4 30.4L10.9 22.3L5.9 26.8C4.8 27.7 3.1 26.9 3.2 25.4L4.2 4.8Z"
+            fill="url(#saasCursorGrad)"
             stroke="#0B1221"
             strokeWidth="2.1"
             strokeLinejoin="round"
@@ -179,6 +196,25 @@ export const SceneStage: React.FC<{
     </div>
   );
 };
+
+export const CameraViewport: React.FC<{
+  scale?: number;
+  focusX?: number;
+  focusY?: number;
+  children: React.ReactNode;
+}> = ({ scale = 1, focusX = WIDTH / 2, focusY = HEIGHT / 2, children }) => (
+  <div
+    style={{
+      position: "absolute",
+      width: WIDTH,
+      height: HEIGHT,
+      transformOrigin: "0 0",
+      transform: `translate(${WIDTH / 2}px, ${HEIGHT / 2}px) scale(${scale}) translate(${-focusX}px, ${-focusY}px)`,
+    }}
+  >
+    {children}
+  </div>
+);
 
 export const CheckBadge: React.FC<{ color?: string; size?: number }> = ({
   color = THEME.emerald,

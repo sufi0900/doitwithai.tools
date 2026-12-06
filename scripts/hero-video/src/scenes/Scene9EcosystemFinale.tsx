@@ -1,7 +1,6 @@
 import React from "react";
 import {
   Easing,
-  Img,
   OffthreadVideo,
   Sequence,
   interpolate,
@@ -11,26 +10,35 @@ import {
   useVideoConfig,
 } from "remotion";
 import { FONT_MONO, FONT_SANS, SCENES, THEME } from "../styles";
-import { SceneStage, VectorCursor, useCursorPosition } from "../components/MotionPrimitives";
+import { SceneStage } from "../components/MotionPrimitives";
 
-const SHOWCASES = [
+const ECOSYSTEM_CARDS = [
   {
-    src: "tools-grid.webp",
-    label: "Tools · /tools",
-    tabWidth: 164,
+    stat: "109+",
     accent: THEME.blueBright,
+    glow: "rgba(59, 110, 245, 0.22)",
+    title: "Free AI & SEO Tools",
+    desc: "Instant browser utilities for On-Page audits, Search Intent, Schema, and Core Web Vitals.",
+    chips: ["Search Intent", "Schema Builder", "CWV Audit"],
+    delay: 8,
   },
   {
-    src: "prompts-grid.webp",
-    label: "Prompts · /prompts",
-    tabWidth: 176,
+    stat: "650+",
     accent: THEME.emerald,
+    glow: "rgba(16, 185, 129, 0.22)",
+    title: "Curated SEO Prompts",
+    desc: "Structured prompt workflows built for AEO/GEO, Keyword Clustering, and Infographics.",
+    chips: ["AEO / GEO", "Topic Clusters", "Infographics"],
+    delay: 18,
   },
   {
-    src: "seo-blogs-grid.webp",
-    label: "SEO Guides · /ai-seo",
-    tabWidth: 186,
-    accent: THEME.amber,
+    stat: "Free",
+    accent: "#818CF8",
+    glow: "rgba(129, 140, 248, 0.22)",
+    title: "AI SEO Playbooks & Blogs",
+    desc: "Practical, human-reviewed guides you can regenerate and adapt anytime in Studio.",
+    chips: ["Topical Maps", "On-Page Guides", "1-Click Refresh"],
+    delay: 28,
   },
 ] as const;
 
@@ -44,13 +52,13 @@ const FinaleStage: React.FC = () => {
   });
 
   const textSpring = spring({
-    frame: Math.max(0, frame - 34),
+    frame: Math.max(0, frame - 28),
     fps,
     config: { damping: 18, stiffness: 130 },
   });
 
   const domainSpring = spring({
-    frame: Math.max(0, frame - 60),
+    frame: Math.max(0, frame - 50),
     fps,
     config: { damping: 18, stiffness: 135 },
   });
@@ -148,152 +156,214 @@ const FinaleStage: React.FC = () => {
 
 export const Scene9EcosystemFinale: React.FC = () => {
   const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
 
-  // Part 9A (0..258): 3 crisp sequential full-frame click-through showcases (86 frames each)
-  // Top nav bar height: 64px, right padding: 36 -> tab group ends at x = 1404, gap = 12
-  // SEO Guides (w=186): centerX = 1404 - 93 = 1311
-  // Prompts (w=176): centerX = 1404 - 186 - 12 - 88 = 1118
-  // Tools (w=164): centerX = 1404 - 186 - 12 - 176 - 12 - 82 = 936
-  const activeTab = frame < 86 ? 0 : frame < 172 ? 1 : 2;
-  const cursorPos = useCursorPosition([
-    { frame: 0, x: 936, y: 240 },
-    { frame: 70, x: 1118, y: 32 },
-    { frame: 156, x: 1311, y: 32 },
-    { frame: 258, x: 1311, y: 32 },
-  ]);
-
-  const ecosystemOpacity = interpolate(frame, [246, 266], [1, 0], {
+  // Part 9A (0..186): Single Unified Ecosystem Showcase (zero screenshot clutter)
+  const ecosystemOpacity = interpolate(frame, [170, 190], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const panOffset = (idx: number) => {
-    const start = idx * 86;
-    return interpolate(frame, [start + 8, start + 76], [0, 72], {
+  const headerSpring = spring({
+    frame,
+    fps,
+    config: { damping: 18, stiffness: 150 },
+  });
+
+  const toolsCount = Math.round(
+    interpolate(frame, [12, 76], [24, 109], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
-      easing: Easing.inOut(Easing.cubic),
-    });
-  };
+      easing: Easing.out(Easing.cubic),
+    }),
+  );
+  const promptsCount = Math.round(
+    interpolate(frame, [20, 84], [120, 650], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: Easing.out(Easing.cubic),
+    }),
+  );
 
   return (
     <SceneStage durationInFrames={SCENES.s9.duration} skipExitFade>
-      {/* Part 9A — Clean Sequential Click-Through Showcases (zero overlapping badges!) */}
+      {/* Part 9A — Unified Semrush-Grade Ecosystem Overview */}
       {ecosystemOpacity > 0.01 && (
         <div
           style={{
             position: "absolute",
             inset: 0,
-            backgroundColor: "#0E111A",
+            backgroundColor: "#0B101D",
             opacity: ecosystemOpacity,
             fontFamily: FONT_SANS,
             display: "flex",
             flexDirection: "column",
+            justifyContent: "center",
+            padding: "0 76px",
           }}
         >
-          {/* Dedicated 64px Full-Width Header Navigation Bar */}
           <div
             style={{
-              height: 64,
-              padding: "0 36px",
-              borderBottom: `1px solid ${THEME.border}`,
-              backgroundColor: "#0B101B",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexShrink: 0,
+              position: "absolute",
+              inset: 0,
+              background:
+                "radial-gradient(ellipse 68% 50% at 50% 45%, rgba(59, 110, 245, 0.16) 0%, rgba(11, 16, 29, 0) 74%)",
+              pointerEvents: "none",
             }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          />
+
+          <div style={{ position: "relative", maxWidth: 1288, width: "100%", margin: "0 auto" }}>
+            {/* Clean Minimal Header Matching User Reference */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "flex-end",
+                justifyContent: "space-between",
+                marginBottom: 40,
+                transform: `translateY(${(1 - headerSpring) * 14}px)`,
+                opacity: headerSpring,
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    fontSize: 13.5,
+                    fontWeight: 800,
+                    letterSpacing: "0.08em",
+                    textTransform: "uppercase",
+                    color: "#93B4FF",
+                    marginBottom: 10,
+                  }}
+                >
+                  <span style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: THEME.blueBright }} />
+                  Complete Free Ecosystem
+                </div>
+                <h2
+                  style={{
+                    margin: 0,
+                    fontSize: 44,
+                    fontWeight: 800,
+                    color: THEME.textPrimary,
+                    letterSpacing: "-0.025em",
+                    lineHeight: 1.12,
+                  }}
+                >
+                  Tools, Prompts &amp; Playbooks Included
+                </h2>
+              </div>
+
               <div
                 style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 9,
-                  background: `linear-gradient(135deg, ${THEME.blue} 0%, ${THEME.blueBright} 100%)`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "#FFF",
-                  fontWeight: 800,
-                  fontSize: 13,
+                  padding: "9px 18px",
+                  borderRadius: 999,
+                  backgroundColor: THEME.emeraldTint,
+                  border: "1px solid rgba(16, 185, 129, 0.4)",
+                  color: "#6EE7B7",
+                  fontSize: 14.5,
+                  fontWeight: 700,
                 }}
               >
-                AI
+                Free Forever Tier
               </div>
-              <span style={{ fontSize: 16, fontWeight: 800, color: THEME.textPrimary }}>
-                doitwithai.tools
-              </span>
-              <span style={{ fontSize: 13, color: THEME.textSecondary, marginLeft: 8 }}>
-                Complete AI SEO Ecosystem
-              </span>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              {SHOWCASES.map((item, idx) => {
-                const isActive = idx === activeTab;
+            {/* 3 Spacious High-Craft Dark Glass Cards */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 28 }}>
+              {ECOSYSTEM_CARDS.map((card, idx) => {
+                const sVal = spring({
+                  frame: Math.max(0, frame - card.delay),
+                  fps,
+                  config: { damping: 16, stiffness: 135 },
+                });
+                const displayStat =
+                  idx === 0 ? `${toolsCount}+` : idx === 1 ? `${promptsCount}+` : card.stat;
+
                 return (
                   <div
-                    key={item.label}
+                    key={card.title}
                     style={{
-                      width: item.tabWidth,
-                      height: 38,
-                      borderRadius: 999,
-                      backgroundColor: isActive ? "rgba(59, 110, 245, 0.16)" : "#111622",
-                      border: `1.5px solid ${isActive ? item.accent : THEME.border}`,
-                      color: isActive ? "#FFFFFF" : THEME.textSecondary,
-                      fontSize: 13,
-                      fontWeight: 700,
+                      borderRadius: 22,
+                      backgroundColor: "rgba(17, 24, 39, 0.94)",
+                      border: `1.5px solid ${THEME.borderStrong}`,
+                      boxShadow: `0 24px 60px rgba(3, 7, 18, 0.55), 0 0 40px ${card.glow}`,
+                      padding: "36px 32px",
                       display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 7,
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      minHeight: 360,
+                      opacity: sVal,
+                      transform: `translateY(${(1 - sVal) * 24}px)`,
                     }}
                   >
-                    <span style={{ width: 7, height: 7, borderRadius: 999, backgroundColor: item.accent }} />
-                    <span>{item.label}</span>
+                    <div>
+                      <div
+                        style={{
+                          fontSize: 64,
+                          fontWeight: 800,
+                          color: card.accent,
+                          letterSpacing: "-0.03em",
+                          lineHeight: 1,
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
+                        {displayStat}
+                      </div>
+
+                      <h3
+                        style={{
+                          margin: "20px 0 0",
+                          fontSize: 25,
+                          fontWeight: 800,
+                          color: THEME.textPrimary,
+                          letterSpacing: "-0.015em",
+                        }}
+                      >
+                        {card.title}
+                      </h3>
+
+                      <p
+                        style={{
+                          margin: "12px 0 0",
+                          fontSize: 16.5,
+                          lineHeight: 1.62,
+                          color: THEME.textSecondary,
+                        }}
+                      >
+                        {card.desc}
+                      </p>
+                    </div>
+
+                    <div style={{ marginTop: 28, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {card.chips.map((chip) => (
+                        <span
+                          key={chip}
+                          style={{
+                            padding: "6px 12px",
+                            borderRadius: 999,
+                            backgroundColor: "#0B101B",
+                            border: `1px solid ${THEME.borderStrong}`,
+                            color: "#CBD5E1",
+                            fontSize: 12.5,
+                            fontWeight: 600,
+                          }}
+                        >
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 );
               })}
             </div>
           </div>
-
-          {/* Full-Bleed Showcase Viewport (896px tall, one clean page at a time!) */}
-          <div style={{ position: "relative", flex: 1, overflow: "hidden", backgroundColor: "#090D16" }}>
-            {SHOWCASES.map((item, idx) => {
-              const isCurrent = idx === activeTab;
-              return (
-                <div
-                  key={item.src}
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    opacity: isCurrent ? 1 : 0,
-                    pointerEvents: "none",
-                  }}
-                >
-                  <Img
-                    src={staticFile(item.src)}
-                    style={{
-                      width: "100%",
-                      height: "calc(100% + 90px)",
-                      objectFit: "cover",
-                      objectPosition: "top center",
-                      transform: `translateY(${-panOffset(idx)}px)`,
-                      display: "block",
-                    }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-
-          <VectorCursor x={cursorPos.x} y={cursorPos.y} clickFrames={[82, 168]} />
         </div>
       )}
 
-      {/* Part 9B — Brand Finale (246..486) */}
-      <Sequence from={246} durationInFrames={SCENES.s9.duration - 246}>
+      {/* Part 9B — Brand Finale */}
+      <Sequence from={172} durationInFrames={SCENES.s9.duration - 172}>
         <FinaleStage />
       </Sequence>
     </SceneStage>
