@@ -52,3 +52,18 @@ Keep the displayed defaults in sync if that policy changes. Preview overrides,
 feature-specific limits, and the API's per-account counters are outside this
 snapshot. Payment reporting requires a trusted subscription-event source.
 Owner grants require separate authorization and an audited write path.
+
+## Diagnose a dashboard load failure
+
+When the private dashboard cannot load live metrics, use the support reference
+shown beside **Retry**. In Cloudflare, open **Workers & Pages → doitwithai-studio-admin
+→ Observability → Logs**, filter on `event = studio_admin_live_overview` and
+match the reference. A successful load records `ok`. Failure outcomes distinguish
+missing configuration, a timeout, an unavailable or rejecting upstream, an
+invalid snapshot, and an unexpected internal error.
+
+Each event includes only a random reference, its outcome, and the metrics
+request duration. Events are emitted only after owner authentication on the
+live overview route. Invocation logs and traces are disabled. Use the
+reference when reporting an incident so credentials, account data, and raw
+upstream errors stay out of the support report.

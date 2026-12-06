@@ -1,3 +1,18 @@
+const errorMessages = {
+  not_configured: "Live metrics are not configured.",
+  upstream_timeout: "Live metrics request timed out.",
+  upstream_unavailable: "Live metrics request failed.",
+  upstream_rejected: "Live metrics request failed.",
+  invalid_snapshot: "Unexpected live metrics response.",
+};
+
+export class LiveMetricsError extends Error {
+  constructor(code) {
+    super(errorMessages[code]);
+    this.code = Object.hasOwn(errorMessages, code) ? code : "internal_error";
+  }
+}
+
 function isCount(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
@@ -8,22 +23,36 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
     !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(ADMIN_SUPABASE_URL ?? "") ||
     !/^sb_publishable_[A-Za-z0-9_-]+$/.test(ADMIN_SUPABASE_PUBLISHABLE_KEY ?? "") ||
     !/^[a-f0-9]{64}$/.test(ADMIN_METRICS_READ_KEY ?? "")
-  ) throw new Error("Live metrics are not configured.");
+  ) throw new LiveMetricsError("not_configured");
 
-  const response = await fetcher(ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v3", {
-    method: "POST",
-    headers: {
-      apikey: ADMIN_SUPABASE_PUBLISHABLE_KEY,
-      "Content-Type": "application/json",
-      "X-Studio-Admin-Read-Key": ADMIN_METRICS_READ_KEY,
-    },
-    body: "{}",
-    cache: "no-store",
-    redirect: "manual",
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error("Live metrics request failed.");
-  const data = await response.json();
+  const signal = AbortSignal.timeout(5000);
+  let response;
+  try {
+    response = await fetcher(ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v3", {
+      method: "POST",
+      headers: {
+        apikey: ADMIN_SUPABASE_PUBLISHABLE_KEY,
+        "Content-Type": "application/json",
+        "X-Studio-Admin-Read-Key": ADMIN_METRICS_READ_KEY,
+      },
+      body: "{}",
+      cache: "no-store",
+      redirect: "manual",
+      signal,
+    });
+  } catch {
+    throw new LiveMetricsError(signal.aborted ? "upstream_timeout" : "upstream_unavailable");
+  }
+  if (!response.ok) {
+    throw new LiveMetricsError(response.status >= 500 ? "upstream_unavailable" : "upstream_rejected");
+  }
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new LiveMetricsError(signal.aborted ? "upstream_timeout" : "invalid_snapshot");
+  }
   const asOf = data?.asOf;
   const totals = {
     accounts: data?.accounts,
@@ -55,17 +84,17 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
     planCounts.proCreator + planCounts.proPlus + planCounts.free !== totals.accounts ||
     recordedEntitlements < planCounts.proCreator + planCounts.proPlus || recordedEntitlements > totals.accounts ||
     !Array.isArray(toolBreakdown) || toolBreakdown.length > 10
-  ) throw new Error("Unexpected live metrics response.");
+  ) throw new LiveMetricsError("invalid_snapshot");
   const tools = toolBreakdown.map((row) => {
     if (
       typeof row?.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(row.id) ||
       !isCount(row.runs) || row.runs === 0 || ids.has(row.id)
-    ) throw new Error("Unexpected live metrics response.");
+    ) throw new LiveMetricsError("invalid_snapshot");
     ids.add(row.id);
     return { id: row.id, runs: row.runs };
   });
   if (tools.reduce((sum, tool) => sum + tool.runs, 0) > totals.toolRuns
-  ) throw new Error("Unexpected live metrics response.");
+  ) throw new LiveMetricsError("invalid_snapshot");
 
   return {
     mode: "live", asOf, totals,

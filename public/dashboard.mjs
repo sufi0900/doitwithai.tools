@@ -280,9 +280,14 @@ async function loadOverview() {
   const status = $("status");
   status.hidden = false;
   status.textContent = snapshot ? "Refreshing dashboard…" : "Loading dashboard…";
+  let supportReference;
   try {
     const response = await fetch("/api/overview?days=" + encodeURIComponent($("days").value), { signal: controller.signal });
-    if (!response.ok) throw new Error("Unavailable");
+    if (!response.ok) {
+      const reference = response.headers.get("X-Studio-Admin-Reference");
+      if (response.status === 503 && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(reference ?? "")) supportReference = reference;
+      throw new Error("Unavailable");
+    }
     const next = await response.json();
     if (pendingRequest !== controller) return;
     snapshot = next;
@@ -299,11 +304,12 @@ async function loadOverview() {
       : "Fictional dataset · Snapshot as of " + formatDate(snapshot.datasetDate, longDate) + " UTC";
     showView();
   } catch {
-    if (controller.signal.aborted) return;
+    if (pendingRequest !== controller || controller.signal.aborted) return;
     const retry = element("button", "Retry", "inline-link");
     retry.type = "button";
     retry.addEventListener("click", loadOverview);
     status.replaceChildren(document.createTextNode("Dashboard data could not be loaded. "), retry);
+    if (supportReference) status.append(document.createTextNode(" Support reference: " + supportReference));
   }
 }
 

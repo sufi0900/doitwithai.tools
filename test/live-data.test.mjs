@@ -97,23 +97,70 @@ test("live metrics refuse redirects from the Supabase endpoint", async () => {
 
 test("Worker gates live metrics before talking to Supabase and keeps failed reads private", async () => {
   let loads = 0;
-  const request = new Request("https://admin.example/api/overview");
-  const refused = createAdminWorker(async () => false, () => assert.fail("Unexpected metrics request"));
-  assert.equal((await refused.fetch(request, setup)).status, 403);
+  const logs = [];
+  const request = new Request("https://admin.example/api/overview?query=private");
+  const refused = createAdminWorker(async () => false, () => assert.fail("Unexpected metrics request"),
+    () => assert.fail("Unexpected metrics log"));
+  const denied = await refused.fetch(request, setup);
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get("X-Studio-Admin-Reference"), null);
 
   const owner = createAdminWorker(async () => true, async () => {
     loads++;
     throw new Error("Internal upstream detail");
-  });
+  }, (event) => logs.push(event));
   const failure = await owner.fetch(request, setup);
   assert.equal(failure.status, 503);
   assert.equal(failure.headers.get("Cache-Control"), "private, no-store");
   assert.deepEqual(await failure.json(), { error: "Live metrics are temporarily unavailable." });
   assert.equal(loads, 1);
+  const reference = failure.headers.get("X-Studio-Admin-Reference");
+  assert.match(reference, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+  assert.equal(logs.length, 1);
+  assert.deepEqual(logs[0], {
+    event: "studio_admin_live_overview", reference, outcome: "internal_error", durationMs: logs[0].durationMs,
+  });
+  assert.ok(Number.isSafeInteger(logs[0].durationMs) && logs[0].durationMs >= 0);
 });
 
-test("Worker returns live aggregates with no fictional records", async () => {
-  const owner = createAdminWorker(async () => true, async () => ({ mode: "live", asOf, totals, usage, billing }));
+test("Worker returns live aggregates and logs a success without metric values", async () => {
+  const logs = [];
+  const owner = createAdminWorker(async () => true, async () => ({ mode: "live", asOf, totals, usage, billing }),
+    (event) => logs.push(event));
   const response = await owner.fetch(new Request("https://admin.example/api/overview?days=30"), setup);
   assert.deepEqual(await response.json(), { mode: "live", asOf, totals, usage, billing });
+  assert.equal(logs.length, 1);
+  assert.deepEqual(Object.keys(logs[0]).sort(), ["durationMs", "event", "outcome", "reference"]);
+  assert.equal(logs[0].outcome, "ok");
+});
+
+test("live metrics use fixed outcome codes for upstream failures", async (t) => {
+  for (const [mockFetch, code] of [
+    [() => { throw new Error("Private upstream detail"); }, "upstream_unavailable"],
+    [() => new Response("Private upstream detail", { status: 503 }), "upstream_unavailable"],
+    [() => new Response("Private upstream detail", { status: 403 }), "upstream_rejected"],
+    [() => new Response("Private upstream detail"), "invalid_snapshot"],
+  ]) {
+    await assert.rejects(fetchLiveOverview(setup, mockFetch), { code });
+  }
+  await assert.rejects(fetchLiveOverview({ ...setup, ADMIN_METRICS_READ_KEY: "" }), { code: "not_configured" });
+  t.mock.method(AbortSignal, "timeout", () => AbortSignal.abort(new DOMException("Timeout", "TimeoutError")));
+  await assert.rejects(fetchLiveOverview(setup, (_url, { signal }) => { signal.throwIfAborted(); }),
+    { code: "upstream_timeout" });
+});
+
+test("Worker issues a fresh support reference for each recognized upstream failure", async () => {
+  const logs = [];
+  const owner = createAdminWorker(async () => true,
+    () => fetchLiveOverview(setup, async () => new Response("Hidden upstream detail", { status: 401 })),
+    (event) => logs.push(event));
+  const request = new Request("https://admin.example/api/overview");
+  const first = await owner.fetch(request, setup);
+  const second = await owner.fetch(request, setup);
+  assert.equal(first.status, 503);
+  assert.equal(second.status, 503);
+  assert.equal(logs[0].reference, first.headers.get("X-Studio-Admin-Reference"));
+  assert.equal(logs[1].reference, second.headers.get("X-Studio-Admin-Reference"));
+  assert.notEqual(logs[0].reference, logs[1].reference);
+  assert.ok(logs.every(({ outcome }) => outcome === "upstream_rejected"));
 });
