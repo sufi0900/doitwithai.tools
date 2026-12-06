@@ -22,60 +22,82 @@ import { pendingSections } from "./jobs";
 import { patchWorkspace, workspace } from "./model";
 import type { Project } from "./types";
 
-let handlersPromise:
-  | Promise<{
-      generate: (request: Request) => Promise<Response>;
-      research: (request: Request) => Promise<Response>;
-      atomicResearch: (request: Request) => Promise<Response>;
-      createWriterPipeline: typeof import("./writer-pipeline").createWriterPipeline;
-      createAtomicRunner: typeof import("./writer-atomic-runner").createAtomicRunner;
-    }>
-  | null = null;
+type AtomicRuntime = {
+  atomicResearch: (request: Request) => Promise<Response>;
+  createAtomicRunner: typeof import("./writer-atomic-runner").createAtomicRunner;
+};
 
-function loadWriterHandlers(kv?: StudioKvBinding | null) {
-  if (!handlersPromise) {
-    handlersPromise = Promise.all([
-      import("./generation.server"),
-      import("./research.server"),
+type GenerationRuntime = {
+  generate: (request: Request) => Promise<Response>;
+  createWriterPipeline: typeof import("./writer-pipeline").createWriterPipeline;
+};
+
+let atomicRuntimePromise: Promise<AtomicRuntime> | null = null;
+let generationRuntimePromise: Promise<GenerationRuntime> | null = null;
+
+function loadAtomicResearchRuntime(kv?: StudioKvBinding | null) {
+  if (!atomicRuntimePromise) {
+    atomicRuntimePromise = Promise.all([
       import("./research-atomic.server"),
       import("@/lib/studio/studio-llm-gateway.server"),
-      import("./writer-pipeline"),
       import("./writer-atomic-runner"),
-    ]).then(([genMod, resMod, atomicResMod, gwMod, pipeMod, atomicRunMod]) => {
-      const resilientGenerate = wrapResilientGatewayClient(
-        gwMod.getStudioGeminiClient,
-        kv ?? null,
-        42_000,
-        14_000,
-      );
-      const deps = {
-        generate: resilientGenerate,
-        configured: gwMod.isStudioAiConfigured,
-        limit: gwMod.checkStudioRateLimit,
-      };
-      return {
-        generate: genMod.createGenerationHandler({
-          ...deps,
-          search: gwMod.executeStudioGroundedSearch,
-        }),
-        research: resMod.createResearchHandler({
-          ...deps,
-          groundedSearch: gwMod.executeStudioGroundedSearch,
-        }),
-        atomicResearch: atomicResMod.createAtomicResearchHandler({
-          ...deps,
-          kv: kv ?? null,
-          groundedSearch: gwMod.executeStudioGroundedSearch,
-        }),
-        createWriterPipeline: pipeMod.createWriterPipeline,
-        createAtomicRunner: atomicRunMod.createAtomicRunner,
-      };
-    }).catch((error) => {
-      handlersPromise = null;
-      throw error;
-    });
+    ])
+      .then(([atomicResMod, gwMod, atomicRunMod]) => {
+        const resilientGenerate = wrapResilientGatewayClient(
+          gwMod.getStudioGeminiClient,
+          kv ?? null,
+          42_000,
+          14_000,
+        );
+        return {
+          atomicResearch: atomicResMod.createAtomicResearchHandler({
+            generate: resilientGenerate,
+            configured: gwMod.isStudioAiConfigured,
+            limit: gwMod.checkStudioRateLimit,
+            kv: kv ?? null,
+            groundedSearch: gwMod.executeStudioGroundedSearch,
+          }),
+          createAtomicRunner: atomicRunMod.createAtomicRunner,
+        };
+      })
+      .catch((error) => {
+        atomicRuntimePromise = null;
+        throw error;
+      });
   }
-  return handlersPromise;
+  return atomicRuntimePromise;
+}
+
+function loadGenerationRuntime(kv?: StudioKvBinding | null) {
+  if (!generationRuntimePromise) {
+    generationRuntimePromise = Promise.all([
+      import("./generation.server"),
+      import("@/lib/studio/studio-llm-gateway.server"),
+      import("./writer-pipeline"),
+    ])
+      .then(([genMod, gwMod, pipeMod]) => {
+        const resilientGenerate = wrapResilientGatewayClient(
+          gwMod.getStudioGeminiClient,
+          kv ?? null,
+          42_000,
+          14_000,
+        );
+        return {
+          generate: genMod.createGenerationHandler({
+            generate: resilientGenerate,
+            configured: gwMod.isStudioAiConfigured,
+            limit: gwMod.checkStudioRateLimit,
+            search: gwMod.executeStudioGroundedSearch,
+          }),
+          createWriterPipeline: pipeMod.createWriterPipeline,
+        };
+      })
+      .catch((error) => {
+        generationRuntimePromise = null;
+        throw error;
+      });
+  }
+  return generationRuntimePromise;
 }
 
 /**
@@ -512,21 +534,6 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         const stored = await this.storage.get<Job>(jobKey(id));
         return !abort.signal.aborted && stored?.revision === revision && stored.status === "running";
       };
-      const { generate, research, atomicResearch, createWriterPipeline, createAtomicRunner } =
-        await loadWriterHandlers(this.kvBinding);
-      const transport = async (path: string, init: RequestInit) => {
-        abort.signal.throwIfAborted();
-        const headers = new Headers(init.headers);
-        headers.set("x-real-ip", `writer-job:${job.owner}`);
-        let body = init.body;
-        if (typeof body === "string" && path.endsWith("/generate")) {
-          body = compactGeneratePayload(body, job.step === "draft" && job.attempts > 1);
-        }
-        const request = new Request(`https://writer.internal${path}`, { ...init, body, headers });
-        if (await stillCurrent()) await this.write(job, current.current);
-        if (path.endsWith("/research-atomic")) return atomicResearch(request);
-        return path.endsWith("/research") ? research(request) : generate(request);
-      };
       const storeAdapter = {
         current,
         update: (patch: Project | ((project: Project) => Project)) => {
@@ -538,8 +545,44 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         },
       };
       const epochFn = () => (abort.signal.aborted ? -1 : revision);
-      const engine = createWriterPipeline(storeAdapter, transport, epochFn, false);
-      const atomic = createAtomicRunner(storeAdapter, transport, epochFn);
+      const needsAtomicRuntime =
+        activeSubStep === "brief_policy" ||
+        activeSubStep === "internal_links" ||
+        activeSubStep === "web_research" ||
+        activeSubStep === "keyword_intent" ||
+        activeSubStep === "featured_image";
+
+      const atomicRuntime = needsAtomicRuntime
+        ? await loadAtomicResearchRuntime(this.kvBinding)
+        : null;
+      const generationRuntime = needsAtomicRuntime
+        ? null
+        : await loadGenerationRuntime(this.kvBinding);
+
+      const transport = async (path: string, init: RequestInit) => {
+        abort.signal.throwIfAborted();
+        const headers = new Headers(init.headers);
+        headers.set("x-real-ip", `writer-job:${job.owner}`);
+        let body = init.body;
+        if (typeof body === "string" && path.endsWith("/generate")) {
+          body = compactGeneratePayload(body, job.step === "draft" && job.attempts > 1);
+        }
+        const request = new Request(`https://writer.internal${path}`, { ...init, body, headers });
+        if (path.endsWith("/research-atomic") && atomicRuntime) {
+          return atomicRuntime.atomicResearch(request);
+        }
+        if (generationRuntime) {
+          return generationRuntime.generate(request);
+        }
+        return Response.json({ error: `Unsupported DO writer route: ${path}` }, { status: 404 });
+      };
+
+      const atomic = atomicRuntime
+        ? atomicRuntime.createAtomicRunner(storeAdapter, transport, epochFn)
+        : null;
+      const engine = generationRuntime
+        ? generationRuntime.createWriterPipeline(storeAdapter, transport, epochFn, false)
+        : null;
 
       let nextStep: WriterStep = job.step;
       let nextSubStep: WriterSubStep = activeSubStep;
@@ -548,7 +591,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       let cacheHit = false;
 
       if (activeSubStep === "brief_policy") {
-        const res = await atomic.runResearchSubStep("brief_policy", abort, revision);
+        const res = await atomic!.runResearchSubStep("brief_policy", abort, revision);
         providerUsed = res.provider;
         cacheHit = Boolean(res.cacheHit);
         nextStep = "research";
@@ -559,7 +602,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         abort.signal.addEventListener("abort", onOuter, { once: true });
         try {
           const res = await withHardTimeout(
-            atomic.runResearchSubStep("internal_links", stepAbort, revision),
+            atomic!.runResearchSubStep("internal_links", stepAbort, revision),
             18_000,
             "internal_links",
           );
@@ -584,7 +627,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         abort.signal.addEventListener("abort", onOuter, { once: true });
         try {
           const res = await withHardTimeout(
-            atomic.runResearchSubStep("web_research", stepAbort, revision),
+            atomic!.runResearchSubStep("web_research", stepAbort, revision),
             18_000,
             "web_research",
           );
@@ -609,7 +652,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         abort.signal.addEventListener("abort", onOuter, { once: true });
         try {
           const res = await withHardTimeout(
-            atomic.runResearchSubStep("keyword_intent", stepAbort, revision),
+            atomic!.runResearchSubStep("keyword_intent", stepAbort, revision),
             18_000,
             "keyword_intent",
           );
@@ -634,7 +677,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           abort.signal.removeEventListener("abort", onOuter);
         }
       } else if (activeSubStep === "serp_outline") {
-        await engine.runPlanStep(abort, revision, id);
+        await engine!.runPlanStep(abort, revision, id);
         nextStep = "outline";
         nextSubStep = "featured_image";
       } else if (activeSubStep === "featured_image") {
@@ -643,7 +686,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         abort.signal.addEventListener("abort", onOuter, { once: true });
         try {
           await withHardTimeout(
-            atomic.runFeaturedImageStep(stepAbort, revision),
+            atomic!.runFeaturedImageStep(stepAbort, revision),
             12_000,
             "featured_image",
           );
@@ -661,7 +704,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           abort.signal.removeEventListener("abort", onOuter);
         }
       } else if (activeSubStep === "draft_section") {
-        await engine.runDraftStep(abort, revision, 1);
+        await engine!.runDraftStep(abort, revision, 1);
         if (!pendingSections(current.current).length) {
           nextStep = "review";
           nextSubStep = "editorial_review";
@@ -673,7 +716,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         const enrichAbort = new AbortController();
         try {
           await withHardTimeout(
-            engine.runEnrichmentStep(enrichAbort, revision, false),
+            engine!.runEnrichmentStep(enrichAbort, revision, false),
             18_000,
             "editorial_review",
           );

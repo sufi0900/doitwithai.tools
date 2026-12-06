@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createAtomicResearchHandler } from "../../features/writer-workspace/research-atomic.server";
 import { createAtomicRunner } from "../../features/writer-workspace/writer-atomic-runner";
 import { createWriterPipeline } from "../../features/writer-workspace/writer-pipeline";
@@ -10,7 +12,10 @@ import {
   workspace,
 } from "../../features/writer-workspace/model";
 import { withHardTimeout } from "../../lib/studio/writer-kv-resilience.server";
-import { executeStudioGroundedSearch } from "../../lib/studio/studio-llm-gateway.server";
+import {
+  executeStudioGroundedSearch,
+  getStudioGroqKeys,
+} from "../../lib/studio/studio-llm-gateway.server";
 
 function createMockKv() {
   const store = new Map<string, string>();
@@ -296,4 +301,48 @@ test("executeStudioGroundedSearch exits immediately when caller signal is alread
   const elapsedMs = Date.now() - startedAt;
   assert.ok(elapsedMs < 250, `Expected immediate exit on aborted signal, took ${elapsedMs}ms`);
   assert.equal(res.groundedSources.length, 0);
+});
+
+test("getStudioGroqKeys falls back to GROQ_API_KEY when dedicated Studio Groq key is unset", () => {
+  const prevStudio = process.env.STUDIO_GROQ_API_KEY;
+  const prevAuto = process.env.AUTONOMOUS_AUTOMATION_GROQ_KEY;
+  const prevAgency = process.env.AGENCY_GROQ_API_KEY;
+  const prevGroqAuto = process.env.GROQ_AUTOMATION_API_KEY;
+  const prevAutoList = process.env.AUTONOMOUS_AUTOMATION_GROQ_KEYS;
+  const prevGroq = process.env.GROQ_API_KEY;
+  try {
+    delete process.env.STUDIO_GROQ_API_KEY;
+    delete process.env.AUTONOMOUS_AUTOMATION_GROQ_KEY;
+    delete process.env.AGENCY_GROQ_API_KEY;
+    delete process.env.GROQ_AUTOMATION_API_KEY;
+    delete process.env.AUTONOMOUS_AUTOMATION_GROQ_KEYS;
+    process.env.GROQ_API_KEY = "gsk_test_fallback_key_123456";
+    const keys = getStudioGroqKeys();
+    assert.deepEqual(keys, ["gsk_test_fallback_key_123456"]);
+  } finally {
+    if (prevStudio === undefined) delete process.env.STUDIO_GROQ_API_KEY;
+    else process.env.STUDIO_GROQ_API_KEY = prevStudio;
+    if (prevAuto === undefined) delete process.env.AUTONOMOUS_AUTOMATION_GROQ_KEY;
+    else process.env.AUTONOMOUS_AUTOMATION_GROQ_KEY = prevAuto;
+    if (prevAgency === undefined) delete process.env.AGENCY_GROQ_API_KEY;
+    else process.env.AGENCY_GROQ_API_KEY = prevAgency;
+    if (prevGroqAuto === undefined) delete process.env.GROQ_AUTOMATION_API_KEY;
+    else process.env.GROQ_AUTOMATION_API_KEY = prevGroqAuto;
+    if (prevAutoList === undefined) delete process.env.AUTONOMOUS_AUTOMATION_GROQ_KEYS;
+    else process.env.AUTONOMOUS_AUTOMATION_GROQ_KEYS = prevAutoList;
+    if (prevGroq === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = prevGroq;
+  }
+});
+
+test("worker.ts lazily imports OpenNext handler to avoid loading full Next.js bundle inside WriterJobs DO", () => {
+  const workerSource = readFileSync(
+    join(process.cwd(), "worker.ts"),
+    "utf8",
+  );
+  assert.match(workerSource, /import\(["']\.\/\.open-next\/worker\.js["']\)/);
+  assert.doesNotMatch(
+    workerSource,
+    /^\s*import\s+[^\n]*from\s+["']\.\/\.open-next\/worker\.js["']/m,
+  );
 });

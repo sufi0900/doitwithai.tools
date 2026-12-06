@@ -121,6 +121,9 @@ export function getStudioGroqKeys(): string[] {
     for (const k of splitSecretList(process.env.AUTONOMOUS_AUTOMATION_GROQ_KEYS)) {
       add(k);
     }
+    if (keys.length === 0) {
+      add(process.env.GROQ_API_KEY);
+    }
   }
   return keys;
 }
@@ -497,7 +500,8 @@ async function executeStudioGeneration<T>(
         continue;
       }
       const isPrimaryModel = modelIdx === 0;
-      const attemptCount = isPrimaryModel && !options.deadline?.aborted ? 3 : 1;
+      const attemptCount =
+        isPrimaryModel && !hasFallbackRemaining && !options.deadline?.aborted ? 2 : 1;
       let moveNextKey = false;
 
       const buildRequestBody = (
