@@ -67,3 +67,18 @@ request duration. Events are emitted only after owner authentication on the
 live overview route. Invocation logs and traces are disabled. Use the
 reference when reporting an incident so credentials, account data, and raw
 upstream errors stay out of the support report.
+
+## Verify a private release
+
+Run `npm run verify` and confirm the intended version serves the dedicated
+`doitwithai-studio-admin` Worker. Without an Access session, the dashboard, its
+script, and the metrics endpoint should all redirect to Cloudflare Access.
+
+Use an owner Access session to load the dashboard and confirm that live
+counts and the refresh time appear. Check that **Refresh counts** works and
+that Cloudflare records an `ok` event for the release. If the load fails, use
+its support reference to find the outcome in the Worker logs.
+
+The authenticated live page preloads its first overview request alongside
+the dashboard script. Each metrics request still passes through owner
+authentication and receives `Cache-Control: private, no-store`.

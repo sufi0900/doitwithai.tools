@@ -91,3 +91,25 @@ test("the hosted Worker denies access when the key service is unavailable", asyn
   assert.equal(result.status, 403);
   assert.deepEqual(await result.json(), { error: "Owner access required." });
 });
+
+test("initial metrics preload is limited to the authenticated live dashboard document", async () => {
+  const live = { ...env, ADMIN_DATA_MODE: "live" };
+  const owner = await sign();
+  const withoutPreload = [
+    [request("/"), live],
+    [request("/", owner, "https://alternate.example"), live],
+    [request("/", await sign({ email: "other@studio.test" })), live],
+    [request("/", owner), env],
+    [request("/dashboard.mjs", owner), live],
+    [new Request("https://admin.example/", { method: "HEAD", headers: { "Cf-Access-Jwt-Assertion": owner } }), live],
+    [request("/", owner), { ...live, ASSETS: { fetch: () => new Response(null, { status: 404 }) } }],
+  ];
+  for (const [req, bindings] of withoutPreload) {
+    const response = await vault.fetch(req, bindings);
+    assert.equal(response.headers.get("Link"), null);
+  }
+  const response = await vault.fetch(request("/", owner), live);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+  assert.equal(response.headers.get("Link"), '</api/overview?days=7>; rel=preload; as=fetch; crossorigin=anonymous');
+});

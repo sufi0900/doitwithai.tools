@@ -32,5 +32,9 @@ export async function serveDashboard(request, env) {
   const asset = await env.ASSETS.fetch(request);
   const response = new Response(asset.body, { status: asset.status, headers: asset.headers });
   for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
+  if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/" && request.method === "GET" && asset.status === 200) {
+    // Match the dashboard module's initial same-origin request and keep the API uncached.
+    response.headers.append("Link", '</api/overview?days=7>; rel=preload; as=fetch; crossorigin=anonymous');
+  }
   return response;
 }
