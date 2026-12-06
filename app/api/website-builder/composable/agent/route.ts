@@ -73,7 +73,7 @@ async function planToolCallsWithGemini(
   activePageSlug: string,
   apiKey: string,
 ): Promise<{ summary: string; toolCalls: ComposableAgentToolCall[]; modelUsed: string }> {
-  const model = process.env.COMPOSABLE_AI_FAST_MODEL || "gemini-2.5-flash";
+  const model = process.env.COMPOSABLE_AI_FAST_MODEL || "gemini-flash-lite-latest";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model,
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;

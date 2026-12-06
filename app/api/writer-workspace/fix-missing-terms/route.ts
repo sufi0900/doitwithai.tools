@@ -50,7 +50,7 @@ async function generateNaturalTermBlockWithGemini(
   brandTone: string | undefined,
   apiKey: string,
 ): Promise<MissingTermsSuggestion> {
-  const model = process.env.WRITER_ART_DIRECTOR_MODEL || "gemini-2.5-flash-lite";
+  const model = process.env.WRITER_ART_DIRECTOR_MODEL || "gemini-flash-lite-latest";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model,
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
