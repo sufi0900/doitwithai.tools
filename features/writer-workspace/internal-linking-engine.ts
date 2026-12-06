@@ -31,7 +31,7 @@ export interface ClassifiedInternalCandidate {
 }
 
 const UTILITY_PATH_RE =
-  /\/(api|_next|wp-admin|wp-content|wp-json|cdn-cgi|login|signin|sign-in|signup|sign-up|register|logout|cart|checkout|account|dashboard|studio|founder-hub|admin|privacy|terms|cookie-policy|disclaimer|search|feed|tag|author|page\/\d+)\b/i;
+  /\/(api|_next|wp-admin|wp-content|wp-json|cdn-cgi|login|signin|sign-in|signup|sign-up|register|logout|cart|checkout|account|dashboard|studio|founder-hub|admin|privacy(?:-policy)?|terms(?:-of-service|-and-conditions)?|cookie-policy|disclaimer|search|feed|tag|author|page\/\d+)(?=\/|$)/i;
 
 const STATIC_EXT_RE =
   /\.(jpg|jpeg|png|webp|gif|svg|pdf|css|js|xml|json|ico|woff2?|mp4|mp3|zip)$/i;

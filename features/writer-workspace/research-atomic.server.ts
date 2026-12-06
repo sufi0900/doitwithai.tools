@@ -92,11 +92,15 @@ export type AtomicResearchDeps = {
 
 function defaultBenchmarks(targetWords: number): ResearchCompetitorBenchmarks {
   return {
-    analyzedPages: [],
-    avgWordCount: targetWords,
     targetWordsMin: Math.max(900, Math.round(targetWords * 0.85)),
     targetWordsMax: Math.min(3600, Math.round(targetWords * 1.15)),
-    commonHeadings: [],
+    targetH2Min: Math.max(4, Math.round(targetWords / 350)),
+    targetH2Max: Math.max(6, Math.round(targetWords / 220)),
+    targetParagraphsMin: Math.max(12, Math.round(targetWords / 110)),
+    targetParagraphsMax: Math.max(24, Math.round(targetWords / 65)),
+    targetImagesMin: 2,
+    targetImagesMax: 6,
+    analyzedPages: [],
   };
 }
 
@@ -107,15 +111,20 @@ function buildWeightedTerms(
 ): SemanticTermTarget[] {
   const out: SemanticTermTarget[] = [];
   const seen = new Set<string>();
-  const add = (term: string, targetMin: number, targetMax: number, weight: "high" | "medium") => {
+  const add = (
+    term: string,
+    minCount: number,
+    maxCount: number,
+    category: SemanticTermTarget["category"],
+  ) => {
     const clean = term.trim();
     if (!clean || seen.has(clean.toLowerCase())) return;
     seen.add(clean.toLowerCase());
-    out.push({ term: clean, targetMin, targetMax, weight });
+    out.push({ term: clean, minCount, maxCount, category });
   };
-  add(primary, 3, 7, "high");
-  for (const s of secondary.slice(0, 6)) add(s, 1, 3, "high");
-  for (const e of entities.slice(0, 10)) add(e, 1, 2, "medium");
+  add(primary, 1, 3, "primary");
+  for (const s of secondary.slice(0, 6)) add(s, 1, 3, "secondary");
+  for (const e of entities.slice(0, 10)) add(e, 1, 2, "entity");
   return out;
 }
 
