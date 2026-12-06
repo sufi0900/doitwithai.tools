@@ -11,7 +11,7 @@ export interface WriterOptimizationModule {
   moduleNumber: number;
   id: string;
   title: string;
-  status: "Completed & Live" | "Next Up" | "Queued";
+  status: "Completed & Live" | "Backend Complete · UI Wiring" | "Next Up" | "Queued";
   date: string;
   researchPaperReady: boolean;
   founderProblemStatement: string;
@@ -25,7 +25,7 @@ export interface WriterOptimizationModule {
 export const AI_CONTENT_WRITER_OPTIMIZATION_META = {
   sectionTitle: "AI Content Writer Optimization Series",
   subtitle:
-    "Deep research, founder SEO diagnostics, and production systems engineering turning DoItWithAI Content Writer into a 2027-grade editorial engine—documented to research-paper rigor.",
+    "Deep research, founder SEO diagnostics, and multi-agent systems engineering turning DoItWithAI Content Writer into a 2027-grade editorial engine—documented to research-paper rigor.",
   docPath: "docs/AI_CONTENT_WRITER_OPTIMIZATION_SERIES.md",
   lastUpdated: "2026-12-06",
 };
@@ -43,6 +43,19 @@ export const AI_CONTENT_WRITER_FOUNDER_DISCUSSION_LOG = [
     ],
     engineeringResolution:
       "Invented a 4-phase architecture: universal 8-role page classifier + balanced recursive sitemap-index quotas + 5-signal diversity reranker + language-neutral Postgres GIN FTS inventory (0 LLM tokens, <30ms) + server-side prose-preserving verifier & inbound reverse-link discovery.",
+  },
+  {
+    date: "2026-12-06",
+    module: "Module 2 — External Linking, Competitors & Multi-Agent QA",
+    topic: "Unifying Web Research, Onboarding Competitors, External Linking & Narrative Flow Without Prompt Overload",
+    founderObservations: [
+      "Web research and external linking should share one single-pass search with strict LLM, HTTP, and credit budgets so multi-user load never triggers API abuse or Worker timeouts.",
+      "Users should be able to declare competitors in Onboarding (and paste new competitor URLs in the right panel / Article AI) without confusing the AI between own site, competitors, and external authorities.",
+      "Irrelevant, redundant, or outdated competitor URLs must be filtered automatically before they pollute the outline.",
+      "Overloading one writer LLM call with competitor HTML, linking rules, and QA checks destroys engaging prose flow—requiring specialized micro-agents including a dedicated QA & Freshness Agent.",
+    ],
+    engineeringResolution:
+      "Built a 3-domain isolation & dual-bucket single-pass partitioner, SSRF-safe budgeted verifier (3.5s/64 KB/max 4 live checks/24h KV cache), Relevance/Freshness/Unique-Value competitor gates, prose-preserving rel='sponsored' sanitizer, and a zero-token Editorial QA & Freshness Agent.",
   },
 ];
 
@@ -65,35 +78,39 @@ export const AI_CONTENT_WRITER_OPTIMIZATION_MODULES: WriterOptimizationModule[] 
       { label: "Supabase Linter Warnings", value: "0 Security · 0 Perf" },
     ],
     highlights: [
-      "Universal 8-role page taxonomy (homepage, pillar_hub, blog_guide, tool_app, service_product, news_update, category_index, utility) working globally across all niches and languages.",
+      "Universal 8-role page taxonomy working globally across all niches and languages.",
       "Strips raw homepage marketing taglines via cleanNaturalTitle() and reserves homepage links for natural closing CTAs.",
       "Live Supabase migrations studio_site_pages_inventory and studio_site_pages_rls_initplan applied and verified clean.",
-      "Server-side link verifier unwraps invalid/hallucinated/utility links while preserving surrounding prose, plus pre-write cannibalization preflight and post-publish inbound link opportunities.",
+      "Server-side link verifier unwraps invalid/hallucinated/utility links while preserving prose, plus pre-write cannibalization preflight and post-publish inbound link opportunities.",
     ],
     commits: ["ca0d183", "a9a338d", "1dcf1af", "e76073c"],
-    docAnchor: "#3-module-1-universal-2027-internal-linking-engine-architecture",
+    docAnchor: "#3-module-1-universal-2027-internal-linking-engine-completed--live",
   },
   {
     moduleNumber: 2,
     id: "authoritative-external-linking-citations",
-    title: "Authoritative External Linking & Grounded Citation Engine",
-    status: "Next Up",
+    title: "Universal 2027 External Linking, Competitor Intelligence & QA/Freshness Agent",
+    status: "Backend Complete · UI Wiring",
     date: "2026-12-06",
-    researchPaperReady: false,
+    researchPaperReady: true,
     founderProblemStatement:
-      "Ensure external links cite verifiable primary sources (official docs, studies, standards) with natural attribution—never dead URLs, low-authority aggregators, or direct commercial competitors.",
+      "Unify web research, onboarding competitor analysis, and claim-first external linking with strict HTTP/token budgets, Google rel='sponsored' qualification, consequential/YMYL claim gating, and multi-agent QA—without degrading natural prose flow.",
     architecturalBreakthrough:
-      "Upcoming deep research & engineering phase covering source-tier authority scoring, competitor-domain fencing, live HTTP/canonical verification, and grounded claim-to-citation binding.",
+      "Enforces 3-domain isolation (own_site / declared_competitor / external_authority), 6 universal source roles, 4 workspace policies, SSRF-safe 3.5s/64 KB destination verification with 24h KV caching, Relevance/Freshness/Unique-Value competitor gates, and a zero-token QA & Freshness Agent.",
     keyMetrics: [
-      { label: "Target Phase", value: "Next Active Research" },
+      { label: "Live HTTP Budget", value: "Max 4 / article · 3.5s" },
+      { label: "Body Cap & Cache", value: "64 KB · 24h KV TTL" },
+      { label: "Classification Cost", value: "0 extra LLM tokens" },
+      { label: "Link Qualification", value: "sponsored · ugc · nofollow" },
     ],
     highlights: [
-      "Independent 2027 research on external linking, E-E-A-T citation signals, and AI search (GEO) source trust.",
-      "Competitor-avoidance and primary-source preference scoring.",
-      "Zero-hallucination URL verification and natural contextual attribution.",
+      "Fixed legacy !isNewsUpdate bug in generation.server.ts so news articles properly cite originating publishers while guides suppress declared competitors.",
+      "SSRF-safe external-evidence.server.ts catches competitor redirect traps and explicit deprecation/out-of-date notices.",
+      "Editorial QA & Freshness Agent flags retired tech/models, stale current-year stats, and unsupported consequential/YMYL claims for review.",
+      "Rate-limited /api/studio/external-links API powers destination verification, draft sanitization, and Selection/Whole-Article competitor gap placement.",
     ],
-    commits: [],
-    docAnchor: "#5-living-roadmap--ai-content-writer-optimization-series",
+    commits: ["57ff54c", "cb678b4", "14b17cd", "ed6b6f2"],
+    docAnchor: "#4-module-2-universal-2027-external-linking-competitor-intelligence--qa-agent",
   },
   {
     moduleNumber: 3,
@@ -112,6 +129,6 @@ export const AI_CONTENT_WRITER_OPTIMIZATION_MODULES: WriterOptimizationModule[] 
       "Automated detection and pruning of AI filler phrases and redundant transitions.",
     ],
     commits: [],
-    docAnchor: "#5-living-roadmap--ai-content-writer-optimization-series",
+    docAnchor: "#6-living-roadmap--ai-content-writer-optimization-series",
   },
 ];

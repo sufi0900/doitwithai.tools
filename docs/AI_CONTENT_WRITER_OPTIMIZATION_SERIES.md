@@ -3,156 +3,95 @@
 **Platform:** DoItWithAI.tools Studio (`AI Content Writer`)  
 **Series Lead:** Sufian Mustafa (Founder & SEO Architect) + Systems Engineering  
 **Status:** Living Technical Whitepaper & Engineering Record (Started December 6, 2026)  
-**Active Track:** Module 1 Complete (Universal 2027 Internal Linking Engine) → Module 2 Next (External Linking & Grounded Citations)
+**Active Track:** Module 1 Complete (Universal 2027 Internal Linking) · Module 2 Backend Complete (External Linking, 3-Domain Isolation & QA/Freshness Agent) → Module 3 Next (Semantic Depth & Anti-Fluff)
 
 ---
 
 ## Abstract
 
-Most commercial AI content writers treat internal linking as an afterthought: they either inject a flat list of scraped URLs into a single prompt—causing massive token waste, tools-only or homepage-heavy bias, repetitive anchor lead-ins (*"using this tool..."*), and grammatically broken meta-title/H1 anchors—or they skip site-wide awareness altogether on sites with hundreds or thousands of pages.
+Most commercial AI content writers treat internal and external linking as an afterthought: they either inject flat lists of scraped URLs into a bloated drafting prompt—causing token waste, tools-only or homepage-heavy bias, repetitive anchor lead-ins (*"using this tool..."*), grammatically broken H1 tagline anchors, competitor leaks, and unverified external URLs—or they overload a single LLM call until the prose turns robotic and disconnected.
 
-This living technical paper documents the **DoItWithAI AI Content Writer Optimization Series**, beginning with **Module 1: The Universal 2027 Internal Linking Engine**. Grounded in practitioner SEO diagnostics, independent 2027 semantic-linking research, and production systems engineering on Cloudflare Workers + Supabase Postgres 17, our architecture achieves:
+This living technical paper documents the **DoItWithAI AI Content Writer Optimization Series**, built on Cloudflare Workers + Durable Objects + `STUDIO_CACHE_KV` + Supabase Postgres 17:
 
-1. **Zero-token, sub-30ms site-wide retrieval** across **100 to 10,000+ pages** using a multi-tenant, language-neutral Postgres GIN full-text index (`public.studio_site_pages`).
-2. **Universal, industry-agnostic page classification** across 8 canonical web roles (`homepage`, `pillar_hub`, `blog_guide`, `tool_app`, `service_product`, `news_update`, `category_index`, `utility`) with balanced recursive `<sitemapindex>` discovery quotas.
-3. **Human-editor-grade natural anchors** via raw homepage marketing-tagline stripping, a 5-signal diversity-aware section reranker, and a strict anti-repetition prompt contract.
-4. **Deterministic post-generation verification** that audits and sanitizes hallucinated, broken, self-referential, or utility links while preserving surrounding prose—plus pre-write duplicate-intent preflight and post-publish inbound reverse-link discovery.
+1. **Module 1 (Universal 2027 Internal Linking Engine):** Zero-token, sub-30ms site-wide retrieval across **100 to 10,000+ pages** via Postgres GIN FTS (`public.studio_site_pages`), universal 8-role page classification, balanced recursive `<sitemapindex>` quotas, 5-signal diversity reranking, raw homepage tagline stripping, and server-side prose-preserving verification + reverse-link discovery.
+2. **Module 2 (Universal 2027 External Linking, 3-Domain Isolation & Multi-Agent QA):** Claim-first external linking unified with single-pass web research, strict 3-domain isolation (`own_site` vs. `declared_competitor` vs. `external_authority`), Relevance/Freshness/Unique-Value competitor gates, SSRF-safe budgeted destination verification (3.5s/64 KB/24h KV cache), Google `rel="sponsored" | "ugc" | "nofollow"` enforcement, and a dedicated **QA & Freshness Agent** so the Prose Drafting Agent stays 90% focused on engaging human flow.
 
 ---
 
 ## 1. Founder Discussion & Real-World SEO Problem Discovery
 
-During live end-to-end testing of Writer Engine V4 on December 6, 2026, founder SEO review surfaced five structural flaws that virtually all competing AI writing platforms overlook:
+### Module 1 Discussion (Internal Linking — Dec 6, 2026)
+1. **Broken Grammar from Raw Meta Title / H1 Anchors:** Copying raw marketing H1 slogans (e.g., *"Put AI to work on your SEO and content"*) mid-sentence breaks grammar and intent; homepage links belong naturally in closing CTAs.
+2. **Repetitive Lead-In Phrasing:** Identical boilerplate (*"using this tool..."*) across sections exposes mechanical AI writing.
+3. **Skewed Site Coverage & Token Ceiling:** Stopping early at 25 URLs starves blog/service/pillar pages behind `/tools/*`, while reading full pages on 1,000–10,000+ page sites explodes API costs.
 
-1. **Broken Grammar from Raw Meta Title / H1 Anchors:**  
-   When linking to a site's homepage or landing page, the model copied the raw marketing H1 verbatim into mid-article prose—for example:  
-   > *"Practitioners can [Put AI to work on your SEO and content](https://doitwithai.tools) by deploying structured entity extraction workflows..."*  
-   **Founder Diagnosis:** Internal anchor text should never blindly copy a raw meta title or H1 slogan. Homepage links belong naturally at the closing CTA (*"visit our platform"* / brand name) rather than injected awkwardly mid-paragraph.
-
-2. **Repetitive, Robotic Lead-In Phrasing:**  
-   Multiple sections began internal links with identical boilerplate phrasing (e.g., *"using this tool..."*), creating a mechanical AI footprint detectable by both human readers and search quality evaluators.
-
-3. **Skewed Site Coverage (Tools/Homepage Bias Starving Blogs & Services):**  
-   Legacy sitemap discovery stopped early once 25 URLs were collected, causing tool-heavy or directory-heavy sitemaps to crowd out blog guides, pillar hubs, and service pages.
-
-4. **Universal Global Applicability Across Industries & Languages:**  
-   Every user's website has a different architecture—SaaS tools, local service businesses, e-commerce catalogs, editorial blogs, pillar hubs, or high-velocity newsrooms—and operates in different languages. Hardcoding rules to one site structure fails globally.
-
-5. **Token Cost & Scale Ceiling (100 vs. 10,000+ Pages):**  
-   Reading full HTML pages or dumping thousands of URLs into an LLM prompt explodes API costs and triggers rate-limit/TPM failures. A durable architecture must index large sites once at zero LLM token cost and retrieve only the top relevant candidates per section.
+### Module 2 Discussion (External Linking, Onboarding Competitors & Narrative Flow — Dec 6, 2026)
+1. **Unified Research + External Linking + Credit/Abuse Discipline:** Because the writer already runs web research before drafting, external linking must share that exact single-pass search (zero extra search credits or LLM calls), with hard per-article HTTP/timeout/size caps and SSRF protection so multi-user load never abuses or breaks Cloudflare Workers.
+2. **Strict 3-Domain Isolation (Zero Confusion):** Users should be able to declare competitor domains during **Onboarding** (and analyze new competitor URLs on-demand in the right panel / Article AI). The AI must never confuse the user's own site, declared competitors, and independent primary authorities—and must automatically ignore irrelevant, redundant, or outdated competitor URLs.
+3. **Protecting Engaging Prose via Multi-Agent Separation of Concerns:** Stuffing competitor HTML, internal links, external links, and QA rules into one drafting prompt degrades writing flow and causes disconnected phrasing. Splitting the pipeline into **Research & Intelligence Agent → Prose Drafting Agent → QA & Freshness Agent → Article AI Competitor Copilot** keeps the writer focused on smooth, engaging human prose while guaranteeing up-to-date, verified citations.
 
 ---
 
 ## 2. Independent 2027 Research Synthesis
 
-Combining practitioner SEO principles with newsroom-scale information retrieval patterns established five core design invariants:
-
-| Failure Mode in Typical AI Writers | 2027 Best-Practice Standard | DoItWithAI Engineering Solution |
+| Failure Mode in Typical AI Writers | 2027 SEO & GEO Best Practice | DoItWithAI Engineering Solution |
 | :--- | :--- | :--- |
-| Dumping 50–500 raw URLs into the LLM prompt | Pre-filter to 3–6 high-relevance, diverse candidates per section | Zero-token Postgres GIN FTS + 5-signal diversity reranker |
-| Copying page `<title>` / `<h1>` verbatim as anchor text | Context-native 3–6 word natural noun/action phrases | `cleanNaturalTitle()` tagline stripper + Natural Anchor Contract |
-| Repeating the same URL or lead-in phrase across sections | Strict URL de-duplication & varied syntactic lead-ins | Cross-section usage penalty + banned boilerplate regex audit |
-| Linking to `/login`, `/privacy`, `/tag/*`, or self-URLs | Indexable canonical targets only; homepage reserved for CTA | 8-role `InternalPageType` classifier + utility exclusion filter |
-| Unverified LLM-invented URLs shipping to production | Deterministic server-side URL verification + inbound loop | `internal-linking-verify.server.ts` sanitizer + reverse-link RPC |
+| Dumping 50–500 raw internal URLs into prompts | Pre-filter to 3–6 diverse candidates per section | Zero-token Postgres GIN FTS + 5-signal diversity reranker |
+| Copying `<title>`/`<h1>` verbatim as anchor text | Context-native 3–6 word natural descriptive anchors | `cleanNaturalTitle()` + Natural Anchor & Anti-Repetition Contract |
+| Linking competing blogs or decorative authority domains | Claim-first primary sources; separate discovery from policy | Dual-Bucket single-pass partitioner + 4-mode `WorkspaceExternalLinkPolicy` |
+| Missing `rel="sponsored"` on paid/affiliate links | Qualify paid/affiliate as `sponsored`, UGC as `ugc`, editorial as normal | `resolveExternalRelQualifier()` + server-side HTML `rel` enforcer |
+| Stale stats, retired tools, or unverified YMYL rules | Verify live redirects/dates; gate consequential claims to official authorities | SSRF-safe 24h KV verifier + **QA & Freshness Agent** |
 
 ---
 
-## 3. Module 1: Universal 2027 Internal Linking Engine (Architecture)
+## 3. Module 1: Universal 2027 Internal Linking Engine (Completed & Live)
 
-Implemented across four production phases on `codex/infographic-studio-redesign` and live on Supabase Postgres 17.
-
-### Phase 1 — Universal Classifier, Balanced Discovery & 5-Signal Reranker
-**Primary Module:** `features/writer-workspace/internal-linking-engine.ts` (wired into `research-atomic.server.ts` and `background-writer-do.ts`).
-
-- **Universal 8-Role Page-Type Classifier (`classifyInternalPageType`):**  
-  Classifies any URL on any website into:
-  - `homepage` — Root domain (`/`)
-  - `pillar_hub` — Core topical hubs, guides, playbooks, resources, docs
-  - `blog_guide` — Editorial articles, tutorials, case studies, comparisons
-  - `tool_app` — Interactive tools, calculators, generators, templates
-  - `service_product` — Commercial services, pricing, product pages, solutions
-  - `news_update` — Press, changelog, newsroom updates
-  - `category_index` — Taxonomy/archive hubs
-  - `utility` — Excluded non-editorial routes (`/login`, `/signup`, `/privacy`, `/terms`, `/cart`, `/checkout`, `/wp-admin`, `/search`, `/author`, `/tag`)
-- **Balanced Recursive Sitemap Discovery (`discoverBalancedSitemapLinks`):**  
-  Recursively parses `<sitemapindex>` child sitemaps and fills balanced candidate quotas (**45% `blog_guide`**, **25% `tool_app`**, **15% `pillar_hub`**, **10% `service_product`**, plus capped `homepage`/`news_update`), ensuring editorial guides and service pages are never starved by directory URLs.
-- **Raw Marketing Tagline Sanitizer (`cleanNaturalTitle`):**  
-  Detects and strips imperative marketing slogans on homepages (e.g., *"Put AI to work on your SEO and content"*) and long SEO title separators (`|`, `—`, `–`), returning clean brand or topic names.
-- **5-Signal Diversity-Aware Section Reranker (`rankUniversalSectionLinks`):**  
-  Scores candidates per section using:
-  1. **Lexical & entity overlap** against the section heading, brief, and target terms.
-  2. **Page-type editorial priority** (favoring deep guides, hubs, and relevant tools/services over generic homepages).
-  3. **Cross-section URL diversity penalty** (prevents repeating the same URL across multiple sections).
-  4. **Homepage mid-article suppression** (reserves homepage links for closing CTA sections).
-  5. **Freshness & orphan-page boost** (prioritizes under-linked pages with low `inbound_count`).
-- **2027 Natural Anchor & Anti-Repetition Contract:**  
-  Injected into section generation payloads, explicitly banning repetitive *"using this tool..."* / *"check out this..."* lead-ins, banning raw H1/title pastes, and enforcing natural 3–6 word contextual anchors.
-
-### Phase 2 — Newsroom-Scale Postgres Site Inventory (100 to 10,000+ Pages)
-**Primary Modules:**
-- `supabase/migrations/20261206_studio_site_pages_inventory.sql`
-- Live follow-up optimization migration: `studio_site_pages_rls_initplan`
-- `lib/studio/site-inventory.server.ts`
-- `app/api/studio/site-inventory/route.ts`
-
-- **Schema (`public.studio_site_pages`):**  
-  Multi-tenant table scoped by `(user_id, site_id, canonical_url)` storing `site_origin`, `path`, `page_type`, `title`, `clean_title`, `excerpt`, `top_headings`, `locale`, `eligibility_status`, `inbound_count`, `lastmod`, `content_hash`, and `synced_at`.
-- **Language-Neutral Weighted GIN Full-Text Search:**  
-  Generated stored `tsvector` column (`search_vector`) using Postgres `'simple'` dictionary (safe across English, Urdu, Arabic, Spanish, German, and global scripts):
-  - Weight `A`: `clean_title`
-  - Weight `B`: URL `path` tokens
-  - Weight `C`: `excerpt`
-- **Zero-Token Retrieval RPC (`public.search_studio_site_pages`):**  
-  `SECURITY INVOKER` + `SET search_path = ''`, granted exclusively to `authenticated`, returning ranked eligible non-utility candidates in **< 30ms** with **zero live publisher HTTP crawls** and **zero LLM token spend** during article generation.
-- **RLS InitPlan Performance Hardening:**  
-  All four RLS policies (`select`, `insert`, `update`, `delete`) and the FTS RPC use `(select auth.uid()) = user_id` so Postgres evaluates the session identity once per query rather than per row across 10,000-row inventories. Verified with **0 security warnings** and **0 performance warnings** via Supabase linter.
-- **Batch Sitemap-Index Sync (`syncSiteInventoryToSupabase`):**  
-  Reads up to 12 child sitemaps in rate-limited waves of 4 (up to 10,000 pages), classifies URLs deterministically with zero LLM tokens, and batch-upserts in 250-row chunks.
-
-### Phase 3 & 4 — Server-Side Verification, Duplicate-Intent Preflight & Inbound Reverse-Links
-**Primary Modules:**
-- `features/writer-workspace/internal-linking-verify.server.ts`
-- `app/api/studio/internal-links/route.ts` (`action: "preflight" | "verify" | "inbound"`)
-
-- **Pre-Write Duplicate-Intent Preflight (`action: "preflight"`):**  
-  Checks the target topic/keyword against the synced site inventory before writing to warn about cannibalization or existing pillar overlap.
-- **Server-Side Link Audit & Prose-Preserving Sanitizer (`action: "verify"`):**  
-  Audits every generated `<a href>` / Markdown link against the verified site inventory, flagging and cleanly sanitizing:
-  - Hallucinated or off-inventory internal URLs
-  - Self-links (pointing to the article's own target slug)
-  - Duplicate target URLs across sections
-  - Utility URLs (`/login`, `/privacy`, etc.)
-  - Raw homepage tagline anchors & repetitive lead-in clichés  
-  When stripping an invalid link, the sanitizer unwraps the anchor tag while preserving the natural sentence text so prose never breaks.
-- **Post-Publish Inbound Reverse-Link Discovery (`action: "inbound"`):**  
-  Queries existing site pages topically relevant to the newly written article so the user gets an immediate checklist of older posts that should link *back* to the new article—closing the two-way topical authority loop.
+- **Phase 1 (`features/writer-workspace/internal-linking-engine.ts`):** Universal 8-role page classifier (`homepage`, `pillar_hub`, `blog_guide`, `tool_app`, `service_product`, `news_update`, `category_index`, `utility`), balanced recursive `<sitemapindex>` discovery (45% blogs / 25% tools / 15% hubs / 10% services), `cleanNaturalTitle()`, 5-signal diversity reranker, and anti-repetition contract.
+- **Phase 2 (`supabase/migrations/20261206_studio_site_pages_inventory.sql`, `lib/studio/site-inventory.server.ts`, `app/api/studio/site-inventory/route.ts`):** Multi-tenant `public.studio_site_pages` table with language-neutral `'simple'` weighted GIN `tsvector` FTS (`< 30ms`, `0` LLM tokens across 10,000+ pages), `(select auth.uid())` RLS InitPlan optimization (verified 0 security & 0 performance warnings), and rate-limited 250-row batch upserts.
+- **Phase 3 & 4 (`features/writer-workspace/internal-linking-verify.server.ts`, `app/api/studio/internal-links/route.ts`):** Pre-write duplicate-intent preflight, server-side prose-preserving link sanitizer, post-publish inbound reverse-link discovery, and automated test suites (`internal-linking-v1.test.ts`, `internal-linking-verify.test.ts`).
 
 ---
 
-## 4. Verification, Tests & Production Commits
+## 4. Module 2: Universal 2027 External Linking, Competitor Intelligence & QA Agent
 
-### Automated Test Coverage
-- `tests/ai-tools/internal-linking-v1.test.ts` — Verifies 8-role universal classification, balanced sitemap quota enforcement, tagline stripping, and 5-signal section reranking.
-- `tests/ai-tools/internal-linking-verify.test.ts` — Verifies duplicate-intent preflight, prose-preserving link sanitization, anti-repetition checks, and inbound reverse-link discovery.
-- `tests/ai-tools/writer-v4-atomic-resilience.test.ts` — Verifies Durable Object micro-step isolation, KV circuit breaking, and evergreen model routing.
+### Phase 1 — Universal 6-Role Classifier, 3-Domain Isolation & Low-Noise Drafting Contract
+**Files:** `features/writer-workspace/external-linking-engine.ts`, `features/writer-workspace/generation.server.ts`, `tests/ai-tools/external-linking-v1.test.ts`
 
-### Live Infrastructure & Commit Ledger (`codex/infographic-studio-redesign`)
-- `ca0d183` — Phase 1 universal page-type classifier, balanced sitemap discovery, 5-signal reranker & anti-repetition contract.
-- `a9a338d` — Wired balanced discovery & section link reranker into Writer V4 (`research-atomic.server.ts` & `background-writer-do.ts`).
-- `1dcf1af` — Phase 2 Postgres `studio_site_pages` migration, GIN FTS RPC, recursive sitemap-index sync & `/api/studio/site-inventory`.
-- `e76073c` — Phase 3 & 4 server-side verifier, preflight cannibalization check, inbound reverse-link API & benchmark tests.
-- **Live Supabase Migrations Applied:** `studio_site_pages_inventory` + `studio_site_pages_rls_initplan` (verified 0 security/performance linter issues).
-- `0c5a6e6`, `3592881`, `50f5f77`, `4bba6f1` — Platform-wide evergreen Gemini alias cleanup (`gemini-flash-lite-latest` → `gemini-flash-latest`).
+- **3-Domain Isolation:** Strictly partitions `own_site` (Module 1 internal links only), `declared_competitor` (read-only Competitor Intel Bucket A; blocked from external linking in guides), and `external_authority` (publishable Evidence Bucket B).
+- **6 Universal Source Roles:** `official_authority` (`.gov`, `.edu`, Google Search Central, Schema.org, W3C, Home Affairs, CRICOS, etc.), `primary_study_dataset`, `first_party_vendor`, `independent_review`, `original_reporting`, and `secondary_blog`.
+- **4 Workspace Policies:** `guide_tutorial`, `comparison_review` (official product pages allowed on merit + `rel="sponsored"` when compensated), `news_commentary` (fixed legacy `!isNewsUpdate` bug so news articles cite originating publishers), and `consequential_ymyl` (holds non-official agency blogs for editorial review).
+- **Low-Noise Drafting Prompt:** Passes at most 2 non-repeating approved evidence cards per section so the Drafting Agent stays focused on narrative flow and readability.
+
+### Phase 2 — Budgeted SSRF-Safe Destination Verifier, 24h KV Cache & Competitor Gates
+**File:** `features/writer-workspace/external-evidence.server.ts`
+
+- **Hard Worker & Anti-Abuse Budgets:** Max **4** live uncached HTTP checks/article, **3.5s** hard timeout/URL, **64 KB** max body cap, SSRF private-IP blocking via `publicUrl()`, and **24h `STUDIO_CACHE_KV`** + L1 isolate public URL health cache (zero PII).
+- **Redirect-Trap & Deprecation Detection:** Resolves final redirect destinations, rejects redirects landing on declared competitors, and detects explicit deprecation/superseded notices.
+- **Competitor Relevance, Freshness & Unique-Value Gates (`evaluateDeclaredCompetitors`):** Automatically filters out irrelevant (`< 15%` overlap), stale (`> 3 years` or deprecated), or redundant competitor pages, surfacing only genuinely net-new subtopics.
+
+### Phase 3 — Server-Side Link Verifier, `rel` Enforcer, QA/Freshness Agent & API
+**Files:** `features/writer-workspace/external-linking-verify.server.ts`, `app/api/studio/external-links/route.ts`, `tests/ai-tools/external-linking-verify.test.ts`
+
+- **Prose-Preserving External Sanitizer (`auditAndSanitizeExternalLinks`):** Unwraps hallucinated, broken, or policy-blocked competitor links while preserving surrounding sentence grammar, and enforces `rel="noopener noreferrer sponsored"` / `ugc` / `nofollow` on HTML anchors.
+- **Agent 3 — QA & Freshness Agent (`runEditorialQaAndFreshnessAudit`):** Zero-token post-draft check flagging retired tech/models, stale "current year" claims, and unsupported consequential/YMYL claims (`review_required`).
+- **Selection & Whole-Article Competitor Placement (`mapCompetitorGapsToArticlePlacements`):** Maps net-new competitor subtopics either to a user's selected section or to the exact best-fitting H2 section across the full article.
+- **Authenticated Rate-Limited API (`/api/studio/external-links`):** Exposes `verify_destinations`, `audit_draft`, and `evaluate_competitors` behind `getAuthenticatedStudioSupabase`, `checkStudioRateLimit`, and `Cache-Control: private, no-store`.
 
 ---
 
-## 5. Living Roadmap — AI Content Writer Optimization Series
+## 5. Verification & Production Commit Ledger (`codex/infographic-studio-redesign`)
 
-This document is the permanent home for our ongoing AI Content Writer optimization modules:
+- **Module 1 (Internal Linking):** `ca0d183`, `a9a338d`, `1dcf1af`, `e76073c` + live Supabase migrations `studio_site_pages_inventory` & `studio_site_pages_rls_initplan`.
+- **Evergreen Model Cleanup:** `0c5a6e6`, `3592881`, `50f5f77`, `4bba6f1` (removed retired `gemini-2.5-*` / `gemini-2.0-*` fallbacks across 7 core gateways & routes).
+- **Module 2 (External Linking & QA Agent):** `57ff54c`, `cb678b4`, `14b17cd`, `ed6b6f2`.
+
+---
+
+## 6. Living Roadmap — AI Content Writer Optimization Series
 
 | Module | Focus Area | Status |
 | :--- | :--- | :--- |
 | **Module 1** | **Universal 2027 Internal Linking Engine** (8-role taxonomy, 10k-page Postgres GIN FTS, natural anchors, server verifier, reverse links) | **Completed & Live** |
-| **Module 2** | **Authoritative External Linking & Grounded Citation Engine** (primary-source prioritization, competitor-avoidance rules, live URL verification, zero-hallucination attribution) | **Next Up** |
+| **Module 2** | **Universal 2027 External Linking, Competitor Intelligence & QA/Freshness Agent** (3-domain isolation, 6-role classifier, 24h KV verifier, `rel` qualification, QA agent, right-panel competitor copilot) | **Backend Complete · UI Wiring Ready** |
 | **Module 3** | **Semantic Depth, Entity Coverage & Anti-Fluff Editorial Engine** (information-gain scoring, practitioner specificity, structural variety) | **Queued** |
 | **Module 4** | **Visual/Media Grounding & SERP/GEO Snippet Optimization** (answer-first formatting, schema parity, custom visual grounding) | **Queued** |
