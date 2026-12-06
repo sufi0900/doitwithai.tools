@@ -14,6 +14,12 @@ import {
   stripAiClichesAndPolishRhythm,
   wordCount,
 } from "./model";
+import {
+  buildExternalCitationDirective,
+  inferWorkspaceExternalPolicy,
+  partitionResearchSources,
+  selectSectionExternalEvidence,
+} from "./external-linking-engine";
 
 const item = z.object({
   id: z.string().max(100).optional(),
@@ -81,6 +87,7 @@ export const requestSchema = z.object({
   semanticTerms: z.array(z.string().max(140)).max(24).default([]),
   brandVoiceSummary: z.string().max(900).default(""),
   websiteUrl: z.string().max(500).optional(),
+  declaredCompetitorDomains: z.array(z.string().max(250)).max(15).default([]),
   brandName: z.string().max(160).optional(),
   briefContractSummary: z.string().max(1600).default(""),
   archetype: z.string().max(80).default(""),
@@ -347,7 +354,40 @@ export function createGenerationHandler(deps: Deps = {}) {
       const externalCandidates = (data.verifiedLinks || []).filter(
         (l) => l.kind === "external",
       );
-      const isNewsUpdate = data.archetype === "news-update";
+      const externalPolicy = inferWorkspaceExternalPolicy({
+        archetype: data.archetype,
+        topic: data.keyword || data.brief.slice(0, 220),
+      });
+      const alreadyUsedLinks = data.priorSections.flatMap(
+        (ps) => ps.linksInserted || [],
+      );
+      const partitionedExternal =
+        externalCandidates.length && data.operation === "section"
+          ? partitionResearchSources({
+              candidates: externalCandidates.map((l) => ({
+                url: l.url,
+                title: l.title,
+                snippet: l.snippet,
+              })),
+              ownSiteOrigin: data.websiteUrl,
+              declaredCompetitorDomains: data.declaredCompetitorDomains,
+              policy: externalPolicy,
+              topicQuery: `${data.keyword} ${data.section?.heading || ""}`,
+            })
+          : null;
+      const sectionExternalEvidence = partitionedExternal
+        ? selectSectionExternalEvidence({
+            approvedSources: partitionedExternal.approvedExternalBucket,
+            sectionHeading: data.section?.heading || "",
+            sectionBrief: data.section?.subheadings?.join(" ") || "",
+            alreadyUsedUrls: alreadyUsedLinks,
+            maxPerSection: 2,
+          })
+        : [];
+      const externalLinkHint = buildExternalCitationDirective({
+        sectionEvidence: sectionExternalEvidence,
+        policy: externalPolicy,
+      });
       const verifiedLinkHint =
         data.verifiedLinks?.length && data.operation === "section"
           ? [
@@ -360,15 +400,7 @@ export function createGenerationHandler(deps: Deps = {}) {
                     )
                     .join("\n")}`
                 : "",
-              externalCandidates.length && !isNewsUpdate
-                ? `\nCandidate FIRST-PARTY AUTHORITY external links (official docs, standards, or government/institutional sources — zero competitor blogs) — when citing official rules, specifications, or institutional guidance in this section, weave at most ONE natural inline Markdown link [descriptive anchor](url) directly inside the explanatory sentence:\n${externalCandidates
-                    .slice(0, 3)
-                    .map(
-                      (l) =>
-                        `- [external] ${l.title}: ${l.url}${l.snippet ? ` — ${l.snippet.slice(0, 140)}` : ""}`,
-                    )
-                    .join("\n")}`
-                : "",
+              externalLinkHint,
             ]
               .filter(Boolean)
               .join("")
@@ -514,15 +546,16 @@ export function createGenerationHandler(deps: Deps = {}) {
           },
         },
         {
-          timeout: isRewrite ? 30000 : 48000,
+          timeout: isRewrite ? 28000 : 38000,
           maxRetries: 2,
+          deadline: req.signal,
           ...(data.operation !== "enrichment" && !isRewrite
             ? {
                 profile: "editorial" as const,
                 temperature: data.operation === "section" ? 0.62 : 0.45,
               }
             : { profile: isRewrite ? "editorial" as const : "fast" as const, temperature: isRewrite ? 0.3 : 0.35 }),
-        } as { timeout?: number; maxRetries?: number },
+        } as { timeout?: number; maxRetries?: number; deadline?: AbortSignal },
       );
       const rawParsed =
         data.operation === "plan"
@@ -604,4 +637,3 @@ export function createGenerationHandler(deps: Deps = {}) {
     }
   };
 }
-
