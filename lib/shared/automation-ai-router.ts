@@ -8,7 +8,7 @@
  * or zero-downtime niche-intelligent synthesis.
  *
  * Supported Free-Tier Providers & Dedicated Environment Variables:
- *  1. Google AI Studio Gemini Free Tier (`gemini-2.5-flash` / `gemini-2.5-flash-lite`)
+ *  1. Google AI Studio Gemini Free Tier (`gemini-flash-lite-latest` / `gemini-flash-latest`)
  *     - Env: `AUTONOMOUS_AUTOMATION_GEMINI_KEY`, `GEMINI_AUTOMATION_API_KEY`, `AUTONOMOUS_AUTOMATION_API_KEY`
  *  2. GroqCloud Free LPU Tier (`llama-3.3-70b-versatile`)
  *     - Env: `AUTONOMOUS_AUTOMATION_GROQ_KEY`, `GROQ_AUTOMATION_API_KEY`
@@ -46,8 +46,8 @@ export interface FreeLlmProviderGuideItem {
 export const FREE_LLM_AUTOMATION_PROVIDERS_GUIDE: FreeLlmProviderGuideItem[] = [
   {
     id: "gemini-ai-studio",
-    name: "Google AI Studio (Gemini 2.5 Flash / Flash-Lite)",
-    recommendedModel: "gemini-2.5-flash",
+    name: "Google AI Studio (Gemini Flash-Lite / Flash Latest)",
+    recommendedModel: "gemini-flash-lite-latest",
     freeQuotaSummary: "15 RPM · 1,000,000 TPM · up to 1,500 requests/day free",
     signupUrl: "https://aistudio.google.com/apikey",
     dedicatedEnvVarName: "AUTONOMOUS_AUTOMATION_GEMINI_KEY",
