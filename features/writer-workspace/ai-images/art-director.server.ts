@@ -1757,9 +1757,8 @@ function getGeminiConfig(): { apiKey: string | null; candidateModels: string[] }
     new Set(
       [
         configuredModel,
-        "gemini-2.5-flash",
-        "gemini-2.0-flash",
-        "gemini-2.5-flash-lite",
+        "gemini-flash-lite-latest",
+        "gemini-flash-latest",
       ].filter((m): m is string => Boolean(m && m.trim())),
     ),
   );

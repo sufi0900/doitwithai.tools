@@ -17,7 +17,7 @@ export default function AiWorkflowBlueprintGeneratorClient() {
         platform,
         nodes: [
           { step: 1, type: "Trigger", app: triggerApp, config: "Instant Webhook / New Record Listener + Deduplication Check" },
-          { step: 2, type: "AI Agent Node", model: "gemini-2.5-flash / llama-3.3-70b", task: aiAction },
+          { step: 2, type: "AI Agent Node", model: "gemini-flash-lite-latest / llama-3.3-70b", task: aiAction },
           { step: 3, type: "Router & Action", app: destinationApp, config: "Update CRM fields, post Slack summary, and log status" }
         ]
       },
