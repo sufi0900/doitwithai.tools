@@ -10,7 +10,7 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
     !/^[a-f0-9]{64}$/.test(ADMIN_METRICS_READ_KEY ?? "")
   ) throw new Error("Live metrics are not configured.");
 
-  const response = await fetcher(ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v2", {
+  const response = await fetcher(ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v3", {
     method: "POST",
     headers: {
       apikey: ADMIN_SUPABASE_PUBLISHABLE_KEY,
@@ -39,12 +39,21 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
     blocked: agency?.jobs?.blocked,
     other: agency?.jobs?.other,
   };
+  const recordedEntitlements = data?.billing?.recordedEntitlements;
+  const planCounts = {
+    free: data?.billing?.planCounts?.free,
+    proCreator: data?.billing?.planCounts?.proCreator,
+    proPlus: data?.billing?.planCounts?.proPlus,
+  };
   const ids = new Set();
   if (
     typeof asOf !== "string" || !Number.isFinite(Date.parse(asOf)) ||
     !Object.values(totals).every(isCount) || totals.signupsToday > totals.accounts ||
     !isCount(agency?.tokenEntries) || !isCount(agency?.totalTokens) ||
     !Object.values(jobs).every(isCount) ||
+    !Object.values(planCounts).every(isCount) || !isCount(recordedEntitlements) ||
+    planCounts.proCreator + planCounts.proPlus + planCounts.free !== totals.accounts ||
+    recordedEntitlements < planCounts.proCreator + planCounts.proPlus || recordedEntitlements > totals.accounts ||
     !Array.isArray(toolBreakdown) || toolBreakdown.length > 10
   ) throw new Error("Unexpected live metrics response.");
   const tools = toolBreakdown.map((row) => {
@@ -60,6 +69,7 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
 
   return {
     mode: "live", asOf, totals,
+    billing: { recordedEntitlements, planCounts },
     usage: { toolBreakdown: tools, agency: { tokenEntries: agency.tokenEntries, totalTokens: agency.totalTokens, jobs } },
   };
 }

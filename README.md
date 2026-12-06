@@ -34,8 +34,21 @@ For an isolated review deployment, `npm run build:demo` produces `.preview/demo-
 
 ## Enable the private live overview
 
-Apply both migrations in order from `supabase/migrations/` to the existing DoItWithAI Supabase project. Provision a randomly generated 32-byte key encoded as 64 lowercase hexadecimal characters. Insert only its SHA-256 digest into the single row of `studio_admin_private.read_key`. Set the original key as the private Worker's `ADMIN_METRICS_READ_KEY` secret. Keep the key out of migration files and logs.
+Apply the migrations in order from `supabase/migrations/` to the existing DoItWithAI Supabase project. Provision a randomly generated 32-byte key encoded as 64 lowercase hexadecimal characters. Insert only its SHA-256 digest into the single row of `studio_admin_private.read_key`. Set the original key as the private Worker's `ADMIN_METRICS_READ_KEY` secret. Keep the key out of migration files and logs.
 
 On the owner-only Worker, set `ADMIN_SUPABASE_URL` and `ADMIN_SUPABASE_PUBLISHABLE_KEY` to the existing project's URL and publishable key, then set `ADMIN_DATA_MODE` to `live`. The RPC accepts only the scoped metrics key and returns aggregate counts. It excludes anonymous and deleted accounts, measures today from midnight in Pakistan, and reports all-time tracked public tool runs. The overview also shows the ten most-used public tools and a rolling 30-day summary from the Agency token ledger and production runs. Job buckets reflect the latest stored state of runs started in that window. Writer jobs are not part of these sources. The RPC returns no row-level account, content, tool, or job events. The live page omits demo charts and tabs whose data is not wired yet.
 
 Leave the separate public demo Worker in its current fixture-only setup. Set the private Worker's mode to `demo` to switch off the live view without changing DNS or Access.
+
+## Studio billing and quota coverage
+
+The live overview reports effective Studio API plan access and the number of
+accounts with a saved entitlement. The API defaults missing or expired
+entitlements to Free and resolves Agency to Pro Plus. Plan access does not
+establish a completed payment or an active renewal.
+
+The standard quota settings come from [the verified Studio API limits](https://github.com/sufi0900/doitwithai.tools/blob/6aa8ecf7401742e4590f9b4d704e4b33d941fd12/lib/studio/quotas.server.ts).
+Keep the displayed defaults in sync if that policy changes. Preview overrides,
+feature-specific limits, and the API's per-account counters are outside this
+snapshot. Payment reporting requires a trusted subscription-event source.
+Owner grants require separate authorization and an audited write path.

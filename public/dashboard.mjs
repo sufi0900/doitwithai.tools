@@ -172,10 +172,29 @@ function renderLiveUsage() {
   set("live-agency", list);
 }
 
+function renderLiveBilling() {
+  const { recordedEntitlements, planCounts } = snapshot.billing;
+  $("live-entitlements-note").textContent = integer.format(recordedEntitlements)
+    + (recordedEntitlements === 1 ? " account has a saved plan record" : " accounts have saved plan records");
+  // Standard quotas from PLAN_ENTITLEMENTS in lib/studio/quotas.server.ts.
+  const plans = [
+    ["Free", planCounts.free, 1, 5],
+    ["Pro Creator", planCounts.proCreator, 20, 50],
+    ["Pro Plus", planCounts.proPlus, 50, 200],
+  ];
+  set("live-plans", table(["Effective plan", "Accounts"], plans.map(([plan, accounts]) => [
+    plan, integer.format(accounts),
+  ]), "", true));
+  set("live-quotas", table(["Plan", "Articles / month", "Snapshots / day"], plans.map(([plan, , articles, snapshots]) => [
+    plan, integer.format(articles), integer.format(snapshots),
+  ]), "", true));
+}
+
 function renderOverview() {
   renderMetrics();
   if (snapshot.mode === "live") {
     renderLiveUsage();
+    renderLiveBilling();
     return;
   }
   renderChart();
@@ -234,6 +253,7 @@ function showView() {
   for (const panel of document.querySelectorAll("[data-demo-only]")) panel.hidden = live;
   $("live-actions").hidden = !live;
   $("live-usage").hidden = !live;
+  $("live-billing").hidden = !live;
   $("metrics").classList.toggle("metrics-live", live);
   const [title, description] = descriptions[activeView];
   $("page-title").textContent = title;

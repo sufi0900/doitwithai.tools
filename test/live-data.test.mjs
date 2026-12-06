@@ -9,8 +9,10 @@ const usage = {
   toolBreakdown: [{ id: "meta-title-generator", runs: 36 }],
   agency: { tokenEntries: 12, totalTokens: 1234, jobs: { drafting: 1, approved: 1, published: 4, blocked: 1, other: 2 } },
 };
+const billing = { recordedEntitlements: 6, planCounts: { free: 10, proCreator: 3, proPlus: 1 } };
 const source = {
   ...totals, asOf, ignored: "never forward upstream fields",
+  billing: { ...billing, providerCustomerId: "private", planCounts: { ...billing.planCounts, accountId: "private" } },
   usage: {
     toolBreakdown: [{ ...usage.toolBreakdown[0], userId: "private" }],
     agency: { ...usage.agency, jobs: { ...usage.agency.jobs, content: "private" }, jobRows: ["private"] },
@@ -29,13 +31,13 @@ const setup = {
 
 test("live metrics send only the scoped credential to the expected Supabase endpoint", async () => {
   const result = await fetchLiveOverview(setup, async (url, init) => {
-    assert.equal(url, setup.ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v2");
+    assert.equal(url, setup.ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v3");
     assert.equal(init.headers["X-Studio-Admin-Read-Key"], setup.ADMIN_METRICS_READ_KEY);
     assert.equal(init.headers.apikey, setup.ADMIN_SUPABASE_PUBLISHABLE_KEY);
     assert.equal(init.redirect, "manual");
     return Response.json(source);
   });
-  assert.deepEqual(result, { mode: "live", totals, asOf, usage });
+  assert.deepEqual(result, { mode: "live", totals, asOf, usage, billing });
 });
 
 test("live metrics reject foreign endpoints and invalid statistics", async () => {
@@ -66,6 +68,24 @@ test("live metrics preserve empty tool counts and explicit zeroes for recorded a
   assert.deepEqual(result.usage, empty);
 });
 
+test("live billing counts reject inconsistent totals and unsupported shapes", async () => {
+  for (const invalidBilling of [
+    { ...billing, planCounts: { ...billing.planCounts, free: 9 } },
+    { ...billing, recordedEntitlements: 3 },
+    { ...billing, recordedEntitlements: 15 },
+    { ...billing, planCounts: { ...billing.planCounts, proPlus: "1" } },
+  ]) {
+    await assert.rejects(fetchLiveOverview(setup, async () => Response.json({ ...source, billing: invalidBilling })),
+      /Unexpected live metrics response/);
+  }
+});
+
+test("live billing includes free access even when there are no saved entitlements", async () => {
+  const freeOnly = { recordedEntitlements: 0, planCounts: { free: 14, proCreator: 0, proPlus: 0 } };
+  const result = await fetchLiveOverview(setup, async () => Response.json({ ...source, billing: freeOnly }));
+  assert.deepEqual(result.billing, freeOnly);
+});
+
 test("live metrics refuse redirects from the Supabase endpoint", async () => {
   let requests = 0;
   await assert.rejects(fetchLiveOverview(setup, async () => {
@@ -93,7 +113,7 @@ test("Worker gates live metrics before talking to Supabase and keeps failed read
 });
 
 test("Worker returns live aggregates with no fictional records", async () => {
-  const owner = createAdminWorker(async () => true, async () => ({ mode: "live", asOf, totals, usage }));
+  const owner = createAdminWorker(async () => true, async () => ({ mode: "live", asOf, totals, usage, billing }));
   const response = await owner.fetch(new Request("https://admin.example/api/overview?days=30"), setup);
-  assert.deepEqual(await response.json(), { mode: "live", asOf, totals, usage });
+  assert.deepEqual(await response.json(), { mode: "live", asOf, totals, usage, billing });
 });

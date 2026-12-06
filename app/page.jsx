@@ -45,6 +45,18 @@ export default function Dashboard() {
                 <p className="panel-footnote">Job counts reflect the latest stored state of runs started during this period.</p>
               </section>
             </div>
+            <div className="overview-grid summary-grid" id="live-billing" hidden>
+              <section className="panel">
+                <div className="panel-heading"><div><h2>Studio plan access</h2><p id="live-entitlements-note"></p></div></div>
+                <div id="live-plans"></div>
+                <p className="panel-footnote">Payment and renewal status are unavailable.</p>
+              </section>
+              <section className="panel">
+                <div className="panel-heading"><div><h2>Studio API quota settings</h2><p>Standard mode</p></div></div>
+                <div id="live-quotas"></div>
+                <p className="panel-footnote">These limits apply to the Studio quota API. Preview testing and feature-specific limits can differ.</p>
+              </section>
+            </div>
             <div className="overview-grid" data-demo-only>
               <section className="panel activity">
                 <div className="panel-heading"><div><h2>Account activity</h2><p id="range-summary"></p></div></div>
