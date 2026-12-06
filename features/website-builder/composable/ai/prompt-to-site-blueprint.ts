@@ -208,8 +208,8 @@ export function classifyPromptIntent(
   const modelTier: ModelRoutingTier = isComplex ? "reasoning" : "fast";
   const suggestedModel =
     modelTier === "reasoning"
-      ? process.env.COMPOSABLE_AI_REASONING_MODEL || "gemini-2.5-flash"
-      : process.env.COMPOSABLE_AI_FAST_MODEL || "gemini-2.5-flash-lite";
+      ? process.env.COMPOSABLE_AI_REASONING_MODEL || "gemini-flash-latest"
+      : process.env.COMPOSABLE_AI_FAST_MODEL || "gemini-flash-lite-latest";
 
   return {
     archetype,
