@@ -103,6 +103,7 @@ export default function Dashboard() {
       <dialog id="account-detail" aria-labelledby="detail-title">
         <div className="dialog-head"><div><h2 id="detail-title"></h2><p id="detail-subtitle"></p></div><form method="dialog"><button aria-label="Close account details">Close</button></form></div>
         <dl id="detail-fields"></dl>
+        <div id="detail-activity" className="detail-activity" aria-live="polite" hidden></div>
       </dialog>
     </>
   );

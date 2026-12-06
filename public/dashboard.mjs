@@ -13,6 +13,7 @@ let snapshot;
 let pendingRequest;
 let activeView = "overview";
 let accountRequest;
+let activityRequest;
 const accountDate = new Intl.DateTimeFormat("en", {
   dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi",
 });
@@ -59,6 +60,7 @@ function accountLink(account) {
 }
 
 function showAccount(account) {
+  $("detail-activity").hidden = true;
   $("detail-title").textContent = account.name;
   $("detail-subtitle").textContent = account.id + " · " + account.emailHost;
   const fields = [
@@ -253,6 +255,75 @@ function renderTools() {
     table(["Tool", "Category", "Runs", "Likes"], rows, "No tools match your search."));
 }
 
+const activityLabels = {
+  writerCloudCopies: "Writer cloud copies (last saved)", keywords: "Saved keyword records",
+  connectedSites: "Connected Studio sites", sitemapUrls: "Known sitemap URLs",
+  onPageAudits: "On-page audits", technicalAudits: "Technical audits", backlinks: "Saved backlinks",
+  outreach: "Off-page outreach records", websiteAgentEvents: "Website agent events",
+};
+const dollars = new Intl.NumberFormat("en", {
+  style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 6,
+});
+
+function activityButton(account) {
+  const button = element("button", account.id, "account-link");
+  button.type = "button";
+  button.setAttribute("aria-label", "View activity for " + (account.name ?? account.email ?? account.id));
+  button.addEventListener("click", () => showActivity(account));
+  return button;
+}
+
+async function showActivity(account) {
+  activityRequest?.abort();
+  const controller = new AbortController();
+  activityRequest = controller;
+  const dialog = $("account-detail");
+  $("detail-title").textContent = account.name ?? account.email ?? "Account activity";
+  $("detail-subtitle").textContent = account.id;
+  set("detail-fields");
+  $("detail-activity").hidden = false;
+  set("detail-activity", element("p", "Loading activity…"));
+  if (!dialog.open) dialog.showModal();
+  try {
+    const response = await fetch("/api/account-activity?id=" + encodeURIComponent(account.id), { signal: controller.signal });
+    if (!response.ok) throw new Error("Unavailable");
+    const data = await response.json();
+    if (controller.signal.aborted || !dialog.open) return;
+    set("detail-activity",
+      element("p", "Current access: " + data.plan + " · Updated " + accountDate.format(new Date(data.asOf)) + " PKT"),
+      element("h3", "Recorded Studio activity"),
+      table(["Activity", "Today (PKT)", "Total"], Object.entries(activityLabels).map(([key, label]) => [
+        label, integer.format(data.activity[key].today), integer.format(data.activity[key].total),
+      ]), ""),
+      element("h3", "Recent Writer cloud copies"),
+      table(["Title", "Last saved (PKT)"], data.titles.map((item) => [
+        item.title, accountDate.format(new Date(item.savedAt)),
+      ]), "No titled cloud copies. Local Writer drafts are outside this view."),
+      element("h3", "Connected websites"),
+      table(["Site", "Domain", "Sitemap URLs"], data.sites.map((site) => [
+        site.name ?? "Unnamed site", site.domain ?? "Unavailable", integer.format(site.urlCount),
+      ]), "No connected Studio sites."),
+      element("h3", "Recorded LLM usage by model"),
+      table(["Model", "Today", "Entries", "Tokens", "With cost estimate", "Without cost estimate", "Estimated cost"],
+        data.models.map((usage) => [
+          usage.model, integer.format(usage.today), integer.format(usage.calls), integer.format(usage.tokens),
+          integer.format(usage.withCostEstimate), integer.format(usage.calls - usage.withCostEstimate),
+          usage.withCostEstimate ? dollars.format(usage.costMicros / 1000000) : "—",
+        ]), "No attributed LLM ledger entries. Usage outside this ledger is untracked here."),
+      element("h3", "Builder credits by plan at the time of the debit"),
+      table(["Plan", "Today (PKT)", "Total"], [["free", "Free"], ["pro", "Pro"]].map(([key, label]) => [
+        label, integer.format(data.builderCredits[key].today), integer.format(data.builderCredits[key].total),
+      ]), ""),
+      element("p", "Plan access, Builder credits, and model cost estimates measure different things. Provider charges and individual public tool runs are unavailable."));
+  } catch {
+    if (controller.signal.aborted || !dialog.open) return;
+    const retry = element("button", "Retry", "inline-link");
+    retry.type = "button";
+    retry.addEventListener("click", () => showActivity(account));
+    set("detail-activity", element("p", "Account activity could not be loaded."), retry);
+  }
+}
+
 async function loadAccounts(page) {
   accountRequest?.abort();
   const controller = new AbortController();
@@ -277,7 +348,7 @@ async function loadAccounts(page) {
       account.providers.map((name) => name === "google" ? "Google" : name).join(", ") || "Unavailable",
       accountDate.format(new Date(account.createdAt)),
       accountDate.format(new Date(account.lastSignedInAt)),
-      account.id,
+      activityButton(account),
     ]);
     const toolbar = element("div", undefined, "toolbar");
     toolbar.append(
@@ -370,7 +441,14 @@ async function loadOverview() {
   }
 }
 
-window.addEventListener("hashchange", showView);
+window.addEventListener("hashchange", () => {
+  if ($("account-detail").open) $("account-detail").close();
+  showView();
+});
+$("account-detail").addEventListener("close", () => {
+  activityRequest?.abort();
+  set("detail-activity");
+});
 document.querySelector(".skip").addEventListener("click", (event) => {
   event.preventDefault();
   $("main").focus();

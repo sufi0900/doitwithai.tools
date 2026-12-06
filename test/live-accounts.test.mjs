@@ -48,3 +48,39 @@ test("live directory is owner-only, read-only, bounded, and uncached", async () 
   assert.deepEqual(await response.json(), page);
   assert.equal(calls, 1);
 });
+
+test("account activity validates the owner, user ID, and response fields", async () => {
+  const { fetchLiveAccountActivity } = await import("../src/live-accounts.mjs");
+  const input = {
+    asOf: "2026-12-06T10:00:00Z", plan: "Free",
+    activity: { keywords: { total: 2, today: 1 }, private: { total: 44, today: 1 } },
+    builderCredits: {}, models: [],
+    titles: [{ title: "Example draft", savedAt: "2026-12-05T00:00:00Z", body: "private" }],
+    sites: [{ name: "Site", domain: "example.test", urlCount: 4, payload: "private" }],
+  };
+  const normalized = await fetchLiveAccountActivity(env, row.id, async (url, options) => {
+    assert.ok(url.endsWith("/studio_admin_account_activity_details_v1"));
+    assert.deepEqual(JSON.parse(options.body), { p_user_id: row.id });
+    assert.equal(options.headers["X-Studio-Admin-Directory-Key"], env.ADMIN_DIRECTORY_READ_KEY);
+    return Response.json(input);
+  });
+  assert.deepEqual(normalized.activity.keywords, { total: 2, today: 1 });
+  assert.deepEqual(normalized.activity.technicalAudits, { total: 0, today: 0 });
+  assert.equal(normalized.activity.private, undefined);
+  assert.equal(normalized.titles[0].body, undefined);
+  assert.equal(normalized.sites[0].payload, undefined);
+  await assert.rejects(fetchLiveAccountActivity(env, row.id, async () =>
+    Response.json({ ...input, activity: { keywords: { total: 0, today: 1 } } })));
+  let calls = 0;
+  const worker = createAdminWorker(async (req) => req.headers.has("fixture-owner"), undefined, undefined, undefined,
+    async (_env, id) => { calls++; assert.equal(id, row.id); return normalized; });
+  const route = "https://admin.example/api/account-activity";
+  assert.equal((await worker.fetch(new Request(route + "?id=" + row.id), env)).status, 403);
+  const owner = { headers: { "fixture-owner": "1" } };
+  assert.equal((await worker.fetch(new Request(route + "?id=bad", owner), env)).status, 400);
+  assert.equal((await worker.fetch(new Request(route + "?id=" + row.id, { ...owner, method: "POST" }), env)).status, 405);
+  const response = await worker.fetch(new Request(route + "?id=" + row.id, owner), env);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(await response.json(), normalized);
+  assert.equal(calls, 1);
+});

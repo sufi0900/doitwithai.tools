@@ -1,13 +1,14 @@
 import { createAccessVerifier, readAccessConfig } from "./access.mjs";
 import { json, serveDashboard } from "./dashboard-handler.mjs";
 import { fetchLiveOverview, LiveMetricsError } from "./live-data.mjs";
-import { fetchLiveAccounts } from "./live-accounts.mjs";
+import { accountIdPattern, fetchLiveAccountActivity, fetchLiveAccounts } from "./live-accounts.mjs";
 
 export function createAdminWorker(
   verifyOwner = createAccessVerifier(),
   loadLive = fetchLiveOverview,
   log = (event) => console.info(event),
   loadAccounts = fetchLiveAccounts,
+  loadActivity = fetchLiveAccountActivity,
 ) {
   return {
     async fetch(request, env) {
@@ -19,6 +20,17 @@ export function createAdminWorker(
         return json({ error: "Owner access required." }, 403);
       }
       const url = new URL(request.url);
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/account-activity") {
+        if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        const id = url.searchParams.get("id") ?? "";
+        if (!accountIdPattern.test(id)) return json({ error: "Invalid account ID." }, 400);
+        try {
+          const result = await loadActivity(env, id);
+          return result ? json(result) : json({ error: "Account unavailable." }, 404);
+        } catch {
+          return json({ error: "Account activity is temporarily unavailable." }, 503);
+        }
+      }
       if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/accounts") {
         if (request.method !== "GET") {
           return json({ error: "Method not allowed." }, 405, { Allow: "GET" });

@@ -173,3 +173,8 @@ dd { margin: 0; font-weight: 590; overflow-wrap: anywhere; }
 @media (min-width: 901px) {
   .metrics.metrics-live { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+#account-detail:has(.detail-activity:not([hidden])) { width: min(900px, 94vw); max-height: 88vh; overflow: auto; }
+.detail-activity { display: grid; gap: 0.75rem; }
+.detail-activity h3 { margin: 0.6rem 0 0; }
+.detail-activity p { margin: 0; }

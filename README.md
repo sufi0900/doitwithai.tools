@@ -106,3 +106,25 @@ Provision a distinct random 32-byte key as the private Worker's
 `studio_admin_private.account_directory_key`. The aggregate metrics key cannot
 read the directory. The Accounts route requires the same verified Cloudflare
 Access owner session and serves at most 25 records per request.
+
+## Per-account activity
+
+Open **Accounts** and select a User ID for a fresh read. The details combine
+records linked to that account and show totals and the current Pakistan day.
+Saved Writer cloud copies contribute their latest save date and title.
+Connected site cards show the hostname and stored sitemap URL count. Keyword,
+audit, and outreach counts describe retained records.
+
+The model table is coverage from the Studio usage ledger. A missing estimate
+does not establish free provider usage, and recorded estimates are not settled
+charges. Builder credit debits are grouped by the plan on each transaction.
+The user-level view does not attribute anonymous traffic or global public
+tool counters.
+
+For complete attribution, record a stable completion ID, verified account ID,
+event time and an allowlisted operation at the public tool receipt endpoint.
+Capture provider, model, token counts and charging classification after
+successful responses at the Studio LLM gateway and other providers' server
+entry points. Use provider billing records to reconcile actual charges.
+Keep prompt text, model output and credential values out of these events.
+Historical global counters cannot be backfilled into account-level runs.
