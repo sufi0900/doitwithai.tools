@@ -41,6 +41,13 @@ export const STUDIO_GROQ_MODEL_CASCADE = [
   "openai/gpt-oss-20b",
 ] as const;
 
+export const STUDIO_OPENROUTER_DEFAULT_MODEL = "openrouter/free";
+export const STUDIO_OPENROUTER_MODEL_CASCADE = [
+  "openrouter/free",
+  "openai/gpt-oss-120b:free",
+  "openai/gpt-oss-20b:free",
+] as const;
+
 function cleanSecret(raw: string | undefined | null): string {
   const trimmed = String(raw || "").trim();
   if (trimmed.length < 12 || trimmed.includes("***") || trimmed.includes("...")) {
@@ -132,6 +139,30 @@ export function getStudioGroqKeys(): string[] {
   return keys;
 }
 
+/**
+ * Resolves OpenRouter API keys for Layer 3 Studio & Content Writer fallback.
+ */
+export function getStudioOpenRouterKeys(): string[] {
+  const keys: string[] = [];
+  const add = (candidate: string | undefined) => {
+    const clean = cleanSecret(candidate);
+    if (clean && !keys.includes(clean)) keys.push(clean);
+  };
+
+  if (typeof process !== "undefined" && process.env) {
+    add(process.env.STUDIO_OPENROUTER_API_KEY);
+    add(process.env.AUTONOMOUS_AUTOMATION_OPENROUTER_KEY);
+    add(process.env.AGENCY_OPENROUTER_API_KEY);
+    for (const k of splitSecretList(process.env.STUDIO_OPENROUTER_API_KEYS)) {
+      add(k);
+    }
+    if (keys.length === 0) {
+      add(process.env.OPENROUTER_API_KEY);
+    }
+  }
+  return keys;
+}
+
 export function getPreferredStudioGeminiModel(): string {
   if (typeof process !== "undefined" && process.env) {
     const explicit = (
@@ -146,25 +177,34 @@ export function getPreferredStudioGeminiModel(): string {
 }
 
 export function isStudioAiConfigured(_model?: string): boolean {
-  return getStudioGeminiKeys().length > 0 || getStudioGroqKeys().length > 0;
+  return (
+    getStudioGeminiKeys().length > 0 ||
+    getStudioGroqKeys().length > 0 ||
+    getStudioOpenRouterKeys().length > 0
+  );
 }
 
 export function getStudioRuntimeDiagnostics() {
   const geminiKeys = getStudioGeminiKeys();
   const groqKeys = getStudioGroqKeys();
+  const openRouterKeys = getStudioOpenRouterKeys();
   const unlimitedTesting = isStudioUnlimitedTesting();
   return {
     unlimitedTesting,
-    studioAiConfigured: geminiKeys.length > 0 || groqKeys.length > 0,
+    studioAiConfigured:
+      geminiKeys.length > 0 || groqKeys.length > 0 || openRouterKeys.length > 0,
     geminiKeyCount: geminiKeys.length,
     groqKeyCount: groqKeys.length,
+    openRouterKeyCount: openRouterKeys.length,
     primaryModel: getPreferredStudioGeminiModel(),
     providerLabel:
       geminiKeys.length > 0
         ? "Dedicated Studio Gemini Gateway"
         : groqKeys.length > 0
           ? "Dedicated Studio Groq Gateway"
-          : "Deterministic Fallback Mode",
+          : openRouterKeys.length > 0
+            ? "Dedicated Studio OpenRouter Gateway"
+            : "Deterministic Fallback Mode",
   };
 }
 
@@ -459,8 +499,13 @@ async function executeStudioGeneration<T>(
 }> {
   const geminiKeys = getStudioGeminiKeys();
   const groqKeys = getStudioGroqKeys();
+  const openRouterKeys = getStudioOpenRouterKeys();
 
-  if (geminiKeys.length === 0 && groqKeys.length === 0) {
+  if (
+    geminiKeys.length === 0 &&
+    groqKeys.length === 0 &&
+    openRouterKeys.length === 0
+  ) {
     throw new Error("STUDIO_AI_NOT_CONFIGURED");
   }
 
@@ -707,8 +752,9 @@ async function executeStudioGeneration<T>(
     apiKey: string;
     model: string;
     provider: "groq" | "openrouter";
-    label: "groq" | "openai";
+    label: "groq" | "openrouter";
     maxTokensCap: number;
+    extraHeaders?: Record<string, string>;
   }) => {
     options.deadline?.throwIfAborted();
     const controller = new AbortController();
@@ -731,6 +777,7 @@ async function executeStudioGeneration<T>(
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${cfg.apiKey}`,
+          ...(cfg.extraHeaders || {}),
         },
         cache: "no-store",
         signal: options.deadline
@@ -807,6 +854,35 @@ async function executeStudioGeneration<T>(
       });
       if (out) return out;
       if (/STUDIO_GROQ_HTTP_(401|403)_/i.test(lastError?.message || "")) {
+        break;
+      }
+    }
+  }
+
+  // 3. OpenRouter Fallback (uses STUDIO_OPENROUTER_API_KEY / AUTONOMOUS_AUTOMATION_OPENROUTER_KEY / OPENROUTER_API_KEY)
+  const openRouterModels = Array.from(
+    new Set([
+      process.env.STUDIO_OPENROUTER_MODEL?.trim() || "",
+      ...STUDIO_OPENROUTER_MODEL_CASCADE,
+    ]),
+  ).filter(Boolean);
+
+  for (let keyIdx = 0; keyIdx < openRouterKeys.length; keyIdx++) {
+    for (const orModel of openRouterModels) {
+      const out = await callOpenAiCompatibleJson({
+        endpoint: "https://openrouter.ai/api/v1/chat/completions",
+        apiKey: openRouterKeys[keyIdx]!,
+        model: orModel,
+        provider: "openrouter",
+        label: "openrouter",
+        maxTokensCap: 6000,
+        extraHeaders: {
+          "HTTP-Referer": "https://doitwithai.tools",
+          "X-Title": "Do It With AI Studio",
+        },
+      });
+      if (out) return out;
+      if (/STUDIO_OPENROUTER_HTTP_(401|403)_/i.test(lastError?.message || "")) {
         break;
       }
     }

@@ -21,9 +21,12 @@ import {
 import {
   executeStudioGroundedSearch,
   getStudioGroqKeys,
+  getStudioOpenRouterKeys,
   isStudioAiConfigured,
   STUDIO_GROQ_DEFAULT_MODEL,
   STUDIO_GROQ_MODEL_CASCADE,
+  STUDIO_OPENROUTER_DEFAULT_MODEL,
+  STUDIO_OPENROUTER_MODEL_CASCADE,
 } from "../../lib/studio/studio-llm-gateway.server";
 import { appendWriterJobLog } from "../../features/writer-workspace/background-writer";
 
@@ -372,17 +375,21 @@ test("appendWriterJobLog keeps a bounded circular history of at most 40 entries"
   assert.equal(logs[39]?.event, "event_45");
 });
 
-test("isStudioAiConfigured enforces Gemini and Groq only and ignores OPENAI_API_KEY", () => {
+test("isStudioAiConfigured enforces Gemini, Groq, and OpenRouter only and ignores OPENAI_API_KEY", () => {
   const prevOpenAi = process.env.OPENAI_API_KEY;
   const prevStudioGemini = process.env.STUDIO_GEMINI_API_KEY;
   const prevAutoGemini = process.env.AUTONOMOUS_AUTOMATION_GEMINI_KEY;
   const prevGroq = process.env.GROQ_API_KEY;
   const prevStudioGroq = process.env.STUDIO_GROQ_API_KEY;
+  const prevOpenRouter = process.env.OPENROUTER_API_KEY;
+  const prevStudioOpenRouter = process.env.STUDIO_OPENROUTER_API_KEY;
   try {
     delete process.env.STUDIO_GEMINI_API_KEY;
     delete process.env.AUTONOMOUS_AUTOMATION_GEMINI_KEY;
     delete process.env.GROQ_API_KEY;
     delete process.env.STUDIO_GROQ_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
+    delete process.env.STUDIO_OPENROUTER_API_KEY;
     process.env.OPENAI_API_KEY = "sk-test-openai-ignored-123456";
     assert.equal(isStudioAiConfigured(), false);
   } finally {
@@ -396,6 +403,10 @@ test("isStudioAiConfigured enforces Gemini and Groq only and ignores OPENAI_API_
     else process.env.GROQ_API_KEY = prevGroq;
     if (prevStudioGroq === undefined) delete process.env.STUDIO_GROQ_API_KEY;
     else process.env.STUDIO_GROQ_API_KEY = prevStudioGroq;
+    if (prevOpenRouter === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = prevOpenRouter;
+    if (prevStudioOpenRouter === undefined) delete process.env.STUDIO_OPENROUTER_API_KEY;
+    else process.env.STUDIO_OPENROUTER_API_KEY = prevStudioOpenRouter;
   }
 });
 
@@ -453,4 +464,26 @@ test("markModelCooldown honors 12s transient HTTP 503 cooldown while keeping KV 
   const deltaMs = stored.until - startedAt;
   assert.ok(deltaMs >= 10_000 && deltaMs <= 15_000, `Expected ~12s cooldown, got ${deltaMs}ms`);
   assert.equal(await isModelInCooldown("gemini", "test-503-model", kv), true);
+});
+
+test("getStudioOpenRouterKeys falls back to OPENROUTER_API_KEY and uses free router cascade", () => {
+  const prevStudio = process.env.STUDIO_OPENROUTER_API_KEY;
+  const prevBase = process.env.OPENROUTER_API_KEY;
+  try {
+    delete process.env.STUDIO_OPENROUTER_API_KEY;
+    process.env.OPENROUTER_API_KEY = "sk-or-v1-test-openrouter-123456";
+    assert.deepEqual(getStudioOpenRouterKeys(), ["sk-or-v1-test-openrouter-123456"]);
+    assert.equal(isStudioAiConfigured(), true);
+    assert.equal(STUDIO_OPENROUTER_DEFAULT_MODEL, "openrouter/free");
+    assert.deepEqual([...STUDIO_OPENROUTER_MODEL_CASCADE], [
+      "openrouter/free",
+      "openai/gpt-oss-120b:free",
+      "openai/gpt-oss-20b:free",
+    ]);
+  } finally {
+    if (prevStudio === undefined) delete process.env.STUDIO_OPENROUTER_API_KEY;
+    else process.env.STUDIO_OPENROUTER_API_KEY = prevStudio;
+    if (prevBase === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = prevBase;
+  }
 });
