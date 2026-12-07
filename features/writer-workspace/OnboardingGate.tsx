@@ -12,7 +12,7 @@ import {
 import { patchWorkspace, resolveCompetitorDomains, workspace } from "./model";
 import type { Project } from "./types";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
-import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import type { ConnectedWebsiteSummary } from "@/features/website-builder/ecosystem-bridge";
 import {
   listLocalWebsiteInternalLinks,

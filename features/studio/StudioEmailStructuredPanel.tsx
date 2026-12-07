@@ -12,7 +12,7 @@
  *   - 1-Click "Apply to Newsletter Editor" syncing subjectText + bodyText
  */
 
-import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import React, { useEffect, useState } from "react";
 import { Check, Copy, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import {

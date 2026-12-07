@@ -14,7 +14,7 @@ import {
   Settings2,
   Sparkles,
 } from "lucide-react";
-import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import { listLocalWebsitesAsConnectedSummaries } from "@/features/website-builder/lib/local-websites-store";
 import type { ConnectedWebsiteSummary } from "@/features/website-builder/ecosystem-bridge";
 import {

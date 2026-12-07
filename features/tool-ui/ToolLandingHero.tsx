@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import ToolUtilityMenu from "./ToolUtilityMenu";
-import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import { useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 
 export interface ToolLandingHeroProps {
   /** Tool slug used for Do It AI and Embed/PC App deep links. */

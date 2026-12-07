@@ -1,6 +1,6 @@
 "use client";
 
-import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import { useStudioSiteNavigation } from "./site-navigation";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";

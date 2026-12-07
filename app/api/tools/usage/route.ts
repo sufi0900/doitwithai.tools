@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { readBoundedJson } from "@/lib/ai-tools/request-body";
 import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
-import { createSupabaseServiceClient } from "@/features/website-builder/lib/supabase/server";
+import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { measuredToolIds } from "@/features/tools-workspace/tool-usage";
 
 export const dynamic = "force-dynamic";

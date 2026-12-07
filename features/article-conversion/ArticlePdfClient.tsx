@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import { useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 import styles from "./article-preview.module.css";
 import dynamic from "next/dynamic";
 const Reader = dynamic(() => import("../read-aloud/Reader"), { ssr: false });

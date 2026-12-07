@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import { useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 
 import React, { useEffect, useRef, useState } from "react";
 import { Search, Sparkles, Loader2 } from "lucide-react";

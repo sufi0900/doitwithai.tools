@@ -11,7 +11,7 @@
  *   Reddit, Quora, YouTube (Full Package), and TikTok.
  */
 
-import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Check,

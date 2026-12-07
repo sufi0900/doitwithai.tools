@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Archive, ArrowUpRight, ChevronDown, Code2 } from "lucide-react";
-import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import { useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 
 export interface ToolUtilityMenuProps {
   slug: string;

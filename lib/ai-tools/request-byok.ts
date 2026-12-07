@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { extractOptionalByokKey } from "@/features/website-builder/tools/tool-api-key-resolver";
+import { extractOptionalByokKey } from "@/lib/tools/tool-api-key-resolver";
 
 interface RequestByokContext {
   apiKey?: string;

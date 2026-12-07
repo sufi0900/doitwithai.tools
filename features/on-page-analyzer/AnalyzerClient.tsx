@@ -1,6 +1,6 @@
 "use client";
 
-import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 import type { StudioAnalyzerControlProps } from "@/lib/studio/seo-audit-history";
 
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";

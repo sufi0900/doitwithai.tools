@@ -2,7 +2,7 @@
 
 import { recordCompletedToolRun } from "@/features/tools-workspace/tool-usage";
 import { accountLocalStorage } from "@/lib/auth/session-isolation";
-import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";

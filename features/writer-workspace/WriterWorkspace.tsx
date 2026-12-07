@@ -79,7 +79,7 @@ import ArticleEditor, { type EditorHandle } from "./ArticleEditor";
 import AssetDeck from "./AssetDeck";
 import { ConnectedWebsitePublishBar } from "./ConnectedWebsitePublishBar";
 import { writerAuthorizedFetch } from "./writer-auth-client";
-import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import type {
   ConnectedWebsiteSummary,
   WriterArticleBridgeInput,

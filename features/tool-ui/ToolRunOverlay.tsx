@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useRef } from "react";
 import { Loader2 } from "lucide-react";
-import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import { useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 import { recordCompletedToolRun } from "@/features/tools-workspace/tool-usage";
 import styles from "./tool-run-overlay.module.css";
 

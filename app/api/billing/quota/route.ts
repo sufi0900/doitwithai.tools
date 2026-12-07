@@ -5,7 +5,7 @@ import {
   COMPOSABLE_CREDIT_COSTS,
   COMPOSABLE_PLAN_POLICIES,
   normalizeComposablePlanTier,
-} from "@/features/website-builder/composable/ai/credit-policy";
+} from "@/lib/billing/credit-policy";
 import {
   PLAN_ENTITLEMENTS,
   UNLIMITED_TESTING_ENTITLEMENTS,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import UrlArticleExtractorBar from "@/features/tool-ui/UrlArticleExtractorBar";
 

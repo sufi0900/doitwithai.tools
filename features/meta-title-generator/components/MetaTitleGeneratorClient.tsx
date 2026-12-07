@@ -1,7 +1,7 @@
 "use client";
 
 import { recordCompletedToolRun } from "@/features/tools-workspace/tool-usage";
-import { useTransferredToolRuntime } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import { useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 

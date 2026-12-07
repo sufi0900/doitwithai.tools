@@ -8,7 +8,7 @@ import {
   geminiFailure,
 } from "@/lib/ai-tools/gemini";
 import { extractJsonText } from "@/lib/ai-tools/request-body";
-import { extractOptionalByokKey } from "@/features/website-builder/tools/tool-api-key-resolver";
+import { extractOptionalByokKey } from "@/lib/tools/tool-api-key-resolver";
 import { runWithRequestByok } from "@/lib/ai-tools/request-byok";
 import { checkMetaTitleRateLimit } from "@/lib/ai-tools/rate-limit";
 import {

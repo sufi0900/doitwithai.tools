@@ -1,6 +1,6 @@
 "use client";
 
-import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 
 /**
  * Resilient Client API Fetcher for /api/studio/* endpoints.

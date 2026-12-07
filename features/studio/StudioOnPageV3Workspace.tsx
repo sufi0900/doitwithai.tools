@@ -1,6 +1,6 @@
 "use client";
 
-import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -23,7 +23,7 @@ import {
   Trash2,
 } from "lucide-react";
 import AnalyzerClient from "@/features/on-page-analyzer/AnalyzerClient";
-import { TransferredToolRuntimeProvider } from "@/features/website-builder/tools/TransferredToolRuntimeContext";
+import { TransferredToolRuntimeProvider } from "@/lib/tools/TransferredToolRuntimeContext";
 import {
   assertUrlMatchesConnectedSite,
   normalizeApexHost,
