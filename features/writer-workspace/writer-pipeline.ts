@@ -27,6 +27,7 @@ import {
   normalizeUrlKey,
   sanitizeProjectInternalLinks,
 } from "./internal-link-rules";
+import { inferWorkspaceExternalPolicy } from "./external-linking-engine";
 import { mergeStudioInternalLinks, writerSiteContains } from "./studio-website";
 import {
   allocateRoleWeightedSectionBudgets,
@@ -559,14 +560,6 @@ export function createWriterPipeline(
         )
         .map((s) => s.id),
     });
-    const persistedLinks = current.current.sections.flatMap((section) =>
-      [...bodyOf(section).matchAll(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/g)].flatMap(
-        (match) => [match[1], normalizeUrlKey(match[1])],
-      ),
-    );
-    const usedInternalUrls = new Set(persistedLinks);
-    const usedExternalUrls = new Set(persistedLinks);
-
     await draftPendingSections({
       limit,
       get: () => current.current,
@@ -577,6 +570,16 @@ export function createWriterPipeline(
       request: (p, section, previousEnding) => {
         const wNow = workspace(p);
         const secIdx = Math.max(0, p.sections.findIndex((x) => x.id === section.id));
+        const livePersistedLinks = p.sections
+          .filter((ps) => ps.id !== section.id)
+          .flatMap((ps) =>
+            [...bodyOf(ps).matchAll(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/g)].flatMap(
+              (match) => [match[1], normalizeUrlKey(match[1])],
+            ),
+          );
+        const usedInternalUrls = new Set(livePersistedLinks);
+        const usedExternalUrls = new Set(livePersistedLinks);
+
         const projectInternal = p.internalLinks.map((link) => ({
           url: link.targetUrl, title: link.targetTitle || link.anchorText,
           anchorText: link.anchorText, sourceKind: "internal" as const,
@@ -598,6 +601,10 @@ export function createWriterPipeline(
             !usedExternalUrls.has(item.url) &&
             !usedExternalUrls.has(normalizeUrlKey(item.url)),
         );
+        const sectionExternalPolicy = inferWorkspaceExternalPolicy({
+          archetype: wNow.research?.briefContract?.archetype,
+          topic: `${p.keywordCluster.primaryKeyword} ${p.projectTitle}`,
+        });
 
         const rawSectionLinks = matchSectionLinksByCapability({
           sectionHeading: section.h2Text,
@@ -607,6 +614,7 @@ export function createWriterPipeline(
           externalPool: researchExternal,
           usedInternalUrls,
           usedExternalUrls,
+          externalPolicy: sectionExternalPolicy,
         });
         const sectionLinks = rawSectionLinks.filter((matched) => {
           const norm = normalizeUrlKey(matched.url);
@@ -615,16 +623,6 @@ export function createWriterPipeline(
           }
           return !usedExternalUrls.has(matched.url) && !usedExternalUrls.has(norm);
         });
-        for (const matched of sectionLinks) {
-          const norm = normalizeUrlKey(matched.url);
-          if (matched.kind === "internal") {
-            usedInternalUrls.add(matched.url);
-            usedInternalUrls.add(norm);
-          } else {
-            usedExternalUrls.add(matched.url);
-            usedExternalUrls.add(norm);
-          }
-        }
 
         const openingStyles = [
           "Open with a direct, plain-language explanation of the core mechanism or decision.",

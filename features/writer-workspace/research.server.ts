@@ -183,6 +183,20 @@ export const VERIFIED_AUTHORITY_REFERENCES: Array<{
       "Technical performance benchmarks for Largest Contentful Paint (LCP), Interaction to Next Paint (INP), and Cumulative Layout Shift (CLS) on modern websites.",
     keywords: "technical seo core web vitals performance speed website optimization",
   },
+  {
+    url: "https://search.google.com/test/rich-results",
+    title: "Google Search Console: Rich Results Test",
+    snippet:
+      "Official Google testing tool to validate JSON-LD structured data, check rich result eligibility, and preview how Search parses schema markup.",
+    keywords: "rich results test schema markup structured data json-ld validator google testing tool",
+  },
+  {
+    url: "https://validator.schema.org/",
+    title: "Schema.org: Schema Markup Validator",
+    snippet:
+      "Official Schema.org validator for verifying JSON-LD, RDFa, and Microdata structured data syntax and type hierarchies.",
+    keywords: "schema markup validator json-ld structured data schema.org test validate",
+  },
 ];
 
 /**

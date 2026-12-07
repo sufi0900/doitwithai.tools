@@ -1,4 +1,5 @@
 import type { BlogSectionNode } from "@/lib/blog-writer/canonical-state";
+import { classifyInternalPageType } from "./internal-link-rules";
 import type {
   BrandVoiceProfile,
   CanonicalBriefContract,
@@ -808,6 +809,7 @@ export function matchSectionLinksByCapability(params: {
   externalPool: ResearchLinkItem[];
   usedInternalUrls: Set<string>;
   usedExternalUrls: Set<string>;
+  externalPolicy?: "guide_tutorial" | "comparison_review" | "news_commentary" | "consequential_ymyl";
 }): SectionMatchedLink[] {
   const secTokens = new Set(
     tokenizeSemantic(
@@ -823,7 +825,7 @@ export function matchSectionLinksByCapability(params: {
     catalogByPath.set(rec.url, rec);
   }
 
-  const scoredInternal = params.internalPool
+  const candidateInternal = params.internalPool
     .filter((l) => !params.usedInternalUrls.has(l.url))
     .map((link) => {
       let pathName = "";
@@ -859,24 +861,46 @@ export function matchSectionLinksByCapability(params: {
           ? 8
           : 0;
       const score = headingHits * 2 + topicHits + pdfPenalty + cannibalBoost;
+      const pageType = cap ? "tool_app" : classifyInternalPageType(link.url, link.title, link.snippet || "");
       return {
         link,
         cap,
+        pageType,
         score,
       };
     })
-    .filter((item) => item.score >= 3)
+    .filter((item) => {
+      const minThreshold =
+        item.pageType === "blog_guide" || item.pageType === "pillar_hub" ? 2 : 3;
+      return item.score >= minThreshold;
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const nonToolInternal = candidateInternal
+    .filter((item) => item.pageType !== "tool_app")
+    .slice(0, 2);
+  const toolInternal = candidateInternal
+    .filter((item) => item.pageType === "tool_app")
+    .slice(0, 2);
+  const scoredInternal = [...nonToolInternal, ...toolInternal]
+    .filter(
+      (item, idx, arr) => arr.findIndex((o) => o.link.url === item.link.url) === idx,
+    )
     .sort((a, b) => b.score - a.score)
-    .slice(0, 1);
+    .slice(0, 4);
+
+  const allowVendorAndReporting =
+    params.externalPolicy === "comparison_review" ||
+    params.externalPolicy === "news_commentary";
 
   const scoredExternal = params.externalPool
     .filter(
       (l) =>
         !params.usedExternalUrls.has(l.url) &&
-        isFirstPartyAuthorityUrl(l.url),
+        (allowVendorAndReporting || isFirstPartyAuthorityUrl(l.url)),
     )
     .map((link) => {
-      const linkTokens = tokenizeSemantic(`${link.title} ${link.snippet || ""}`);
+      const linkTokens = tokenizeSemantic(`${link.title} ${link.snippet || ""} ${link.url}`);
       let hits = linkTokens.reduce(
         (acc, t) => acc + (headingTokens.has(t) ? 3 : secTokens.has(t) ? 1 : 0),
         0,
@@ -887,7 +911,7 @@ export function matchSectionLinksByCapability(params: {
       return { link, score: hits };
     })
     .sort((a, b) => b.score - a.score)
-    .slice(0, 2);
+    .slice(0, allowVendorAndReporting ? 3 : 2);
 
   const out: SectionMatchedLink[] = [];
   for (const item of scoredInternal) {

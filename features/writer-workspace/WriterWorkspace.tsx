@@ -995,9 +995,9 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
           {score?.issues.slice(0, 3).map((issue) => <span key={issue.id}>{issue.label}</span>)}
         </>, () => openEditorDestination("score"), "Open score inspector")}
         {card === "readability" && sectionCard("Readability", <span>{report.words.toLocaleString()} words · {report.minutes} min · {report.readability.longSentences.length} long sentences</span>, () => openEditorDestination("readability"), "Open readability tools")}
-        {card === "seo" && sectionCard("SEO & Links", <><span>{score?.terms.length ?? 0} tracked terms · {p.internalLinks.length} saved internal-link targets</span>
+        {card === "seo" && sectionCard("Resources", <><span>{score?.terms.length ?? 0} tracked terms · {p.internalLinks.length} saved internal-link targets</span>
           {score?.terms.filter((term) => term.status !== "optimal").slice(0, 4).map((term) =>
-            <span key={term.term}>{term.term} · {term.actual} uses{term.source !== "custom" && ` (target ${term.min}–${term.max})`}</span>)}</>, () => openEditorDestination("seo"), "Open SEO & Links")}
+            <span key={term.term}>{term.term} · {term.actual} uses{term.source !== "custom" && ` (target ${term.min}–${term.max})`}</span>)}</>, () => openEditorDestination("seo"), "Open Resources")}
         {card === "headings" && <details className={assistantStyles.card}><summary>Headings · {p.sections.length} sections</summary>
           <nav>{p.sections.map((section) => <button key={section.id} type="button" onClick={() => openEditorDestination("headings", section.id)}>{section.h2Text}</button>)}</nav>
         </details>}

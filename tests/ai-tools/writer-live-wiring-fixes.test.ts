@@ -14,6 +14,9 @@ import {
 } from "../../features/writer-workspace/model";
 import { buildStudioArticleBrief } from "../../lib/studio/writer-bridge";
 import { createAtomicResearchHandler } from "../../features/writer-workspace/research-atomic.server";
+import { matchSectionLinksByCapability } from "../../features/writer-workspace/niche-policies";
+import { buildExternalCitationDirective } from "../../features/writer-workspace/external-linking-engine";
+import { articleSourceRank } from "../../lib/studio/article-ai-verification";
 
 test("partitionPanelLinks isolates same-site URLs out of externalLinks, filters utility pages, and cleans homepage taglines", () => {
   const { internalLinks, externalLinks } = partitionPanelLinks({
@@ -284,4 +287,123 @@ test("buildStudioArticleBrief strips newsletter/CTA-only coreOfferSummary from T
   });
   assert.equal(/join our newsletter/i.test(brief), false);
   assert.ok(brief.includes("Target Website: https://doitwithai.tools (AI SEO tools and workflows)"));
+});
+
+test("matchSectionLinksByCapability balances blog guides alongside tools and allows vendor URLs in comparison_review", () => {
+  const internalMatches = matchSectionLinksByCapability({
+    sectionHeading: "Validating Schema Markup & Testing JSON-LD",
+    subheadings: ["Using Schema Markup Optimization Workflows"],
+    topicText: "schema markup json-ld structured data validation",
+    internalPool: [
+      {
+        url: "https://doitwithai.tools/tools/schema-markup-generator",
+        title: "Schema Markup & JSON-LD Generator",
+        sourceKind: "internal",
+      },
+      {
+        url: "https://doitwithai.tools/tools/local-business-schema-generator",
+        title: "Local Business Schema Generator",
+        sourceKind: "internal",
+      },
+      {
+        url: "https://doitwithai.tools/ai-seo/schema-markup-optimization",
+        title: "Schema Markup Optimization Guide",
+        snippet: "Step-by-step schema markup optimization and validation workflows.",
+        sourceKind: "internal",
+      },
+    ],
+    externalPool: [
+      {
+        url: "https://semrush.com/features/keyword-magic-tool/",
+        title: "Semrush Keyword Magic Tool",
+        snippet: "Keyword research database and SERP difficulty metrics.",
+        sourceKind: "external",
+      },
+    ],
+    usedInternalUrls: new Set(),
+    usedExternalUrls: new Set(),
+    externalPolicy: "comparison_review",
+  });
+
+  const matchedInternalUrls = internalMatches.filter((m) => m.kind === "internal").map((m) => m.url);
+  assert.ok(
+    matchedInternalUrls.includes("https://doitwithai.tools/ai-seo/schema-markup-optimization"),
+    "Blog guide must not be starved behind tool URLs",
+  );
+  assert.ok(
+    matchedInternalUrls.includes("https://doitwithai.tools/tools/schema-markup-generator"),
+    "Relevant tool URL must also remain available",
+  );
+  assert.ok(
+    internalMatches.some(
+      (m) => m.kind === "external" && m.url === "https://semrush.com/features/keyword-magic-tool/",
+    ),
+    "comparison_review must allow official product pages in external matches",
+  );
+});
+
+test("buildExternalCitationDirective instructs active inline hyperlinking for both guide_tutorial and comparison_review", () => {
+  const guideDirective = buildExternalCitationDirective({
+    policy: "guide_tutorial",
+    sectionEvidence: [
+      {
+        sourceId: "ext_google_1",
+        url: "https://search.google.com/test/rich-results",
+        domain: "search.google.com",
+        title: "Google Rich Results Test",
+        excerpt: "Validate JSON-LD rich result eligibility.",
+        isolationRole: "external_authority",
+        sourceRole: "official_authority",
+        competitorStatus: "none",
+        commercialRelation: "editorial",
+        relQualifier: "",
+        policyDecision: "approved",
+        policyReason: "Official Google tool",
+        relevanceScore: 0.9,
+      },
+    ],
+  });
+  assert.ok(guideDirective.includes("[2–6 word descriptive phrase](url)"));
+  assert.ok(guideDirective.includes("https://search.google.com/test/rich-results"));
+
+  const comparisonDirective = buildExternalCitationDirective({
+    policy: "comparison_review",
+    sectionEvidence: [
+      {
+        sourceId: "ext_vendor_1",
+        url: "https://ahrefs.com/keywords-explorer",
+        domain: "ahrefs.com",
+        title: "Ahrefs Keywords Explorer",
+        excerpt: "Official keyword research platform.",
+        isolationRole: "external_authority",
+        sourceRole: "first_party_vendor",
+        competitorStatus: "none",
+        commercialRelation: "editorial",
+        relQualifier: "",
+        policyDecision: "approved",
+        policyReason: "Vendor page",
+        relevanceScore: 0.9,
+      },
+    ],
+  });
+  assert.ok(comparisonDirective.includes("[Product Name](url)"));
+});
+
+test("articleSourceRank and matchVerifiedAuthorityReferences recognize Google Rich Results Test & Schema.org Validator", () => {
+  assert.equal(articleSourceRank("https://search.google.com/test/rich-results", "doitwithai.tools"), 3);
+  assert.equal(articleSourceRank("https://validator.schema.org/", "doitwithai.tools"), 3);
+
+  const schemaRefs = matchVerifiedAuthorityReferences(
+    "schema markup json-ld rich results test validator",
+    "https://doitwithai.tools",
+    4,
+  );
+  assert.ok(
+    schemaRefs.some(
+      (r) =>
+        r.url === "https://search.google.com/test/rich-results" ||
+        r.url === "https://validator.schema.org/",
+    ),
+    "Must surface official Rich Results Test / Schema Validator for schema topics",
+  );
 });

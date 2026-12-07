@@ -9,7 +9,7 @@ import styles from "./workspace.module.css";
 const tabs = [
   { id: "score", label: "Score", icon: Gauge },
   { id: "readability", label: "Readability", icon: AlignLeft },
-  { id: "seo", label: "SEO & Links", icon: Link2 },
+  { id: "seo", label: "Resources", icon: Link2 },
   { id: "outline", label: "Outline", icon: ListTree },
   { id: "ai", label: "Article AI", icon: Sparkles },
 ] as const;

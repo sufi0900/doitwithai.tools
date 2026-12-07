@@ -41,6 +41,7 @@ import {
   type PanelExternalLinkItem,
   type PanelInternalLinkItem,
 } from "./internal-link-rules";
+import { domainsMatch } from "./external-linking-engine";
 import { CompetitorEvidencePanel } from "./CompetitorEvidencePanel";
 import s from "./workspace.module.css";
 
@@ -227,7 +228,34 @@ export function LeftStudioPanel({
   if (embedded && activeTab === "seo") {
     const internal = new Map(internalLinks.filter((link) => safeUrl(link.url)).map((link) => [safeUrl(link.url), link]));
     const external = new Map(externalLinks.filter((link) => safeUrl(link.url) && !internal.has(safeUrl(link.url))).map((link) => [safeUrl(link.url), link]));
-    const linkList = (links: typeof internal | typeof external, type: "internal" | "external") => (
+    const linkedExternal = new Map<string, { title: string; url: string; snippet: string }>();
+    for (const rawHref of linkedUrls) {
+      const cleanHref = safeUrl(rawHref);
+      if (!cleanHref) continue;
+      if (ownSiteOrigin && domainsMatch(cleanHref, ownSiteOrigin)) continue;
+      if (internal.has(cleanHref)) continue;
+      const fromResearch = external.get(cleanHref);
+      const fallbackTitle = (() => {
+        try {
+          const u = new URL(cleanHref);
+          const last = u.pathname.split("/").filter(Boolean).pop();
+          return last
+            ? `${u.hostname.replace(/^www\./i, "")}: ${last.replace(/[-_]+/g, " ")}`
+            : u.hostname.replace(/^www\./i, "");
+        } catch {
+          return cleanHref;
+        }
+      })();
+      linkedExternal.set(
+        cleanHref,
+        fromResearch || { title: fallbackTitle, url: cleanHref, snippet: "Cited inline in draft" },
+      );
+    }
+
+    const linkList = (
+      links: typeof internal | typeof external,
+      type: "internal" | "external" | "authority-linked",
+    ) => (
       <ul className={s.inspectorLinkList}>
         {[...links].map(([url, link]) => (
           <li key={url}>
@@ -241,27 +269,39 @@ export function LeftStudioPanel({
             </div>
           </li>
         ))}
-        {!links.size && <li>{type === "internal" ? "No internal pages saved for this article." : "No external sources saved for this article."}</li>}
+        {!links.size && (
+          <li>
+            {type === "internal"
+              ? "No internal pages saved for this article."
+              : type === "authority-linked"
+                ? "No external authority links cited in this draft yet."
+                : "No external web research sources saved for this article."}
+          </li>
+        )}
       </ul>
     );
 
     return (
-      <section className={s.seoInspector} aria-label="Links and editorial review">
+      <section className={s.seoInspector} aria-label="Resources, research sources, and editorial review">
         <header className={s.seoInspectorTitle}>
-          <h3>Article links</h3>
+          <h3>Resources &amp; research</h3>
           {onRunResearch && <button type="button" onClick={onRunResearch} disabled={researchBusy}>
             {researchBusy ? "Refreshing…" : "Refresh research"}
           </button>}
         </header>
-        <p>Internal links come from the connected site or saved brief. External sources come from research and imported references.</p>
+        <p>Internal links from your connected site, authority links cited inside this article, and external web sources researched for this draft.</p>
         {researchNotice && <p className={s.inspectorLinkNotice} role="status">{researchNotice}</p>}
         {linkNotice && <p role="status" className={s.inspectorLinkNotice}>{linkNotice}</p>}
         <details className={s.seoInspectorGroup} open>
           <summary>Internal links <small>{internal.size}</small></summary>
           {linkList(internal, "internal")}
         </details>
-        <details className={s.seoInspectorGroup}>
-          <summary>External sources <small>{external.size}</small></summary>
+        <details className={s.seoInspectorGroup} open>
+          <summary>Authority links in article <small>{linkedExternal.size}</small></summary>
+          {linkList(linkedExternal, "authority-linked")}
+        </details>
+        <details className={s.seoInspectorGroup} open>
+          <summary>Web research sources <small>{external.size}</small></summary>
           {linkList(external, "external")}
         </details>
 
@@ -388,7 +428,7 @@ export function LeftStudioPanel({
           onClick={() => onChangeTab("seo")}
         >
           <SearchCheck className="w-3.5 h-3.5" aria-hidden />
-          SEO &amp; Links
+          Resources
         </button>
       </div>
 

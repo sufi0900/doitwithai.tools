@@ -51,10 +51,14 @@ export function fallbackArticlePlan(input: Input): Plan {
     : intent.internal ? "internal" : intent.authority || empirical ? "external"
       : mayRefer && /\b(?:link|source|reference|citation)\b/i.test(question) && focus?.linkScope === "external" ? "external" : "none";
   const insert = /\b(?:write|add|draft|insert|create)\b.{0,60}\bnew section\b/i.test(question);
-  const edit = /\b(?:edit|rewrite|revise|improve|shorten|expand|replace|add|insert|simplify|strengthen|sharpen|fix|polish|hook)\b/i.test(question);
+  const hasUrlInQuestion = /https?:\/\/[^\s<>"]+/i.test(question);
+  const edit =
+    /\b(?:edit|rewrite|revise|improve|shorten|expand|replace|add|insert|simplify|strengthen|sharpen|fix|polish|hook|swap|change)\b/i.test(question) ||
+    ((Boolean(input.passage.trim()) || hasUrlInQuestion) &&
+      /\b(?:link|hyperlink|use|put|mention|cite)\b/i.test(question));
   const explicitTopic = empirical && !/^(?:that|this|it|more)\b/i.test(question) ? cleanArticleQuery(question) : "";
   const topic = explicitTopic || focus?.topic || cleanArticleQuery(focus?.claims?.[0] || focus?.request || (mayRefer ? previous : "") || input.title);
-  const task = insert ? "insert" : empirical ? "research" : linkScope !== "none" ? "links" : edit ? "edit" : "chat";
+  const task = insert ? "insert" : empirical ? "research" : edit ? "edit" : linkScope !== "none" ? "links" : "chat";
   const resolvedSectionId =
     namedSection ||
     introOrConclusion ||

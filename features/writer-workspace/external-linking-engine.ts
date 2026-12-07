@@ -765,12 +765,12 @@ export function buildExternalCitationDirective(params: {
 
   const policyNote =
     params.policy === "consequential_ymyl"
-      ? "Only state official rules or thresholds directly supported by the approved authority below; omit unsupported regulatory claims."
+      ? "Official Rules & YMYL Citation Skill: Hyperlink the canonical official rule, government/academic agency, or regulatory guide inline using a 2–6 word anchor [descriptive phrase](url) whenever cited, and omit unsupported rules."
       : params.policy === "comparison_review"
-        ? "Link to official product pages only where that product is evaluated on merit."
+        ? "Comparison & Roundup Linking Skill: Whenever a product, SaaS, or tool listed below is reviewed or compared in this section, hyperlink its official vendor/product URL inline using its natural product name [Product Name](url)."
         : params.policy === "news_commentary"
-          ? "Attribute reporting, quotes, or announcements directly to the originating publisher."
-          : "Cite an external source ONLY beside a specific factual claim, standard, or study—never add decorative authority links.";
+          ? "Original Reporting Skill: Attribute updates, announcements, or primary studies inline using a natural anchor [descriptive phrase](url) to the originating publisher."
+          : "Authority External Linking Skill: Whenever this section mentions an official documentation guide, web standard, testing validator, or empirical benchmark matched below, weave 1 natural inline Markdown hyperlink [2–6 word descriptive phrase](url) to that authority source (never link to competing third-party blogs or invent URLs).";
 
   const lines = params.sectionEvidence.map((src) => {
     const snippet = src.excerpt ? ` — ${src.excerpt.slice(0, 120)}` : "";
@@ -778,7 +778,7 @@ export function buildExternalCitationDirective(params: {
   });
 
   return [
-    `\nApproved external evidence (weave at most ONE natural 3–6 word descriptive anchor [phrase](url) ONLY if a claim in this section needs verification; never use "click here" or force a link):`,
+    `\nApproved external evidence (actively cite and hyperlink a matching source inline with [descriptive anchor](url) where relevant — never use "click here" or force an unrelated link):`,
     `Policy: ${policyNote}`,
     ...lines,
   ].join("\n");
