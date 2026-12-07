@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Image as ImageIcon, ShieldCheck, SlidersHorizontal, Sparkles, Wand2 } from "lucide-react";
 import { brandColors } from "@/lib/blog-infographic-studio/appearance";
 import { HybridAiVisualRenderer } from "./ai-images/HybridAiVisualRenderer";
@@ -18,21 +18,8 @@ import {
 import type { FeaturedBannerState, Project } from "./types";
 import s from "./workspace.module.css";
 
-function wrapTextLines(text: string, maxChars: number, maxLines: number): string[] {
-  const words = (text || "").trim().split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    if (line && `${line} ${word}`.length > maxChars) {
-      lines.push(line);
-      line = word;
-      if (lines.length === maxLines) break;
-    } else {
-      line = line ? `${line} ${word}` : word;
-    }
-  }
-  if (line && lines.length < maxLines) lines.push(line);
-  return lines.length ? lines : ["Editorial Feature Banner"];
+function bannerStorageKey(projectId?: string): string {
+  return `diwa:featured-banner-v2:${projectId || "default"}`;
 }
 
 export function FeaturedBannerArtwork({
@@ -51,27 +38,101 @@ export function FeaturedBannerArtwork({
   onRestoreOriginalAi?: () => void;
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const uid = useId().replace(/:/g, "");
   const [editingAlt, setEditingAlt] = useState(false);
   const [customizing, setCustomizing] = useState(false);
-  const [customized, setCustomized] = useState(false);
   const w = workspace(project);
   const featuredAi = w.featuredAiImage || null;
   const banner = useMemo(() => defaultFeaturedBanner(project), [project]);
   const palette = brandColors(banner.theme || w.brand.color);
-  const accent = palette[0] || "#4f46e5";
-  const accentSoft = palette[1] || "#06b6d4";
-  const [customConfig, setCustomConfig] = useState<FeaturedBannerCustomization>(() => ({
-    ...DEFAULT_BANNER_CUSTOMIZATION(banner.headline, accent),
-    eyebrow: banner.badge || "FEATURED GUIDE",
-    subtitle: banner.subheadline || "",
-  }));
+  const accent = palette[0] || "#4F6BFF";
 
-  const headlineLines = wrapTextLines(banner.headline, 34, 3);
-  const subLines = wrapTextLines(banner.subheadline, 62, 2);
+  let hostLabel = w.brand.name || "";
+  if (!hostLabel && project.brandSiteUrl) {
+    try {
+      hostLabel = new URL(
+        /^https?:\/\//i.test(project.brandSiteUrl)
+          ? project.brandSiteUrl
+          : `https://${project.brandSiteUrl}`,
+      ).hostname;
+    } catch {}
+  }
+
+  const buildDefaultConfig = (): FeaturedBannerCustomization =>
+    DEFAULT_BANNER_CUSTOMIZATION(banner.headline, accent, {
+      eyebrow: banner.badge || "FEATURED GUIDE",
+      subtitle: banner.subheadline || "",
+      footerText: hostLabel ? `${hostLabel} · Complete Guide` : "",
+      logoDataUrl: w.brand.logo || undefined,
+    });
+
+  const [customConfig, setCustomConfig] = useState<FeaturedBannerCustomization>(() => {
+    const base = buildDefaultConfig();
+    if (typeof window === "undefined") return base;
+    try {
+      const saved = window.localStorage.getItem(bannerStorageKey(project.id));
+      if (!saved) return base;
+      const parsed = JSON.parse(saved) as Partial<FeaturedBannerCustomization>;
+      return {
+        ...base,
+        ...parsed,
+        headline: parsed.headline || base.headline,
+        eyebrow: parsed.eyebrow ?? base.eyebrow,
+        subtitle: parsed.subtitle ?? base.subtitle,
+      };
+    } catch {
+      return base;
+    }
+  });
+
+  // Keep headline/badge/subheadline in sync if edited from the Alt Text drawer
+  useEffect(() => {
+    setCustomConfig((prev) => {
+      if (
+        prev.headline === banner.headline &&
+        prev.eyebrow === (banner.badge || prev.eyebrow) &&
+        prev.subtitle === (banner.subheadline ?? prev.subtitle)
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        headline: banner.headline || prev.headline,
+        eyebrow: banner.badge || prev.eyebrow,
+        subtitle: banner.subheadline ?? prev.subtitle,
+      };
+    });
+  }, [banner.headline, banner.badge, banner.subheadline]);
+
+  const persistConfig = (next: FeaturedBannerCustomization) => {
+    setCustomConfig(next);
+    try {
+      window.localStorage.setItem(bannerStorageKey(project.id), JSON.stringify(next));
+    } catch {}
+    onUpdateBanner?.({
+      headline: next.headline,
+      badge: next.eyebrow,
+      subheadline: next.subtitle,
+      theme: next.accentHex,
+    });
+  };
+
+  const handleResetDefault = () => {
+    const fresh = buildDefaultConfig();
+    try {
+      window.localStorage.removeItem(bannerStorageKey(project.id));
+    } catch {}
+    setCustomConfig(fresh);
+    onUpdateBanner?.({
+      headline: fresh.headline,
+      badge: fresh.eyebrow,
+      subheadline: fresh.subtitle,
+      theme: fresh.accentHex,
+    });
+  };
+
   const altEval = useMemo(
-    () => evaluateAltText(banner.altText, banner.headline),
-    [banner.altText, banner.headline],
+    () => evaluateAltText(banner.altText, customConfig.headline || banner.headline),
+    [banner.altText, customConfig.headline, banner.headline],
   );
 
   const downloadPng = async () => {
@@ -103,17 +164,6 @@ export function FeaturedBannerArtwork({
       URL.revokeObjectURL(url);
     }
   };
-
-  let hostLabel = w.brand.name || "";
-  if (!hostLabel && project.brandSiteUrl) {
-    try {
-      hostLabel = new URL(
-        /^https?:\/\//i.test(project.brandSiteUrl)
-          ? project.brandSiteUrl
-          : `https://${project.brandSiteUrl}`,
-      ).hostname;
-    } catch {}
-  }
 
   if (featuredAi) {
     return (
@@ -207,7 +257,7 @@ export function FeaturedBannerArtwork({
               onClick={() => setEditingAlt((v) => !v)}
             >
               <Sparkles className="w-3.5 h-3.5" aria-hidden />
-              {editingAlt ? "Hide Banner Settings" : "Edit Headline & Alt Text"}
+              {editingAlt ? "Hide Alt Settings" : "Edit Headline & Alt Text"}
             </button>
           ) : null}
           <button
@@ -220,165 +270,29 @@ export function FeaturedBannerArtwork({
         </div>
       </div>
 
-      {customized ? (
-        <FeaturedBannerPreviewCanvas config={customConfig} brandName={hostLabel} />
-      ) : (
       <div className={s.featuredSvgFrame}>
-        <svg
-          ref={svgRef}
-          viewBox="0 0 1200 630"
-          width="1200"
-          height="630"
-          role="img"
-          aria-label={banner.altText || banner.headline}
-          className={s.featuredSvg}
-        >
-          <defs>
-            <linearGradient id={`bg-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#0f172a" />
-              <stop offset="55%" stopColor="#1e293b" />
-              <stop offset="100%" stopColor="#090d16" />
-            </linearGradient>
-            <radialGradient id={`orb1-${uid}`} cx="82%" cy="18%" r="48%">
-              <stop offset="0%" stopColor={accent} stopOpacity="0.42" />
-              <stop offset="100%" stopColor={accent} stopOpacity="0" />
-            </radialGradient>
-            <radialGradient id={`orb2-${uid}`} cx="18%" cy="88%" r="42%">
-              <stop offset="0%" stopColor={accentSoft} stopOpacity="0.28" />
-              <stop offset="100%" stopColor={accentSoft} stopOpacity="0" />
-            </radialGradient>
-            <pattern id={`grid-${uid}`} width="40" height="40" patternUnits="userSpaceOnUse">
-              <path
-                d="M 40 0 L 0 0 0 40"
-                fill="none"
-                stroke="#ffffff"
-                strokeOpacity="0.045"
-                strokeWidth="1"
-              />
-            </pattern>
-          </defs>
-
-          <rect width="1200" height="630" rx="18" fill={`url(#bg-${uid})`} />
-          <rect width="1200" height="630" rx="18" fill={`url(#grid-${uid})`} />
-          <rect width="1200" height="630" rx="18" fill={`url(#orb1-${uid})`} />
-          <rect width="1200" height="630" rx="18" fill={`url(#orb2-${uid})`} />
-
-          {/* Left accent bar */}
-          <rect x="64" y="64" width="6" height="502" rx="3" fill={accent} />
-
-          {/* Topic / Keyword Pill */}
-          <rect
-            x="96"
-            y="76"
-            width={Math.min(460, Math.max(180, (banner.badge?.length || 12) * 12 + 44))}
-            height="38"
-            rx="19"
-            fill={accent}
-            fillOpacity="0.2"
-            stroke={accent}
-            strokeOpacity="0.55"
-          />
-          <text
-            x="120"
-            y="101"
-            fill="#e2e8f0"
-            fontSize="16"
-            fontWeight="700"
-            letterSpacing="1.6"
-            fontFamily="system-ui, -apple-system, Segoe UI, sans-serif"
-          >
-            {(banner.badge || "EDITORIAL GUIDE").slice(0, 32)}
-          </text>
-
-          {/* Main Headline */}
-          {headlineLines.map((line, i) => (
-            <text
-              key={i}
-              x="96"
-              y={184 + i * 68}
-              fill="#f8fafc"
-              fontSize="52"
-              fontWeight="800"
-              fontFamily="system-ui, -apple-system, Segoe UI, sans-serif"
-            >
-              {line}
-            </text>
-          ))}
-
-          {/* Subheadline */}
-          {subLines.map((line, i) => (
-            <text
-              key={i}
-              x="96"
-              y={192 + headlineLines.length * 68 + 34 + i * 32}
-              fill="#cbd5e1"
-              fontSize="22"
-              fontWeight="400"
-              fontFamily="system-ui, -apple-system, Segoe UI, sans-serif"
-            >
-              {line}
-            </text>
-          ))}
-
-          {/* Geometric editorial accent card on right */}
-          <rect
-            x="900"
-            y="148"
-            width="236"
-            height="332"
-            rx="22"
-            fill="#ffffff"
-            fillOpacity="0.04"
-            stroke="#ffffff"
-            strokeOpacity="0.14"
-          />
-          <circle cx="1018" cy="242" r="52" fill={accent} fillOpacity="0.22" stroke={accent} strokeWidth="2" />
-          <path
-            d="M998 242 L1012 256 L1042 224"
-            fill="none"
-            stroke="#f8fafc"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <rect x="944" y="328" width="148" height="12" rx="6" fill="#94a3b8" fillOpacity="0.35" />
-          <rect x="944" y="356" width="116" height="12" rx="6" fill="#94a3b8" fillOpacity="0.25" />
-          <rect x="944" y="384" width="132" height="12" rx="6" fill={accent} fillOpacity="0.55" />
-
-          {/* Bottom signature bar */}
-          <text
-            x="96"
-            y="558"
-            fill="#94a3b8"
-            fontSize="18"
-            fontWeight="600"
-            fontFamily="system-ui, -apple-system, Segoe UI, sans-serif"
-          >
-            {hostLabel ? `${hostLabel} · Complete Guide` : "Structured Editorial Visual · 16:9"}
-          </text>
-        </svg>
+        <FeaturedBannerPreviewCanvas
+          svgRef={svgRef}
+          config={customConfig}
+          brandName={hostLabel}
+          altText={banner.altText}
+        />
       </div>
-      )}
 
       {!compact && customizing ? (
         <FeaturedBannerCustomizer
           value={customConfig}
-          onChange={(next) => {
-            setCustomConfig(next);
-            setCustomized(true);
-            onUpdateBanner?.({
-              headline: next.headline,
-              badge: next.eyebrow,
-              subheadline: next.subtitle,
-            });
-          }}
+          onChange={persistConfig}
+          onReset={handleResetDefault}
           brandSwatches={[
-            palette.accent,
+            palette[0],
+            palette[1],
             "#4F6BFF",
             "#0EA5E9",
             "#10B981",
             "#F59E0B",
-          ].filter((c, i, arr) => Boolean(c) && arr.indexOf(c) === i)}
+            "#E11D48",
+          ].filter((c, i, arr): c is string => Boolean(c) && arr.indexOf(c) === i)}
           onClose={() => setCustomizing(false)}
         />
       ) : null}

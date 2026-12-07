@@ -26,7 +26,6 @@ import { normalizeTrackedTerm } from "./term-matches";
 import { writerCitationReadiness } from "./citation-readiness";
 import { documentHeadings } from "./WriterInspector";
 import type { Project } from "./types";
-import { ProminentContentScoreCard } from "./ProminentContentScoreCard";
 import { CompetitorBenchmarkBar } from "./competitor-tools/CompetitorBenchmarkBar";
 import type {
   MissingTermsSuggestion,
@@ -285,42 +284,84 @@ export function ContentScorePanel({
   return (
     <aside className={styles.scoreSidebar} data-inspector-view={inspectorView} aria-label={inspectorView === "fixes" ? "Article fixes" : inspectorView === "brief_log" ? "Brief and verification log" : "Content score"}>
       {inspectorView === "score" && <>
-        <ProminentContentScoreCard
-          score={score}
-          targetBenchmark={scorecard.targetBenchmark}
-          wordCount={scorecard.structure.words.actual}
-          optimalTermsCount={scorecard.terms.filter((t) => t.status === "optimal").length}
-          totalTermsCount={scorecard.terms.length}
-          issueCount={scorecard.issues.length}
-        />
-        <details className={styles.compactScore}>
-          <summary>
-            <span className={styles.compactGauge}>
-              {gauge}
-              <strong className={scoreToneClass}>{score}<small>/100</small></strong>
+        <div
+          data-testid="unified-content-score-card"
+          className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#14171D]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Content Score
             </span>
-            <span>Content score <small>Target {scorecard.targetBenchmark}+ · <ResearchModeLabel mode={scorecard.researchMode} /></small></span>
-            <ChevronRight size={14} aria-hidden="true" />
-          </summary>
-          <div className={styles.compactStructure}>
-            {([
-              ["Words", scorecard.structure.words],
-              ["Headings", scorecard.structure.headings],
-              ["Paragraphs", scorecard.structure.paragraphs],
-              ["Images", scorecard.structure.images],
-            ] as const).map(([label, metric]) => (
-              <div key={label} title={`Target ${metric.min}–${metric.max}`}>
-                <small>{label}</small>
-                <strong>{metric.actual.toLocaleString()} <StatusBadge {...metric} /></strong>
-              </div>
-            ))}
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
+              Target {scorecard.targetBenchmark}+
+            </span>
           </div>
-          {scorecard.researchMode === "brief-only" && <button type="button" className={styles.scoreGroundBtn} onClick={onRunResearch} disabled={researchBusy}>
-            <RefreshCw size={13} className={researchBusy ? styles.spinIcon : undefined} />
-            {researchBusy ? "Benchmarking SERP…" : "Benchmark against live competitors"}
-          </button>}
-          {researchNotice && <p className={styles.researchNotice} role="status">{researchNotice}</p>}
-        </details>
+
+          <div className="mt-2 flex flex-col items-center justify-center pb-1 pt-2">
+            <div className="relative flex w-[188px] flex-col items-center">
+              {gauge}
+              <div className="-mt-12 flex flex-col items-center text-center">
+                <strong className={`${scoreToneClass} text-3xl font-extrabold leading-none tracking-tight tabular-nums`}>
+                  {score}
+                  <span className="ml-0.5 text-xs font-semibold text-slate-400">/100</span>
+                </strong>
+                <span className="mt-1.5 inline-flex items-center rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200">
+                  {score >= 80 ? "Publish-Ready" : score >= 60 ? "Good Progress" : "Needs Optimization"}
+                </span>
+                <span className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                  <ResearchModeLabel mode={scorecard.researchMode} />
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-4 gap-1.5 border-t border-slate-200/80 pt-3 text-center dark:border-white/[0.08]">
+            <div title={`Target ${scorecard.structure.words.min}–${scorecard.structure.words.max}`}>
+              <p className="flex items-center justify-center gap-0.5 text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+                {scorecard.structure.words.actual.toLocaleString()}
+                <StatusBadge {...scorecard.structure.words} />
+              </p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">Words</p>
+            </div>
+            <div title={`Target ${scorecard.structure.headings.min}–${scorecard.structure.headings.max}`}>
+              <p className="flex items-center justify-center gap-0.5 text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+                {scorecard.structure.headings.actual}
+                <StatusBadge {...scorecard.structure.headings} />
+              </p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">Headings</p>
+            </div>
+            <div title="Optimal NLP terms covered">
+              <p className="text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+                {scorecard.terms.filter((t) => t.status === "optimal").length}/{scorecard.terms.length}
+              </p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">NLP Terms</p>
+            </div>
+            <div title={`Target ${scorecard.structure.images.min}–${scorecard.structure.images.max}`}>
+              <p className="flex items-center justify-center gap-0.5 text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+                {scorecard.structure.images.actual}
+                <StatusBadge {...scorecard.structure.images} />
+              </p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">Images</p>
+            </div>
+          </div>
+
+          {scorecard.researchMode === "brief-only" && (
+            <button
+              type="button"
+              className={`${styles.scoreGroundBtn} mt-3 w-full justify-center`}
+              onClick={onRunResearch}
+              disabled={researchBusy}
+            >
+              <RefreshCw size={13} className={researchBusy ? styles.spinIcon : undefined} />
+              {researchBusy ? "Benchmarking SERP…" : "Benchmark against live competitors"}
+            </button>
+          )}
+          {researchNotice && (
+            <p className={styles.researchNotice} role="status">
+              {researchNotice}
+            </p>
+          )}
+        </div>
         <CompetitorBenchmarkBar
           articleTitle={benchmarkTitle}
           currentExcerpt={draftExcerpt}
