@@ -3,7 +3,7 @@
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import React, { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -21,9 +21,9 @@ import {
   Mail,
   Maximize2,
   MessageSquare,
-  Minimize2,
   Paperclip,
   Plus,
+  Radar,
   Send,
   Share2,
   Sparkles,
@@ -34,9 +34,11 @@ import {
 } from "lucide-react";
 import {
   appendCopilotMessages,
+  createDefaultStudioState,
   dispatchStudioDrawer,
   loadStudioState,
   subscribeStudioDrawer,
+  subscribeStudioState,
   type StudioDrawerAction,
 } from "@/lib/studio/store";
 import {
@@ -49,6 +51,7 @@ import { newsletter, socialDrafts } from "@/features/writer-workspace/assets";
 import type {
   ConnectedStudioSite,
   StudioCopilotMessage,
+  StudioWorkspaceState,
 } from "@/lib/studio/types";
 
 interface Props {
@@ -241,11 +244,11 @@ async function readWorkspaceItemContent(
     if (kind === "email") {
       const nl = newsletter(project);
       const body = [
-        `Subject: ${nl.draft.selectedSubject || baseTitle}`,
-        nl.draft.preheader ? `Preheader: ${nl.draft.preheader}` : "",
-        nl.draft.intro ? `Intro:\n${nl.draft.intro}` : "",
-        nl.draft.takeaways?.length
-          ? `Key Points:\n${nl.draft.takeaways.map((t) => `- ${t}`).join("\n")}`
+        `Subject: ${nl.selectedSubject || baseTitle}`,
+        nl.preheader ? `Preheader: ${nl.preheader}` : "",
+        nl.intro ? `Intro:\n${nl.intro}` : "",
+        nl.takeaways?.length
+          ? `Key Points:\n${nl.takeaways.map((t) => `- ${t}`).join("\n")}`
           : "",
       ]
         .filter(Boolean)
@@ -254,7 +257,7 @@ async function readWorkspaceItemContent(
       return {
         kind: "email",
         id: articleId,
-        title: `${nl.draft.selectedSubject || baseTitle} (Email Newsletter)`,
+        title: `${nl.selectedSubject || baseTitle} (Email Newsletter)`,
         content: body || baseTitle,
       };
     }
@@ -309,6 +312,95 @@ async function readWorkspaceItemContent(
   } catch {
     return null;
   }
+}
+
+/**
+ * Animated Multi-Stage Thinking / Researching / Exploring Indicator
+ */
+function DoItAiThinkingCard({
+  siteName,
+  loadingItem,
+}: {
+  siteName?: string;
+  loadingItem: boolean;
+}) {
+  const [stepIdx, setStepIdx] = useState(0);
+
+  const stages = loadingItem
+    ? [
+        "Reading selected workspace item (read-only)...",
+        "Extracting structure, headings & metadata...",
+      ]
+    : [
+        `Reading ${siteName || "workspace"} Brand DNA, articles & keywords`,
+        "Exploring DoItWithAI guides, tools & visual frameworks",
+        "Researching live web & SERP signals",
+        "Synthesizing tailored strategy & action cards",
+      ];
+
+  useEffect(() => {
+    setStepIdx(0);
+    const timer = window.setInterval(() => {
+      setStepIdx((prev) => (prev < stages.length - 1 ? prev + 1 : prev));
+    }, 1650);
+    return () => window.clearInterval(timer);
+  }, [loadingItem, stages.length]);
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="w-full rounded-2xl border border-[#5271FF]/30 bg-gradient-to-br from-[#5271FF]/[0.07] via-white to-indigo-500/[0.04] p-4 shadow-xs dark:border-[#5271FF]/30 dark:from-[#5271FF]/[0.12] dark:via-[#0D1628] dark:to-[#0A1324]"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs font-bold text-[#4361EE] dark:text-[#9aabff]">
+          <Radar size={14} className="animate-pulse" />
+          <span>DoIt AI is working</span>
+          <span className="inline-flex items-center gap-1" aria-hidden="true">
+            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#5271FF] [animation-delay:0ms]" />
+            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#5271FF] [animation-delay:150ms]" />
+            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#5271FF] [animation-delay:300ms]" />
+          </span>
+        </div>
+        <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#5271FF] dark:text-[#9aabff]">
+          Step {stepIdx + 1}/{stages.length}
+        </span>
+      </div>
+
+      <ul className="mt-3 space-y-1.5">
+        {stages.map((label, idx) => {
+          const done = idx < stepIdx;
+          const active = idx === stepIdx;
+          return (
+            <li
+              key={label}
+              className={`flex items-center gap-2 text-xs transition-opacity ${
+                done
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : active
+                    ? "font-semibold text-slate-900 dark:text-white"
+                    : "text-slate-400 opacity-55 dark:text-slate-500"
+              }`}
+            >
+              {done ? (
+                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500">
+                  <Check size={11} strokeWidth={2.6} />
+                </span>
+              ) : active ? (
+                <Loader2
+                  size={14}
+                  className="shrink-0 animate-spin text-[#5271FF]"
+                />
+              ) : (
+                <span className="inline-block h-1.5 w-1.5 shrink-0 translate-x-1 rounded-full bg-slate-400/50" />
+              )}
+              <span>{label}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 function renderInlineMarkdown(
@@ -470,10 +562,26 @@ function RichMarkdownBody({
   return <div className="space-y-1">{blocks}</div>;
 }
 
-export default function StudioGlobalDrawer({ activeSite }: Props) {
+/**
+ * Shared DoIt AI Agent Workspace — powers both the quick slide-over drawer
+ * (`mode="drawer"`) and the dedicated full-page `/studio/do-it-ai` route (`mode="page"`).
+ */
+export function DoItAiWorkspace({
+  activeSite,
+  mode,
+  initialThreadId,
+  initialPrompt,
+  autoSendInitial,
+  onCloseDrawer,
+}: {
+  activeSite: ConnectedStudioSite | null;
+  mode: "drawer" | "page";
+  initialThreadId?: string | null;
+  initialPrompt?: string | null;
+  autoSendInitial?: boolean;
+  onCloseDrawer?: () => void;
+}) {
   const router = useRouter();
-  const [drawer, setDrawer] = useState<StudioDrawerAction>({ type: "close" });
-  const [expanded, setExpanded] = useState(false);
   const [lightboxVisual, setLightboxVisual] =
     useState<RecommendedVisualItem | null>(null);
   const [threads, setThreads] = useState<DoItAiThreadRecord[]>([]);
@@ -503,10 +611,13 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
       []) as EnrichedCopilotMessage[];
     const loadedThreads = loadThreadsForSite(siteKey, legacy);
     setThreads(loadedThreads);
-    if (loadedThreads.length > 0) {
-      setActiveThreadId(loadedThreads[0].id);
-      setMessages(loadedThreads[0].messages);
-      setThreadSummary(loadedThreads[0].summary);
+    const matched = initialThreadId
+      ? loadedThreads.find((t) => t.id === initialThreadId)
+      : loadedThreads[0];
+    if (matched) {
+      setActiveThreadId(matched.id);
+      setMessages(matched.messages);
+      setThreadSummary(matched.summary);
     } else {
       setActiveThreadId(null);
       setMessages([]);
@@ -514,30 +625,23 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
     }
     setAttachedItem(null);
     setHistoryOpen(false);
-  }, [siteKey]);
+  }, [siteKey, initialThreadId]);
 
   useEffect(() => {
-    return subscribeStudioDrawer((action) => {
-      if (action.type === "open-copilot") {
-        setDrawer(action);
-        if (action.prompt) {
-          if (action.autoSend) {
-            setPendingPrompt(action.prompt);
-          } else {
-            setInput(action.prompt);
-          }
-        }
-        return;
+    if (initialPrompt) {
+      if (autoSendInitial) {
+        setPendingPrompt(initialPrompt);
+      } else {
+        setInput(initialPrompt);
       }
-      setDrawer({ type: "close" });
-    });
-  }, []);
+    }
+  }, [initialPrompt, autoSendInitial]);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, sending]);
+  }, [messages, sending, loadingItem]);
 
   const persistActiveThread = (
     targetThreadId: string,
@@ -641,8 +745,16 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
   };
 
   const navigateStudio = (href: string) => {
-    setDrawer({ type: "close" });
+    onCloseDrawer?.();
     router.push(href);
+  };
+
+  const handleOpenFullPage = () => {
+    onCloseDrawer?.();
+    const target = activeThreadId
+      ? `/studio/do-it-ai?thread=${encodeURIComponent(activeThreadId)}`
+      : "/studio/do-it-ai";
+    router.push(target);
   };
 
   const handleNewChat = () => {
@@ -726,7 +838,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
       const openAuditIssues = (activeSite?.auditSnapshot?.checks || [])
         .filter((c) => c.status !== "pass")
         .slice(0, 5)
-        .map((c) => `${c.label}: ${c.value || c.recommendation}`.slice(0, 180));
+        .map((c) => `${c.label}: ${c.detail}`.slice(0, 180));
 
       const res = await authorizedWebsiteFetch("/api/studio/copilot", {
         method: "POST",
@@ -815,15 +927,13 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
   };
 
   useEffect(() => {
-    if (drawer.type === "open-copilot" && pendingPrompt && !sending) {
+    if (pendingPrompt && !sending) {
       const promptToRun = pendingPrompt;
       setPendingPrompt(null);
       void sendQuestion(promptToRun);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drawer.type, pendingPrompt, sending]);
-
-  if (drawer.type !== "open-copilot") return null;
+  }, [pendingPrompt, sending]);
 
   const handleCopy = (id: string, text: string) => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -845,29 +955,129 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
         "How can I increase my website's AI Search & GEO visibility?",
       ];
 
+  const isFullPage = mode === "page";
+
   return (
-    <div className="fixed inset-0 z-[10040] flex justify-end bg-slate-950/60 backdrop-blur-xs">
-      <div
-        className={`flex h-full w-full flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl transition-[max-width] duration-200 dark:border-slate-800 dark:bg-[#080F1E] dark:text-slate-100 ${
-          expanded ? "max-w-[94vw] xl:max-w-[1240px]" : "max-w-2xl"
-        }`}
-      >
-        {/* Drawer Header */}
+    <div
+      className={
+        isFullPage
+          ? "flex h-[calc(100vh-8.5rem)] min-h-[620px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-white/[0.08] dark:bg-[#080F1E] dark:text-slate-100"
+          : "flex h-full w-full max-w-2xl flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-[#080F1E] dark:text-slate-100"
+      }
+    >
+      {/* Left Persistent History Rail (Full-Page Mode Only) */}
+      {isFullPage && (
+        <aside className="hidden w-72 shrink-0 flex-col border-r border-slate-200 bg-slate-50/70 md:flex dark:border-white/[0.08] dark:bg-[#0A1120]">
+          <div className="border-b border-slate-200 p-4 dark:border-white/[0.08]">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#5271FF]/15 text-[#5271FF] dark:text-[#9aabff]">
+                <Bot size={18} />
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate text-sm font-bold">DoIt AI</span>
+                  <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold text-[#5271FF] dark:text-[#9aabff]">
+                    Studio
+                  </span>
+                </div>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {activeSite ? activeSite.name : "Site-Aware SEO Agent"}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNewChat}
+              className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#5271FF] px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#4361EE]"
+            >
+              <Plus size={14} />
+              <span>New Chat</span>
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-3">
+            <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Saved Chats ({threads.length})
+            </p>
+            {threads.length > 0 ? (
+              <div className="space-y-1.5">
+                {threads.map((thr) => {
+                  const isCurrent = thr.id === activeThreadId;
+                  return (
+                    <div
+                      key={thr.id}
+                      className={`group flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs transition ${
+                        isCurrent
+                          ? "border-[#5271FF] bg-[#5271FF]/10 text-slate-900 dark:text-white"
+                          : "border-transparent bg-transparent text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.04]"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSelectThread(thr)}
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                      >
+                        <MessageSquare
+                          size={13}
+                          className="shrink-0 text-[#5271FF]"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold">{thr.title}</p>
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                            {thr.messages.length} msgs ·{" "}
+                            {formatThreadTime(thr.updatedAtIso)}
+                          </p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteThread(thr.id)}
+                        title="Delete chat"
+                        aria-label="Delete chat"
+                        className="rounded p-1 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-rose-500/10 hover:text-rose-500"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="px-2 text-xs text-slate-500 dark:text-slate-400">
+                Your saved strategy chats for this site will appear here.
+              </p>
+            )}
+          </div>
+        </aside>
+      )}
+
+      {/* Main Chat Column */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800/90">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#5271FF]/15 text-[#5271FF] dark:text-[#9aabff]">
-              <Bot size={18} />
-            </span>
+            {!isFullPage && (
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#5271FF]/15 text-[#5271FF] dark:text-[#9aabff]">
+                <Bot size={18} />
+              </span>
+            )}
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h2 className="truncate text-sm font-bold">DoIt AI</h2>
+                <h2 className="truncate text-sm font-bold">
+                  {isFullPage
+                    ? activeSite
+                      ? `DoIt AI · ${activeSite.name}`
+                      : "DoIt AI Workspace"
+                    : "DoIt AI"}
+                </h2>
                 <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold text-[#5271FF] dark:text-[#9aabff]">
                   Studio
                 </span>
               </div>
               <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                 {activeSite
-                  ? `${activeSite.name} · Site-Aware SEO Agent`
+                  ? `${activeSite.url} · Brand DNA, Saved Articles & Live Web`
                   : "Site-Aware SEO & Growth Agent"}
               </p>
             </div>
@@ -879,6 +1089,8 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
               onClick={() => setHistoryOpen((v) => !v)}
               title="Past chat sessions"
               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                isFullPage ? "md:hidden" : ""
+              } ${
                 historyOpen
                   ? "border-[#5271FF] bg-[#5271FF]/10 text-[#5271FF] dark:text-[#9aabff]"
                   : "border-slate-200 text-slate-600 hover:border-[#5271FF]/40 hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300 dark:hover:text-[#9aabff]"
@@ -897,37 +1109,40 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
               type="button"
               onClick={handleNewChat}
               title="Start a new chat"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#5271FF]/40 hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300 dark:hover:text-[#9aabff]"
+              className={`inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#5271FF]/40 hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300 dark:hover:text-[#9aabff] ${
+                isFullPage ? "md:hidden" : ""
+              }`}
             >
               <Plus size={13} />
               <span className="hidden sm:inline">New</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              title={expanded ? "Compact side drawer" : "Expand to full workspace view"}
-              aria-label={expanded ? "Compact side drawer" : "Expand to full workspace view"}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#5271FF]/40 hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300 dark:hover:text-[#9aabff]"
-            >
-              {expanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-              <span className="hidden sm:inline">
-                {expanded ? "Compact" : "Expand"}
-              </span>
-            </button>
+            {!isFullPage && (
+              <button
+                type="button"
+                onClick={handleOpenFullPage}
+                title="Open DoIt AI in full-page workspace (/studio/do-it-ai)"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#5271FF]/35 bg-[#5271FF]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#5271FF] transition hover:bg-[#5271FF] hover:text-white dark:text-[#9aabff]"
+              >
+                <Maximize2 size={12} />
+                <span>Full Page</span>
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={() => setDrawer({ type: "close" })}
-              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-              aria-label="Close DoIt AI"
-            >
-              <X size={18} />
-            </button>
+            {!isFullPage && onCloseDrawer && (
+              <button
+                type="button"
+                onClick={onCloseDrawer}
+                className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                aria-label="Close DoIt AI"
+              >
+                <X size={18} />
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Multi-Thread History Panel */}
+        {/* Collapsible History Drawer (Drawer & Mobile Full-Page) */}
         {historyOpen && (
           <div className="border-b border-slate-200 bg-slate-50/95 px-5 py-3 dark:border-slate-800 dark:bg-[#0D1526]">
             <div className="mb-2 flex items-center justify-between">
@@ -993,716 +1208,696 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
           </div>
         )}
 
-        {/* SITE-AWARE DOIT AI CHAT STREAM */}
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <div
-            ref={scrollRef}
-            className="flex-1 overflow-y-auto px-5 py-6 sm:px-6"
-          >
-            <div className="mx-auto max-w-4xl space-y-6">
-              {messages.length === 0 && (
-                <div className="space-y-4">
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-[13px] leading-relaxed text-slate-700 dark:border-white/[0.08] dark:bg-[#0D1628] dark:text-slate-300">
-                    <div className="mb-2 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-                      <Sparkles size={15} className="text-[#5271FF]" />
-                      <span>Your Site-Aware DoIt AI Agent</span>
-                    </div>
-                    Connected to your workspace Brand DNA, saved articles,
-                    keywords, live web research, and DoItWithAI&apos;s SEO
-                    guides, tools, prompts, and visual frameworks. Attach any
-                    article, social post, or email newsletter below for a
-                    read-only critique and copy-paste rewrite.
+        {/* Messages Stream */}
+        <div
+          ref={scrollRef}
+          className="flex-1 overflow-y-auto px-5 py-6 sm:px-6"
+        >
+          <div className="mx-auto max-w-4xl space-y-6">
+            {messages.length === 0 && (
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-[13px] leading-relaxed text-slate-700 dark:border-white/[0.08] dark:bg-[#0D1628] dark:text-slate-300">
+                  <div className="mb-2 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+                    <Sparkles size={15} className="text-[#5271FF]" />
+                    <span>Your Site-Aware DoIt AI Agent</span>
                   </div>
+                  Connected to your workspace Brand DNA, saved articles,
+                  keywords, live web research, and DoItWithAI&apos;s SEO guides,
+                  tools, prompts, and visual frameworks. Attach any article,
+                  social post, or email newsletter below for a read-only
+                  critique and copy-paste rewrite.
+                </div>
 
-                  <div className="space-y-2">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Quick Questions
-                    </p>
-                    <div className="grid gap-2 sm:grid-cols-1">
-                      {starterQuestions.map((q) => (
-                        <button
-                          key={q}
-                          type="button"
-                          onClick={() => void sendQuestion(q)}
-                          className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-[13px] font-medium text-slate-700 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-white/[0.08] dark:bg-[#0D1628] dark:text-slate-200"
-                        >
-                          {q}
-                        </button>
-                      ))}
-                    </div>
+                <div className="space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Quick Questions
+                  </p>
+                  <div className="grid gap-2">
+                    {starterQuestions.map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => void sendQuestion(q)}
+                        className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-[13px] font-medium text-slate-700 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-white/[0.08] dark:bg-[#0D1628] dark:text-slate-200"
+                      >
+                        {q}
+                      </button>
+                    ))}
                   </div>
                 </div>
-              )}
+              </div>
+            )}
 
-              {messages.map((msg) => {
-                const toolCards: RecommendedToolCard[] =
-                  msg.recommendedToolCards?.length
-                    ? msg.recommendedToolCards
-                    : (msg.recommendedToolSlugs || [])
-                        .map((raw) => {
-                          const [slug, name] = raw.split("::");
-                          return slug ? { slug, name: name || slug } : null;
-                        })
-                        .filter((t): t is RecommendedToolCard => Boolean(t));
+            {messages.map((msg) => {
+              const toolCards: RecommendedToolCard[] =
+                msg.recommendedToolCards?.length
+                  ? msg.recommendedToolCards
+                  : (msg.recommendedToolSlugs || [])
+                      .map((raw) => {
+                        const [slug, name] = raw.split("::");
+                        return slug ? { slug, name: name || slug } : null;
+                      })
+                      .filter((t): t is RecommendedToolCard => Boolean(t));
 
-                return (
-                  <div
-                    key={msg.id}
-                    className={`flex flex-col ${
-                      msg.role === "user" ? "items-end" : "items-start"
-                    }`}
-                  >
-                    {msg.role === "user" ? (
-                      <div className="max-w-[85%] rounded-2xl bg-[#5271FF] px-4 py-3 text-[13.5px] font-medium leading-relaxed text-white shadow-sm">
-                        <span className="whitespace-pre-wrap">
-                          {msg.content}
-                        </span>
+              return (
+                <div
+                  key={msg.id}
+                  className={`flex flex-col ${
+                    msg.role === "user" ? "items-end" : "items-start"
+                  }`}
+                >
+                  {msg.role === "user" ? (
+                    <div className="max-w-[85%] rounded-2xl bg-[#5271FF] px-4 py-3 text-[13.5px] font-medium leading-relaxed text-white shadow-sm">
+                      <span className="whitespace-pre-wrap">{msg.content}</span>
+                    </div>
+                  ) : (
+                    <div className="w-full space-y-4">
+                      {/* 1. Editorial Markdown Response */}
+                      <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 px-5 py-4 text-slate-800 dark:border-white/[0.08] dark:bg-[#0D1628] dark:text-slate-200">
+                        <RichMarkdownBody
+                          content={msg.content}
+                          onInternalNavigate={navigateStudio}
+                        />
                       </div>
-                    ) : (
-                      <div className="w-full space-y-4">
-                        {/* 1. Editorial Markdown Response */}
-                        <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 px-5 py-4 text-slate-800 dark:border-white/[0.08] dark:bg-[#0D1628] dark:text-slate-200">
-                          <RichMarkdownBody
-                            content={msg.content}
-                            onInternalNavigate={navigateStudio}
-                          />
-                        </div>
 
-                        {/* 2. Copyable Improved Copy Card */}
-                        {msg.improvedCopy && (
-                          <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/[0.06] p-4">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                                {msg.improvedCopy.label}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleCopy(
-                                    `copy-${msg.id}`,
-                                    msg.improvedCopy!.text,
-                                  )
-                                }
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700"
-                              >
-                                {copiedId === `copy-${msg.id}` ? (
-                                  <>
-                                    <Check size={12} /> Copied
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy size={12} /> Copy Improved Copy
-                                  </>
-                                )}
-                              </button>
+                      {/* 2. Copyable Improved Copy Card */}
+                      {msg.improvedCopy && (
+                        <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/[0.06] p-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                              {msg.improvedCopy.label}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopy(
+                                  `copy-${msg.id}`,
+                                  msg.improvedCopy!.text,
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700"
+                            >
+                              {copiedId === `copy-${msg.id}` ? (
+                                <>
+                                  <Check size={12} /> Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy size={12} /> Copy Improved Copy
+                                </>
+                              )}
+                            </button>
+                          </div>
+                          <pre className="mt-3 whitespace-pre-wrap rounded-xl border border-emerald-500/20 bg-white p-3.5 font-sans text-[13px] leading-relaxed text-slate-800 dark:bg-[#080F1E] dark:text-slate-200">
+                            {msg.improvedCopy.text}
+                          </pre>
+                        </div>
+                      )}
+
+                      {/* 3. On-Demand Read-Only Item Picker */}
+                      {msg.selectableItems &&
+                        msg.selectableItems.length > 0 && (
+                          <div className="rounded-2xl border border-[#5271FF]/30 bg-[#5271FF]/[0.06] p-4">
+                            <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#9aabff]">
+                              Pick an item to read &amp; improve (read-only)
+                            </p>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              {msg.selectableItems.map((item) => (
+                                <button
+                                  key={`${item.kind}-${item.articleId}-${item.channel || ""}`}
+                                  type="button"
+                                  disabled={loadingItem || sending}
+                                  onClick={() =>
+                                    void handleAttachItem(
+                                      item.kind,
+                                      item.articleId,
+                                      item.title,
+                                      item.channel,
+                                      true,
+                                    )
+                                  }
+                                  className="flex items-center gap-2 rounded-xl border border-[#5271FF]/30 bg-white px-3 py-2.5 text-left text-xs font-semibold text-slate-800 transition hover:border-[#5271FF] hover:text-[#5271FF] disabled:opacity-50 dark:bg-[#0B1324] dark:text-slate-200 dark:hover:text-[#9aabff]"
+                                >
+                                  {item.kind === "email" ? (
+                                    <Mail
+                                      size={14}
+                                      className="shrink-0 text-[#5271FF]"
+                                    />
+                                  ) : item.kind === "social" ? (
+                                    <Share2
+                                      size={14}
+                                      className="shrink-0 text-[#5271FF]"
+                                    />
+                                  ) : (
+                                    <FileText
+                                      size={14}
+                                      className="shrink-0 text-[#5271FF]"
+                                    />
+                                  )}
+                                  <span className="truncate">
+                                    {item.channel ? `${item.channel}: ` : ""}
+                                    {item.title}
+                                  </span>
+                                </button>
+                              ))}
                             </div>
-                            <pre className="mt-3 whitespace-pre-wrap rounded-xl border border-emerald-500/20 bg-white p-3.5 font-sans text-[13px] leading-relaxed text-slate-800 dark:bg-[#080F1E] dark:text-slate-200">
-                              {msg.improvedCopy.text}
-                            </pre>
                           </div>
                         )}
 
-                        {/* 3. On-Demand Read-Only Item Picker */}
-                        {msg.selectableItems &&
-                          msg.selectableItems.length > 0 && (
-                            <div className="rounded-2xl border border-[#5271FF]/30 bg-[#5271FF]/[0.06] p-4">
-                              <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#9aabff]">
-                                Pick an item to read &amp; improve (read-only)
-                              </p>
-                              <div className="grid gap-2 sm:grid-cols-2">
-                                {msg.selectableItems.map((item) => (
-                                  <button
-                                    key={`${item.kind}-${item.articleId}-${item.channel || ""}`}
-                                    type="button"
-                                    disabled={loadingItem || sending}
-                                    onClick={() =>
-                                      void handleAttachItem(
-                                        item.kind,
-                                        item.articleId,
-                                        item.title,
-                                        item.channel,
-                                        true,
-                                      )
-                                    }
-                                    className="flex items-center gap-2 rounded-xl border border-[#5271FF]/30 bg-white px-3 py-2.5 text-left text-xs font-semibold text-slate-800 transition hover:border-[#5271FF] hover:text-[#5271FF] disabled:opacity-50 dark:bg-[#0B1324] dark:text-slate-200 dark:hover:text-[#9aabff]"
-                                  >
-                                    {item.kind === "email" ? (
-                                      <Mail
-                                        size={14}
-                                        className="shrink-0 text-[#5271FF]"
-                                      />
-                                    ) : item.kind === "social" ? (
-                                      <Share2
-                                        size={14}
-                                        className="shrink-0 text-[#5271FF]"
-                                      />
-                                    ) : (
-                                      <FileText
-                                        size={14}
-                                        className="shrink-0 text-[#5271FF]"
-                                      />
-                                    )}
-                                    <span className="truncate">
-                                      {item.channel ? `${item.channel}: ` : ""}
-                                      {item.title}
-                                    </span>
-                                  </button>
-                                ))}
+                      {/* 4. Studio Workspace Intelligence & Navigation Card */}
+                      {((msg.dashboardActions &&
+                        msg.dashboardActions.length > 0) ||
+                        msg.workspaceHighlights) && (
+                        <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.04] p-4 dark:bg-[#0B1426]">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#9aabff]">
+                              <LayoutDashboard size={13} />
+                              Studio Workspace &amp; Quick Navigation
+                            </span>
+                            {msg.workspaceHighlights && (
+                              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                                <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-slate-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200">
+                                  {msg.workspaceHighlights.articleCount}{" "}
+                                  Articles
+                                </span>
+                                <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-slate-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200">
+                                  {msg.workspaceHighlights.keywordCount}{" "}
+                                  Keywords
+                                </span>
+                                {typeof msg.workspaceHighlights.seoScore ===
+                                  "number" && (
+                                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">
+                                    SEO Score {msg.workspaceHighlights.seoScore}
+                                  </span>
+                                )}
                               </div>
-                            </div>
-                          )}
+                            )}
+                          </div>
 
-                        {/* 4. Studio Workspace Intelligence & Navigation Card */}
-                        {((msg.dashboardActions &&
-                          msg.dashboardActions.length > 0) ||
-                          msg.workspaceHighlights) && (
-                          <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.04] p-4 dark:bg-[#0B1426]">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#9aabff]">
-                                <LayoutDashboard size={13} />
-                                Studio Workspace &amp; Quick Navigation
-                              </span>
-                              {msg.workspaceHighlights && (
-                                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
-                                  <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-slate-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200">
-                                    {msg.workspaceHighlights.articleCount}{" "}
-                                    Articles
-                                  </span>
-                                  <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-slate-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200">
-                                    {msg.workspaceHighlights.keywordCount}{" "}
-                                    Keywords
-                                  </span>
-                                  {typeof msg.workspaceHighlights.seoScore ===
-                                    "number" && (
-                                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">
-                                      SEO Score{" "}
-                                      {msg.workspaceHighlights.seoScore}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-
-                            {msg.dashboardActions &&
-                              msg.dashboardActions.length > 0 && (
-                                <div
-                                  className={`mt-3 grid gap-2 ${
-                                    expanded
-                                      ? "sm:grid-cols-3"
-                                      : "sm:grid-cols-2"
-                                  }`}
-                                >
-                                  {msg.dashboardActions.map((act) => (
-                                    <button
-                                      key={`${act.href}-${act.label}`}
-                                      type="button"
-                                      onClick={() => navigateStudio(act.href)}
-                                      className="group flex flex-col justify-between rounded-xl border border-[#5271FF]/30 bg-white p-3 text-left transition hover:border-[#5271FF] hover:shadow-sm dark:bg-[#0D1830]"
-                                    >
-                                      <div className="flex items-center justify-between gap-2">
-                                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 group-hover:text-[#5271FF] dark:text-white dark:group-hover:text-[#9aabff]">
-                                          <Compass
-                                            size={13}
-                                            className="shrink-0 text-[#5271FF]"
-                                          />
-                                          <span className="truncate">
-                                            {act.label}
-                                          </span>
-                                        </span>
-                                        <ArrowUpRight
+                          {msg.dashboardActions &&
+                            msg.dashboardActions.length > 0 && (
+                              <div
+                                className={`mt-3 grid gap-2 ${
+                                  isFullPage
+                                    ? "sm:grid-cols-3"
+                                    : "sm:grid-cols-2"
+                                }`}
+                              >
+                                {msg.dashboardActions.map((act) => (
+                                  <button
+                                    key={`${act.href}-${act.label}`}
+                                    type="button"
+                                    onClick={() => navigateStudio(act.href)}
+                                    className="group flex flex-col justify-between rounded-xl border border-[#5271FF]/30 bg-white p-3 text-left transition hover:border-[#5271FF] hover:shadow-sm dark:bg-[#0D1830]"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 group-hover:text-[#5271FF] dark:text-white dark:group-hover:text-[#9aabff]">
+                                        <Compass
                                           size={13}
                                           className="shrink-0 text-[#5271FF]"
                                         />
-                                      </div>
-                                      {act.description && (
-                                        <p className="mt-1 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
-                                          {act.description}
-                                        </p>
-                                      )}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                          </div>
-                        )}
-
-                        {/* 5. Recommended Studio Tools (Public DoIt AI Card Style) */}
-                        {toolCards.length > 0 && (
-                          <div className="space-y-2.5">
-                            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                              <Wrench size={12} className="text-[#5271FF]" />
-                              Recommended Studio Tools
-                            </p>
-                            <div
-                              className={`grid gap-2.5 ${
-                                expanded ? "sm:grid-cols-2" : "sm:grid-cols-2"
-                              }`}
-                            >
-                              {toolCards.map((tool) => (
-                                <div
-                                  key={tool.slug}
-                                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 transition hover:border-[#5271FF]/50 dark:border-white/[0.08] dark:bg-[#0D1628]"
-                                >
-                                  <div>
-                                    {tool.category && (
-                                      <span className="inline-block rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#5271FF] dark:text-[#9aabff]">
-                                        {tool.category}
+                                        <span className="truncate">
+                                          {act.label}
+                                        </span>
                                       </span>
-                                    )}
-                                    <h4 className="mt-1.5 text-xs font-bold text-slate-900 dark:text-white">
-                                      {tool.name}
-                                    </h4>
-                                    {tool.shortDescription && (
-                                      <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-slate-500 dark:text-slate-400">
-                                        {tool.shortDescription}
+                                      <ArrowUpRight
+                                        size={13}
+                                        className="shrink-0 text-[#5271FF]"
+                                      />
+                                    </div>
+                                    {act.description && (
+                                      <p className="mt-1 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
+                                        {act.description}
                                       </p>
                                     )}
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      dispatchStudioDrawer({
-                                        type: "open-tool",
-                                        slug: tool.slug,
-                                        title: tool.name,
-                                      })
-                                    }
-                                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#5271FF] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#4361EE]"
-                                  >
-                                    <span>Run Tool</span>
-                                    <ArrowRight size={12} />
                                   </button>
+                                ))}
+                              </div>
+                            )}
+                        </div>
+                      )}
+
+                      {/* 5. Recommended Studio Tools */}
+                      {toolCards.length > 0 && (
+                        <div className="space-y-2.5">
+                          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <Wrench size={12} className="text-[#5271FF]" />
+                            Recommended Studio Tools
+                          </p>
+                          <div className="grid gap-2.5 sm:grid-cols-2">
+                            {toolCards.map((tool) => (
+                              <div
+                                key={tool.slug}
+                                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 transition hover:border-[#5271FF]/50 dark:border-white/[0.08] dark:bg-[#0D1628]"
+                              >
+                                <div>
+                                  {tool.category && (
+                                    <span className="inline-block rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#5271FF] dark:text-[#9aabff]">
+                                      {tool.category}
+                                    </span>
+                                  )}
+                                  <h4 className="mt-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                                    {tool.name}
+                                  </h4>
+                                  {tool.shortDescription && (
+                                    <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-slate-500 dark:text-slate-400">
+                                      {tool.shortDescription}
+                                    </p>
+                                  )}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    dispatchStudioDrawer({
+                                      type: "open-tool",
+                                      slug: tool.slug,
+                                      title: tool.name,
+                                    })
+                                  }
+                                  className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#5271FF] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#4361EE]"
+                                >
+                                  <span>Run Tool</span>
+                                  <ArrowRight size={12} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 6. Featured DoItWithAI.tools Blog Guides */}
+                      {msg.recommendedArticles &&
+                        msg.recommendedArticles.length > 0 && (
+                          <div className="space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <BookOpen
+                                  size={12}
+                                  className="text-emerald-500"
+                                />
+                                Featured DoItWithAI.tools Guides
+                              </p>
+                              <a
+                                href="/guides"
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                className="text-[11px] font-semibold text-[#5271FF] hover:underline dark:text-[#9aabff]"
+                              >
+                                Browse All Guides →
+                              </a>
+                            </div>
+                            <div className="space-y-2.5">
+                              {msg.recommendedArticles.map((art) => (
+                                <div
+                                  key={art.slug}
+                                  className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-[#5271FF]/50 sm:flex-row dark:border-white/[0.08] dark:bg-[#0D1628]"
+                                >
+                                  {art.image ? (
+                                    <div className="h-32 w-full shrink-0 overflow-hidden bg-slate-900 sm:h-auto sm:w-44">
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img
+                                        src={art.image}
+                                        alt={art.title}
+                                        loading="lazy"
+                                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                      />
+                                    </div>
+                                  ) : null}
+                                  <div className="flex flex-1 flex-col justify-between p-3.5">
+                                    <div>
+                                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                        {art.badge || "Do It With AI Tools"}
+                                      </span>
+                                      <h4 className="mt-1 text-[13px] font-bold leading-snug text-slate-900 dark:text-white">
+                                        {art.title}
+                                      </h4>
+                                      {art.summary && (
+                                        <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-slate-500 dark:text-slate-400">
+                                          {art.summary}
+                                        </p>
+                                      )}
+                                    </div>
+                                    <div className="mt-2.5">
+                                      <a
+                                        href={art.url}
+                                        target="_blank"
+                                        rel="noreferrer noopener"
+                                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#5271FF]/12 px-3 py-1.5 text-[11px] font-bold text-[#5271FF] transition hover:bg-[#5271FF] hover:text-white dark:text-[#9aabff]"
+                                      >
+                                        <span>
+                                          {art.ctaLabel ||
+                                            "Read the step-by-step guide"}
+                                        </span>
+                                        <ArrowRight size={12} />
+                                      </a>
+                                    </div>
+                                  </div>
                                 </div>
                               ))}
                             </div>
                           </div>
                         )}
 
-                        {/* 6. Featured DoItWithAI.tools Blog Guides (Thumbnail Cards) */}
-                        {msg.recommendedArticles &&
-                          msg.recommendedArticles.length > 0 && (
-                            <div className="space-y-2.5">
-                              <div className="flex items-center justify-between">
-                                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                  <BookOpen
-                                    size={12}
-                                    className="text-emerald-500"
-                                  />
-                                  Featured DoItWithAI.tools Guides
-                                </p>
-                                <a
-                                  href="/guides"
-                                  target="_blank"
-                                  rel="noreferrer noopener"
-                                  className="text-[11px] font-semibold text-[#5271FF] hover:underline dark:text-[#9aabff]"
+                      {/* 7. Visual Infographics & Diagrams Gallery */}
+                      {msg.recommendedVisuals &&
+                        msg.recommendedVisuals.length > 0 && (
+                          <div className="space-y-2.5">
+                            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              <ImageIcon size={12} className="text-sky-500" />
+                              Visual Infographics &amp; Diagrams (
+                              {msg.recommendedVisuals.length})
+                            </p>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              {msg.recommendedVisuals.map((vis) => (
+                                <div
+                                  key={vis.id}
+                                  className="group overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-[#5271FF]/50 dark:border-white/[0.08] dark:bg-[#0D1628]"
                                 >
-                                  Browse All Guides →
-                                </a>
-                              </div>
-                              <div className="space-y-2.5">
-                                {msg.recommendedArticles.map((art) => (
-                                  <div
-                                    key={art.slug}
-                                    className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-[#5271FF]/50 sm:flex-row dark:border-white/[0.08] dark:bg-[#0D1628]"
+                                  <button
+                                    type="button"
+                                    onClick={() => setLightboxVisual(vis)}
+                                    className="relative block h-36 w-full overflow-hidden bg-slate-950 text-left"
                                   >
-                                    {art.image ? (
-                                      <div className="h-32 w-full shrink-0 overflow-hidden bg-slate-900 sm:h-auto sm:w-44">
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img
-                                          src={art.image}
-                                          alt={art.title}
-                                          loading="lazy"
-                                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                                        />
-                                      </div>
-                                    ) : null}
-                                    <div className="flex flex-1 flex-col justify-between p-3.5">
-                                      <div>
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                                          {art.badge || "Do It With AI Tools"}
-                                        </span>
-                                        <h4 className="mt-1 text-[13px] font-bold leading-snug text-slate-900 dark:text-white">
-                                          {art.title}
-                                        </h4>
-                                        {art.summary && (
-                                          <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-slate-500 dark:text-slate-400">
-                                            {art.summary}
-                                          </p>
-                                        )}
-                                      </div>
-                                      <div className="mt-2.5">
-                                        <a
-                                          href={art.url}
-                                          target="_blank"
-                                          rel="noreferrer noopener"
-                                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#5271FF]/12 px-3 py-1.5 text-[11px] font-bold text-[#5271FF] transition hover:bg-[#5271FF] hover:text-white dark:text-[#9aabff]"
-                                        >
-                                          <span>
-                                            {art.ctaLabel ||
-                                              "Read the step-by-step guide"}
-                                          </span>
-                                          <ArrowRight size={12} />
-                                        </a>
-                                      </div>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                        {/* 7. Visual Infographics & Sanity Diagrams Gallery */}
-                        {msg.recommendedVisuals &&
-                          msg.recommendedVisuals.length > 0 && (
-                            <div className="space-y-2.5">
-                              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <ImageIcon
-                                  size={12}
-                                  className="text-sky-500"
-                                />
-                                Visual Infographics &amp; Diagrams (
-                                {msg.recommendedVisuals.length})
-                              </p>
-                              <div className="grid gap-3 sm:grid-cols-2">
-                                {msg.recommendedVisuals.map((vis) => (
-                                  <div
-                                    key={vis.id}
-                                    className="group overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-[#5271FF]/50 dark:border-white/[0.08] dark:bg-[#0D1628]"
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => setLightboxVisual(vis)}
-                                      className="relative block h-36 w-full overflow-hidden bg-slate-950 text-left"
-                                    >
-                                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                                      <img
-                                        src={vis.imageUrl}
-                                        alt={vis.title}
-                                        loading="lazy"
-                                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                                      />
-                                      <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md bg-slate-950/75 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-xs">
-                                        <ZoomIn size={11} />
-                                        Enlarge
-                                      </span>
-                                    </button>
-                                    <div className="p-3">
-                                      <p className="line-clamp-1 text-xs font-bold text-slate-900 dark:text-white">
-                                        {vis.title}
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={vis.imageUrl}
+                                      alt={vis.title}
+                                      loading="lazy"
+                                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                    />
+                                    <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md bg-slate-950/75 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-xs">
+                                      <ZoomIn size={11} />
+                                      Enlarge
+                                    </span>
+                                  </button>
+                                  <div className="p-3">
+                                    <p className="line-clamp-1 text-xs font-bold text-slate-900 dark:text-white">
+                                      {vis.title}
+                                    </p>
+                                    {vis.caption && (
+                                      <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
+                                        {vis.caption}
                                       </p>
-                                      {vis.caption && (
-                                        <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
-                                          {vis.caption}
-                                        </p>
-                                      )}
-                                      <div className="mt-2 flex items-center justify-between border-t border-slate-200/70 pt-2 dark:border-white/[0.06]">
-                                        <button
-                                          type="button"
-                                          onClick={() => setLightboxVisual(vis)}
-                                          className="text-[11px] font-semibold text-slate-600 hover:text-[#5271FF] dark:text-slate-300"
-                                        >
-                                          Enlarge
-                                        </button>
-                                        <a
-                                          href={vis.articleUrl}
-                                          target="_blank"
-                                          rel="noreferrer noopener"
-                                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5271FF] hover:underline dark:text-[#9aabff]"
-                                        >
-                                          <span>Source Guide</span>
-                                          <ArrowUpRight size={11} />
-                                        </a>
-                                      </div>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                        {/* 8. Full Copy-Paste Prompt Cards (Public DoIt AI Code-Box Style) */}
-                        {msg.recommendedPrompts &&
-                          msg.recommendedPrompts.length > 0 && (
-                            <div className="space-y-2.5">
-                              <div className="flex items-center justify-between">
-                                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                  <Sparkles
-                                    size={12}
-                                    className="text-amber-500"
-                                  />
-                                  Copy-Paste Prompts From Our Library
-                                </p>
-                                <a
-                                  href="/prompts"
-                                  target="_blank"
-                                  rel="noreferrer noopener"
-                                  className="text-[11px] font-semibold text-[#5271FF] hover:underline dark:text-[#9aabff]"
-                                >
-                                  Explore All Prompts →
-                                </a>
-                              </div>
-                              <div className="space-y-2.5">
-                                {msg.recommendedPrompts.map((p, idx) => (
-                                  <div
-                                    key={p.id}
-                                    className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-white/[0.08] dark:bg-[#0D1628]"
-                                  >
-                                    <div className="flex items-start justify-between gap-2">
-                                      <div className="min-w-0">
-                                        <div className="flex items-center gap-2">
-                                          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-500/15 text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                                            {idx + 1}
-                                          </span>
-                                          <h4 className="truncate text-xs font-bold text-slate-900 dark:text-white">
-                                            {p.title}
-                                          </h4>
-                                        </div>
-                                        {p.category && (
-                                          <span className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
-                                            {p.category}
-                                          </span>
-                                        )}
-                                      </div>
+                                    )}
+                                    <div className="mt-2 flex items-center justify-between border-t border-slate-200/70 pt-2 dark:border-white/[0.06]">
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          handleCopy(
-                                            `${msg.id}-${p.id}`,
-                                            p.prompt,
-                                          )
-                                        }
-                                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#5271FF] px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#4361EE]"
+                                        onClick={() => setLightboxVisual(vis)}
+                                        className="text-[11px] font-semibold text-slate-600 hover:text-[#5271FF] dark:text-slate-300"
                                       >
-                                        {copiedId === `${msg.id}-${p.id}` ? (
-                                          <>
-                                            <Check size={12} /> Copied
-                                          </>
-                                        ) : (
-                                          <>
-                                            <Copy size={12} /> Copy Prompt
-                                          </>
-                                        )}
+                                        Enlarge
                                       </button>
+                                      <a
+                                        href={vis.articleUrl}
+                                        target="_blank"
+                                        rel="noreferrer noopener"
+                                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5271FF] hover:underline dark:text-[#9aabff]"
+                                      >
+                                        <span>Source Guide</span>
+                                        <ArrowUpRight size={11} />
+                                      </a>
                                     </div>
-                                    <pre className="mt-2.5 max-h-36 overflow-y-auto whitespace-pre-wrap rounded-lg border border-slate-200/80 bg-slate-50 p-3 font-mono text-[11px] leading-relaxed text-slate-700 dark:border-white/[0.06] dark:bg-[#070C18] dark:text-slate-300">
-                                      {p.prompt}
-                                    </pre>
                                   </div>
-                                ))}
-                              </div>
+                                </div>
+                              ))}
                             </div>
-                          )}
-
-                        {/* 9. Live Web Grounded Sources */}
-                        {msg.liveWebSources &&
-                          msg.liveWebSources.length > 0 && (
-                            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-3">
-                              <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                                <Globe size={11} />
-                                Live Web Grounded Sources
-                              </p>
-                              <div className="flex flex-wrap gap-1.5">
-                                {msg.liveWebSources.map((src) => (
-                                  <a
-                                    key={src.url}
-                                    href={src.url}
-                                    target="_blank"
-                                    rel="noreferrer noopener"
-                                    className="inline-flex max-w-full items-center gap-1 rounded-md border border-emerald-500/25 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:bg-[#0D1526] dark:text-slate-300 dark:hover:text-emerald-300"
-                                  >
-                                    <span className="max-w-[240px] truncate">
-                                      {src.title}
-                                    </span>
-                                    <ArrowUpRight
-                                      size={11}
-                                      className="shrink-0"
-                                    />
-                                  </a>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                        {/* 10. Follow-Up Chips */}
-                        {msg.followUps && msg.followUps.length > 0 && (
-                          <div className="flex flex-wrap gap-2 pt-1">
-                            {msg.followUps.map((f) => (
-                              <button
-                                key={f}
-                                type="button"
-                                onClick={() => void sendQuestion(f)}
-                                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-left text-[11.5px] font-medium text-slate-600 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-white/[0.08] dark:bg-[#0D1628] dark:text-slate-300 dark:hover:text-[#9aabff]"
-                              >
-                                {f}
-                              </button>
-                            ))}
                           </div>
                         )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
 
-              {(sending || loadingItem) && (
-                <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-medium text-slate-600 dark:border-slate-800 dark:bg-[#0D1628] dark:text-slate-300">
-                  <Loader2 size={14} className="animate-spin text-[#5271FF]" />
-                  <span>
-                    {loadingItem
-                      ? "Reading workspace item (read-only)..."
-                      : "Analyzing workspace, guides, visuals & live web..."}
-                  </span>
+                      {/* 8. Full Copy-Paste Prompt Cards */}
+                      {msg.recommendedPrompts &&
+                        msg.recommendedPrompts.length > 0 && (
+                          <div className="space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <Sparkles
+                                  size={12}
+                                  className="text-amber-500"
+                                />
+                                Copy-Paste Prompts From Our Library
+                              </p>
+                              <a
+                                href="/prompts"
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                className="text-[11px] font-semibold text-[#5271FF] hover:underline dark:text-[#9aabff]"
+                              >
+                                Explore All Prompts →
+                              </a>
+                            </div>
+                            <div className="space-y-2.5">
+                              {msg.recommendedPrompts.map((p, idx) => (
+                                <div
+                                  key={p.id}
+                                  className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-white/[0.08] dark:bg-[#0D1628]"
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-2">
+                                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-500/15 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                          {idx + 1}
+                                        </span>
+                                        <h4 className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                                          {p.title}
+                                        </h4>
+                                      </div>
+                                      {p.category && (
+                                        <span className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
+                                          {p.category}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleCopy(
+                                          `${msg.id}-${p.id}`,
+                                          p.prompt,
+                                        )
+                                      }
+                                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#5271FF] px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#4361EE]"
+                                    >
+                                      {copiedId === `${msg.id}-${p.id}` ? (
+                                        <>
+                                          <Check size={12} /> Copied
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy size={12} /> Copy Prompt
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
+                                  <pre className="mt-2.5 max-h-36 overflow-y-auto whitespace-pre-wrap rounded-lg border border-slate-200/80 bg-slate-50 p-3 font-mono text-[11px] leading-relaxed text-slate-700 dark:border-white/[0.06] dark:bg-[#070C18] dark:text-slate-300">
+                                    {p.prompt}
+                                  </pre>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                      {/* 9. Live Web Grounded Sources */}
+                      {msg.liveWebSources && msg.liveWebSources.length > 0 && (
+                        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-3">
+                          <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                            <Globe size={11} />
+                            Live Web Grounded Sources
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {msg.liveWebSources.map((src) => (
+                              <a
+                                key={src.url}
+                                href={src.url}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                className="inline-flex max-w-full items-center gap-1 rounded-md border border-emerald-500/25 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:bg-[#0D1526] dark:text-slate-300 dark:hover:text-emerald-300"
+                              >
+                                <span className="max-w-[240px] truncate">
+                                  {src.title}
+                                </span>
+                                <ArrowUpRight size={11} className="shrink-0" />
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 10. Follow-Up Chips */}
+                      {msg.followUps && msg.followUps.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {msg.followUps.map((f) => (
+                            <button
+                              key={f}
+                              type="button"
+                              onClick={() => void sendQuestion(f)}
+                              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-left text-[11.5px] font-medium text-slate-600 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-white/[0.08] dark:bg-[#0D1628] dark:text-slate-300 dark:hover:text-[#9aabff]"
+                            >
+                              {f}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
+              );
+            })}
+
+            {(sending || loadingItem) && (
+              <DoItAiThinkingCard
+                siteName={activeSite?.name}
+                loadingItem={loadingItem}
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Read-Only Item Picker Popover */}
+        {pickerOpen && (
+          <div className="border-t border-slate-200 bg-slate-50/95 px-5 py-3 dark:border-slate-800 dark:bg-[#0D1526]">
+            <div className="mx-auto max-w-4xl">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                  Attach a saved Article, Social Post, or Email (read-only)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(false)}
+                  className="text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+              {pickerArticles.length > 0 ? (
+                <div className="max-h-44 space-y-1.5 overflow-y-auto">
+                  {pickerArticles.map((art) => (
+                    <div
+                      key={art.projectId}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] dark:border-slate-800 dark:bg-[#0B1222]"
+                    >
+                      <span className="truncate font-medium text-slate-800 dark:text-slate-200">
+                        {art.title || art.metaTitle || "Untitled Article"}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleAttachItem(
+                              "article",
+                              art.projectId,
+                              art.title,
+                            )
+                          }
+                          className="rounded border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
+                        >
+                          Article
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleAttachItem(
+                              "social",
+                              art.projectId,
+                              art.title,
+                              "LinkedIn",
+                            )
+                          }
+                          className="rounded border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
+                        >
+                          Social
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleAttachItem(
+                              "email",
+                              art.projectId,
+                              art.title,
+                            )
+                          }
+                          className="rounded border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
+                        >
+                          Email
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11px] text-slate-500">
+                  No saved articles found for this site yet.
+                </p>
               )}
             </div>
           </div>
+        )}
 
-          {/* Read-Only Item Picker Popover */}
-          {pickerOpen && (
-            <div className="border-t border-slate-200 bg-slate-50/95 px-5 py-3 dark:border-slate-800 dark:bg-[#0D1526]">
-              <div className="mx-auto max-w-4xl">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
-                    Attach a saved Article, Social Post, or Email (read-only)
+        {/* Input Composer */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void sendQuestion(input);
+          }}
+          className="border-t border-slate-200 px-5 py-3.5 dark:border-slate-800/90"
+        >
+          <div className="mx-auto max-w-4xl">
+            {attachedItem && (
+              <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-[#5271FF]/35 bg-[#5271FF]/10 px-2.5 py-1.5 text-[11px] text-[#4361EE] dark:text-[#9aabff]">
+                <span className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
+                  <Paperclip size={12} className="shrink-0" />
+                  <span className="truncate">
+                    Inspecting: {attachedItem.title}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setPickerOpen(false)}
-                    className="text-slate-400 hover:text-slate-700 dark:hover:text-white"
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
-                {pickerArticles.length > 0 ? (
-                  <div className="max-h-44 space-y-1.5 overflow-y-auto">
-                    {pickerArticles.map((art) => (
-                      <div
-                        key={art.projectId}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] dark:border-slate-800 dark:bg-[#0B1222]"
-                      >
-                        <span className="truncate font-medium text-slate-800 dark:text-slate-200">
-                          {art.title || art.metaTitle || "Untitled Article"}
-                        </span>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void handleAttachItem(
-                                "article",
-                                art.projectId,
-                                art.title,
-                              )
-                            }
-                            className="rounded border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
-                          >
-                            Article
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void handleAttachItem(
-                                "social",
-                                art.projectId,
-                                art.title,
-                                "LinkedIn",
-                              )
-                            }
-                            className="rounded border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
-                          >
-                            Social
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void handleAttachItem(
-                                "email",
-                                art.projectId,
-                                art.title,
-                              )
-                            }
-                            className="rounded border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
-                          >
-                            Email
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-slate-500">
-                    No saved articles found for this site yet.
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Input Composer */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void sendQuestion(input);
-            }}
-            className="border-t border-slate-200 px-5 py-3.5 dark:border-slate-800/90"
-          >
-            <div className="mx-auto max-w-4xl">
-              {attachedItem && (
-                <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-[#5271FF]/35 bg-[#5271FF]/10 px-2.5 py-1.5 text-[11px] text-[#4361EE] dark:text-[#9aabff]">
-                  <span className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
-                    <Paperclip size={12} className="shrink-0" />
-                    <span className="truncate">
-                      Inspecting: {attachedItem.title}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setAttachedItem(null)}
-                    className="shrink-0 hover:text-rose-500"
-                    aria-label="Remove attached item"
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
-              )}
-
-              <div className="flex gap-2">
+                </span>
                 <button
                   type="button"
-                  onClick={() => void openItemPicker()}
-                  title="Attach an article, social post, or email to inspect (read-only)"
-                  className={`inline-flex items-center justify-center rounded-xl border px-3 transition ${
-                    pickerOpen || attachedItem
-                      ? "border-[#5271FF] bg-[#5271FF]/10 text-[#5271FF] dark:text-[#9aabff]"
-                      : "border-slate-300 bg-white text-slate-500 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:bg-[#0D1628] dark:text-slate-400"
-                  }`}
+                  onClick={() => setAttachedItem(null)}
+                  className="shrink-0 hover:text-rose-500"
+                  aria-label="Remove attached item"
                 >
-                  <Paperclip size={15} />
-                </button>
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder={
-                    attachedItem
-                      ? `Ask DoIt AI how to improve this ${attachedItem.kind}...`
-                      : activeSite
-                        ? `Ask DoIt AI about ${activeSite.name}...`
-                        : "Ask DoIt AI anything about SEO & your workspace..."
-                  }
-                  className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-[13px] text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-[#0D1628] dark:text-white"
-                />
-                <button
-                  type="submit"
-                  disabled={sending || !input.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#4361EE] disabled:opacity-60"
-                >
-                  <Send size={14} />
-                  <span>Ask</span>
+                  <X size={13} />
                 </button>
               </div>
+            )}
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void openItemPicker()}
+                title="Attach an article, social post, or email to inspect (read-only)"
+                className={`inline-flex items-center justify-center rounded-xl border px-3 transition ${
+                  pickerOpen || attachedItem
+                    ? "border-[#5271FF] bg-[#5271FF]/10 text-[#5271FF] dark:text-[#9aabff]"
+                    : "border-slate-300 bg-white text-slate-500 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:bg-[#0D1628] dark:text-slate-400"
+                }`}
+              >
+                <Paperclip size={15} />
+              </button>
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={
+                  attachedItem
+                    ? `Ask DoIt AI how to improve this ${attachedItem.kind}...`
+                    : activeSite
+                      ? `Ask DoIt AI about ${activeSite.name}...`
+                      : "Ask DoIt AI anything about SEO & your workspace..."
+                }
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-[13px] text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-[#0D1628] dark:text-white"
+              />
+              <button
+                type="submit"
+                disabled={sending || !input.trim()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#4361EE] disabled:opacity-60"
+              >
+                <Send size={14} />
+                <span>Ask</span>
+              </button>
             </div>
-          </form>
-        </div>
+          </div>
+        </form>
       </div>
 
       {/* Visual Diagram Enlarge Lightbox */}
@@ -1757,6 +1952,70 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Full-Page Studio DoIt AI Route Client (`/studio/do-it-ai`)
+ */
+export function StudioDoItAiPageClient() {
+  const searchParams = useSearchParams();
+  const [studio, setStudio] = useState<StudioWorkspaceState>(
+    createDefaultStudioState,
+  );
+
+  useEffect(() => {
+    setStudio(loadStudioState());
+    return subscribeStudioState(() => setStudio(loadStudioState()));
+  }, []);
+
+  const activeSite =
+    studio.sites.find((s) => s.id === studio.activeSiteId) ||
+    studio.sites[0] ||
+    null;
+
+  const initialThreadId = searchParams?.get("thread") || null;
+  const initialPrompt = searchParams?.get("prompt") || null;
+
+  return (
+    <DoItAiWorkspace
+      activeSite={activeSite}
+      mode="page"
+      initialThreadId={initialThreadId}
+      initialPrompt={initialPrompt}
+      autoSendInitial={Boolean(initialPrompt)}
+    />
+  );
+}
+
+/**
+ * Slide-Over Quick Drawer (triggered from top-bar DoIt AI or prompt launchers)
+ */
+export default function StudioGlobalDrawer({ activeSite }: Props) {
+  const [drawer, setDrawer] = useState<StudioDrawerAction>({ type: "close" });
+
+  useEffect(() => {
+    return subscribeStudioDrawer((action) => {
+      if (action.type === "open-copilot") {
+        setDrawer(action);
+        return;
+      }
+      setDrawer({ type: "close" });
+    });
+  }, []);
+
+  if (drawer.type !== "open-copilot") return null;
+
+  return (
+    <div className="fixed inset-0 z-[10040] flex justify-end bg-slate-950/60 backdrop-blur-xs">
+      <DoItAiWorkspace
+        activeSite={activeSite}
+        mode="drawer"
+        initialPrompt={drawer.prompt || null}
+        autoSendInitial={Boolean(drawer.autoSend)}
+        onCloseDrawer={() => setDrawer({ type: "close" })}
+      />
     </div>
   );
 }

@@ -143,6 +143,12 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
     icon: BookOpen,
     group: "resources",
   },
+  {
+    href: "/studio/do-it-ai",
+    label: "DoIt AI",
+    icon: Bot,
+    group: "resources",
+  },
 ];
 
 const PLAN_LABELS: Record<StudioWorkspaceState["planTier"], string> = {
@@ -865,26 +871,17 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                   <Icon
                     size={15}
                     className={`shrink-0 ${
-                      active ? "text-[#9aabff]" : "text-slate-400"
+                      item.href === "/studio/do-it-ai"
+                        ? "text-[#5271FF]"
+                        : active
+                          ? "text-[#9aabff]"
+                          : "text-slate-400"
                     }`}
                   />
                   {!compact && <span className="truncate">{item.label}</span>}
                 </Link>
               );
             })}
-
-            <button
-              type="button"
-              onClick={() => {
-                setMobileNavOpen(false);
-                dispatchStudioDrawer({ type: "open-copilot" });
-              }}
-              title={compact ? "DoIt AI" : undefined}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-[#5271FF] dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-[#9aabff]"
-            >
-              <Bot size={15} className="shrink-0 text-[#5271FF]" />
-              {!compact && <span className="truncate">DoIt AI</span>}
-            </button>
           </div>
         </div>
       </div>
