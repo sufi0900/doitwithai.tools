@@ -69,7 +69,7 @@ export function FeaturedBannerArtwork({
     const base = buildDefaultConfig();
     if (typeof window === "undefined") return base;
     try {
-      const saved = window.localStorage.getItem(bannerStorageKey(project.id));
+      const saved = window.localStorage.getItem(bannerStorageKey(project.projectId));
       if (!saved) return base;
       const parsed = JSON.parse(saved) as Partial<FeaturedBannerCustomization>;
       return {
@@ -106,7 +106,7 @@ export function FeaturedBannerArtwork({
   const persistConfig = (next: FeaturedBannerCustomization) => {
     setCustomConfig(next);
     try {
-      window.localStorage.setItem(bannerStorageKey(project.id), JSON.stringify(next));
+      window.localStorage.setItem(bannerStorageKey(project.projectId), JSON.stringify(next));
     } catch {}
     onUpdateBanner?.({
       headline: next.headline,
@@ -119,7 +119,7 @@ export function FeaturedBannerArtwork({
   const handleResetDefault = () => {
     const fresh = buildDefaultConfig();
     try {
-      window.localStorage.removeItem(bannerStorageKey(project.id));
+      window.localStorage.removeItem(bannerStorageKey(project.projectId));
     } catch {}
     setCustomConfig(fresh);
     onUpdateBanner?.({
