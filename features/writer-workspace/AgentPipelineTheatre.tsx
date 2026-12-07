@@ -944,10 +944,10 @@ export function AgentPipelineTheatre({
           <li
             className={styles.stageCard}
             data-active={false}
-            data-done={isDone || Boolean(research || written.length > 0)}
+            data-done={isDone}
           >
             <span className={styles.stageIcon}>
-              {isDone || Boolean(research || written.length > 0) ? (
+              {isDone ? (
                 <Check size={15} strokeWidth={2.4} aria-hidden="true" />
               ) : (
                 <Sparkles size={15} aria-hidden="true" />
@@ -955,8 +955,12 @@ export function AgentPipelineTheatre({
             </span>
             <div className={styles.stageText}>
               <strong>Article AI &amp; Knowledge Context</strong>
-              <small>{research || written.length > 0 ? "Loaded" : "Ready"}</small>
-              <p>Website Brand DNA &amp; live article structure synced for AI editing.</p>
+              <small>{isDone ? "Complete" : "Waiting"}</small>
+              <p>
+                {isDone
+                  ? "Website Brand DNA & live article structure synced for AI editing."
+                  : "Syncs Brand DNA & final article structure once writing completes."}
+              </p>
             </div>
           </li>
         </ul>
