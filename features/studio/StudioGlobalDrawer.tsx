@@ -2,11 +2,17 @@
 
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
 import React, { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
+  ArrowUpRight,
+  BookOpen,
   Bot,
   Check,
+  Compass,
   Copy,
+  Image as ImageIcon,
   Loader2,
+  Plus,
   Send,
   Sparkles,
   Wrench,
@@ -19,6 +25,10 @@ import {
   subscribeStudioDrawer,
   type StudioDrawerAction,
 } from "@/lib/studio/store";
+import {
+  filterArticlesForSite,
+  loadStudioArticleLibrary,
+} from "@/lib/studio/article-library";
 import type {
   ConnectedStudioSite,
   StudioCopilotMessage,
@@ -28,24 +38,217 @@ interface Props {
   activeSite: ConnectedStudioSite | null;
 }
 
+interface DashboardActionItem {
+  label: string;
+  href: string;
+}
+
+interface RecommendedArticleItem {
+  slug: string;
+  title: string;
+  url: string;
+  summary: string;
+}
+
+interface RecommendedVisualItem {
+  id: string;
+  title: string;
+  imageUrl: string;
+  articleUrl: string;
+}
+
+interface ImprovedCopyBlock {
+  label: string;
+  text: string;
+}
+
+type EnrichedCopilotMessage = StudioCopilotMessage & {
+  improvedCopy?: ImprovedCopyBlock;
+  dashboardActions?: DashboardActionItem[];
+  recommendedArticles?: RecommendedArticleItem[];
+  recommendedVisuals?: RecommendedVisualItem[];
+  recommendedPrompts?: Array<{ id: string; title: string; prompt: string }>;
+};
+
 interface CopilotApiResponse {
   ok?: boolean;
   error?: string;
   reply?: string;
+  improvedCopy?: ImprovedCopyBlock;
+  dashboardActions?: DashboardActionItem[];
   recommendedTools?: Array<{ slug: string; name: string }>;
+  recommendedArticles?: RecommendedArticleItem[];
   recommendedPrompts?: Array<{ id: string; title: string; prompt: string }>;
+  recommendedVisuals?: RecommendedVisualItem[];
   followUps?: string[];
 }
 
+function renderInlineMarkdown(
+  text: string,
+  onInternalNavigate: (href: string) => void,
+): React.ReactNode[] {
+  const tokenRegex =
+    /(\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|`([^`]+)`)/g;
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    if (match[2] && match[3]) {
+      const label = match[2];
+      const href = match[3];
+      const isInternalStudio = href.startsWith("/studio/");
+      if (isInternalStudio) {
+        parts.push(
+          <button
+            key={`lnk-${keyIdx++}`}
+            type="button"
+            onClick={() => onInternalNavigate(href)}
+            className="font-semibold text-[#5271FF] underline decoration-[#5271FF]/40 underline-offset-2 hover:text-[#3b5bdb] dark:text-[#9aabff]"
+          >
+            {label}
+          </button>,
+        );
+      } else {
+        const safeHref =
+          href.startsWith("/") || /^https?:\/\//i.test(href) ? href : "#";
+        parts.push(
+          <a
+            key={`lnk-${keyIdx++}`}
+            href={safeHref}
+            target={safeHref.startsWith("http") ? "_blank" : undefined}
+            rel={safeHref.startsWith("http") ? "noreferrer noopener" : undefined}
+            className="font-semibold text-[#5271FF] underline decoration-[#5271FF]/40 underline-offset-2 hover:text-[#3b5bdb] dark:text-[#9aabff]"
+          >
+            {label}
+          </a>,
+        );
+      }
+    } else if (match[4]) {
+      parts.push(
+        <strong
+          key={`b-${keyIdx++}`}
+          className="font-semibold text-slate-900 dark:text-white"
+        >
+          {match[4]}
+        </strong>,
+      );
+    } else if (match[5]) {
+      parts.push(
+        <code
+          key={`c-${keyIdx++}`}
+          className="rounded bg-slate-200/70 px-1 py-0.5 font-mono text-[11px] text-slate-800 dark:bg-white/10 dark:text-slate-100"
+        >
+          {match[5]}
+        </code>,
+      );
+    }
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return parts;
+}
+
+function RichMarkdownBody({
+  content,
+  onInternalNavigate,
+}: {
+  content: string;
+  onInternalNavigate: (href: string) => void;
+}) {
+  const lines = (content || "").replace(/\r\n/g, "\n").split("\n");
+  const blocks: React.ReactNode[] = [];
+  let listItems: { ordered: boolean; items: string[] } | null = null;
+  let blockKey = 0;
+
+  const flushList = () => {
+    if (!listItems) return;
+    const Tag = listItems.ordered ? "ol" : "ul";
+    blocks.push(
+      <Tag
+        key={`list-${blockKey++}`}
+        className={`my-2 space-y-1.5 pl-4 text-xs leading-relaxed ${
+          listItems.ordered ? "list-decimal" : "list-disc"
+        } marker:text-[#5271FF] dark:marker:text-[#9aabff]`}
+      >
+        {listItems.items.map((item, idx) => (
+          <li key={idx}>{renderInlineMarkdown(item, onInternalNavigate)}</li>
+        ))}
+      </Tag>,
+    );
+    listItems = null;
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList();
+      continue;
+    }
+
+    const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      flushList();
+      blocks.push(
+        <h3
+          key={`h-${blockKey++}`}
+          className="mt-3 mb-1.5 text-[13px] font-bold tracking-tight text-slate-900 first:mt-0 dark:text-white"
+        >
+          {renderInlineMarkdown(headingMatch[2], onInternalNavigate)}
+        </h3>,
+      );
+      continue;
+    }
+
+    const bulletMatch = line.match(/^[-*•]\s+(.+)$/);
+    if (bulletMatch) {
+      if (!listItems || listItems.ordered) {
+        flushList();
+        listItems = { ordered: false, items: [] };
+      }
+      listItems.items.push(bulletMatch[1]);
+      continue;
+    }
+
+    const numMatch = line.match(/^\d+[.)]\s+(.+)$/);
+    if (numMatch) {
+      if (!listItems || !listItems.ordered) {
+        flushList();
+        listItems = { ordered: true, items: [] };
+      }
+      listItems.items.push(numMatch[1]);
+      continue;
+    }
+
+    flushList();
+    blocks.push(
+      <p
+        key={`p-${blockKey++}`}
+        className="my-1.5 text-xs leading-relaxed first:mt-0 last:mb-0"
+      >
+        {renderInlineMarkdown(line, onInternalNavigate)}
+      </p>,
+    );
+  }
+
+  flushList();
+  return <div className="space-y-1">{blocks}</div>;
+}
+
 export default function StudioGlobalDrawer({ activeSite }: Props) {
+  const router = useRouter();
   const [drawer, setDrawer] = useState<StudioDrawerAction>({ type: "close" });
-  const [messages, setMessages] = useState<StudioCopilotMessage[]>([]);
+  const [messages, setMessages] = useState<EnrichedCopilotMessage[]>([]);
   const [input, setInput] = useState("");
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [latestPrompts, setLatestPrompts] = useState<
-    Array<{ id: string; title: string; prompt: string }>
-  >([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -53,7 +256,9 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
 
   useEffect(() => {
     const state = loadStudioState();
-    setMessages(state.copilotMessagesBySite[siteKey] || []);
+    setMessages(
+      (state.copilotMessagesBySite[siteKey] || []) as EnrichedCopilotMessage[],
+    );
   }, [siteKey]);
 
   useEffect(() => {
@@ -69,7 +274,6 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
         }
         return;
       }
-      // Tools and playbooks render inline inside the dashboard rather than overlapping in a side drawer.
       setDrawer({ type: "close" });
     });
   }, []);
@@ -80,11 +284,21 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
     }
   }, [messages, sending]);
 
+  const navigateStudio = (href: string) => {
+    setDrawer({ type: "close" });
+    router.push(href);
+  };
+
+  const handleNewChat = () => {
+    setMessages([]);
+    appendCopilotMessages(siteKey, []);
+  };
+
   const sendQuestion = async (rawQuestion: string) => {
     const trimmed = rawQuestion.trim();
     if (!trimmed || sending) return;
 
-    const userMsg: StudioCopilotMessage = {
+    const userMsg: EnrichedCopilotMessage = {
       id: `u-${Date.now()}`,
       role: "user",
       content: trimmed,
@@ -97,12 +311,45 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
 
     try {
       const studio = loadStudioState();
-      const topKeywords = activeSite
-        ? studio.keywords
-            .filter((k) => k.siteId === activeSite.id)
-            .slice(0, 8)
-            .map((k) => k.keyword)
-        : [];
+      const siteKeywords = activeSite
+        ? studio.keywords.filter((k) => k.siteId === activeSite.id)
+        : studio.keywords;
+      const topKeywords = siteKeywords.slice(0, 12).map((k) => k.keyword);
+      const sitePlanner = activeSite
+        ? studio.plannerItems.filter((p) => p.siteId === activeSite.id)
+        : studio.plannerItems;
+      const siteOptimizations = activeSite
+        ? studio.pageOptimizations.filter((p) => p.siteId === activeSite.id)
+        : studio.pageOptimizations;
+
+      let siteArticles: Array<{
+        id: string;
+        title: string;
+        keyword?: string;
+        score?: number;
+        wordCount?: number;
+        status?: string;
+      }> = [];
+      let articleCount = 0;
+
+      try {
+        const allArticles = await loadStudioArticleLibrary(activeSite, studio.sites);
+        const scoped = filterArticlesForSite(allArticles, activeSite, studio.sites);
+        articleCount = scoped.length;
+        siteArticles = scoped.slice(0, 10).map((a) => ({
+          id: a.projectId,
+          title: a.title || a.metaTitle || "Untitled Article",
+          keyword: a.primaryKeyword || undefined,
+          score: a.overallScore,
+          wordCount: a.wordCount,
+          status: a.status,
+        }));
+      } catch {}
+
+      const openAuditIssues = (activeSite?.auditSnapshot?.checks || [])
+        .filter((c) => c.status !== "pass")
+        .slice(0, 5)
+        .map((c) => `${c.label}: ${c.detail}`.slice(0, 180));
 
       const res = await authorizedWebsiteFetch("/api/studio/copilot", {
         method: "POST",
@@ -122,13 +369,26 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
                 sitemapCount: activeSite.sitemapUrls.length,
                 seoScore: activeSite.auditSnapshot?.overallScore,
                 topKeywords,
+                openAuditIssues,
               }
             : undefined,
+          workspaceSnapshot: {
+            articleCount,
+            articles: siteArticles,
+            keywordCount: siteKeywords.length,
+            plannerCount: sitePlanner.length,
+            plannerItems: sitePlanner.slice(0, 6).map((p) => ({
+              title: p.title,
+              keyword: p.targetKeyword,
+              status: p.status,
+            })),
+            pageOptimizationCount: siteOptimizations.length,
+          },
         }),
       });
 
       const payload = (await res.json()) as CopilotApiResponse;
-      const replyMsg: StudioCopilotMessage = {
+      const replyMsg: EnrichedCopilotMessage = {
         id: `a-${Date.now()}`,
         role: "assistant",
         content:
@@ -136,21 +396,22 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
           payload.error ||
           "Unable to generate a response right now.",
         createdAtIso: new Date().toISOString(),
+        improvedCopy: payload.improvedCopy,
+        dashboardActions: payload.dashboardActions,
         recommendedToolSlugs: payload.recommendedTools?.map(
           (t) => `${t.slug}::${t.name}`,
         ),
+        recommendedArticles: payload.recommendedArticles,
+        recommendedVisuals: payload.recommendedVisuals,
+        recommendedPrompts: payload.recommendedPrompts,
         followUps: payload.followUps,
       };
-
-      if (payload.recommendedPrompts?.length) {
-        setLatestPrompts(payload.recommendedPrompts);
-      }
 
       const updated = [...nextHistory, replyMsg];
       setMessages(updated);
       appendCopilotMessages(siteKey, updated);
     } catch {
-      const fallbackMsg: StudioCopilotMessage = {
+      const fallbackMsg: EnrichedCopilotMessage = {
         id: `a-${Date.now()}`,
         role: "assistant",
         content:
@@ -174,7 +435,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
 
   if (drawer.type !== "open-copilot") return null;
 
-  const handleCopyPrompt = (id: string, text: string) => {
+  const handleCopy = (id: string, text: string) => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       void navigator.clipboard.writeText(text);
       setCopiedId(id);
@@ -184,14 +445,14 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
 
   const starterQuestions = activeSite
     ? [
-        `What are the highest-ROI SEO priorities for ${activeSite.name} right now?`,
-        `Which 3 pillar articles should I write first in Content Writer?`,
-        `Which On-Page & Technical checks matter most for AI Overview citations?`,
+        `How many articles have I written for ${activeSite.name} and what should I optimize next?`,
+        `How can I increase AI Search & Google AI Overview visibility for ${activeSite.name}?`,
+        `Which 3 high-ROI pillar articles should I write next in Content Writer?`,
       ]
     : [
         "How should I structure my first Pillar & Spoke topic cluster?",
         "Which DoItWithAI tools help audit an existing landing page?",
-        "How do I earn natural editorial backlinks without cold spam?",
+        "How can I increase my website's AI Search & GEO visibility?",
       ];
 
   return (
@@ -204,39 +465,57 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
               <Bot size={18} />
             </span>
             <div className="min-w-0">
-              <h2 className="truncate text-sm font-bold">
-                DoItWithAI Brand Strategist
-              </h2>
+              <div className="flex items-center gap-1.5">
+                <h2 className="truncate text-sm font-bold">DoIt AI</h2>
+                <span className="rounded-full bg-[#5271FF]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#5271FF] dark:text-[#9aabff]">
+                  Studio
+                </span>
+              </div>
               <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                 {activeSite
-                  ? `Active site: ${activeSite.name}`
-                  : "DoItWithAI Studio"}
+                  ? `${activeSite.name} · Site-Aware SEO Agent`
+                  : "Site-Aware SEO & Growth Agent"}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setDrawer({ type: "close" })}
-            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-            aria-label="Close panel"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex items-center gap-1">
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={handleNewChat}
+                title="Start a new chat"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#5271FF]/40 hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300 dark:hover:text-[#9aabff]"
+              >
+                <Plus size={13} />
+                <span>New Chat</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setDrawer({ type: "close" })}
+              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              aria-label="Close DoIt AI"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
-        {/* SITE-AWARE BRAND AI STRATEGIST CHAT */}
+        {/* SITE-AWARE DOIT AI CHAT */}
         <div className="flex flex-1 flex-col overflow-hidden">
-          <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-5">
+          <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto p-5">
             {messages.length === 0 && (
               <div className="space-y-4">
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                   <div className="mb-1.5 flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
                     <Sparkles size={14} className="text-[#5271FF]" />
-                    <span>Your Site-Aware DoItWithAI Strategist</span>
+                    <span>Your Site-Aware DoIt AI Agent</span>
                   </div>
-                  Ask about keyword gaps, content briefs, on-page fixes,
-                  technical schema, or which DoItWithAI tool/prompt to run next.
+                  Connected to your workspace Brand DNA, saved articles, keywords,
+                  and DoItWithAI&apos;s SEO guides, prompts, and visual library.
+                  Read-only safe: I analyze, guide, navigate, and draft copy-paste
+                  improvements without altering your saved drafts.
                 </div>
 
                 <div className="space-y-2">
@@ -265,15 +544,72 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
                 }`}
               >
                 <div
-                  className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+                  className={`max-w-[94%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
                     msg.role === "user"
                       ? "bg-[#5271FF] font-medium text-white"
-                      : "border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-[#0D1526] dark:text-slate-200"
+                      : "w-full border border-slate-200 bg-slate-50/90 text-slate-800 dark:border-slate-800 dark:bg-[#0D1526] dark:text-slate-200"
                   }`}
                 >
-                  {msg.content}
+                  {msg.role === "user" ? (
+                    <span className="whitespace-pre-wrap">{msg.content}</span>
+                  ) : (
+                    <RichMarkdownBody
+                      content={msg.content}
+                      onInternalNavigate={navigateStudio}
+                    />
+                  )}
                 </div>
 
+                {/* Copyable Improved Copy Card */}
+                {msg.improvedCopy && (
+                  <div className="mt-2.5 w-full rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                        {msg.improvedCopy.label}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopy(`copy-${msg.id}`, msg.improvedCopy!.text)
+                        }
+                        className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-emerald-700"
+                      >
+                        {copiedId === `copy-${msg.id}` ? (
+                          <>
+                            <Check size={11} /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={11} /> Copy Improved Copy
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-800 dark:text-slate-200">
+                      {msg.improvedCopy.text}
+                    </p>
+                  </div>
+                )}
+
+                {/* Dashboard Navigation Actions */}
+                {msg.dashboardActions && msg.dashboardActions.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {msg.dashboardActions.map((act) => (
+                      <button
+                        key={`${act.href}-${act.label}`}
+                        type="button"
+                        onClick={() => navigateStudio(act.href)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#5271FF] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-xs transition hover:bg-[#4361EE]"
+                      >
+                        <Compass size={11} />
+                        <span>{act.label}</span>
+                        <ArrowUpRight size={11} />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Recommended Studio Tools */}
                 {msg.recommendedToolSlugs &&
                   msg.recommendedToolSlugs.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -291,7 +627,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
                                 title: name || slug,
                               })
                             }
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-1 text-[11px] font-semibold text-[#5271FF] hover:bg-[#5271FF] hover:text-white dark:text-[#9aabff]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-1 text-[11px] font-semibold text-[#5271FF] transition hover:bg-[#5271FF] hover:text-white dark:text-[#9aabff]"
                           >
                             <Wrench size={11} />
                             <span>{name || slug}</span>
@@ -301,14 +637,118 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
                     </div>
                   )}
 
+                {/* Deep-Dive Blog Guides */}
+                {msg.recommendedArticles &&
+                  msg.recommendedArticles.length > 0 && (
+                    <div className="mt-2.5 w-full rounded-xl border border-slate-200/90 bg-white/80 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+                      <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <BookOpen size={11} className="text-[#5271FF]" />
+                        Deep-Dive Guides
+                      </p>
+                      <div className="space-y-1.5">
+                        {msg.recommendedArticles.map((art) => (
+                          <a
+                            key={art.slug}
+                            href={art.url}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className="group block rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2 transition hover:border-[#5271FF]/50 dark:border-white/[0.06] dark:bg-[#0D1526]"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-[11px] font-semibold text-slate-900 group-hover:text-[#5271FF] dark:text-slate-100 dark:group-hover:text-[#9aabff]">
+                                {art.title}
+                              </span>
+                              <ArrowUpRight
+                                size={12}
+                                className="shrink-0 text-slate-400 group-hover:text-[#5271FF]"
+                              />
+                            </div>
+                            {art.summary && (
+                              <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
+                                {art.summary}
+                              </p>
+                            )}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                {/* Matched Visuals / Infographics Strip */}
+                {msg.recommendedVisuals && msg.recommendedVisuals.length > 0 && (
+                  <div className="mt-2.5 w-full rounded-xl border border-slate-200/90 bg-white/80 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <ImageIcon size={11} className="text-[#5271FF]" />
+                      Visual Frameworks &amp; Diagrams
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {msg.recommendedVisuals.map((vis) => (
+                        <a
+                          key={vis.id}
+                          href={vis.articleUrl}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="group overflow-hidden rounded-lg border border-slate-200 bg-slate-900 transition hover:border-[#5271FF] dark:border-white/10"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={vis.imageUrl}
+                            alt={vis.title}
+                            loading="lazy"
+                            className="h-20 w-full object-cover transition group-hover:scale-105"
+                          />
+                          <p className="truncate bg-white px-2 py-1 text-[10px] font-medium text-slate-700 dark:bg-[#0D1526] dark:text-slate-300">
+                            {vis.title}
+                          </p>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Matched Prompts */}
+                {msg.recommendedPrompts && msg.recommendedPrompts.length > 0 && (
+                  <div className="mt-2.5 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Copyable Prompts
+                    </p>
+                    <div className="mt-2 space-y-1.5">
+                      {msg.recommendedPrompts.map((p) => (
+                        <div
+                          key={p.id}
+                          className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs dark:bg-[#0D1526]"
+                        >
+                          <span className="truncate font-medium">{p.title}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(`${msg.id}-${p.id}`, p.prompt)}
+                            className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#5271FF] dark:text-[#9aabff]"
+                          >
+                            {copiedId === `${msg.id}-${p.id}` ? (
+                              <>
+                                <Check size={12} /> Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy size={12} /> Copy
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Follow-Up Chips */}
                 {msg.followUps && msg.followUps.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {msg.followUps.map((f) => (
                       <button
                         key={f}
                         type="button"
                         onClick={() => void sendQuestion(f)}
-                        className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-800 dark:text-slate-400"
+                        className="rounded-lg border border-slate-200 px-2.5 py-1 text-left text-[11px] text-slate-600 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-800 dark:text-slate-400 dark:hover:text-[#9aabff]"
                       >
                         {f}
                       </button>
@@ -321,40 +761,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
             {sending && (
               <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
                 <Loader2 size={13} className="animate-spin text-[#5271FF]" />
-                <span>Analyzing site &amp; playbooks...</span>
-              </div>
-            )}
-
-            {latestPrompts.length > 0 && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50">
-                <p className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                  Matched Vault Prompts
-                </p>
-                <div className="mt-2 space-y-2">
-                  {latestPrompts.map((p) => (
-                    <div
-                      key={p.id}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs dark:bg-[#0D1526]"
-                    >
-                      <span className="truncate font-medium">{p.title}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyPrompt(p.id, p.prompt)}
-                        className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#5271FF] dark:text-[#9aabff]"
-                      >
-                        {copiedId === p.id ? (
-                          <>
-                            <Check size={12} /> Copied
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={12} /> Copy
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                <span>Analyzing workspace, guides &amp; tools...</span>
               </div>
             )}
           </div>
@@ -373,8 +780,8 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={
                   activeSite
-                    ? `Ask about ${activeSite.name}...`
-                    : "Ask your Brand AI Strategist..."
+                    ? `Ask DoIt AI about ${activeSite.name}...`
+                    : "Ask DoIt AI anything about SEO & your workspace..."
                 }
                 className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />

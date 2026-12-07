@@ -481,11 +481,11 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
           type="button"
           className={styles.topAction}
           onClick={() => dispatchStudioDrawer({ type: "open-copilot" })}
-          aria-label="Brand AI"
-          title="Brand AI"
+          aria-label="DoIt AI"
+          title="DoIt AI"
         >
           <Bot size={15} aria-hidden="true" />
-          <span className={styles.actionLabel}>Brand AI</span>
+          <span className={styles.actionLabel}>DoIt AI</span>
         </button>
           <Link href="/studio/writer" aria-label="Write article" title="Write article" className={styles.topAction}>
             <FilePenLine size={15} aria-hidden="true" />
@@ -837,7 +837,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
           </nav>
         </div>
 
-        {/* Knowledge Vault & Brand AI Strategist */}
+        {/* Knowledge Vault & DoIt AI */}
         <div>
           {!compact && (
             <p className="mb-1.5 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
@@ -879,11 +879,11 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                 setMobileNavOpen(false);
                 dispatchStudioDrawer({ type: "open-copilot" });
               }}
-              title={compact ? "Brand AI Strategist" : undefined}
+              title={compact ? "DoIt AI" : undefined}
               className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-[#5271FF] dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-[#9aabff]"
             >
               <Bot size={15} className="shrink-0 text-[#5271FF]" />
-              {!compact && <span className="truncate">Brand AI Strategist</span>}
+              {!compact && <span className="truncate">DoIt AI</span>}
             </button>
           </div>
         </div>
