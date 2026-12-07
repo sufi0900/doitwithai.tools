@@ -7,11 +7,19 @@ import {
 } from "../../features/writer-workspace/internal-link-rules";
 import { matchVerifiedAuthorityReferences } from "../../features/writer-workspace/research.server";
 import {
+  articleModel,
   blankProject,
   makeSection,
   stripDuplicateIntroParagraph,
   synthesizeGroundedFaqs,
 } from "../../features/writer-workspace/model";
+import { readFileSync } from "node:fs";
+import JSZip from "jszip";
+import { ensureValidConversionArticle } from "../../features/writer-workspace/assets";
+import { articlePdf } from "../../features/article-conversion/pdf";
+import { articleDocx } from "../../features/article-conversion/docx";
+import { defaults, validate } from "../../features/article-conversion/model";
+import { INITIAL_PIPELINE_STAGES } from "../../features/writer-workspace/writer-pipeline";
 import { buildStudioArticleBrief } from "../../lib/studio/writer-bridge";
 import { createAtomicResearchHandler } from "../../features/writer-workspace/research-atomic.server";
 import { matchSectionLinksByCapability } from "../../features/writer-workspace/niche-policies";
@@ -405,5 +413,159 @@ test("articleSourceRank and matchVerifiedAuthorityReferences recognize Google Ri
         r.url === "https://validator.schema.org/",
     ),
     "Must surface official Rich Results Test / Schema Validator for schema topics",
+  );
+});
+
+test("web_research preserves non-SEO official authority links, analyzed SERP competitors, and all researchedWebSources", async () => {
+  const handler = createAtomicResearchHandler({
+    limit: async () => ({ allowed: true, retryAfterSeconds: 0, release: async () => {} }),
+    groundedSearch: async () => ({
+      groundedSummary: "Employer Nomination Scheme (subclass 186) requires SAF levy payment rather than the legacy 2% training benchmark.",
+      searchQueries: ["employer nomination scheme subclass 186 requirements"],
+      groundedSources: [
+        {
+          url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186",
+          title: "Employer Nomination Scheme visa (subclass 186)",
+          snippet: "Official Department of Home Affairs eligibility, SAF levy, and Temporary Residence Transition stream rules.",
+        },
+        {
+          url: "https://migrationguide.example.com/subclass-186-requirements",
+          title: "Subclass 186 Visa Requirements Breakdown",
+          snippet: "Detailed guide on Subclass 186 streams, skills assessment, and age exemptions.",
+        },
+        {
+          url: "https://vertexaisearch.cloud.google.com/grounding-api-redirect/unresolved-id",
+          title: "Unresolved Redirect",
+          snippet: "Should never leak into researchedWebSources or externalLinks",
+        },
+      ],
+      provider: "gemini-google-search",
+      peopleAlsoAsk: ["What is the age limit for Subclass 186?"],
+    }),
+    fetchPage: (async (url: string) => {
+      if (url.includes("migrationguide.example.com")) {
+        const prose = "The Subclass 186 Employer Nomination Scheme lets skilled workers live and work permanently in Australia. ".repeat(24);
+        return {
+          status: 200,
+          url,
+          html: `<html><head><title>Subclass 186 Guide</title></head><body><main><h2>Direct Entry Stream</h2><p>${prose}</p><h2>Temporary Residence Transition</h2><p>${prose}</p></main></body></html>`,
+        };
+      }
+      return { status: 404, url, html: "" };
+    }) as never,
+  });
+
+  const res = await handler(
+    new Request("https://writer.internal/api/writer-workspace/research-atomic", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        requestId: "req-186-live-test",
+        stage: "web_research",
+        brief: "Employer Nomination Scheme Subclass 186: Full Requirements Guide",
+        keyword: "employer nomination scheme subclass 186",
+        websiteUrl: "https://thinkhigher.com.au",
+        includeWebResearch: true,
+      }),
+    }),
+  );
+  assert.equal(res.status, 200);
+  const json = (await res.json()) as {
+    ok: boolean;
+    packet: {
+      externalLinks: Array<{ url: string }>;
+      researchedWebSources?: Array<{ url: string }>;
+      competitorBenchmarks?: { analyzedPages: Array<{ url: string; h2Headings: string[] }> };
+    };
+  };
+  assert.equal(json.ok, true);
+  assert.ok(
+    json.packet.externalLinks.some((l) => l.url.includes("immi.homeaffairs.gov.au")),
+    "Non-SEO YMYL topic must approve official government authority URLs",
+  );
+  assert.equal(
+    json.packet.externalLinks.some((l) => l.url.includes("vertexaisearch.cloud.google.com")),
+    false,
+    "Unresolved grounding redirects must never enter externalLinks",
+  );
+  assert.equal(
+    json.packet.researchedWebSources?.some((l) => l.url.includes("migrationguide.example.com")),
+    true,
+    "All resolved web research URLs must be preserved in researchedWebSources for Resources tab",
+  );
+  assert.ok(
+    (json.packet.competitorBenchmarks?.analyzedPages.length ?? 0) >= 1,
+    "Top SERP competitor pages must be analyzed when reachable",
+  );
+});
+
+test("PDF & DOCX export helpers handle emojis, arrows, wide tables, and sanitize homepage tagline references", async () => {
+  const proj = blankProject();
+  proj.projectTitle = "How to Optimize Content for ChatGPT Search ✅ → 2026";
+  proj.metaPack.h1Title = "How to Optimize Content for ChatGPT Search ✅ → 2026";
+  proj.brandSiteUrl = "https://doitwithai.tools";
+  proj.writerWorkspace = {
+    ...(proj.writerWorkspace!),
+    references: [
+      {
+        url: "https://doitwithai.tools/",
+        title: "Do It With AI Tools Put AI to work on your SEO and content",
+        text: "Homepage tagline that should clean to doitwithai.tools",
+      },
+    ],
+  };
+  proj.sections = [
+    {
+      ...makeSection({ heading: "Citation Signals ✅", subheadings: [], words: 200 }, 0),
+      bodyMarkdown:
+        "Use direct answers ✅ → cite [OpenAI Help](https://help.openai.com/) ⚠️ in tables.\n\n" +
+        "| C1 | C2 | C3 | C4 | C5 | C6 | C7 | C8 | C9 | C10 |\n" +
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n" +
+        "| A | B | C | D | E | F | G | H | I | J |\n",
+    },
+  ];
+
+  const rawModel = articleModel(proj);
+  assert.equal(
+    rawModel.links[0]?.label,
+    "doitwithai.tools",
+    "Homepage reference title slogan must be cleaned to domain label",
+  );
+
+  const normalized = ensureValidConversionArticle(rawModel, proj);
+  assert.equal(validate(normalized), "", "Normalized article must always pass validate()");
+  const tbl = normalized.blocks.find((b) => b.kind === "table");
+  assert.ok(tbl && tbl.cells![0]!.length <= 8, "Wide tables must clamp to <= 8 columns");
+
+  const fonts = {
+    sans: readFileSync("public/fonts/article-export/NotoSans-Regular.ttf").toString("base64"),
+    arabic: readFileSync("public/fonts/article-export/NotoNaskhArabic-Regular.ttf").toString("base64"),
+    images: {},
+    sanitizeUnsupportedGlyphs: true,
+  };
+  const pdf = await articlePdf(normalized, defaults, fonts);
+  assert.equal(new TextDecoder().decode(new Uint8Array(pdf.bytes).slice(0, 5)), "%PDF-");
+
+  const docx = await articleDocx(normalized, defaults);
+  const zip = await JSZip.loadAsync(docx.bytes);
+  assert.ok(zip.file("word/document.xml"));
+});
+
+test("INITIAL_PIPELINE_STAGES follows exact Durable Object sequential execution order", () => {
+  assert.deepEqual(
+    INITIAL_PIPELINE_STAGES.map((s) => s.id),
+    [
+      "analyze",
+      "internal_links",
+      "web_research",
+      "keywords",
+      "serp_meta",
+      "outline",
+      "featured_image",
+      "sections",
+      "infographics",
+      "readability_eeat",
+      "social_video",
+    ],
   );
 });

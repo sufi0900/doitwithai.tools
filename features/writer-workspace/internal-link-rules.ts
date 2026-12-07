@@ -65,7 +65,7 @@ const GENERIC_ANCHOR_RE =
   /^(click here|here|read more|learn more|this page|this link|this article|this tool|visit here|website|link)$/i;
 
 const HOMEPAGE_SLOGAN_RE =
-  /^(put|get|make|build|grow|boost|unlock|supercharge|transform|welcome)\s+\S+\s+\S+\s+\S+/i;
+  /^(put|get|make|build|grow|boost|unlock|supercharge|transform|welcome)\s+\S+\s+\S+\s+\S+|\b(put\s+ai\s+to\s+work|supercharge\s+your|unlock\s+your|grow\s+your\s+business)\b/i;
 
 const REPETITIVE_LEAD_IN_RE =
   /\b(using this tool|using our|with our tool|check out our)\s*$/i;
@@ -144,6 +144,7 @@ export function cleanNaturalTitle(
     const looksLikeMarketingSlogan =
       !stripped ||
       stripped.split(/\s+/).length >= 5 ||
+      HOMEPAGE_SLOGAN_RE.test(rawTitle || "") ||
       /^(put|get|make|build|grow|boost|unlock|supercharge|transform|welcome)\b/i.test(stripped);
     return looksLikeMarketingSlogan ? host || "our website" : stripped;
   }

@@ -560,34 +560,73 @@ export async function discoverPublicAuthorityLinks(
         : "en";
 
   try {
-    const wikiUrl = `https://${langCode}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(
+    const wikiSearchUrl = `https://${langCode}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
       query,
-    )}&limit=4&namespace=0&format=json`;
-    const res = await fetcher(wikiUrl, { signal, text: true, timeout: 4500 });
+    )}&srlimit=4&utf8=1&format=json`;
+    const res = await fetcher(wikiSearchUrl, { signal, text: true, timeout: 4500 });
     if (res.status >= 200 && res.status < 300 && res.html) {
-      const parsed = JSON.parse(res.html) as [
-        string,
-        string[],
-        string[],
-        string[],
-      ];
-      const titles = parsed[1] || [];
-      const descs = parsed[2] || [];
-      const urls = parsed[3] || [];
-      for (let i = 0; i < Math.min(4, urls.length); i++) {
-        if (urls[i] && /^https:\/\//i.test(urls[i])) {
-          const descText =
-            descs[i] && descs[i].length >= 85
-              ? descs[i]
-              : `${titles[i] || "Reference"}: Encyclopedic overview and foundational terminology covering ${titles[i] || query} for editorial verification.`;
-          links.push({
-            url: urls[i],
-            title: `${titles[i] || urls[i]} (Wikipedia)`,
-            snippet: descText,
-            sourceKind: "external",
-            relevanceScore: scoreOverlap(tokens, `${titles[i]} ${descText}`) + 2,
-          });
-          snippets.push(`${titles[i]}: ${descText}`);
+      const parsed = JSON.parse(res.html) as {
+        query?: {
+          search?: Array<{ title?: string; snippet?: string }>;
+        };
+      };
+      const items = parsed.query?.search || [];
+      for (const item of items.slice(0, 4)) {
+        const title = (item.title || "").trim();
+        if (!title) continue;
+        const pageUrl = `https://${langCode}.wikipedia.org/wiki/${encodeURIComponent(
+          title.replace(/ /g, "_"),
+        )}`;
+        const cleanSnippet = (item.snippet || "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/&quot;/g, '"')
+          .replace(/&amp;/g, "&")
+          .replace(/\s+/g, " ")
+          .trim();
+        const descText =
+          cleanSnippet.length >= 60
+            ? cleanSnippet
+            : `${title}: Encyclopedic overview and foundational terminology covering ${title || query} for editorial verification.`;
+        links.push({
+          url: pageUrl,
+          title: `${title} (Wikipedia)`,
+          snippet: descText,
+          sourceKind: "external",
+          relevanceScore: scoreOverlap(tokens, `${title} ${descText}`) + 2,
+        });
+        snippets.push(`${title}: ${descText}`);
+      }
+    }
+    if (links.length === 0) {
+      const wikiUrl = `https://${langCode}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(
+        query,
+      )}&limit=4&namespace=0&format=json`;
+      const opensearchRes = await fetcher(wikiUrl, { signal, text: true, timeout: 3500 });
+      if (opensearchRes.status >= 200 && opensearchRes.status < 300 && opensearchRes.html) {
+        const parsed = JSON.parse(opensearchRes.html) as [
+          string,
+          string[],
+          string[],
+          string[],
+        ];
+        const titles = parsed[1] || [];
+        const descs = parsed[2] || [];
+        const urls = parsed[3] || [];
+        for (let i = 0; i < Math.min(4, urls.length); i++) {
+          if (urls[i] && /^https:\/\//i.test(urls[i])) {
+            const descText =
+              descs[i] && descs[i].length >= 85
+                ? descs[i]
+                : `${titles[i] || "Reference"}: Encyclopedic overview and foundational terminology covering ${titles[i] || query} for editorial verification.`;
+            links.push({
+              url: urls[i],
+              title: `${titles[i] || urls[i]} (Wikipedia)`,
+              snippet: descText,
+              sourceKind: "external",
+              relevanceScore: scoreOverlap(tokens, `${titles[i]} ${descText}`) + 2,
+            });
+            snippets.push(`${titles[i]}: ${descText}`);
+          }
         }
       }
     }

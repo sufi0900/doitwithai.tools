@@ -183,7 +183,7 @@ export async function getCachedDomainResearch<TLink = unknown, TVoice = unknown>
 ): Promise<CachedDomainResearch<TLink, TVoice> | null> {
   const origin = normalizeOriginKey(rawSiteUrl);
   if (!origin) return null;
-  const key = `writer:cache:domain:v1:${sha256Short(origin)}`;
+  const key = `writer:cache:domain:v2:${sha256Short(origin)}`;
   return kvGetJson<CachedDomainResearch<TLink, TVoice>>(key, explicitKv);
 }
 
@@ -194,7 +194,7 @@ export async function setCachedDomainResearch<TLink = unknown, TVoice = unknown>
 ): Promise<void> {
   const origin = normalizeOriginKey(rawSiteUrl);
   if (!origin) return;
-  const key = `writer:cache:domain:v1:${sha256Short(origin)}`;
+  const key = `writer:cache:domain:v2:${sha256Short(origin)}`;
   await kvPutJson(key, payload, 21_600, explicitKv);
 }
 

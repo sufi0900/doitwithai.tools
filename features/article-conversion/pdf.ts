@@ -11,6 +11,7 @@ export type Resources = {
   sans: string;
   arabic: string;
   images: Record<string, string>;
+  sanitizeUnsupportedGlyphs?: boolean;
   signal?: AbortSignal;
   yield?: () => Promise<void>;
 };
@@ -54,24 +55,120 @@ export async function articlePdf(a: Article, s: Settings, r: Resources) {
       pdf.addPage();
       y = m;
     };
+  const PDF_CHAR_FALLBACKS: Record<string, string> = {
+    "→": "->",
+    "←": "<-",
+    "↔": "<->",
+    "⇒": "=>",
+    "✓": "[x]",
+    "✔": "[x]",
+    "✅": "[x]",
+    "✗": "[ ]",
+    "✘": "[ ]",
+    "❌": "[ ]",
+    "⚠": "[!]",
+    "⚠️": "[!]",
+    "•": "-",
+    "▪": "-",
+    "▸": ">",
+    "—": "--",
+    "–": "-",
+    "…": "...",
+    "“": '"',
+    "”": '"',
+    "‘": "'",
+    "’": "'",
+    "≤": "<=",
+    "≥": ">=",
+    "≠": "!=",
+    "≈": "~",
+    "×": "x",
+    "÷": "/",
+    "±": "+/-",
+    " ": " ",
+  };
+
+  function sanitizeWithLinks(
+    raw: string,
+    links: BlockLink[] = [],
+    cmap?: Record<number, unknown>,
+  ): { text: string; links: BlockLink[] } {
+    if (!r.sanitizeUnsupportedGlyphs) {
+      if (cmap) {
+        for (const ch of raw) {
+          const code = ch.codePointAt(0)!;
+          if (
+            code > 32 &&
+            !/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(ch) &&
+            !cmap[code]
+          ) {
+            throw Error(
+              `The PDF font does not cover ${ch} (U+${code.toString(16).toUpperCase()}). Remove unsupported symbols or use supported Latin or Arabic-script text.`,
+            );
+          }
+        }
+      }
+      return { text: raw, links };
+    }
+    let out = "";
+    const posMap = new Array<number>(raw.length + 1);
+    let i = 0;
+    while (i < raw.length) {
+      const code = raw.codePointAt(i)!;
+      const step = code > 0xffff ? 2 : 1;
+      const ch = raw.slice(i, i + step);
+      for (let k = 0; k < step; k++) posMap[i + k] = out.length;
+
+      let rep = ch;
+      if (PDF_CHAR_FALLBACKS[ch] !== undefined) {
+        const mapped = PDF_CHAR_FALLBACKS[ch];
+        // Only apply ASCII fallback if the font doesn't cover the original or it's an emoji pictograph
+        const firstCode = ch.codePointAt(0)!;
+        if (!cmap || !cmap[firstCode] || firstCode >= 0x2600) {
+          rep = mapped;
+        }
+      }
+      if (rep === "\uFE0F" || rep === "\uFE0E") {
+        rep = "";
+      } else if (cmap) {
+        let filtered = "";
+        for (const rCh of rep) {
+          const rCode = rCh.codePointAt(0)!;
+          if (
+            rCode <= 32 ||
+            /[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(rCh) ||
+            cmap[rCode]
+          ) {
+            filtered += rCh;
+          }
+        }
+        rep = filtered;
+      }
+      out += rep;
+      i += step;
+    }
+    posMap[raw.length] = out.length;
+    const mappedLinks = links
+      .map((l) => ({
+        start: posMap[Math.max(0, Math.min(raw.length, l.start))] ?? 0,
+        end: posMap[Math.max(0, Math.min(raw.length, l.end))] ?? out.length,
+        url: l.url,
+      }))
+      .filter((l) => l.end > l.start && l.end <= out.length);
+    return { text: out, links: mappedLinks };
+  }
+
   function font(t: string, size: number) {
     const ar = arabic.test(t);
     pdf.setFont(ar ? "ArticleArabic" : "ArticleSans", "normal");
     pdf.setFontSize(size);
-    const cmap = (pdf.getFont().metadata as any)?.cmap?.unicode?.codeMap;
-    if (cmap)
-      for (const ch of t) {
-        const code = ch.codePointAt(0)!;
-        if (
-          code > 32 &&
-          !/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(ch) &&
-          !cmap[code]
-        )
-          throw Error(
-            `The PDF font does not cover ${ch} (U+${code.toString(16).toUpperCase()}). Remove unsupported symbols or use supported Latin or Arabic-script text.`,
-          );
-      }
-    return s.direction === "rtl" || (s.direction === "auto" && ar);
+    const cmap = (pdf.getFont().metadata as any)?.cmap?.unicode?.codeMap as
+      | Record<number, unknown>
+      | undefined;
+    return {
+      rtl: s.direction === "rtl" || (s.direction === "auto" && ar),
+      cmap,
+    };
   }
   function wrap(value: string) {
     const lines: string[] = [];
@@ -108,20 +205,25 @@ export async function articlePdf(a: Article, s: Settings, r: Resources) {
     return lines;
   }
   function text(
-    t: string,
+    rawT: string,
     size = s.fontSize,
     space = 9,
     color: [number, number, number] = [25, 30, 40],
     url = "",
-    links: BlockLink[] = [],
+    rawLinks: BlockLink[] = [],
   ) {
     check();
+    if (!rawT.trim()) {
+      y += space;
+      return;
+    }
+    const { rtl, cmap } = font(rawT, size);
+    const { text: t, links } = sanitizeWithLinks(rawT, rawLinks, cmap);
     if (!t.trim()) {
       y += space;
       return;
     }
-    const rtl = font(t, size),
-      line = size * (arabic.test(t) ? 1.8 : 1.5);
+    const line = size * (arabic.test(t) ? 1.8 : 1.5);
     pdf.setR2L(false);
     pdf.setTextColor(...color);
     const lines = wrap(t);
@@ -237,13 +339,18 @@ export async function articlePdf(a: Article, s: Settings, r: Resources) {
       if (y + 80 > bottom) next();
       text(b.text, b.level && b.level > 2 ? 14 : 17, 10, undefined, "", b.links);
     } else if (b.kind === "table" && b.cells?.length) {
-      for (const cell of b.cells.flat()) font(cell, s.fontSize);
+      const cleanCells = b.cells.map((row) =>
+        row.map((cell) => {
+          const { cmap } = font(cell, s.fontSize);
+          return sanitizeWithLinks(cell, [], cmap).text;
+        }),
+      );
       pdf.setR2L(false);
       autoTable(pdf, {
         startY: y,
         margin: { left: m, right: m, top: m, bottom: m + 16 },
-        head: b.header ? [b.cells[0]] : undefined,
-        body: b.header ? b.cells.slice(1) : b.cells,
+        head: b.header ? [cleanCells[0]] : undefined,
+        body: b.header ? cleanCells.slice(1) : cleanCells,
         theme: "grid",
         styles: {
           font: "ArticleSans",

@@ -99,7 +99,7 @@ export function storyExcerpts(p: Project) {
     .filter((s) => s.text);
   return { a, lead, points };
 }
-function ensureValidConversionArticle(
+export function ensureValidConversionArticle(
   a: ReturnType<typeof articleModel>,
   p: Project,
 ) {
@@ -110,7 +110,37 @@ function ensureValidConversionArticle(
     p.projectTitle?.trim() ||
     p.keywordCluster?.primaryKeyword?.trim() ||
     "Untitled Article";
-  const hasText = a.blocks.some(
+  const normalizedTableCells = (cells: string[][] | undefined) => {
+    const cleanRows = (cells || [])
+      .slice(0, 100)
+      .map((row) =>
+        (Array.isArray(row) ? row : [])
+          .slice(0, 8)
+          .map((cell) => String(cell ?? "").trim().slice(0, 800)),
+      )
+      .filter((row) => row.length > 0 && row.some(Boolean));
+    return cleanRows;
+  };
+  const sanitizedBlocks = a.blocks
+    .map((b) => {
+      if (b.kind === "table") {
+        const cleanCells = normalizedTableCells(b.cells);
+        if (!cleanCells.length) return null;
+        return { ...b, cells: cleanCells };
+      }
+      const cappedText = b.text.length > 11000 ? b.text.slice(0, 11000) : b.text;
+      const cappedLinks = b.links?.filter(
+        (l) => l.start >= 0 && l.end > l.start && l.end <= cappedText.length,
+      );
+      return {
+        ...b,
+        text: cappedText,
+        ...(cappedLinks?.length ? { links: cappedLinks } : {}),
+      };
+    })
+    .filter((b): b is NonNullable<typeof b> => Boolean(b));
+
+  const hasText = sanitizedBlocks.some(
     (b) =>
       b.kind !== "image" &&
       (b.text.trim() || b.cells?.some((r) => r.some((c) => c.trim()))),
@@ -120,18 +150,36 @@ function ensureValidConversionArticle(
     plain(p.metaPack?.metaDescription || "") ||
     plain(p.rawUserBriefOrSourceText || "") ||
     `Key takeaways and implementation guide for ${safeTitle}.`;
-  const normalizedBlocks = (
+  const candidateBlocks = (
     hasText
-      ? a.blocks
+      ? sanitizedBlocks
       : [
-          ...a.blocks,
+          ...sanitizedBlocks,
           { id: "fallback-intro", kind: "paragraph" as const, text: fallbackBody },
         ]
-  )
-    .slice(0, 280)
-    .map((b) =>
-      b.text.length > 11000 ? { ...b, text: b.text.slice(0, 11000) } : b,
-    );
+  ).slice(0, 280);
+
+  // Enforce validate()'s 80,000 total character ceiling without dropping early headings/prose
+  const normalizedBlocks: typeof candidateBlocks = [];
+  let charBudget = 76_000;
+  for (const block of candidateBlocks) {
+    const blockLen = block.text.length + (block.cells?.flat().join("").length || 0);
+    if (charBudget <= 0 && block.kind !== "image") break;
+    if (blockLen <= charBudget || block.kind === "image") {
+      normalizedBlocks.push(block);
+      charBudget -= blockLen;
+    } else if (block.kind !== "table" && charBudget > 120) {
+      const slicedText = block.text.slice(0, charBudget);
+      normalizedBlocks.push({
+        ...block,
+        text: slicedText,
+        links: block.links?.filter((l) => l.end <= slicedText.length),
+      });
+      charBudget = 0;
+      break;
+    }
+  }
+
   return {
     ...a,
     title: safeTitle.slice(0, 280),
@@ -393,8 +441,12 @@ export function saveBlob(
     a = document.createElement("a");
   a.href = url;
   a.download = name;
+  a.rel = "noopener";
+  a.style.display = "none";
+  document.body.appendChild(a);
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 const uriBytes = (uri: string) => {
   const raw = atob(uri.split(",")[1]);
@@ -539,10 +591,23 @@ export function htmlArticle(p: Project) {
   const combinedSchema = buildArticleSchemaJsonLd(p).combinedGraph;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.metaPack.metaTitle || p.metaPack.h1Title)}</title><meta name="description" content="${escapeHtml(p.metaPack.metaDescription)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">${safeUrl(p.metaPack.canonicalUrl) ? `<link rel="canonical" href="${escapeHtml(safeUrl(p.metaPack.canonicalUrl))}">` : ""}<script type="application/ld+json">${JSON.stringify(combinedSchema).replace(/</g, "\\u003c")}</script><style>body{max-width:800px;margin:40px auto;padding:0 24px;color:#18223b;font:17px/1.75 Arial}img{max-width:100%;height:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd4e4;padding:10px}pre{white-space:pre-wrap}figure{margin:32px 0}</style></head><body>${body}${quizHtml}</body></html>`;
 }
-async function imageResources(p: Project) {
+async function imageResources(p: Project, safeArticle?: ReturnType<typeof articleModel>) {
   const w = workspace(p);
-  const article = articleModel(p);
+  const article = safeArticle || ensureValidConversionArticle(articleModel(p), p);
   const images: Record<string, string> = {};
+  const rasterWithTimeout = async (svg: string, timeoutMs = 3_500) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        svgRaster(svg),
+        new Promise<string>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("SVG raster timeout")), timeoutMs);
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
+  };
   for (const b of article.blocks) {
     if (b.kind !== "image" || b.included === false) continue;
     try {
@@ -554,7 +619,7 @@ async function imageResources(p: Project) {
         const sectionId = b.src.slice("writer-visual:".length);
         const s = p.sections.find((sec) => sec.id === sectionId);
         if (s) {
-          images[b.id] = await svgRaster(
+          images[b.id] = await rasterWithTimeout(
             generateBlogInfographicSvg(s.infographicConfig),
           );
         }
@@ -570,12 +635,21 @@ async function imageResources(p: Project) {
   return images;
 }
 export async function pdfBytes(p: Project) {
-  const [fonts, images] = await Promise.all([loadFonts(), imageResources(p)]);
-  return articlePdf(articleModel(p), defaults, { ...fonts, images });
+  const safeArticle = ensureValidConversionArticle(articleModel(p), p);
+  const [fonts, images] = await Promise.all([
+    loadFonts(),
+    imageResources(p, safeArticle),
+  ]);
+  return articlePdf(safeArticle, defaults, {
+    ...fonts,
+    images,
+    sanitizeUnsupportedGlyphs: true,
+  });
 }
 export async function docxBytes(p: Project) {
-  return articleDocx(articleModel(p), defaults, {
-    images: await imageResources(p),
+  const safeArticle = ensureValidConversionArticle(articleModel(p), p);
+  return articleDocx(safeArticle, defaults, {
+    images: await imageResources(p, safeArticle),
     maxImages: 10,
   });
 }

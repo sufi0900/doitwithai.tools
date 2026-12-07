@@ -924,7 +924,7 @@ export type StudioGroundedSearchResult = {
 async function resolveGroundingRedirectUri(
   uri: string,
   signal?: AbortSignal,
-  maxWaitMs = 2200,
+  maxWaitMs = 3500,
 ): Promise<string> {
   if (!/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/i.test(uri)) {
     return uri;
@@ -932,31 +932,58 @@ async function resolveGroundingRedirectUri(
   if (signal?.aborted || maxWaitMs <= 300) {
     return uri;
   }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), Math.min(2200, maxWaitMs));
-  try {
-    const res = await fetch(uri, {
-      method: "HEAD",
-      redirect: "manual",
-      cache: "no-store",
-      signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
-    });
-    const loc = res.headers.get("location")?.trim();
-    if (!loc || !/^https?:\/\//i.test(loc)) return uri;
-    const parsed = new URL(loc);
-    if (
-      /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?|0\.0\.0\.0)/i.test(
-        parsed.hostname,
-      )
-    ) {
-      return uri;
+
+  const validateLocation = (loc: string | null | undefined): string | null => {
+    const trimmed = loc?.trim();
+    if (!trimmed || !/^https?:\/\//i.test(trimmed)) return null;
+    try {
+      const parsed = new URL(trimmed);
+      if (
+        /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?|0\.0\.0\.0)/i.test(
+          parsed.hostname,
+        )
+      ) {
+        return null;
+      }
+      if (/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/i.test(parsed.href)) {
+        return null;
+      }
+      return parsed.href;
+    } catch {
+      return null;
     }
-    return parsed.href;
-  } catch {
-    return uri;
-  } finally {
-    clearTimeout(timer);
-  }
+  };
+
+  const probeOnce = async (
+    method: "HEAD" | "GET",
+    timeoutMs: number,
+  ): Promise<string | null> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.max(350, timeoutMs));
+    try {
+      const res = await fetch(uri, {
+        method,
+        redirect: "manual",
+        cache: "no-store",
+        ...(method === "GET" ? { headers: { Range: "bytes=0-0" } } : {}),
+        signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
+      });
+      void res.body?.cancel?.().catch(() => {});
+      return validateLocation(res.headers.get("location"));
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const perProbeMs = Math.min(2000, Math.max(500, Math.floor(maxWaitMs * 0.55)));
+  const headResolved = await probeOnce("HEAD", perProbeMs);
+  if (headResolved) return headResolved;
+  if (signal?.aborted) return uri;
+
+  const getResolved = await probeOnce("GET", Math.min(2000, maxWaitMs - 200));
+  return getResolved || uri;
 }
 
 export async function executeStudioGroundedSearch(params: {
@@ -977,8 +1004,8 @@ export async function executeStudioGroundedSearch(params: {
     };
   }
 
-  const perAttemptTimeoutMs = Math.min(Math.max(params.timeoutMs ?? 12_000, 3_000), 12_000);
-  const totalDeadlineMs = Math.min(Math.max(params.timeoutMs ?? 12_000, 3_000), 12_000);
+  const perAttemptTimeoutMs = Math.min(Math.max(params.timeoutMs ?? 16_000, 3_000), 18_000);
+  const totalDeadlineMs = Math.min(Math.max(params.timeoutMs ?? 16_000, 3_000), 18_000);
   const deadlineMs = Date.now() + totalDeadlineMs;
 
   // 1. Optional Serper (Google SERP JSON) if configured
@@ -1117,7 +1144,7 @@ export async function executeStudioGroundedSearch(params: {
     };
   }
 
-  const groundingModels = ["gemini-flash-lite-latest", "gemini-flash-latest"];
+  const groundingModels = ["gemini-flash-latest", "gemini-flash-lite-latest"];
   const promptText = `Search the live web for current, authoritative facts, benchmarks, common practitioner questions, and official documentation about: "${query}".
 Language context: ${params.language || "English"}.
 Brief context: ${params.brief.slice(0, 600)}
@@ -1189,21 +1216,19 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
             .trim() || "";
         const meta = candidate?.groundingMetadata;
         const queriesUsed = (meta?.webSearchQueries || []).filter(Boolean).slice(0, 8);
-        const chunks = (meta?.groundingChunks || []).slice(0, 10);
+        const chunks = (meta?.groundingChunks || []).slice(0, 6);
         const supports = meta?.groundingSupports || [];
         const resolvedChunks = await Promise.all(
           chunks.map(async (chunk, chunkIdx) => {
             const rawUri = chunk.web?.uri?.trim();
             if (!rawUri || !/^https?:\/\//i.test(rawUri)) return null;
-            const remainingForRedirect = deadlineMs - Date.now();
-            const canonicalUri =
-              params.signal?.aborted || remainingForRedirect <= 400
-                ? rawUri
-                : await resolveGroundingRedirectUri(
-                    rawUri,
-                    params.signal,
-                    Math.min(2_500, remainingForRedirect),
-                  );
+            const canonicalUri = params.signal?.aborted
+              ? rawUri
+              : await resolveGroundingRedirectUri(
+                  rawUri,
+                  params.signal,
+                  3_500,
+                );
             const title = (chunk.web?.title || canonicalUri || "Web Source").trim();
             const supportText = supports
               .filter((s) => s.groundingChunkIndices?.includes(chunkIdx))
@@ -1220,13 +1245,17 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
             };
           }),
         );
-        const sources: Array<{ url: string; title: string; snippet: string }> = [];
+        const allSources: Array<{ url: string; title: string; snippet: string }> = [];
         const seen = new Set<string>();
         for (const item of resolvedChunks) {
           if (!item || seen.has(item.url)) continue;
           seen.add(item.url);
-          sources.push(item);
+          allSources.push(item);
         }
+        const resolvedOnly = allSources.filter(
+          (item) => !/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/i.test(item.url),
+        );
+        const sources = resolvedOnly.length > 0 ? resolvedOnly : allSources;
 
         if (params.requireUsableSources
           ? sources.some((source) => source.snippet.trim() && !source.snippet.startsWith("Live grounded search reference"))

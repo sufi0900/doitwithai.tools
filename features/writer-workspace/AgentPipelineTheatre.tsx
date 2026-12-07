@@ -118,6 +118,13 @@ export function AgentPipelineTheatre({
   const { run, research, featuredBanner, serpTitles } = workspace(project);
   const rawStages = run.stages?.length ? run.stages : INITIAL_PIPELINE_STAGES;
   const paused = job?.status === "paused";
+  const orderedStages = useMemo(() => {
+    const idxOf = (id: PipelineStageId) => {
+      const i = ORDERED_STAGE_IDS.indexOf(id);
+      return i === -1 ? 999 : i;
+    };
+    return [...rawStages].sort((a, b) => idxOf(a.id) - idxOf(b.id));
+  }, [rawStages]);
   const isDone = job?.status === "done";
   const section = project.sections.find((item) => item.id === run.current);
   const written = project.sections.filter((item) => isSectionWritten(item));
@@ -157,10 +164,14 @@ export function AgentPipelineTheatre({
 
     const currentIdx = ORDERED_STAGE_IDS.indexOf(displayedStage);
     const targetIdx = ORDERED_STAGE_IDS.indexOf(backendActiveStage);
-    const nextStage =
-      targetIdx > currentIdx && currentIdx >= 0
-        ? ORDERED_STAGE_IDS[currentIdx + 1]!
-        : backendActiveStage;
+    // Strictly monotonic forward-only progression while busy (reset only for brand-new job start)
+    if (targetIdx <= currentIdx && currentIdx >= 0) {
+      if (backendProgress <= 4 && backendActiveStage === "analyze") {
+        setDisplayedStage("analyze");
+      }
+      return;
+    }
+    const nextStage = ORDERED_STAGE_IDS[currentIdx + 1] ?? backendActiveStage;
 
     const elapsed = Date.now() - stageEnteredAtRef.current;
     const waitMs = Math.max(0, STAGE_MIN_DWELL_MS - elapsed);
@@ -657,13 +668,14 @@ export function AgentPipelineTheatre({
       <section className={styles.stageSection} aria-labelledby="writer-stage-heading">
         <h3 id="writer-stage-heading">Writing stages</h3>
         <ul className={styles.stageGrid}>
-          {rawStages.map((stage) => {
+          {orderedStages.map((stage) => {
             const { label, Icon } = stageDisplay[stage.id];
             const thisIdx = ORDERED_STAGE_IDS.indexOf(stage.id);
             // Strictly highlight ONLY ONE active stage card at a time while busy
             const isSingleActive = busy && stage.id === displayedStage;
             const isDoneVisual =
-              stage.status === "done" && (!busy || (thisIdx >= 0 && thisIdx < displayedStageIdx));
+              (stage.status === "done" && (!busy || (thisIdx >= 0 && thisIdx < displayedStageIdx))) ||
+              (thisIdx >= 0 && thisIdx < displayedStageIdx && stage.status !== "skipped" && stage.status !== "error");
             const isErrorState =
               stage.status === "error" || (stage.status === "active" && !busy && !paused);
 

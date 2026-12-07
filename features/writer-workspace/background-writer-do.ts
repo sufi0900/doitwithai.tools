@@ -652,7 +652,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         try {
           const res = await withHardTimeout(
             atomic!.runResearchSubStep("web_research", stepAbort, revision),
-            18_000,
+            28_000,
             "web_research",
           );
           providerUsed = res.provider;

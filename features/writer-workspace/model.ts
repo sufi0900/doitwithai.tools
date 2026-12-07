@@ -1,4 +1,5 @@
 import { normalizeTrackedTerm, termMatcher } from "./term-matches";
+import { classifyInternalPageType, cleanNaturalTitle } from "./internal-link-rules";
 import { createNewBlogProjectState } from "@/lib/blog-writer/project-state";
 import type { BlogSectionNode } from "@/lib/blog-writer/canonical-state";
 import { reviewAlt } from "@/features/alt-text/review";
@@ -970,10 +971,16 @@ export function articleModel(p: Project): Article {
     published: "",
     source: safeUrl(p.metaPack.canonicalUrl),
     blocks,
-    links: workspace(p).references.map((r) => ({
-      label: r.title || r.url,
-      url: r.url,
-    })),
+    links: workspace(p).references.map((r) => {
+      const pageType = classifyInternalPageType(r.url, r.title || "");
+      const cleanLabel = r.title
+        ? cleanNaturalTitle(r.url, r.title, pageType)
+        : cleanNaturalTitle(r.url, "", pageType);
+      return {
+        label: cleanLabel || r.url,
+        url: r.url,
+      };
+    }),
     warnings: [],
     method: "Editable writer document",
     brand: {

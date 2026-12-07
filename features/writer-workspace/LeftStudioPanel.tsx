@@ -227,7 +227,20 @@ export function LeftStudioPanel({
 
   if (embedded && activeTab === "seo") {
     const internal = new Map(internalLinks.filter((link) => safeUrl(link.url)).map((link) => [safeUrl(link.url), link]));
-    const external = new Map(externalLinks.filter((link) => safeUrl(link.url) && !internal.has(safeUrl(link.url))).map((link) => [safeUrl(link.url), link]));
+    const allResearchedRaw = [
+      ...(w.research?.researchedWebSources || []).map((item) => ({
+        url: item.url,
+        title: item.title,
+        anchor: item.anchorText || item.title,
+        snippet: item.snippet,
+      })),
+      ...externalLinks,
+    ];
+    const external = new Map(
+      allResearchedRaw
+        .filter((link) => safeUrl(link.url) && !internal.has(safeUrl(link.url)))
+        .map((link) => [safeUrl(link.url), link]),
+    );
     const linkedExternal = new Map<string, { title: string; url: string; snippet: string }>();
     for (const rawHref of linkedUrls) {
       const cleanHref = safeUrl(rawHref);
@@ -297,7 +310,12 @@ export function LeftStudioPanel({
           {linkList(internal, "internal")}
         </details>
         <details className={s.seoInspectorGroup} open>
-          <summary>Authority links in article <small>{linkedExternal.size}</small></summary>
+          <summary>External links in article <small>{linkedExternal.size}</small></summary>
+          {linkedExternal.size > 0 && (
+            <p className={s.inspectorLinkNotice}>
+              Review these external links before publishing and confirm you want to keep them.
+            </p>
+          )}
           {linkList(linkedExternal, "authority-linked")}
         </details>
         <details className={s.seoInspectorGroup} open>
@@ -929,9 +947,14 @@ export function LeftStudioPanel({
             <div className={s.seoBlockHeader}>
               <strong>
                 <ExternalLink className="w-3.5 h-3.5 inline mr-1" aria-hidden />
-                Authority External References ({externalLinks.length})
+                External Research &amp; Authority Sources ({externalLinks.length})
               </strong>
             </div>
+            {externalLinks.length > 0 && (
+              <p className={s.leftMetaSub}>
+                Review any external links added to your draft before publishing and confirm you want to keep them.
+              </p>
+            )}
             {externalLinks.length ? (
               <div className={s.linkSuggestionList}>
                 {externalLinks.slice(0, 6).map((ext) => {

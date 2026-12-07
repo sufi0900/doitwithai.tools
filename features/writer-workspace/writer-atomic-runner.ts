@@ -84,7 +84,7 @@ export function createAtomicRunner(
         stageId: "web_research",
         label: "Gathering grounded web sources & authority references...",
         detail: "Gathering live grounded web sources",
-        timeoutMs: timeouts?.web_research ?? 18_000,
+        timeoutMs: timeouts?.web_research ?? 28_000,
       },
       keyword_intent: {
         stageId: "keywords",

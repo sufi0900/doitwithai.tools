@@ -1598,7 +1598,11 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         </p>
       )}
       {(message || background.error && !showOnboardingHero && !showBackgroundCheckpoint) && (
-        <div className={styles.notice} role="status">
+        <div
+          className={styles.notice}
+          role="status"
+          style={isStudioEmbedded ? { position: "sticky", top: 8, zIndex: 30 } : undefined}
+        >
           <span>{message || background.error}</span>
           <button
             type="button"

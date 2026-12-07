@@ -176,6 +176,7 @@ export type ResearchPacket = {
   visualDirectives?: string[];
   internalLinks: ResearchLinkItem[];
   externalLinks: ResearchLinkItem[];
+  researchedWebSources?: ResearchLinkItem[];
   quickAnswerTargetWords?: number;
   fetchedAt?: string;
   siteScanned?: string;

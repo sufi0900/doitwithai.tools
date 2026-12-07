@@ -26,7 +26,6 @@ import { parseBrief, parseBriefDirectives } from "./model";
 import {
   classifyBriefAndBuildContract,
   DOITWITHAI_CAPABILITY_CATALOG,
-  isFirstPartyAuthorityUrl,
 } from "./niche-policies";
 import {
   domainsMatch,
@@ -300,6 +299,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           visualDirectives: directives.visualHints,
           internalLinks: overrides.internalLinks ?? prev.internalLinks ?? [],
           externalLinks: externalLinks.slice(0, 8),
+          researchedWebSources: (overrides.researchedWebSources ?? prev.researchedWebSources ?? []).slice(0, 8),
           quickAnswerTargetWords: 50,
           fetchedAt: new Date().toISOString(),
           siteScanned: overrides.siteScanned ?? prev.siteScanned,
@@ -425,9 +425,9 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
       }
 
       if (data.stage === "web_research") {
-        const webResearchMs = deps.timeouts?.webResearchMs ?? 16_000;
-        const searchMs = deps.timeouts?.searchMs ?? 11_000;
-        const competitorInnerMs = deps.timeouts?.competitorInnerMs ?? 5_000;
+        const webResearchMs = deps.timeouts?.webResearchMs ?? 24_000;
+        const searchMs = deps.timeouts?.searchMs ?? 16_000;
+        const competitorInnerMs = deps.timeouts?.competitorInnerMs ?? 5_500;
 
         let cacheHit = false;
         let grounded: StudioGroundedSearchResult = {
@@ -450,6 +450,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
             timeoutMs: webResearchMs,
             label: "web_research",
             run: async (stageSignal) => {
+              const stageStartedAt = Date.now();
               if (data.includeWebResearch) {
                 const cached = await getCachedTopicSearch<
                   StudioGroundedSearchResult,
@@ -461,30 +462,37 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                   grounded = cached.groundedResult;
                   webRes = cached.webResult || webRes;
                 } else {
-                  const [gOut, wOut] = await Promise.all([
-                    deps.groundedSearch
-                      ? runBoundedStep({
-                          outerSignal: stageSignal,
-                          timeoutMs: searchMs,
-                          label: "grounded_search",
-                          run: (s) =>
-                            deps.groundedSearch!({
-                              query: focusKw,
-                              brief: data.brief,
-                              language: data.language,
-                              timeoutMs: searchMs,
-                              signal: s,
-                            }),
-                        }).catch(() => {
-                          nonBlockingWarnings.push(
-                            "Live grounded search timed out — using partial/fallback sources.",
-                          );
-                          return grounded;
-                        })
-                      : Promise.resolve(grounded),
-                    runBoundedStep({
+                  grounded = deps.groundedSearch
+                    ? await runBoundedStep({
+                        outerSignal: stageSignal,
+                        timeoutMs: searchMs,
+                        label: "grounded_search",
+                        run: (s) =>
+                          deps.groundedSearch!({
+                            query: focusKw,
+                            brief: data.brief,
+                            language: data.language,
+                            timeoutMs: searchMs,
+                            signal: s,
+                          }),
+                      }).catch(() => {
+                        nonBlockingWarnings.push(
+                          "Live grounded search timed out — using partial/fallback sources.",
+                        );
+                        return grounded;
+                      })
+                    : grounded;
+
+                  // Cost & Cloudflare subrequest guardrail: only query public Wikipedia/DDG fallback
+                  // if live grounded search returned fewer than 2 usable URLs.
+                  if ((grounded.groundedSources?.length ?? 0) < 2 && !stageSignal.aborted) {
+                    const remainingBudgetMs = Math.max(
+                      3_500,
+                      Math.min(searchMs, webResearchMs - (Date.now() - stageStartedAt) - competitorInnerMs - 1_000),
+                    );
+                    webRes = await runBoundedStep({
                       outerSignal: stageSignal,
-                      timeoutMs: searchMs,
+                      timeoutMs: remainingBudgetMs,
                       label: "public_authority_links",
                       run: (s) =>
                         discoverPublicAuthorityLinks(topic, focusKw, data.language, s, fetcher),
@@ -493,10 +501,9 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                         "Public authority link scan timed out — continuing.",
                       );
                       return webRes;
-                    }),
-                  ]);
-                  grounded = gOut;
-                  webRes = wOut;
+                    });
+                  }
+
                   if (grounded.groundedSources.length > 0) {
                     await setCachedTopicSearch(
                       focusKw,
@@ -514,8 +521,19 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
 
               const rawExternal: ResearchLinkItem[] = [];
               const seen = new Set<string>();
+              const isValidPublicCandidate = (rawUrl: string): boolean => {
+                if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return false;
+                if (/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/i.test(rawUrl)) {
+                  return false;
+                }
+                if (data.websiteUrl && domainsMatch(rawUrl, data.websiteUrl)) {
+                  return false;
+                }
+                return true;
+              };
+
               for (const gs of grounded.groundedSources || []) {
-                if (gs.url && !seen.has(gs.url) && isFirstPartyAuthorityUrl(gs.url, data.websiteUrl)) {
+                if (isValidPublicCandidate(gs.url) && !seen.has(gs.url)) {
                   seen.add(gs.url);
                   rawExternal.push({
                     url: gs.url,
@@ -527,7 +545,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 }
               }
               for (const wl of webRes.links) {
-                if (wl.url && !seen.has(wl.url) && isFirstPartyAuthorityUrl(wl.url, data.websiteUrl)) {
+                if (isValidPublicCandidate(wl.url) && !seen.has(wl.url)) {
                   seen.add(wl.url);
                   rawExternal.push(wl);
                 }
@@ -570,25 +588,36 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 }
               }
 
+              const competitorCandidateUrls = Array.from(
+                new Set([
+                  ...partitionedExternal.competitorIntelBucket.map((l) => l.url),
+                  ...rawExternal.map((l) => l.url),
+                  ...mergedExternal.map((l) => l.url),
+                ]),
+              )
+                .filter(
+                  (u) =>
+                    u !== data.refreshSource?.url &&
+                    (!data.websiteUrl || !domainsMatch(u, data.websiteUrl)),
+                )
+                .slice(0, 3);
+
               const [benchmarks, declaredInsights] = await Promise.all([
-                mergedExternal.length > 0
+                competitorCandidateUrls.length > 0
                   ? runBoundedStep({
                       outerSignal: stageSignal,
                       timeoutMs: competitorInnerMs,
                       label: "competitor_benchmarks",
                       run: (s) =>
                         analyzeCompetitorUrls(
-                          mergedExternal
-                            .slice(0, 2)
-                            .map((l) => l.url)
-                            .filter((u) => u !== data.refreshSource?.url),
+                          competitorCandidateUrls,
                           effectiveTargetWords,
                           s,
                           fetcher,
                         ),
                     }).catch(() => {
                       nonBlockingWarnings.push(
-                        "Competitor benchmark scan timed out at 5s — using default benchmarks.",
+                        "Competitor benchmark scan timed out at 5.5s — using default benchmarks.",
                       );
                       return defaultBenchmarks(effectiveTargetWords);
                     })
@@ -642,6 +671,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                   cacheHit,
                   packet: makeBasePacket({
                     externalLinks: mergedExternal,
+                    researchedWebSources: rawExternal.slice(0, 8),
                     researchMode,
                     groundedSummary: grounded.groundedSummary || undefined,
                     searchQueriesUsed: grounded.searchQueries,

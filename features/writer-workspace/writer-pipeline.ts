@@ -37,12 +37,12 @@ import {
 
 export const INITIAL_PIPELINE_STAGES: PipelineStageRecord[] = [
   { id: "analyze", label: "Deep Brief & Prompt Analyzer", status: "pending" },
-  { id: "keywords", label: "Keyword, Intent & Entity Strategist", status: "pending" },
-  { id: "web_research", label: "Live Web & Authority Source Research", status: "pending" },
   { id: "internal_links", label: "Website Internal Link Discovery", status: "pending" },
+  { id: "web_research", label: "Live Web & Authority Source Research", status: "pending" },
+  { id: "keywords", label: "Keyword, Intent & Entity Strategist", status: "pending" },
   { id: "serp_meta", label: "SERP Meta Titles, Descriptions & Slug", status: "pending" },
-  { id: "featured_image", label: "16:9 Featured Banner + Alt Text Agent", status: "pending" },
   { id: "outline", label: "Semantic Outline & 50-Word AEO Box", status: "pending" },
+  { id: "featured_image", label: "16:9 Featured Banner + Alt Text Agent", status: "pending" },
   { id: "sections", label: "Section-by-Section Content Writer", status: "pending" },
   { id: "infographics", label: "Visual Infographics + WCAG Alt Text", status: "pending" },
   { id: "readability_eeat", label: "Readability, FAQ & E-E-A-T Reviewer", status: "pending" },
