@@ -22,6 +22,7 @@ export const maxDuration = 45;
 
 const requestSchema = z.object({
   message: z.string().min(2).max(2500),
+  threadSummary: z.string().max(1000).optional(),
   history: z
     .array(
       z.object({
@@ -87,6 +88,7 @@ const requestSchema = z.object({
 
 const copilotReplySchema = z.object({
   reply: z.string().min(20).max(4200),
+  updatedThreadSummary: z.string().max(900).optional(),
   improvedCopy: z
     .object({
       label: z.string().min(2).max(90),
@@ -276,11 +278,13 @@ export async function POST(request: Request) {
     const validArticleIdSet = new Set(
       (body.workspaceSnapshot?.articles || []).map((a) => a.id),
     );
+    const shouldRefreshSummary =
+      body.history.length >= 6 || Boolean(body.threadSummary);
 
     const { data } = await generateStudioStructured({
       schema: copilotReplySchema,
-      schemaName: "studio_doit_ai_reply_v2",
-      maxOutputTokens: 2600,
+      schemaName: "studio_doit_ai_reply_v3",
+      maxOutputTokens: 2700,
       timeoutMs: 30_000,
       temperature: 0.35,
       systemPrompt: `You are **DoIt AI**, the intelligent, site-aware SEO, content, and growth agent inside DoItWithAI Studio.
@@ -295,6 +299,11 @@ Strict Rules:
 - **Read-Only Safety**: NEVER claim you edited or saved changes inside the user's dashboard.
   - If \`selectedItemContext\` IS provided: analyze the exact content and return a ready-to-paste upgraded version in \`improvedCopy\` (user will copy and paste it themselves).
   - If the user asks to improve/rewrite a specific article, social post, or email newsletter WITHOUT \`selectedItemContext\` attached, ask which one they want to improve and populate \`selectableItems\` (up to 4 items using exact \`articleId\` values from \`workspaceSnapshot.articles\` plus \`kind\`: \`"article" | "social" | "email"\` and optional \`channel\` like \`"LinkedIn"\`).
+- **Rolling Thread Memory**: ${
+        shouldRefreshSummary
+          ? "Update `updatedThreadSummary` in 2-3 compact sentences capturing the user's ongoing goals, items reviewed, and agreed strategy so future turns stay token-efficient."
+          : "You may omit `updatedThreadSummary` on short threads."
+      }
 - **High-Craft Formatting**: Write clear, scannable Markdown (\`###\` headings, short bullets with **bold lead-ins**, natural inline links to \`matchedGuides\` or \`liveWebResearch.sources\` when relevant). Zero generic filler.
 - **Dashboard Navigation**: Populate \`dashboardActions\` (1–3 items) using ONLY valid Studio routes:
   - \`/studio/writer\` (or \`/studio/writer?mode=editor&articleId=<id>\` using exact IDs from \`workspaceSnapshot.articles\`)
@@ -303,6 +312,7 @@ Strict Rules:
 - Return valid JSON only.`,
       userPrompt: JSON.stringify({
         userQuestion: body.message,
+        priorThreadSummary: body.threadSummary || null,
         recentHistory: body.history.slice(-6),
         connectedWebsite: body.siteContext || null,
         workspaceSnapshot: body.workspaceSnapshot || null,
@@ -356,6 +366,7 @@ Strict Rules:
     return NextResponse.json({
       ok: true,
       reply: data.reply,
+      updatedThreadSummary: data.updatedThreadSummary,
       improvedCopy: data.improvedCopy,
       selectableItems: safeSelectableItems,
       dashboardActions: safeActions,

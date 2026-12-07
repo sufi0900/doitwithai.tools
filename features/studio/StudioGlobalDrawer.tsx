@@ -1,6 +1,7 @@
 "use client";
 
 import { authorizedWebsiteFetch } from "@/features/website-builder/lib/supabase/browser";
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -12,14 +13,17 @@ import {
   Copy,
   FileText,
   Globe,
+  History,
   Image as ImageIcon,
   Loader2,
   Mail,
+  MessageSquare,
   Paperclip,
   Plus,
   Send,
   Share2,
   Sparkles,
+  Trash2,
   Wrench,
   X,
 } from "lucide-react";
@@ -100,10 +104,19 @@ type EnrichedCopilotMessage = StudioCopilotMessage & {
   liveWebSources?: LiveWebSourceItem[];
 };
 
+interface DoItAiThreadRecord {
+  id: string;
+  title: string;
+  summary?: string;
+  messages: EnrichedCopilotMessage[];
+  updatedAtIso: string;
+}
+
 interface CopilotApiResponse {
   ok?: boolean;
   error?: string;
   reply?: string;
+  updatedThreadSummary?: string;
   improvedCopy?: ImprovedCopyBlock;
   selectableItems?: SelectableItemChip[];
   dashboardActions?: DashboardActionItem[];
@@ -113,6 +126,61 @@ interface CopilotApiResponse {
   recommendedVisuals?: RecommendedVisualItem[];
   liveWebSources?: LiveWebSourceItem[];
   followUps?: string[];
+}
+
+function threadsStorageKey(siteKey: string): string {
+  return `diwa:doit-ai-threads:v1:${siteKey}`;
+}
+
+function loadThreadsForSite(
+  siteKey: string,
+  legacyMessages: EnrichedCopilotMessage[],
+): DoItAiThreadRecord[] {
+  try {
+    const raw = accountLocalStorage.getItem(threadsStorageKey(siteKey));
+    if (raw) {
+      const parsed = JSON.parse(raw) as DoItAiThreadRecord[];
+      if (Array.isArray(parsed)) {
+        return parsed.slice(0, 25);
+      }
+    }
+  } catch {}
+  if (legacyMessages.length > 0) {
+    const firstUser = legacyMessages.find((m) => m.role === "user");
+    const migrated: DoItAiThreadRecord = {
+      id: `thr-legacy-${siteKey}`,
+      title: (firstUser?.content || "Previous Strategy Chat").slice(0, 64),
+      messages: legacyMessages,
+      updatedAtIso:
+        legacyMessages.at(-1)?.createdAtIso || new Date().toISOString(),
+    };
+    saveThreadsForSite(siteKey, [migrated]);
+    return [migrated];
+  }
+  return [];
+}
+
+function saveThreadsForSite(siteKey: string, threads: DoItAiThreadRecord[]) {
+  try {
+    accountLocalStorage.setItem(
+      threadsStorageKey(siteKey),
+      JSON.stringify(threads.slice(0, 25)),
+    );
+  } catch {}
+}
+
+function formatThreadTime(iso: string): string {
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return "";
+  const diffMin = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if (diffMin < 1) return "Just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return new Date(ts).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
 }
 
 async function readWorkspaceItemContent(
@@ -363,7 +431,13 @@ function RichMarkdownBody({
 export default function StudioGlobalDrawer({ activeSite }: Props) {
   const router = useRouter();
   const [drawer, setDrawer] = useState<StudioDrawerAction>({ type: "close" });
+  const [threads, setThreads] = useState<DoItAiThreadRecord[]>([]);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [messages, setMessages] = useState<EnrichedCopilotMessage[]>([]);
+  const [threadSummary, setThreadSummary] = useState<string | undefined>(
+    undefined,
+  );
   const [input, setInput] = useState("");
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -380,10 +454,21 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
 
   useEffect(() => {
     const state = loadStudioState();
-    setMessages(
-      (state.copilotMessagesBySite[siteKey] || []) as EnrichedCopilotMessage[],
-    );
+    const legacy = (state.copilotMessagesBySite[siteKey] ||
+      []) as EnrichedCopilotMessage[];
+    const loadedThreads = loadThreadsForSite(siteKey, legacy);
+    setThreads(loadedThreads);
+    if (loadedThreads.length > 0) {
+      setActiveThreadId(loadedThreads[0].id);
+      setMessages(loadedThreads[0].messages);
+      setThreadSummary(loadedThreads[0].summary);
+    } else {
+      setActiveThreadId(null);
+      setMessages([]);
+      setThreadSummary(undefined);
+    }
     setAttachedItem(null);
+    setHistoryOpen(false);
   }, [siteKey]);
 
   useEffect(() => {
@@ -408,6 +493,65 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, sending]);
+
+  const persistActiveThread = (
+    targetThreadId: string,
+    nextMessages: EnrichedCopilotMessage[],
+    nextSummary?: string,
+    fallbackTitle?: string,
+  ) => {
+    const nowIso = new Date().toISOString();
+    setThreads((prev) => {
+      const existing = prev.find((t) => t.id === targetThreadId);
+      const firstUserMsg = nextMessages.find((m) => m.role === "user");
+      const title =
+        existing?.title ||
+        (fallbackTitle || firstUserMsg?.content || "Strategy Chat")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 64);
+      const updatedRecord: DoItAiThreadRecord = {
+        id: targetThreadId,
+        title,
+        summary: nextSummary ?? existing?.summary,
+        messages: nextMessages,
+        updatedAtIso: nowIso,
+      };
+      const nextList = [
+        updatedRecord,
+        ...prev.filter((t) => t.id !== targetThreadId),
+      ].slice(0, 25);
+      saveThreadsForSite(siteKey, nextList);
+      return nextList;
+    });
+    appendCopilotMessages(siteKey, nextMessages);
+  };
+
+  const handleSelectThread = (thread: DoItAiThreadRecord) => {
+    setActiveThreadId(thread.id);
+    setMessages(thread.messages);
+    setThreadSummary(thread.summary);
+    setAttachedItem(null);
+    setHistoryOpen(false);
+  };
+
+  const handleDeleteThread = (threadId: string) => {
+    const nextList = threads.filter((t) => t.id !== threadId);
+    setThreads(nextList);
+    saveThreadsForSite(siteKey, nextList);
+    if (activeThreadId === threadId) {
+      if (nextList.length > 0) {
+        setActiveThreadId(nextList[0].id);
+        setMessages(nextList[0].messages);
+        setThreadSummary(nextList[0].summary);
+      } else {
+        setActiveThreadId(null);
+        setMessages([]);
+        setThreadSummary(undefined);
+        appendCopilotMessages(siteKey, []);
+      }
+    }
+  };
 
   const openItemPicker = async () => {
     setPickerOpen((v) => !v);
@@ -457,9 +601,11 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
   };
 
   const handleNewChat = () => {
+    setActiveThreadId(null);
     setMessages([]);
+    setThreadSummary(undefined);
     setAttachedItem(null);
-    appendCopilotMessages(siteKey, []);
+    setHistoryOpen(false);
   };
 
   const sendQuestion = async (
@@ -470,6 +616,8 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
     if (!trimmed || sending) return;
 
     const itemToSend = explicitItem !== undefined ? explicitItem : attachedItem;
+    const targetThreadId = activeThreadId || `thr-${Date.now()}`;
+    if (!activeThreadId) setActiveThreadId(targetThreadId);
 
     const userMsg: EnrichedCopilotMessage = {
       id: `u-${Date.now()}`,
@@ -483,6 +631,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
     setMessages(nextHistory);
     setInput("");
     setAttachedItem(null);
+    setHistoryOpen(false);
     setSending(true);
 
     try {
@@ -539,6 +688,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: trimmed,
+          ...(threadSummary ? { threadSummary } : {}),
           history: nextHistory.slice(-6).map((m) => ({
             role: m.role,
             content: m.content,
@@ -593,9 +743,14 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
         followUps: payload.followUps,
       };
 
+      const nextSummary = payload.updatedThreadSummary || threadSummary;
+      if (payload.updatedThreadSummary) {
+        setThreadSummary(payload.updatedThreadSummary);
+      }
+
       const updated = [...nextHistory, replyMsg];
       setMessages(updated);
-      appendCopilotMessages(siteKey, updated);
+      persistActiveThread(targetThreadId, updated, nextSummary, trimmed);
     } catch {
       const fallbackMsg: EnrichedCopilotMessage = {
         id: `a-${Date.now()}`,
@@ -604,7 +759,9 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
           "Connection interrupted. Please retry your question in a moment.",
         createdAtIso: new Date().toISOString(),
       };
-      setMessages([...nextHistory, fallbackMsg]);
+      const updated = [...nextHistory, fallbackMsg];
+      setMessages(updated);
+      persistActiveThread(targetThreadId, updated, threadSummary, trimmed);
     } finally {
       setSending(false);
     }
@@ -665,18 +822,36 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
-            {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={handleNewChat}
-                title="Start a new chat"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#5271FF]/40 hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300 dark:hover:text-[#9aabff]"
-              >
-                <Plus size={13} />
-                <span>New Chat</span>
-              </button>
-            )}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setHistoryOpen((v) => !v)}
+              title="Past chat sessions"
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                historyOpen
+                  ? "border-[#5271FF] bg-[#5271FF]/10 text-[#5271FF] dark:text-[#9aabff]"
+                  : "border-slate-200 text-slate-600 hover:border-[#5271FF]/40 hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300 dark:hover:text-[#9aabff]"
+              }`}
+            >
+              <History size={13} />
+              <span>History</span>
+              {threads.length > 0 && (
+                <span className="rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">
+                  {threads.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNewChat}
+              title="Start a new chat"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#5271FF]/40 hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300 dark:hover:text-[#9aabff]"
+            >
+              <Plus size={13} />
+              <span>New</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setDrawer({ type: "close" })}
@@ -687,6 +862,72 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
             </button>
           </div>
         </div>
+
+        {/* Multi-Thread History Panel */}
+        {historyOpen && (
+          <div className="border-b border-slate-200 bg-slate-50/95 px-5 py-3 dark:border-slate-800 dark:bg-[#0D1526]">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Saved Chats ({threads.length})
+              </span>
+              <button
+                type="button"
+                onClick={handleNewChat}
+                className="text-[11px] font-semibold text-[#5271FF] hover:underline dark:text-[#9aabff]"
+              >
+                + Start New Chat
+              </button>
+            </div>
+            {threads.length > 0 ? (
+              <div className="max-h-52 space-y-1.5 overflow-y-auto">
+                {threads.map((thr) => {
+                  const isCurrent = thr.id === activeThreadId;
+                  return (
+                    <div
+                      key={thr.id}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition ${
+                        isCurrent
+                          ? "border-[#5271FF] bg-[#5271FF]/10 text-slate-900 dark:text-white"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-[#5271FF]/40 dark:border-slate-800 dark:bg-[#0B1222] dark:text-slate-300"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSelectThread(thr)}
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                      >
+                        <MessageSquare
+                          size={13}
+                          className="shrink-0 text-[#5271FF]"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold">{thr.title}</p>
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                            {thr.messages.length} msgs ·{" "}
+                            {formatThreadTime(thr.updatedAtIso)}
+                          </p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteThread(thr.id)}
+                        title="Delete chat"
+                        aria-label="Delete chat"
+                        className="rounded p-1 text-slate-400 hover:bg-rose-500/10 hover:text-rose-500"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                No saved chat sessions yet for this website.
+              </p>
+            )}
+          </div>
+        )}
 
         {/* SITE-AWARE DOIT AI CHAT */}
         <div className="flex flex-1 flex-col overflow-hidden">
