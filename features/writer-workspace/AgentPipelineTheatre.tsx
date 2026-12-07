@@ -74,21 +74,25 @@ const SUB_STEP_TO_STAGE: Record<WriterSubStep, PipelineStageId> = {
   serp_outline: "outline",
   featured_image: "featured_image",
   draft_section: "sections",
-  editorial_review: "readability_eeat",
+  editorial_review: "social_video",
 };
 
-const SUB_STEP_CEILING: Record<WriterSubStep, number> = {
-  brief_policy: 9,
-  internal_links: 15,
+const STAGE_PROGRESS_CEILING: Record<PipelineStageId, number> = {
+  analyze: 8,
+  internal_links: 14,
   web_research: 21,
-  keyword_intent: 25,
-  serp_outline: 28,
-  featured_image: 30,
-  draft_section: 89,
-  editorial_review: 99,
+  keywords: 26,
+  serp_meta: 30,
+  outline: 34,
+  featured_image: 38,
+  sections: 80,
+  infographics: 87,
+  readability_eeat: 93,
+  social_video: 98,
 };
 
-const STAGE_MIN_DWELL_MS = 3800;
+const STAGE_MIN_DWELL_MS = 3200;
+const FINAL_STAGE_DWELL_MS = 1600;
 
 function hostFromUrl(rawUrl: string): string {
   try {
@@ -96,6 +100,17 @@ function hostFromUrl(rawUrl: string): string {
   } catch {
     return rawUrl;
   }
+}
+
+function WorkingDots({ active }: { active: boolean }) {
+  if (!active) return null;
+  return (
+    <span className={styles.workingDots} aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </span>
+  );
 }
 
 export function AgentPipelineTheatre({
@@ -115,7 +130,7 @@ export function AgentPipelineTheatre({
   actionPending?: boolean;
   error?: string;
 }) {
-  const { run, research, featuredBanner, serpTitles } = workspace(project);
+  const { run, research, featuredBanner, serpTitles, socialPack } = workspace(project);
   const rawStages = run.stages?.length ? run.stages : INITIAL_PIPELINE_STAGES;
   const paused = job?.status === "paused";
   const orderedStages = useMemo(() => {
@@ -129,31 +144,35 @@ export function AgentPipelineTheatre({
   const section = project.sections.find((item) => item.id === run.current);
   const written = project.sections.filter((item) => isSectionWritten(item));
   const latest = written.at(-1);
+  const latestVisualSection = useMemo(
+    () =>
+      [...written]
+        .reverse()
+        .find((item) => (item.infographicConfig?.nodes?.length || 0) > 0) ||
+      latest,
+    [latest, written],
+  );
   const diagrams = written.filter((item) => item.infographicConfig?.nodes?.length).length;
-  const step =
-    job?.step ??
-    (run.stage === "sections"
-      ? "draft"
-      : run.stage === "outline" || run.stage === "serp_meta" || run.stage === "featured_image"
-        ? "outline"
-        : "research");
-  const activeStep = steps.indexOf(step);
 
   // Determine the single canonical backend active stage
   const backendActiveStage: PipelineStageId = useMemo(() => {
+    if (isDone) return "social_video";
     if (job?.subStep && SUB_STEP_TO_STAGE[job.subStep]) {
       return SUB_STEP_TO_STAGE[job.subStep];
     }
-    const firstActive = rawStages.find((s) => s.status === "active");
+    const firstActive = orderedStages.find((s) => s.status === "active");
     if (firstActive) return firstActive.id;
     if (run.stage && stageDisplay[run.stage]) return run.stage;
     return "analyze";
-  }, [job?.subStep, rawStages, run.stage]);
+  }, [isDone, job?.subStep, orderedStages, run.stage]);
 
-  // Smooth step-by-step pacing: enforce ~3.8s visual dwell per stage so fast cached
-  // stages transition calmly one-by-one rather than flashing or lighting up in parallel.
+  // Smooth step-by-step pacing: enforce calm visual dwell per stage and cleanly step
+  // through infographics -> readability_eeat -> social_video during finalization.
   const [displayedStage, setDisplayedStage] = useState<PipelineStageId>(backendActiveStage);
   const stageEnteredAtRef = useRef<number>(Date.now());
+
+  const backendProgress =
+    job?.progress ?? writerProgress(project, job?.step ?? "research", isDone, job?.subStep);
 
   useEffect(() => {
     if (!busy || isDone) {
@@ -172,38 +191,53 @@ export function AgentPipelineTheatre({
       return;
     }
     const nextStage = ORDERED_STAGE_IDS[currentIdx + 1] ?? backendActiveStage;
+    const isFinalPhase =
+      currentIdx >= ORDERED_STAGE_IDS.indexOf("sections") && targetIdx > currentIdx;
+    const dwellMs = isFinalPhase ? FINAL_STAGE_DWELL_MS : STAGE_MIN_DWELL_MS;
 
     const elapsed = Date.now() - stageEnteredAtRef.current;
-    const waitMs = Math.max(0, STAGE_MIN_DWELL_MS - elapsed);
+    const waitMs = Math.max(0, dwellMs - elapsed);
     const timer = window.setTimeout(() => {
       stageEnteredAtRef.current = Date.now();
       setDisplayedStage(nextStage);
     }, waitMs);
 
     return () => window.clearTimeout(timer);
-  }, [backendActiveStage, displayedStage, busy, isDone]);
+  }, [backendActiveStage, backendProgress, displayedStage, busy, isDone]);
 
-  // Smooth 1%-by-1% honest progress counter that never crosses the next backend milestone early
-  const backendProgress =
-    job?.progress ?? writerProgress(project, step, isDone, job?.subStep);
+  // Map displayed stage to the 4 left-hand milestones so milestones & cards stay 100% synced
+  const displayedStageIdx = ORDERED_STAGE_IDS.indexOf(displayedStage);
+  const step: WriterStep = useMemo(() => {
+    if (displayedStageIdx >= ORDERED_STAGE_IDS.indexOf("readability_eeat")) return "review";
+    if (displayedStageIdx >= ORDERED_STAGE_IDS.indexOf("sections")) return "draft";
+    if (displayedStageIdx >= ORDERED_STAGE_IDS.indexOf("serp_meta")) return "outline";
+    return "research";
+  }, [displayedStageIdx]);
+  const activeStep = steps.indexOf(step);
 
+  // Calibrated smooth progress ceiling that reserves 81–100% for the final 4 stages
   const progressCeiling = useMemo(() => {
     if (isDone) return 100;
-    if (step === "draft" && project.sections.length > 0) {
+    if (displayedStage === "sections" && project.sections.length > 0) {
       const nextWritten = Math.min(project.sections.length, written.length + 1);
-      const nextMilestone = 30 + Math.floor((60 * nextWritten) / project.sections.length);
-      return Math.max(backendProgress, Math.min(90, nextMilestone - 1));
+      const nextMilestone = 38 + Math.floor((42 * nextWritten) / project.sections.length);
+      return Math.min(80, Math.max(39, nextMilestone));
     }
-    if (job?.subStep && SUB_STEP_CEILING[job.subStep]) {
-      return Math.max(backendProgress, SUB_STEP_CEILING[job.subStep]);
-    }
-    if (step === "research") return Math.max(backendProgress, 14);
-    if (step === "outline") return Math.max(backendProgress, 29);
-    if (step === "review") return Math.max(backendProgress, 99);
-    return Math.max(backendProgress, 90);
-  }, [backendProgress, isDone, job?.subStep, project.sections.length, step, written.length]);
+    return STAGE_PROGRESS_CEILING[displayedStage] ?? 80;
+  }, [displayedStage, isDone, project.sections.length, written.length]);
 
-  const [displayProgress, setDisplayProgress] = useState<number>(backendProgress);
+  // Calibrated backend target so "sections" does not prematurely jump to 99%
+  const calibratedTarget = useMemo(() => {
+    if (isDone) return 100;
+    const stageCap = STAGE_PROGRESS_CEILING[displayedStage] ?? 80;
+    if (displayedStage === "sections" && project.sections.length > 0) {
+      const draftPct = 38 + Math.floor((42 * written.length) / project.sections.length);
+      return Math.min(80, Math.max(draftPct, Math.min(backendProgress, 80)));
+    }
+    return Math.min(stageCap, backendProgress);
+  }, [backendProgress, displayedStage, isDone, project.sections.length, written.length]);
+
+  const [displayProgress, setDisplayProgress] = useState<number>(Math.min(calibratedTarget, 100));
 
   useEffect(() => {
     if (isDone) {
@@ -211,20 +245,19 @@ export function AgentPipelineTheatre({
       return;
     }
     if (backendProgress < displayProgress && backendProgress <= 4) {
-      // Reset cleanly when starting a brand-new job
       setDisplayProgress(backendProgress);
       return;
     }
     const timer = window.setInterval(() => {
       setDisplayProgress((prev) => {
-        if (prev < backendProgress) return prev + 1;
+        if (prev < calibratedTarget) return prev + 1;
         if (busy && prev < progressCeiling) return prev + 1;
         return prev;
       });
-    }, displayProgress < backendProgress ? 85 : 950);
+    }, displayProgress < calibratedTarget ? 90 : 850);
 
     return () => window.clearInterval(timer);
-  }, [backendProgress, busy, displayProgress, isDone, progressCeiling]);
+  }, [backendProgress, busy, calibratedTarget, displayProgress, isDone, progressCeiling]);
 
   const [showTerminal, setShowTerminal] = useState(false);
   const [copiedLog, setCopiedLog] = useState(false);
@@ -277,7 +310,9 @@ export function AgentPipelineTheatre({
         ? "Retrying"
         : (job?.status === "queued" && backendProgress <= 1) || (actionPending && !job)
           ? "Queued"
-          : "Writing";
+          : isDone
+            ? "Complete"
+            : "Writing";
 
   const excerpt = latest
     ? bodyOf(latest)
@@ -296,9 +331,9 @@ export function AgentPipelineTheatre({
         title: l.targetTitle || l.anchorText,
         anchorText: l.anchorText,
       }));
-  const writingNextSection = busy && section && section.id !== latest?.id;
+  const writingNextSection =
+    busy && displayedStage === "sections" && section && section.id !== latest?.id;
 
-  const displayedStageIdx = ORDERED_STAGE_IDS.indexOf(displayedStage);
   const scannerStageLabel = stageDisplay[displayedStage]?.label || "Article preview";
   const telemetryNote = job?.stepMeta?.cacheHit
     ? "Edge KV cache"
@@ -306,31 +341,139 @@ export function AgentPipelineTheatre({
       ? job.stepMeta.provider
       : undefined;
 
-  // Render dynamic Stage-Aware Live Intelligence Scanner inside the preview box
+  // Render dynamic Stage-Aware Live Intelligence Scanner strictly synced to `displayedStage`
   const renderStageScannerBody = () => {
-    // 1. Live drafting / completed section preview
-    if (latest && excerpt && (displayedStage === "sections" || displayedStageIdx >= 7)) {
+    // 1. Section Visuals live miniature infographic preview
+    if (displayedStage === "infographics") {
+      const cfg = latestVisualSection?.infographicConfig;
+      const layoutName = cfg?.templateName || cfg?.prismLayout || "Editorial Visual";
+      const nodes = (cfg?.nodes || []).slice(0, 3);
       return (
-        <>
-          <p className={styles.scannerSubLabel}>Latest saved section</p>
-          <h3 dir="auto">{latest.h2Text}</h3>
-          <p dir="auto">
-            {excerpt}
-            {excerpt.length === 340 ? "…" : ""}
+        <div className={styles.scannerStack}>
+          <p className={styles.scannerHint}>
+            Composing diverse standalone section infographics &amp; WCAG alt text
+            <WorkingDots active={busy} />
           </p>
-        </>
+          <div className={styles.visualMiniPreview}>
+            <div className={styles.visualMiniHeader}>
+              <span className={styles.primaryChip}>{layoutName}</span>
+              <span className={styles.intentChip}>
+                {diagrams || 1} of {Math.max(1, project.sections.length)} visuals
+              </span>
+            </div>
+            <h4 dir="auto">
+              {cfg?.headline || latestVisualSection?.h2Text || writerProjectTitle(project)}
+            </h4>
+            {nodes.length > 0 ? (
+              <div className={styles.visualMiniNodes}>
+                {nodes.map((n, idx) => (
+                  <div key={n.id || idx} className={styles.visualMiniNode}>
+                    <small>{n.badge || `0${idx + 1}`}</small>
+                    <strong dir="auto">{n.title}</strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.skeleton} data-busy={busy} aria-hidden="true">
+                <span />
+                <span />
+              </div>
+            )}
+          </div>
+        </div>
       );
     }
 
-    // 2. Featured Image progressive blurred banner preview
+    // 2. Editorial Review & QA preview
+    if (displayedStage === "readability_eeat") {
+      const faqCount = project.faqSection?.length || 0;
+      return (
+        <div className={styles.scannerStack}>
+          <p className={styles.scannerHint}>
+            Auditing links, readability rhythm, freshness signals &amp; FAQ coverage
+            <WorkingDots active={busy} />
+          </p>
+          <div className={styles.scannerRow}>
+            <span className={styles.primaryChip}>
+              {written.length} sections verified
+            </span>
+            <span className={styles.intentChip}>
+              {faqCount > 0 ? `${faqCount} FAQs ready` : "Generating FAQs"}
+            </span>
+            <span className={styles.entityChip}>Link &amp; WCAG alt check</span>
+          </div>
+          <div className={styles.skeleton} data-busy={busy} aria-hidden="true">
+            <span />
+            <span />
+          </div>
+        </div>
+      );
+    }
+
+    // 3. Social & Video Assets preview
+    if (displayedStage === "social_video") {
+      return (
+        <div className={styles.scannerStack}>
+          <p className={styles.scannerHint}>
+            Adapting article insights into social hooks, takeaways &amp; video outlines
+            <WorkingDots active={busy} />
+          </p>
+          {socialPack?.hook ? (
+            <div className={styles.serpMiniCard}>
+              <strong>Social Hook Preview</strong>
+              <p dir="auto">{socialPack.hook.slice(0, 180)}</p>
+            </div>
+          ) : (
+            <div className={styles.scannerRow}>
+              <span className={styles.primaryChip}>LinkedIn &amp; X hooks</span>
+              <span className={styles.intentChip}>Short-form script</span>
+              <span className={styles.entityChip}>YouTube outline</span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // 4. Live Section Drafting preview
+    if (displayedStage === "sections") {
+      if (latest && excerpt) {
+        return (
+          <>
+            <p className={styles.scannerSubLabel}>
+              Latest saved section ({written.length} of {Math.max(1, project.sections.length)})
+            </p>
+            <h3 dir="auto">{latest.h2Text}</h3>
+            <p dir="auto">
+              {excerpt}
+              <WorkingDots active={busy} />
+            </p>
+          </>
+        );
+      }
+      return (
+        <div className={styles.scannerStack}>
+          <p className={styles.scannerHint}>
+            Drafting structured practitioner prose for {section?.h2Text || "Section 1"}
+            <WorkingDots active={busy} />
+          </p>
+          <div className={styles.skeleton} data-busy={busy} aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+        </div>
+      );
+    }
+
+    // 5. Featured Image progressive blurred banner preview
     if (displayedStage === "featured_image") {
-      const headline =
-        featuredBanner?.headline || writerProjectTitle(project);
+      const headline = featuredBanner?.headline || writerProjectTitle(project);
       const subheadline =
         featuredBanner?.subheadline ||
         research?.analyzedIntent ||
-        "Composing 16:9 hero banner composition & WCAG alt text...";
-      const badge = featuredBanner?.badge || research?.briefContract?.archetypeLabel || "Featured Guide";
+        "Composing 16:9 hero banner composition & WCAG alt text";
+      const badge =
+        featuredBanner?.badge || research?.briefContract?.archetypeLabel || "Featured Guide";
       const bannerReady = Boolean(featuredBanner?.altScore && !busy);
       return (
         <div className={styles.bannerPreviewWrap}>
@@ -344,15 +487,20 @@ export function AgentPipelineTheatre({
             <p dir="auto">{subheadline.slice(0, 140)}</p>
           </div>
           <p className={styles.scannerHint}>
-            {featuredBanner?.altScore
-              ? `1200×630 hero ready · WCAG Alt Score ${featuredBanner.altScore}/100`
-              : "Generating 16:9 visual composition & accessible alt description…"}
+            {featuredBanner?.altScore ? (
+              `1200×630 hero ready · WCAG Alt Score ${featuredBanner.altScore}/100`
+            ) : (
+              <>
+                Generating 16:9 visual composition &amp; accessible alt description
+                <WorkingDots active={busy} />
+              </>
+            )}
           </p>
         </div>
       );
     }
 
-    // 3. Keywords & Search Intent scanner
+    // 6. Keywords & Search Intent scanner
     if (displayedStage === "keywords") {
       const primaryKw = research?.primaryKeyword || project.keywordCluster.primaryKeyword;
       const secondary = (
@@ -366,9 +514,7 @@ export function AgentPipelineTheatre({
       return (
         <div className={styles.scannerStack}>
           <div className={styles.scannerRow}>
-            {primaryKw && (
-              <span className={styles.primaryChip}>Focus: {primaryKw}</span>
-            )}
+            {primaryKw && <span className={styles.primaryChip}>Focus: {primaryKw}</span>}
             {research?.searchIntent && (
               <span className={styles.intentChip}>Intent: {research.searchIntent}</span>
             )}
@@ -383,22 +529,29 @@ export function AgentPipelineTheatre({
             </div>
           ) : (
             <div className={styles.skeleton} data-busy={busy} aria-hidden="true">
-              <span /><span /><span />
+              <span />
+              <span />
+              <span />
             </div>
           )}
         </div>
       );
     }
 
-    // 4. Source Research live URL scanner
+    // 7. Source Research live URL scanner
     if (displayedStage === "web_research") {
       const sources = (research?.externalLinks || []).slice(0, 4);
       return (
         <div className={styles.scannerStack}>
           <p className={styles.scannerHint}>
-            {sources.length
-              ? `Grounded ${sources.length} authority sources for factual verification:`
-              : "Scanning live web results & authority references…"}
+            {sources.length ? (
+              `Grounded ${sources.length} authority sources for factual verification:`
+            ) : (
+              <>
+                Scanning live web results &amp; authority references
+                <WorkingDots active={busy} />
+              </>
+            )}
           </p>
           {sources.length > 0 ? (
             <ul className={styles.scannerList}>
@@ -414,22 +567,29 @@ export function AgentPipelineTheatre({
             </ul>
           ) : (
             <div className={styles.skeleton} data-busy={busy} aria-hidden="true">
-              <span /><span /><span />
+              <span />
+              <span />
+              <span />
             </div>
           )}
         </div>
       );
     }
 
-    // 5. Internal Links live site scanner
+    // 8. Internal Links live site scanner
     if (displayedStage === "internal_links") {
       const siteHost = project.brandSiteUrl ? hostFromUrl(project.brandSiteUrl) : "your site";
       return (
         <div className={styles.scannerStack}>
           <p className={styles.scannerHint}>
-            {internalLinks.length
-              ? `Matched ${internalLinks.length} internal pages on ${siteHost}:`
-              : `Scanning ${siteHost} sitemap & top pages for contextual links…`}
+            {internalLinks.length ? (
+              `Matched ${internalLinks.length} internal pages on ${siteHost}:`
+            ) : (
+              <>
+                Scanning {siteHost} sitemap &amp; top pages for contextual links
+                <WorkingDots active={busy} />
+              </>
+            )}
           </p>
           {internalLinks.length > 0 ? (
             <ul className={styles.scannerList}>
@@ -445,16 +605,19 @@ export function AgentPipelineTheatre({
             </ul>
           ) : (
             <div className={styles.skeleton} data-busy={busy} aria-hidden="true">
-              <span /><span /><span />
+              <span />
+              <span />
+              <span />
             </div>
           )}
         </div>
       );
     }
 
-    // 6. SERP Metadata & Outline preview
-    if (project.sections.length > 0 || displayedStage === "serp_meta" || displayedStage === "outline") {
-      const previewTitle = project.metaPack.metaTitle || serpTitles?.[0] || writerProjectTitle(project);
+    // 9. SERP Metadata & Outline preview
+    if (displayedStage === "serp_meta" || displayedStage === "outline") {
+      const previewTitle =
+        project.metaPack.metaTitle || serpTitles?.[0] || writerProjectTitle(project);
       return (
         <div className={styles.scannerStack}>
           {project.metaPack.metaDescription && (
@@ -478,15 +641,16 @@ export function AgentPipelineTheatre({
               </ul>
             </>
           ) : (
-            <div className={styles.skeleton} data-busy={busy} aria-hidden="true">
-              <span /><span /><span />
-            </div>
+            <p className={styles.scannerHint}>
+              Structuring H2/H3 outline and search metadata
+              <WorkingDots active={busy} />
+            </p>
           )}
         </div>
       );
     }
 
-    // 7. Article Brief & Niche Policy analyzer
+    // 10. Article Brief & Niche Policy analyzer (`analyze`)
     const contract = research?.briefContract;
     return (
       <div className={styles.scannerStack}>
@@ -498,11 +662,14 @@ export function AgentPipelineTheatre({
           </div>
         ) : (
           <p className={styles.scannerHint}>
-            Classifying brief format, target audience, and editorial accuracy policy…
+            Classifying brief format, target audience, and editorial accuracy policy
+            <WorkingDots active={busy} />
           </p>
         )}
         <div className={styles.skeleton} data-busy={busy} aria-hidden="true">
-          <span /><span /><span />
+          <span />
+          <span />
+          <span />
         </div>
       </div>
     );
@@ -512,15 +679,13 @@ export function AgentPipelineTheatre({
     <section className={styles.panel} aria-label="Article generation">
       <header className={styles.header}>
         <div>
-          <div className={styles.status} role="status">
-            {busy && <Loader2 size={14} className={styles.spinner} aria-hidden="true" />}
+          <span className={styles.status}>
+            {busy && <Loader2 size={15} className={styles.spinner} aria-hidden="true" />}
             {status}
-          </div>
+          </span>
           <h2 dir="auto">{writerProjectTitle(project)}</h2>
-          {run.stageLabel?.startsWith("Retrying automatically") ? (
-            <p>{run.stageLabel}</p>
-          ) : (
-            job && busy && <p>You can leave Studio. Writing will continue in the background.</p>
+          {job && busy && (
+            <p>You can leave Studio. Writing will continue in the background.</p>
           )}
         </div>
         <div className={styles.headerActions}>
@@ -539,7 +704,8 @@ export function AgentPipelineTheatre({
           </button>
           {onResume ? (
             <button type="button" disabled={actionPending} onClick={onResume}>
-              <RotateCcw size={16} /> {job?.status === "failed" ? "Retry step" : "Resume writing"}
+              <RotateCcw size={16} />{" "}
+              {job?.status === "failed" ? "Retry step" : "Resume writing"}
             </button>
           ) : (
             (!actionPending || job) && (
@@ -552,18 +718,34 @@ export function AgentPipelineTheatre({
       </header>
 
       <div className={styles.progress}>
-        <div className={styles.progressTrack} role="progressbar" aria-label="Article progress" aria-valuenow={displayProgress} aria-valuemin={0} aria-valuemax={100}>
-          <div className={styles.progressFill} style={{ width: `${displayProgress}%` }} />
+        <div
+          className={styles.progressTrack}
+          role="progressbar"
+          aria-label="Article progress"
+          aria-valuenow={displayProgress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className={styles.progressFill}
+            data-busy={busy && !isDone}
+            style={{ width: `${displayProgress}%` }}
+          />
         </div>
         <strong>{displayProgress}%</strong>
       </div>
 
       {showTerminal && (
-        <div className={styles.terminalPanel} role="region" aria-label="Pipeline live execution terminal log">
+        <div
+          className={styles.terminalPanel}
+          role="region"
+          aria-label="Pipeline live execution terminal log"
+        >
           <div className={styles.terminalHeader}>
             <span className={styles.terminalTitle}>
               <Terminal size={13} aria-hidden="true" />
-              Pipeline Terminal · {job?.projectId || project.projectId} · stage:{job?.subStep || step}
+              Pipeline Terminal · {job?.projectId || project.projectId} · stage:
+              {job?.subStep || step}
             </span>
             <button
               type="button"
@@ -584,13 +766,18 @@ export function AgentPipelineTheatre({
           <div className={styles.terminalBody}>
             {terminalEntries.length > 0 ? (
               terminalEntries.map((entry, idx) => (
-                <div key={`${entry.ts}-${idx}`} className={styles.terminalLine} data-level={entry.level}>
+                <div
+                  key={`${entry.ts}-${idx}`}
+                  className={styles.terminalLine}
+                  data-level={entry.level}
+                >
                   {formatLogLine(entry)}
                 </div>
               ))
             ) : (
               <div className={styles.terminalLine} data-level="info">
-                Waiting for pipeline telemetry events on step &ldquo;{job?.subStep || step}&rdquo;...
+                Waiting for pipeline telemetry events on step &ldquo;{job?.subStep || step}
+                &rdquo;...
               </div>
             )}
           </div>
@@ -610,44 +797,64 @@ export function AgentPipelineTheatre({
 
       <div className={styles.body}>
         <ol className={styles.steps} aria-label="Writing milestones">
-          {steps.map((item, index) => (
-            <li key={item} aria-current={item === step ? "step" : undefined}>
-              <span className={styles.stepMarker}>
-                {index < activeStep ? <Check size={14} aria-label="Complete" /> : index + 1}
-              </span>
-              <div>
-                <strong>{writerStepLabels[item]}</strong>
-                {item === "research" && research && (
-                  <small>
-                    {evidenceCount
-                      ? `${evidenceCount} source${evidenceCount === 1 ? "" : "s"} collected`
-                      : "Brief analyzed"}
-                  </small>
-                )}
-                {item === "outline" && project.sections.length > 0 && (
-                  <small>{project.sections.length} sections planned</small>
-                )}
-                {item === "draft" && project.sections.length > 0 && (
-                  <small>
-                    {written.length} of {project.sections.length} sections written
-                    {diagrams ? ` · ${diagrams} ${diagrams === 1 ? "visual" : "visuals"}` : ""}
-                  </small>
-                )}
-                {item === "draft" && section && busy && (
-                  <small dir="auto">Writing {section.h2Text}</small>
-                )}
-              </div>
-            </li>
-          ))}
+          {steps.map((item, index) => {
+            const milestoneDone = isDone || index < activeStep;
+            const milestoneCurrent = !isDone && item === step;
+            return (
+              <li
+                key={item}
+                aria-current={milestoneCurrent ? "step" : undefined}
+                data-done={milestoneDone}
+              >
+                <span className={styles.stepMarker}>
+                  {milestoneDone ? (
+                    <Check size={14} strokeWidth={2.5} aria-label="Complete" />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+                <div>
+                  <strong>{writerStepLabels[item]}</strong>
+                  {item === "research" && research && (
+                    <small>
+                      {evidenceCount
+                        ? `${evidenceCount} source${evidenceCount === 1 ? "" : "s"} collected`
+                        : "Brief analyzed"}
+                    </small>
+                  )}
+                  {item === "outline" && project.sections.length > 0 && (
+                    <small>{project.sections.length} sections planned</small>
+                  )}
+                  {item === "draft" && project.sections.length > 0 && (
+                    <small>
+                      {written.length} of {project.sections.length} sections written
+                      {diagrams
+                        ? ` · ${diagrams} ${diagrams === 1 ? "visual" : "visuals"}`
+                        : ""}
+                    </small>
+                  )}
+                  {item === "draft" && section && busy && displayedStage === "sections" && (
+                    <small dir="auto">Writing {section.h2Text}</small>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ol>
 
         <div className={styles.preview} data-scanning={busy}>
           <div className={styles.scannerHeader}>
             <span className={styles.scannerBadge}>
-              <Radar size={13} className={busy ? styles.pulseIcon : undefined} aria-hidden="true" />
+              <Radar
+                size={13}
+                className={busy ? styles.pulseIcon : undefined}
+                aria-hidden="true"
+              />
               Live preview · {scannerStageLabel}
             </span>
-            {telemetryNote && <span className={styles.telemetryPill}>{telemetryNote}</span>}
+            {telemetryNote && (
+              <span className={styles.telemetryPill}>{telemetryNote}</span>
+            )}
           </div>
 
           {renderStageScannerBody()}
@@ -656,9 +863,12 @@ export function AgentPipelineTheatre({
             <div className={styles.nextSection}>
               <p className={styles.label} dir="auto">
                 In progress · {section.h2Text}
+                <WorkingDots active={busy} />
               </p>
               <div className={styles.skeleton} data-busy="true" aria-hidden="true">
-                <span /><span /><span />
+                <span />
+                <span />
+                <span />
               </div>
             </div>
           )}
@@ -671,24 +881,31 @@ export function AgentPipelineTheatre({
           {orderedStages.map((stage) => {
             const { label, Icon } = stageDisplay[stage.id];
             const thisIdx = ORDERED_STAGE_IDS.indexOf(stage.id);
-            // Strictly highlight ONLY ONE active stage card at a time while busy
-            const isSingleActive = busy && stage.id === displayedStage;
+            const isSingleActive = busy && !isDone && stage.id === displayedStage;
+            const isSkippedResolved =
+              stage.status === "skipped" &&
+              (isDone || !busy || (thisIdx >= 0 && thisIdx < displayedStageIdx));
             const isDoneVisual =
-              (stage.status === "done" && (!busy || (thisIdx >= 0 && thisIdx < displayedStageIdx))) ||
-              (thisIdx >= 0 && thisIdx < displayedStageIdx && stage.status !== "skipped" && stage.status !== "error");
+              isDone ||
+              isSkippedResolved ||
+              (stage.status === "done" &&
+                (!busy || (thisIdx >= 0 && thisIdx < displayedStageIdx))) ||
+              (thisIdx >= 0 &&
+                thisIdx < displayedStageIdx &&
+                stage.status !== "error");
             const isErrorState =
               stage.status === "error" || (stage.status === "active" && !busy && !paused);
 
             const state = isSingleActive
               ? "Working"
-              : isDoneVisual
-                ? "Complete"
-                : paused && stage.id === displayedStage
-                  ? "Paused"
-                  : isErrorState
-                    ? "Needs attention"
-                    : stage.status === "skipped"
-                      ? "Skipped"
+              : isSkippedResolved
+                ? "Complete · Brief mode"
+                : isDoneVisual
+                  ? "Complete"
+                  : paused && stage.id === displayedStage
+                    ? "Paused"
+                    : isErrorState
+                      ? "Needs attention"
                       : "Waiting";
 
             const StageIcon = isSingleActive ? Loader2 : isDoneVisual ? Check : Icon;
@@ -702,6 +919,7 @@ export function AgentPipelineTheatre({
                 <span className={styles.stageIcon}>
                   <StageIcon
                     size={15}
+                    strokeWidth={isDoneVisual ? 2.4 : 2}
                     className={isSingleActive ? styles.spinner : undefined}
                     aria-hidden="true"
                   />
@@ -714,13 +932,21 @@ export function AgentPipelineTheatre({
               </li>
             );
           })}
-          <li className={styles.stageCard} data-active={false} data-done={Boolean(research || written.length > 0)}>
+          <li
+            className={styles.stageCard}
+            data-active={false}
+            data-done={isDone || Boolean(research || written.length > 0)}
+          >
             <span className={styles.stageIcon}>
-              <Sparkles size={15} aria-hidden="true" />
+              {isDone || Boolean(research || written.length > 0) ? (
+                <Check size={15} strokeWidth={2.4} aria-hidden="true" />
+              ) : (
+                <Sparkles size={15} aria-hidden="true" />
+              )}
             </span>
             <div className={styles.stageText}>
               <strong>Article AI &amp; Knowledge Context</strong>
-              <small>{research || written.length > 0 ? "Loaded" : "Standby"}</small>
+              <small>{research || written.length > 0 ? "Loaded" : "Ready"}</small>
               <p>Website Brand DNA &amp; live article structure synced for AI editing.</p>
             </div>
           </li>
