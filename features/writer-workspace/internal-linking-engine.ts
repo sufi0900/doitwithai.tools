@@ -1,5 +1,17 @@
 import { fetchPublic, publicUrl } from "@/features/backlink-verifier/fetch.server";
+import {
+  classifyInternalPageType,
+  cleanNaturalTitle,
+  titleFromSlug,
+  type InternalPageType,
+} from "./internal-link-rules";
 import type { ResearchLinkItem } from "./types";
+
+export {
+  classifyInternalPageType,
+  cleanNaturalTitle,
+  type InternalPageType,
+};
 
 /**
  * Universal 2027 Internal Linking Engine — Phase 1
@@ -8,16 +20,6 @@ import type { ResearchLinkItem } from "./types";
  * ecommerce, newsroom, blog, or tools directory) without tools-only bias, raw H1/meta-title
  * anchor dumps, or repetitive "using this tool" lead-ins.
  */
-
-export type InternalPageType =
-  | "homepage"
-  | "pillar_hub"
-  | "blog_guide"
-  | "tool_app"
-  | "service_product"
-  | "news_update"
-  | "category_index"
-  | "utility";
 
 export interface ClassifiedInternalCandidate {
   url: string;
@@ -29,27 +31,6 @@ export interface ClassifiedInternalCandidate {
   placementRule: string;
   score: number;
 }
-
-const UTILITY_PATH_RE =
-  /\/(api|_next|wp-admin|wp-content|wp-json|cdn-cgi|login|signin|sign-in|signup|sign-up|register|logout|cart|checkout|account|dashboard|studio|founder-hub|admin|privacy(?:-policy)?|terms(?:-of-service|-and-conditions)?|cookie-policy|disclaimer|search|feed|tag|author|page\/\d+)(?=\/|$)/i;
-
-const STATIC_EXT_RE =
-  /\.(jpg|jpeg|png|webp|gif|svg|pdf|css|js|xml|json|ico|woff2?|mp4|mp3|zip)$/i;
-
-const TOOL_PATH_RE =
-  /\/(tools?|calculators?|generators?|checkers?|analyzers?|converters?|auditors?|templates?|studios?)\b|-(calculator|generator|checker|analyzer|finder|builder|converter|studio|tool)\b/i;
-
-const SERVICE_PATH_RE =
-  /\/(services?|pricing|plans?|solutions?|products?|shop|store|agency|consulting|hire|contact|demo|book)\b/i;
-
-const NEWS_PATH_RE =
-  /\/(news|updates?|changelog|press|announcements?)\b|\/202[4-9]\/(0[1-9]|1[0-2])\//i;
-
-const BLOG_GUIDE_PATH_RE =
-  /\/(blog|blogs|articles?|guides?|learn|resources?|tutorials?|how-to|ai-seo|ai-tools|ai-code|prompts?|playbooks?|insights?|academy|docs?)\b/i;
-
-const HUB_PATH_RE =
-  /^\/(blog|blogs|guides?|resources?|tools?|services?|solutions?|learn|ai-seo|ai-tools|ai-code|prompts?)\/?$/i;
 
 const STOP_WORDS = new Set([
   "the", "and", "for", "with", "that", "this", "from", "your", "into", "about",
@@ -63,92 +44,6 @@ function tokenize(text: string): string[] {
     .toLowerCase()
     .split(/[^a-z0-9\p{L}]+/u)
     .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
-}
-
-function titleFromSlug(rawUrl: string): string {
-  try {
-    const u = new URL(rawUrl);
-    const segs = u.pathname.split("/").filter(Boolean);
-    const last = segs[segs.length - 1];
-    if (!last) return u.hostname.replace(/^www\./i, "");
-    return last
-      .replace(/[-_]+/g, " ")
-      .replace(/\.[a-z0-9]+$/i, "")
-      .replace(/\b\w/g, (c) => c.toUpperCase())
-      .trim();
-  } catch {
-    return rawUrl;
-  }
-}
-
-/**
- * Classifies any website URL into a universal editorial page type.
- */
-export function classifyInternalPageType(
-  rawUrl: string,
-  title = "",
-  snippet = "",
-): InternalPageType {
-  try {
-    const u = new URL(rawUrl);
-    const path = u.pathname.replace(/\/+$/, "") || "/";
-    if (path === "/") return "homepage";
-    if (UTILITY_PATH_RE.test(path) || STATIC_EXT_RE.test(path)) return "utility";
-    if (HUB_PATH_RE.test(path)) return "pillar_hub";
-    if (TOOL_PATH_RE.test(path)) return "tool_app";
-    if (SERVICE_PATH_RE.test(path)) return "service_product";
-    if (NEWS_PATH_RE.test(path)) return "news_update";
-    if (BLOG_GUIDE_PATH_RE.test(path)) return "blog_guide";
-
-    const segCount = path.split("/").filter(Boolean).length;
-    const combined = `${title} ${snippet}`.toLowerCase();
-    if (/\b(calculator|generator|checker|analyzer|interactive tool)\b/.test(combined)) {
-      return "tool_app";
-    }
-    if (/\b(pricing|hire us|book a call|our services|request a demo)\b/.test(combined)) {
-      return "service_product";
-    }
-    if (segCount === 1 && path.length <= 24) return "category_index";
-    return "blog_guide";
-  } catch {
-    return "utility";
-  }
-}
-
-/**
- * Cleans raw scraped titles / H1 taglines so the LLM never pastes a marketing slogan
- * like "Put AI to work on your SEO and content" as a mid-sentence anchor text.
- */
-export function cleanNaturalTitle(
-  rawUrl: string,
-  rawTitle: string,
-  pageType: InternalPageType,
-): string {
-  const host = (() => {
-    try {
-      return new URL(rawUrl).hostname.replace(/^www\./i, "");
-    } catch {
-      return "";
-    }
-  })();
-
-  if (pageType === "homepage") {
-    // Strip marketing taglines from homepage titles; prefer clean brand/domain label
-    const stripped = (rawTitle || "")
-      .split(/\s*[|—–:-]\s*/)[0]
-      ?.trim();
-    const looksLikeMarketingSlogan =
-      !stripped ||
-      stripped.split(/\s+/).length >= 5 ||
-      /^(put|get|make|build|grow|boost|unlock|supercharge|transform|welcome)\b/i.test(stripped);
-    return looksLikeMarketingSlogan ? host || "our website" : stripped;
-  }
-
-  const base = (rawTitle || "").trim();
-  if (!base) return titleFromSlug(rawUrl);
-  // Strip trailing "| Site Name" or "— Site Name"
-  const withoutBrandSuffix = base.replace(/\s*[|—–]\s*[^|—–]{2,45}$/, "").trim();
-  return withoutBrandSuffix.length >= 4 ? withoutBrandSuffix : base;
 }
 
 export function placementRuleForPageType(pageType: InternalPageType): string {

@@ -1,37 +1,25 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  classifyInternalPageType,
+  auditAndSanitizeInternalLinks,
   cleanNaturalTitle,
-  type InternalPageType,
-} from "./internal-linking-engine";
+  normalizeUrlKey,
+  sanitizeInvalidInternalLinks,
+  sanitizeProjectInternalLinks,
+  validateArticleInternalLinks,
+  type InternalLinkAuditItem,
+  type InternalLinkAuditReport,
+  type InternalLinkIssueCode,
+} from "./internal-link-rules";
 
-export type InternalLinkIssueCode =
-  | "self_link"
-  | "duplicate_destination"
-  | "unverified_internal_url"
-  | "utility_destination"
-  | "homepage_tagline_anchor"
-  | "generic_anchor"
-  | "repetitive_lead_in";
-
-export interface InternalLinkAuditItem {
-  anchorText: string;
-  url: string;
-  pageType: InternalPageType;
-  valid: boolean;
-  issueCode?: InternalLinkIssueCode;
-  reason?: string;
-}
-
-export interface InternalLinkAuditReport {
-  totalInternalLinks: number;
-  validCount: number;
-  issueCount: number;
-  pageTypeCounts: Record<string, number>;
-  items: InternalLinkAuditItem[];
-  score: number;
-  passedQualityGate: boolean;
-}
+export {
+  auditAndSanitizeInternalLinks,
+  sanitizeInvalidInternalLinks,
+  sanitizeProjectInternalLinks,
+  validateArticleInternalLinks,
+  type InternalLinkAuditItem,
+  type InternalLinkAuditReport,
+  type InternalLinkIssueCode,
+};
 
 export interface DuplicateIntentPreflightResult {
   hasCollision: boolean;
@@ -50,164 +38,6 @@ export interface InboundLinkOpportunity {
   sourcePageType: string;
   suggestedAnchor: string;
   reason: string;
-}
-
-const GENERIC_ANCHOR_RE =
-  /^(click here|here|read more|learn more|this page|this link|this article|this tool|visit here|website|link)$/i;
-
-const HOMEPAGE_SLOGAN_RE =
-  /^(put|get|make|build|grow|boost|unlock|supercharge|transform|welcome)\s+\S+\s+\S+\s+\S+/i;
-
-const REPETITIVE_LEAD_IN_RE =
-  /\b(using this tool|using our|with our tool|check out our)\s*$/i;
-
-function normalizeUrlKey(raw: string): string {
-  try {
-    const u = new URL(raw);
-    u.hash = "";
-    return `${u.origin.toLowerCase()}${u.pathname.replace(/\/+$/, "") || "/"}`;
-  } catch {
-    return raw.trim().replace(/\/+$/, "").toLowerCase();
-  }
-}
-
-function sameOriginHost(a: string, b: string): boolean {
-  try {
-    const ha = new URL(a).hostname.replace(/^www\./i, "").toLowerCase();
-    const hb = new URL(b).hostname.replace(/^www\./i, "").toLowerCase();
-    return ha === hb;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Phase 3 — Server-Side Internal Link Verification & Editorial Quality Gate.
- * Checks every internal Markdown link against the active site inventory, catching:
- *  - self-links, duplicate canonical URLs, utility pages, unverified/hallucinated URLs,
- *  - raw homepage H1 marketing taglines, generic anchors, and repetitive lead-in phrases.
- */
-export function validateArticleInternalLinks(params: {
-  markdown: string;
-  siteOrigin: string;
-  allowedUrls?: string[];
-  currentArticleUrl?: string;
-}): InternalLinkAuditReport {
-  const { markdown, siteOrigin, allowedUrls, currentArticleUrl } = params;
-  const allowedSet = allowedUrls?.length
-    ? new Set(allowedUrls.map(normalizeUrlKey))
-    : null;
-  const currentKey = currentArticleUrl ? normalizeUrlKey(currentArticleUrl) : "";
-  const seenInternal = new Set<string>();
-  const pageTypeCounts: Record<string, number> = {};
-  const items: InternalLinkAuditItem[] = [];
-  let repetitiveLeadInHits = 0;
-
-  const linkRe = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
-  let match: RegExpExecArray | null;
-
-  while ((match = linkRe.exec(markdown)) !== null) {
-    const anchorText = (match[1] || "").trim();
-    const url = (match[2] || "").trim();
-    if (!sameOriginHost(url, siteOrigin)) continue;
-
-    const normKey = normalizeUrlKey(url);
-    const pageType = classifyInternalPageType(url, anchorText);
-    pageTypeCounts[pageType] = (pageTypeCounts[pageType] || 0) + 1;
-
-    const preceding = markdown.slice(Math.max(0, match.index - 40), match.index).trim();
-    let issueCode: InternalLinkIssueCode | undefined;
-    let reason: string | undefined;
-
-    if (currentKey && normKey === currentKey) {
-      issueCode = "self_link";
-      reason = "Article links to its own canonical URL.";
-    } else if (seenInternal.has(normKey)) {
-      issueCode = "duplicate_destination";
-      reason = "Duplicate in-body link to the same canonical URL.";
-    } else if (pageType === "utility") {
-      issueCode = "utility_destination";
-      reason = "Utility or non-SEO page should not receive automated editorial links.";
-    } else if (allowedSet && !allowedSet.has(normKey)) {
-      issueCode = "unverified_internal_url";
-      reason = "URL is not verified in the connected site's eligible inventory.";
-    } else if (GENERIC_ANCHOR_RE.test(anchorText)) {
-      issueCode = "generic_anchor";
-      reason = `Anchor "${anchorText}" lacks descriptive destination context.`;
-    } else if (
-      pageType === "homepage" &&
-      (anchorText.split(/\s+/).length >= 5 || HOMEPAGE_SLOGAN_RE.test(anchorText))
-    ) {
-      issueCode = "homepage_tagline_anchor";
-      reason = `Homepage link uses raw H1/tagline wording ("${anchorText}") instead of a clean brand or CTA anchor.`;
-    } else if (REPETITIVE_LEAD_IN_RE.test(preceding)) {
-      repetitiveLeadInHits++;
-      if (repetitiveLeadInHits >= 2) {
-        issueCode = "repetitive_lead_in";
-        reason = "Repeated 'using this tool / using our' lead-in phrase across multiple links.";
-      }
-    }
-
-    seenInternal.add(normKey);
-    items.push({
-      anchorText,
-      url,
-      pageType,
-      valid: !issueCode,
-      ...(issueCode ? { issueCode, reason } : {}),
-    });
-  }
-
-  const validCount = items.filter((i) => i.valid).length;
-  const issueCount = items.length - validCount;
-  const hardFailures = items.filter(
-    (i) =>
-      i.issueCode === "self_link" ||
-      i.issueCode === "unverified_internal_url" ||
-      i.issueCode === "utility_destination",
-  ).length;
-
-  const score =
-    items.length === 0
-      ? 100
-      : Math.max(0, Math.round((validCount / items.length) * 100 - hardFailures * 15));
-
-  return {
-    totalInternalLinks: items.length,
-    validCount,
-    issueCount,
-    pageTypeCounts,
-    items,
-    score,
-    passedQualityGate: hardFailures === 0 && issueCount <= 1,
-  };
-}
-
-/**
- * Strips hard-invalid links (self-links, hallucinated URLs, utility links) while preserving
- * the surrounding sentence prose intact.
- */
-export function sanitizeInvalidInternalLinks(
-  markdown: string,
-  report: InternalLinkAuditReport,
-): string {
-  const toStrip = new Set(
-    report.items
-      .filter(
-        (i) =>
-          i.issueCode === "self_link" ||
-          i.issueCode === "unverified_internal_url" ||
-          i.issueCode === "utility_destination",
-      )
-      .map((i) => normalizeUrlKey(i.url)),
-  );
-  if (toStrip.size === 0) return markdown;
-
-  return markdown.replace(
-    /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
-    (full, anchor: string, url: string) =>
-      toStrip.has(normalizeUrlKey(url)) ? anchor : full,
-  );
 }
 
 /**

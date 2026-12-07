@@ -8,6 +8,7 @@ import {
   patchWorkspace,
   refreshVisual,
   setSectionBody,
+  stripDuplicateIntroParagraph,
   wordCount,
   workspace,
 } from "./model";
@@ -87,9 +88,17 @@ export async function draftPendingSections(options: {
         "Your draft changed while a section was being written. The response was left unapplied; resume after reviewing your edits.",
       );
     const next = commit((now) => {
+      const targetSec = now.sections.find((s) => s.id === sid)!;
+      const cleanBody =
+        index === 0
+          ? stripDuplicateIntroParagraph(
+              res.data.bodyMarkdown,
+              now.metaPack.aeoDirectAnswer50Words || workspace(now).quickAnswerBox || "",
+            )
+          : res.data.bodyMarkdown;
       let updated = setSectionBody(
-        now.sections.find((s) => s.id === sid)!,
-        res.data.bodyMarkdown,
+        targetSec,
+        cleanBody,
       );
       try {
         updated = refreshVisual(updated, now);

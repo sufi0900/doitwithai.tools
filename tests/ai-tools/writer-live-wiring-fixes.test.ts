@@ -1,0 +1,287 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  auditAndSanitizeInternalLinks,
+  partitionPanelLinks,
+  sanitizeProjectInternalLinks,
+} from "../../features/writer-workspace/internal-link-rules";
+import { matchVerifiedAuthorityReferences } from "../../features/writer-workspace/research.server";
+import {
+  blankProject,
+  makeSection,
+  stripDuplicateIntroParagraph,
+  synthesizeGroundedFaqs,
+} from "../../features/writer-workspace/model";
+import { buildStudioArticleBrief } from "../../lib/studio/writer-bridge";
+import { createAtomicResearchHandler } from "../../features/writer-workspace/research-atomic.server";
+
+test("partitionPanelLinks isolates same-site URLs out of externalLinks, filters utility pages, and cleans homepage taglines", () => {
+  const { internalLinks, externalLinks } = partitionPanelLinks({
+    ownSiteOrigin: "https://doitwithai.tools",
+    researchInternalLinks: [
+      {
+        url: "https://doitwithai.tools/",
+        title: "Put AI to work on your SEO and content",
+        anchorText: "Put AI to work on your SEO and content",
+      },
+      {
+        url: "https://doitwithai.tools/privacy-policy",
+        title: "Privacy Policy",
+      },
+      {
+        url: "https://doitwithai.tools/terms-and-conditions",
+        title: "Terms & Conditions",
+      },
+      {
+        url: "https://doitwithai.tools/author/sufian",
+        title: "Author Archive",
+      },
+      {
+        url: "https://doitwithai.tools/contact",
+        title: "Contact",
+      },
+      {
+        url: "https://doitwithai.tools/navigation",
+        title: "Navigation",
+      },
+      {
+        url: "https://doitwithai.tools/tools/gsc-striking-distance-opportunity-finder",
+        title: "GSC Striking Distance & Opportunity Finder | Do It With AI Tools",
+      },
+    ],
+    researchExternalLinks: [
+      {
+        url: "https://doitwithai.tools/tools/keyword-clustering-tool",
+        title: "Keyword Clustering Tool",
+        snippet: "Same-site tool leaked into external links",
+      },
+      {
+        url: "https://support.google.com/webmasters/answer/7576553",
+        title: "Google Search Console Help: Performance Report",
+        snippet: "Official GSC docs",
+      },
+    ],
+    references: [
+      {
+        url: "https://www.doitwithai.tools/tools/search-intent-checker",
+        title: "Search Intent Checker",
+        text: "Another same-site reference",
+      },
+      {
+        url: "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+        title: "Creating Helpful Content",
+        text: "Official Google Search Central guide",
+      },
+    ],
+  });
+
+  // Zero same-site URLs may remain in externalLinks
+  assert.equal(
+    externalLinks.some((l) => l.url.includes("doitwithai.tools")),
+    false,
+    "Same-site URLs must NEVER appear under externalLinks",
+  );
+  assert.deepEqual(
+    externalLinks.map((l) => l.url).sort(),
+    [
+      "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+      "https://support.google.com/webmasters/answer/7576553",
+    ],
+  );
+
+  // Same-site URLs moved cleanly into internalLinks, utility paths removed
+  const internalUrls = internalLinks.map((l) => l.url);
+  assert.ok(
+    internalUrls.includes("https://doitwithai.tools/tools/gsc-striking-distance-opportunity-finder"),
+  );
+  assert.ok(
+    internalUrls.includes("https://doitwithai.tools/tools/keyword-clustering-tool"),
+  );
+  assert.ok(
+    internalUrls.includes("https://www.doitwithai.tools/tools/search-intent-checker"),
+  );
+  for (const blocked of ["/privacy-policy", "/terms-and-conditions", "/author/", "/contact", "/navigation"]) {
+    assert.equal(
+      internalUrls.some((u) => u.includes(blocked)),
+      false,
+      `Utility path "${blocked}" must be excluded from internalLinks`,
+    );
+  }
+
+  const homeItem = internalLinks.find((l) => l.url === "https://doitwithai.tools/");
+  assert.equal(homeItem?.title, "doitwithai.tools");
+  const toolItem = internalLinks.find((l) =>
+    l.url.includes("gsc-striking-distance-opportunity-finder"),
+  );
+  assert.equal(toolItem?.title, "GSC Striking Distance & Opportunity Finder");
+});
+
+test("matchVerifiedAuthorityReferences and atomic web_research seed official Google citations when live search returns 0 external links", async () => {
+  const seeded = matchVerifiedAuthorityReferences(
+    "how to find striking distance keywords in gsc",
+    "https://doitwithai.tools",
+    3,
+  );
+  assert.ok(seeded.length >= 2);
+  assert.ok(
+    seeded.some((r) => r.url === "https://support.google.com/webmasters/answer/7576553"),
+    "Must seed Google Search Console Performance Report documentation",
+  );
+  assert.equal(
+    seeded.some((r) => r.url.includes("doitwithai.tools")),
+    false,
+  );
+
+  const handler = createAtomicResearchHandler({
+    limit: async () => ({ allowed: true, retryAfterSeconds: 0, release: async () => {} }),
+    groundedSearch: async () => ({
+      groundedSummary: "",
+      searchQueries: [],
+      groundedSources: [],
+      provider: "none",
+      peopleAlsoAsk: [],
+    }),
+    fetchPage: (async () => new Response("Not Found", { status: 404 })) as never,
+  });
+
+  const res = await handler(
+    new Request("https://writer.internal/api/writer-workspace/research-atomic", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        requestId: "req-seed-test-1",
+        stage: "web_research",
+        brief: "Write a guide on finding striking distance keywords in GSC.",
+        keyword: "how to find striking distance keywords in gsc",
+        websiteUrl: "https://doitwithai.tools",
+        includeWebResearch: true,
+      }),
+    }),
+  );
+  assert.equal(res.status, 200);
+  const json = (await res.json()) as {
+    ok: boolean;
+    packet: { externalLinks: Array<{ url: string }> };
+  };
+  assert.equal(json.ok, true);
+  assert.ok(json.packet.externalLinks.length >= 2);
+  assert.ok(
+    json.packet.externalLinks.some((l) =>
+      l.url.includes("support.google.com/webmasters/answer/7576553"),
+    ),
+  );
+});
+
+test("auditAndSanitizeInternalLinks and sanitizeProjectInternalLinks keep 1st occurrence and unwrap 2nd+ duplicates across sections", () => {
+  const singlePass = auditAndSanitizeInternalLinks({
+    markdown:
+      "Start with the [GSC opportunity finder](https://doitwithai.tools/tools/gsc-striking-distance-opportunity-finder) to score queries.\n\n" +
+      "Later, upload exports into [GSC Striking Distance & Opportunity Finder](https://doitwithai.tools/tools/gsc-striking-distance-opportunity-finder/) again.",
+    siteOrigin: "https://doitwithai.tools",
+  });
+  assert.equal(singlePass.strippedCount, 1);
+  assert.equal(
+    (singlePass.markdown.match(/gsc-striking-distance-opportunity-finder/g) || []).length,
+    1,
+    "Second duplicate URL must be unwrapped while keeping first occurrence",
+  );
+  assert.ok(
+    singlePass.markdown.includes("upload exports into GSC Striking Distance & Opportunity Finder again."),
+    "Surrounding sentence prose must be preserved",
+  );
+
+  const proj = blankProject();
+  proj.brandSiteUrl = "https://doitwithai.tools";
+  proj.sections = [
+    {
+      ...makeSection({ heading: "Section One", subheadings: ["Sub A"], words: 200 }, 0),
+      bodyMarkdown:
+        "Use [striking distance finder](https://doitwithai.tools/tools/gsc-striking-distance-opportunity-finder) on high-impression terms.",
+    },
+    {
+      ...makeSection({ heading: "Section Two", subheadings: ["Sub B"], words: 200 }, 1),
+      bodyMarkdown:
+        "Practitioners check [GSC finder](https://doitwithai.tools/tools/gsc-striking-distance-opportunity-finder) and read our [privacy policy](https://doitwithai.tools/privacy-policy).",
+    },
+  ];
+  const projectClean = sanitizeProjectInternalLinks(proj);
+  assert.equal(projectClean.strippedCount, 2);
+  assert.ok(projectClean.sections[0]!.bodyMarkdown.includes("](https://doitwithai.tools/tools/gsc-striking-distance-opportunity-finder)"));
+  assert.equal(
+    projectClean.sections[1]!.bodyMarkdown.includes("](https://"),
+    false,
+    "Duplicate internal link in Section 2 and utility link must both be unwrapped",
+  );
+  assert.ok(projectClean.sections[1]!.bodyMarkdown.includes("GSC finder"));
+});
+
+test("stripDuplicateIntroParagraph removes verbatim/near-duplicate intro paragraph from Section 1 only", () => {
+  const intro =
+    "Unlocking organic growth rarely requires creating brand-new content from scratch when existing pages already rank on page two in Google Search Console.";
+
+  const sec1Duplicate =
+    `${intro}\n\n` +
+    `### Evaluating Impressions and Average Position\n\n` +
+    `Review queries sitting between positions 8 and 20 with strong impressions to prioritize quick wins.`;
+
+  const stripped = stripDuplicateIntroParagraph(sec1Duplicate, intro);
+  assert.equal(stripped.includes("Unlocking organic growth rarely requires"), false);
+  assert.ok(stripped.startsWith("### Evaluating Impressions and Average Position"));
+
+  const distinctOpening =
+    "Position data in Search Console averages daily fluctuations across devices and locations.\n\n" +
+    "### Filtering Branded Terms Out\n\n" +
+    "Exclude brand queries before scoring commercial uplift.";
+  assert.equal(stripDuplicateIntroParagraph(distinctOpening, intro), distinctOpening);
+
+  // Never empty a single-paragraph section
+  assert.equal(stripDuplicateIntroParagraph(intro, intro), intro);
+});
+
+test("synthesizeGroundedFaqs guarantees 4 grounded FAQs ending with question marks when FAQs are missing", () => {
+  const proj = blankProject();
+  proj.projectTitle = "How to Find Striking Distance Keywords in GSC";
+  proj.keywordCluster.primaryKeyword = "how to find striking distance keywords in gsc";
+  proj.metaPack.aeoDirectAnswer50Words =
+    "Filter Google Search Console Performance queries ranking between positions 8 and 20 with high impressions.";
+  proj.sections = [
+    {
+      ...makeSection({ heading: "Understanding Striking Distance Metrics", subheadings: [], words: 200 }, 0),
+      bodyMarkdown:
+        "Queries in positions 8 through 20 sit on page two and can climb into top three spots with targeted intent alignment and internal links.",
+    },
+    {
+      ...makeSection({ heading: "Conclusion & Key Takeaways", subheadings: [], words: 150 }, 1),
+      bodyMarkdown: "Refresh top impression URLs first and measure CTR over 28 days.",
+    },
+  ];
+  proj.faqs = [];
+
+  const faqs = synthesizeGroundedFaqs(proj, 4);
+  assert.equal(faqs.length, 4);
+  for (const item of faqs) {
+    assert.ok(item.question.endsWith("?"));
+    assert.ok(item.answer.length >= 25);
+  }
+});
+
+test("buildStudioArticleBrief strips newsletter/CTA-only coreOfferSummary from Target Website line", () => {
+  const brief = buildStudioArticleBrief({
+    title: "How to Find Striking Distance Keywords in GSC",
+    keyword: "how to find striking distance keywords in gsc",
+    site: {
+      id: "site-1",
+      url: "https://doitwithai.tools",
+      name: "Do It With AI Tools",
+      niche: "AI SEO tools and workflows",
+      coreOfferSummary: "join our newsletter",
+      audience: "Search-driven practitioners",
+      brandDna: "",
+      sitemapUrls: [],
+      competitorDomains: [],
+      scannedAt: new Date().toISOString(),
+    },
+  });
+  assert.equal(/join our newsletter/i.test(brief), false);
+  assert.ok(brief.includes("Target Website: https://doitwithai.tools (AI SEO tools and workflows)"));
+});

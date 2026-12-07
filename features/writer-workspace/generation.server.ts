@@ -12,6 +12,7 @@ import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
 import { readBoundedJson, BodyError } from "@/lib/ai-tools/request-body";
 import {
   stripAiClichesAndPolishRhythm,
+  stripDuplicateIntroParagraph,
   wordCount,
 } from "./model";
 import {
@@ -91,6 +92,7 @@ export const requestSchema = z.object({
   brandName: z.string().max(160).optional(),
   briefContractSummary: z.string().max(1600).default(""),
   archetype: z.string().max(80).default(""),
+  introduction: z.string().max(2500).default(""),
   sectionAssetDirective: z.string().max(650).default(""),
   selection: z.string().max(28000).default(""),
   instruction: z.string().max(2000).default(""),
@@ -348,19 +350,26 @@ export function createGenerationHandler(deps: Deps = {}) {
         data.operation === "section" && data.section?.subheadings?.length
           ? `\nRequired H3 subheadings (put each on its own line with a blank line before and after, prefixed verbatim with "### "):\n${data.section.subheadings.map((h) => `### ${h}`).join("\n")}`
           : "";
+      const alreadyUsedLinks = data.priorSections.flatMap(
+        (ps) => ps.linksInserted || [],
+      );
+      const alreadyUsedUrlSet = new Set(
+        alreadyUsedLinks.map((u) => u.trim().replace(/\/+$/, "").toLowerCase()),
+      );
       const internalCandidates = (data.verifiedLinks || []).filter(
-        (l) => l.kind === "internal",
+        (l) =>
+          l.kind === "internal" &&
+          !alreadyUsedUrlSet.has(l.url.trim().replace(/\/+$/, "").toLowerCase()),
       );
       const externalCandidates = (data.verifiedLinks || []).filter(
-        (l) => l.kind === "external",
+        (l) =>
+          l.kind === "external" &&
+          !alreadyUsedUrlSet.has(l.url.trim().replace(/\/+$/, "").toLowerCase()),
       );
       const externalPolicy = inferWorkspaceExternalPolicy({
         archetype: data.archetype,
         topic: data.keyword || data.brief.slice(0, 220),
       });
-      const alreadyUsedLinks = data.priorSections.flatMap(
-        (ps) => ps.linksInserted || [],
-      );
       const partitionedExternal =
         externalCandidates.length && data.operation === "section"
           ? partitionResearchSources({
@@ -424,6 +433,12 @@ export function createGenerationHandler(deps: Deps = {}) {
               )
               .join("\n")}`
           : "";
+      const introMemoryHint =
+        data.operation === "section" &&
+        data.priorSections.length === 0 &&
+        data.introduction.trim()
+          ? `\nAlready-written article introduction (displayed right above this first H2 — DO NOT repeat, copy, or paraphrase this opening paragraph; begin Section 1 with fresh substantive explanation): "${data.introduction.trim().slice(0, 500)}"`
+          : "";
       const policyHint = data.briefContractSummary
         ? `\nCanonical Brief & Niche Policy Contract: ${data.briefContractSummary}`
         : "";
@@ -441,9 +456,9 @@ export function createGenerationHandler(deps: Deps = {}) {
           : "";
       const task =
         data.operation === "plan"
-          ? `Propose a deeply practical article outline and SEO metadata matched to the content archetype and niche policy. Follow the user's brief carefully, retaining supplied H2/H3 wording and respecting any custom section, visual, or conclusion requests. Make H2/H3 headings concrete, task-specific, and non-repetitive. Write a natural, human-first introduction that answers the core question and sets realistic scope without mechanical keyword repetition.${policyHint}${voiceHint} Suggest 4 diverse SEO meta titles (48-58 chars, <=580px) and 3 meta descriptions (135-156 chars, <=920px), putting your strongest option in metaTitle/metaDescription. Do not draft full body sections yet.`
+          ? `Propose a deeply practical article outline and SEO metadata matched to the content archetype and niche policy. Follow the user's brief carefully, retaining supplied H2/H3 wording and respecting any custom section, visual, or conclusion requests. Make H2/H3 headings concrete, task-specific, and non-repetitive. Ensure the final H2 (or final H3 of the closing H2) is a genuine "Conclusion & Key Takeaways" summary synthesizing the article's core workflow and actionable next steps — NEVER make the closing heading a standalone newsletter signup or promotional CTA (any optional brand CTA may be at most 1 brief closing sentence at the very end). Write a natural, human-first introduction that answers the core question and sets realistic scope without mechanical keyword repetition.${policyHint}${voiceHint} Suggest 4 diverse SEO meta titles (48-58 chars, <=580px) and 3 meta descriptions (135-156 chars, <=920px), putting your strongest option in metaTitle/metaDescription. Do not draft full body sections yet.`
           : data.operation === "section"
-            ? `Write only the specified section body in Markdown for H2 "${data.section?.heading || ""}". Do not repeat its H2 heading or include an H1. Deliver concrete practitioner value: explain the mechanism/why, give exact actionable inputs/steps or realistic worked examples + counterexamples where applicable, state caveats/limits plainly (and domain qualifiers if YMYL/regional), and vary sentence cadence naturally (mix crisp 7-12 word sentences with clearer 16-24 word explanations). Ban AI clichés ("delve", "in today's digital landscape", "game-changer", "crucial", "moreover", "it is important to note"). Support factual claims with supplied research passages/grounding context; never fabricate stats, numeric rank thresholds, or wrong UI paths. Use bullet/numbered lists with **bold lead-ins**, a crisp Markdown table ONLY when comparing concrete options/decisions/controls, or a > **Key Takeaway:** callout where helpful, and put a blank line before and after every ### subheading.${policyHint}${sectionAssetHint}${openingStyleHint}${antiStuffingHint}${semanticHint}${priorMemoryHint}${voiceHint}${expectedSubheadingsList}${verifiedLinkHint}`
+            ? `Write only the specified section body in Markdown for H2 "${data.section?.heading || ""}". Do not repeat its H2 heading or include an H1. Deliver concrete practitioner value: explain the mechanism/why, give exact actionable inputs/steps or realistic worked examples + counterexamples where applicable, state caveats/limits plainly (and domain qualifiers if YMYL/regional), and vary sentence cadence naturally (mix crisp 7-12 word sentences with clearer 16-24 word explanations). NEVER repeat formulaic sentence lead-ins like "Practitioners can...", "By leveraging...", "Users can...", or "Teams can..." across consecutive sections. Ban AI clichés ("delve", "in today's digital landscape", "game-changer", "crucial", "moreover", "it is important to note"). Support factual claims with supplied research passages/grounding context; never fabricate stats, numeric rank thresholds, or wrong UI paths. Use bullet/numbered lists with **bold lead-ins**, a crisp Markdown table ONLY when comparing concrete options/decisions/controls, or a > **Key Takeaway:** callout where helpful, and put a blank line before and after every ### subheading.${policyHint}${sectionAssetHint}${openingStyleHint}${antiStuffingHint}${semanticHint}${introMemoryHint}${priorMemoryHint}${voiceHint}${expectedSubheadingsList}${verifiedLinkHint}`
             : data.operation === "enrichment"
               ? "Generate the editorial enrichment pack for the drafted article: (1) a concise reader-focused summary preserving important qualifications, (2) a horizontal 16:9 Featured Banner headline/subheadline/badge plus a concise descriptive <=120-char WCAG altText (never starting with 'image of' or 'picture of'), (3) 4 relevant reader FAQ Q&A pairs; do not claim these were observed in Google People Also Ask, (4) descriptive altText for each section infographic heading, and (5) genuine social hooks, takeaway, discussion prompt, thumbnail headline, short video script, and YouTube outline strictly grounded in the article."
               : "Rewrite or restructure the selected text/article segment according to the user's instruction. Preserve concrete meaning, voice, Markdown links [anchor](url), numbers, code, and qualifications; make prose natural, concise, and free of AI clichés. Always place a blank newline before and after any ## or ### Markdown heading and return only the updated text.";
@@ -564,11 +579,14 @@ export function createGenerationHandler(deps: Deps = {}) {
       const output = schema.parse(rawParsed);
       if (data.operation === "section") {
         const rawBody = (output as z.infer<typeof sectionSchema>).bodyMarkdown;
+        const normalizedBody = normalizeAndValidateSectionMarkdown(
+          rawBody,
+          data.section!.subheadings,
+        );
         (output as z.infer<typeof sectionSchema>).bodyMarkdown =
-          normalizeAndValidateSectionMarkdown(
-            rawBody,
-            data.section!.subheadings,
-          );
+          data.priorSections.length === 0 && data.introduction.trim()
+            ? stripDuplicateIntroParagraph(normalizedBody, data.introduction)
+            : normalizedBody;
       } else if (data.operation === "rewrite") {
         const rawText = (output as z.infer<typeof rewriteSchema>).text;
         if (evidence.length && !evidence.some(({ url }) => rawText.includes(`](${url})`))) {

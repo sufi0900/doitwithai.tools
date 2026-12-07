@@ -19,6 +19,7 @@ import {
   isSeoOrWebTopic,
 } from "./niche-policies";
 import {
+  domainsMatch,
   inferWorkspaceExternalPolicy,
   partitionResearchSources,
   toResearchExternalLinks,
@@ -92,7 +93,7 @@ const DOITWITHAI_INTERNAL_CATALOG = DOITWITHAI_CAPABILITY_CATALOG.map((item) => 
   snippet: `${item.verifiedCapabilities.join("; ")} (Does NOT: ${item.nonCapabilities.join("; ")})`,
 }));
 
-const VERIFIED_AUTHORITY_REFERENCES: Array<{
+export const VERIFIED_AUTHORITY_REFERENCES: Array<{
   url: string;
   title: string;
   snippet: string;
@@ -166,7 +167,7 @@ const VERIFIED_AUTHORITY_REFERENCES: Array<{
     title: "Google Search Console Help: Performance Report (Search Results)",
     snippet:
       "Official Google Search Console documentation detailing clicks, impressions, CTR, and position filtering by Queries and Pages inside the Performance report.",
-    keywords: "google search console performance report query page impressions clicks cannibalization",
+    keywords: "google search console gsc performance report query page impressions clicks cannibalization striking distance keywords seo",
   },
   {
     url: "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/article",
@@ -183,6 +184,61 @@ const VERIFIED_AUTHORITY_REFERENCES: Array<{
     keywords: "technical seo core web vitals performance speed website optimization",
   },
 ];
+
+/**
+ * Deterministic verified authority reference matcher used when live web search
+ * returns 0 approved external links on SEO, Google Search Console, or web topics.
+ */
+export function matchVerifiedAuthorityReferences(
+  topicQuery: string,
+  ownSiteOrigin = "",
+  max = 3,
+): ResearchLinkItem[] {
+  const normalizedQuery = /\bgsc\b/i.test(topicQuery)
+    ? `${topicQuery} google search console performance report seo keywords`
+    : topicQuery;
+  const queryTokens = tokenize(normalizedQuery);
+  const seoOrGsc =
+    isSeoOrWebTopic(normalizedQuery) ||
+    /\b(gsc|search console|keyword|ranking|serp|ctr|impressions)\b/i.test(normalizedQuery);
+  if (!seoOrGsc) return [];
+
+  const ranked = VERIFIED_AUTHORITY_REFERENCES.filter(
+    (ref) => !ownSiteOrigin || !domainsMatch(ref.url, ownSiteOrigin),
+  )
+    .map((ref) => {
+      let score = scoreOverlap(
+        queryTokens,
+        `${ref.title} ${ref.keywords} ${ref.snippet}`,
+      );
+      if (
+        ref.url === "https://support.google.com/webmasters/answer/7576553" &&
+        /\b(gsc|search console|query|impressions|ctr|position|keyword|striking)\b/i.test(
+          normalizedQuery,
+        )
+      ) {
+        score += 4;
+      }
+      if (
+        ref.url ===
+        "https://developers.google.com/search/docs/fundamentals/creating-helpful-content"
+      ) {
+        score += 2;
+      }
+      return { ref, score };
+    })
+    .filter((entry) => entry.score >= 1)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, max);
+
+  return ranked.map(({ ref }) => ({
+    url: ref.url,
+    title: ref.title,
+    snippet: ref.snippet,
+    sourceKind: "external",
+    relevanceScore: 8,
+  }));
+}
 
 /**
  * V3.12: Synthesizes a 6-dimension Query Fan-Out sub-query set covering:

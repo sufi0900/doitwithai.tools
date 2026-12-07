@@ -19,9 +19,14 @@ import {
   patchWorkspace,
   resolveCompetitorDomains,
   safeUrl,
+  synthesizeGroundedFaqs,
   workspace,
 } from "./model";
 import { canApplyResponse, draftPendingSections, pendingSections } from "./jobs";
+import {
+  normalizeUrlKey,
+  sanitizeProjectInternalLinks,
+} from "./internal-link-rules";
 import { mergeStudioInternalLinks, writerSiteContains } from "./studio-website";
 import {
   allocateRoleWeightedSectionBudgets,
@@ -555,7 +560,9 @@ export function createWriterPipeline(
         .map((s) => s.id),
     });
     const persistedLinks = current.current.sections.flatMap((section) =>
-      [...bodyOf(section).matchAll(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/g)].map((match) => match[1])
+      [...bodyOf(section).matchAll(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/g)].flatMap(
+        (match) => [match[1], normalizeUrlKey(match[1])],
+      ),
     );
     const usedInternalUrls = new Set(persistedLinks);
     const usedExternalUrls = new Set(persistedLinks);
@@ -568,7 +575,6 @@ export function createWriterPipeline(
       signal: abort.signal,
       active: () => ticket === epoch(),
       request: (p, section, previousEnding) => {
-        const ctx = generationContext(p);
         const wNow = workspace(p);
         const secIdx = Math.max(0, p.sections.findIndex((x) => x.id === section.id));
         const projectInternal = p.internalLinks.map((link) => ({
@@ -577,13 +583,23 @@ export function createWriterPipeline(
         }));
         const siteResearchLinks = wNow.research?.internalLinks || [];
         const scopedUrl = wNow.studioWebsite?.url;
-        const researchInternal = scopedUrl
-          ? [...siteResearchLinks, ...projectInternal].filter((item, index, links) =>
-              writerSiteContains(scopedUrl, item.url) && links.findIndex((other) => other.url === item.url) === index)
-          : siteResearchLinks.length ? siteResearchLinks : projectInternal;
-        const researchExternal = wNow.research?.externalLinks || [];
+        const researchInternal = (
+          scopedUrl
+            ? [...siteResearchLinks, ...projectInternal].filter((item, index, links) =>
+                writerSiteContains(scopedUrl, item.url) && links.findIndex((other) => other.url === item.url) === index)
+            : siteResearchLinks.length ? siteResearchLinks : projectInternal
+        ).filter(
+          (item) =>
+            !usedInternalUrls.has(item.url) &&
+            !usedInternalUrls.has(normalizeUrlKey(item.url)),
+        );
+        const researchExternal = (wNow.research?.externalLinks || []).filter(
+          (item) =>
+            !usedExternalUrls.has(item.url) &&
+            !usedExternalUrls.has(normalizeUrlKey(item.url)),
+        );
 
-        const sectionLinks = matchSectionLinksByCapability({
+        const rawSectionLinks = matchSectionLinksByCapability({
           sectionHeading: section.h2Text,
           subheadings: section.subHeadings.map((h) => h.h3Text),
           topicText: `${p.keywordCluster.primaryKeyword} ${p.rawUserBriefOrSourceText.slice(0, 400)}`,
@@ -592,9 +608,22 @@ export function createWriterPipeline(
           usedInternalUrls,
           usedExternalUrls,
         });
+        const sectionLinks = rawSectionLinks.filter((matched) => {
+          const norm = normalizeUrlKey(matched.url);
+          if (matched.kind === "internal") {
+            return !usedInternalUrls.has(matched.url) && !usedInternalUrls.has(norm);
+          }
+          return !usedExternalUrls.has(matched.url) && !usedExternalUrls.has(norm);
+        });
         for (const matched of sectionLinks) {
-          if (matched.kind === "internal") usedInternalUrls.add(matched.url);
-          else usedExternalUrls.add(matched.url);
+          const norm = normalizeUrlKey(matched.url);
+          if (matched.kind === "internal") {
+            usedInternalUrls.add(matched.url);
+            usedInternalUrls.add(norm);
+          } else {
+            usedExternalUrls.add(matched.url);
+            usedExternalUrls.add(norm);
+          }
         }
 
         const openingStyles = [
@@ -618,7 +647,7 @@ export function createWriterPipeline(
               fullSecText.matchAll(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/g),
             )
               .map((m) => m[1])
-              .slice(0, 4);
+              .slice(0, 6);
             const rawBody = fullSecText
               .replace(/[#*_`>]/g, "")
               .replace(/\s+/g, " ")
@@ -677,6 +706,15 @@ export function createWriterPipeline(
             previousEnding,
             verifiedLinks: sectionLinks,
             priorSections: priorSecs,
+            ...(secIdx === 0
+              ? {
+                  introduction: (
+                    p.metaPack.aeoDirectAnswer50Words ||
+                    wNow.quickAnswerBox ||
+                    ""
+                  ).slice(0, 2500),
+                }
+              : {}),
             openingStyle: openingStyles[secIdx % openingStyles.length]!,
             primaryKeywordUsesSoFar,
             sectionAssetDirective,
@@ -691,6 +729,13 @@ export function createWriterPipeline(
       },
     });
     if (ticket === epoch() && !pendingSections(current.current).length) {
+      const linkSanitized = sanitizeProjectInternalLinks(current.current);
+      if (linkSanitized.strippedCount > 0) {
+        update((now) => ({
+          ...now,
+          sections: linkSanitized.sections,
+        }));
+      }
       status({
         stage: "infographics",
         stageLabel: "Scoring readability, alt texts & social distribution kit...",
@@ -704,6 +749,9 @@ export function createWriterPipeline(
           social_video: { status: "active", detail: "Adapting 9 social & video angles" },
         }),
       });
+      if (linkSanitized.strippedCount > 0) {
+        await save(current.current);
+      }
     }
   };
 
@@ -731,17 +779,25 @@ export function createWriterPipeline(
     }
 
     // Whole-article factual verification & surgical auto-repair across 100% of sections (no 14k slicing!)
+    const preLinkSanitize = sanitizeProjectInternalLinks(initialP);
+    const projectForAudit =
+      preLinkSanitize.strippedCount > 0
+        ? { ...initialP, sections: preLinkSanitize.sections }
+        : initialP;
     const auditResult = auditAndRepairArticleFactualIntegrity({
-      project: initialP,
+      project: projectForAudit,
       researchStatus,
       draftStatus,
       enrichmentStatus: "complete",
     });
 
-    if (auditResult.repairedCount > 0) {
+    if (auditResult.repairedCount > 0 || preLinkSanitize.strippedCount > 0) {
       update((now) => ({
         ...now,
-        sections: auditResult.updatedSections,
+        sections:
+          auditResult.repairedCount > 0
+            ? auditResult.updatedSections
+            : preLinkSanitize.sections,
         writerWorkspace: {
           ...workspace(now),
           verificationLog: auditResult.report,
@@ -847,6 +903,19 @@ export function createWriterPipeline(
           };
         }
 
+        const mergedFaqs = (() => {
+          const fromAi = (data.faqs || [])
+            .filter((f) => f.question?.trim() && f.answer?.trim())
+            .map((f) => ({
+              id: id(),
+              question: f.question.trim(),
+              answer: f.answer.trim(),
+            }));
+          const base = fromAi.length ? fromAi : now.faqs;
+          if (base.length >= 3) return base;
+          return synthesizeGroundedFaqs({ ...now, faqs: base, sections: updatedSections }, 4);
+        })();
+
         return {
           ...now,
           sections: updatedSections,
@@ -855,13 +924,7 @@ export function createWriterPipeline(
             aeoDirectAnswer50Words:
               data.quickAnswer50Words || now.metaPack.aeoDirectAnswer50Words,
           },
-          faqs: data.faqs?.length
-            ? data.faqs.map((f) => ({
-                id: id(),
-                question: f.question,
-                answer: f.answer,
-              }))
-            : now.faqs,
+          faqs: mergedFaqs,
           writerWorkspace: {
             ...w,
             studioUnlocked: true,
@@ -906,7 +969,7 @@ export function createWriterPipeline(
                 infographics: { status: "done", detail: "All visuals + WCAG alt text scored" },
                 readability_eeat: {
                   status: "done",
-                  detail: `${(auditResult.report.fullTextCharsAudited).toLocaleString()} chars audited · ${auditResult.repairedCount} auto-repairs · ${data.faqs?.length || 0} FAQs`,
+                  detail: `${(auditResult.report.fullTextCharsAudited).toLocaleString()} chars audited · ${auditResult.repairedCount} auto-repairs · ${mergedFaqs.length} FAQs`,
                 },
                 social_video: { status: "done", detail: "All 9 channels + video ready" },
               }),
@@ -939,7 +1002,7 @@ export function createWriterPipeline(
           social_video: { status: "skipped", detail: "Enrichment failed — using offline channel templates" },
         }),
       });
-      const unlocked = patchWorkspace(
+      const unlockedBase = patchWorkspace(
         {
           ...doneProject,
           sections:
@@ -952,6 +1015,15 @@ export function createWriterPipeline(
           verificationLog: failedAudit.report,
         },
       );
+      const linkChecked = sanitizeProjectInternalLinks(unlockedBase);
+      const withSections =
+        linkChecked.strippedCount > 0
+          ? { ...unlockedBase, sections: linkChecked.sections }
+          : unlockedBase;
+      const unlocked =
+        withSections.faqs.length < 3
+          ? { ...withSections, faqs: synthesizeGroundedFaqs(withSections, 4) }
+          : withSections;
       update(unlocked);
       await save(unlocked);
     }

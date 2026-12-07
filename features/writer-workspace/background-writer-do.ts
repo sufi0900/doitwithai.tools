@@ -19,9 +19,10 @@ import {
   type WriterStepTelemetry,
   type WriterSubStep,
 } from "./background-writer";
+import { sanitizeProjectInternalLinks } from "./internal-link-rules";
 import { enhanceSectionLinkingPayload } from "./internal-linking-engine";
 import { pendingSections } from "./jobs";
-import { patchWorkspace, workspace } from "./model";
+import { patchWorkspace, synthesizeGroundedFaqs, workspace } from "./model";
 import type { Project } from "./types";
 
 type AtomicRuntime = {
@@ -284,11 +285,21 @@ function advancePastNonBlockingStep(
         ? { ...s, status: "skipped" as const, detail: "Available on demand in Studio" }
         : s,
   );
+  const linkChecked = sanitizeProjectInternalLinks(project);
+  const cleanProject =
+    linkChecked.strippedCount > 0
+      ? { ...project, sections: linkChecked.sections }
+      : project;
+  const finalProject =
+    cleanProject.faqs.length < 3
+      ? { ...cleanProject, faqs: synthesizeGroundedFaqs(cleanProject, 4) }
+      : cleanProject;
+
   return {
     nextStep: "review",
     nextSubStep: "editorial_review",
     status: "done",
-    project: patchWorkspace(project, {
+    project: patchWorkspace(finalProject, {
       studioUnlocked: true,
       run: {
         ...wNow.run,

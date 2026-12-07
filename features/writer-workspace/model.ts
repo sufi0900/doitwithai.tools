@@ -2659,3 +2659,190 @@ export function computeContentScorecard(p: Project): ContentScorecardResult {
     minutes: r.minutes,
   };
 }
+
+function normalizeIntroCheckTokens(text: string): string[] {
+  return text
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[*_`>#]/g, " ")
+    .toLowerCase()
+    .split(/[^a-z0-9\p{L}]+/u)
+    .filter((t) => t.length >= 3);
+}
+
+/**
+ * Deterministically strips a Section 1 opening paragraph when it duplicates or nearly
+ * duplicates `project.introduction` (displayed right above Section 1).
+ */
+export function stripDuplicateIntroParagraph(
+  sectionMarkdown: string,
+  introduction: string,
+): string {
+  const rawMd = sectionMarkdown.trim();
+  const rawIntro = introduction.trim();
+  if (!rawMd || !rawIntro) return sectionMarkdown;
+
+  const blocks = rawMd.split(/\n\s*\n+/).map((b) => b.trim()).filter(Boolean);
+  if (blocks.length < 2) return sectionMarkdown;
+
+  const firstParaIdx = blocks.findIndex((b) => !/^#{1,6}\s+/.test(b));
+  if (firstParaIdx === -1) return sectionMarkdown;
+
+  const firstPara = blocks[firstParaIdx]!;
+  const introNorm = normalizeIntroCheckTokens(rawIntro).join(" ");
+  const paraNorm = normalizeIntroCheckTokens(firstPara).join(" ");
+  if (!introNorm || !paraNorm) return sectionMarkdown;
+
+  const introSet = new Set(introNorm.split(" "));
+  const paraTokens = paraNorm.split(" ");
+  const paraSet = new Set(paraTokens);
+  if (paraSet.size < 8) return sectionMarkdown;
+
+  let overlapCount = 0;
+  for (const tok of paraSet) {
+    if (introSet.has(tok)) overlapCount++;
+  }
+  const overlapRatio = overlapCount / Math.min(paraSet.size, introSet.size);
+  const isSubstringMatch =
+    introNorm === paraNorm ||
+    (paraNorm.length >= 60 && introNorm.includes(paraNorm.slice(0, 60))) ||
+    (introNorm.length >= 60 && paraNorm.includes(introNorm.slice(0, 60)));
+
+  if (overlapRatio < 0.75 && !isSubstringMatch) {
+    return sectionMarkdown;
+  }
+
+  const remaining = blocks.filter((_, idx) => idx !== firstParaIdx);
+  const remainingProse = remaining
+    .filter((b) => !/^#{1,6}\s+/.test(b))
+    .join(" ")
+    .trim();
+  if (!remaining.length || remainingProse.length < 25) {
+    return sectionMarkdown;
+  }
+
+  return remaining.join("\n\n");
+}
+
+function cleanPlainProseForFaq(markdown: string): string {
+  return markdown
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(
+      (line) =>
+        line.length > 0 &&
+        !/^#{1,6}\s+/.test(line) &&
+        !/^\|/.test(line) &&
+        !/^>\s*\*\*key takeaway/i.test(line),
+    )
+    .join(" ")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[*_`>#]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractConciseFaqAnswer(text: string, fallback: string): string {
+  const clean = cleanPlainProseForFaq(text);
+  if (clean.length >= 45) {
+    const sentences = clean.match(/[^.!?]+[.!?]+/g) || [clean];
+    let picked = "";
+    for (const s of sentences) {
+      const next = picked ? `${picked} ${s.trim()}` : s.trim();
+      if (next.length > 280 && picked.length >= 70) break;
+      picked = next;
+      if (picked.length >= 130) break;
+    }
+    return picked.slice(0, 320).trim();
+  }
+  return fallback;
+}
+
+/**
+ * Deterministically synthesizes concise, article-grounded FAQ Q&A pairs from
+ * research questions and drafted section content whenever AI enrichment falls back
+ * or returns fewer than `minCount` FAQs.
+ */
+export function synthesizeGroundedFaqs(
+  project: Project,
+  minCount = 4,
+): Project["faqs"] {
+  const w = workspace(project);
+  const kw = (project.keywordCluster.primaryKeyword || project.projectTitle || "this workflow").trim();
+  const existing = (project.faqs || []).filter(
+    (f) => f.question.trim() && f.answer.trim(),
+  );
+
+  const rawQuestions: string[] = [
+    ...(w.research?.observedQuestions || []),
+    ...(w.research?.questionsToAnswer || []),
+    ...project.sections
+      .filter((sec) => !/\b(conclusion|summary|takeaway|wrap[- ]up|final thoughts)\b/i.test(sec.h2Text))
+      .map((sec) => {
+        const cleanH = sec.h2Text.trim().replace(/[.!?:]+$/, "");
+        if (/\?$/.test(cleanH)) return cleanH;
+        if (/^(how|what|why|when|which|where|can|does|do|is|are|should)\b/i.test(cleanH)) {
+          return `${cleanH}?`;
+        }
+        return `How does ${cleanH.toLowerCase()} work?`;
+      }),
+    `What is the fastest way to implement ${kw}?`,
+    `What mistakes should you avoid with ${kw}?`,
+    `How do you measure results from ${kw}?`,
+    `When should teams update their ${kw} strategy?`,
+  ];
+
+  const sectionChunks = project.sections.map((sec) => {
+    const text = [sec.bodyMarkdown, ...sec.subHeadings.map((h) => h.bodyMarkdown)]
+      .filter(Boolean)
+      .join("\n\n");
+    const tokens = new Set(normalizeIntroCheckTokens(`${sec.h2Text} ${text}`));
+    return { sec, text, tokens };
+  });
+
+  const introFallback =
+    extractConciseFaqAnswer(
+      project.metaPack.aeoDirectAnswer50Words || w.quickAnswerBox || "",
+      `Focus on verifiable search signals, clear step-by-step execution, and regular measurement when working on ${kw}.`,
+    ) || `Focus on clear workflows and verifiable metrics when optimizing ${kw}.`;
+
+  const out: Project["faqs"] = [...existing];
+  const seenQuestions = new Set(
+    out.map((f) => f.question.trim().toLowerCase().replace(/\?+$/, "")),
+  );
+
+  for (const rawQ of rawQuestions) {
+    if (out.length >= minCount) break;
+    const trimmedQ = rawQ.trim();
+    if (trimmedQ.length < 8) continue;
+    const normalizedQ = /\?$/.test(trimmedQ)
+      ? trimmedQ
+      : `${trimmedQ.replace(/[.!:]+$/, "")}?`;
+    const key = normalizedQ.toLowerCase().replace(/\?+$/, "");
+    if (seenQuestions.has(key)) continue;
+    seenQuestions.add(key);
+
+    const qTokens = normalizeIntroCheckTokens(normalizedQ);
+    let bestText = "";
+    let bestScore = -1;
+    for (const chunk of sectionChunks) {
+      if (!chunk.text.trim()) continue;
+      let score = 0;
+      for (const t of qTokens) {
+        if (chunk.tokens.has(t)) score++;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestText = chunk.text;
+      }
+    }
+
+    const answer = extractConciseFaqAnswer(bestText, introFallback);
+    out.push({
+      id: id(),
+      question: normalizedQ,
+      answer,
+    });
+  }
+
+  return out;
+}

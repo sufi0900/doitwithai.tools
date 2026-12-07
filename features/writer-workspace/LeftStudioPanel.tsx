@@ -36,8 +36,19 @@ import {
   workspace,
 } from "./model";
 import type { Project } from "./types";
+import {
+  partitionPanelLinks,
+  type PanelExternalLinkItem,
+  type PanelInternalLinkItem,
+} from "./internal-link-rules";
 import { CompetitorEvidencePanel } from "./CompetitorEvidencePanel";
 import s from "./workspace.module.css";
+
+export {
+  partitionPanelLinks,
+  type PanelExternalLinkItem,
+  type PanelInternalLinkItem,
+};
 
 export type StudioLeftTab = "readability" | "seo";
 
@@ -169,42 +180,23 @@ export function LeftStudioPanel({
   );
 
   const lowerMd = md.toLowerCase();
-  const internalLinks = useMemo(() => {
-    if (project.internalLinks?.length) {
-      return project.internalLinks.map((l) => ({
-        title: l.targetTitle || l.anchorText,
-        anchor: l.anchorText || l.targetTitle,
-        url: l.targetUrl,
-        reason: l.category || "Verified site link",
-      }));
-    }
-    return (w.research?.internalLinks || []).map((l) => ({
-      title: l.title,
-      anchor: l.anchorText || l.title,
-      url: l.url,
-      reason: l.snippet || "Matched site page",
-    }));
-  }, [project.internalLinks, w.research?.internalLinks]);
-
-  const externalLinks = useMemo(
-    () => [
-      ...(w.research?.externalLinks || []).map((l) => ({
-        title: l.title,
-        url: l.url,
-        snippet: l.snippet || "",
-      })),
-      ...w.references
-        .filter(
-          (ref) =>
-            !(w.research?.externalLinks || []).some((e) => e.url === ref.url),
-        )
-        .map((ref) => ({
-          title: ref.title || ref.url,
-          url: ref.url,
-          snippet: ref.text.slice(0, 140),
-        })),
+  const ownSiteOrigin = w.studioWebsite?.url || project.brandSiteUrl || w.research?.siteScanned || "";
+  const { internalLinks, externalLinks } = useMemo(
+    () =>
+      partitionPanelLinks({
+        projectInternalLinks: project.internalLinks,
+        researchInternalLinks: w.research?.internalLinks,
+        researchExternalLinks: w.research?.externalLinks,
+        references: w.references,
+        ownSiteOrigin,
+      }),
+    [
+      project.internalLinks,
+      w.research?.internalLinks,
+      w.research?.externalLinks,
+      w.references,
+      ownSiteOrigin,
     ],
-    [w.research?.externalLinks, w.references],
   );
 
   const countFlagged = (type: IssueType) => docAnalysis.counts[type] || 0;

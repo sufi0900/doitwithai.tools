@@ -17,7 +17,11 @@ import {
   setCachedTopicSearch,
   withHardTimeout,
 } from "@/lib/studio/writer-kv-resilience.server";
-import { discoverBalancedSitemapLinks } from "./internal-linking-engine";
+import {
+  classifyInternalPageType,
+  cleanNaturalTitle,
+  discoverBalancedSitemapLinks,
+} from "./internal-linking-engine";
 import { parseBrief, parseBriefDirectives } from "./model";
 import {
   classifyBriefAndBuildContract,
@@ -25,6 +29,7 @@ import {
   isFirstPartyAuthorityUrl,
 } from "./niche-policies";
 import {
+  domainsMatch,
   inferWorkspaceExternalPolicy,
   partitionResearchSources,
   toResearchExternalLinks,
@@ -36,6 +41,7 @@ import {
   buildQueryFanOutQuestions,
   discoverPublicAuthorityLinks,
   discoverSiteInternalLinks,
+  matchVerifiedAuthorityReferences,
 } from "./research.server";
 import type {
   ResearchCompetitorBenchmarks,
@@ -170,6 +176,27 @@ function buildWeightedTerms(
   add(primary, 1, 3, "primary");
   for (const s of secondary.slice(0, 6)) add(s, 1, 3, "secondary");
   for (const e of entities.slice(0, 10)) add(e, 1, 2, "entity");
+  return out;
+}
+
+function sanitizeInternalLinksList(items: ResearchLinkItem[]): ResearchLinkItem[] {
+  const seen = new Set<string>();
+  const out: ResearchLinkItem[] = [];
+  for (const item of items) {
+    const url = (item.url || "").trim();
+    if (!url) continue;
+    const norm = url.replace(/\/+$/, "").toLowerCase();
+    if (seen.has(norm)) continue;
+    const pageType = classifyInternalPageType(url, item.title || "", item.snippet || "");
+    if (pageType === "utility") continue;
+    seen.add(norm);
+    const cleaned = cleanNaturalTitle(url, item.title || item.anchorText || url, pageType);
+    out.push({
+      ...item,
+      title: cleaned,
+      anchorText: cleanNaturalTitle(url, item.anchorText || cleaned, pageType),
+    });
+  }
   return out;
 }
 
@@ -380,6 +407,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           }
         }
 
+        const cleanedLinks = sanitizeInternalLinksList(links);
         return Response.json(
           {
             ok: true,
@@ -390,7 +418,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 ? "graceful-fallback"
                 : "balanced-sitemap-crawl",
             cacheHit,
-            packet: makeBasePacket({ internalLinks: links, siteScanned: origin, warnings }),
+            packet: makeBasePacket({ internalLinks: cleanedLinks, siteScanned: origin, warnings }),
           },
           { headers: { "Cache-Control": "no-store" } },
         );
@@ -469,7 +497,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                   ]);
                   grounded = gOut;
                   webRes = wOut;
-                  if (grounded.groundedSources.length > 0 || webRes.links.length > 0) {
+                  if (grounded.groundedSources.length > 0) {
                     await setCachedTopicSearch(
                       focusKw,
                       data.language,
@@ -521,7 +549,26 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
               });
               const mergedExternal: ResearchLinkItem[] = toResearchExternalLinks(
                 partitionedExternal.approvedExternalBucket,
-              );
+              ).filter((l) => !data.websiteUrl || !domainsMatch(l.url, data.websiteUrl));
+
+              if (mergedExternal.length < 2) {
+                const seededAuthority = matchVerifiedAuthorityReferences(
+                  `${focusKw} ${topic}`,
+                  data.websiteUrl,
+                  3,
+                );
+                const existingExtUrls = new Set(
+                  mergedExternal.map((l) => l.url.trim().replace(/\/+$/, "").toLowerCase()),
+                );
+                for (const ref of seededAuthority) {
+                  const key = ref.url.trim().replace(/\/+$/, "").toLowerCase();
+                  if (!existingExtUrls.has(key)) {
+                    existingExtUrls.add(key);
+                    mergedExternal.push(ref);
+                  }
+                  if (mergedExternal.length >= 3) break;
+                }
+              }
 
               const [benchmarks, declaredInsights] = await Promise.all([
                 mergedExternal.length > 0
@@ -615,6 +662,13 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
             },
           });
         } catch {
+          const prevExternal = (prev.externalLinks || []).filter(
+            (l) => !data.websiteUrl || !domainsMatch(l.url, data.websiteUrl),
+          );
+          const fallbackExternal =
+            prevExternal.length > 0
+              ? prevExternal
+              : matchVerifiedAuthorityReferences(`${focusKw} ${topic}`, data.websiteUrl, 3);
           return Response.json(
             {
               ok: true,
@@ -622,8 +676,10 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
               provider: "graceful-fallback",
               cacheHit: false,
               packet: makeBasePacket({
-                externalLinks: prev.externalLinks || [],
-                researchMode: prev.researchMode || "brief-only",
+                externalLinks: fallbackExternal,
+                researchMode: fallbackExternal.length
+                  ? prev.researchMode || "public-reference"
+                  : prev.researchMode || "brief-only",
                 competitorBenchmarks:
                   prev.competitorBenchmarks || defaultBenchmarks(effectiveTargetWords),
                 warnings: [

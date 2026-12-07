@@ -36,6 +36,46 @@ function pickRelevantInternalLinks(
     .map((x) => x.entry);
 }
 
+export function buildStudioArticleBrief(params: {
+  title: string;
+  keyword: string;
+  articleAngle?: string;
+  customBrief?: string;
+  site?: ConnectedStudioSite | null;
+}): string {
+  const site = params.site || null;
+  const cleanSiteSummary = (() => {
+    if (!site) return "";
+    const summary = (site.coreOfferSummary || "").trim();
+    if (
+      summary &&
+      !/\b(join|subscribe|sign\s*up|newsletter|contact\s+us|book\s+a\s+call|free\s+trial)\b/i.test(
+        summary,
+      )
+    ) {
+      return summary;
+    }
+    return (site.niche || "").trim();
+  })();
+
+  const briefLines = [
+    `Write a comprehensive, helpful, search-optimized article on "${params.title}".`,
+    `Primary Focus Keyword: ${params.keyword}`,
+    ...(site
+      ? [
+          `Target Website: ${site.url}${cleanSiteSummary ? ` (${cleanSiteSummary})` : ""}`,
+        ]
+      : []),
+    ...(site?.audience ? [`Target Reader / ICP: ${site.audience}`] : []),
+    ...(params.articleAngle
+      ? [`Strategic Angle & Value Add: ${params.articleAngle}`]
+      : []),
+    ...(params.customBrief ? [`Additional Instructions:\n${params.customBrief}`] : []),
+  ];
+
+  return briefLines.join("\n");
+}
+
 export async function seedKeywordIntoWriterStudio(params: {
   keyword: string;
   suggestedTitle?: string;
@@ -68,20 +108,13 @@ export async function seedKeywordIntoWriterStudio(params: {
     category: "pillar-guide" as const,
   }));
 
-  const briefLines = [
-    `Write a comprehensive, helpful, search-optimized article on "${title}".`,
-    `Primary Focus Keyword: ${cleanKw}`,
-    ...(site
-      ? [
-          `Target Website: ${site.url} (${site.coreOfferSummary || site.niche})`,
-        ]
-      : []),
-    ...(site?.audience ? [`Target Reader / ICP: ${site.audience}`] : []),
-    ...(params.articleAngle
-      ? [`Strategic Angle & Value Add: ${params.articleAngle}`]
-      : []),
-    ...(params.customBrief ? [`Additional Instructions:\n${params.customBrief}`] : []),
-  ];
+  const briefText = buildStudioArticleBrief({
+    title,
+    keyword: cleanKw,
+    articleAngle: params.articleAngle,
+    customBrief: params.customBrief,
+    site,
+  });
 
   const configured = patchWorkspace(
     {
@@ -89,7 +122,7 @@ export async function seedKeywordIntoWriterStudio(params: {
       projectTitle: title,
       brandSiteUrl: site?.url || "",
       authorName: site?.name || "",
-      rawUserBriefOrSourceText: briefLines.join("\n"),
+      rawUserBriefOrSourceText: briefText,
       keywordCluster: {
         ...base.keywordCluster,
         primaryKeyword: cleanKw,
