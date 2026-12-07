@@ -241,11 +241,11 @@ async function readWorkspaceItemContent(
     if (kind === "email") {
       const nl = newsletter(project);
       const body = [
-        `Subject: ${nl.selectedSubject || baseTitle}`,
-        nl.preheader ? `Preheader: ${nl.preheader}` : "",
-        nl.intro ? `Intro:\n${nl.intro}` : "",
-        nl.takeaways?.length
-          ? `Key Points:\n${nl.takeaways.map((t) => `- ${t}`).join("\n")}`
+        `Subject: ${nl.draft.selectedSubject || baseTitle}`,
+        nl.draft.preheader ? `Preheader: ${nl.draft.preheader}` : "",
+        nl.draft.intro ? `Intro:\n${nl.draft.intro}` : "",
+        nl.draft.takeaways?.length
+          ? `Key Points:\n${nl.draft.takeaways.map((t) => `- ${t}`).join("\n")}`
           : "",
       ]
         .filter(Boolean)
@@ -254,7 +254,7 @@ async function readWorkspaceItemContent(
       return {
         kind: "email",
         id: articleId,
-        title: `${nl.selectedSubject || baseTitle} (Email Newsletter)`,
+        title: `${nl.draft.selectedSubject || baseTitle} (Email Newsletter)`,
         content: body || baseTitle,
       };
     }
@@ -726,7 +726,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
       const openAuditIssues = (activeSite?.auditSnapshot?.checks || [])
         .filter((c) => c.status !== "pass")
         .slice(0, 5)
-        .map((c) => `${c.label}: ${c.detail}`.slice(0, 180));
+        .map((c) => `${c.label}: ${c.value || c.recommendation}`.slice(0, 180));
 
       const res = await authorizedWebsiteFetch("/api/studio/copilot", {
         method: "POST",
