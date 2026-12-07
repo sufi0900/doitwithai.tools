@@ -281,7 +281,7 @@ export function wrapResilientGatewayClient<
       generate: async (params: Record<string, unknown>, options: Record<string, unknown> = {}) => {
         const boundedPerModelTimeout = Math.min(
           Math.max(perModelTimeoutMs, 12_000),
-          18_000,
+          30_000,
         );
         const deadlineSignal =
           options.deadline instanceof AbortSignal
@@ -324,12 +324,15 @@ export function wrapResilientGatewayClient<
               httpMatch[1] === "429" ? 90 : 60,
               kv,
             );
-          } else if (/abort|timeout|STUDIO_JSON_TRUNCATED/i.test(msg)) {
+          } else if (
+            /\b(abort|timeout|deadline)\b/i.test(msg) &&
+            !/json_invalid|STUDIO_JSON_VALIDATION_FAILED/i.test(msg)
+          ) {
             void markModelCooldown(
               "gemini",
               targetEvergreenModel,
-              "TIMEOUT_OR_TRUNCATED",
-              75,
+              "TIMEOUT",
+              60,
               kv,
             );
           }

@@ -48,7 +48,7 @@ function loadAtomicResearchRuntime(kv?: StudioKvBinding | null) {
         const resilientGenerate = wrapResilientGatewayClient(
           gwMod.getStudioGeminiClient,
           kv ?? null,
-          42_000,
+          18_000,
           14_000,
         );
         return {
@@ -81,8 +81,8 @@ function loadGenerationRuntime(kv?: StudioKvBinding | null) {
         const resilientGenerate = wrapResilientGatewayClient(
           gwMod.getStudioGeminiClient,
           kv ?? null,
-          42_000,
-          14_000,
+          44_000,
+          28_000,
         );
         return {
           generate: genMod.createGenerationHandler({
@@ -534,15 +534,6 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     job.attempts++;
     job.status = "running";
     job.subStep = activeSubStep;
-    if ((activeSubStep === "draft_section" || activeSubStep === "editorial_review") && job.attempts >= 2) {
-      await markModelCooldown(
-        "gemini",
-        EVERGREEN_LOWEST_GEMINI_ALIAS,
-        "RETRY_FAILOVER_EVERGREEN",
-        90,
-        this.kvBinding,
-      );
-    }
     job.runAfter = startedAt + 65_000;
     const hardStepTimer = setTimeout(() => {
       timedOutByWatchdog = true;

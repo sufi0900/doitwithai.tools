@@ -11,11 +11,15 @@ import {
   setSectionBody,
   workspace,
 } from "../../features/writer-workspace/model";
-import { withHardTimeout } from "../../lib/studio/writer-kv-resilience.server";
+import {
+  EVERGREEN_LOWEST_GEMINI_ALIAS,
+  isModelInCooldown,
+  withHardTimeout,
+  wrapResilientGatewayClient,
+} from "../../lib/studio/writer-kv-resilience.server";
 import {
   executeStudioGroundedSearch,
   getStudioGroqKeys,
-  getStudioOpenAiKey,
   isStudioAiConfigured,
 } from "../../lib/studio/studio-llm-gateway.server";
 import { appendWriterJobLog } from "../../features/writer-workspace/background-writer";
@@ -365,25 +369,20 @@ test("appendWriterJobLog keeps a bounded circular history of at most 40 entries"
   assert.equal(logs[39]?.event, "event_45");
 });
 
-test("getStudioOpenAiKey and isStudioAiConfigured support OPENAI_API_KEY tier-3 fallback", () => {
-  const prevStudioOpenAi = process.env.STUDIO_OPENAI_API_KEY;
+test("isStudioAiConfigured enforces Gemini and Groq only and ignores OPENAI_API_KEY", () => {
   const prevOpenAi = process.env.OPENAI_API_KEY;
   const prevStudioGemini = process.env.STUDIO_GEMINI_API_KEY;
   const prevAutoGemini = process.env.AUTONOMOUS_AUTOMATION_GEMINI_KEY;
   const prevGroq = process.env.GROQ_API_KEY;
   const prevStudioGroq = process.env.STUDIO_GROQ_API_KEY;
   try {
-    delete process.env.STUDIO_OPENAI_API_KEY;
     delete process.env.STUDIO_GEMINI_API_KEY;
     delete process.env.AUTONOMOUS_AUTOMATION_GEMINI_KEY;
     delete process.env.GROQ_API_KEY;
     delete process.env.STUDIO_GROQ_API_KEY;
-    process.env.OPENAI_API_KEY = "sk-test-openai-fallback-123456";
-    assert.equal(getStudioOpenAiKey(), "sk-test-openai-fallback-123456");
-    assert.equal(isStudioAiConfigured(), true);
+    process.env.OPENAI_API_KEY = "sk-test-openai-ignored-123456";
+    assert.equal(isStudioAiConfigured(), false);
   } finally {
-    if (prevStudioOpenAi === undefined) delete process.env.STUDIO_OPENAI_API_KEY;
-    else process.env.STUDIO_OPENAI_API_KEY = prevStudioOpenAi;
     if (prevOpenAi === undefined) delete process.env.OPENAI_API_KEY;
     else process.env.OPENAI_API_KEY = prevOpenAi;
     if (prevStudioGemini === undefined) delete process.env.STUDIO_GEMINI_API_KEY;
@@ -395,4 +394,24 @@ test("getStudioOpenAiKey and isStudioAiConfigured support OPENAI_API_KEY tier-3 
     if (prevStudioGroq === undefined) delete process.env.STUDIO_GROQ_API_KEY;
     else process.env.STUDIO_GROQ_API_KEY = prevStudioGroq;
   }
+});
+
+test("wrapResilientGatewayClient does not cool down evergreen lite model on STUDIO_JSON_VALIDATION_FAILED", async () => {
+  const kv = createMockKv();
+  const factory = wrapResilientGatewayClient(
+    () => ({
+      generate: async () => {
+        throw new Error("STUDIO_JSON_VALIDATION_FAILED: Unexpected token [trace: gemini-flash-lite-latest:json_invalid]");
+      },
+    }),
+    kv,
+    44_000,
+    28_000,
+  );
+
+  await assert.rejects(() => factory().generate({}), /STUDIO_JSON_VALIDATION_FAILED/);
+  assert.equal(
+    await isModelInCooldown("gemini", EVERGREEN_LOWEST_GEMINI_ALIAS, kv),
+    false,
+  );
 });

@@ -128,13 +128,6 @@ export function getStudioGroqKeys(): string[] {
   return keys;
 }
 
-export function getStudioOpenAiKey(): string {
-  if (typeof process === "undefined" || !process.env) return "";
-  return cleanSecret(
-    process.env.STUDIO_OPENAI_API_KEY || process.env.OPENAI_API_KEY,
-  );
-}
-
 export function getPreferredStudioGeminiModel(): string {
   if (typeof process !== "undefined" && process.env) {
     const explicit = (
@@ -149,11 +142,7 @@ export function getPreferredStudioGeminiModel(): string {
 }
 
 export function isStudioAiConfigured(_model?: string): boolean {
-  return (
-    getStudioGeminiKeys().length > 0 ||
-    getStudioGroqKeys().length > 0 ||
-    Boolean(getStudioOpenAiKey())
-  );
+  return getStudioGeminiKeys().length > 0 || getStudioGroqKeys().length > 0;
 }
 
 export function getStudioRuntimeDiagnostics() {
@@ -466,9 +455,8 @@ async function executeStudioGeneration<T>(
 }> {
   const geminiKeys = getStudioGeminiKeys();
   const groqKeys = getStudioGroqKeys();
-  const openAiKey = getStudioOpenAiKey();
 
-  if (geminiKeys.length === 0 && groqKeys.length === 0 && !openAiKey) {
+  if (geminiKeys.length === 0 && groqKeys.length === 0) {
     throw new Error("STUDIO_AI_NOT_CONFIGURED");
   }
 
@@ -508,15 +496,13 @@ async function executeStudioGeneration<T>(
       const hasFallbackRemaining =
         modelIdx < candidateModels.length - 1 ||
         keyIdx < geminiKeys.length - 1 ||
-        groqKeys.length > 0 ||
-        Boolean(openAiKey);
+        groqKeys.length > 0;
       if (hasFallbackRemaining && (await isModelInCooldown("gemini", targetModel))) {
         attemptTrace.push(`${targetModel}:cooldown`);
         continue;
       }
       const isPrimaryModel = modelIdx === 0;
-      const attemptCount =
-        isPrimaryModel && !hasFallbackRemaining && !options.deadline?.aborted ? 2 : 1;
+      const attemptCount = isPrimaryModel && !options.deadline?.aborted ? 2 : 1;
       let moveNextKey = false;
 
       const buildRequestBody = (
@@ -614,6 +600,7 @@ async function executeStudioGeneration<T>(
               void markModelCooldown("gemini", targetModel, `HTTP_${status}`, status === 429 ? 90 : 60);
             }
             if (
+              !hasFallbackRemaining &&
               (status === 408 || status === 429 || status >= 500) &&
               attempt < attemptCount
             ) {
@@ -684,10 +671,9 @@ async function executeStudioGeneration<T>(
               parseErr instanceof Error
                 ? new Error(`STUDIO_JSON_VALIDATION_FAILED: ${parseErr.message}`)
                 : new Error("STUDIO_JSON_VALIDATION_FAILED");
-            if (attempt < attemptCount) {
-              const backoffMs = DEFAULT_RETRY_DELAYS_MS[attempt - 1] ?? 1500;
+            if (isPrimaryModel && attempt < attemptCount) {
               clearTimeout(timer);
-              await sleepWithSignal(backoffMs, options.deadline);
+              await sleepWithSignal(400, options.deadline);
               continue;
             }
             break;
@@ -696,7 +682,7 @@ async function executeStudioGeneration<T>(
           lastError = err instanceof Error ? err : new Error("STUDIO_FETCH_FAILED");
           attemptTrace.push(`${targetModel}:err`);
           if (options.deadline?.aborted) throw lastError;
-          if (attempt < attemptCount) {
+          if (!hasFallbackRemaining && attempt < attemptCount) {
             const backoffMs = DEFAULT_RETRY_DELAYS_MS[attempt - 1] ?? 1500;
             clearTimeout(timer);
             await sleepWithSignal(backoffMs, options.deadline);
@@ -805,19 +791,6 @@ async function executeStudioGeneration<T>(
       model: STUDIO_GROQ_DEFAULT_MODEL,
       provider: "groq",
       label: "groq",
-      maxTokensCap: 6000,
-    });
-    if (out) return out;
-  }
-
-  // 3. Tier 3 OpenAI Fallback (uses STUDIO_OPENAI_API_KEY / OPENAI_API_KEY)
-  if (openAiKey) {
-    const out = await callOpenAiCompatibleJson({
-      endpoint: "https://api.openai.com/v1/chat/completions",
-      apiKey: openAiKey,
-      model: "gpt-4o-mini",
-      provider: "openrouter",
-      label: "openai",
       maxTokensCap: 6000,
     });
     if (out) return out;
