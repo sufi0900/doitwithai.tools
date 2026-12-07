@@ -1,9 +1,15 @@
+> # 🚨 BREAKING STRATEGIC ANNOUNCEMENT (DEC 8, 2026) — SINGLE-BRAND CONSOLIDATION
+> **ATTENTION ALL AI DEVELOPERS:** `ContentGrit` (`contentgrit.com`) is **NO LONGER** a separate second brand in a separate repository. Our official future plan is to **upgrade and rebrand our main website (`doitwithai.tools`) directly into `ContentGrit` (`contentgrit.com`)** via clean 1-to-1 `301` permanent redirects as **ONE unified flagship brand**.
+> - **Full Announcement, Research, Phased Launch Plan & Migration Guardrails:** [`docs/CONTENTGRIT_SINGLE_BRAND_CONSOLIDATION_ANNOUNCEMENT.md`](./CONTENTGRIT_SINGLE_BRAND_CONSOLIDATION_ANNOUNCEMENT.md)
+
+---
+
 # BRANDING & ARCHITECTURE HANDOFF DOCUMENT
-**Project:** Second Brand (Flagship Content Authority & AI-Team SaaS)
+**Project:** Unified Flagship Brand — `ContentGrit` (`contentgrit.com`, upgrading `doitwithai.tools`)
 **Target Era:** 2027 Content Landscape 
 
 ## 1. Executive Summary
-This document outlines the foundational brand identity, naming strategy, and preliminary visual direction for a new standalone SaaS platform. The platform serves as a "GitHub for Content & Growth Teams," designed to combat the influx of AI-generated content by verifying actual human expertise and effort. It combines a **Living AI Employee OS**, a **Proof-of-Human Network**, an exclusive **Social Media Feed** for verified experts, and a proprietary **Content Authority (CA)** scoring system (`ca_receipts`).
+This document outlines the foundational brand identity, naming strategy, and preliminary visual direction for `ContentGrit` (`contentgrit.com`). Originally scoped as a separate second brand, **as of December 8, 2026, `ContentGrit` is locked as the single unified flagship brand that `doitwithai.tools` will upgrade and migrate into.** The platform serves as a "GitHub for Content & Growth Teams," designed to combat the influx of AI-generated content by verifying actual human expertise and effort. It combines a **Living AI Employee OS**, a **Proof-of-Human Network**, an exclusive **Social Media Feed** for verified experts, and a proprietary **Content Authority (CA)** scoring system (`ca_receipts`).
 
 ## 2. Brand Name Selection Process
 The goal was to find a short, highly aesthetic, globally pronounceable name (similar to Ahrefs, Semrush, Claude, or Groq) that captures the concepts of *Authority, Expert, Genius, and AI Teammates* without sounding like a generic AI wrapper or a cybersecurity app.
@@ -31,12 +37,12 @@ To position ContentGrit as the definitive third competitor, the brand will claim
 We have established a clear separation between the website's Hero Illustration (which tells the story) and the Primary Logo (which must be a scalable utility).
 
 **The Hero Illustration (Website Homepage / Login Screen):**
-* **The Concept:** A human face/brain integrated with a mechanical, robotic lower body. 
+* **The Concept:** A human face/brain integrated with a mechanical, robotic lower body. *(Dec 8 Art-Direction Guardrail: Keep visuals restrained, abstract, and editorial—closer to Substack/Linear/Stripe—rather than literal uncanny cyborg art.)*
 * **The Environment:** The background features floating, scrolling UI cards, social media feeds, and SEO reports being generated and delivered by AI agents.
 * **The Meaning:** It visually communicates the platform's core philosophy: The AI does the heavy lifting, mechanical reporting, and team-based tasks, but the Human (the face/mind) is the true authority, genius, and driver behind the operation. 
 
 **The Primary Logo & Icon (To Be Finalized):**
-* **Constraint:** Must be scalable down to a 16x16 pixel Chrome Extension icon and remain legible on a small `✓ Verified by Contgrit` badge. 
+* **Constraint:** Must be scalable down to a 16x16 pixel Chrome Extension icon and remain legible on a small `✓ Verified by ContentGrit` badge. 
 * **Direction:** A clean, minimalist geometric icon rather than a detailed illustration. It will likely explore a "Human Node" concept (a mechanical data vault or structural grid subtly incorporating a human element, like an eye or organic curve) or a bold, interlocking monogram using the Light Substack Orange.
 
 ## 5. Core Platform Mechanics for Context
@@ -44,4 +50,4 @@ We have established a clear separation between the website's Hero Illustration (
 * **Content Authority (CA / PCA):** A 0–100 proprietary metric scoring content trustworthiness.
 * **ca_receipts:** Tamper-proof logs (generated via a Chrome Tab-Group extension) proving the human research effort before AI agents take over.
 * **Living AI Employee OS:** The workspace where human creators collaborate with smart AI agents (e.g., SEO Agent, Content Writer).
-* **Exclusive Social Feed:** A mini social network nested within the platform where only users with verified authority and high CA scores can post and interact.
+* **Exclusive Social Feed (V3):** A mini social network nested within the platform where only users with verified authority and high CA scores can post and interact.
