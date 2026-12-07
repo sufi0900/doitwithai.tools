@@ -14,6 +14,7 @@ import {
 import {
   EVERGREEN_LOWEST_GEMINI_ALIAS,
   isModelInCooldown,
+  markModelCooldown,
   withHardTimeout,
   wrapResilientGatewayClient,
 } from "../../lib/studio/writer-kv-resilience.server";
@@ -21,6 +22,8 @@ import {
   executeStudioGroundedSearch,
   getStudioGroqKeys,
   isStudioAiConfigured,
+  STUDIO_GROQ_DEFAULT_MODEL,
+  STUDIO_GROQ_MODEL_CASCADE,
 } from "../../lib/studio/studio-llm-gateway.server";
 import { appendWriterJobLog } from "../../features/writer-workspace/background-writer";
 
@@ -414,4 +417,40 @@ test("wrapResilientGatewayClient does not cool down evergreen lite model on STUD
     await isModelInCooldown("gemini", EVERGREEN_LOWEST_GEMINI_ALIAS, kv),
     false,
   );
+});
+
+test("STUDIO_GROQ_MODEL_CASCADE uses active production gpt-oss models instead of deprecated llama-3.3-70b-versatile", () => {
+  assert.equal(STUDIO_GROQ_DEFAULT_MODEL, "openai/gpt-oss-120b");
+  assert.deepEqual([...STUDIO_GROQ_MODEL_CASCADE], [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+  ]);
+  assert.equal(
+    STUDIO_GROQ_MODEL_CASCADE.some((m) => m.includes("llama-3.3-70b-versatile")),
+    false,
+  );
+});
+
+test("markModelCooldown honors 12s transient HTTP 503 cooldown while keeping KV expirationTtl >= 60", async () => {
+  const puts: Array<{ key: string; value: string; expirationTtl?: number }> = [];
+  const store = new Map<string, string>();
+  const kv = {
+    get: async (key: string) => store.get(key) ?? null,
+    put: async (key: string, value: string, opts?: { expirationTtl?: number }) => {
+      store.set(key, value);
+      puts.push({ key, value, expirationTtl: opts?.expirationTtl });
+    },
+    delete: async (key: string) => {
+      store.delete(key);
+    },
+  };
+
+  const startedAt = Date.now();
+  await markModelCooldown("gemini", "test-503-model", "HTTP_503", 12, kv);
+  assert.equal(puts.length, 1);
+  assert.ok((puts[0]!.expirationTtl ?? 0) >= 60);
+  const stored = JSON.parse(puts[0]!.value) as { until: number; reason: string };
+  const deltaMs = stored.until - startedAt;
+  assert.ok(deltaMs >= 10_000 && deltaMs <= 15_000, `Expected ~12s cooldown, got ${deltaMs}ms`);
+  assert.equal(await isModelInCooldown("gemini", "test-503-model", kv), true);
 });

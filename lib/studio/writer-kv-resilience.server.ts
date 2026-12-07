@@ -141,7 +141,7 @@ export async function markModelCooldown(
   cooldownSeconds = 75,
   explicitKv?: StudioKvBinding | null,
 ): Promise<void> {
-  const safeSec = Math.max(60, Math.min(300, Math.round(cooldownSeconds)));
+  const safeSec = Math.max(8, Math.min(300, Math.round(cooldownSeconds)));
   const key = cooldownKey(provider, model);
   const until = Date.now() + safeSec * 1000;
   l1Cooldowns.set(key, until);
@@ -321,7 +321,7 @@ export function wrapResilientGatewayClient<
               "gemini",
               httpMatch[2],
               `HTTP_${httpMatch[1]}`,
-              httpMatch[1] === "429" ? 90 : 60,
+              httpMatch[1] === "429" ? 60 : 12,
               kv,
             );
           } else if (

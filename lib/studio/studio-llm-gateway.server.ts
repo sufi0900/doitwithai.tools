@@ -35,7 +35,11 @@ export const STUDIO_EDITORIAL_MODEL_CASCADE = [
   "gemini-flash-lite-latest",
 ] as const;
 
-export const STUDIO_GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile";
+export const STUDIO_GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b";
+export const STUDIO_GROQ_MODEL_CASCADE = [
+  "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
+] as const;
 
 function cleanSecret(raw: string | undefined | null): string {
   const trimmed = String(raw || "").trim();
@@ -597,7 +601,7 @@ async function executeStudioGeneration<T>(
               break;
             }
             if (status === 429 || status === 502 || status === 503 || status === 504) {
-              void markModelCooldown("gemini", targetModel, `HTTP_${status}`, status === 429 ? 90 : 60);
+              void markModelCooldown("gemini", targetModel, `HTTP_${status}`, status === 429 ? 60 : 12);
             }
             if (
               !hasFallbackRemaining &&
@@ -784,16 +788,28 @@ async function executeStudioGeneration<T>(
   };
 
   // 2. Groq LPU Fallback (uses STUDIO_GROQ_API_KEY / AUTONOMOUS_AUTOMATION_GROQ_KEY / GROQ_API_KEY)
+  const groqModels = Array.from(
+    new Set([
+      process.env.STUDIO_GROQ_MODEL?.trim() || "",
+      ...STUDIO_GROQ_MODEL_CASCADE,
+    ]),
+  ).filter(Boolean);
+
   for (let keyIdx = 0; keyIdx < groqKeys.length; keyIdx++) {
-    const out = await callOpenAiCompatibleJson({
-      endpoint: "https://api.groq.com/openai/v1/chat/completions",
-      apiKey: groqKeys[keyIdx]!,
-      model: STUDIO_GROQ_DEFAULT_MODEL,
-      provider: "groq",
-      label: "groq",
-      maxTokensCap: 6000,
-    });
-    if (out) return out;
+    for (const groqModel of groqModels) {
+      const out = await callOpenAiCompatibleJson({
+        endpoint: "https://api.groq.com/openai/v1/chat/completions",
+        apiKey: groqKeys[keyIdx]!,
+        model: groqModel,
+        provider: "groq",
+        label: "groq",
+        maxTokensCap: 6000,
+      });
+      if (out) return out;
+      if (/STUDIO_GROQ_HTTP_(401|403)_/i.test(lastError?.message || "")) {
+        break;
+      }
+    }
   }
 
   const baseMessage = lastError?.message || "STUDIO_PROVIDER_UNAVAILABLE";
