@@ -10,10 +10,15 @@ import {
   Check,
   Compass,
   Copy,
+  FileText,
+  Globe,
   Image as ImageIcon,
   Loader2,
+  Mail,
+  Paperclip,
   Plus,
   Send,
+  Share2,
   Sparkles,
   Wrench,
   X,
@@ -28,7 +33,10 @@ import {
 import {
   filterArticlesForSite,
   loadStudioArticleLibrary,
+  type StudioArticleEntry,
 } from "@/lib/studio/article-library";
+import { loadBlogProjectById } from "@/lib/blog-writer/project-storage-db";
+import { newsletter, socialDrafts } from "@/features/writer-workspace/assets";
 import type {
   ConnectedStudioSite,
   StudioCopilotMessage,
@@ -62,12 +70,34 @@ interface ImprovedCopyBlock {
   text: string;
 }
 
+interface SelectableItemChip {
+  kind: "article" | "social" | "email";
+  articleId: string;
+  title: string;
+  channel?: string;
+}
+
+interface SelectedItemContext {
+  kind: "article" | "social" | "email";
+  id: string;
+  title: string;
+  channel?: string;
+  content: string;
+}
+
+interface LiveWebSourceItem {
+  title: string;
+  url: string;
+}
+
 type EnrichedCopilotMessage = StudioCopilotMessage & {
   improvedCopy?: ImprovedCopyBlock;
+  selectableItems?: SelectableItemChip[];
   dashboardActions?: DashboardActionItem[];
   recommendedArticles?: RecommendedArticleItem[];
   recommendedVisuals?: RecommendedVisualItem[];
   recommendedPrompts?: Array<{ id: string; title: string; prompt: string }>;
+  liveWebSources?: LiveWebSourceItem[];
 };
 
 interface CopilotApiResponse {
@@ -75,12 +105,100 @@ interface CopilotApiResponse {
   error?: string;
   reply?: string;
   improvedCopy?: ImprovedCopyBlock;
+  selectableItems?: SelectableItemChip[];
   dashboardActions?: DashboardActionItem[];
   recommendedTools?: Array<{ slug: string; name: string }>;
   recommendedArticles?: RecommendedArticleItem[];
   recommendedPrompts?: Array<{ id: string; title: string; prompt: string }>;
   recommendedVisuals?: RecommendedVisualItem[];
+  liveWebSources?: LiveWebSourceItem[];
   followUps?: string[];
+}
+
+async function readWorkspaceItemContent(
+  kind: "article" | "social" | "email",
+  articleId: string,
+  fallbackTitle: string,
+  preferredChannel?: string,
+): Promise<SelectedItemContext | null> {
+  try {
+    const project = await loadBlogProjectById(articleId);
+    if (!project) return null;
+    const baseTitle =
+      project.metaPack?.h1Title ||
+      project.projectTitle ||
+      fallbackTitle ||
+      "Untitled Article";
+
+    if (kind === "email") {
+      const nl = newsletter(project);
+      const body = [
+        `Subject: ${nl.selectedSubject || baseTitle}`,
+        nl.preheader ? `Preheader: ${nl.preheader}` : "",
+        nl.intro ? `Intro:\n${nl.intro}` : "",
+        nl.takeaways?.length
+          ? `Key Points:\n${nl.takeaways.map((t) => `- ${t}`).join("\n")}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n")
+        .slice(0, 3800);
+      return {
+        kind: "email",
+        id: articleId,
+        title: `${nl.selectedSubject || baseTitle} (Email Newsletter)`,
+        content: body || baseTitle,
+      };
+    }
+
+    if (kind === "social") {
+      const drafts = socialDrafts(project);
+      const picked =
+        (preferredChannel
+          ? drafts.find(
+              (d) =>
+                d.channel.toLowerCase() === preferredChannel.toLowerCase(),
+            )
+          : null) || drafts[0];
+      const text = picked
+        ? `Channel: ${picked.channel}\n\n${picked.caption || picked.body || picked.headline || ""}`.slice(
+            0,
+            3800,
+          )
+        : `Article: ${baseTitle}\n${project.metaPack?.metaDescription || ""}`;
+      return {
+        kind: "social",
+        id: articleId,
+        title: `${picked?.channel || preferredChannel || "Social"} Post · ${baseTitle}`,
+        channel: picked?.channel || preferredChannel,
+        content: text,
+      };
+    }
+
+    const sectionsText = (project.sections || [])
+      .map((s) => `## ${s.h2Text}\n${(s.bodyMarkdown || "").slice(0, 600)}`)
+      .join("\n\n");
+    const articleText = [
+      `Title: ${baseTitle}`,
+      project.metaPack?.metaTitle ? `Meta Title: ${project.metaPack.metaTitle}` : "",
+      project.metaPack?.metaDescription
+        ? `Meta Description: ${project.metaPack.metaDescription}`
+        : "",
+      sectionsText,
+    ]
+      .filter(Boolean)
+      .join("\n\n")
+      .slice(0, 3800);
+
+    return {
+      kind: "article",
+      id: articleId,
+      title: baseTitle,
+      content: articleText || baseTitle,
+    };
+  } catch {
+    return null;
+  }
 }
 
 function renderInlineMarkdown(
@@ -250,6 +368,12 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerArticles, setPickerArticles] = useState<StudioArticleEntry[]>([]);
+  const [attachedItem, setAttachedItem] = useState<SelectedItemContext | null>(
+    null,
+  );
+  const [loadingItem, setLoadingItem] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const siteKey = activeSite?.id || "global";
@@ -259,6 +383,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
     setMessages(
       (state.copilotMessagesBySite[siteKey] || []) as EnrichedCopilotMessage[],
     );
+    setAttachedItem(null);
   }, [siteKey]);
 
   useEffect(() => {
@@ -284,6 +409,48 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
     }
   }, [messages, sending]);
 
+  const openItemPicker = async () => {
+    setPickerOpen((v) => !v);
+    if (!pickerOpen) {
+      try {
+        const studio = loadStudioState();
+        const all = await loadStudioArticleLibrary(activeSite, studio.sites);
+        setPickerArticles(
+          filterArticlesForSite(all, activeSite, studio.sites).slice(0, 8),
+        );
+      } catch {
+        setPickerArticles([]);
+      }
+    }
+  };
+
+  const handleAttachItem = async (
+    kind: "article" | "social" | "email",
+    articleId: string,
+    title: string,
+    channel?: string,
+    autoAsk?: boolean,
+  ) => {
+    setLoadingItem(true);
+    setPickerOpen(false);
+    const loaded = await readWorkspaceItemContent(
+      kind,
+      articleId,
+      title,
+      channel,
+    );
+    setLoadingItem(false);
+    if (!loaded) return;
+    if (autoAsk) {
+      await sendQuestion(
+        `Review and improve this ${kind === "social" ? `${loaded.channel || "social"} post` : kind === "email" ? "email newsletter" : "article"}: "${loaded.title}"`,
+        loaded,
+      );
+    } else {
+      setAttachedItem(loaded);
+    }
+  };
+
   const navigateStudio = (href: string) => {
     setDrawer({ type: "close" });
     router.push(href);
@@ -291,22 +458,31 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
 
   const handleNewChat = () => {
     setMessages([]);
+    setAttachedItem(null);
     appendCopilotMessages(siteKey, []);
   };
 
-  const sendQuestion = async (rawQuestion: string) => {
+  const sendQuestion = async (
+    rawQuestion: string,
+    explicitItem?: SelectedItemContext | null,
+  ) => {
     const trimmed = rawQuestion.trim();
     if (!trimmed || sending) return;
+
+    const itemToSend = explicitItem !== undefined ? explicitItem : attachedItem;
 
     const userMsg: EnrichedCopilotMessage = {
       id: `u-${Date.now()}`,
       role: "user",
-      content: trimmed,
+      content: itemToSend
+        ? `${trimmed}\n\n[Attached: ${itemToSend.title}]`
+        : trimmed,
       createdAtIso: new Date().toISOString(),
     };
     const nextHistory = [...messages, userMsg];
     setMessages(nextHistory);
     setInput("");
+    setAttachedItem(null);
     setSending(true);
 
     try {
@@ -333,8 +509,15 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
       let articleCount = 0;
 
       try {
-        const allArticles = await loadStudioArticleLibrary(activeSite, studio.sites);
-        const scoped = filterArticlesForSite(allArticles, activeSite, studio.sites);
+        const allArticles = await loadStudioArticleLibrary(
+          activeSite,
+          studio.sites,
+        );
+        const scoped = filterArticlesForSite(
+          allArticles,
+          activeSite,
+          studio.sites,
+        );
         articleCount = scoped.length;
         siteArticles = scoped.slice(0, 10).map((a) => ({
           id: a.projectId,
@@ -384,6 +567,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
             })),
             pageOptimizationCount: siteOptimizations.length,
           },
+          ...(itemToSend ? { selectedItemContext: itemToSend } : {}),
         }),
       });
 
@@ -397,6 +581,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
           "Unable to generate a response right now.",
         createdAtIso: new Date().toISOString(),
         improvedCopy: payload.improvedCopy,
+        selectableItems: payload.selectableItems,
         dashboardActions: payload.dashboardActions,
         recommendedToolSlugs: payload.recommendedTools?.map(
           (t) => `${t.slug}::${t.name}`,
@@ -404,6 +589,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
         recommendedArticles: payload.recommendedArticles,
         recommendedVisuals: payload.recommendedVisuals,
         recommendedPrompts: payload.recommendedPrompts,
+        liveWebSources: payload.liveWebSources,
         followUps: payload.followUps,
       };
 
@@ -447,7 +633,7 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
     ? [
         `How many articles have I written for ${activeSite.name} and what should I optimize next?`,
         `How can I increase AI Search & Google AI Overview visibility for ${activeSite.name}?`,
-        `Which 3 high-ROI pillar articles should I write next in Content Writer?`,
+        `Help me improve one of my email newsletters or LinkedIn posts.`,
       ]
     : [
         "How should I structure my first Pillar & Spoke topic cluster?",
@@ -513,9 +699,9 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
                     <span>Your Site-Aware DoIt AI Agent</span>
                   </div>
                   Connected to your workspace Brand DNA, saved articles, keywords,
-                  and DoItWithAI&apos;s SEO guides, prompts, and visual library.
-                  Read-only safe: I analyze, guide, navigate, and draft copy-paste
-                  improvements without altering your saved drafts.
+                  live web research, and DoItWithAI&apos;s SEO guides, prompts, and
+                  visual library. Attach any article, social post, or email
+                  newsletter below for a read-only critique and copy-paste rewrite.
                 </div>
 
                 <div className="space-y-2">
@@ -559,6 +745,46 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
                     />
                   )}
                 </div>
+
+                {/* On-Demand Selectable Workspace Items (Read-Only Load & Improve) */}
+                {msg.selectableItems && msg.selectableItems.length > 0 && (
+                  <div className="mt-2.5 w-full rounded-xl border border-[#5271FF]/25 bg-[#5271FF]/[0.05] p-3">
+                    <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#9aabff]">
+                      Pick an item to read &amp; improve (read-only)
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {msg.selectableItems.map((item) => (
+                        <button
+                          key={`${item.kind}-${item.articleId}-${item.channel || ""}`}
+                          type="button"
+                          disabled={loadingItem || sending}
+                          onClick={() =>
+                            void handleAttachItem(
+                              item.kind,
+                              item.articleId,
+                              item.title,
+                              item.channel,
+                              true,
+                            )
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#5271FF]/35 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 transition hover:border-[#5271FF] hover:text-[#5271FF] disabled:opacity-50 dark:bg-[#0D1526] dark:text-slate-200 dark:hover:text-[#9aabff]"
+                        >
+                          {item.kind === "email" ? (
+                            <Mail size={11} className="text-[#5271FF]" />
+                          ) : item.kind === "social" ? (
+                            <Share2 size={11} className="text-[#5271FF]" />
+                          ) : (
+                            <FileText size={11} className="text-[#5271FF]" />
+                          )}
+                          <span className="max-w-[260px] truncate">
+                            {item.channel ? `${item.channel}: ` : ""}
+                            {item.title}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Copyable Improved Copy Card */}
                 {msg.improvedCopy && (
@@ -636,6 +862,32 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
                       })}
                     </div>
                   )}
+
+                {/* Live Web Grounded Sources */}
+                {msg.liveWebSources && msg.liveWebSources.length > 0 && (
+                  <div className="mt-2.5 w-full rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-2.5">
+                    <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                      <Globe size={11} />
+                      Live Web Grounded Sources
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {msg.liveWebSources.map((src) => (
+                        <a
+                          key={src.url}
+                          href={src.url}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="inline-flex max-w-full items-center gap-1 rounded-md border border-emerald-500/25 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:bg-[#0D1526] dark:text-slate-300 dark:hover:text-emerald-300"
+                        >
+                          <span className="max-w-[220px] truncate">
+                            {src.title}
+                          </span>
+                          <ArrowUpRight size={11} className="shrink-0" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Deep-Dive Blog Guides */}
                 {msg.recommendedArticles &&
@@ -758,13 +1010,95 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
               </div>
             ))}
 
-            {sending && (
+            {(sending || loadingItem) && (
               <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
                 <Loader2 size={13} className="animate-spin text-[#5271FF]" />
-                <span>Analyzing workspace, guides &amp; tools...</span>
+                <span>
+                  {loadingItem
+                    ? "Reading workspace item (read-only)..."
+                    : "Analyzing workspace, guides & live web..."}
+                </span>
               </div>
             )}
           </div>
+
+          {/* Read-Only Item Picker Popover */}
+          {pickerOpen && (
+            <div className="border-t border-slate-200 bg-slate-50/95 px-4 py-3 dark:border-slate-800 dark:bg-[#0D1526]">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                  Attach a saved Article, Social Post, or Email (read-only)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(false)}
+                  className="text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+              {pickerArticles.length > 0 ? (
+                <div className="max-h-44 space-y-1.5 overflow-y-auto">
+                  {pickerArticles.map((art) => (
+                    <div
+                      key={art.projectId}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] dark:border-slate-800 dark:bg-[#0B1222]"
+                    >
+                      <span className="truncate font-medium text-slate-800 dark:text-slate-200">
+                        {art.title || art.metaTitle || "Untitled Article"}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleAttachItem(
+                              "article",
+                              art.projectId,
+                              art.title,
+                            )
+                          }
+                          className="rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
+                        >
+                          Article
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleAttachItem(
+                              "social",
+                              art.projectId,
+                              art.title,
+                              "LinkedIn",
+                            )
+                          }
+                          className="rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
+                        >
+                          Social
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleAttachItem(
+                              "email",
+                              art.projectId,
+                              art.title,
+                            )
+                          }
+                          className="rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
+                        >
+                          Email
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11px] text-slate-500">
+                  No saved articles found for this site yet.
+                </p>
+              )}
+            </div>
+          )}
 
           <form
             onSubmit={(e) => {
@@ -773,15 +1107,46 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
             }}
             className="border-t border-slate-200 p-4 dark:border-slate-800"
           >
+            {attachedItem && (
+              <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-[#5271FF]/35 bg-[#5271FF]/10 px-2.5 py-1.5 text-[11px] text-[#4361EE] dark:text-[#9aabff]">
+                <span className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
+                  <Paperclip size={12} className="shrink-0" />
+                  <span className="truncate">Inspecting: {attachedItem.title}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAttachedItem(null)}
+                  className="shrink-0 hover:text-rose-500"
+                  aria-label="Remove attached item"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            )}
+
             <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void openItemPicker()}
+                title="Attach an article, social post, or email to inspect (read-only)"
+                className={`inline-flex items-center justify-center rounded-xl border px-2.5 transition ${
+                  pickerOpen || attachedItem
+                    ? "border-[#5271FF] bg-[#5271FF]/10 text-[#5271FF] dark:text-[#9aabff]"
+                    : "border-slate-300 bg-white text-slate-500 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+                }`}
+              >
+                <Paperclip size={15} />
+              </button>
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={
-                  activeSite
-                    ? `Ask DoIt AI about ${activeSite.name}...`
-                    : "Ask DoIt AI anything about SEO & your workspace..."
+                  attachedItem
+                    ? `Ask DoIt AI how to improve this ${attachedItem.kind}...`
+                    : activeSite
+                      ? `Ask DoIt AI about ${activeSite.name}...`
+                      : "Ask DoIt AI anything about SEO & your workspace..."
                 }
                 className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
