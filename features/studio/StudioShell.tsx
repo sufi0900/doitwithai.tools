@@ -139,7 +139,7 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
   },
   {
     href: "/studio/vault",
-    label: "Prompts & Playbooks",
+    label: "Prompts",
     icon: BookOpen,
     group: "resources",
   },
