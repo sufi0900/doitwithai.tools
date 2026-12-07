@@ -130,7 +130,7 @@ export function AgentPipelineTheatre({
   actionPending?: boolean;
   error?: string;
 }) {
-  const { run, research, featuredBanner, serpTitles, socialPack } = workspace(project);
+  const { run, research, featuredBanner, serpTitles, social, videoScripts } = workspace(project);
   const rawStages = run.stages?.length ? run.stages : INITIAL_PIPELINE_STAGES;
   const paused = job?.status === "paused";
   const orderedStages = useMemo(() => {
@@ -386,7 +386,7 @@ export function AgentPipelineTheatre({
 
     // 2. Editorial Review & QA preview
     if (displayedStage === "readability_eeat") {
-      const faqCount = project.faqSection?.length || 0;
+      const faqCount = project.faqs?.length || 0;
       return (
         <div className={styles.scannerStack}>
           <p className={styles.scannerHint}>
@@ -412,16 +412,25 @@ export function AgentPipelineTheatre({
 
     // 3. Social & Video Assets preview
     if (displayedStage === "social_video") {
+      const firstSocial = Object.values(social || {}).find(
+        (item) => item?.caption?.trim() || item?.headline?.trim(),
+      );
+      const socialHookPreview =
+        firstSocial?.caption?.trim() ||
+        firstSocial?.headline?.trim() ||
+        videoScripts?.shortForm?.trim() ||
+        videoScripts?.thumbnailHeadline?.trim() ||
+        "";
       return (
         <div className={styles.scannerStack}>
           <p className={styles.scannerHint}>
             Adapting article insights into social hooks, takeaways &amp; video outlines
             <WorkingDots active={busy} />
           </p>
-          {socialPack?.hook ? (
+          {socialHookPreview ? (
             <div className={styles.serpMiniCard}>
               <strong>Social Hook Preview</strong>
-              <p dir="auto">{socialPack.hook.slice(0, 180)}</p>
+              <p dir="auto">{socialHookPreview.slice(0, 180)}</p>
             </div>
           ) : (
             <div className={styles.scannerRow}>
