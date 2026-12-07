@@ -43,17 +43,6 @@ export function middleware(request: NextRequest) {
     pathname === "/studio" ||
     pathname.startsWith("/studio/") ||
     pathname.startsWith("/api/studio") ||
-    pathname === "/ai-website-builder/studio" ||
-    pathname.startsWith("/ai-website-builder/studio/") ||
-    pathname === "/ai-website-builder/custom" ||
-    pathname.startsWith("/ai-website-builder/custom/") ||
-    pathname === "/ai-website-builder/start" ||
-    pathname === "/ai-website-builder/claim" ||
-    pathname === "/do-it-ai/website-studio" ||
-    pathname.startsWith("/do-it-ai/website-studio/") ||
-    pathname.startsWith("/s/") ||
-    pathname.startsWith("/api/website-builder") ||
-    pathname.startsWith("/api/projects") ||
     pathname.startsWith("/api/account/") ||
     pathname.startsWith("/api/billing") ||
     pathname.startsWith("/api/writer-workspace") ||
@@ -84,17 +73,6 @@ export const config = {
     "/studio",
     "/studio/:path*",
     "/api/studio/:path*",
-    "/ai-website-builder/studio",
-    "/ai-website-builder/studio/:path*",
-    "/ai-website-builder/custom",
-    "/ai-website-builder/custom/:path*",
-    "/ai-website-builder/start",
-    "/ai-website-builder/claim",
-    "/do-it-ai/website-studio",
-    "/do-it-ai/website-studio/:path*",
-    "/s/:path*",
-    "/api/website-builder/:path*",
-    "/api/projects/:path*",
     "/api/account/:path*",
     "/api/billing/:path*",
     "/api/writer-workspace/:path*",

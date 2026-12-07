@@ -6,14 +6,12 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
-  ArrowUpRight,
   BookOpen,
   Bot,
   CalendarCheck2,
   Crown,
   FilePenLine,
   FileSearch,
-  Globe,
   KeyRound,
   LayoutDashboard,
   Link2,
@@ -245,7 +243,7 @@ function OwnedStudioFrame({ children }: { children: ReactNode }) {
 function PrivateStudio({ children, returnPath }: { children: ReactNode; returnPath: string }) {
   const account = useWorkspace();
   if (account?.authReady && account.user && !account.user.is_anonymous) {
-    const loadsDrafts = /^\/studio\/(?:website-builder|social)(?:[/?]|$)/.test(returnPath);
+    const loadsDrafts = /^\/studio\/social(?:[/?]|$)/.test(returnPath);
     if (loadsDrafts && account.privateDocumentsStatus === "loading") {
       return <PublicStudio returnPath={returnPath}>
         <p className="p-4 text-sm" role="status">Loading your saved drafts…</p>
@@ -258,9 +256,6 @@ function PrivateStudio({ children, returnPath }: { children: ReactNode; returnPa
       </div>
       {children}
     </> : children;
-    if (/^\/studio\/website-builder\/(?:draft|edit|visual|templates)\/[^/]+/.test(returnPath)) {
-      return <div className="h-full min-h-0 w-full overflow-hidden">{content}</div>;
-    }
     return <OwnedStudioFrame key={account.user.id}>{content}</OwnedStudioFrame>;
   }
   return (
@@ -455,8 +450,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
   const siteArticlesCount = articleCount?.siteId === (activeSite?.id ?? null) ? articleCount.count : 0;
   const maxArticles = ARTICLE_LIMITS[studio.planTier];
   const isHubOrOnboarding =
-    pathname === "/studio" || pathname.startsWith("/studio/onboarding") ||
-    pathname === "/studio/website-builder" || pathname.startsWith("/studio/website-builder/");
+    pathname === "/studio" || pathname.startsWith("/studio/onboarding");
 
   const currentNavItem = SIDEBAR_ITEMS.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
@@ -886,20 +880,8 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      {/* Bottom Utility Footer: Separate Website Builder Link + Clean Runtime/Plan Status */}
+      {/* Bottom Utility Footer: Clean Runtime/Plan Status */}
       <div className="space-y-2 border-t border-slate-200/80 p-3 dark:border-slate-800/80">
-        <Link
-          href="/ai-website-builder"
-          title={compact ? "AI Website Builder Studio" : undefined}
-          className="flex items-center justify-between rounded-xl border border-slate-200/90 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-[#5271FF]/40 hover:text-[#5271FF] dark:border-slate-800 dark:text-slate-300 dark:hover:text-[#9aabff]"
-        >
-          <span className="flex items-center gap-2 truncate">
-            <Globe size={14} className="shrink-0 text-slate-400" />
-            {!compact && <span className="truncate">Website Builder</span>}
-          </span>
-          {!compact && <ArrowUpRight size={13} className="shrink-0 opacity-60" />}
-        </Link>
-
         {!compact &&
           (runtime.unlimitedTesting ? (
             <div className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">

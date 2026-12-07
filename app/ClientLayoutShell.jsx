@@ -98,16 +98,8 @@ export default function ClientLayoutShell({ children }) {
   }, [hydrated]);
 
   const isHomePage = pathname === "/";
-  const isStandaloneWebsiteRoute =
-    pathname.startsWith("/p/") ||
-    pathname.startsWith("/s/") ||
-    pathname.startsWith("/c/") ||
-    pathname.startsWith("/ai-website-builder/custom/") ||
-    pathname.startsWith("/ai-website-builder/studio/") ||
-    pathname.startsWith("/do-it-ai/website-studio/");
-  const isDoItAiPage =
-    (pathname === "/do-it-ai" || pathname.startsWith("/do-it-ai/")) &&
-    !isStandaloneWebsiteRoute;
+  const isStandaloneWebsiteRoute = false;
+  const isDoItAiPage = pathname === "/do-it-ai" || pathname.startsWith("/do-it-ai/");
   const isFounderHubPage =
     pathname === "/founder-hub" || pathname.startsWith("/founder-hub/");
   const isStudioPage =

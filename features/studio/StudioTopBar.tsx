@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Clock, FilePenLine, Globe, LayoutDashboard, LayoutGrid, LogIn, LogOut, Moon, RefreshCw, Sun, UserRound } from "lucide-react";
+import { Bookmark, Clock, FilePenLine, LayoutDashboard, LayoutGrid, LogIn, LogOut, Moon, RefreshCw, Sun, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useWorkspace, type WorkspaceView } from "@/features/tools-workspace/WorkspaceProvider";
 import styles from "./studio-shell.module.css";
@@ -100,9 +100,6 @@ export default function StudioTopBar({
                     <FilePenLine size={14} /> <span title={siteName}>Open {siteName} Studio</span>
                   </Link>
                 )}
-                <Link href="/ai-website-builder" prefetch={false} className={styles.profileItem} onClick={closeProfile}>
-                  <Globe size={14} /> AI Website Builder
-                </Link>
               </div>
               <div className={styles.profileGroup}>
                 <div className={styles.profileLabel}>Tool Workspace</div>

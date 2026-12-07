@@ -5,7 +5,6 @@ import { createDefaultStudioState, loadStudioState, saveStudioStateOptimistic, S
 import { blankProject } from "../features/writer-workspace/model";
 import { loadBlogProjectById, saveBlogProject } from "../lib/blog-writer/project-storage-db";
 import { GET as readStudioKeywords } from "../app/api/studio/cloud/keywords/route";
-import { GET as readBuilderPosts, DELETE as deleteBuilderPost } from "../app/api/website-builder/posts/route";
 import { POST as runStudioSnapshot } from "../app/api/studio/snapshot/route";
 
 function storage() {
@@ -60,10 +59,9 @@ test("sign-out and a second sign-in never hydrate the first account's cached wor
   await assert.rejects(loadBlogProjectById(article.projectId), /was not found/);
 });
 
-test("private Studio and Builder routes reject missing authentication and prevent shared caching", async () => {
+test("private Studio routes reject missing authentication and prevent shared caching", async () => {
   for (const response of await Promise.all([
     readStudioKeywords(new Request("https://preview.example/api/studio/cloud/keywords")),
-    readBuilderPosts(new Request("https://preview.example/api/website-builder/posts")),
     runStudioSnapshot(new Request("https://preview.example/api/studio/snapshot", { method: "POST" })),
   ])) {
     assert.equal(response.status, 401);
@@ -106,7 +104,5 @@ test("a verified account cannot access a site or delete a post outside its owner
   const headers = { Authorization: "Bearer fixture-token" };
   const id = "00000000-0000-4000-8000-000000000001";
   assert.equal((await readStudioKeywords(new Request(`https://preview.example/api/studio/cloud/keywords?siteId=${id}`, { headers }))).status, 403);
-  assert.equal((await readBuilderPosts(new Request(`https://preview.example/api/website-builder/posts?siteId=${id}`, { headers }))).status, 403);
-  assert.equal((await deleteBuilderPost(new Request(`https://preview.example/api/website-builder/posts?id=${id}`, { method: "DELETE", headers }))).status, 403);
-  assert.equal(ownerChecks.length, 3);
+  assert.equal(ownerChecks.length, 1);
 });

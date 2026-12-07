@@ -31,10 +31,10 @@ export const homepage = {
       action: "Open AI Content Writer",
     },
     {
-      title: "Build an AI Tool or Blog website",
-      body: "Launch a fast niche blog or interactive tool website with pre-built widgets on an isolated subdomain—ready for custom CNAME domains.",
-      href: "/ai-website-builder",
-      action: "Explore Website Builder",
+      title: "Run your all-in-one DIY SEO Studio",
+      body: "Connect your website once to audit pages, discover low-competition keywords, and organize briefs, articles, and social packs.",
+      href: "/studio",
+      action: "Open My DIY Studio",
     },
     {
       title: "Audit & optimize with 90+ DIY SEO tools",

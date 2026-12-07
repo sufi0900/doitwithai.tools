@@ -49,18 +49,6 @@ import type {
   StudioWorkspaceState,
 } from "@/lib/studio/types";
 
-interface CloudBuilderSite {
-  projectId: string;
-  name: string;
-  templateName: string;
-  mode: string;
-  publicSlug: string | null;
-  isPublished: boolean;
-  publishedPostCount: number;
-  seoHealthScore: number;
-  updatedAt: string;
-}
-
 const SITE_ONBOARDING_PIPELINE_STEPS: StudioPipelineStep[] = [
   {
     id: "crawl",
@@ -95,7 +83,6 @@ export default function StudioWorkspaceHubClient() {
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
-  const [cloudSites, setCloudSites] = useState<CloudBuilderSite[]>([]);
   const [showQuickConnect, setShowQuickConnect] = useState(false);
 
   // Quick-Connect Website form state
@@ -109,18 +96,7 @@ export default function StudioWorkspaceHubClient() {
 
   useEffect(() => {
     setStudio(loadStudioState());
-    const unsub = subscribeStudioState(() => setStudio(loadStudioState()));
-
-    authorizedWebsiteFetch("/api/website-builder/overview")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && Array.isArray(data.websites)) {
-          setCloudSites(data.websites as CloudBuilderSite[]);
-        }
-      })
-      .catch(() => {});
-
-    return unsub;
+    return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 
   const handleOpenSiteDashboard = (
@@ -128,40 +104,6 @@ export default function StudioWorkspaceHubClient() {
     destination = "/studio/keywords",
   ) => {
     switchWebsite(siteId, destination);
-  };
-
-  const handleImportBuilderSite = (cloud: CloudBuilderSite) => {
-    const slug = (cloud.publicSlug || cloud.name || "site")
-      .toLowerCase()
-      .replace(/[^a-z0-9-]/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "");
-    const domain = `${slug || "creator"}.doitwithai.site`;
-    const nowIso = new Date().toISOString();
-    const mapped: ConnectedStudioSite = {
-      id: `builder-${cloud.projectId}`,
-      name: cloud.name || "Builder Website",
-      url: `https://${domain}`,
-      niche: cloud.templateName || "Editorial & Digital Brand",
-      audience: "Organic search visitors & readers",
-      primaryGoal: "Publish high-ranking articles and optimize site SEO",
-      brandColorHex: "#5271FF",
-      sourceType: "website-builder",
-      isolatedSubdomain: domain,
-      builderProjectId: cloud.projectId,
-      sitemapUrls: [],
-      auditSnapshot: null,
-      createdAtIso: nowIso,
-      updatedAtIso: nowIso,
-    };
-    void syncSiteToCloud(mapped).then(({ cloudSiteId }) => {
-      if (!cloudSiteId) {
-        setConnectError({ code: "SAVE_FAILED", message: "Could not connect this Builder website to your account.", status: 502, retryable: true });
-        return;
-      }
-      upsertConnectedSite({ ...mapped, id: cloudSiteId }, []);
-      router.push("/studio/keywords");
-    });
   };
 
   const handleQuickConnectSubmit = async (e?: React.FormEvent) => {
@@ -260,17 +202,13 @@ export default function StudioWorkspaceHubClient() {
     }
   };
 
-  const unsyncedCloudSites = cloudSites.filter(
-    (cs) => !studio.sites.some((s) => s.builderProjectId === cs.projectId),
-  );
-
   const showConnectPanel = studio.sites.length === 0 || showQuickConnect;
 
   return (
     <StudioPageCanvas>
       <StudioPageHeader
         title="Your Websites & Studios"
-        subtitle="Select a connected website to open its dedicated SEO & Content Writer dashboard, or open the AI Website Builder inside your workspace."
+        subtitle="Select a connected website to open its dedicated SEO & Content Writer dashboard."
         actions={
           studio.sites.length > 0 ? (
             <button
@@ -435,10 +373,9 @@ export default function StudioWorkspaceHubClient() {
               const siteKeywords = studio.keywords.filter(
                 (k) => k.siteId === site.id,
               );
-              const cleanHost =
-                site.sourceType === "website-builder" && site.isolatedSubdomain
-                  ? site.isolatedSubdomain
-                  : site.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+              const cleanHost = site.url
+                .replace(/^https?:\/\//, "")
+                .replace(/\/$/, "");
               const healthScore = site.auditSnapshot?.overallScore;
 
               return (
@@ -475,9 +412,7 @@ export default function StudioWorkspaceHubClient() {
 
                       <div className="flex items-center gap-1.5">
                         <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
-                          {site.sourceType === "website-builder"
-                            ? "Builder Site"
-                            : "Connected Domain"}
+                          Connected Domain
                         </span>
                         <button
                           type="button"
@@ -601,102 +536,6 @@ export default function StudioWorkspaceHubClient() {
           </div>
         )}
 
-        {/* Unsynced Cloud Website Builder Projects */}
-        {unsyncedCloudSites.length > 0 && (
-          <div className={`mt-4 p-4 ${STUDIO_TOKENS.card}`}>
-            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-              Sites Created in Your AI Website Builder ({unsyncedCloudSites.length})
-            </p>
-            <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
-              {unsyncedCloudSites.map((cs) => (
-                <div
-                  key={cs.projectId}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 dark:border-white/[0.08] dark:bg-[#14171D]"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                      {cs.name}
-                    </p>
-                    <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                      {cs.templateName} · {cs.publishedPostCount} posts
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleImportBuilderSite(cs)}
-                    className={STUDIO_TOKENS.secondaryBtn}
-                  >
-                    Connect to SEO Hub
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* SECTION 2: IN-DASHBOARD AI WEBSITE BUILDER CARD */}
-      <section
-        className={`border-t pt-6 ${STUDIO_TOKENS.hairline}`}
-        aria-labelledby="website-builder-studio-heading"
-      >
-        <div className="mb-4">
-          <h2
-            id="website-builder-studio-heading"
-            className="text-sm font-semibold text-slate-900 dark:text-white"
-          >
-            AI Website Builder
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Create and manage tool websites, SEO blogs, portfolios, and visual drag-and-drop sites directly inside your dashboard.
-          </p>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div
-            data-testid="hub-website-builder-card"
-            className={`group flex flex-col justify-between p-5 transition hover:border-[#3B5BDB]/50 dark:hover:border-[#4F6BFF]/50 ${STUDIO_TOKENS.card}`}
-          >
-            <div>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#3B5BDB] text-white">
-                    <Globe size={18} />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="truncate text-base font-semibold text-slate-900 dark:text-white">
-                      AI Website &amp; Blog Builder Studio
-                    </h3>
-                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                      16+ Templates &amp; Visual Drag-and-Drop Builder
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
-                  In-Dashboard
-                </span>
-              </div>
-
-              <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Build a new multi-tool directory, single-tool site, SEO blog, 3D portfolio, or custom drag-and-drop website without leaving your workspace.
-              </p>
-            </div>
-
-            <div className="mt-5 pt-1">
-              <Link
-                href="/studio/website-builder"
-                data-testid="hub-open-website-builder-btn"
-                className={`${STUDIO_TOKENS.primaryBtn} w-full justify-between py-2.5`}
-              >
-                <span className="flex items-center gap-2">
-                  <Globe size={14} />
-                  <span>Open AI Website Builder</span>
-                </span>
-                <ArrowRight size={14} />
-              </Link>
-            </div>
-          </div>
-        </div>
       </section>
     </StudioPageCanvas>
   );

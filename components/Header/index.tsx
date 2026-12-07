@@ -396,12 +396,6 @@ const Header = () => {
         usePathName.startsWith("/blogs/")
       );
     }
-    if (path === "/ai-website-builder") {
-      return (
-        usePathName === "/ai-website-builder" ||
-        usePathName.startsWith("/ai-website-builder/")
-      );
-    }
     if (path === "/prompts") {
       return usePathName === "/prompts" || usePathName.startsWith("/prompts/");
     }
@@ -721,19 +715,6 @@ const Header = () => {
 
                                 <div className="col-span-6 flex flex-col justify-between space-y-2.5">
                                   <Link prefetch={false}
-                                    href="/ai-website-builder"
-                                    className="block rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 transition hover:border-[#5271FF]/50 hover:bg-white dark:border-slate-800 dark:bg-slate-900/60 dark:hover:bg-slate-900"
-                                  >
-                                    <div className="flex items-center justify-between text-xs font-extrabold text-slate-900 dark:text-white">
-                                      <span>AI Tool &amp; Blog Website Builder</span>
-                                      <ArrowRight size={13} className="text-[#5271FF]" />
-                                    </div>
-                                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                                      Launch a fast niche blog or interactive tool website on an isolated subdomain + custom CNAME.
-                                    </p>
-                                  </Link>
-
-                                  <Link prefetch={false}
                                     href="/tools/blog-to-infographic-generator"
                                     className="block rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 transition hover:border-[#5271FF]/50 hover:bg-white dark:border-slate-800 dark:bg-slate-900/60 dark:hover:bg-slate-900"
                                   >
@@ -1041,22 +1022,6 @@ const Header = () => {
                                       </div>
                                       <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                                         Manual E-E-A-T articles, Infographic Studio V5 &amp; 1-Click Social Pack.
-                                      </p>
-                                    </Link>
-
-                                    <Link prefetch={false}
-                                      href="/ai-website-builder"
-                                      className="block rounded-xl border border-slate-200/80 bg-white p-3 transition hover:border-[#5271FF]/50 hover:shadow-sm dark:border-slate-700/80 dark:bg-slate-900"
-                                    >
-                                      <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white">
-                                        <span>AI Tool &amp; Blog Website Builder</span>
-                                        <ArrowRight
-                                          size={13}
-                                          className="text-[#5271FF]"
-                                        />
-                                      </div>
-                                      <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                                        Pre-built tool widgets + isolated subdomain &amp; custom CNAME hosting.
                                       </p>
                                     </Link>
 
@@ -1388,18 +1353,6 @@ const Header = () => {
                               </Link>
                             )}
 
-                            <Link
-                              href="/ai-website-builder"
-                              prefetch={false}
-                              onClick={() => setProfileOpen(false)}
-                              className="flex w-full items-center justify-between rounded-xl border border-slate-200/90 px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:border-[#5271FF]/40 hover:bg-slate-50 dark:border-slate-700/90 dark:text-slate-200 dark:hover:bg-slate-800/70"
-                            >
-                              <span className="flex items-center gap-2.5">
-                                <Globe size={15} className="text-[#5271FF]" />
-                                AI Website Builder
-                              </span>
-                              <ArrowUpRight size={14} className="text-slate-400" />
-                            </Link>
                           </div>
 
                           <div className="my-3 space-y-1">

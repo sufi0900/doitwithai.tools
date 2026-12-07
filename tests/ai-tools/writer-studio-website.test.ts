@@ -118,10 +118,9 @@ test("Studio setup does not fetch Builder options and has one language control",
   const onboarding = read("OnboardingGate.tsx");
   const workspaceFile = read("WriterWorkspace.tsx");
   const picker = read("WriterBriefFields.tsx").split("export function WriterRefreshField")[0];
-  assert.match(onboarding, /if \(managedStudioWriter\) return;[\s\S]*?authorizedWebsiteFetch\("\/api\/website-builder\/overview"/);
-  assert.match(workspaceFile, /if \(managedStudioWriter\) return;[\s\S]*?authorizedWebsiteFetch\("\/api\/website-builder\/overview"/);
+  assert.doesNotMatch(onboarding, /\/api\/website-builder\/overview/);
+  assert.doesNotMatch(workspaceFile, /\/api\/website-builder\/overview/);
   assert.match(onboarding, /studioWorkspaceSite \? \([\s\S]*?Active Website[\s\S]*?Brand DNA & Sitemap Connected/);
-  assert.match(onboarding, /!studioWorkspaceSite && <div>\s*<label[^>]*htmlFor="onboarding-website"/);
   assert.match(onboarding, /!studioWorkspaceSite && <div>\s*<label[^>]*htmlFor="onboarding-brand"/);
   assert.equal((picker.match(/<select\b/g) || []).length, 1);
   assert.doesNotMatch(picker, /<input\b/);

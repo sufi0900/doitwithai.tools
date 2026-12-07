@@ -116,9 +116,9 @@ export default function ArticleToQuizTestGeneratorPage() {
             <Link href="/tools/readability-checker" className="font-semibold text-indigo-300 underline hover:text-white">
               Readability Checker
             </Link>
-            , or embed your quiz directly inside a site built with our{" "}
-            <Link href="/ai-website-builder" className="font-semibold text-indigo-300 underline hover:text-white">
-              AI Tool &amp; Blog Website Builder
+            , or manage your content SEO workflow inside{" "}
+            <Link href="/studio" className="font-semibold text-indigo-300 underline hover:text-white">
+              My DIY Studio
             </Link>
             .
           </p>

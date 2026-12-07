@@ -11,24 +11,6 @@ const nextConfig = {
       ...(isServer
         ? {
             "happy-dom": false,
-            "@/features/website-builder/tools/transferred-tool-registry$": path.resolve(
-              __dirname,
-              "features/website-builder/tools/transferred-tool-registry.server-stub.ts",
-            ),
-            [path.resolve(
-              __dirname,
-              "features/website-builder/tools/transferred-tool-registry",
-            )]: path.resolve(
-              __dirname,
-              "features/website-builder/tools/transferred-tool-registry.server-stub.ts",
-            ),
-            [path.resolve(
-              __dirname,
-              "features/website-builder/tools/transferred-tool-registry.ts",
-            )]: path.resolve(
-              __dirname,
-              "features/website-builder/tools/transferred-tool-registry.server-stub.ts",
-            ),
           }
         : {}),
     };
@@ -106,12 +88,22 @@ const nextConfig = {
       },
       {
         source: '/tools/ai-website-builder',
-        destination: '/ai-website-builder',
+        destination: '/studio',
         statusCode: 301,
       },
       {
         source: '/tools/ai-website-builder/:path*',
-        destination: '/ai-website-builder',
+        destination: '/studio',
+        statusCode: 301,
+      },
+      {
+        source: '/ai-website-builder',
+        destination: '/studio',
+        statusCode: 301,
+      },
+      {
+        source: '/ai-website-builder/:path*',
+        destination: '/studio',
         statusCode: 301,
       },
       {
@@ -172,7 +164,6 @@ const nextConfig = {
       '/',
       '/tools',
       '/tools/:path*',
-      '/ai-website-builder',
       '/ai-content-writer',
       '/pricing',
       '/prompts',

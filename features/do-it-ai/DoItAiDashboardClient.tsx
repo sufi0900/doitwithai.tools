@@ -1266,10 +1266,10 @@ export default function DoItAiDashboardClient() {
           </button>
           <div className="grid grid-cols-2 gap-1.5">
             <Link
-              href="/ai-website-builder"
+              href="/studio"
               className="flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:border-indigo-500/40 hover:text-white transition"
             >
-              Website Builder
+              My DIY Studio
             </Link>
             <Link
               href="/ai-content-writer"

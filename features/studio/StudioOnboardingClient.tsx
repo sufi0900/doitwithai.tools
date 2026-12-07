@@ -6,10 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   CheckCircle2,
-  Globe,
-  Layers,
   Loader2,
   Plus,
   X,
@@ -342,32 +339,6 @@ export default function StudioOnboardingClient() {
             )}
           </button>
         </form>
-      </div>
-
-      {/* Separate Standalone Builder Callout */}
-      <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-[#0D1526]">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#5271FF] dark:bg-slate-800">
-            <Layers size={17} />
-          </span>
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Don&apos;t have a website yet?
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Build a new blog, SaaS landing page, or portfolio in our separate
-              AI Website Builder Studio first.
-            </p>
-          </div>
-        </div>
-        <Link
-          href="/ai-website-builder"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-800 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#9aabff]"
-        >
-          <Globe size={14} />
-          <span>Open Website Builder</span>
-          <ArrowUpRight size={13} />
-        </Link>
       </div>
     </div>
   );

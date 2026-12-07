@@ -20,12 +20,6 @@ const menuData: Menu[] = [
     newTab: false,
   },
   {
-    id: 112,
-    title: "AI Website Builder",
-    path: "/ai-website-builder",
-    newTab: false,
-  },
-  {
     id: 2,
     title: "SEO Hub",
     path: "/ai-seo",

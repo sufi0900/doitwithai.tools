@@ -35,5 +35,4 @@ test("StudioWorkspaceHubClient mounts StudioPipelineProgressCard and redirects p
   assert.ok(hub.includes("StudioPipelineProgressCard"));
   assert.ok(hub.includes('testId="site-connect-pipeline-progress"'));
   assert.ok(hub.includes('router.push("/studio/keywords")'));
-  assert.ok(hub.includes('data-testid="hub-website-builder-card"'));
 });

@@ -131,7 +131,6 @@ const ALLOWED_STUDIO_PREFIXES = [
   "/studio/email",
   "/studio/planner",
   "/studio/vault",
-  "/studio/website-builder",
 ];
 
 function sanitizeDashboardHref(rawHref: string): string | null {

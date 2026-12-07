@@ -12,13 +12,6 @@ import {
 import { patchWorkspace, resolveCompetitorDomains, workspace } from "./model";
 import type { Project } from "./types";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
-import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
-import type { ConnectedWebsiteSummary } from "@/features/website-builder/ecosystem-bridge";
-import {
-  listLocalWebsiteInternalLinks,
-  listLocalWebsitesAsConnectedSummaries,
-  setSelectedWriterTargetSiteId,
-} from "@/features/website-builder/lib/local-websites-store";
 import { WriterLanguagePicker, WriterRefreshField } from "./WriterBriefFields";
 import s from "./workspace.module.css";
 import f1 from "./writer-brief.module.css";
@@ -78,149 +71,6 @@ export function OnboardingGate({
     !busy && !importing && (!refresh || Boolean(w.refreshSource)) &&
     (project.keywordCluster.primaryKeyword.trim().length >= 2 ||
       project.rawUserBriefOrSourceText.trim().length >= 3);
-
-  const [detectedWebsites, setDetectedWebsites] = useState<
-    ConnectedWebsiteSummary[]
-  >([]);
-  const [detectedLinks, setDetectedLinks] = useState<
-    Array<{
-      siteProjectId: string;
-      siteName: string;
-      publicSlug: string;
-      title: string;
-      slug: string;
-      url: string;
-    }>
-  >([]);
-  const [selectedSiteId, setSelectedSiteId] = useState<string>("__external__");
-
-  const applyDetectedWebsite = React.useCallback(
-    (
-      siteId: string,
-      sites = detectedWebsites,
-      links = detectedLinks,
-    ) => {
-      setSelectedSiteId(siteId);
-      if (siteId === "__external__" || !siteId) {
-        setSelectedWriterTargetSiteId("");
-        onPatchProject({ brandSiteUrl: "" });
-        return;
-      }
-      setSelectedWriterTargetSiteId(siteId);
-      const chosen = sites.find((item) => item.projectId === originId(siteId));
-      if (!chosen) return;
-      const origin =
-        typeof window !== "undefined"
-          ? window.location.origin
-          : "https://doitwithai.tools";
-      const siteUrl = chosen.publicSlug
-        ? `${origin}/p/${chosen.publicSlug}`
-        : `${origin}/ai-website-builder/studio/${chosen.projectId}`;
-
-      const siteLinks = links
-        .filter((l) => l.siteProjectId === chosen.projectId)
-        .map((item) => ({
-          id: `site-${chosen.projectId.slice(0, 8)}-${item.slug}`,
-          anchorText: item.title,
-          targetTitle: item.title,
-          targetUrl: item.url,
-          category: "pillar-guide" as const,
-        }));
-
-      onPatchProject({
-        brandSiteUrl: siteUrl,
-        ...(siteLinks.length > 0
-          ? {
-              internalLinks: [
-                ...siteLinks,
-                ...project.internalLinks.filter(
-                  (existing) =>
-                    !siteLinks.some((sl) => sl.targetUrl === existing.targetUrl),
-                ),
-              ].slice(0, 24),
-            }
-          : {}),
-      });
-      onPatchWorkspace({
-        brand: {
-          ...w.brand,
-          name: chosen.name,
-        },
-      });
-    },
-    [
-      detectedLinks,
-      detectedWebsites,
-      onPatchProject,
-      onPatchWorkspace,
-      project.internalLinks,
-      w.brand,
-    ],
-  );
-
-  useEffect(() => {
-    if (managedStudioWriter) return;
-    let cancelled = false;
-    async function detectUserWebsites() {
-      const localSites = listLocalWebsitesAsConnectedSummaries();
-      const localLinks = listLocalWebsiteInternalLinks();
-      let serverSites: ConnectedWebsiteSummary[] = [];
-      let serverLinks: typeof localLinks = [];
-
-      try {
-        const res = await authorizedWebsiteFetch("/api/website-builder/overview", {
-          cache: "no-store",
-        });
-        if (res.ok) {
-          const data = (await res.json()) as {
-            websites?: ConnectedWebsiteSummary[];
-            internalLinks?: typeof localLinks;
-          };
-          if (Array.isArray(data.websites)) serverSites = data.websites;
-          if (Array.isArray(data.internalLinks)) serverLinks = data.internalLinks;
-        }
-      } catch {
-        /* Local websites still work offline or without Google OAuth */
-      }
-
-      if (cancelled) return;
-      const seen = new Set<string>();
-      const mergedSites = [...localSites, ...serverSites].filter((item) => {
-        if (seen.has(item.projectId)) return false;
-        seen.add(item.projectId);
-        return true;
-      });
-      const mergedLinks = [...localLinks, ...serverLinks];
-
-      setDetectedWebsites(mergedSites);
-      setDetectedLinks(mergedLinks);
-
-      // Stay neutral when no site is configured on this project
-      const currentSite = project.brandSiteUrl.trim();
-      if (currentSite) {
-        const matched = mergedSites.find(
-          (item) =>
-            (item.publicSlug && currentSite.includes(`/p/${item.publicSlug}`)) ||
-            currentSite.includes(item.projectId),
-        );
-        if (matched) setSelectedSiteId(matched.projectId);
-      }
-    }
-
-    void detectUserWebsites();
-    const onStorageUpdate = () => void detectUserWebsites();
-    window.addEventListener("storage", onStorageUpdate);
-    window.addEventListener("doitwithai-local-websites-updated", onStorageUpdate);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("storage", onStorageUpdate);
-      window.removeEventListener(
-        "doitwithai-local-websites-updated",
-        onStorageUpdate,
-      );
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [managedStudioWriter]);
 
   const ensureBriefBeforeLaunch = (thenRun: () => void) => {
     if (
@@ -343,24 +193,16 @@ export function OnboardingGate({
               </div>
             </div>
           ) : <div>
-            <label className={s.label} htmlFor="onboarding-detected-site">
-              Connected Website
+            <label className={s.label} htmlFor="onboarding-target-site">
+              Target Website URL (optional)
             </label>
-            <select
-              id="onboarding-detected-site"
+            <input
+              id="onboarding-target-site"
               className={`${s.input} h-11`}
-              value={selectedSiteId}
-              onChange={(e) => applyDetectedWebsite(e.target.value)}
-            >
-              <option value="__external__">
-                No website (neutral brand voice)
-              </option>
-              {detectedWebsites.map((site) => (
-                <option key={site.projectId} value={site.projectId}>
-                  {site.name} ({site.publishedPostCount} posts)
-                </option>
-              ))}
-            </select>
+              value={project.brandSiteUrl}
+              onChange={(e) => onPatchProject({ brandSiteUrl: e.target.value })}
+              placeholder="https://yourdomain.com (leave blank for neutral)"
+            />
           </div>}
 
           <WriterLanguagePicker language={w.language} onChange={(language) => onPatchWorkspace({ language })} />
@@ -632,8 +474,4 @@ export function OnboardingGate({
       </div>
     </section>
   );
-}
-
-function originId(value: string) {
-  return value.trim();
 }

@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "generated": "2026-11-26T14:37:42.316Z",
+  "generated": "2026-12-07T21:40:15.063Z",
   "static_pages": [
     {
       "url": "/",
@@ -837,12 +837,6 @@
       "type": "static"
     },
     {
-      "url": "/tools/ai-website-builder",
-      "title": "AI Website Builder & Blogging Studio (16 Templates + 3D Portfolio)",
-      "priority": "high",
-      "type": "static"
-    },
-    {
       "url": "/tools/categories/ai-seo",
       "title": "AI SEO",
       "priority": "medium",
@@ -867,5 +861,5 @@
       "type": "static"
     }
   ],
-  "total_pages": 144
+  "total_pages": 143
 }

@@ -142,8 +142,8 @@ export const seoArticleOverrides = {
       { slug: "schema-markup-generator", name: "Person & Portfolio Schema" },
     ],
     hubLink: {
-      href: "/ai-website-builder",
-      label: "Skip Manual HTML: Launch a Free 2D/3D Portfolio in AI Website Builder →",
+      href: "/studio",
+      label: "Open My DIY Studio to Audit & Grow Your Portfolio SEO →",
     },
   },
 
