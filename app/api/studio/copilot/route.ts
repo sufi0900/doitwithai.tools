@@ -87,7 +87,7 @@ const requestSchema = z.object({
 });
 
 const copilotReplySchema = z.object({
-  reply: z.string().min(20).max(4200),
+  reply: z.string().min(20).max(4600),
   updatedThreadSummary: z.string().max(900).optional(),
   improvedCopy: z
     .object({
@@ -111,6 +111,7 @@ const copilotReplySchema = z.object({
       z.object({
         label: z.string().min(3).max(70),
         href: z.string().min(7).max(220),
+        description: z.string().max(120).optional(),
       }),
     )
     .max(3)
@@ -149,10 +150,6 @@ function sanitizeDashboardHref(rawHref: string): string | null {
   return clean;
 }
 
-/**
- * Intent-gated live web research trigger so simple workspace/rewrite questions
- * stay ultra-fast and low-token while external/SERP/algorithm queries get live data.
- */
 function shouldTriggerLiveWebResearch(
   message: string,
   hasSelectedItem: boolean,
@@ -188,7 +185,7 @@ export async function POST(request: Request) {
     }
 
     const body = requestSchema.parse(await request.json());
-    const matchedTools = findMatchingTools(body.message, 5);
+    const matchedTools = findMatchingTools(body.message, 6);
     const matchedPrompts = findMatchingPrompts(body.message, 3);
     const matchedArticles = findMatchingArticles(body.message, 3);
 
@@ -198,7 +195,7 @@ export async function POST(request: Request) {
     );
 
     const [matchedVisuals, liveSearch] = await Promise.all([
-      findMatchingVisualsWithSanity(body.message, 3).catch(() => []),
+      findMatchingVisualsWithSanity(body.message, 4).catch(() => []),
       runLiveSearch
         ? executeStudioGroundedSearch({
             query: `${body.message}${body.siteContext?.niche ? ` ${body.siteContext.niche.slice(0, 80)}` : ""}`.slice(
@@ -233,37 +230,70 @@ export async function POST(request: Request) {
       title: a.title,
       url: a.url,
       summary: a.summary,
+      image: a.image || "",
+      badge: a.badge || "Do It With AI Tools",
+      category: a.category || "SEO Guide",
+      ctaLabel: a.ctaLabel || "Read the step-by-step guide",
     }));
 
     const formattedVisuals = matchedVisuals
-      .filter((v) => Boolean(v.imageUrl))
-      .slice(0, 3)
+      .filter((v) => Boolean(v.src || v.url))
+      .slice(0, 4)
       .map((v) => ({
         id: v.id,
         title: v.title,
-        imageUrl: v.imageUrl,
-        articleUrl: v.articleUrl || "/guides",
+        imageUrl: v.src || v.url,
+        caption: v.caption || v.alt || v.title,
+        category: v.category || "Visual Framework",
+        articleUrl: v.pageHref || "/guides",
       }));
+
+    const formattedPrompts = matchedPrompts.slice(0, 2).map((p) => ({
+      id: p.id,
+      title: p.title,
+      category: p.category || "SEO Prompt",
+      task: p.task || "",
+      prompt: p.prompt,
+      hubUrl: p.hubUrl || "/prompts",
+    }));
+
+    const workspaceHighlights = body.workspaceSnapshot
+      ? {
+          siteName: body.siteContext?.name || "Your Workspace",
+          articleCount: body.workspaceSnapshot.articleCount,
+          keywordCount: body.workspaceSnapshot.keywordCount,
+          seoScore: body.siteContext?.seoScore,
+          sitemapCount: body.siteContext?.sitemapCount,
+        }
+      : undefined;
 
     if (!isStudioAiConfigured()) {
       const articleCount = body.workspaceSnapshot?.articleCount ?? 0;
       return NextResponse.json({
         ok: true,
         reply: `### Workspace Overview for ${body.siteContext?.name || "Your Site"}\n\nYou currently have **${articleCount} saved article${articleCount === 1 ? "" : "s"}** and **${body.workspaceSnapshot?.keywordCount ?? 0} tracked keywords**.\n\n- Start with **${matchedTools[0]?.name || "On-Page AI SEO Analyzer"}** to pinpoint quick wins.\n- Open **Content Writer** to draft or refine your next pillar article.`,
+        workspaceHighlights,
         dashboardActions: [
-          { label: "Open Content Writer", href: "/studio/writer" },
-          { label: "Open On-Page SEO", href: "/studio/on-page" },
+          {
+            label: "Open Content Writer",
+            href: "/studio/writer",
+            description: "Draft, edit, and optimize long-form articles",
+          },
+          {
+            label: "Open On-Page SEO",
+            href: "/studio/on-page",
+            description: "Audit titles, headings, schema, and NLP coverage",
+          },
         ],
-        recommendedTools: matchedTools.slice(0, 3).map((t) => ({
+        recommendedTools: matchedTools.slice(0, 4).map((t) => ({
           slug: t.slug,
           name: t.name,
+          shortDescription: t.shortDescription,
+          category: t.category,
+          href: t.href,
         })),
         recommendedArticles: formattedArticles,
-        recommendedPrompts: matchedPrompts.slice(0, 2).map((p) => ({
-          id: p.id,
-          title: p.title,
-          prompt: p.prompt,
-        })),
+        recommendedPrompts: formattedPrompts,
         recommendedVisuals: formattedVisuals,
         liveWebSources,
         followUps: [
@@ -283,11 +313,11 @@ export async function POST(request: Request) {
 
     const { data } = await generateStudioStructured({
       schema: copilotReplySchema,
-      schemaName: "studio_doit_ai_reply_v3",
-      maxOutputTokens: 2700,
+      schemaName: "studio_doit_ai_reply_v4",
+      maxOutputTokens: 2800,
       timeoutMs: 30_000,
       temperature: 0.35,
-      systemPrompt: `You are **DoIt AI**, the intelligent, site-aware SEO, content, and growth agent inside DoItWithAI Studio.
+      systemPrompt: `You are **DoIt AI**, the flagship, site-aware SEO, content, and growth agent inside DoItWithAI Studio.
 
 You fuse three grounded layers:
 1. **User's Live Workspace (Read-Only)**: Connected website Brand DNA, audit issues, saved articles index (count, titles, scores, word counts, exact IDs), tracked keywords, planner items, and—when attached—\`selectedItemContext\` containing the full read-only text of a specific article, social post, or email newsletter.
@@ -295,17 +325,19 @@ You fuse three grounded layers:
 3. **Live Web Grounding** (when \`liveWebResearch\` is present): Current 2026 web facts and authority references.
 
 Strict Rules:
-- **Voice & Identity**: Speak naturally as **DoIt AI**. NEVER mention the founder's personal name; reference site guides naturally (e.g., "For a deeper breakdown, read our [AI SEO guide](/guides/...)").
+- **Editorial Craft & Natural Inline Linking**:
+  - Write thorough, practical, magazine-grade Markdown structured with numbered \`###\` headings (e.g., \`### 1. ...\`, \`### 2. ...\`), concrete rules/thresholds, worked examples tailored to the user's connected website, and crisp bullet points with **bold lead-ins**.
+  - Naturally weave clickable Markdown links to relevant guides from \`matchedGuides\` (e.g., \`[Guide Title](/guides/...)\`) and relevant tools from \`availableTools\` (e.g., \`[Tool Name](/tools/...)\`) right inside the prose—just like a senior strategist referencing internal playbooks.
+  - NEVER mention the founder's personal name; speak naturally as **DoIt AI**.
 - **Read-Only Safety**: NEVER claim you edited or saved changes inside the user's dashboard.
-  - If \`selectedItemContext\` IS provided: analyze the exact content and return a ready-to-paste upgraded version in \`improvedCopy\` (user will copy and paste it themselves).
-  - If the user asks to improve/rewrite a specific article, social post, or email newsletter WITHOUT \`selectedItemContext\` attached, ask which one they want to improve and populate \`selectableItems\` (up to 4 items using exact \`articleId\` values from \`workspaceSnapshot.articles\` plus \`kind\`: \`"article" | "social" | "email"\` and optional \`channel\` like \`"LinkedIn"\`).
+  - If \`selectedItemContext\` IS provided: analyze the exact content and return a ready-to-paste upgraded version in \`improvedCopy\`.
+  - If the user asks to improve/rewrite a specific article, social post, or email newsletter WITHOUT \`selectedItemContext\` attached, ask which one they want to improve and populate \`selectableItems\` (up to 4 items using exact \`articleId\` values from \`workspaceSnapshot.articles\` plus \`kind\`: \`"article" | "social" | "email"\` and optional \`channel\`).
 - **Rolling Thread Memory**: ${
         shouldRefreshSummary
-          ? "Update `updatedThreadSummary` in 2-3 compact sentences capturing the user's ongoing goals, items reviewed, and agreed strategy so future turns stay token-efficient."
+          ? "Update `updatedThreadSummary` in 2-3 compact sentences capturing ongoing goals, items reviewed, and agreed strategy."
           : "You may omit `updatedThreadSummary` on short threads."
       }
-- **High-Craft Formatting**: Write clear, scannable Markdown (\`###\` headings, short bullets with **bold lead-ins**, natural inline links to \`matchedGuides\` or \`liveWebResearch.sources\` when relevant). Zero generic filler.
-- **Dashboard Navigation**: Populate \`dashboardActions\` (1–3 items) using ONLY valid Studio routes:
+- **Dashboard Navigation Cards**: Populate \`dashboardActions\` (1–3 items, each with \`label\`, valid \`href\`, and short 6–12 word \`description\`) using ONLY valid Studio routes:
   - \`/studio/writer\` (or \`/studio/writer?mode=editor&articleId=<id>\` using exact IDs from \`workspaceSnapshot.articles\`)
   - \`/studio/keywords\`, \`/studio/on-page\`, \`/studio/technical\`, \`/studio/off-page\`, \`/studio/social\`, \`/studio/email\`, \`/studio/planner\`, \`/studio/overview\`, \`/studio/vault\`
 - **Verified Tools Only**: Only include tool slugs from \`availableTools\` in \`recommendedToolSlugs\`.
@@ -326,6 +358,7 @@ Strict Rules:
         availableTools: matchedTools.map((t) => ({
           slug: t.slug,
           name: t.name,
+          href: t.href,
           purpose: t.shortDescription,
         })),
         matchedGuides: formattedArticles.map((a) => ({
@@ -349,14 +382,25 @@ Strict Rules:
     const recommendedTools = verifiedToolSlugs
       .map((slug) => ALL_LIVE_TOOLS.find((t) => t.slug === slug))
       .filter((t): t is NonNullable<typeof t> => Boolean(t))
-      .map((t) => ({ slug: t.slug, name: t.name }));
+      .map((t) => ({
+        slug: t.slug,
+        name: t.name,
+        shortDescription: t.shortDescription,
+        category: t.category,
+        href: t.href,
+      }));
 
     const safeActions = (data.dashboardActions || [])
       .map((a) => {
         const href = sanitizeDashboardHref(a.href);
-        return href ? { label: a.label, href } : null;
+        return href
+          ? { label: a.label, href, description: a.description || "" }
+          : null;
       })
-      .filter((a): a is { label: string; href: string } => Boolean(a))
+      .filter(
+        (a): a is { label: string; href: string; description: string } =>
+          Boolean(a),
+      )
       .slice(0, 3);
 
     const safeSelectableItems = (data.selectableItems || [])
@@ -367,16 +411,13 @@ Strict Rules:
       ok: true,
       reply: data.reply,
       updatedThreadSummary: data.updatedThreadSummary,
+      workspaceHighlights,
       improvedCopy: data.improvedCopy,
       selectableItems: safeSelectableItems,
       dashboardActions: safeActions,
       recommendedTools,
       recommendedArticles: formattedArticles,
-      recommendedPrompts: matchedPrompts.slice(0, 2).map((p) => ({
-        id: p.id,
-        title: p.title,
-        prompt: p.prompt,
-      })),
+      recommendedPrompts: formattedPrompts,
       recommendedVisuals: formattedVisuals,
       liveWebSources,
       followUps: data.followUps,
