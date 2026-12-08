@@ -23,6 +23,7 @@ import {
 import { formatResearchAndVerificationLogMarkdown } from "./niche-policies";
 import { saveBlob } from "./assets";
 import { normalizeTrackedTerm } from "./term-matches";
+import { writerAuthoritySignals } from "./authority-signals";
 import { writerCitationReadiness } from "./citation-readiness";
 import { documentHeadings } from "./WriterInspector";
 import type { Project } from "./types";
@@ -181,6 +182,7 @@ export function ContentScorePanel({
     project.keywordCluster.primaryKeyword ||
     "Untitled Article";
   const citation = useMemo(() => inspectorView === "score" ? writerCitationReadiness(project) : null, [project, inspectorView]);
+  const authority = useMemo(() => writerAuthoritySignals(project), [project]);
   const w = workspace(project);
   const headings = useMemo(() => inspectorView === "score" ? documentHeadings(project) : [], [project, inspectorView]);
   const terms = inspectorView === "score" ? scorecard.terms.filter((term) =>
@@ -386,6 +388,24 @@ export function ContentScorePanel({
           </ul>
           <p>Draft checks for editorial review. AI search services choose what they cite.</p>
         </details>}
+        <details className={styles.citationReadiness}>
+          <summary>
+            <span>Authority signals</span>
+            <strong aria-label={`${authority.passed} of ${authority.total} authority signals met`}>
+              {authority.passed}/{authority.total}
+            </strong>
+            <ChevronRight size={14} aria-hidden="true" />
+          </summary>
+          <ul>
+            {authority.checks.map((check) => (
+              <li key={check.id}>
+                <span><strong>{check.label}</strong><small>{check.detail}</small></span>
+                <span data-passed={check.passed}>{check.passed ? "Met" : "Add"}</span>
+              </li>
+            ))}
+          </ul>
+          <p>Built for human-backed content. Verified Effort Receipts coming soon.</p>
+        </details>
         <div className={styles.scoreTabs} aria-label="Score details">
           <button type="button" aria-pressed={activeTab === "keywords"} onClick={() => { setActiveTab("keywords"); setQuery(""); }}>Terms ({scorecard.terms.length})</button>
           <button type="button" aria-pressed={activeTab === "headings"} onClick={() => { setActiveTab("headings"); setQuery(""); }}>Headings ({headings.length})</button>
@@ -455,6 +475,25 @@ export function ContentScorePanel({
         onInsertBlock={onInsertBlock}
         className="my-2.5"
       />
+
+      <details className={styles.citationReadiness}>
+        <summary>
+          <span>Authority signals</span>
+          <strong aria-label={`${authority.passed} of ${authority.total} authority signals met`}>
+            {authority.passed}/{authority.total}
+          </strong>
+          <ChevronRight size={14} aria-hidden="true" />
+        </summary>
+        <ul>
+          {authority.checks.map((check) => (
+            <li key={check.id}>
+              <span><strong>{check.label}</strong><small>{check.detail}</small></span>
+              <span data-passed={check.passed}>{check.passed ? "Met" : "Add"}</span>
+            </li>
+          ))}
+        </ul>
+        <p>Built for human-backed content. Verified Effort Receipts coming soon.</p>
+      </details>
 
       {/* 2x2 Structure Grid */}
       <div className={styles.scoreSectionHead}>
