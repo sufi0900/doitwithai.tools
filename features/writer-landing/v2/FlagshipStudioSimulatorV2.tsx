@@ -14,6 +14,7 @@ import {
   Italic,
   KeyRound,
   List,
+  type LucideIcon,
   Monitor,
   Plus,
   RefreshCw,
@@ -275,7 +276,7 @@ const SOCIAL_PACKS: SocialChannelPack[] = [
   },
 ];
 
-const TABS: Array<{ id: TabId; label: string; icon: React.ComponentType<{ size?: number }> }> = [
+const TABS: Array<{ id: TabId; label: string; icon: LucideIcon }> = [
   { id: "editor", label: "Editor", icon: FileText },
   { id: "score", label: "Content Score & NLP", icon: Gauge },
   { id: "meta", label: "Meta & SERP", icon: Search },
@@ -553,12 +554,8 @@ export default function FlagshipStudioSimulatorV2() {
 
           {/* Main Interactive Area */}
           <div className="flex min-w-0 flex-col bg-white dark:bg-[#0B1222]">
-            {/* ==============================================================
-                TAB 1: PURE RICH-TEXT EDITOR (NO ARTICLE AI CLUTTER)
-               ============================================================== */}
             {activeTab === "editor" && (
               <div className="flex h-full flex-col">
-                {/* Real Formatting Toolbar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/90 bg-slate-50/70 px-4 py-2.5 dark:border-slate-800 dark:bg-[#0F172A]/80">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <select
@@ -663,9 +660,7 @@ export default function FlagshipStudioSimulatorV2() {
                   </div>
                 </div>
 
-                {/* Scrollable Full Short-Form Article Canvas */}
                 <div className="max-h-[555px] space-y-5 overflow-y-auto px-5 py-6 sm:px-8">
-                  {/* Featured 1200x630 Banner Inside Article */}
                   <div className="relative overflow-hidden rounded-2xl border border-[#5271FF]/30 bg-gradient-to-br from-[#1D3CE0] via-[#2B52F5] to-[#0F1F5C] p-6 text-center text-white shadow-lg sm:p-8">
                     <div
                       className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl"
@@ -691,7 +686,6 @@ export default function FlagshipStudioSimulatorV2() {
                     </div>
                   </div>
 
-                  {/* Editable Article Blocks */}
                   <div className="space-y-2.5">
                     {blocks.map((block) => {
                       const isSelected = block.id === selectedBlockId;
@@ -745,7 +739,6 @@ export default function FlagshipStudioSimulatorV2() {
                     })}
                   </div>
 
-                  {/* Embedded Comparison Table inside Article */}
                   <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
                     <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
                       Quick Reference: Snippet Pixel Thresholds
@@ -773,7 +766,6 @@ export default function FlagshipStudioSimulatorV2() {
                     </table>
                   </div>
 
-                  {/* Embedded FAQ Block inside Article */}
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
                     <p className="text-xs font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
                       Frequently Asked Questions (FAQPage Schema Ready)
@@ -801,12 +793,8 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
-            {/* ==============================================================
-                TAB 2: CONTENT SCORE & NLP BENCHMARK
-               ============================================================== */}
             {activeTab === "score" && (
               <div className="grid h-full grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_360px] md:divide-x md:divide-y-0">
-                {/* Left: Clickable NLP Terms & Section Readiness */}
                 <div className="p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -846,7 +834,6 @@ export default function FlagshipStudioSimulatorV2() {
                     })}
                   </div>
 
-                  {/* Action Commands Strip */}
                   <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       1-Click Studio Optimization Commands
@@ -876,7 +863,6 @@ export default function FlagshipStudioSimulatorV2() {
                   </div>
                 </div>
 
-                {/* Right: Rainbow Content Score Gauge + SERP Competitor Benchmark */}
                 <div className="bg-slate-50/50 p-5 dark:bg-[#0D1526]/80">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
@@ -887,7 +873,6 @@ export default function FlagshipStudioSimulatorV2() {
                     </span>
                   </div>
 
-                  {/* Rainbow Semi-Circle Gauge */}
                   <div className="mt-3 flex flex-col items-center">
                     <svg viewBox="0 0 180 105" className="h-28 w-44" aria-hidden="true">
                       <defs>
@@ -929,7 +914,6 @@ export default function FlagshipStudioSimulatorV2() {
                     </div>
                   </div>
 
-                  {/* 4 Key Counters */}
                   <div className="mt-5 grid grid-cols-4 gap-2 border-y border-slate-200 py-3 text-center dark:border-slate-800">
                     <div>
                       <p className="text-xs font-extrabold text-slate-900 dark:text-white">2,658</p>
@@ -951,7 +935,6 @@ export default function FlagshipStudioSimulatorV2() {
                     </div>
                   </div>
 
-                  {/* SERP Competitor Benchmark Bars */}
                   <div className="mt-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -991,12 +974,8 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
-            {/* ==============================================================
-                TAB 3: META & SERP (DESKTOP GOOGLE + MOBILE DEVICE + AI CITATION)
-               ============================================================== */}
             {activeTab === "meta" && (
               <div className="grid h-full grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[340px_1fr] md:divide-x md:divide-y-0">
-                {/* Left: Editable Metadata Controls */}
                 <div className="space-y-4 p-5">
                   <div>
                     <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
@@ -1070,7 +1049,6 @@ export default function FlagshipStudioSimulatorV2() {
                   </div>
                 </div>
 
-                {/* Right: Desktop Google SERP / Mobile Device Frame / AI Citations */}
                 <div className="bg-slate-50/50 p-5 dark:bg-[#0D1526]/70">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -1103,7 +1081,6 @@ export default function FlagshipStudioSimulatorV2() {
                     </div>
                   </div>
 
-                  {/* DESKTOP GOOGLE SEARCH PREVIEW */}
                   {serpMode === "desktop" && (
                     <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#11192C]">
                       <div className="flex items-center gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
@@ -1129,7 +1106,6 @@ export default function FlagshipStudioSimulatorV2() {
                         <span>News</span>
                       </div>
 
-                      {/* Top Organic Result */}
                       <div className="mt-4 rounded-xl border border-[#5271FF]/35 bg-[#5271FF]/[0.03] p-3.5 dark:bg-[#5271FF]/[0.06]">
                         <div className="flex items-center gap-2">
                           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#5271FF] text-[10px] font-bold text-white">
@@ -1152,7 +1128,6 @@ export default function FlagshipStudioSimulatorV2() {
                         </p>
                       </div>
 
-                      {/* Muted Competitor Skeletons Below */}
                       <div className="mt-4 space-y-3 opacity-55" aria-hidden="true">
                         {[1, 2].map((idx) => (
                           <div key={idx} className="space-y-1.5 px-2">
@@ -1165,24 +1140,20 @@ export default function FlagshipStudioSimulatorV2() {
                     </div>
                   )}
 
-                  {/* MOBILE DEVICE MOCKUP PREVIEW */}
                   {serpMode === "mobile" && (
                     <div className="mt-4 flex justify-center">
                       <div className="w-[300px] rounded-[34px] border-[6px] border-slate-800 bg-white p-3.5 shadow-xl dark:border-slate-700 dark:bg-[#0F172A]">
-                        {/* Phone Notch & Status Bar */}
                         <div className="flex items-center justify-between px-2 pb-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
                           <span>9:41</span>
                           <span className="h-3.5 w-16 rounded-full bg-slate-800 dark:bg-slate-950" />
                           <span>5G · 100%</span>
                         </div>
 
-                        {/* Mobile Google Bar */}
                         <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                           <span className="font-bold text-[#4285F4]">G</span>{" "}
                           ai meta descriptions guide
                         </div>
 
-                        {/* Mobile SERP Card */}
                         <div className="mt-3 rounded-2xl border border-[#5271FF]/35 bg-[#5271FF]/[0.04] p-3 dark:bg-[#5271FF]/[0.08]">
                           <div className="flex items-center gap-2">
                             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5271FF] text-[9px] font-bold text-white">
@@ -1217,7 +1188,6 @@ export default function FlagshipStudioSimulatorV2() {
                     </div>
                   )}
 
-                  {/* AI CITATION PREVIEW */}
                   {serpMode === "ai" && (
                     <div className="mt-4 space-y-3">
                       <div className="flex flex-wrap gap-1.5">
@@ -1273,12 +1243,8 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
-            {/* ==============================================================
-                TAB 4: READABILITY & INLINE SENTENCE HIGHLIGHTS
-               ============================================================== */}
             {activeTab === "readability" && (
               <div className="grid h-full grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_340px] md:divide-x md:divide-y-0">
-                {/* Left: Editable Article Canvas with Inline Color-Coded Highlights */}
                 <div className="max-h-[555px] overflow-y-auto p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
                     <div>
@@ -1350,7 +1316,6 @@ export default function FlagshipStudioSimulatorV2() {
                   </div>
                 </div>
 
-                {/* Right: Studio Readability & Human Burstiness Panel */}
                 <div className="bg-slate-50/60 p-5 dark:bg-[#0D1526]/80">
                   <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-center dark:border-slate-800 dark:bg-slate-900/70">
                     <div>
@@ -1436,7 +1401,6 @@ export default function FlagshipStudioSimulatorV2() {
                     ))}
                   </div>
 
-                  {/* Human Burstiness Rhythm Bar */}
                   <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/70">
                     <div className="flex items-center justify-between text-[11px] font-bold">
                       <span className="text-slate-700 dark:text-slate-200">
@@ -1471,9 +1435,6 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
-            {/* ==============================================================
-                TAB 5: KEYWORD PLANNER TABLE
-               ============================================================== */}
             {activeTab === "keywords" && (
               <div className="p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1585,12 +1546,8 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
-            {/* ==============================================================
-                TAB 6: DEDICATED ARTICLE AI (SPLIT CANVAS + SHIMMER APPLY)
-               ============================================================== */}
             {activeTab === "article-ai" && (
               <div className="grid h-full grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_360px] md:divide-x md:divide-y-0">
-                {/* Left: Live Article Canvas with Shimmer Replacement */}
                 <div className="p-5 sm:p-6">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -1608,7 +1565,6 @@ export default function FlagshipStudioSimulatorV2() {
                     How to Build a Complete Topical Map Using AI
                   </h3>
 
-                  {/* Target Section with Brand Blue Shimmer Sweep */}
                   <div
                     className={`relative mt-3 overflow-hidden rounded-xl border p-4 transition-all duration-500 ${
                       aiPhase === "applied"
@@ -1639,7 +1595,6 @@ export default function FlagshipStudioSimulatorV2() {
                   </div>
                 </div>
 
-                {/* Right: Spotlighted Article AI Copilot Panel */}
                 <div className="flex flex-col bg-slate-50/70 p-5 ring-1 ring-inset ring-[#5271FF]/25 dark:bg-[#0D1526]">
                   <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
                     <div className="flex items-center gap-2">
@@ -1660,7 +1615,6 @@ export default function FlagshipStudioSimulatorV2() {
                     </span>
                   </div>
 
-                  {/* Quick Prompt Chips */}
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {ARTICLE_AI_SCENARIOS.map((sc, idx) => (
                       <button
@@ -1678,14 +1632,11 @@ export default function FlagshipStudioSimulatorV2() {
                     ))}
                   </div>
 
-                  {/* Chat Flow */}
                   <div className="mt-4 flex-1 space-y-3">
-                    {/* User Bubble */}
                     <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-[#5271FF] px-3.5 py-2 text-xs font-semibold text-white">
                       {currentScenario.prompt}
                     </div>
 
-                    {/* AI Thinking or Revision Card */}
                     {aiPhase === "thinking" ? (
                       <div className="rounded-2xl border border-[#5271FF]/30 bg-white p-3.5 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-300">
                         <span className="inline-flex items-center gap-2 font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
@@ -1721,7 +1672,6 @@ export default function FlagshipStudioSimulatorV2() {
                     )}
                   </div>
 
-                  {/* Prompt Input */}
                   <form onSubmit={handleCustomAiSubmit} className="mt-4 flex gap-2">
                     <input
                       type="text"
@@ -1742,9 +1692,6 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
-            {/* ==============================================================
-                TAB 7: DEDICATED SOCIAL STUDIO
-               ============================================================== */}
             {activeTab === "social" && (
               <div className="p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1767,7 +1714,6 @@ export default function FlagshipStudioSimulatorV2() {
                   </button>
                 </div>
 
-                {/* Channel Pills */}
                 <div className="mt-4 flex flex-wrap gap-2">
                   {SOCIAL_PACKS.map((pack) => {
                     const active = pack.id === activeSocialId;
@@ -1788,7 +1734,6 @@ export default function FlagshipStudioSimulatorV2() {
                   })}
                 </div>
 
-                {/* Active Channel Preview Card */}
                 <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1fr_280px]">
                   <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-900/60">
                     <div className="flex items-center justify-between">
@@ -1810,7 +1755,6 @@ export default function FlagshipStudioSimulatorV2() {
                     </p>
                   </div>
 
-                  {/* Branded Social Visual Card */}
                   <div className="flex flex-col justify-between rounded-2xl border border-[#5271FF]/35 bg-gradient-to-br from-[#1E3FE0] via-[#2B52F5] to-[#111D4A] p-5 text-white shadow-lg">
                     <div>
                       <span className="rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-100">

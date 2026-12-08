@@ -9,6 +9,7 @@ import type { BlogInfographicConfig } from "@/lib/blog-writer/canonical-state";
 import {
   DEFAULT_BANNER_CUSTOMIZATION,
   FeaturedBannerPreviewCanvas,
+  type FeaturedBannerStyleId,
 } from "@/features/writer-workspace/FeaturedBannerCustomizer";
 
 type ShowcaseMode = "pipeline-flow" | "funnel-stages" | "comparison" | "checklist" | "banner";
@@ -39,7 +40,7 @@ export function VisualsAndBannerStudioSection() {
   const [subtitle, setSubtitle] = useState(
     "Structured page context, live SERP pixel limits, and verifiable citations in one pass",
   );
-  const [bannerStyle, setBannerStyle] = useState<"editorial" | "gradient-hero">("gradient-hero");
+  const [bannerStyle, setBannerStyle] = useState<FeaturedBannerStyleId>("signature-mesh");
 
   const activePalette =
     PALETTE_PRESETS.find((p) => p.id === paletteId) ?? PALETTE_PRESETS[0];
@@ -76,7 +77,7 @@ export function VisualsAndBannerStudioSection() {
     return {
       ...cfg,
       styleId: bannerStyle,
-      alignment: bannerStyle === "gradient-hero" ? ("center" as const) : ("left" as const),
+      alignment: bannerStyle === "signature-mesh" ? ("center" as const) : ("left" as const),
     };
   }, [headline, subtitle, activePalette.hex, bannerStyle]);
 
@@ -123,7 +124,6 @@ export function VisualsAndBannerStudioSection() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.38fr)] lg:items-start">
-        {/* Left: Live Controls */}
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0B101D] sm:p-5">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
@@ -135,7 +135,6 @@ export function VisualsAndBannerStudioSection() {
             </span>
           </div>
 
-          {/* Palette Selector */}
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Brand Palette
@@ -168,7 +167,6 @@ export function VisualsAndBannerStudioSection() {
             </div>
           </div>
 
-          {/* Live Headline Input */}
           <div>
             <label
               htmlFor="visual-studio-headline"
@@ -185,7 +183,6 @@ export function VisualsAndBannerStudioSection() {
             />
           </div>
 
-          {/* Live Subtitle Input */}
           <div>
             <label
               htmlFor="visual-studio-subtitle"
@@ -210,8 +207,8 @@ export function VisualsAndBannerStudioSection() {
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {(
                   [
-                    ["gradient-hero", "Centered Hero"],
-                    ["editorial", "Split Editorial"],
+                    ["signature-mesh", "Centered Hero"],
+                    ["split-showcase", "Split Editorial"],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -242,7 +239,6 @@ export function VisualsAndBannerStudioSection() {
           </div>
         </div>
 
-        {/* Right: Real Production Studio SVG Canvas */}
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100/80 p-4 dark:border-slate-800 dark:bg-[#080D1A] sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <span className="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200">
