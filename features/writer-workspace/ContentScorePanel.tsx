@@ -191,7 +191,14 @@ export function ContentScorePanel({
   ) : scorecard.terms;
 
   const gaugeGradientId = useId();
-  const score = Math.max(0, Math.min(100, scorecard.overallScore));
+  // Unified 100-point scale: 90 pts Core SEO + 10 pts Universal 4-Pillar E-E-A-T & Human Polish
+  const score =
+    scorecard.overallScore > 0
+      ? Math.max(
+          5,
+          Math.min(100, Math.round(scorecard.overallScore * 0.9) + authority.eeatScore),
+        )
+      : 0;
   const arcLen = Math.PI * 82; // ~257.6
   const dashOffset = arcLen * (1 - score / 100);
   const theta = Math.PI - (score / 100) * Math.PI;
@@ -261,6 +268,36 @@ export function ContentScorePanel({
               : "Neutral editorial voice (no website connected)"}
       </p>
     </div>
+  );
+
+  const eeatChecklist = (
+    <details className={styles.citationReadiness}>
+      <summary>
+        <span>E-E-A-T &amp; Authority</span>
+        <strong
+          aria-label={`${authority.passed} of ${authority.total} E-E-A-T pillars met, ${authority.eeatScore} of ${authority.maxEeatScore} points`}
+        >
+          {authority.passed}/{authority.total} · +{authority.eeatScore}/{authority.maxEeatScore}
+        </strong>
+        <ChevronRight size={14} aria-hidden="true" />
+      </summary>
+      <ul>
+        {authority.checks.map((check) => (
+          <li key={check.id}>
+            <span>
+              <strong>{check.label}</strong>
+              <small>{check.detail}</small>
+            </span>
+            <span data-passed={check.passed}>
+              {check.passed ? `+${check.points}/${check.maxPoints}` : `0/${check.maxPoints}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p>
+        Universal 4-pillar E-E-A-T scoring (10 of 100 Content Score pts). Human-Reviewed ✓ rewards real post-draft polish once—never spam edits.
+      </p>
+    </details>
   );
 
   if (collapsed) {
@@ -388,24 +425,7 @@ export function ContentScorePanel({
           </ul>
           <p>Draft checks for editorial review. AI search services choose what they cite.</p>
         </details>}
-        <details className={styles.citationReadiness}>
-          <summary>
-            <span>Authority signals</span>
-            <strong aria-label={`${authority.passed} of ${authority.total} authority signals met`}>
-              {authority.passed}/{authority.total}
-            </strong>
-            <ChevronRight size={14} aria-hidden="true" />
-          </summary>
-          <ul>
-            {authority.checks.map((check) => (
-              <li key={check.id}>
-                <span><strong>{check.label}</strong><small>{check.detail}</small></span>
-                <span data-passed={check.passed}>{check.passed ? "Met" : "Add"}</span>
-              </li>
-            ))}
-          </ul>
-          <p>Built for human-backed content. Verified Effort Receipts coming soon.</p>
-        </details>
+        {eeatChecklist}
         <div className={styles.scoreTabs} aria-label="Score details">
           <button type="button" aria-pressed={activeTab === "keywords"} onClick={() => { setActiveTab("keywords"); setQuery(""); }}>Terms ({scorecard.terms.length})</button>
           <button type="button" aria-pressed={activeTab === "headings"} onClick={() => { setActiveTab("headings"); setQuery(""); }}>Headings ({headings.length})</button>
@@ -476,24 +496,7 @@ export function ContentScorePanel({
         className="my-2.5"
       />
 
-      <details className={styles.citationReadiness}>
-        <summary>
-          <span>Authority signals</span>
-          <strong aria-label={`${authority.passed} of ${authority.total} authority signals met`}>
-            {authority.passed}/{authority.total}
-          </strong>
-          <ChevronRight size={14} aria-hidden="true" />
-        </summary>
-        <ul>
-          {authority.checks.map((check) => (
-            <li key={check.id}>
-              <span><strong>{check.label}</strong><small>{check.detail}</small></span>
-              <span data-passed={check.passed}>{check.passed ? "Met" : "Add"}</span>
-            </li>
-          ))}
-        </ul>
-        <p>Built for human-backed content. Verified Effort Receipts coming soon.</p>
-      </details>
+      {eeatChecklist}
 
       {/* 2x2 Structure Grid */}
       <div className={styles.scoreSectionHead}>
