@@ -90,34 +90,34 @@ export function ScoreReadabilityArticleAiSection() {
   return (
     <section
       aria-labelledby="score-article-ai-heading"
-      className="rounded-2xl border border-white/[0.09] bg-[#0b1020] p-5 sm:p-8"
+      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
             <Wand2 className="h-3.5 w-3.5" />
             Readability, Live Scoring &amp; Article AI
           </span>
           <h2
             id="score-article-ai-heading"
-            className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl"
+            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
           >
             Revise with surgical inline diffs—never regenerate the whole article
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-400">
+          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
             Highlight any passage and ask Article AI to tighten readability, sharpen answer density,
             or anchor to a real sitemap URL. Review every change side-by-side and watch your Content
             Score respond immediately.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#070b16] px-4 py-2.5">
-          <Gauge className="h-4 w-4 text-emerald-400" />
+        <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-[#0B101D]">
+          <Gauge className="h-4 w-4 text-emerald-500" />
           <div>
-            <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Live Score
             </span>
-            <span className="text-base font-extrabold text-white">
+            <span className="text-base font-extrabold text-slate-900 dark:text-white">
               {liveScore} <span className="text-xs font-medium text-slate-400">/ 100</span>
             </span>
           </div>
@@ -136,14 +136,14 @@ export function ScoreReadabilityArticleAiSection() {
               onClick={() => setSelectedId(item.id)}
               className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                 active
-                  ? "border-indigo-400/50 bg-indigo-500/20 text-white"
-                  : "border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]"
+                  ? "border-[#5271FF] bg-[#5271FF] text-white"
+                  : "border-slate-200 bg-slate-50 text-slate-700 hover:border-[#5271FF]/45 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
               }`}
             >
               {done ? (
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                <CheckCircle2 className={`h-3.5 w-3.5 ${active ? "text-white" : "text-emerald-500"}`} />
               ) : (
-                <Sparkles className="h-3.5 w-3.5 text-indigo-300" />
+                <Sparkles className={`h-3.5 w-3.5 ${active ? "text-white" : "text-[#5271FF]"}`} />
               )}
               {item.label}
             </button>
@@ -153,22 +153,24 @@ export function ScoreReadabilityArticleAiSection() {
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]">
         {/* Left: Interactive Diff Workbench */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#070b16] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#0B101D] sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
             <div>
-              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-indigo-300">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
                 Article AI Command · {preset.tag}
               </span>
-              <p className="text-xs font-medium text-slate-200">&quot;{preset.prompt}&quot;</p>
+              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                &quot;{preset.prompt}&quot;
+              </p>
             </div>
 
             <button
               type="button"
               onClick={() => toggleApply(preset.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                 isApplied
-                  ? "border border-white/15 bg-white/[0.05] text-slate-200 hover:bg-white/10"
-                  : "bg-indigo-600 text-white hover:bg-indigo-500"
+                  ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  : "bg-[#5271FF] text-white hover:bg-[#415ee6]"
               }`}
             >
               {isApplied ? (
@@ -185,12 +187,12 @@ export function ScoreReadabilityArticleAiSection() {
 
           <div className="mt-4 space-y-3">
             {!isApplied && (
-              <div className="rounded-xl border border-rose-500/20 bg-rose-500/[0.06] p-3.5">
-                <div className="mb-1.5 flex items-center justify-between text-[10.5px] font-semibold text-rose-300">
+              <div className="rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-3.5">
+                <div className="mb-1.5 flex items-center justify-between text-[10.5px] font-bold text-rose-600 dark:text-rose-300">
                   <span>Original Draft</span>
                   <span>{preset.readabilityBefore}</span>
                 </div>
-                <p className="text-xs leading-relaxed text-rose-100/80 line-through">
+                <p className="text-xs leading-relaxed text-rose-900/80 line-through dark:text-rose-100/80">
                   {preset.before}
                 </p>
               </div>
@@ -199,27 +201,29 @@ export function ScoreReadabilityArticleAiSection() {
             <div
               className={`rounded-xl border p-3.5 transition-all ${
                 isApplied
-                  ? "border-emerald-400/40 bg-emerald-500/[0.11]"
-                  : "border-emerald-500/25 bg-emerald-500/[0.06]"
+                  ? "border-emerald-500/45 bg-emerald-500/[0.11]"
+                  : "border-emerald-500/30 bg-emerald-500/[0.06]"
               }`}
             >
-              <div className="mb-1.5 flex items-center justify-between text-[10.5px] font-semibold text-emerald-300">
+              <div className="mb-1.5 flex items-center justify-between text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {isApplied ? "Applied to Live Article" : "Suggested Grounded Rewrite"}
                 </span>
                 <span>{preset.readabilityAfter}</span>
               </div>
-              <p className="text-xs leading-relaxed text-emerald-50">{preset.after}</p>
+              <p className="text-xs leading-relaxed text-slate-800 dark:text-emerald-50">
+                {preset.after}
+              </p>
             </div>
           </div>
         </div>
 
         {/* Right: Quality Signal Telemetry */}
-        <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0e1529] p-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#0D1322]">
           <div>
-            <h3 className="text-sm font-bold text-white">Live Quality Signals</h3>
-            <p className="mt-1 text-xs text-slate-400">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Live Quality Signals</h3>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
               Every edit recalculates readability, entity density, and link coverage in real time.
             </p>
 
@@ -248,15 +252,15 @@ export function ScoreReadabilityArticleAiSection() {
                 return (
                   <div key={metric.label} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
-                        <Icon className="h-3.5 w-3.5 text-indigo-300" />
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+                        <Icon className="h-3.5 w-3.5 text-[#5271FF]" />
                         {metric.label}
                       </span>
-                      <span className="font-semibold text-emerald-300">{metric.value}</span>
+                      <span className="font-bold text-emerald-700 dark:text-emerald-300">{metric.value}</span>
                     </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-500"
+                        className="h-full rounded-full bg-gradient-to-r from-[#5271FF] to-emerald-500 transition-all duration-500"
                         style={{ width: `${metric.pct}%` }}
                       />
                     </div>
@@ -266,10 +270,10 @@ export function ScoreReadabilityArticleAiSection() {
             </div>
           </div>
 
-          <p className="mt-5 rounded-xl border border-white/[0.07] bg-[#080d1a] px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-400">
+          <p className="mt-5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-400">
             Click all 3 presets above to see how surgical Article AI edits take a draft from{" "}
-            <strong className="text-slate-200">74</strong> to{" "}
-            <strong className="text-emerald-300">98 / 100</strong> without losing your voice.
+            <strong className="text-slate-900 dark:text-white">74</strong> to{" "}
+            <strong className="text-emerald-600 dark:text-emerald-400">98 / 100</strong> without losing your voice.
           </p>
         </div>
       </div>

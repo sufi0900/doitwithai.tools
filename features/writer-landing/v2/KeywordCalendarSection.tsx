@@ -1,130 +1,151 @@
 "use client";
 
 import React, { useState } from "react";
-import { CalendarDays, CheckCircle2, Clock, Search, Sparkles } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock, FileText, Sparkles } from "lucide-react";
 
-type ClusterFilter = "all" | "ai-search" | "technical" | "guides";
-
-interface CalendarItem {
-  day: string;
+interface ScheduledPost {
+  day: number;
   title: string;
-  cluster: Exclude<ClusterFilter, "all">;
-  status: "Published" | "Drafting" | "Scheduled";
-  intent: string;
+  keyword: string;
+  status: "Published" | "Drafting" | "Queued";
+  words: string;
 }
 
-const CALENDAR_ITEMS: CalendarItem[] = [
-  { day: "Mon 02", title: "AI Overviews Citation Playbook", cluster: "ai-search", status: "Published", intent: "Informational" },
-  { day: "Wed 04", title: "Internal Link Architecture Audit", cluster: "technical", status: "Published", intent: "Guide" },
-  { day: "Fri 06", title: "B2B SaaS Onboarding Checklist", cluster: "guides", status: "Drafting", intent: "Commercial" },
-  { day: "Mon 09", title: "GEO vs. Traditional SEO Metrics", cluster: "ai-search", status: "Scheduled", intent: "Comparison" },
-  { day: "Thu 12", title: "FAQPage & Article JSON-LD Guide", cluster: "technical", status: "Scheduled", intent: "Technical" },
-  { day: "Mon 16", title: "Content Brief Template for Teams", cluster: "guides", status: "Scheduled", intent: "Commercial" },
+const SCHEDULED_POSTS: ScheduledPost[] = [
+  { day: 2, title: "AI Meta Description Tutorial", keyword: "ai meta description generator", status: "Published", words: "2,658w" },
+  { day: 5, title: "Internal Link Architecture Audit", keyword: "internal linking strategy", status: "Published", words: "2,140w" },
+  { day: 8, title: "B2B SaaS Onboarding Checklist", keyword: "saas onboarding checklist", status: "Drafting", words: "1,980w" },
+  { day: 11, title: "Google AI Overviews Playbook", keyword: "rank in google ai overviews", status: "Queued", words: "2,400w target" },
+  { day: 15, title: "FAQPage JSON-LD Schema Guide", keyword: "faqpage schema json-ld", status: "Queued", words: "1,850w target" },
+  { day: 18, title: "Content Decay Refresh Sprint", keyword: "content decay seo audit", status: "Queued", words: "2,100w target" },
 ];
 
-const FILTERS: { id: ClusterFilter; label: string }[] = [
-  { id: "all", label: "All Clusters" },
-  { id: "ai-search", label: "AI Search & GEO" },
-  { id: "technical", label: "Technical SEO" },
-  { id: "guides", label: "Product Guides" },
-];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAYS = Array.from({ length: 21 }, (_, idx) => idx + 1);
 
 export function KeywordCalendarSection() {
-  const [filter, setFilter] = useState<ClusterFilter>("all");
-
-  const visibleItems =
-    filter === "all"
-      ? CALENDAR_ITEMS
-      : CALENDAR_ITEMS.filter((item) => item.cluster === filter);
+  const [selectedDay, setSelectedDay] = useState<number>(8);
+  const selectedPost =
+    SCHEDULED_POSTS.find((p) => p.day === selectedDay) ?? SCHEDULED_POSTS[2];
 
   return (
     <section
       aria-labelledby="calendar-section-heading"
-      className="rounded-2xl border border-white/[0.09] bg-[#0b1020] p-5 sm:p-8"
+      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
             <CalendarDays className="h-3.5 w-3.5" />
-            Keyword Research &amp; Editorial Calendar
+            Editorial Content Calendar
           </span>
           <h2
             id="calendar-section-heading"
-            className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl"
+            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
           >
-            Turn keyword gaps into a consistent publishing calendar
+            Plan weeks of search-backed articles on one visual calendar
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-400">
-            Discover commercial and informational keyword opportunities inside Studio, group them
-            into topical clusters, and queue every brief directly into your Editorial Planner.
+          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            Turn tracked keywords into scheduled briefs across your monthly publishing sprint. Click
+            any scheduled slot below to inspect its brief status and target keyword.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                filter === f.id
-                  ? "border-indigo-400/50 bg-indigo-500/20 text-white"
-                  : "border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Published
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#5271FF]" /> Drafting
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-amber-500" /> Queued
+          </span>
         </div>
       </div>
 
-      {/* Calendar Grid */}
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {visibleItems.map((slot) => {
-          const isPublished = slot.status === "Published";
-          const isDrafting = slot.status === "Drafting";
-          return (
-            <div
-              key={slot.title}
-              className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0e1529] p-4 transition hover:border-indigo-400/35"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-semibold text-slate-400">
-                    {slot.day}
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                      isPublished
-                        ? "bg-emerald-500/15 text-emerald-300"
-                        : isDrafting
-                          ? "bg-indigo-500/20 text-indigo-200"
-                          : "bg-violet-500/15 text-violet-200"
-                    }`}
-                  >
-                    {isPublished ? (
-                      <CheckCircle2 className="h-3 w-3" />
-                    ) : isDrafting ? (
-                      <Sparkles className="h-3 w-3" />
-                    ) : (
-                      <Clock className="h-3 w-3" />
-                    )}
-                    {slot.status}
-                  </span>
-                </div>
-                <h3 className="mt-2.5 text-sm font-bold text-white">{slot.title}</h3>
+      {/* True 7-Column Monthly Calendar Grid */}
+      <div className="mt-6 overflow-x-auto">
+        <div className="min-w-[640px] overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+          {/* Weekday Header */}
+          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-[#0B101D] dark:text-slate-400">
+            {WEEKDAYS.map((wd) => (
+              <div key={wd} className="py-2.5">
+                {wd}
               </div>
+            ))}
+          </div>
 
-              <div className="mt-3.5 flex items-center justify-between border-t border-white/[0.06] pt-2.5 text-[11px] text-slate-400">
-                <span className="inline-flex items-center gap-1">
-                  <Search className="h-3 w-3 text-indigo-300" />
-                  {slot.intent}
-                </span>
-                <span className="text-indigo-300">Open in Writer →</span>
-              </div>
-            </div>
-          );
-        })}
+          {/* 3-Week Date Cells */}
+          <div className="grid grid-cols-7 divide-x divide-y divide-slate-200 bg-white dark:divide-slate-800 dark:bg-[#0F1523]">
+            {DAYS.map((day) => {
+              const post = SCHEDULED_POSTS.find((p) => p.day === day);
+              const isSelected = post && selectedDay === day;
+              return (
+                <div
+                  key={day}
+                  className={`min-h-[86px] p-2 transition ${
+                    isSelected
+                      ? "bg-[#5271FF]/[0.07] dark:bg-[#5271FF]/12"
+                      : "hover:bg-slate-50 dark:hover:bg-slate-900/50"
+                  }`}
+                >
+                  <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
+                    {day}
+                  </span>
+
+                  {post && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDay(day)}
+                      className={`mt-1.5 w-full rounded-lg border p-1.5 text-left transition ${
+                        post.status === "Published"
+                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"
+                          : post.status === "Drafting"
+                            ? "border-[#5271FF]/45 bg-[#5271FF]/15 text-[#2E48C7] dark:text-[#C7D6FF]"
+                            : "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+                      }`}
+                    >
+                      <span className="flex items-center gap-1 text-[9.5px] font-bold uppercase">
+                        {post.status === "Published" ? (
+                          <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
+                        ) : post.status === "Drafting" ? (
+                          <Sparkles className="h-2.5 w-2.5 shrink-0" />
+                        ) : (
+                          <Clock className="h-2.5 w-2.5 shrink-0" />
+                        )}
+                        {post.status}
+                      </span>
+                      <span className="mt-0.5 line-clamp-2 block text-[10.5px] font-bold leading-tight">
+                        {post.title}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Selected Calendar Brief Inspector Bar */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-[#0B101D]">
+        <div className="flex items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#5271FF]/15 text-[#4A6CF7] dark:text-[#93B4FF]">
+            <FileText className="h-4 w-4" />
+          </span>
+          <div>
+            <p className="text-xs font-bold text-slate-900 dark:text-white">
+              Day {selectedPost.day}: {selectedPost.title}
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Target keyword: <strong className="text-slate-700 dark:text-slate-200">{selectedPost.keyword}</strong> · {selectedPost.words}
+            </p>
+          </div>
+        </div>
+        <span className="rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+          Status: {selectedPost.status}
+        </span>
       </div>
     </section>
   );
