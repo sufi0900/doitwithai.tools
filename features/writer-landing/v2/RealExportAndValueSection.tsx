@@ -57,7 +57,7 @@ export function RealExportAndValueSection() {
         aria-labelledby="exports-heading"
         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
       >
-        <div className="max-w-2xl">
+        <div className="mx-auto max-w-2xl text-center">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4A6CF7] dark:text-[#93B4FF]">
             Portable Exports · Zero Vendor Lock-In
           </p>
@@ -98,7 +98,7 @@ export function RealExportAndValueSection() {
 
       {/* ── PART 2: EXECUTIVE WORKFLOW CONSOLIDATION MATRIX ─────────────── */}
       <section aria-labelledby="stack-comparison-heading">
-        <div className="max-w-3xl">
+        <div className="mx-auto max-w-3xl text-center">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4A6CF7] dark:text-[#93B4FF]">
             Workflow Consolidation
           </p>

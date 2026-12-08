@@ -2,16 +2,16 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Camera,
   Check,
   CheckCircle2,
   Image as ImageIcon,
   Layers,
   Loader2,
-  MousePointerClick,
+  MousePointer2,
   Palette,
   RotateCcw,
   Sparkles,
+  X,
 } from "lucide-react";
 import { buildInfographicScene } from "@/lib/blog-infographic-studio/canvas-renderer";
 import { createLayoutSample } from "@/lib/blog-infographic-studio/samples";
@@ -31,10 +31,16 @@ type ShowcaseMode =
   | "checklist"
   | "banner";
 
-type SimPhase = "click" | "typing" | "generating" | "replaced";
+type SimPhase =
+  | "scroll"
+  | "hover_click"
+  | "modal_type"
+  | "modal_shimmer"
+  | "modal_ready"
+  | "applied";
 
 const MODE_OPTIONS: Array<{ id: ShowcaseMode; label: string; tag: string }> = [
-  { id: "ai-photo", label: "Realistic AI Photos", tag: "Workers AI · Live In-Article Photo Simulation" },
+  { id: "ai-photo", label: "AI Generated Photo", tag: "Workers AI · In-Article Photo Studio" },
   { id: "pipeline-flow", label: "Process Flow", tag: "Inline SVG · Step Workflow" },
   { id: "funnel-stages", label: "Funnel Stages", tag: "Inline SVG · Tutorial Funnel" },
   { id: "comparison", label: "Comparison Grid", tag: "Inline SVG · Side-by-Side" },
@@ -43,15 +49,10 @@ const MODE_OPTIONS: Array<{ id: ShowcaseMode; label: string; tag: string }> = [
 ];
 
 const SIM_PROMPT =
-  "Minimalist dark-mode developer workstation with ultrawide code monitor, warm desk lamp, shallow depth of field, 35mm photography";
+  "Minimalist dark-mode developer workstation with ultrawide code monitor, warm tungsten desk lamp, shallow depth of field, 35mm editorial photography";
 
-/**
- * Drop your real Leonardo Lucid Origin widescreen photo at:
- *   /images/writer-landing/ai-photo-studio-result.jpg
- * (same Cloudflare R2 / public folder as built-for-agencies.jpg).
- * Until uploaded, the crisp fallback studio scene renders seamlessly with zero broken images.
- */
-const REALISTIC_PHOTO_SRC = "/images/writer-landing/ai-photo-studio-result.jpg";
+const REALISTIC_PHOTO_SRC =
+  "https://assets.doitwithai.tools/images/writer-landing/ai-photo-studio-result.jpg";
 
 const PALETTE_PRESETS: Array<{
   id: BlogInfographicConfig["paletteId"];
@@ -70,7 +71,7 @@ function FallbackStudioPhotoSvg() {
       viewBox="0 0 1152 640"
       className="h-full w-full object-cover"
       role="img"
-      aria-label="Realistic AI generated developer workstation photo"
+      aria-label="AI generated developer workstation photo"
     >
       <defs>
         <linearGradient id="studioSimBg" x1="0" y1="0" x2="1" y2="1">
@@ -80,55 +81,17 @@ function FallbackStudioPhotoSvg() {
         </linearGradient>
         <radialGradient id="studioSimLamp" cx="74%" cy="46%" r="36%">
           <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.48" />
-          <stop offset="55%" stopColor="#F59E0B" stopOpacity="0.12" />
           <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="studioSimScreen" cx="48%" cy="45%" r="42%">
-          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
         </radialGradient>
       </defs>
       <rect width="1152" height="640" fill="url(#studioSimBg)" />
-      <rect x="44" y="34" width="220" height="420" rx="12" fill="#1E293B" opacity="0.32" />
-      <rect x="284" y="34" width="180" height="420" rx="12" fill="#1E293B" opacity="0.22" />
       <rect width="1152" height="640" fill="url(#studioSimLamp)" />
-      <rect width="1152" height="640" fill="url(#studioSimScreen)" />
-      <circle cx="826" cy="296" r="46" fill="none" stroke="#F59E0B" strokeWidth="10" opacity="0.72" />
-      <circle cx="826" cy="296" r="24" fill="#F59E0B" opacity="0.28" />
       <polygon points="0,505 1152,478 1152,640 0,640" fill="#1C2331" />
-      <polygon points="210,536 860,518 910,606 165,618" fill="#0B101B" opacity="0.92" />
-      <rect x="525" y="422" width="46" height="96" rx="4" fill="#1E293B" />
-      <polygon points="445,518 652,512 670,528 426,534" fill="#334155" />
       <rect x="256" y="138" width="590" height="296" rx="14" fill="#060911" stroke="#334155" strokeWidth="4" />
       <rect x="272" y="154" width="558" height="264" rx="6" fill="#0B1324" />
-      <rect x="272" y="154" width="118" height="264" fill="#0F172A" />
-      <circle cx="292" cy="172" r="4" fill="#EF4444" />
-      <circle cx="306" cy="172" r="4" fill="#F59E0B" />
-      <circle cx="320" cy="172" r="4" fill="#10B981" />
-      {[188, 208, 228, 248, 272, 292, 312, 336, 356].map((y, idx) => (
-        <rect
-          key={y}
-          x="412"
-          y={y}
-          width={90 + ((idx * 47) % 210)}
-          height="7"
-          rx="3.5"
-          fill={idx % 3 === 0 ? "#38BDF8" : idx % 3 === 1 ? "#E2E8F0" : "#64748B"}
-          opacity={idx % 3 === 0 ? 0.85 : 0.65}
-        />
-      ))}
-      <polygon points="392,554 686,544 700,582 378,592" fill="#1E293B" stroke="#334155" strokeWidth="1.5" />
-      <ellipse cx="764" cy="560" rx="28" ry="15" fill="#1E293B" stroke="#334155" strokeWidth="1.5" />
     </svg>
   );
 }
-
-const SIM_STEPS: Array<{ id: SimPhase; label: string; detail: string }> = [
-  { id: "click", label: "1. Click any blog image", detail: "Select a placeholder or existing visual inside your draft" },
-  { id: "typing", label: "2. Prompt the Photo Engine", detail: "Describe the exact realistic scene you want for that H2" },
-  { id: "generating", label: "3. Workers AI renders HD", detail: "Leonardo Lucid Origin renders a 1152×640 widescreen photo" },
-  { id: "replaced", label: "4. Replaced in article", detail: "Swapped inline with auto-scored WCAG alt text" },
-];
 
 export function VisualsAndBannerStudioSection() {
   const [mode, setMode] = useState<ShowcaseMode>("ai-photo");
@@ -139,8 +102,8 @@ export function VisualsAndBannerStudioSection() {
   );
   const [bannerStyle, setBannerStyle] = useState<FeaturedBannerStyleId>("signature-mesh");
 
-  // Animated Blog-to-Photo Simulation state
-  const [simPhase, setSimPhase] = useState<SimPhase>("click");
+  // Full-width unified AI Generated Photo simulation state
+  const [simPhase, setSimPhase] = useState<SimPhase>("scroll");
   const [typedChars, setTypedChars] = useState(0);
   const [simCycle, setSimCycle] = useState(0);
   const [imgFailed, setImgFailed] = useState(false);
@@ -150,53 +113,69 @@ export function VisualsAndBannerStudioSection() {
     let cancelled = false;
     const timers: number[] = [];
 
-    const runSequence = () => {
+    const run = () => {
       if (cancelled) return;
-      setSimPhase("click");
+      setSimPhase("scroll");
       setTypedChars(0);
 
-      // Step 2: Begin typing prompt after 1.3s
+      // 1. After article scrolls down to image (1.1s), hover image & show "Replace with AI"
       timers.push(
         window.setTimeout(() => {
           if (cancelled) return;
-          setSimPhase("typing");
-          const stepMs = 26;
-          for (let i = 1; i <= SIM_PROMPT.length; i++) {
-            timers.push(
-              window.setTimeout(() => {
-                if (!cancelled) setTypedChars(i);
-              }, i * stepMs),
-            );
-          }
+          setSimPhase("hover_click");
 
-          // Step 3: Neural generating spinner
-          const typingDuration = SIM_PROMPT.length * stepMs + 450;
+          // 2. Click "Replace with AI" -> open AI Photo Studio modal & type prompt (1.4s later)
           timers.push(
             window.setTimeout(() => {
               if (cancelled) return;
-              setSimPhase("generating");
+              setSimPhase("modal_type");
+              const charMs = 22;
+              for (let i = 1; i <= SIM_PROMPT.length; i++) {
+                timers.push(
+                  window.setTimeout(() => {
+                    if (!cancelled) setTypedChars(i);
+                  }, i * charMs),
+                );
+              }
 
-              // Step 4: Replace image in blog article
+              // 3. Shimmer & generate inside modal
+              const afterType = SIM_PROMPT.length * charMs + 420;
               timers.push(
                 window.setTimeout(() => {
                   if (cancelled) return;
-                  setSimPhase("replaced");
+                  setSimPhase("modal_shimmer");
 
-                  // Hold finished image for 4.2s then loop smoothly
+                  // 4. Reveal generated photo in modal & highlight "Apply to Article"
                   timers.push(
                     window.setTimeout(() => {
-                      if (!cancelled) setSimCycle((c) => c + 1);
-                    }, 4200),
+                      if (cancelled) return;
+                      setSimPhase("modal_ready");
+
+                      // 5. Click "Apply to Article" -> close modal & show replaced photo in article
+                      timers.push(
+                        window.setTimeout(() => {
+                          if (cancelled) return;
+                          setSimPhase("applied");
+
+                          // 6. Hold replaced article view for 4.2s, then loop cleanly
+                          timers.push(
+                            window.setTimeout(() => {
+                              if (!cancelled) setSimCycle((c) => c + 1);
+                            }, 4200),
+                          );
+                        }, 1500),
+                      );
+                    }, 1650),
                   );
-                }, 1700),
+                }, afterType),
               );
-            }, typingDuration),
+            }, 1450),
           );
-        }, 1300),
+        }, 1150),
       );
     };
 
-    runSequence();
+    run();
     return () => {
       cancelled = true;
       timers.forEach((t) => window.clearTimeout(t));
@@ -242,37 +221,52 @@ export function VisualsAndBannerStudioSection() {
     };
   }, [headline, subtitle, activePalette.hex, bannerStyle]);
 
+  const modalOpen =
+    simPhase === "modal_type" ||
+    simPhase === "modal_shimmer" ||
+    simPhase === "modal_ready";
+
+  const photoImg = !imgFailed ? (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={REALISTIC_PHOTO_SRC}
+      alt="AI generated minimalist developer workstation photo"
+      onError={() => setImgFailed(true)}
+      className="h-full w-full object-cover"
+    />
+  ) : (
+    <FallbackStudioPhotoSvg />
+  );
+
   return (
     <section
       aria-labelledby="visuals-studio-heading"
       className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
-            <ImageIcon className="h-3.5 w-3.5" />
-            AI Visual, Photo &amp; Infographic Studio
-          </span>
-          <h2
-            id="visuals-studio-heading"
-            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
-          >
-            Realistic AI photography, editable vector infographics &amp; 1200×630 covers
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Click any image inside your blog draft, prompt our Cloudflare Workers AI
-            photo engine (Leonardo Lucid Origin), and watch it replace inline—or
-            switch to crisp editable SVG infographics and 1200×630 featured covers.
-          </p>
-        </div>
+      <div className="mx-auto max-w-3xl text-center">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
+          <ImageIcon className="h-3.5 w-3.5" />
+          AI Visual, Photo &amp; Infographic Studio
+        </span>
+        <h2
+          id="visuals-studio-heading"
+          className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
+        >
+          AI generated photography, editable vector infographics &amp; 1200×630 covers
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          Hover any image inside your blog draft to replace it with bespoke AI
+          photography via Cloudflare Workers AI (Leonardo Lucid Origin)—or
+          switch tabs to customize live SVG infographics and 1200×630 covers.
+        </p>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="mt-5 flex flex-wrap justify-center gap-1.5">
           {MODE_OPTIONS.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setMode(item.id)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
                 mode === item.id
                   ? "bg-[#5271FF] text-white shadow-sm shadow-[#5271FF]/25"
                   : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-[#5271FF]/40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
@@ -284,74 +278,230 @@ export function VisualsAndBannerStudioSection() {
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.38fr)] lg:items-start">
-        {/* LEFT PANEL */}
-        {mode === "ai-photo" ? (
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0B101D] sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
-                <Camera className="h-3.5 w-3.5 text-[#5271FF]" />
-                In-Article AI Photo Workflow
+      {/* MODE 1: UNIFIED FULL-WIDTH ANIMATED ARTICLE + AI PHOTO STUDIO POP-UP */}
+      {mode === "ai-photo" ? (
+        <div className="relative mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-lg dark:border-slate-800 dark:bg-[#0A101D]">
+          {/* Unified Editor Top Chrome */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 text-xs dark:border-slate-800 dark:bg-[#0D1424] sm:px-6">
+            <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+                <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+                <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+              </div>
+              <span className="font-semibold text-slate-800 dark:text-slate-100">
+                Content Studio Editor · How to Build a Modern Developer SEO Workflow
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300 sm:inline-flex">
+                {simPhase === "applied"
+                  ? "Applied to Article · Alt Score 100/100"
+                  : modalOpen
+                    ? "AI Photo Studio Open"
+                    : "Live Interactive Simulation"}
               </span>
               <button
                 type="button"
                 onClick={() => setSimCycle((c) => c + 1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-[#5271FF]/50 hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-[#5271FF]/50 hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
               >
                 <RotateCcw className="h-3 w-3" />
                 Replay
               </button>
             </div>
-
-            {/* Live 4-Step Motion Tracker */}
-            <ol className="space-y-2.5">
-              {SIM_STEPS.map((step) => {
-                const order: SimPhase[] = ["click", "typing", "generating", "replaced"];
-                const currentIdx = order.indexOf(simPhase);
-                const stepIdx = order.indexOf(step.id);
-                const isActive = step.id === simPhase;
-                const isDone = stepIdx < currentIdx || (simPhase === "replaced" && step.id === "replaced");
-                return (
-                  <li
-                    key={step.id}
-                    className={`rounded-xl border px-3.5 py-2.5 transition ${
-                      isActive
-                        ? "border-[#5271FF] bg-white shadow-xs dark:border-[#5271FF]/70 dark:bg-[#111B33]"
-                        : isDone
-                          ? "border-slate-200/80 bg-white/80 dark:border-slate-800 dark:bg-[#0F172A]/70"
-                          : "border-slate-200/60 bg-transparent opacity-65 dark:border-slate-800/70"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white">
-                        {step.label}
-                      </span>
-                      {isActive && step.id === "generating" ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#5271FF]" />
-                      ) : isDone ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                      ) : isActive ? (
-                        <span className="h-2 w-2 rounded-full bg-[#5271FF]" />
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
-                      {step.detail}
-                    </p>
-                  </li>
-                );
-              })}
-            </ol>
-
-            <div className="rounded-xl border border-slate-200/80 bg-white p-3 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
-              <p className="font-semibold text-slate-900 dark:text-white">
-                Engine: Leonardo Lucid Origin (1152×640 Widescreen)
-              </p>
-              <p className="mt-1 leading-relaxed">
-                Runs on dedicated Cloudflare Workers AI—zero stock watermarks, instant regeneration, and automatic WCAG alt text scoring.
-              </p>
-            </div>
           </div>
-        ) : (
+
+          {/* Full-Width Scrolling Article Viewport */}
+          <div className="relative h-[470px] overflow-hidden bg-white dark:bg-[#0B1120] sm:h-[520px]">
+            <div
+              className="mx-auto max-w-3xl px-5 py-6 transition-transform duration-700 ease-out sm:px-10"
+              style={{
+                transform:
+                  simPhase === "scroll" ? "translateY(0px)" : "translateY(-84px)",
+              }}
+            >
+              {/* Article Intro (scrolls partially out as user scrolls to Section 2) */}
+              <div className="border-b border-slate-100 pb-5 dark:border-slate-800/80">
+                <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#5271FF] dark:text-[#93B4FF]">
+                  Published Draft · 2,140 words · E-E-A-T 10/10
+                </span>
+                <h3 className="mt-1.5 text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
+                  1. Why First-Hand Visual Proof Beats Stock Photography
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
+                  Readers immediately recognize generic stock photos. Grounding
+                  each major H2 section with bespoke editorial photography
+                  increases dwell time and reinforces real human craft.
+                </p>
+              </div>
+
+              {/* Section 2 with Interactive Image Slot */}
+              <div className="mt-5">
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+                  2. Setting Up a Distraction-Free Editorial Workstation
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
+                  Pair structured SERP research and live NLP terms with custom
+                  widescreen visuals generated directly inside your editor.
+                </p>
+
+                {/* Inline Article Image Slot */}
+                <div
+                  className={`relative mt-4 aspect-[16/9] w-full overflow-hidden rounded-xl border-2 transition-all duration-500 ${
+                    simPhase === "hover_click"
+                      ? "border-[#5271FF] ring-4 ring-[#5271FF]/20"
+                      : simPhase === "applied"
+                        ? "border-emerald-500/60 shadow-lg"
+                        : "border-slate-200 dark:border-slate-800"
+                  }`}
+                >
+                  {simPhase === "applied" ? (
+                    <>
+                      {photoImg}
+                      <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-slate-950/80 px-3 py-1 text-[11px] font-bold text-emerald-300 backdrop-blur-xs">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Applied to Article · 1152×640</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center bg-slate-100 text-slate-400 dark:bg-[#10182B] dark:text-slate-500">
+                      <ImageIcon className="h-10 w-10 opacity-50" />
+                      <p className="mt-2 text-xs font-semibold">
+                        Section 2 Draft Image Placeholder
+                      </p>
+                      <p className="text-[11px] opacity-75">
+                        Hover to replace with AI Generated Photo
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Hover Action Overlay + Animated Cursor clicking "Replace with AI" */}
+                  {simPhase === "hover_click" && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-slate-950/35 backdrop-blur-[1px] transition">
+                      <div className="relative">
+                        <span className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-xl shadow-[#5271FF]/40 ring-2 ring-white/30">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          Replace with AI
+                        </span>
+                        <MousePointer2
+                          className="absolute -right-4 -bottom-5 h-6 w-6 fill-white text-slate-950 drop-shadow-md"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  Once applied, Studio automatically writes descriptive WCAG alt
+                  text and optimizes the aspect ratio for Google Discover.
+                </p>
+              </div>
+            </div>
+
+            {/* POP-UP MODAL: AI Visual & Photo Studio (Opens on "Replace with AI" click) */}
+            {modalOpen && (
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs">
+                <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0D1424] text-white shadow-2xl">
+                  {/* Modal Header */}
+                  <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-[#93B4FF]" />
+                        <span className="text-sm font-bold">
+                          AI Visual &amp; Photo Studio
+                        </span>
+                        <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                          Workers AI
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        Engine: Leonardo Lucid Origin (1152×640 Widescreen)
+                      </p>
+                    </div>
+                    <span className="grid h-7 w-7 place-items-center rounded-lg border border-slate-700 text-slate-400">
+                      <X className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+
+                  {/* Modal Body: Prompt Box + Shimmer/Generated Preview */}
+                  <div className="space-y-3.5 p-5">
+                    <div className="rounded-xl border border-[#5271FF]/45 bg-[#080D1A] p-3">
+                      <div className="flex items-center justify-between text-[10.5px] font-semibold text-slate-400">
+                        <span>AI Photo Prompt</span>
+                        <span className="font-mono text-[#93B4FF]">
+                          {simPhase === "modal_type"
+                            ? "Typing prompt…"
+                            : simPhase === "modal_shimmer"
+                              ? "Generating…"
+                              : "Ready ✓"}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 min-h-[34px] font-mono text-[11.5px] leading-relaxed text-slate-100">
+                        {SIM_PROMPT.slice(
+                          0,
+                          simPhase === "modal_type" ? typedChars : SIM_PROMPT.length,
+                        )}
+                        {simPhase === "modal_type" && (
+                          <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-[#5271FF] align-middle" />
+                        )}
+                      </p>
+                    </div>
+
+                    {/* Modal Image Preview Box */}
+                    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-slate-800 bg-[#080D1A]">
+                      {simPhase === "modal_ready" ? (
+                        photoImg
+                      ) : simPhase === "modal_shimmer" ? (
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-[#0B1222] via-[#131F3A] to-[#0B1222]">
+                          <Loader2 className="h-7 w-7 animate-spin text-[#5271FF]" />
+                          <p className="text-xs font-semibold text-slate-200">
+                            Rendering 1152×640 realistic photo…
+                          </p>
+                          <div className="h-1.5 w-44 overflow-hidden rounded-full bg-slate-800">
+                            <div className="h-full w-3/4 animate-pulse rounded-full bg-[#5271FF]" />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-xs text-slate-500">
+                          Enter prompt to generate custom widescreen photo…
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Modal Footer Actions */}
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <span className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300">
+                        Cancel
+                      </span>
+                      <div className="relative">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-bold transition ${
+                            simPhase === "modal_ready"
+                              ? "bg-[#5271FF] text-white shadow-lg shadow-[#5271FF]/40 ring-2 ring-white/30"
+                              : "bg-slate-800 text-slate-400"
+                          }`}
+                        >
+                          Apply to Article
+                        </span>
+                        {simPhase === "modal_ready" && (
+                          <MousePointer2
+                            className="absolute -right-3.5 -bottom-4 h-5 w-5 fill-white text-slate-950 drop-shadow-md"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* ALL OTHER TABS (Process Flow, Funnel Stages, Comparison Grid, Best Practices, 1200x630 Banner) — UNTOUCHED 2-COLUMN STUDIO */
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.38fr)] lg:items-start">
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0B101D] sm:p-5">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
@@ -466,167 +616,40 @@ export function VisualsAndBannerStudioSection() {
               </p>
             </div>
           </div>
-        )}
 
-        {/* RIGHT PREVIEW CANVAS */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100/80 p-4 dark:border-slate-800 dark:bg-[#080D1A] sm:p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span className="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200">
-              <Layers className="h-3.5 w-3.5 text-[#5271FF]" />
-              {activeModeMeta.tag}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
-              <Sparkles className="h-3 w-3" />
-              Alt Score 100/100
-            </span>
-          </div>
-
-          {mode === "ai-photo" ? (
-            /* LIVE ANIMATED BLOG ARTICLE EDITOR SIMULATION */
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-800 dark:bg-[#0E1525]">
-              {/* Mock Editor Header */}
-              <div className="flex items-center justify-between border-b border-slate-200/80 bg-slate-50/90 px-4 py-2.5 text-[11px] dark:border-slate-800 dark:bg-[#0A101D]">
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  Editor · How to Build a Modern Developer SEO Workflow
-                </span>
-                <span className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                  {simPhase === "replaced" ? "Image Applied ✓" : "Section 2 of 5"}
-                </span>
-              </div>
-
-              <div className="space-y-3.5 p-4 sm:p-5">
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white sm:text-base">
-                    2. Setting Up a Distraction-Free Editorial Environment
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    High-authority technical articles pair clear step-by-step code
-                    examples with bespoke visual proof rather than generic stock
-                    photos.
-                  </p>
-                </div>
-
-                {/* Inline Blog Image Slot That Transforms Live */}
-                <div
-                  className={`relative aspect-[16/9] w-full overflow-hidden rounded-xl border-2 transition-all duration-500 ${
-                    simPhase === "click"
-                      ? "border-[#5271FF] ring-4 ring-[#5271FF]/20"
-                      : simPhase === "replaced"
-                        ? "border-emerald-500/60"
-                        : "border-slate-200 dark:border-slate-700"
-                  }`}
-                >
-                  {simPhase === "replaced" ? (
-                    !imgFailed ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={REALISTIC_PHOTO_SRC}
-                        alt="AI generated developer workstation photo"
-                        onError={() => setImgFailed(true)}
-                        className="h-full w-full object-cover transition-opacity duration-500"
-                      />
-                    ) : (
-                      <FallbackStudioPhotoSvg />
-                    )
-                  ) : (
-                    /* Initial Generic Placeholder Image Inside Blog */
-                    <div className="flex h-full w-full flex-col items-center justify-center bg-slate-100 text-slate-400 dark:bg-[#0B1120] dark:text-slate-500">
-                      <ImageIcon className="h-9 w-9 opacity-60" />
-                      <p className="mt-2 text-xs font-semibold">
-                        Draft Section Image Slot
-                      </p>
-                      <p className="text-[11px] opacity-75">
-                        Click to replace with AI Photo Studio
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Step 1: Animated Cursor Clicking the Image */}
-                  {simPhase === "click" && (
-                    <div className="absolute right-6 bottom-5 inline-flex items-center gap-1.5 rounded-full bg-[#5271FF] px-3 py-1.5 text-[11px] font-bold text-white shadow-lg">
-                      <MousePointerClick className="h-3.5 w-3.5" />
-                      <span>Click to Replace with AI Photo</span>
-                    </div>
-                  )}
-
-                  {/* Step 3: Neural Generating Spinner Overlay */}
-                  {simPhase === "generating" && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-[#090E1A]/85 px-6 text-center backdrop-blur-xs">
-                      <Loader2 className="h-7 w-7 animate-spin text-[#5271FF]" />
-                      <p className="text-xs font-bold text-white">
-                        Generating realistic photo via Leonardo Lucid Origin…
-                      </p>
-                      <div className="h-1.5 w-48 overflow-hidden rounded-full bg-slate-800">
-                        <div className="h-full w-3/4 animate-pulse rounded-full bg-[#5271FF]" />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Step 4: Applied Badge */}
-                  {simPhase === "replaced" && (
-                    <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-slate-950/80 px-3 py-1 text-[10.5px] font-bold text-emerald-300 backdrop-blur-xs">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Replaced in Article · 1152×640</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Step 2 & 3: Inline AI Photo Prompt Bar Appearing Under Image */}
-                <div
-                  className={`rounded-xl border p-3 transition-all duration-300 ${
-                    simPhase === "typing" || simPhase === "generating"
-                      ? "border-[#5271FF]/50 bg-[#5271FF]/[0.05] dark:bg-[#5271FF]/[0.1]"
-                      : "border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-[#0A101D]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[10.5px] font-bold">
-                    <span className="text-[#4A6CF7] dark:text-[#93B4FF]">
-                      AI Photo Prompt · Leonardo Lucid Origin
-                    </span>
-                    <span className="font-mono text-slate-500 dark:text-slate-400">
-                      {simPhase === "typing"
-                        ? "Typing…"
-                        : simPhase === "generating"
-                          ? "Rendering…"
-                          : simPhase === "replaced"
-                            ? "Applied ✓"
-                            : "Ready"}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 min-h-[34px] font-mono text-[11px] leading-relaxed text-slate-700 dark:text-slate-200">
-                    {simPhase === "click"
-                      ? "Waiting for prompt…"
-                      : SIM_PROMPT.slice(
-                          0,
-                          simPhase === "typing" ? typedChars : SIM_PROMPT.length,
-                        )}
-                    {simPhase === "typing" && (
-                      <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-[#5271FF] align-middle" />
-                    )}
-                  </p>
-                </div>
-              </div>
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100/80 p-4 dark:border-slate-800 dark:bg-[#080D1A] sm:p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200">
+                <Layers className="h-3.5 w-3.5 text-[#5271FF]" />
+                {activeModeMeta.tag}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
+                <Sparkles className="h-3 w-3" />
+                Alt Score 100/100
+              </span>
             </div>
-          ) : mode === "banner" ? (
-            <div className="overflow-hidden rounded-xl border border-slate-200 shadow-lg dark:border-slate-800">
-              <FeaturedBannerPreviewCanvas
-                config={bannerConfig}
-                brandName="Do It With AI Tools"
-                altText={`Featured banner: ${headline}`}
+
+            {mode === "banner" ? (
+              <div className="overflow-hidden rounded-xl border border-slate-200 shadow-lg dark:border-slate-800">
+                <FeaturedBannerPreviewCanvas
+                  config={bannerConfig}
+                  brandName="Do It With AI Tools"
+                  altText={`Featured banner: ${headline}`}
+                />
+              </div>
+            ) : infographicSvg ? (
+              <div
+                className="flex max-h-[540px] items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-800 dark:bg-[#0E1628] [&_svg]:h-auto [&_svg]:max-h-[510px] [&_svg]:w-full"
+                dangerouslySetInnerHTML={{ __html: infographicSvg }}
               />
-            </div>
-          ) : infographicSvg ? (
-            <div
-              className="flex max-h-[540px] items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-800 dark:bg-[#0E1628] [&_svg]:h-auto [&_svg]:max-h-[510px] [&_svg]:w-full"
-              dangerouslySetInnerHTML={{ __html: infographicSvg }}
-            />
-          ) : (
-            <div className="flex h-72 items-center justify-center rounded-xl border border-slate-200 bg-white text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-              Loading Studio V5 infographic canvas...
-            </div>
-          )}
+            ) : (
+              <div className="flex h-72 items-center justify-center rounded-xl border border-slate-200 bg-white text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+                Loading Studio V5 infographic canvas...
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }
