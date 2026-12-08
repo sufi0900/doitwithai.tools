@@ -43,23 +43,23 @@ const UNIFIED_STUDIO = [
 export function RealExportAndValueSection() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      {/* ── PART 1: HONEST EXPORT & HANDOFF FORMATS ─────────────────────── */}
+      {/* ── PART 1: PORTABLE EXPORT FORMATS ─────────────────────────────── */}
       <section
         aria-labelledby="exports-heading"
-        className="rounded-2xl border border-white/[0.09] bg-[#0b1020] p-5 sm:p-8"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
       >
         <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
             <Download className="h-3.5 w-3.5" />
             Portable Exports · Works With Any CMS
           </span>
           <h2
             id="exports-heading"
-            className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl"
+            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
           >
             Export clean, production-ready assets—zero vendor lock-in
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-400">
+          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
             Download your finished article, schema, inline visuals, and 1200×630 Discover banner in
             the exact format your publishing workflow needs.
           </p>
@@ -71,13 +71,17 @@ export function RealExportAndValueSection() {
             return (
               <div
                 key={item.name}
-                className="rounded-xl border border-white/[0.08] bg-[#0e1529] p-4 transition hover:border-indigo-400/40"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-[#5271FF]/45 dark:border-slate-800 dark:bg-[#0B101D]"
               >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-400/25 bg-indigo-500/15 text-indigo-300">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#5271FF]/25 bg-[#5271FF]/10 text-[#4A6CF7] dark:text-[#93B4FF]">
                   <Icon className="h-4 w-4" />
                 </span>
-                <h3 className="mt-3 text-xs font-bold text-white sm:text-sm">{item.name}</h3>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{item.desc}</p>
+                <h3 className="mt-3 text-xs font-bold text-slate-900 dark:text-white sm:text-sm">
+                  {item.name}
+                </h3>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                  {item.desc}
+                </p>
               </div>
             );
           })}
@@ -87,12 +91,12 @@ export function RealExportAndValueSection() {
       {/* ── PART 2: FRAGMENTED STACK VS. DO IT WITH AI STUDIO ───────────── */}
       <section aria-labelledby="stack-comparison-heading">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
             Workflow Consolidation
           </span>
           <h2
             id="stack-comparison-heading"
-            className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-4xl"
+            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
           >
             Replace five disconnected content tools with one unified Studio
           </h2>
@@ -100,15 +104,17 @@ export function RealExportAndValueSection() {
 
         <div className="mt-7 grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Left: Fragmented Stack */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0b1020] p-5 sm:p-6">
-            <div className="flex items-center justify-between border-b border-white/[0.07] pb-3.5">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-slate-800">
               <div>
-                <h3 className="text-sm font-bold text-slate-100 sm:text-base">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">
                   The Fragmented Way
                 </h3>
-                <p className="text-xs text-slate-400">5 separate tools, constant copy-pasting</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  5 separate tools, constant copy-pasting
+                </p>
               </div>
-              <span className="rounded-full border border-rose-500/25 bg-rose-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-rose-300">
+              <span className="rounded-full border border-rose-500/25 bg-rose-500/10 px-2.5 py-0.5 text-[10.5px] font-bold text-rose-600 dark:text-rose-300">
                 High Friction
               </span>
             </div>
@@ -117,12 +123,12 @@ export function RealExportAndValueSection() {
               {FRAGMENTED_STACK.map((row) => (
                 <li
                   key={row.role}
-                  className="flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-[#070b16] p-3"
+                  className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#0B101D]"
                 >
-                  <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400/80" />
+                  <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
                   <div>
-                    <p className="text-xs font-bold text-slate-200">{row.role}</p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">{row.pain}</p>
+                    <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{row.role}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">{row.pain}</p>
                   </div>
                 </li>
               ))}
@@ -130,33 +136,36 @@ export function RealExportAndValueSection() {
           </div>
 
           {/* Right: Do It With AI Studio */}
-          <div className="flex flex-col justify-between rounded-2xl border border-indigo-400/35 bg-gradient-to-b from-indigo-500/[0.12] via-[#0c1224] to-[#0b1020] p-5 shadow-[0_24px_70px_-30px_rgba(99,102,241,0.55)] sm:p-6">
+          <div className="flex flex-col justify-between rounded-2xl border border-[#5271FF]/35 bg-gradient-to-b from-[#5271FF]/[0.07] via-white to-white p-5 shadow-md shadow-[#5271FF]/10 dark:from-[#5271FF]/[0.14] dark:via-[#111827] dark:to-[#0F1523] sm:p-6">
             <div>
-              <div className="flex items-center justify-between border-b border-white/[0.09] pb-3.5">
+              <div className="flex items-center justify-between border-b border-slate-200/80 pb-3.5 dark:border-slate-800">
                 <div>
-                  <h3 className="text-sm font-bold text-white sm:text-base">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">
                     Do It With AI Studio
                   </h3>
-                  <p className="text-xs text-indigo-200/80">
+                  <p className="text-xs text-[#4A6CF7] dark:text-[#93B4FF]">
                     One connected workspace from keyword to distribution
                   </p>
                 </div>
-                <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-300">
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
                   All-in-One
                 </span>
               </div>
 
               <ul className="mt-4 space-y-3">
                 {UNIFIED_STUDIO.map((point) => (
-                  <li key={point} className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-100 sm:text-[13px]">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                  <li
+                    key={point}
+                    className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-800 dark:text-slate-100 sm:text-[13px]"
+                  >
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                     <span>{point}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="mt-6 rounded-xl border border-emerald-400/25 bg-emerald-500/[0.08] px-4 py-3 text-xs font-medium text-emerald-200">
+            <div className="mt-6 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
               One Brand DNA profile. One synced sitemap. Every article, visual, and social post stays
               consistent automatically.
             </div>
