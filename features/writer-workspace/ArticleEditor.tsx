@@ -73,6 +73,8 @@ import { termMatcher } from "./term-matches";
 import { normalizeAiMarkdown } from "./instant-edits";
 import type { ReadabilityHighlightToggles } from "./LeftStudioPanel";
 import { FeaturedBannerArtwork } from "./FeaturedBannerArtwork";
+import { TableControlsBar } from "./TableControlsBar";
+import { insertCustomTable } from "./table-commands";
 import type { Project, RichNode } from "./types";
 import styles from "./workspace.module.css";
 
@@ -1795,20 +1797,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
             editor?.isActive("link"),
           )}
           {action("Insert table", <Table2 size={16} />, () =>
-            editor
-              ?.chain()
-              .focus()
-              .insertContent({
-                type: "table",
-                content: Array.from({ length: 3 }, (_, row) => ({
-                  type: "tableRow",
-                  content: Array.from({ length: 2 }, () => ({
-                    type: row ? "tableCell" : "tableHeader",
-                    content: [{ type: "paragraph" }],
-                  })),
-                })),
-              })
-              .run(),
+            insertCustomTable(editor, 3, 3),
           )}
           {action("Insert image", <ImagePlus size={16} />, () => {
             if (editor) {
@@ -1830,6 +1819,8 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
           )}
           {props.toolbarEnd}
         </div>
+
+        <TableControlsBar editor={editor} />
 
         {termNavigation && (
           <div className={styles.termNavigator} aria-label="Find in draft">
@@ -2057,20 +2048,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setPlusMenuOpen(false);
-                    editor
-                      ?.chain()
-                      .focus()
-                      .insertContent({
-                        type: "table",
-                        content: Array.from({ length: 3 }, (_, row) => ({
-                          type: "tableRow",
-                          content: Array.from({ length: 2 }, () => ({
-                            type: row ? "tableCell" : "tableHeader",
-                            content: [{ type: "paragraph" }],
-                          })),
-                        })),
-                      })
-                      .run();
+                    insertCustomTable(editor, 3, 3);
                   }}
                 >
                   <Table2 size={13} /> Table
