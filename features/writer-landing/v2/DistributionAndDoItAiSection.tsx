@@ -74,11 +74,11 @@ const DOIT_AI_TURNS: ChatTurn[] = [
 
 export function DistributionAndDoItAiSection() {
   const hubRef = useRef<HTMLElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
   const [hubStarted, setHubStarted] = useState(false);
   const [revealedCount, setRevealedCount] = useState(0);
   const [selectedId, setSelectedId] = useState<string>("linkedin");
 
-  // Infinite Multi-Turn AI Chat (typing -> spinning thinking -> streaming reply -> next turn -> infinite restart)
   const [completedTurns, setCompletedTurns] = useState<ChatTurn[]>([]);
   const [turnIndex, setTurnIndex] = useState(0);
   const [chatPhase, setChatPhase] = useState<"typing" | "thinking" | "streaming" | "pause-reset">("typing");
@@ -89,6 +89,13 @@ export function DistributionAndDoItAiSection() {
   const selectedChannel =
     RADIAL_CHANNELS.find((c) => c.id === selectedId) ?? RADIAL_CHANNELS[0];
   const activeTurn = DOIT_AI_TURNS[turnIndex];
+
+  // Auto-scroll chat thread smoothly to the newest message so the latest reply is always visible
+  useEffect(() => {
+    const el = threadRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [completedTurns.length, chatPhase, streamLen]);
 
   useEffect(() => {
     const dotTimer = window.setInterval(() => {
@@ -128,7 +135,6 @@ export function DistributionAndDoItAiSection() {
     return () => window.clearTimeout(timer);
   }, [hubStarted, revealedCount]);
 
-  // Continuous infinite multi-turn loop
   useEffect(() => {
     if (!activeTurn) return;
 
@@ -176,7 +182,6 @@ export function DistributionAndDoItAiSection() {
       return () => window.clearTimeout(doneT);
     }
 
-    // Hold complete 3-turn conversation for 3.2s, then seamlessly restart infinitely
     const resetT = window.setTimeout(() => {
       setCompletedTurns([]);
       setTurnIndex(0);
@@ -373,7 +378,7 @@ export function DistributionAndDoItAiSection() {
         </div>
       </section>
 
-      {/* ── PART 2: INFINITE MULTI-TURN DOIT AI ASSISTANT WITH SPINNING SPINNER ─ */}
+      {/* ── PART 2: INFINITE MULTI-TURN DOIT AI ASSISTANT (AUTO-SCROLLING) ─── */}
       <section
         aria-labelledby="doit-ai-heading"
         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
@@ -443,7 +448,10 @@ export function DistributionAndDoItAiSection() {
               </span>
             </div>
 
-            <div className="flex max-h-[420px] min-h-[340px] flex-col gap-3.5 overflow-y-auto p-4 sm:p-5">
+            <div
+              ref={threadRef}
+              className="flex max-h-[380px] min-h-[340px] flex-col gap-3.5 overflow-y-auto scroll-smooth p-4 sm:p-5"
+            >
               {completedTurns.map((turn) => (
                 <React.Fragment key={turn.id}>
                   <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-[#5271FF] px-4 py-2.5 text-xs font-semibold leading-relaxed text-white shadow-sm">

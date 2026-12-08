@@ -6,7 +6,7 @@ const FLOATING_PLATFORMS = [
   {
     id: "google",
     label: "Google Search",
-    pos: "top-3 left-4",
+    pos: "top-6 left-7",
     delay: "0s",
     svg: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
@@ -20,7 +20,7 @@ const FLOATING_PLATFORMS = [
   {
     id: "aio",
     label: "AI Overviews",
-    pos: "top-3 right-4",
+    pos: "top-9 right-9",
     delay: "0.7s",
     svg: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
@@ -31,7 +31,7 @@ const FLOATING_PLATFORMS = [
   {
     id: "chatgpt",
     label: "ChatGPT",
-    pos: "bottom-3 left-4",
+    pos: "bottom-16 left-5",
     delay: "1.2s",
     svg: (
       <svg viewBox="0 0 24 24" className="h-5 w-5 text-emerald-500" aria-hidden="true">
@@ -43,7 +43,7 @@ const FLOATING_PLATFORMS = [
   {
     id: "perplexity",
     label: "Perplexity",
-    pos: "bottom-3 right-4",
+    pos: "bottom-20 right-6",
     delay: "1.8s",
     svg: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
@@ -54,7 +54,7 @@ const FLOATING_PLATFORMS = [
   {
     id: "gemini",
     label: "Gemini",
-    pos: "bottom-3 left-1/2 -translate-x-1/2",
+    pos: "bottom-5 left-[38%]",
     delay: "2.3s",
     svg: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
@@ -69,19 +69,19 @@ const AUDIENCE_CARDS = [
     icon: Building2,
     role: "SEO Teams & Agencies",
     subtitle: "Multi-site Brand DNA & client-ready drafts",
-    image: "/images/writer-landing/Gemini_Generated_Image%20(1).jpeg",
+    image: "/images/writer-landing/built-for-agencies.jpg",
   },
   {
     icon: Briefcase,
     role: "SaaS & Startup Founders",
     subtitle: "Product-led guides built to rank & convert",
-    image: "/images/writer-landing/Gemini_Generated_Image%20(2).jpeg",
+    image: "/images/writer-landing/built-for-founders.jpg",
   },
   {
     icon: UserCheck,
     role: "Creators & Niche Publishers",
     subtitle: "Faster deep-dive publishing in your voice",
-    image: "/images/writer-landing/Gemini_Generated_Image.jpeg",
+    image: "/images/writer-landing/built-for-publishers.jpg",
   },
 ];
 
@@ -98,9 +98,9 @@ export function EditorialFloatingShowcase() {
       {/* ── PART 1: WIDE HORIZONTAL CITATION-READY DRAFT SHOWCASE ────────── */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111827]">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)]">
-          {/* Left Visual Canvas: Wider & Compact Height */}
-          <div className="relative flex min-h-[290px] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF2FF] to-slate-100 px-5 py-14 dark:from-[#0B101D] dark:via-[#111B33] dark:to-[#0B101D] sm:px-8">
-            <div className="relative z-10 w-full max-w-[560px] rounded-2xl border border-slate-200/90 bg-white px-6 py-4 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-[#141D31] dark:shadow-black/60">
+          {/* Left Visual Canvas: Wider Card with Organic Staggered Floating Icons */}
+          <div className="relative flex min-h-[320px] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF2FF] to-slate-100 px-5 py-16 dark:from-[#0B101D] dark:via-[#111B33] dark:to-[#0B101D] sm:px-8">
+            <div className="relative z-10 w-full max-w-[540px] rounded-2xl border border-slate-200/90 bg-white px-6 py-4 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-[#141D31] dark:shadow-black/60">
               <div className="flex items-center justify-between text-[11px] font-bold">
                 <span className="text-[#4A6CF7] dark:text-[#93B4FF]">CITATION-READY DRAFT</span>
                 <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-emerald-700 dark:text-emerald-300">
@@ -175,7 +175,7 @@ export function EditorialFloatingShowcase() {
         </div>
       </section>
 
-      {/* ── PART 2: CLEAN AUDIENCE PHOTO CARDS (NO BLOG CARD LOOK OR HOVER) ─ */}
+      {/* ── PART 2: CLEAN AUDIENCE PHOTO CARDS ───────────────────────────── */}
       <section aria-labelledby="audience-heading">
         <div className="mx-auto max-w-2xl text-center">
           <h2
