@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import WriterResources from "@/features/writer-landing/WriterResources";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import { PlatformTrustStrip } from "@/features/writer-landing/v2/PlatformTrustStrip";
 import { FlagshipStudioSimulatorV2 } from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
@@ -12,7 +11,8 @@ import { ScoreReadabilityArticleAiSection } from "@/features/writer-landing/v2/S
 import { VisualsAndBannerStudioSection } from "@/features/writer-landing/v2/VisualsAndBannerStudioSection";
 import { KeywordCalendarSection } from "@/features/writer-landing/v2/KeywordCalendarSection";
 import { DistributionAndDoItAiSection } from "@/features/writer-landing/v2/DistributionAndDoItAiSection";
-import { CmsEcosystemStripV2 } from "@/features/writer-landing/v2/CmsEcosystemStripV2";
+import { GlobalLanguagesShowcase } from "@/features/writer-landing/v2/GlobalLanguagesShowcase";
+import { RealExportAndValueSection } from "@/features/writer-landing/v2/RealExportAndValueSection";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import s from "@/features/writer-landing/writer-landing.module.css";
 
@@ -145,10 +145,9 @@ export default function AiContentWriterPage() {
           <VisualsAndBannerStudioSection />
           <KeywordCalendarSection />
           <DistributionAndDoItAiSection />
-          <CmsEcosystemStripV2 />
+          <GlobalLanguagesShowcase />
+          <RealExportAndValueSection />
         </div>
-
-        <WriterResources />
 
         <section className={s.section} aria-labelledby="writer-faq">
           <h2 id="writer-faq">Frequently asked questions</h2>
