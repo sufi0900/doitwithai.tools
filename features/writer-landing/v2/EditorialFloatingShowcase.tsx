@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Briefcase, Building2, CheckCircle2, Sparkles, UserCheck } from "lucide-react";
