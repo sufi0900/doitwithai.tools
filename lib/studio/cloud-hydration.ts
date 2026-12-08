@@ -34,6 +34,8 @@ export async function hydrateOwnedStudioSites(): Promise<void> {
       detectedContentPillars: row.content_pillars ?? [],
       declaredCompetitorDomains:
         row.audit_snapshot?.declaredCompetitorDomains ?? sameSite?.declaredCompetitorDomains,
+      authorAuthorityProfile:
+        row.audit_snapshot?.authorAuthorityProfile ?? sameSite?.authorAuthorityProfile,
       sitemapUrls: row.studio_sitemap_urls ?? [],
       auditSnapshot: row.audit_snapshot?.auditedUrl ? row.audit_snapshot : null,
       createdAtIso: row.created_at,

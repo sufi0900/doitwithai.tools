@@ -1,4 +1,5 @@
 import type { CanonicalBlogProjectState } from "@/lib/blog-writer/canonical-state";
+import type { AuthorAuthorityProfile } from "@/lib/studio/types";
 import type { WriterAiImageRecord } from "./ai-images/types";
 import type { WriterRefreshSource } from "./refresh-source";
 export type RichNode = {
@@ -257,6 +258,14 @@ export type StudioWriterWebsite = {
   brandName: string;
   brandDna: string;
   declaredCompetitorDomains?: string[];
+  authorAuthorityProfile?: AuthorAuthorityProfile;
+};
+
+export type WriterHumanEdge = {
+  personalTake?: string;
+  realProofNote?: string;
+  humanEditCount?: number;
+  humanEditWordsDelta?: number;
 };
 
 export interface WriterWorkspaceState {
@@ -300,6 +309,7 @@ export interface WriterWorkspaceState {
   visualRevisions?: Record<string, string>;
   email?: { subject: string; body: string; sourceRevision: string };
   quizQuestions?: ComprehensionQuizQuestion[];
+  humanEdge?: WriterHumanEdge;
 }
 declare module "@/lib/blog-writer/canonical-state" {
   interface CanonicalBlogProjectState {

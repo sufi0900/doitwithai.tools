@@ -1,5 +1,18 @@
 export type PlanTierId = "free" | "pro_creator" | "pro_plus";
 
+export type AuthorVoiceStance =
+  | "Direct & Technical"
+  | "Practical Step-by-Step"
+  | "Contrarian Founder"
+  | "Editorial & Analytical";
+
+export interface AuthorAuthorityProfile {
+  authorName?: string;
+  authorRole?: string;
+  experienceAngle?: string;
+  voiceStance?: AuthorVoiceStance;
+}
+
 export interface ConnectedStudioSite {
   id: string;
   name: string;
@@ -17,6 +30,7 @@ export interface ConnectedStudioSite {
   businessModel?: string;
   detectedContentPillars?: string[];
   declaredCompetitorDomains?: string[];
+  authorAuthorityProfile?: AuthorAuthorityProfile;
   robotsTxtPreview?: string;
   hasLlmsTxt?: boolean;
   sitemapUrls: Array<{ url: string; title: string }>;

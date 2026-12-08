@@ -50,16 +50,25 @@ export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioS
     site.businessModel && "Business model: " + site.businessModel,
     site.primaryGoal && "Goal: " + site.primaryGoal,
     site.detectedContentPillars?.length && "Content pillars: " + site.detectedContentPillars.join(", "),
-  ].filter(Boolean).join(" | ").slice(0, 600);
+    site.authorAuthorityProfile?.authorName &&
+      "Author: " +
+        [site.authorAuthorityProfile.authorName, site.authorAuthorityProfile.authorRole]
+          .filter(Boolean)
+          .join(" — "),
+    site.authorAuthorityProfile?.experienceAngle &&
+      "First-hand angle: " + site.authorAuthorityProfile.experienceAngle,
+  ].filter(Boolean).join(" | ").slice(0, 750);
   const declaredCompetitorDomains = site.declaredCompetitorDomains?.length
     ? site.declaredCompetitorDomains.slice(0, 10)
     : undefined;
+  const authorAuthorityProfile = site.authorAuthorityProfile;
   const studioWebsite: StudioWriterWebsite = {
     id: site.id,
     url,
     brandName,
     brandDna,
     ...(declaredCompetitorDomains ? { declaredCompetitorDomains } : {}),
+    ...(authorAuthorityProfile ? { authorAuthorityProfile } : {}),
   };
   const formerUrl = state.studioWebsite?.url || project.brandSiteUrl;
   const wrongResearch = Boolean(
@@ -85,11 +94,16 @@ export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioS
   const research = changedSite || wrongResearch ? undefined : state.research;
   const references = changedSite || wrongResearch ? state.references.filter((ref) => ref.purpose !== "voice" || writerSiteContains(url, ref.url)) : state.references;
   const brandVoiceOverride = changedSite ? undefined : state.brandVoiceOverride;
+  const nextAuthorName =
+    project.authorName?.trim() ||
+    authorAuthorityProfile?.authorName?.trim() ||
+    "";
   if (project.brandSiteUrl === url && state.brand.name === brandName &&
+      project.authorName === nextAuthorName &&
       JSON.stringify(studioWebsite) === JSON.stringify(state.studioWebsite) &&
       JSON.stringify(internalLinks) === JSON.stringify(project.internalLinks) &&
       research === state.research && brandVoiceOverride === state.brandVoiceOverride) return project;
-  return { ...project, brandSiteUrl: url, internalLinks, writerWorkspace: {
+  return { ...project, brandSiteUrl: url, authorName: nextAuthorName, internalLinks, writerWorkspace: {
     ...state, studioWebsite, brand, brandVoiceOverride, research, references,
   } };
 }

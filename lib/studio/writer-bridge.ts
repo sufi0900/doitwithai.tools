@@ -67,6 +67,19 @@ export function buildStudioArticleBrief(params: {
         ]
       : []),
     ...(site?.audience ? [`Target Reader / ICP: ${site.audience}`] : []),
+    ...(site?.authorAuthorityProfile?.authorName || site?.authorAuthorityProfile?.authorRole
+      ? [
+          `Author Byline & Role: ${[site.authorAuthorityProfile.authorName, site.authorAuthorityProfile.authorRole].filter(Boolean).join(" — ")}`,
+        ]
+      : []),
+    ...(site?.authorAuthorityProfile?.experienceAngle
+      ? [
+          `Author First-Hand Experience Angle: ${site.authorAuthorityProfile.experienceAngle}`,
+        ]
+      : []),
+    ...(site?.authorAuthorityProfile?.voiceStance
+      ? [`Preferred Editorial Stance: ${site.authorAuthorityProfile.voiceStance}`]
+      : []),
     ...(params.articleAngle
       ? [`Strategic Angle & Value Add: ${params.articleAngle}`]
       : []),
@@ -121,7 +134,7 @@ export async function seedKeywordIntoWriterStudio(params: {
       ...base,
       projectTitle: title,
       brandSiteUrl: site?.url || "",
-      authorName: site?.name || "",
+      authorName: site?.authorAuthorityProfile?.authorName?.trim() || site?.name || "",
       rawUserBriefOrSourceText: briefText,
       keywordCluster: {
         ...base.keywordCluster,
