@@ -1,46 +1,51 @@
 import React from "react";
 import {
-  AlertCircle,
   Award,
   CheckCircle2,
-  Database,
-  FileSearch,
-  Globe,
+  Languages,
   Link2,
-  MessageSquare,
-  Sparkles,
+  ShieldCheck,
+  UserCheck,
   XCircle,
 } from "lucide-react";
 
-const GENERIC_CHAT_ISSUES = [
-  "Starts from a blank prompt with zero knowledge of your website or author identity",
-  "Invents generic filler without checking live top-ranking SERPs or E-E-A-T signals",
-  "No sitemap awareness—leaves internal & authoritative external linking to you",
-  "Outputs a plain wall of text with no Content Score, E-E-A-T checks, or visuals",
-];
-
-const STUDIO_ADVANTAGES = [
-  { icon: Globe, label: "Your Sitemap & Brand DNA", detail: "Auto-syncs tone, Author Profile & real internal URLs" },
-  { icon: FileSearch, label: "Live SERP & PAA Gaps", detail: "Extracts NLP entities & unanswered questions first" },
-  { icon: Link2, label: "Verified Internal & External Links", detail: "Anchors every pillar to your pages & authoritative sources" },
-  { icon: Award, label: "Google E-E-A-T & Human Edge", detail: "Native-language Author Prompt + 4-pillar E-E-A-T score" },
+const EEAT_STRIP = [
+  {
+    pillar: "Experience",
+    pts: "+3",
+    desc: "Native-language Author Prompt & first-hand insights",
+  },
+  {
+    pillar: "Expertise",
+    pts: "+2",
+    desc: "Connected Author Authority Profile & Brand DNA",
+  },
+  {
+    pillar: "Authoritativeness",
+    pts: "+2",
+    desc: "Sitemap internal links & live SERP depth",
+  },
+  {
+    pillar: "Trustworthiness",
+    pts: "+3",
+    desc: "Verified citations & flat Human-Reviewed ✓ polish",
+  },
 ];
 
 export function WhyNotAiChatSection({ summary }: { summary: string }) {
   return (
-    <section aria-labelledby="writer-summary" className="my-14 sm:my-20">
+    <section aria-labelledby="writer-summary" className="my-16 sm:my-24">
       <div className="mx-auto max-w-3xl text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
-          <Sparkles className="h-3.5 w-3.5" />
-          Why Not Just Use a Generic AI Chat?
-        </span>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#4A6CF7] dark:text-[#93B4FF]">
+          Output Comparison · Built for Google E-E-A-T
+        </p>
         <h2
           id="writer-summary"
-          className="mt-4 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
+          className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
         >
-          An AI chat starts from a blank prompt.{" "}
+          Generic AI chats write filler.{" "}
           <span className="text-[#5271FF] dark:text-[#7C9AFF]">
-            We start from your site, live search &amp; E-E-A-T.
+            Studio ships human-backed authority.
           </span>
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
@@ -48,88 +53,153 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
         </p>
       </div>
 
-      {/* Visual Split Comparison */}
-      <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Left: Generic AI Chat */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-slate-800">
-            <div className="flex items-center gap-2.5">
-              <span className="grid h-8 w-8 place-items-center rounded-lg border border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400">
-                <MessageSquare className="h-4 w-4" />
-              </span>
+      {/* Real Side-by-Side Output Diff (Anti-AI-Slop Editorial Layout) */}
+      <div className="mt-10 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0E1525]">
+        <div className="grid grid-cols-1 divide-y divide-slate-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0 dark:divide-slate-800">
+          {/* LEFT: Generic AI Chat Output */}
+          <div className="p-6 sm:p-8">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-bold text-slate-900 dark:text-white">Generic AI Chat</p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">Single-prompt text generator</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Generic AI Chat
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                  Blank-prompt, unverified draft
+                </p>
+              </div>
+              <span className="rounded-md border border-rose-500/25 bg-rose-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-rose-600 dark:text-rose-300">
+                E-E-A-T 1/10
+              </span>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 font-serif text-[13.5px] leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-[#090E1A] dark:text-slate-400">
+              <p>
+                <span className="rounded bg-rose-500/12 px-1 text-rose-700 line-through decoration-rose-400/70 dark:text-rose-300">
+                  In today&apos;s fast-paced digital landscape,
+                </span>{" "}
+                SEO is crucial for every business. To rank higher on Google, you
+                should write high-quality content, use relevant keywords, and
+                build backlinks consistently over time.
+              </p>
+              <p className="mt-3 text-xs italic text-slate-400 dark:text-slate-500">
+                No author byline · No sitemap internal links · No external
+                sources · No competitor gap check
+              </p>
+            </div>
+
+            <ul className="mt-5 space-y-2 text-xs text-slate-600 dark:text-slate-400">
+              <li className="flex items-center gap-2">
+                <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                <span>Zero awareness of your website sitemap, Brand DNA, or niche</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                <span>Hallucinates generic claims with zero authoritative external citations</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                <span>No live SEO score, E-E-A-T tracking, or human review proof</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* RIGHT: Do It With AI Studio Output */}
+          <div className="bg-slate-50/40 p-6 dark:bg-[#11192C]/60 sm:p-8">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
+                  Do It With AI Studio
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                  SERP-grounded, human-backed authority draft
+                </p>
+              </div>
+              <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                94/100 · E-E-A-T 10/10
+              </span>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4 text-[13.5px] leading-relaxed text-slate-800 shadow-2xs dark:border-slate-700/80 dark:bg-[#0B1222] dark:text-slate-200">
+              <div className="mb-2.5 flex flex-wrap items-center gap-2 border-b border-slate-100 pb-2 text-[11px] dark:border-slate-800">
+                <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-200">
+                  <UserCheck className="h-3.5 w-3.5 text-emerald-500" />
+                  By Alex Rivera · Founder &amp; SEO Lead
+                </span>
+                <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  Human-Reviewed ✓
+                </span>
+              </div>
+              <p>
+                When we audited 12 B2B SaaS blogs, pages with clear{" "}
+                <span className="font-medium text-[#4A6CF7] underline decoration-[#4A6CF7]/40 underline-offset-2 dark:text-[#93B4FF]">
+                  topical cluster internal links
+                </span>{" "}
+                and direct 45-word answer leads earned 28% lower bounce rates—matching{" "}
+                <span className="font-medium text-emerald-700 underline decoration-emerald-500/40 underline-offset-2 dark:text-emerald-300">
+                  Google Search Central&apos;s helpful content guidance
+                </span>
+                .
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <span className="inline-flex items-center gap-1">
+                  <Link2 className="h-3 w-3 text-[#5271FF]" />6 sitemap links
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <ShieldCheck className="h-3 w-3 text-emerald-500" />4 authoritative citations
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Languages className="h-3 w-3 text-[#5271FF]" />Native-language prompt obeyed
+                </span>
               </div>
             </div>
-            <span className="rounded-full border border-rose-500/25 bg-rose-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-rose-600 dark:text-rose-300">
-              Unverified Draft
-            </span>
-          </div>
 
-          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#0B101D]">
-            <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-              <AlertCircle className="h-3.5 w-3.5 text-rose-500" />
-              <span className="font-mono text-slate-700 dark:text-slate-300">
-                &quot;Write a 2,000-word blog post on...&quot;
-              </span>
-            </div>
-            <div className="mt-3 space-y-1.5 opacity-60">
-              <div className="h-2 w-11/12 rounded bg-slate-300 dark:bg-slate-700" />
-              <div className="h-2 w-9/12 rounded bg-slate-300 dark:bg-slate-700" />
-              <div className="h-2 w-10/12 rounded bg-slate-300 dark:bg-slate-700" />
-              <div className="h-2 w-7/12 rounded bg-slate-300 dark:bg-slate-700" />
-            </div>
-          </div>
-
-          <ul className="mt-4 space-y-2.5">
-            {GENERIC_CHAT_ISSUES.map((issue) => (
-              <li key={issue} className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
-                <span>{issue}</span>
+            <ul className="mt-5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                <span>Automated E-E-A-T linking: sitemap internal links + authoritative external sources</span>
               </li>
-            ))}
-          </ul>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                <span>Type custom instructions or insights in English, Hindi, Urdu, or any language</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                <span>Unified 90-pt Core SEO + 10-pt 4-Pillar E-E-A-T score (no forced screenshots)</span>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        {/* Right: Do It With AI Content Writer */}
-        <div className="rounded-2xl border border-[#5271FF]/35 bg-gradient-to-b from-[#5271FF]/[0.07] via-white to-white p-5 shadow-md shadow-[#5271FF]/10 dark:from-[#5271FF]/[0.14] dark:via-[#111827] dark:to-[#0F1523] sm:p-6">
-          <div className="flex items-center justify-between border-b border-slate-200/80 pb-3.5 dark:border-slate-800">
-            <div className="flex items-center gap-2.5">
-              <span className="grid h-8 w-8 place-items-center rounded-lg border border-[#5271FF]/35 bg-[#5271FF]/15 text-[#4A6CF7] dark:text-[#93B4FF]">
-                <Database className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-sm font-bold text-slate-900 dark:text-white">Do It With AI Content Writer</p>
-                <p className="text-[11px] text-[#4A6CF7] dark:text-[#93B4FF]">SERP + Brand DNA + E-E-A-T engine</p>
-              </div>
-            </div>
-            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
-              E-E-A-T Ready
+        {/* Bottom 4-Pillar E-E-A-T Strip */}
+        <div className="border-t border-slate-200 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-[#0B111F] sm:px-8">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <Award className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" />
+              Universal 4-Pillar E-E-A-T Breakdown (10 of 100 Content Score Points)
+            </span>
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              Automated foundation + optional Human Edge boost
             </span>
           </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {STUDIO_ADVANTAGES.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.label}
-                  className="rounded-xl border border-slate-200 bg-white/90 p-3 transition hover:border-[#5271FF]/45 dark:border-slate-800 dark:bg-[#0B101D]/90"
-                >
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-[#5271FF] dark:text-[#93B4FF]" />
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">{item.label}</span>
-                  </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">{item.detail}</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {EEAT_STRIP.map((item) => (
+              <div
+                key={item.pillar}
+                className="rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-[#111827]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">
+                    {item.pillar}
+                  </span>
+                  <span className="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                    {item.pts} pts
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <span>Every draft ships with live Content Score, 4-pillar E-E-A-T checks, verified links &amp; inline visuals.</span>
+                <p className="mt-1 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+                  {item.desc}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </div>

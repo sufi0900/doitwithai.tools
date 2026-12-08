@@ -4,17 +4,15 @@ import { ArrowRight } from "lucide-react";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import FlagshipStudioSimulatorV2 from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
 import { WhyNotAiChatSection } from "@/features/writer-landing/v2/WhyNotAiChatSection";
-import { EeatAuthorityShowcaseSection } from "@/features/writer-landing/v2/EeatAuthorityShowcaseSection";
-import { SerpAndAiOverviewShowcase } from "@/features/writer-landing/v2/SerpAndAiOverviewShowcase";
-import { EditorialFloatingShowcase } from "@/features/writer-landing/v2/EditorialFloatingShowcase";
-import { BackgroundEngineeringTerminal } from "@/features/writer-landing/v2/BackgroundEngineeringTerminal";
 import { AnimatedPipelineV2 } from "@/features/writer-landing/v2/AnimatedPipelineV2";
 import { ScoreReadabilityArticleAiSection } from "@/features/writer-landing/v2/ScoreReadabilityArticleAiSection";
 import { VisualsAndBannerStudioSection } from "@/features/writer-landing/v2/VisualsAndBannerStudioSection";
+import { SerpAndAiOverviewShowcase } from "@/features/writer-landing/v2/SerpAndAiOverviewShowcase";
 import { KeywordCalendarSection } from "@/features/writer-landing/v2/KeywordCalendarSection";
 import { DistributionAndDoItAiSection } from "@/features/writer-landing/v2/DistributionAndDoItAiSection";
 import { GlobalLanguagesShowcase } from "@/features/writer-landing/v2/GlobalLanguagesShowcase";
 import { RealExportAndValueSection } from "@/features/writer-landing/v2/RealExportAndValueSection";
+import { EditorialFloatingShowcase } from "@/features/writer-landing/v2/EditorialFloatingShowcase";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import s from "@/features/writer-landing/writer-landing.module.css";
 
@@ -114,6 +112,7 @@ export default function AiContentWriterPage() {
   return (
     <div className={s.page}>
       <WriterSchema />
+      {/* 1. Hero */}
       <section className={s.hero} aria-labelledby="writer-title">
         <div className={s.container}>
           <nav aria-label="Breadcrumb" className={s.breadcrumb}>
@@ -135,29 +134,28 @@ export default function AiContentWriterPage() {
       </section>
 
       <div className={s.container}>
+        {/* 2. Interactive Product Simulator */}
         <div className="relative z-10 -mt-10 sm:-mt-12">
           <FlagshipStudioSimulatorV2 />
         </div>
 
+        {/* 3. Real Output Diff + 4-Pillar E-E-A-T Breakdown */}
         <WhyNotAiChatSection summary={summary} />
 
-        <EeatAuthorityShowcaseSection />
-
-        <SerpAndAiOverviewShowcase />
-
-        <EditorialFloatingShowcase />
-
-        <BackgroundEngineeringTerminal />
-
+        {/* 4. Step-by-Step Workflow → 5. Score & Article AI → 6. Visuals & AI Photos → 7. Search & AI Visibility → 8. Scale & Export */}
         <div className="space-y-12 sm:space-y-16">
           <AnimatedPipelineV2 />
           <ScoreReadabilityArticleAiSection />
           <VisualsAndBannerStudioSection />
+          <SerpAndAiOverviewShowcase />
           <KeywordCalendarSection />
           <DistributionAndDoItAiSection />
           <GlobalLanguagesShowcase />
           <RealExportAndValueSection />
         </div>
+
+        {/* 9. Official Discovery Strip + SaaS Persona Grid */}
+        <EditorialFloatingShowcase />
 
         <section className={s.section} aria-labelledby="writer-faq">
           <h2 id="writer-faq">Frequently asked questions</h2>
