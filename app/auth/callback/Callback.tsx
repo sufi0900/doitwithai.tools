@@ -24,13 +24,32 @@ export default function Callback() {
         if (!code || !client || params.has("error")) throw new Error();
         const result = await client.auth.exchangeCodeForSession(code);
         if (result.error || !result.data.user?.id || result.data.user.is_anonymous) throw new Error();
-        const requestedNext = params.get("next") || sessionStorage.getItem("tools:return");
-        const path = safeReturnPath(requestedNext);
+        let storedReturn: string | null = null;
         try {
+          storedReturn = sessionStorage.getItem("tools:return");
           sessionStorage.removeItem("tools:return");
         } catch {
           // Ignore restricted storage environments.
         }
+        if (!storedReturn) {
+          try {
+            const raw = localStorage.getItem("tools:return:pending");
+            localStorage.removeItem("tools:return:pending");
+            if (raw) {
+              const parsed = JSON.parse(raw) as { path?: unknown; expiresAt?: unknown };
+              if (
+                typeof parsed.path === "string" &&
+                typeof parsed.expiresAt === "number" &&
+                parsed.expiresAt > Date.now()
+              ) {
+                storedReturn = parsed.path;
+              }
+            }
+          } catch {
+            // Ignore malformed or restricted storage.
+          }
+        }
+        const path = safeReturnPath(params.get("next") || storedReturn);
         setVerifiedReturn({ userId: result.data.user.id, path });
       } catch {
         setError(true);

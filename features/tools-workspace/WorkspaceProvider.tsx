@@ -498,14 +498,17 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       const targetReturn = safeReturnPath(returnPath ?? null);
       try {
         sessionStorage.setItem("tools:return", targetReturn);
+        localStorage.setItem(
+          "tools:return:pending",
+          JSON.stringify({ path: targetReturn, expiresAt: Date.now() + 10 * 60 * 1000 }),
+        );
       } catch {
-        // Ignore restricted storage environments; ?next= preserves the return path.
+        // Ignore restricted storage environments.
       }
       setSigningIn(true);
-      const callbackUrl = `${location.origin}/auth/callback?next=${encodeURIComponent(targetReturn)}`;
       const result = await client!.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: callbackUrl },
+        options: { redirectTo: `${location.origin}/auth/callback` },
       });
       if (result.error) throw result.error;
     } catch {
