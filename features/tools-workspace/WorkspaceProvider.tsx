@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Info, X } from "lucide-react";
-import type { User } from "@supabase/supabase-js";
+import type { Session, SupabaseClient, User } from "@supabase/supabase-js";
 import {
   browserAccounts,
   browserAuthStorageKey,
@@ -36,6 +36,81 @@ function read(key: string): string[] {
 }
 
 export type WorkspaceView = "all" | "saved" | "recent";
+
+function isPermanentAuthRejection(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const status = "status" in error ? Number((error as { status?: unknown }).status) : NaN;
+  if (status === 401 || status === 403) return true;
+  const message =
+    "message" in error && typeof (error as { message?: unknown }).message === "string"
+      ? (error as { message: string }).message
+      : "";
+  return /invalid|expired|revoked|not found|jwt|refresh.?token|session.?missing/i.test(message);
+}
+
+async function evictDeadBrowserSession(client: SupabaseClient) {
+  try {
+    await client.auth.signOut({ scope: "local" });
+  } catch {
+    // Ignore local sign-out errors while clearing dead storage.
+  }
+  try {
+    const key = browserAuthStorageKey();
+    if (key && typeof window !== "undefined") {
+      window.localStorage.removeItem(key);
+      window.localStorage.removeItem(`${key}-code-verifier`);
+      window.localStorage.removeItem(`${key}-user`);
+    }
+  } catch {
+    // Ignore restricted storage environments.
+  }
+}
+
+async function verifyOrRecoverSession(
+  client: SupabaseClient,
+  session: Session,
+  expectedUserId: string,
+): Promise<{ status: "verified"; user: User } | { status: "evicted" } | { status: "transient" }> {
+  try {
+    const { data, error } = await client.auth.getUser(session.access_token);
+    const verified = data.user;
+    if (!error && verified?.id === expectedUserId && !verified.is_anonymous) {
+      return { status: "verified", user: verified };
+    }
+    if (!error) {
+      await evictDeadBrowserSession(client);
+      return { status: "evicted" };
+    }
+    if (!isPermanentAuthRejection(error)) {
+      return { status: "transient" };
+    }
+  } catch (err) {
+    if (!isPermanentAuthRejection(err)) {
+      return { status: "transient" };
+    }
+  }
+
+  // Access token was stale/expired: attempt a single refresh before giving up.
+  try {
+    const refreshed = await client.auth.refreshSession();
+    const nextSession = refreshed.data.session;
+    const nextUser = refreshed.data.user ?? nextSession?.user ?? null;
+    if (!refreshed.error && nextUser?.id === expectedUserId && !nextUser.is_anonymous) {
+      return { status: "verified", user: nextUser };
+    }
+    if (!refreshed.error || isPermanentAuthRejection(refreshed.error)) {
+      await evictDeadBrowserSession(client);
+      return { status: "evicted" };
+    }
+    return { status: "transient" };
+  } catch (err) {
+    if (isPermanentAuthRejection(err)) {
+      await evictDeadBrowserSession(client);
+      return { status: "evicted" };
+    }
+    return { status: "transient" };
+  }
+}
 
 function parseHashView(): WorkspaceView | null {
   if (typeof window === "undefined") return null;
@@ -183,20 +258,13 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       setLikes([]);
       setPending([]);
     };
-    const restorePage = (event: PageTransitionEvent) => {
-      if (event.persisted && !window.location.pathname.startsWith("/tools")) {
-        fence();
-        window.location.reload();
-      }
-    };
     const storageChanged = (event: StorageEvent) => {
       if (identity.current && event.key === browserAuthStorageKey() && event.newValue === null) {
         fence();
-        window.location.replace("/");
+        finish(null);
       }
     };
     const cloudFailure = () => setMessage("Cloud sync failed. Your device copy is still available.");
-    window.addEventListener("pageshow", restorePage);
     window.addEventListener("storage", storageChanged);
     window.addEventListener("studio:cloud-save-failed", cloudFailure);
     browserAccounts()
@@ -209,32 +277,52 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
         const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
           if (!active || signingOut.current) return;
           const announcedId = session?.user.is_anonymous ? null : session?.user.id ?? null;
-          if (identity.current === announcedId && event !== "INITIAL_SESSION") return;
-          if (identity.current !== undefined && identity.current !== announcedId) {
-            fence();
-            if (
-              window.location.pathname !== "/auth/callback" &&
-              !window.location.pathname.startsWith("/tools")
-            ) {
-              window.location.replace(announcedId ? window.location.href : "/");
-              return;
+
+          // Silently keep same-user token refreshes and profile updates in place (zero reload/remount).
+          if (identity.current === announcedId && event !== "INITIAL_SESSION") {
+            if (announcedId && session?.user && (event === "TOKEN_REFRESHED" || event === "USER_UPDATED")) {
+              setUser(session.user);
             }
+            return;
           }
+
+          // When switching between distinct authenticated accounts, fence old state in memory first.
+          if (
+            identity.current !== undefined &&
+            identity.current !== null &&
+            identity.current !== announcedId
+          ) {
+            fence();
+          }
+
           const request = ++verification;
-          if (!announcedId) {
+          if (!announcedId || !session) {
             finish(null);
             return;
           }
-          // Supabase serializes its callback. Verify outside the callback to avoid deadlocking it.
+
+          // Supabase serializes its callback. Verify/recover outside the callback to avoid deadlocking it.
           window.setTimeout(() => {
-            void client.auth.getUser(session?.access_token)
-              .then(({ data, error }) => {
+            void verifyOrRecoverSession(client, session, announcedId)
+              .then((outcome) => {
                 if (!active || request !== verification || signingOut.current) return;
-                const verified = data.user;
-                finish(!error && verified?.id === announcedId && !verified.is_anonymous ? verified : null);
+                if (outcome.status === "verified") {
+                  finish(outcome.user);
+                  return;
+                }
+                if (outcome.status === "evicted") {
+                  finish(null);
+                  return;
+                }
+                // Transient network/5xx error: keep current state if already verified, else finish gracefully.
+                if (identity.current === undefined) {
+                  finish(null);
+                }
               })
               .catch(() => {
-                if (active && request === verification && !signingOut.current) finish(null);
+                if (active && request === verification && !signingOut.current && identity.current === undefined) {
+                  finish(null);
+                }
               });
           }, 0);
         });
@@ -246,7 +334,6 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     return () => {
       active = false;
       dispose();
-      window.removeEventListener("pageshow", restorePage);
       window.removeEventListener("storage", storageChanged);
       window.removeEventListener("studio:cloud-save-failed", cloudFailure);
     };
@@ -408,14 +495,17 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     }
     try {
       const client = await browserAccounts();
-      sessionStorage.setItem(
-        "tools:return",
-        safeReturnPath(returnPath ?? null),
-      );
+      const targetReturn = safeReturnPath(returnPath ?? null);
+      try {
+        sessionStorage.setItem("tools:return", targetReturn);
+      } catch {
+        // Ignore restricted storage environments; ?next= preserves the return path.
+      }
       setSigningIn(true);
+      const callbackUrl = `${location.origin}/auth/callback?next=${encodeURIComponent(targetReturn)}`;
       const result = await client!.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: location.origin + "/auth/callback" },
+        options: { redirectTo: callbackUrl },
       });
       if (result.error) throw result.error;
     } catch {
@@ -588,6 +678,9 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
         },
         signOut: () => {
           if (signingOut.current) return;
+          const previousUserId = identity.current;
+          const currentPath =
+            typeof window !== "undefined" ? window.location.pathname : "/";
           signingOut.current = true;
           identity.current = undefined;
           setAccountStorageIdentity(undefined);
@@ -598,8 +691,30 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
           setRecent([]);
           setLikes([]);
           setPending([]);
-          void import("./sign-out").then(({ signOutOfWorkspace }) => signOutOfWorkspace())
-            .catch(() => window.location.replace("/"));
+          void import("./sign-out")
+            .then(({ signOutOfWorkspace }) =>
+              signOutOfWorkspace({ accountId: previousUserId, pathname: currentPath }),
+            )
+            .then(({ redirected }) => {
+              if (redirected) return;
+              signingOut.current = false;
+              identity.current = null;
+              setAccountStorageIdentity(null);
+              const bookmarks = read("tools:saved");
+              setSaved(bookmarks);
+              setLocalCount(bookmarks.length);
+              setRecent(read("tools:recent"));
+              setLikes([]);
+              setReady(true);
+              setSigningIn(false);
+              setAuthReady(true);
+              setPrivateDocumentsStatus("ready");
+              setMessage("You've been signed out.");
+            })
+            .catch(() => {
+              signingOut.current = false;
+              window.location.replace("/auth?signedOut=1");
+            });
         },
         visit,
         sync: () => {

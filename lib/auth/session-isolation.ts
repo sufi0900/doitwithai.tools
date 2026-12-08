@@ -71,3 +71,19 @@ function makeStorage(kind: "localStorage" | "sessionStorage") {
 
 export const accountLocalStorage = makeStorage("localStorage");
 export const accountSessionStorage = makeStorage("sessionStorage");
+
+export function purgeAccountBrowserStorage(accountId?: string | null) {
+  if (!accountId || typeof window === "undefined") return;
+  const targetPrefix = `${prefix}id:${encodeURIComponent(accountId)}:`;
+  for (const kind of ["sessionStorage", "localStorage"] as const) {
+    try {
+      const storage = window[kind];
+      for (let index = storage.length - 1; index >= 0; index--) {
+        const key = storage.key(index);
+        if (key?.startsWith(targetPrefix)) storage.removeItem(key);
+      }
+    } catch {
+      // Ignore restricted storage environments.
+    }
+  }
+}

@@ -24,8 +24,13 @@ export default function Callback() {
         if (!code || !client || params.has("error")) throw new Error();
         const result = await client.auth.exchangeCodeForSession(code);
         if (result.error || !result.data.user?.id || result.data.user.is_anonymous) throw new Error();
-        const path = safeReturnPath(sessionStorage.getItem("tools:return"));
-        sessionStorage.removeItem("tools:return");
+        const requestedNext = params.get("next") || sessionStorage.getItem("tools:return");
+        const path = safeReturnPath(requestedNext);
+        try {
+          sessionStorage.removeItem("tools:return");
+        } catch {
+          // Ignore restricted storage environments.
+        }
         setVerifiedReturn({ userId: result.data.user.id, path });
       } catch {
         setError(true);
