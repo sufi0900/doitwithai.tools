@@ -47,7 +47,7 @@ const FLOATING_PLATFORMS = [
     delay: "1.8s",
     svg: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
-        <path fill="none" stroke="#06B6D4" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" d="M12 3v18M5.5 7.5 12 12l6.5-4.5M5.5 16.5 12 12l6.5 4.5M5.5 7.5v9M18.5 7.5v9" />
+        <path fill="none" stroke="#5271FF" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" d="M12 3v18M5.5 7.5 12 12l6.5-4.5M5.5 16.5 12 12l6.5 4.5M5.5 7.5v9M18.5 7.5v9" />
       </svg>
     ),
   },
@@ -58,7 +58,7 @@ const FLOATING_PLATFORMS = [
     delay: "2.3s",
     svg: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
-        <path fill="#3B82F6" d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10Z" />
+        <path fill="#5271FF" d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10Z" />
       </svg>
     ),
   },
@@ -68,23 +68,23 @@ const AUDIENCE_CARDS = [
   {
     icon: Building2,
     role: "SEO Teams & Agencies",
+    image: "/images/writer-landing/built-for-agencies.jpg",
     headline: "Manage multiple client websites from one Brand DNA hub",
     example: "Switch between connected client sitemaps, benchmark SERP competitors, and export client-ready DOCX/HTML drafts.",
-    accent: "border-[#5271FF]/30 bg-[#5271FF]/[0.06] dark:bg-[#5271FF]/12",
   },
   {
     icon: Briefcase,
     role: "SaaS & Startup Founders",
+    image: "/images/writer-landing/built-for-founders.jpg",
     headline: "Publish product-led guides without hiring a 5-person stack",
     example: "Turn product positioning and keyword gaps into citation-ready tutorials, inline visuals, and LinkedIn posts.",
-    accent: "border-emerald-500/30 bg-emerald-500/[0.06] dark:bg-emerald-500/12",
   },
   {
     icon: UserCheck,
     role: "Creators & Niche Publishers",
+    image: "/images/writer-landing/built-for-publishers.jpg",
     headline: "Write deeper articles faster while keeping your own voice",
     example: "Use Readability & Human Burstiness checks, People Also Ask FAQs, and 1200×630 Discover covers natively.",
-    accent: "border-amber-500/30 bg-amber-500/[0.06] dark:bg-amber-500/12",
   },
 ];
 
@@ -98,28 +98,31 @@ export function EditorialFloatingShowcase() {
         }
       `}</style>
 
-      {/* ── PART 1: FLOATING PLATFORM ICONS EDITORIAL BANNER ─────────────── */}
+      {/* ── PART 1: WIDER FLOATING PLATFORM ICONS EDITORIAL BANNER ───────── */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111827]">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-          {/* Left Visual Canvas with Floating Search & AI Icons */}
-          <div className="relative flex min-h-[320px] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF2FF] to-slate-100 p-8 dark:from-[#0B101D] dark:via-[#111B33] dark:to-[#0B101D]">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]">
+          {/* Left Visual Canvas (Wider Presence) */}
+          <div className="relative flex min-h-[360px] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF2FF] to-slate-100 p-8 dark:from-[#0B101D] dark:via-[#111B33] dark:to-[#0B101D] sm:p-10">
             {/* Central Editorial Workspace Card */}
-            <div className="relative z-10 w-full max-w-[300px] rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-[#141D31] dark:shadow-black/60">
-              <div className="flex items-center justify-between text-[10.5px] font-bold">
+            <div className="relative z-10 w-full max-w-[390px] rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-[#141D31] dark:shadow-black/60">
+              <div className="flex items-center justify-between text-[11px] font-bold">
                 <span className="text-[#4A6CF7] dark:text-[#93B4FF]">CITATION-READY DRAFT</span>
-                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">
+                <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-emerald-700 dark:text-emerald-300">
                   94 / 100
                 </span>
               </div>
-              <p className="mt-2.5 text-sm font-extrabold leading-snug text-slate-900 dark:text-white">
+              <p className="mt-3 text-base font-extrabold leading-snug text-slate-900 dark:text-white">
                 How to Structure Content for Both Google &amp; AI Search
               </p>
-              <div className="mt-3 space-y-1.5">
+              <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                Pairs verified sitemap anchors, 45-word answer blocks, and structured JSON-LD so
+                Google Search, AI Overviews, and ChatGPT cite your page directly.
+              </p>
+              <div className="mt-3.5 space-y-1.5">
                 <div className="h-2 w-full rounded bg-slate-200 dark:bg-slate-700" />
-                <div className="h-2 w-5/6 rounded bg-slate-200 dark:bg-slate-700" />
-                <div className="h-2 w-4/6 rounded bg-[#5271FF]/35" />
+                <div className="h-2 w-5/6 rounded bg-[#5271FF]/35" />
               </div>
-              <div className="mt-3.5 flex items-center gap-1.5 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+              <div className="mt-4 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>Verified H2 leads + FAQPage JSON-LD</span>
               </div>
@@ -131,7 +134,7 @@ export function EditorialFloatingShowcase() {
                 key={item.id}
                 className={`absolute z-20 flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-2 shadow-lg shadow-slate-900/10 backdrop-blur-xs dark:border-slate-700 dark:bg-[#0F172A]/95 dark:shadow-black/60 ${item.pos}`}
                 style={{
-                  animation: `floatBadge 4.4s ease-in-out ${item.delay} infinite`,
+                  animation: `floatBadge 4.8s ease-in-out ${item.delay} infinite`,
                 }}
               >
                 {item.svg}
@@ -176,7 +179,7 @@ export function EditorialFloatingShowcase() {
         </div>
       </section>
 
-      {/* ── PART 2: WHO IT'S BUILT FOR (3 VISUAL AUDIENCE CARDS) ─────────── */}
+      {/* ── PART 2: WHO IT'S BUILT FOR (3 EDITORIAL PERSONA CARDS) ───────── */}
       <section aria-labelledby="audience-heading">
         <div className="mx-auto max-w-2xl text-center">
           <h2
@@ -190,20 +193,33 @@ export function EditorialFloatingShowcase() {
           </p>
         </div>
 
-        <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-3">
           {AUDIENCE_CARDS.map((card) => {
             const Icon = card.icon;
             return (
               <div
                 key={card.role}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-[#5271FF]/45 hover:shadow-md dark:border-slate-800 dark:bg-[#111827]"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-[#5271FF]/45 hover:shadow-lg dark:border-slate-800 dark:bg-[#111827]"
               >
-                <div>
-                  <div className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-white ${card.accent}`}>
-                    <Icon className="h-4 w-4 text-[#5271FF] dark:text-[#93B4FF]" />
+                {/* Visual Header Slot (Ready for Generated Editorial Images) */}
+                <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-[#EEF2FF] via-[#E0E7FF] to-slate-100 dark:from-[#0F172A] dark:via-[#162347] dark:to-[#0B1222]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={card.image}
+                    alt={card.role}
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                  <div className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-white/95 px-3 py-1 text-[11px] font-bold text-slate-900 shadow-sm backdrop-blur-xs dark:bg-[#0F172A]/95 dark:text-white">
+                    <Icon className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" />
                     <span>{card.role}</span>
                   </div>
-                  <h3 className="mt-4 text-base font-bold leading-snug text-slate-900 dark:text-white">
+                </div>
+
+                <div className="flex flex-1 flex-col p-5">
+                  <h3 className="text-base font-bold leading-snug text-slate-900 dark:text-white">
                     {card.headline}
                   </h3>
                   <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
