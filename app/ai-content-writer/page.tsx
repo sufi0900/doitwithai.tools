@@ -20,8 +20,8 @@ import s from "@/features/writer-landing/writer-landing.module.css";
 export const revalidate = 3600;
 
 const pageUrl = "https://doitwithai.tools/ai-content-writer";
-const title = "AI SEO Content Writer for Human-Backed Authority | Do It With AI";
-const description = "Draft human-backed SEO articles—not generic AI text. Add your Author Profile and first-hand insights, research live SERPs, and track Content Score & Authority Signals free.";
+const title = "AI SEO Content Writer for Google E-E-A-T & Human-Backed Authority | Do It With AI";
+const description = "Draft E-E-A-T-ready SEO articles—not generic AI text. Built-in internal linking, authoritative external citations, native-language Author Prompts, and live E-E-A-T scoring free.";
 
 export const metadata: Metadata = {
   title,
@@ -32,12 +32,12 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images: ["https://doitwithai.tools/ogimage.png"] },
 };
 
-const summary = "Do It With AI Content Writer turns a target keyword into a human-backed, search-optimized article—combining your Author Authority Profile, optional Human Edge first-hand insights, website sitemap & Brand DNA, live NLP scoring, Authority Signals, and inline infographics.";
+const summary = "Do It With AI Content Writer naturally builds Google E-E-A-T into every automated draft—weaving contextual internal links from your sitemap, verified external links to authoritative sources, and SERP-grounded structure—then elevates your score even further when you connect your Brand DNA, Author Authority Profile, and native-language Human Edge directives.";
 
 const faqs = [
   {
-    question: "What makes this different from generic 1-click AI content writers?",
-    answer: "Generic AI writers only take a keyword and output templated text. Studio lets you attach an Author Authority Profile (role, real-world experience angle, and voice stance), inject optional Human Edge insights or real proof before drafting, and track a live 4-point Authority Signals checklist alongside your SEO Content Score.",
+    question: "How does this writer support Google E-E-A-T and beat generic 1-click AI writers?",
+    answer: "Even in automated mode, Studio follows core E-E-A-T best practices: contextual internal linking from your sitemap, verified external links to authoritative websites, and live SERP-grounded structure. Connecting your Brand DNA, Author Authority Profile, and optional native-language Author Prompt (in English, Hindi, Urdu, or any language) pushes your Experience, Expertise, Authoritativeness, and Trustworthiness score even higher.",
   },
   {
     question: "Can I try the AI Content Writer for free?",
@@ -48,8 +48,8 @@ const faqs = [
     answer: "Yes. Quick Article starts with a neutral brand voice and works without a domain or sitemap. It suits a new blog, client draft, or one-off article. If you later connect a website, Studio uses its sitemap to suggest internal links and reference pages automatically.",
   },
   {
-    question: "How does the Content Score work?",
-    answer: "Content Score summarizes checks on draft structure, topic terms, readability, metadata, links, and supporting evidence—paired with live Authority Signals (author identity, first-hand insights, original visuals, and human edit pass) so you can see which edits actually strengthen the draft.",
+    question: "How does the Content Score & E-E-A-T scoring work?",
+    answer: "Your 0–100 Content Score combines core SEO signals (structure, NLP topic terms, readability, metadata, internal/external links, and live grounding) with a universal 4-pillar E-E-A-T breakdown—Experience, Expertise, Authoritativeness, and Trustworthiness—including a flat Human-Reviewed checkmark when you actively polish the draft.",
   },
   {
     question: "How do I write for Google and AI search?",
@@ -65,7 +65,7 @@ const faqs = [
   },
   {
     question: "Can I write in a language other than English?",
-    answer: "Yes. Choose a draft language when you set up the article. Studio supports 50+ languages including Spanish, French, German, Arabic, Urdu, Japanese, and Simplified Chinese, with native RTL support.",
+    answer: "Yes. Choose a draft language when you set up the article, and write your Author Prompt directives in whichever native language is easiest for you. Studio supports 50+ output languages including Spanish, French, German, Arabic, Urdu, Japanese, and Simplified Chinese, with native RTL support.",
   },
   {
     question: "Where does the writer save my work?",
@@ -123,10 +123,10 @@ export default function AiContentWriterPage() {
           <div className={s.heroBody}>
             <h1 id="writer-title">
               AI Content Writer Built for{" "}
-              <span className={s.heroBrandAccent}>Human-Backed Authority</span>
+              <span className={s.heroBrandAccent}>Google E-E-A-T &amp; Real Authority</span>
             </h1>
             <p>
-              Ground every article in your Author Profile, first-hand insights, and live SERP research—then track SEO, AI citations, and Authority Signals in one Studio.
+              Automatically weaves sitemap internal links, authoritative external citations, and live SERP structure—then elevates your score further with your Brand DNA, Author Profile, and native-language Human Edge directives.
             </p>
             <WriterHeroActions />
           </div>
@@ -181,7 +181,7 @@ export default function AiContentWriterPage() {
         <section className={s.closing} aria-labelledby="writer-start">
           <div>
             <h2 id="writer-start">Start with your next article topic</h2>
-            <p>Combine your Author Profile, first-hand insights, and live SERP research to publish high-authority articles.</p>
+            <p>Combine automated internal/external E-E-A-T linking with your Author Profile and native-language directives to publish high-authority articles.</p>
           </div>
           <div className={s.closingActions}>
             <Link href={standaloneWriterUrl()} prefetch={false} className={s.primary}>

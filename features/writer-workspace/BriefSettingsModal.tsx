@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Trash2, Upload, X, RefreshCw } from "lucide-react";
+import { Award, Plus, Trash2, Upload, X, RefreshCw } from "lucide-react";
 import { id, makeSection, workspace } from "./model";
 import type { Project } from "./types";
 import { BrandVoiceDnaCard } from "./competitor-tools/BrandVoiceDnaCard";
@@ -107,6 +107,42 @@ export function BriefSettingsModal({
                 onPatchProject({ rawUserBriefOrSourceText: e.target.value })
               }
             />
+
+            <div className={s.briefModalSectionBlock}>
+              <strong className="inline-flex items-center gap-1.5">
+                <Award size={14} aria-hidden />
+                Author Prompt &amp; Human Edge (Any Language · +E-E-A-T)
+              </strong>
+              <textarea
+                aria-label="Author Prompt and First-Hand Insights"
+                className={s.area}
+                rows={2}
+                value={w.humanEdge?.personalTake || ""}
+                onChange={(e) =>
+                  onPatchWorkspace({
+                    humanEdge: {
+                      ...(w.humanEdge || {}),
+                      personalTake: e.target.value,
+                    },
+                  })
+                }
+                placeholder="Write custom directives, hook rules, competitor focus, or first-hand insights in any language…"
+              />
+              <input
+                aria-label="Original Proof or Real Example"
+                className={s.input}
+                value={w.humanEdge?.realProofNote || ""}
+                onChange={(e) =>
+                  onPatchWorkspace({
+                    humanEdge: {
+                      ...(w.humanEdge || {}),
+                      realProofNote: e.target.value,
+                    },
+                  })
+                }
+                placeholder="Optional real metric, case study, or proof point"
+              />
+            </div>
 
             <div className={s.onboardingGrid2}>
               {!studioWebsiteLocked && <div>

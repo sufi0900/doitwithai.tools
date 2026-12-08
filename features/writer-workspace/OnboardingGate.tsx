@@ -13,6 +13,7 @@ import {
 import {
   buildHumanEdgeBriefAddendum,
   estimatePreFlightAuthorityScore,
+  extractCompetitorDomainsFromPrompt,
 } from "./authority-signals";
 import { patchWorkspace, resolveCompetitorDomains, workspace } from "./model";
 import type { Project } from "./types";
@@ -75,7 +76,8 @@ export function OnboardingGate({
   const canLaunch =
     !busy && !importing && (!refresh || Boolean(w.refreshSource)) &&
     (project.keywordCluster.primaryKeyword.trim().length >= 2 ||
-      project.rawUserBriefOrSourceText.trim().length >= 3);
+      project.rawUserBriefOrSourceText.trim().length >= 3 ||
+      (w.humanEdge?.personalTake || "").trim().length >= 6);
 
   const activeAuthorProfile =
     studioWorkspaceSite?.authorAuthorityProfile ?? w.studioWebsite?.authorAuthorityProfile;
@@ -95,18 +97,29 @@ export function OnboardingGate({
       authorProfile: activeAuthorProfile,
       humanEdge: w.humanEdge,
     });
-    if (
-      addendum &&
-      !nextBrief.includes("First-Hand Insight & Real Take") &&
-      !nextBrief.includes("Original Proof / Real Data")
-    ) {
+    if (addendum) {
       const missingLines = addendum
         .split("\n")
         .filter((line) => line && !nextBrief.includes(line));
       if (missingLines.length > 0) {
-        nextBrief = [nextBrief, missingLines.join("\n")].filter(Boolean).join("\n\n");
+        // Place USER PRIORITY DIRECTIVES at the very top so every AI stage obeys them first.
+        nextBrief = [missingLines.join("\n"), nextBrief].filter(Boolean).join("\n\n");
       }
     }
+
+    // Auto-detect any competitor domains mentioned inside the Author Prompt
+    const promptDomains = extractCompetitorDomainsFromPrompt(
+      w.humanEdge?.personalTake || "",
+    );
+    if (promptDomains.length > 0) {
+      const merged = Array.from(
+        new Set([...savedCompetitorDomains, ...promptDomains]),
+      ).slice(0, 15);
+      if (merged.length > savedCompetitorDomains.length) {
+        onPatchWorkspace({ competitorDomains: merged });
+      }
+    }
+
     const authorNamePatch =
       !project.authorName?.trim() && activeAuthorProfile?.authorName?.trim()
         ? { authorName: activeAuthorProfile.authorName.trim() }
@@ -264,7 +277,7 @@ export function OnboardingGate({
           <summary className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5 shrink-0" aria-hidden />
-              <span>Add Your Human Edge (+Authority Boost)</span>
+              <span>Author Prompt &amp; Human Edge (Any Language · +E-E-A-T Boost)</span>
             </span>
             <span
               className={
@@ -294,11 +307,11 @@ export function OnboardingGate({
             ) : null}
             <div>
               <label className={s.label} htmlFor="onboarding-human-take">
-                Your Real Take or First-Hand Experience (optional)
+                Your Instructions, First-Hand Insights, or Custom Directives (optional · any language)
               </label>
               <textarea
                 id="onboarding-human-take"
-                rows={2}
+                rows={3}
                 className={s.area}
                 value={w.humanEdge?.personalTake || ""}
                 onChange={(e) =>
@@ -309,7 +322,7 @@ export function OnboardingGate({
                     },
                   })
                 }
-                placeholder="Drop 1–2 quick bullet points: what happened when you actually tried this, or what common mistake should readers avoid?"
+                placeholder="Write naturally in English, Hindi, Urdu, or any language — e.g., 'Make 4 sections with a contrarian hook, analyze ahrefs.com as a competitor, and include my lesson from testing 12 client sites.'"
               />
             </div>
             <div>
