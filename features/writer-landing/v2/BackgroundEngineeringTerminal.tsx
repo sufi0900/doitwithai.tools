@@ -53,22 +53,39 @@ const ENGINEERING_PILLARS = [
 
 export function BackgroundEngineeringTerminal() {
   const [completedCount, setCompletedCount] = useState(0);
+  const [dotCount, setDotCount] = useState(1);
 
-  // Smooth, continuous infinite loop — never stalls midway
+  // Smooth infinite loop — never stalls
   useEffect(() => {
     const isFinished = completedCount >= ENGINE_STEPS.length;
-    const delay = isFinished ? 2600 : 1200;
+    const delay = isFinished ? 2600 : 1300;
     const timer = window.setTimeout(() => {
       setCompletedCount((prev) => (prev >= ENGINE_STEPS.length ? 0 : prev + 1));
     }, delay);
     return () => window.clearTimeout(timer);
   }, [completedCount]);
 
+  // Animated dots (. -> .. -> ...) for active analyzing state
+  useEffect(() => {
+    const dotTimer = window.setInterval(() => {
+      setDotCount((prev) => (prev % 3) + 1);
+    }, 340);
+    return () => window.clearInterval(dotTimer);
+  }, []);
+
   const isFinished = completedCount >= ENGINE_STEPS.length;
   const pct = Math.round((completedCount / ENGINE_STEPS.length) * 100);
+  const dots = ".".repeat(dotCount);
 
   return (
     <section aria-labelledby="engineering-heading" className="my-14 sm:my-20">
+      <style>{`
+        @keyframes diwaTerminalSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
+
       <div className="mx-auto max-w-3xl text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
           <Cpu className="h-3.5 w-3.5" />
@@ -87,7 +104,6 @@ export function BackgroundEngineeringTerminal() {
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)] lg:items-stretch">
-        {/* Live Telemetry Terminal (Emerald Green Checkmarks + Brand Blue Top Progress Bar + Infinite Loop) */}
         <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#0B101D] text-white shadow-xl dark:border-slate-800">
           <div className="flex items-center justify-between border-b border-white/10 bg-[#080C17] px-4 py-3">
             <div className="flex items-center gap-2.5">
@@ -130,7 +146,7 @@ export function BackgroundEngineeringTerminal() {
                     done
                       ? "border-emerald-500/30 bg-emerald-500/[0.08]"
                       : active
-                        ? "border-[#5271FF]/70 bg-[#5271FF]/15"
+                        ? "border-[#5271FF]/80 bg-[#5271FF]/20"
                         : "border-white/[0.06] bg-white/[0.02] opacity-45"
                   }`}
                 >
@@ -139,7 +155,10 @@ export function BackgroundEngineeringTerminal() {
                       {done ? (
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                       ) : active ? (
-                        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#93B4FF]" />
+                        <Loader2
+                          className="h-3.5 w-3.5 shrink-0 text-[#93B4FF]"
+                          style={{ animation: "diwaTerminalSpin 0.85s linear infinite" }}
+                        />
                       ) : (
                         <span className="h-2 w-2 shrink-0 rounded-full bg-slate-600" />
                       )}
@@ -147,7 +166,11 @@ export function BackgroundEngineeringTerminal() {
                     </span>
                   </div>
                   <p className="mt-1 pl-5.5 font-mono text-[10.5px] text-emerald-300/90">
-                    {done ? `✓ ${step.telemetry}` : active ? "Running pass..." : `${step.phase} · Queued`}
+                    {done
+                      ? `✓ ${step.telemetry}`
+                      : active
+                        ? `Analyzing${dots}`
+                        : `${step.phase} · Queued`}
                   </p>
                 </div>
               );
@@ -156,10 +179,10 @@ export function BackgroundEngineeringTerminal() {
 
           <div className="flex items-center justify-between border-t border-white/10 bg-[#080C17] px-4 py-2.5 text-[11px]">
             <span className="inline-flex items-center gap-2 font-mono text-emerald-300">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
               {isFinished
                 ? "10/10 passes complete · 94/100 verified"
-                : `Running pass ${Math.min(completedCount + 1, 10)} of 10...`}
+                : `Running pass ${Math.min(completedCount + 1, 10)} of 10${dots}`}
             </span>
             <span className="inline-flex items-center gap-1 text-slate-400">
               <Link2 className="h-3 w-3 text-[#7C9AFF]" /> Real sitemap links
@@ -167,7 +190,6 @@ export function BackgroundEngineeringTerminal() {
           </div>
         </div>
 
-        {/* Right: 3 Engineering Pillar Cards (Light & Dark Parity) */}
         <div className="flex flex-col justify-between gap-3.5">
           {ENGINEERING_PILLARS.map((pillar) => {
             const Icon = pillar.icon;

@@ -24,7 +24,6 @@ interface RadialChannel {
   preview: string;
 }
 
-// 10 platforms arranged in a true 360° circle around the centered (50%, 50%) "1 Article" core
 const RADIAL_CHANNELS: RadialChannel[] = [
   { id: "linkedin", name: "LinkedIn", short: "in", brandBg: "#0A66C2", format: "Carousel + Post", xPct: 50, yPct: 11, preview: "6-slide authority carousel + executive hook grounded in your Brand DNA." },
   { id: "x", name: "X", short: "X", brandBg: "#0F172A", format: "5-Tweet Thread", xPct: 76, yPct: 20, preview: "1/ Stop counting meta description characters—Google truncates by pixel width." },
@@ -50,7 +49,7 @@ const DOIT_AI_TURNS: ChatTurn[] = [
   {
     id: "geo",
     question: "Which saved articles should we update for AI Overviews first?",
-    thinking: "Scanning 142 synced sitemap URLs & saved Studio drafts...",
+    thinking: "Scanning 142 synced sitemap URLs & saved Studio drafts",
     answer:
       "Start with your 2,658-word Meta Description Guide and Technical Audit Checklist—both already rank positions 4–7 and only need 40-word answer boxes under H2s plus FAQPage schema.",
     chips: ["Inspect: Meta Description Guide", "Open On-Page Workbench"],
@@ -58,7 +57,7 @@ const DOIT_AI_TURNS: ChatTurn[] = [
   {
     id: "links",
     question: "Which existing pages should our new SEO brief link to?",
-    thinking: "Matching topical entities against your live sitemap index...",
+    thinking: "Matching topical entities against your live sitemap index",
     answer:
       "Anchor Section 2 to /guides/keyword-clustering and Section 4 to /blog/internal-linking-framework to strengthen your SEO pillar without cannibalizing rankings.",
     chips: ["4 Sitemap Anchors Found", "Insert Links in Draft"],
@@ -66,7 +65,7 @@ const DOIT_AI_TURNS: ChatTurn[] = [
   {
     id: "gaps",
     question: "What 3 topics close our biggest competitor content gap?",
-    thinking: "Comparing Brand DNA against top-ranking SERP clusters...",
+    thinking: "Comparing Brand DNA against top-ranking SERP clusters",
     answer:
       "Competitors rank for 'B2B content audit template', 'AI search citation checklist', and 'programmatic SEO governance'—none are covered in your sitemap yet.",
     chips: ["Queue 3 Briefs to Calendar", "Open Keyword Research"],
@@ -74,26 +73,30 @@ const DOIT_AI_TURNS: ChatTurn[] = [
 ];
 
 export function DistributionAndDoItAiSection() {
-  // Part 1: Scroll-triggered Radial Pop-Out Animation (matching studio-showcase.mp4 00:01-00:04)
   const hubRef = useRef<HTMLElement>(null);
   const [hubStarted, setHubStarted] = useState(false);
   const [revealedCount, setRevealedCount] = useState(0);
   const [selectedId, setSelectedId] = useState<string>("linkedin");
 
-  // Part 2: Multi-Turn Accumulating AI Chat (typing -> spinner -> reply -> next question in same thread)
-  const chatRef = useRef<HTMLElement>(null);
-  const [chatStarted, setChatStarted] = useState(false);
+  // Infinite Multi-Turn AI Chat (typing -> spinning thinking -> streaming reply -> next turn -> infinite restart)
   const [completedTurns, setCompletedTurns] = useState<ChatTurn[]>([]);
   const [turnIndex, setTurnIndex] = useState(0);
-  const [chatPhase, setChatPhase] = useState<"typing" | "thinking" | "streaming" | "done">("typing");
+  const [chatPhase, setChatPhase] = useState<"typing" | "thinking" | "streaming" | "pause-reset">("typing");
   const [typedLen, setTypedLen] = useState(0);
   const [streamLen, setStreamLen] = useState(0);
+  const [dotCount, setDotCount] = useState(1);
 
   const selectedChannel =
     RADIAL_CHANNELS.find((c) => c.id === selectedId) ?? RADIAL_CHANNELS[0];
   const activeTurn = DOIT_AI_TURNS[turnIndex];
 
-  // Trigger radial pop-out when scrolled into view
+  useEffect(() => {
+    const dotTimer = window.setInterval(() => {
+      setDotCount((prev) => (prev % 3) + 1);
+    }, 340);
+    return () => window.clearInterval(dotTimer);
+  }, []);
+
   useEffect(() => {
     const el = hubRef.current;
     if (!el || typeof IntersectionObserver === "undefined") {
@@ -113,7 +116,6 @@ export function DistributionAndDoItAiSection() {
     return () => obs.disconnect();
   }, []);
 
-  // Sequentially pop out the 10 radial nodes outward from the center
   useEffect(() => {
     if (!hubStarted || revealedCount >= RADIAL_CHANNELS.length) return;
     const timer = window.setTimeout(() => {
@@ -126,29 +128,9 @@ export function DistributionAndDoItAiSection() {
     return () => window.clearTimeout(timer);
   }, [hubStarted, revealedCount]);
 
-  // Trigger multi-turn AI chat when scrolled into view
+  // Continuous infinite multi-turn loop
   useEffect(() => {
-    const el = chatRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setChatStarted(true);
-      return;
-    }
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setChatStarted(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.2 },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
-  // Multi-turn typing -> thinking spinner -> streaming reply -> appends cleanly into thread (NO tab switching!)
-  useEffect(() => {
-    if (!chatStarted || !activeTurn) return;
+    if (!activeTurn) return;
 
     if (chatPhase === "typing") {
       if (typedLen < activeTurn.question.length) {
@@ -167,7 +149,7 @@ export function DistributionAndDoItAiSection() {
       const thinkT = window.setTimeout(() => {
         setStreamLen(0);
         setChatPhase("streaming");
-      }, 1450);
+      }, 1500);
       return () => window.clearTimeout(thinkT);
     }
 
@@ -175,7 +157,7 @@ export function DistributionAndDoItAiSection() {
       if (streamLen < activeTurn.answer.length) {
         const sT = window.setTimeout(() => {
           setStreamLen((prev) => Math.min(activeTurn.answer.length, prev + 5));
-        }, 36);
+        }, 34);
         return () => window.clearTimeout(sT);
       }
       const doneT = window.setTimeout(() => {
@@ -188,21 +170,22 @@ export function DistributionAndDoItAiSection() {
           setStreamLen(0);
           setChatPhase("typing");
         } else {
-          setChatPhase("done");
+          setChatPhase("pause-reset");
         }
-      }, 1200);
+      }, 1400);
       return () => window.clearTimeout(doneT);
     }
-  }, [chatStarted, chatPhase, typedLen, streamLen, turnIndex, activeTurn]);
 
-  function replayChatDemo() {
-    setCompletedTurns([]);
-    setTurnIndex(0);
-    setTypedLen(0);
-    setStreamLen(0);
-    setChatPhase("typing");
-    setChatStarted(true);
-  }
+    // Hold complete 3-turn conversation for 3.2s, then seamlessly restart infinitely
+    const resetT = window.setTimeout(() => {
+      setCompletedTurns([]);
+      setTurnIndex(0);
+      setTypedLen(0);
+      setStreamLen(0);
+      setChatPhase("typing");
+    }, 3200);
+    return () => window.clearTimeout(resetT);
+  }, [chatPhase, typedLen, streamLen, turnIndex, activeTurn]);
 
   function runSpecificQuestion(idx: number) {
     const chosen = DOIT_AI_TURNS[idx];
@@ -211,11 +194,19 @@ export function DistributionAndDoItAiSection() {
     setTypedLen(0);
     setStreamLen(0);
     setChatPhase("typing");
-    setChatStarted(true);
   }
+
+  const dots = ".".repeat(dotCount);
 
   return (
     <div className="space-y-12 sm:space-y-16">
+      <style>{`
+        @keyframes diwaAssistantSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
+
       {/* ── PART 1: TRUE 360° RADIAL 10-CHANNEL DISTRIBUTION HUB ─────────── */}
       <section
         ref={hubRef}
@@ -253,9 +244,7 @@ export function DistributionAndDoItAiSection() {
           </button>
         </div>
 
-        {/* Desktop True 360° Circular Radial Stage */}
         <div className="relative mt-8 hidden h-[540px] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-b from-slate-50 via-[#EEF2FF]/50 to-slate-50 dark:border-slate-800/80 dark:from-[#080E1C] dark:via-[#0D162C] dark:to-[#080E1C] lg:block">
-          {/* Animated Radial Connector Lines */}
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
@@ -272,7 +261,7 @@ export function DistributionAndDoItAiSection() {
                   y1="50"
                   x2={visible ? ch.xPct : 50}
                   y2={visible ? ch.yPct : 50}
-                  stroke={isSelected ? "#5271FF" : "#5271FF"}
+                  stroke="#5271FF"
                   strokeOpacity={visible ? (isSelected ? 0.9 : 0.35) : 0}
                   strokeWidth={isSelected ? "0.45" : "0.25"}
                   style={{ transition: "all 500ms cubic-bezier(0.22, 1, 0.36, 1)" }}
@@ -281,7 +270,6 @@ export function DistributionAndDoItAiSection() {
             })}
           </svg>
 
-          {/* Center Glowing 1 Article Core */}
           <div className="absolute left-1/2 top-1/2 z-20 flex h-40 w-40 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-[#5271FF] bg-white text-center shadow-[0_0_60px_-10px_rgba(82,113,255,0.55)] dark:bg-[#0B1222]">
             <span className="text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[#4A6CF7] dark:text-[#93B4FF]">
               Source Asset
@@ -295,7 +283,6 @@ export function DistributionAndDoItAiSection() {
             </span>
           </div>
 
-          {/* 10 Orbiting Platform Nodes Popping Out From Center */}
           {RADIAL_CHANNELS.map((ch, idx) => {
             const visible = idx < revealedCount;
             const isSelected = ch.id === selectedId;
@@ -339,7 +326,6 @@ export function DistributionAndDoItAiSection() {
           })}
         </div>
 
-        {/* Mobile/Tablet Responsive Grid Fallback */}
         <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:hidden">
           {RADIAL_CHANNELS.map((ch) => {
             const isSelected = ch.id === selectedId;
@@ -372,7 +358,6 @@ export function DistributionAndDoItAiSection() {
           })}
         </div>
 
-        {/* Active Channel Preview Bar */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/[0.05] px-4 py-3 dark:bg-[#5271FF]/10">
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
@@ -388,14 +373,12 @@ export function DistributionAndDoItAiSection() {
         </div>
       </section>
 
-      {/* ── PART 2: DOIT AI SITE-AWARE ASSISTANT (MULTI-TURN TYPING + SPINNER) ─ */}
+      {/* ── PART 2: INFINITE MULTI-TURN DOIT AI ASSISTANT WITH SPINNING SPINNER ─ */}
       <section
-        ref={chatRef}
         aria-labelledby="doit-ai-heading"
         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
       >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.25fr)] lg:items-start">
-          {/* Left Copy & Clickable Prompts */}
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
               <Bot className="h-3.5 w-3.5" />
@@ -409,13 +392,13 @@ export function DistributionAndDoItAiSection() {
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
               Ask multi-step editorial questions across your connected domain. DoIt AI reads your
-              Brand DNA, synced sitemap URLs, saved articles, and keyword gaps in one thread.
+              Brand DNA, synced sitemap URLs, saved articles, and keyword gaps in one continuous thread.
             </p>
 
             <div className="mt-5 space-y-2">
               {DOIT_AI_TURNS.map((item, idx) => {
                 const isDone = completedTurns.some((t) => t.id === item.id);
-                const isCurrent = idx === turnIndex && chatPhase !== "done";
+                const isCurrent = idx === turnIndex && chatPhase !== "pause-reset";
                 return (
                   <button
                     key={item.id}
@@ -436,18 +419,8 @@ export function DistributionAndDoItAiSection() {
                 );
               })}
             </div>
-
-            <button
-              type="button"
-              onClick={replayChatDemo}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-bold text-[#4A6CF7] transition hover:bg-[#5271FF]/20 dark:text-[#93B4FF]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Replay Conversation
-            </button>
           </div>
 
-          {/* Right: Multi-Turn Accumulating AI Chat Window */}
           <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/70 shadow-lg dark:border-slate-800 dark:bg-[#0B101D]">
             <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-[#0F172A]">
               <div className="flex items-center gap-2.5">
@@ -470,9 +443,7 @@ export function DistributionAndDoItAiSection() {
               </span>
             </div>
 
-            {/* Multi-Turn Message Thread */}
             <div className="flex max-h-[420px] min-h-[340px] flex-col gap-3.5 overflow-y-auto p-4 sm:p-5">
-              {/* Completed Previous Q&As Stay Visible */}
               {completedTurns.map((turn) => (
                 <React.Fragment key={turn.id}>
                   <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-[#5271FF] px-4 py-2.5 text-xs font-semibold leading-relaxed text-white shadow-sm">
@@ -497,8 +468,7 @@ export function DistributionAndDoItAiSection() {
                 </React.Fragment>
               ))}
 
-              {/* Active Turn (Thinking Spinner or Streaming Reply) */}
-              {chatPhase !== "done" && chatPhase !== "typing" && activeTurn && (
+              {chatPhase !== "pause-reset" && chatPhase !== "typing" && activeTurn && (
                 <>
                   <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-[#5271FF] px-4 py-2.5 text-xs font-semibold leading-relaxed text-white shadow-sm">
                     {activeTurn.question}
@@ -507,15 +477,21 @@ export function DistributionAndDoItAiSection() {
                   {chatPhase === "thinking" ? (
                     <div className="mr-auto max-w-[88%] rounded-2xl rounded-bl-sm border border-[#5271FF]/35 bg-white px-4 py-3 shadow-xs dark:bg-[#11192C]">
                       <div className="flex items-center gap-2 text-xs font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
-                        <Loader2 className="h-4 w-4 animate-spin text-[#5271FF]" />
-                        <span>{activeTurn.thinking}</span>
+                        <Loader2
+                          className="h-4 w-4 shrink-0 text-[#5271FF]"
+                          style={{ animation: "diwaAssistantSpin 0.85s linear infinite" }}
+                        />
+                        <span>
+                          {activeTurn.thinking}
+                          {dots}
+                        </span>
                       </div>
                     </div>
                   ) : (
                     <div className="mr-auto max-w-[92%] rounded-2xl rounded-bl-sm border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-[#11192C]">
                       <p className="text-xs leading-relaxed text-slate-800 dark:text-slate-200">
                         {activeTurn.answer.slice(0, streamLen)}
-                        <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-[#5271FF] align-middle" />
+                        <span className="ml-0.5 inline-block h-3.5 w-1.5 bg-[#5271FF] align-middle" />
                       </p>
                     </div>
                   )}
@@ -523,13 +499,12 @@ export function DistributionAndDoItAiSection() {
               )}
             </div>
 
-            {/* Live Typing Input Bar */}
             <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-[#0F172A]">
               <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
                 {chatPhase === "typing" && activeTurn ? (
                   <>
                     {activeTurn.question.slice(0, typedLen)}
-                    <span className="ml-0.5 inline-block h-3.5 w-1 animate-pulse bg-[#5271FF] align-middle" />
+                    <span className="ml-0.5 inline-block h-3.5 w-1 bg-[#5271FF] align-middle" />
                   </>
                 ) : (
                   <span className="text-slate-400">
