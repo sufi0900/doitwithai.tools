@@ -19,6 +19,7 @@ import {
   type LucideIcon,
   MessageCircle,
   Monitor,
+  MousePointer2,
   Plus,
   RefreshCw,
   Repeat2,
@@ -41,7 +42,7 @@ type TabId =
   | "article-ai"
   | "social";
 
-type BlockKind = "h1" | "h2" | "h3" | "p" | "ul";
+type BlockKind = "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "ul";
 
 interface EditorBlock {
   id: string;
@@ -111,6 +112,7 @@ const INITIAL_NLP_TERMS: NlpTerm[] = [
 
 interface ReadabilitySentence {
   id: string;
+  lead: string;
   severity: "very-hard" | "hard" | "wordy" | "clean";
   original: string;
   simplified: string;
@@ -119,41 +121,46 @@ interface ReadabilitySentence {
 const INITIAL_READABILITY_SENTENCES: ReadabilitySentence[] = [
   {
     id: "r1",
+    lead: "Collect",
     severity: "clean",
-    original: "The final step is to embed the AI-crafted snippet into your CMS and track CTR.",
-    simplified: "The final step is to embed the AI-crafted snippet into your CMS and track CTR.",
+    original: "page-level data: URL, headline, primary keyword, and a brief outline of the page's core value.",
+    simplified: "page-level data: URL, headline, primary keyword, and a brief outline of the page's core value.",
   },
   {
     id: "r2",
+    lead: "Generate",
     severity: "very-hard",
     original:
-      "Generate the snippet by feeding structured page-level metadata, primary keywords, and competing SERP signals into the generator while simultaneously enforcing pixel-width thresholds and brand-voice constraints.",
+      "the snippet by feeding structured page-level metadata, primary keywords, and competing SERP signals into the generator while simultaneously enforcing pixel-width thresholds and brand-voice constraints.",
     simplified:
-      "Feed your URL, primary keyword, and outline into the generator. Keep length between 150–160 characters so Google displays the full message.",
+      "the snippet by feeding your URL, keyword, and outline into Studio. Keep length between 150–160 characters so Google shows the full message.",
   },
   {
     id: "r3",
+    lead: "Validate",
     severity: "very-hard",
     original:
-      "Validate quality systematically by benchmarking the draft against top-ranking competitor snippets, eliminating repetitive phrasing, and confirming alignment with your H1 headline before publishing.",
+      "quality systematically by benchmarking the draft against top-ranking competitor snippets, eliminating repetitive phrasing, and confirming alignment with your H1 headline before publishing.",
     simplified:
-      "Check the draft against top search results. Remove filler words and make sure it matches your headline.",
+      "quality against top search results. Remove filler words and confirm alignment with your H1 headline.",
   },
   {
     id: "r4",
+    lead: "Deploy",
     severity: "hard",
     original:
-      "Deploy and test: insert the snippet into your CMS, run a Google Search Console preview, and watch click-through rate over the next 30 days.",
+      "and test: insert the snippet into your CMS, run a Google Search Console preview, and watch click-through rate over the next 30 days.",
     simplified:
-      "Publish the snippet in your CMS. Track click-through rate in Google Search Console over the next 30 days.",
+      "and test in your CMS. Track click-through rate in Google Search Console over the next 30 days.",
   },
   {
     id: "r5",
+    lead: "Refresh",
     severity: "wordy",
     original:
-      "In order to achieve significantly better organic visibility, teams should basically review underperforming snippets on a monthly cadence.",
+      "underperforming pages in order to achieve significantly better organic visibility by basically reviewing CTR drops on a monthly cadence.",
     simplified:
-      "To lift organic clicks, review underperforming snippets every month.",
+      "underperforming pages every month to lift organic click-through rate.",
   },
 ];
 
@@ -190,7 +197,7 @@ const ARTICLE_AI_SCENARIOS: AiScenario[] = [
   {
     id: "hook",
     prompt: "Improve the intro hook for AI Overviews",
-    thinkingLabel: "Rewriting intro hook for Google & AI Overviews...",
+    thinkingLabel: "Rewriting intro hook for Google & AI Overviews",
     summary: "Sharpened the opening paragraph to connect entity structure directly with AI answer-engine citations.",
     beforeText:
       "Many websites publish isolated blog articles targeting disconnected keywords. Without a structured topical map, search engines struggle to recognize subject depth and authority across your domain.",
@@ -201,7 +208,7 @@ const ARTICLE_AI_SCENARIOS: AiScenario[] = [
   {
     id: "aeo",
     prompt: "Tighten lead answer to 40 words",
-    thinkingLabel: "Structuring 40-word answer block with verified entity signals...",
+    thinkingLabel: "Structuring 40-word answer block with entity signals",
     summary: "Condensed the lead answer to 38 words with explicit entity framing so Google AI Overviews extract it cleanly.",
     beforeText:
       "When you optimize content for search, you should think about how both traditional search algorithms and newer AI systems read your headings and paragraphs to decide what to show.",
@@ -212,7 +219,7 @@ const ARTICLE_AI_SCENARIOS: AiScenario[] = [
   {
     id: "cta",
     prompt: "Add a crisp takeaway summary",
-    thinkingLabel: "Drafting scannable key takeaway callout...",
+    thinkingLabel: "Drafting scannable key takeaway callout",
     summary: "Added an actionable 2-line takeaway anchored to your sitemap and internal linking workflow.",
     beforeText:
       "Remember to review your articles regularly and make sure your links and headings stay organized over time.",
@@ -373,17 +380,18 @@ const TABS: Array<{ id: TabId; label: string; icon: LucideIcon }> = [
 
 export default function FlagshipStudioSimulatorV2() {
   const [activeTab, setActiveTab] = useState<TabId>("editor");
+  const [dotCount, setDotCount] = useState(1);
 
-  // Tab 1: Pure Rich-Text Editor State
+  // Tab 1: Pure Plain-Paper Rich-Text Editor
   const [blocks, setBlocks] = useState<EditorBlock[]>(INITIAL_BLOCKS);
   const [selectedBlockId, setSelectedBlockId] = useState<string>("b2");
 
-  // Tab 2: Content Score & NLP State
+  // Tab 2: Content Score & NLP
   const [nlpTerms, setNlpTerms] = useState<NlpTerm[]>(INITIAL_NLP_TERMS);
   const [benchmarking, setBenchmarking] = useState(false);
   const [benchmarked, setBenchmarked] = useState(false);
 
-  // Tab 3: Meta & SERP State
+  // Tab 3: Meta & SERP
   const [metaTitle, setMetaTitle] = useState(
     "How to Write Perfect Meta Descriptions with AI (2026 Guide)",
   );
@@ -394,26 +402,27 @@ export default function FlagshipStudioSimulatorV2() {
   const [serpMode, setSerpMode] = useState<"desktop" | "mobile" | "ai">("desktop");
   const [aiEngine, setAiEngine] = useState<"aio" | "perplexity" | "chatgpt">("aio");
 
-  // Tab 4: Readability State
+  // Tab 4: Plain-Paper Inline Readability
   const [sentences, setSentences] = useState<ReadabilitySentence[]>(INITIAL_READABILITY_SENTENCES);
   const [audience, setAudience] = useState("General web readers (grade 9)");
   const [clarityApplied, setClarityApplied] = useState(false);
   const [activeFilter, setActiveFilter] = useState<"all" | "very-hard" | "hard" | "wordy">("all");
 
-  // Tab 5: Keyword Planner State
+  // Tab 5: Keyword Planner
   const [kwFilter, setKwFilter] = useState<"all" | "high" | "Commercial" | "Informational">("all");
   const [queuedKeywords, setQueuedKeywords] = useState<string[]>([]);
 
-  // Tab 6: Animated Article AI State (typing -> thinking spinner -> proposed -> shimmer apply -> loop)
+  // Tab 6: Motion-Graphic Article AI (typing -> spinner -> proposed -> cursor-click -> flying transfer -> shimmer -> loop)
   const [aiScenarioIdx, setAiScenarioIdx] = useState(0);
-  const [aiPhase, setAiPhase] = useState<"typing" | "thinking" | "proposed" | "applied">("typing");
+  const [aiPhase, setAiPhase] = useState<
+    "typing" | "thinking" | "proposed" | "cursor-click" | "flying" | "applied"
+  >("typing");
   const [typedPromptLen, setTypedPromptLen] = useState(0);
   const [customAiPrompt, setCustomAiPrompt] = useState("");
   const [shimmerActive, setShimmerActive] = useState(false);
-  const [aiManualOverride, setAiManualOverride] = useState(false);
   const shimmerTimerRef = useRef<number | null>(null);
 
-  // Tab 7: Social Studio State
+  // Tab 7: Social Studio
   const [activeSocialId, setActiveSocialId] = useState("linkedin");
   const [copiedSocial, setCopiedSocial] = useState(false);
 
@@ -454,7 +463,14 @@ export default function FlagshipStudioSimulatorV2() {
   const currentScenario = ARTICLE_AI_SCENARIOS[aiScenarioIdx];
   const currentSocial = SOCIAL_PACKS.find((p) => p.id === activeSocialId) ?? SOCIAL_PACKS[0];
 
-  // Auto-animated Article AI workflow when Tab 6 is active
+  useEffect(() => {
+    const dotTimer = window.setInterval(() => {
+      setDotCount((prev) => (prev % 3) + 1);
+    }, 340);
+    return () => window.clearInterval(dotTimer);
+  }, []);
+
+  // Full Motion-Graphic Article AI Sequence
   useEffect(() => {
     if (activeTab !== "article-ai") return;
 
@@ -463,40 +479,44 @@ export default function FlagshipStudioSimulatorV2() {
       if (typedPromptLen < targetLen) {
         const t = window.setTimeout(() => {
           setTypedPromptLen((prev) => Math.min(targetLen, prev + 2));
-        }, 42);
+        }, 40);
         return () => window.clearTimeout(t);
       }
-      const sendTimer = window.setTimeout(() => {
-        setAiPhase("thinking");
-      }, 450);
+      const sendTimer = window.setTimeout(() => setAiPhase("thinking"), 420);
       return () => window.clearTimeout(sendTimer);
     }
 
     if (aiPhase === "thinking") {
-      const thinkTimer = window.setTimeout(() => {
-        setAiPhase("proposed");
-      }, 1450);
+      const thinkTimer = window.setTimeout(() => setAiPhase("proposed"), 1550);
       return () => window.clearTimeout(thinkTimer);
     }
 
-    if (aiPhase === "proposed" && !aiManualOverride) {
+    if (aiPhase === "proposed") {
+      const cursorTimer = window.setTimeout(() => setAiPhase("cursor-click"), 950);
+      return () => window.clearTimeout(cursorTimer);
+    }
+
+    if (aiPhase === "cursor-click") {
+      const flyTimer = window.setTimeout(() => setAiPhase("flying"), 700);
+      return () => window.clearTimeout(flyTimer);
+    }
+
+    if (aiPhase === "flying") {
       const applyTimer = window.setTimeout(() => {
         setAiPhase("applied");
         setShimmerActive(true);
-        shimmerTimerRef.current = window.setTimeout(() => setShimmerActive(false), 1200);
-      }, 1500);
+        shimmerTimerRef.current = window.setTimeout(() => setShimmerActive(false), 1400);
+      }, 720);
       return () => window.clearTimeout(applyTimer);
     }
 
-    if (aiPhase === "applied" && !aiManualOverride) {
-      const nextTimer = window.setTimeout(() => {
-        setAiScenarioIdx((prev) => (prev + 1) % ARTICLE_AI_SCENARIOS.length);
-        setTypedPromptLen(0);
-        setAiPhase("typing");
-      }, 3600);
-      return () => window.clearTimeout(nextTimer);
-    }
-  }, [activeTab, aiPhase, typedPromptLen, aiScenarioIdx, aiManualOverride, currentScenario.prompt.length]);
+    const nextTimer = window.setTimeout(() => {
+      setAiScenarioIdx((prev) => (prev + 1) % ARTICLE_AI_SCENARIOS.length);
+      setTypedPromptLen(0);
+      setAiPhase("typing");
+    }, 3600);
+    return () => window.clearTimeout(nextTimer);
+  }, [activeTab, aiPhase, typedPromptLen, aiScenarioIdx, currentScenario.prompt.length]);
 
   useEffect(() => {
     return () => {
@@ -513,7 +533,7 @@ export default function FlagshipStudioSimulatorV2() {
     const newBlock: EditorBlock = {
       id: newId,
       kind: "p",
-      text: "New paragraph — click here to type or use the toolbar above to convert to H1, H2, H3, or a bullet list.",
+      text: "Type your next paragraph here, or choose H1–H6 from the toolbar above.",
     };
     setBlocks((prev) => {
       const idx = prev.findIndex((b) => b.id === selectedBlockId);
@@ -567,17 +587,10 @@ export default function FlagshipStudioSimulatorV2() {
   }
 
   function triggerAiScenario(index: number) {
-    setAiManualOverride(false);
     setAiScenarioIdx(index);
     setTypedPromptLen(0);
     setAiPhase("typing");
     setShimmerActive(false);
-  }
-
-  function applyAiRevision() {
-    setAiPhase("applied");
-    setShimmerActive(true);
-    shimmerTimerRef.current = window.setTimeout(() => setShimmerActive(false), 1200);
   }
 
   function handleCustomAiSubmit(event: React.FormEvent) {
@@ -601,12 +614,35 @@ export default function FlagshipStudioSimulatorV2() {
   const descPx = Math.round(metaDesc.length * 5.9);
   const arcCircumference = Math.PI * 66;
   const arcOffset = arcCircumference * (1 - contentScore / 100);
+  const dots = ".".repeat(dotCount);
 
   return (
     <section
       aria-label="Interactive DoIt With AI Studio Workspace"
       className="mx-auto mt-10 w-full max-w-[1220px] px-4 sm:px-6"
     >
+      <style>{`
+        @keyframes diwaStudioSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes diwaFlyToDraft {
+          0% { transform: translate(220px, 60px) scale(0.95); opacity: 0.95; }
+          65% { transform: translate(-24px, -10px) scale(1.04); opacity: 1; }
+          100% { transform: translate(-110px, -18px) scale(0.86); opacity: 0; }
+        }
+        @keyframes diwaShimmerSweep {
+          0% { transform: translateX(-110%); }
+          100% { transform: translateX(130%); }
+        }
+        @keyframes diwaCursorClick {
+          0% { transform: translate(28px, 24px) scale(1); opacity: 0; }
+          45% { transform: translate(0px, 0px) scale(1); opacity: 1; }
+          70% { transform: translate(0px, 0px) scale(0.85); opacity: 1; }
+          100% { transform: translate(0px, 0px) scale(1); opacity: 1; }
+        }
+      `}</style>
+
       <div className="overflow-hidden rounded-[22px] border border-slate-200/90 bg-white shadow-[0_24px_70px_-24px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-[#0B1222] dark:shadow-[0_30px_90px_-20px_rgba(0,0,0,0.65)]">
         {/* Top Studio Window Chrome */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/90 bg-slate-50/90 px-4 py-3 dark:border-slate-800/90 dark:bg-[#0F172A]/95">
@@ -627,7 +663,7 @@ export default function FlagshipStudioSimulatorV2() {
 
           <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/25 bg-[#5271FF]/10 px-2.5 py-1 text-[#4A6CF7] dark:text-[#93B4FF]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#5271FF]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" />
               Live Interactive Workspace
             </span>
           </div>
@@ -652,7 +688,6 @@ export default function FlagshipStudioSimulatorV2() {
                     if (tab.id === "article-ai") {
                       setTypedPromptLen(0);
                       setAiPhase("typing");
-                      setAiManualOverride(false);
                     }
                   }}
                   className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
@@ -688,6 +723,9 @@ export default function FlagshipStudioSimulatorV2() {
 
           {/* Main Interactive Area */}
           <div className="flex min-w-0 flex-col bg-white dark:bg-[#0B1222]">
+            {/* ==============================================================
+                TAB 1: SEAMLESS PLAIN-PAPER EDITOR (H1-H6, ZERO SEPARATION BOXES)
+               ============================================================== */}
             {activeTab === "editor" && (
               <div className="flex h-full flex-col">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/90 bg-slate-50/70 px-4 py-2.5 dark:border-slate-800 dark:bg-[#0F172A]/80">
@@ -704,6 +742,9 @@ export default function FlagshipStudioSimulatorV2() {
                       <option value="h1">Heading 1</option>
                       <option value="h2">Heading 2</option>
                       <option value="h3">Heading 3</option>
+                      <option value="h4">Heading 4</option>
+                      <option value="h5">Heading 5</option>
+                      <option value="h6">Heading 6</option>
                       <option value="ul">Bullet List</option>
                     </select>
 
@@ -771,7 +812,7 @@ export default function FlagshipStudioSimulatorV2() {
                       onClick={addParagraphAfterSelected}
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#5271FF]/50 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                     >
-                      <Plus size={12} /> Add Block
+                      <Plus size={12} /> Add Paragraph
                     </button>
                     <button
                       type="button"
@@ -786,11 +827,12 @@ export default function FlagshipStudioSimulatorV2() {
                   </div>
 
                   <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    <span>{editorWordCount} words · Editable Canvas</span>
+                    <span>{editorWordCount} words · Editable Document</span>
                   </div>
                 </div>
 
-                <div className="max-h-[555px] space-y-5 overflow-y-auto px-5 py-6 sm:px-8">
+                {/* Seamless Plain-Paper Article Sheet */}
+                <div className="max-h-[560px] space-y-5 overflow-y-auto px-6 py-6 sm:px-10">
                   <div className="relative overflow-hidden rounded-2xl border border-[#5271FF]/30 bg-gradient-to-br from-[#1D3CE0] via-[#2B52F5] to-[#0F1F5C] p-6 text-center text-white shadow-lg sm:p-8">
                     <div className="relative mx-auto max-w-xl">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-100">
@@ -808,55 +850,43 @@ export default function FlagshipStudioSimulatorV2() {
                     </div>
                   </div>
 
-                  <div className="space-y-2.5">
+                  {/* Seamless Document Blocks — Zero Borders or Box Separations */}
+                  <div className="space-y-3">
                     {blocks.map((block) => {
-                      const isSelected = block.id === selectedBlockId;
                       const styleClasses = [
                         block.bold ? "font-bold" : "",
                         block.italic ? "italic" : "",
                         block.underline ? "underline underline-offset-4" : "",
                       ].join(" ");
 
-                      const kindClasses =
-                        block.kind === "h1"
-                          ? "text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white"
-                          : block.kind === "h2"
-                            ? "text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white pt-1"
-                            : block.kind === "h3"
-                              ? "text-sm sm:text-base font-bold text-[#4A6CF7] dark:text-[#93B4FF]"
-                              : "text-sm leading-relaxed text-slate-700 dark:text-slate-300";
+                      const kindClasses: Record<BlockKind, string> = {
+                        h1: "text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight",
+                        h2: "text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white pt-2",
+                        h3: "text-base sm:text-lg font-bold text-slate-900 dark:text-white pt-1",
+                        h4: "text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100",
+                        h5: "text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200",
+                        h6: "text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400",
+                        p: "text-sm leading-7 text-slate-700 dark:text-slate-300",
+                        ul: "text-sm leading-7 text-slate-700 dark:text-slate-300 pl-4 border-l-2 border-[#5271FF]/40",
+                      };
 
                       return (
-                        <div
+                        <textarea
                           key={block.id}
+                          aria-label={`Editable ${block.kind}`}
+                          onFocus={() => setSelectedBlockId(block.id)}
                           onClick={() => setSelectedBlockId(block.id)}
-                          className={`group relative rounded-xl border px-3.5 py-2.5 transition ${
-                            isSelected
-                              ? "border-[#5271FF]/60 bg-[#5271FF]/[0.04] ring-2 ring-[#5271FF]/15 dark:bg-[#5271FF]/[0.08]"
-                              : "border-transparent hover:border-slate-200 dark:hover:border-slate-800"
-                          }`}
-                        >
-                          <span className="mb-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                            {block.kind === "ul" ? "Bullet List" : block.kind.toUpperCase()}
-                          </span>
-                          {block.kind === "ul" ? (
-                            <textarea
-                              aria-label="Editable bullet list"
-                              rows={Math.max(2, block.text.split("\n").length)}
-                              value={block.text}
-                              onChange={(e) => updateBlock(block.id, { text: e.target.value })}
-                              className={`w-full resize-none bg-transparent text-sm leading-relaxed text-slate-700 focus:outline-none dark:text-slate-300 ${styleClasses}`}
-                            />
-                          ) : (
-                            <textarea
-                              aria-label={`Editable ${block.kind}`}
-                              rows={block.kind === "p" ? 3 : 1}
-                              value={block.text}
-                              onChange={(e) => updateBlock(block.id, { text: e.target.value })}
-                              className={`w-full resize-none bg-transparent focus:outline-none ${kindClasses} ${styleClasses}`}
-                            />
-                          )}
-                        </div>
+                          rows={
+                            block.kind === "ul"
+                              ? Math.max(2, block.text.split("\n").length)
+                              : block.kind === "p"
+                                ? Math.max(2, Math.ceil(block.text.length / 95))
+                                : 1
+                          }
+                          value={block.text}
+                          onChange={(e) => updateBlock(block.id, { text: e.target.value })}
+                          className={`block w-full resize-none rounded-md bg-transparent px-1 py-0.5 transition focus:bg-[#5271FF]/[0.04] focus:outline-none dark:focus:bg-[#5271FF]/[0.08] ${kindClasses[block.kind]} ${styleClasses}`}
+                        />
                       );
                     })}
                   </div>
@@ -888,11 +918,11 @@ export default function FlagshipStudioSimulatorV2() {
                     </table>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
-                      Frequently Asked Questions (FAQPage Schema Ready)
-                    </p>
-                    <div className="mt-3 space-y-2.5 text-xs">
+                  <div className="pt-2">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      Frequently Asked Questions
+                    </h3>
+                    <div className="mt-2.5 space-y-2.5 text-xs leading-relaxed">
                       <div>
                         <p className="font-bold text-slate-900 dark:text-white">
                           Does Google always display my custom meta description?
@@ -967,9 +997,16 @@ export default function FlagshipStudioSimulatorV2() {
                           onClick={runLiveBenchmark}
                           className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 shadow-sm transition hover:border-[#5271FF]/50 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
                         >
-                          <RefreshCw size={13} className={benchmarking ? "animate-spin" : ""} />
+                          <RefreshCw
+                            size={13}
+                            style={
+                              benchmarking
+                                ? { animation: "diwaStudioSpin 0.85s linear infinite" }
+                                : undefined
+                            }
+                          />
                           {benchmarking
-                            ? "Scanning Top 10 SERP..."
+                            ? `Scanning Top 10 SERP${dots}`
                             : benchmarked
                               ? "Benchmarked vs. Top 10 ✓"
                               : "Benchmark against live competitors"}
@@ -986,7 +1023,6 @@ export default function FlagshipStudioSimulatorV2() {
                     </div>
                   </div>
 
-                  {/* Section-Level Audit Matrix (Eliminates Empty Bottom Space) */}
                   <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/60">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       On-Page &amp; AI Citation Checks
@@ -1390,18 +1426,17 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
+            {/* ==============================================================
+                TAB 4: SEAMLESS PLAIN-PAPER READABILITY (NO SEPARATE BOXES)
+               ============================================================== */}
             {activeTab === "readability" && (
               <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_340px] md:divide-x md:divide-y-0">
-                <div className="max-h-[555px] overflow-y-auto p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-                    <div>
-                      <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                        Conclusion &amp; Key Takeaways
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Highlighted sentences mirror Studio&apos;s live Readability overlay. Click any sentence to edit or apply 1-click clarity fixes.
-                      </p>
-                    </div>
+                {/* Left: Natural Continuous Article Sheet with Inline Color Underlines */}
+                <div className="max-h-[555px] overflow-y-auto px-6 py-6 sm:px-9">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                      Conclusion &amp; Key Takeaways
+                    </h3>
                     {clarityApplied && (
                       <button
                         type="button"
@@ -1413,56 +1448,48 @@ export default function FlagshipStudioSimulatorV2() {
                     )}
                   </div>
 
-                  <div className="mt-2 space-y-3">
+                  <h4 className="mt-4 text-sm font-bold text-slate-800 dark:text-slate-100">
+                    Summary of the AI Meta Description Workflow
+                  </h4>
+                  <p className="mt-2 text-sm leading-7 text-slate-700 dark:text-slate-300">
+                    The final step is to embed the AI-crafted snippet into your CMS and monitor
+                    performance. The workflow folds into five core actions:
+                  </p>
+
+                  <ul className="mt-4 space-y-3 pl-5 list-disc text-sm leading-7 text-slate-800 dark:text-slate-200">
                     {sentences.map((item) => {
                       const dimmed =
                         activeFilter !== "all" && item.severity !== activeFilter;
-                      const highlightClasses =
+                      const inlineHighlight =
                         item.severity === "very-hard"
-                          ? "border-rose-500/40 bg-rose-500/12 text-slate-900 underline decoration-rose-500/80 decoration-2 underline-offset-4 dark:bg-rose-500/18 dark:text-rose-50"
+                          ? "rounded bg-rose-500/15 px-1 underline decoration-rose-500 decoration-2 underline-offset-4 dark:bg-rose-500/20"
                           : item.severity === "hard"
-                            ? "border-amber-500/40 bg-amber-500/15 text-slate-900 underline decoration-amber-500/80 decoration-2 underline-offset-4 dark:bg-amber-500/18 dark:text-amber-50"
+                            ? "rounded bg-amber-500/18 px-1 underline decoration-amber-500 decoration-2 underline-offset-4 dark:bg-amber-500/22"
                             : item.severity === "wordy"
-                              ? "border-[#5271FF]/40 bg-[#5271FF]/12 text-slate-900 underline decoration-[#5271FF]/80 decoration-2 underline-offset-4 dark:bg-[#5271FF]/18 dark:text-blue-50"
-                              : "border-emerald-500/25 bg-emerald-500/[0.06] text-slate-800 dark:text-slate-200";
+                              ? "rounded bg-[#5271FF]/15 px-1 underline decoration-[#5271FF] decoration-2 underline-offset-4 dark:bg-[#5271FF]/22"
+                              : "";
 
                       return (
-                        <div
+                        <li
                           key={item.id}
-                          className={`rounded-xl border p-3 transition ${highlightClasses} ${
-                            dimmed ? "opacity-35" : "opacity-100"
-                          }`}
+                          className={`transition-opacity ${dimmed ? "opacity-30" : "opacity-100"}`}
                         >
-                          <div className="mb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
-                            <span>
-                              {item.severity === "very-hard"
-                                ? "Very hard sentence — split or simplify"
-                                : item.severity === "hard"
-                                  ? "Hard-to-read (22+ words)"
-                                  : item.severity === "wordy"
-                                    ? "Wordy phrase & weak qualifier"
-                                    : "Clear · Grade 8 ✓"}
-                            </span>
-                          </div>
-                          <textarea
-                            aria-label="Editable readability sentence"
-                            rows={item.original.length > 120 ? 3 : 2}
-                            value={item.original}
-                            onChange={(e) =>
-                              setSentences((prev) =>
-                                prev.map((s) =>
-                                  s.id === item.id ? { ...s, original: e.target.value } : s,
-                                ),
-                              )
-                            }
-                            className="w-full resize-none bg-transparent text-xs leading-relaxed focus:outline-none sm:text-[13px]"
-                          />
-                        </div>
+                          <span className={inlineHighlight}>
+                            <strong>{item.lead}</strong> {item.original}
+                          </span>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
+
+                  <p className="mt-5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    Click any category counter on the right to isolate sentences, or click{" "}
+                    <strong>Suggest Clarity Edits</strong> to simplify all highlighted sentences in
+                    one click.
+                  </p>
                 </div>
 
+                {/* Right: Readability & Human Burstiness Panel */}
                 <div className="bg-slate-50/60 p-5 dark:bg-[#0D1526]/80">
                   <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-center dark:border-slate-800 dark:bg-slate-900/70">
                     <div>
@@ -1694,11 +1721,24 @@ export default function FlagshipStudioSimulatorV2() {
             )}
 
             {/* ==============================================================
-                TAB 6: ANIMATED ARTICLE AI (FULL CANVAS + TYPING + SPINNER + SHIMMER)
+                TAB 6: MOTION-GRAPHIC ARTICLE AI (CURSOR + FLYING PASTE + SHIMMER)
                ============================================================== */}
             {activeTab === "article-ai" && (
-              <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_360px] md:divide-x md:divide-y-0">
-                {/* Left: Full Dense Article Canvas (Zero Empty Space) */}
+              <div className="relative grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_360px] md:divide-x md:divide-y-0">
+                {/* Flying Revision Card Gliding From Right Panel Onto Left Intro */}
+                {aiPhase === "flying" && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 top-28 z-40 hidden w-64 rounded-xl border border-[#5271FF] bg-[#5271FF] px-3.5 py-2.5 text-[11px] font-bold text-white shadow-2xl shadow-[#5271FF]/50 md:block"
+                    style={{ animation: "diwaFlyToDraft 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards" }}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Wand2 size={13} /> Applying revision to intro...
+                    </span>
+                  </div>
+                )}
+
+                {/* Left: Full Dense Article Canvas */}
                 <div className="space-y-4 p-5 sm:p-6">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -1716,17 +1756,18 @@ export default function FlagshipStudioSimulatorV2() {
                     How to Build a Complete Topical Map Using AI: Step-by-Step Architecture Guide
                   </h3>
 
-                  {/* Live Shimmer Target Paragraph */}
+                  {/* Target Intro Paragraph with Sweeping Shimmer Shine */}
                   <div
                     className={`relative overflow-hidden rounded-xl border p-4 transition-all duration-500 ${
                       aiPhase === "applied"
-                        ? "border-emerald-500/45 bg-emerald-500/[0.06] dark:bg-emerald-500/[0.1]"
+                        ? "border-emerald-500/50 bg-emerald-500/[0.08] shadow-sm shadow-emerald-500/10 dark:bg-emerald-500/[0.12]"
                         : "border-[#5271FF]/35 bg-[#5271FF]/[0.04] dark:bg-[#5271FF]/[0.08]"
                     }`}
                   >
                     {shimmerActive && (
                       <div
-                        className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-[#5271FF]/30 to-transparent"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-[#5271FF]/40 to-transparent"
+                        style={{ animation: "diwaShimmerSweep 1.1s ease-in-out" }}
                         aria-hidden="true"
                       />
                     )}
@@ -1768,19 +1809,9 @@ export default function FlagshipStudioSimulatorV2() {
                       verified statistic, citation, and internal link across your draft.
                     </p>
                   </div>
-
-                  <div className="space-y-1.5 border-t border-slate-200 pt-3 dark:border-slate-800">
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                      Measuring AI Citation &amp; Organic Search Lift
-                    </h4>
-                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      Track non-branded impressions across Google Search Console alongside LLM
-                      referral visibility as each supporting cluster guide ships.
-                    </p>
-                  </div>
                 </div>
 
-                {/* Right: Animated Spotlighted Article AI Copilot Panel */}
+                {/* Right: Animated Spotlighted Article AI Panel */}
                 <div className="flex flex-col justify-between bg-slate-50/70 p-5 ring-1 ring-inset ring-[#5271FF]/25 dark:bg-[#0D1526]">
                   <div>
                     <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
@@ -1798,12 +1829,10 @@ export default function FlagshipStudioSimulatorV2() {
                         </div>
                       </div>
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#5271FF]" />
                         Live Demo
                       </span>
                     </div>
 
-                    {/* Quick Prompt Chips */}
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {ARTICLE_AI_SCENARIOS.map((sc, idx) => (
                         <button
@@ -1821,9 +1850,14 @@ export default function FlagshipStudioSimulatorV2() {
                       ))}
                     </div>
 
-                    {/* Live Animated Conversation Stream */}
+                    {/* Conversation Stream */}
                     <div className="mt-4 space-y-3">
-                      {aiPhase !== "typing" && (
+                      {aiPhase === "typing" ? (
+                        <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-sm border border-[#5271FF]/40 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
+                          {currentScenario.prompt.slice(0, typedPromptLen)}
+                          <span className="ml-0.5 inline-block h-3.5 w-1 bg-[#5271FF] align-middle" />
+                        </div>
+                      ) : (
                         <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-sm bg-[#5271FF] px-3.5 py-2 text-xs font-semibold text-white shadow-sm">
                           {currentScenario.prompt}
                         </div>
@@ -1832,13 +1866,23 @@ export default function FlagshipStudioSimulatorV2() {
                       {aiPhase === "thinking" && (
                         <div className="rounded-2xl border border-[#5271FF]/35 bg-white p-3.5 text-xs text-slate-700 shadow-xs dark:bg-slate-900 dark:text-slate-200">
                           <span className="inline-flex items-center gap-2 font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
-                            <Loader2 size={14} className="animate-spin text-[#5271FF]" />
-                            {currentScenario.thinkingLabel}
+                            <Loader2
+                              size={14}
+                              className="shrink-0 text-[#5271FF]"
+                              style={{ animation: "diwaStudioSpin 0.85s linear infinite" }}
+                            />
+                            <span>
+                              {currentScenario.thinkingLabel}
+                              {dots}
+                            </span>
                           </span>
                         </div>
                       )}
 
-                      {(aiPhase === "proposed" || aiPhase === "applied") && (
+                      {(aiPhase === "proposed" ||
+                        aiPhase === "cursor-click" ||
+                        aiPhase === "flying" ||
+                        aiPhase === "applied") && (
                         <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                           <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                             Entire Revision Proposed
@@ -1846,44 +1890,51 @@ export default function FlagshipStudioSimulatorV2() {
                           <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                             {currentScenario.summary}
                           </p>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAiManualOverride(true);
-                              applyAiRevision();
-                            }}
-                            disabled={aiPhase === "applied"}
-                            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#5271FF] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#4361EE] disabled:bg-emerald-600"
-                          >
-                            {aiPhase === "applied" ? (
-                              <>
-                                <Check size={13} /> Applied to Draft
-                              </>
-                            ) : (
-                              <>
-                                <Wand2 size={13} /> Apply Revision to Draft
-                              </>
+
+                          <div className="relative mt-3">
+                            <button
+                              type="button"
+                              onClick={() => setAiPhase("flying")}
+                              disabled={aiPhase === "applied"}
+                              className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-white transition ${
+                                aiPhase === "applied"
+                                  ? "bg-emerald-600"
+                                  : aiPhase === "cursor-click"
+                                    ? "scale-[0.97] bg-[#3B5BE8] ring-4 ring-[#5271FF]/35"
+                                    : "bg-[#5271FF] hover:bg-[#4361EE]"
+                              }`}
+                            >
+                              {aiPhase === "applied" ? (
+                                <>
+                                  <Check size={13} /> Applied to Draft
+                                </>
+                              ) : (
+                                <>
+                                  <Wand2 size={13} /> Apply Revision to Draft
+                                </>
+                              )}
+                            </button>
+
+                            {aiPhase === "cursor-click" && (
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute -bottom-3 right-8 z-30 text-slate-900 drop-shadow-md dark:text-white"
+                                style={{ animation: "diwaCursorClick 0.65s ease-out forwards" }}
+                              >
+                                <MousePointer2 size={20} className="fill-white text-slate-900" />
+                              </span>
                             )}
-                          </button>
+                          </div>
                         </div>
                       )}
                     </div>
                   </div>
 
-                  {/* Animated Typing Composer */}
                   <form onSubmit={handleCustomAiSubmit} className="mt-5 flex gap-2">
                     <input
                       type="text"
-                      value={
-                        aiPhase === "typing"
-                          ? `${currentScenario.prompt.slice(0, typedPromptLen)}|`
-                          : customAiPrompt
-                      }
-                      onFocus={() => setAiManualOverride(true)}
-                      onChange={(e) => {
-                        setAiManualOverride(true);
-                        setCustomAiPrompt(e.target.value);
-                      }}
+                      value={customAiPrompt}
+                      onChange={(e) => setCustomAiPrompt(e.target.value)}
                       placeholder="Ask Article AI to rewrite a section..."
                       className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     />
@@ -1899,9 +1950,6 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
-            {/* ==============================================================
-                TAB 7: DEDICATED SOCIAL STUDIO (REAL ICONS + DESIGNED MOCKUP)
-               ============================================================== */}
             {activeTab === "social" && (
               <div className="p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1924,7 +1972,6 @@ export default function FlagshipStudioSimulatorV2() {
                   </button>
                 </div>
 
-                {/* Channel Pills with Real Platform SVG Icons */}
                 <div className="mt-4 flex flex-wrap gap-2">
                   {SOCIAL_PACKS.map((pack) => {
                     const active = pack.id === activeSocialId;
@@ -1946,7 +1993,6 @@ export default function FlagshipStudioSimulatorV2() {
                   })}
                 </div>
 
-                {/* Split: Copy Card + Designed Native Social Post Mockup */}
                 <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.05fr_0.95fr]">
                   <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-900/60">
                     <div>
@@ -1971,9 +2017,7 @@ export default function FlagshipStudioSimulatorV2() {
                     </p>
                   </div>
 
-                  {/* Real Designed Social Feed & Carousel Card Mockup */}
                   <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-800 dark:bg-[#0F172A]">
-                    {/* Feed Profile Header */}
                     <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
                       <div className="flex items-center gap-2.5">
                         <span
@@ -1996,7 +2040,6 @@ export default function FlagshipStudioSimulatorV2() {
                       </span>
                     </div>
 
-                    {/* Designed Carousel Visual Graphic */}
                     <div className="p-4">
                       <div className="rounded-xl border border-[#5271FF]/30 bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#1E3A8A] p-4 text-white">
                         <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-blue-200">
@@ -2022,7 +2065,6 @@ export default function FlagshipStudioSimulatorV2() {
                       </div>
                     </div>
 
-                    {/* Engagement Bar */}
                     <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
                       <div className="flex items-center gap-4">
                         <span className="inline-flex items-center gap-1">
