@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
-import { PlatformTrustStrip } from "@/features/writer-landing/v2/PlatformTrustStrip";
 import { FlagshipStudioSimulatorV2 } from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
 import { WhyNotAiChatSection } from "@/features/writer-landing/v2/WhyNotAiChatSection";
 import { BackgroundEngineeringTerminal } from "@/features/writer-landing/v2/BackgroundEngineeringTerminal";
@@ -116,22 +115,18 @@ export default function AiContentWriterPage() {
             <span aria-current="page">AI Content Writer</span>
           </nav>
           <div className={s.heroBody}>
-            <div className={s.heroEyebrow}>
-              <span className={s.heroEyebrowDot} aria-hidden="true" />
-              <span>Do It With AI Studio · SEO &amp; AI Search Content Engine</span>
-            </div>
             <h1 id="writer-title">
               AI Content Writer Built to Rank on{" "}
-              <span className={s.heroGradientAccent}>Google &amp; AI Search</span>
+              <span className={s.heroBrandAccent}>Google &amp; AI Search</span>
             </h1>
             <p>
-              Research live SERPs, write in your Brand DNA, score NLP coverage in real time, and generate inline infographics from one unified Studio.
+              Research live SERPs, write in your Brand DNA, score NLP coverage in real time, and generate inline infographics from one Studio.
             </p>
             <WriterHeroActions />
-            <PlatformTrustStrip className="mt-7 border-t border-white/[0.08] pt-6" />
           </div>
         </div>
       </section>
+
       <div className={s.container}>
         <FlagshipStudioSimulatorV2 className="relative z-10 -mt-10 sm:-mt-12" />
 
@@ -151,11 +146,21 @@ export default function AiContentWriterPage() {
 
         <section className={s.section} aria-labelledby="writer-faq">
           <h2 id="writer-faq">Frequently asked questions</h2>
-          <div className={s.faqs}>
+          <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
             {faqs.map(({ question, answer }) => (
-              <details key={question}>
-                <summary>{question}</summary>
-                <p>{answer}</p>
+              <details
+                key={question}
+                className="group rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-[#5271FF]/40 dark:border-slate-800 dark:bg-[#111827] dark:hover:border-[#5271FF]/45"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">
+                  <span>{question}</span>
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-slate-200 bg-slate-50 text-xs font-bold text-[#4A6CF7] transition group-open:rotate-45 group-open:border-[#5271FF]/40 group-open:bg-[#5271FF]/10 dark:border-slate-700 dark:bg-slate-800 dark:text-[#93B4FF]">
+                    +
+                  </span>
+                </summary>
+                <p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-300">
+                  {answer}
+                </p>
               </details>
             ))}
           </div>
