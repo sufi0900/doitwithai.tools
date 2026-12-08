@@ -20,8 +20,8 @@ import s from "@/features/writer-landing/writer-landing.module.css";
 export const revalidate = 3600;
 
 const pageUrl = "https://doitwithai.tools/ai-content-writer";
-const title = "AI Content Writer for SEO & AI Search | Do It With AI Tools";
-const description = "Start with a free search brief and outline. Draft, edit, and export SEO articles with live scoring, Article AI, and inline infographics.";
+const title = "AI SEO Content Writer for Human-Backed Authority | Do It With AI";
+const description = "Draft human-backed SEO articles—not generic AI text. Add your Author Profile and first-hand insights, research live SERPs, and track Content Score & Authority Signals free.";
 
 export const metadata: Metadata = {
   title,
@@ -32,9 +32,13 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images: ["https://doitwithai.tools/ogimage.png"] },
 };
 
-const summary = "Do It With AI Content Writer turns a target keyword into a search-backed brief, structured outline, and long-form draft—grounded in your website sitemap, Brand DNA, live NLP scoring, and inline infographics.";
+const summary = "Do It With AI Content Writer turns a target keyword into a human-backed, search-optimized article—combining your Author Authority Profile, optional Human Edge first-hand insights, website sitemap & Brand DNA, live NLP scoring, Authority Signals, and inline infographics.";
 
 const faqs = [
+  {
+    question: "What makes this different from generic 1-click AI content writers?",
+    answer: "Generic AI writers only take a keyword and output templated text. Studio lets you attach an Author Authority Profile (role, real-world experience angle, and voice stance), inject optional Human Edge insights or real proof before drafting, and track a live 4-point Authority Signals checklist alongside your SEO Content Score.",
+  },
   {
     question: "Can I try the AI Content Writer for free?",
     answer: "Yes. Sign in free with Google to turn any target keyword into a search-backed brief, outline, and full editable draft. You can also connect your website so Studio pulls your Brand DNA and sitemap URLs automatically.",
@@ -45,7 +49,7 @@ const faqs = [
   },
   {
     question: "How does the Content Score work?",
-    answer: "Content Score summarizes checks on draft structure, topic terms, readability, metadata, links, and supporting evidence. The Terms list shows where each phrase came from and highlights exact matches in the editor so you can see which edits actually improve the draft.",
+    answer: "Content Score summarizes checks on draft structure, topic terms, readability, metadata, links, and supporting evidence—paired with live Authority Signals (author identity, first-hand insights, original visuals, and human edit pass) so you can see which edits actually strengthen the draft.",
   },
   {
     question: "How do I write for Google and AI search?",
@@ -118,11 +122,11 @@ export default function AiContentWriterPage() {
           </nav>
           <div className={s.heroBody}>
             <h1 id="writer-title">
-              AI Content Writer Built to Rank on{" "}
-              <span className={s.heroBrandAccent}>Google &amp; AI Search</span>
+              AI Content Writer Built for{" "}
+              <span className={s.heroBrandAccent}>Human-Backed Authority</span>
             </h1>
             <p>
-              Research live SERPs, write in your Brand DNA, score NLP coverage in real time, and generate inline infographics from one Studio.
+              Ground every article in your Author Profile, first-hand insights, and live SERP research—then track SEO, AI citations, and Authority Signals in one Studio.
             </p>
             <WriterHeroActions />
           </div>
@@ -177,7 +181,7 @@ export default function AiContentWriterPage() {
         <section className={s.closing} aria-labelledby="writer-start">
           <div>
             <h2 id="writer-start">Start with your next article topic</h2>
-            <p>Research live search intent, write in your brand voice, and export ready-to-publish assets.</p>
+            <p>Combine your Author Profile, first-hand insights, and live SERP research to publish high-authority articles.</p>
           </div>
           <div className={s.closingActions}>
             <Link href={standaloneWriterUrl()} prefetch={false} className={s.primary}>
