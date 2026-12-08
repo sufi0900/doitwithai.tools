@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
-import { FlagshipStudioSimulatorV2 } from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
+import FlagshipStudioSimulatorV2 from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
 import { WhyNotAiChatSection } from "@/features/writer-landing/v2/WhyNotAiChatSection";
 import { SerpAndAiOverviewShowcase } from "@/features/writer-landing/v2/SerpAndAiOverviewShowcase";
 import { EditorialFloatingShowcase } from "@/features/writer-landing/v2/EditorialFloatingShowcase";
@@ -130,7 +130,9 @@ export default function AiContentWriterPage() {
       </section>
 
       <div className={s.container}>
-        <FlagshipStudioSimulatorV2 className="relative z-10 -mt-10 sm:-mt-12" />
+        <div className="relative z-10 -mt-10 sm:-mt-12">
+          <FlagshipStudioSimulatorV2 />
+        </div>
 
         <WhyNotAiChatSection summary={summary} />
 
