@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import ScoreAndFixSection from "@/features/writer-landing/ScoreAndFixSection";
-import FinishedPageAnatomySection from "@/features/writer-landing/FinishedPageAnatomySection";
 import WriterResources from "@/features/writer-landing/WriterResources";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import { PlatformTrustStrip } from "@/features/writer-landing/v2/PlatformTrustStrip";
@@ -10,9 +8,10 @@ import { FlagshipStudioSimulatorV2 } from "@/features/writer-landing/v2/Flagship
 import { WhyNotAiChatSection } from "@/features/writer-landing/v2/WhyNotAiChatSection";
 import { BackgroundEngineeringTerminal } from "@/features/writer-landing/v2/BackgroundEngineeringTerminal";
 import { AnimatedPipelineV2 } from "@/features/writer-landing/v2/AnimatedPipelineV2";
-import { CitationBenchmarkChartV2 } from "@/features/writer-landing/v2/CitationBenchmarkChartV2";
-import { ArticleAiDiffSimulatorV2 } from "@/features/writer-landing/v2/ArticleAiDiffSimulatorV2";
-import { HybridVisualShowcaseV2 } from "@/features/writer-landing/v2/HybridVisualShowcaseV2";
+import { ScoreReadabilityArticleAiSection } from "@/features/writer-landing/v2/ScoreReadabilityArticleAiSection";
+import { VisualsAndBannerStudioSection } from "@/features/writer-landing/v2/VisualsAndBannerStudioSection";
+import { KeywordCalendarSection } from "@/features/writer-landing/v2/KeywordCalendarSection";
+import { DistributionAndDoItAiSection } from "@/features/writer-landing/v2/DistributionAndDoItAiSection";
 import { CmsEcosystemStripV2 } from "@/features/writer-landing/v2/CmsEcosystemStripV2";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import s from "@/features/writer-landing/writer-landing.module.css";
@@ -142,11 +141,10 @@ export default function AiContentWriterPage() {
 
         <div className="space-y-12 sm:space-y-16">
           <AnimatedPipelineV2 />
-          <CitationBenchmarkChartV2 />
-          <ScoreAndFixSection />
-          <ArticleAiDiffSimulatorV2 />
-          <HybridVisualShowcaseV2 />
-          <FinishedPageAnatomySection />
+          <ScoreReadabilityArticleAiSection />
+          <VisualsAndBannerStudioSection />
+          <KeywordCalendarSection />
+          <DistributionAndDoItAiSection />
           <CmsEcosystemStripV2 />
         </div>
 
