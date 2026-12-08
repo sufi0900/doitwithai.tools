@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   CheckCircle2,
   Loader2,
   Plus,
@@ -16,6 +17,8 @@ import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import { syncKeywordsToCloud, syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
 import { studioApiPost } from "@/lib/studio/studio-api-client";
 import type {
+  AuthorAuthorityProfile,
+  AuthorVoiceStance,
   ConnectedStudioSite,
   SavedKeywordItem,
   SiteAuditSnapshot,
@@ -46,6 +49,10 @@ export default function StudioOnboardingClient() {
   );
   const [competitorInput, setCompetitorInput] = useState("");
   const [competitorDomains, setCompetitorDomains] = useState<string[]>([]);
+  const [authorName, setAuthorName] = useState("");
+  const [authorRole, setAuthorRole] = useState("");
+  const [experienceAngle, setExperienceAngle] = useState("");
+  const [voiceStance, setVoiceStance] = useState<AuthorVoiceStance | "">("");
   const [runningSnapshot, setRunningSnapshot] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -116,6 +123,17 @@ export default function StudioOnboardingClient() {
       const mergedCompetitorDomains = Array.from(
         new Set([...competitorDomains, ...pendingDomains]),
       ).slice(0, 10);
+      const authorAuthorityProfile: AuthorAuthorityProfile | undefined =
+        authorName.trim() || authorRole.trim() || experienceAngle.trim() || voiceStance
+          ? {
+              ...(authorName.trim() ? { authorName: authorName.trim().slice(0, 100) } : {}),
+              ...(authorRole.trim() ? { authorRole: authorRole.trim().slice(0, 120) } : {}),
+              ...(experienceAngle.trim()
+                ? { experienceAngle: experienceAngle.trim().slice(0, 260) }
+                : {}),
+              ...(voiceStance ? { voiceStance } : {}),
+            }
+          : undefined;
       const newSite: ConnectedStudioSite = {
         id: siteId,
         name: payload.siteName || new URL(payload.normalizedUrl).hostname,
@@ -134,6 +152,7 @@ export default function StudioOnboardingClient() {
         declaredCompetitorDomains: mergedCompetitorDomains.length
           ? mergedCompetitorDomains
           : undefined,
+        ...(authorAuthorityProfile ? { authorAuthorityProfile } : {}),
         robotsTxtPreview: payload.robotsTxtPreview,
         hasLlmsTxt: payload.hasLlmsTxt,
         sitemapUrls: payload.sitemapUrls || [],
@@ -298,6 +317,80 @@ export default function StudioOnboardingClient() {
                 ))}
               </div>
             )}
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/40">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Award size={15} className="text-[#5271FF] dark:text-[#9aabff]" />
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  Author Authority Profile
+                </span>
+              </div>
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                Optional · Boosts E-E-A-T
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+              Grounds every drafted article in real human expertise instead of generic AI phrasing. You can skip or edit this anytime in Overview.
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                  Author Name
+                </label>
+                <input
+                  type="text"
+                  value={authorName}
+                  onChange={(e) => setAuthorName(e.target.value)}
+                  maxLength={100}
+                  placeholder="e.g., Alex Rivera"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                  Role / Credentials
+                </label>
+                <input
+                  type="text"
+                  value={authorRole}
+                  onChange={(e) => setAuthorRole(e.target.value)}
+                  maxLength={120}
+                  placeholder="e.g., Full-Stack Developer & Founder"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                  First-Hand Experience Angle
+                </label>
+                <input
+                  type="text"
+                  value={experienceAngle}
+                  onChange={(e) => setExperienceAngle(e.target.value)}
+                  maxLength={260}
+                  placeholder="e.g., 6 years scaling B2B SaaS SEO & shipping production apps"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                  Writing Voice / Stance
+                </label>
+                <select
+                  value={voiceStance}
+                  onChange={(e) => setVoiceStance(e.target.value as AuthorVoiceStance | "")}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                >
+                  <option value="">Auto (match site voice)</option>
+                  <option value="Direct & Technical">Direct &amp; Technical</option>
+                  <option value="Practical Step-by-Step">Practical Step-by-Step</option>
+                  <option value="Contrarian Founder">Contrarian Founder</option>
+                  <option value="Editorial & Analytical">Editorial &amp; Analytical</option>
+                </select>
+              </div>
+            </div>
           </div>
 
           {errorMsg && (

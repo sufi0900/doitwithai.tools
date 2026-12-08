@@ -3,6 +3,7 @@
 import { verifiedAccountAccessToken } from "@/features/tools-workspace/supabase";
 import { studioApiGet, studioApiPost } from "./studio-api-client";
 import type {
+  AuthorAuthorityProfile,
   ConnectedStudioSite,
   SavedKeywordItem,
   StudioWorkspaceState,
@@ -30,6 +31,7 @@ export interface CloudSiteRecord {
   audit_snapshot?: (NonNullable<ConnectedStudioSite["auditSnapshot"]> & {
     studioBuilderProjectId?: string;
     declaredCompetitorDomains?: string[];
+    authorAuthorityProfile?: AuthorAuthorityProfile;
   }) | null;
   plan_tier?: string;
   storage_bytes_used?: number;
@@ -115,12 +117,17 @@ export async function syncSiteToCloud(
       brandColorHex: site.brandColorHex || "#4F6BFF",
       contentPillars: site.detectedContentPillars || [],
       auditSnapshot:
-        site.builderProjectId || site.declaredCompetitorDomains?.length
+        site.builderProjectId ||
+        site.declaredCompetitorDomains?.length ||
+        site.authorAuthorityProfile
           ? {
               ...(site.auditSnapshot || {}),
               ...(site.builderProjectId ? { studioBuilderProjectId: site.builderProjectId } : {}),
               ...(site.declaredCompetitorDomains?.length
                 ? { declaredCompetitorDomains: site.declaredCompetitorDomains.slice(0, 10) }
+                : {}),
+              ...(site.authorAuthorityProfile
+                ? { authorAuthorityProfile: site.authorAuthorityProfile }
                 : {}),
             }
           : site.auditSnapshot || null,

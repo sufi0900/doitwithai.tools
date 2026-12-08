@@ -3,14 +3,20 @@
 import React, { useEffect, useState } from "react";
 import { Check, Pencil, Save, X } from "lucide-react";
 import { sanitizeSiteNiche } from "@/lib/studio/brand-dna-cleaner";
+import { syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
 import { saveStudioStateOptimistic } from "@/lib/studio/store";
-import type { ConnectedStudioSite } from "@/lib/studio/types";
+import type {
+  AuthorAuthorityProfile,
+  AuthorVoiceStance,
+  ConnectedStudioSite,
+} from "@/lib/studio/types";
 import { STUDIO_TOKENS } from "./ui";
 
 /**
  * Editable Website Knowledge Base & Brand DNA panel mounted inside /studio/overview.
- * Persists niche, core offer, target audience, brand color, and topical pillars
- * so Keyword Discovery, Content Writer, and Article AI share accurate brand context.
+ * Persists niche, core offer, target audience, brand color, topical pillars,
+ * and Author Authority Profile so Keyword Discovery, Content Writer, and Article AI
+ * share accurate brand and human E-E-A-T context.
  */
 export function BrandDnaEditorCard({
   site,
@@ -28,6 +34,18 @@ export function BrandDnaEditorCard({
   const [pillarsText, setPillarsText] = useState(
     (site.detectedContentPillars || []).join(", "),
   );
+  const [authorName, setAuthorName] = useState(
+    site.authorAuthorityProfile?.authorName || "",
+  );
+  const [authorRole, setAuthorRole] = useState(
+    site.authorAuthorityProfile?.authorRole || "",
+  );
+  const [experienceAngle, setExperienceAngle] = useState(
+    site.authorAuthorityProfile?.experienceAngle || "",
+  );
+  const [voiceStance, setVoiceStance] = useState<AuthorVoiceStance | "">(
+    site.authorAuthorityProfile?.voiceStance || "",
+  );
   const [savedNotice, setSavedNotice] = useState(false);
   const [nicheError, setNicheError] = useState("");
 
@@ -39,6 +57,10 @@ export function BrandDnaEditorCard({
     setPrimaryGoal(site.primaryGoal || "");
     setBrandColor(site.brandColorHex || "#4F6BFF");
     setPillarsText((site.detectedContentPillars || []).join(", "));
+    setAuthorName(site.authorAuthorityProfile?.authorName || "");
+    setAuthorRole(site.authorAuthorityProfile?.authorRole || "");
+    setExperienceAngle(site.authorAuthorityProfile?.experienceAngle || "");
+    setVoiceStance(site.authorAuthorityProfile?.voiceStance || "");
   }, [site]);
 
   const handleSave = (e: React.FormEvent) => {
@@ -53,6 +75,18 @@ export function BrandDnaEditorCard({
       .map((p) => p.trim())
       .filter(Boolean)
       .slice(0, 8);
+
+    const nextAuthorProfile: AuthorAuthorityProfile | undefined =
+      authorName.trim() || authorRole.trim() || experienceAngle.trim() || voiceStance
+        ? {
+            ...(authorName.trim() ? { authorName: authorName.trim().slice(0, 100) } : {}),
+            ...(authorRole.trim() ? { authorRole: authorRole.trim().slice(0, 120) } : {}),
+            ...(experienceAngle.trim()
+              ? { experienceAngle: experienceAngle.trim().slice(0, 260) }
+              : {}),
+            ...(voiceStance ? { voiceStance } : {}),
+          }
+        : undefined;
 
     let updatedSite: ConnectedStudioSite | null = null;
     saveStudioStateOptimistic((prev) => ({
@@ -69,6 +103,7 @@ export function BrandDnaEditorCard({
             ? brandColor.trim()
             : item.brandColorHex,
           detectedContentPillars: parsedPillars,
+          authorAuthorityProfile: nextAuthorProfile,
           updatedAtIso: new Date().toISOString(),
         };
         return updatedSite;
@@ -77,6 +112,7 @@ export function BrandDnaEditorCard({
 
     if (updatedSite) {
       onSaved?.(updatedSite);
+      void syncSiteToCloud(updatedSite);
     }
 
     setEditing(false);
@@ -169,6 +205,40 @@ export function BrandDnaEditorCard({
               {site.coreOfferSummary || site.primaryGoal || "Click Edit Brand DNA to define your core offer and positioning."}
             </dd>
           </div>
+          <div className="sm:col-span-2 lg:col-span-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.08] dark:bg-white/[0.02]">
+            <dt className="font-medium text-slate-500 dark:text-slate-400">
+              Author Authority Profile (E-E-A-T)
+            </dt>
+            <dd className="mt-1 text-slate-800 dark:text-slate-200">
+              {site.authorAuthorityProfile?.authorName ||
+              site.authorAuthorityProfile?.experienceAngle ? (
+                <div className="space-y-0.5">
+                  <div className="font-semibold">
+                    {[
+                      site.authorAuthorityProfile.authorName,
+                      site.authorAuthorityProfile.authorRole,
+                    ]
+                      .filter(Boolean)
+                      .join(" — ")}
+                    {site.authorAuthorityProfile.voiceStance ? (
+                      <span className="ml-2 rounded-full border border-[#4F6BFF]/30 bg-[#4F6BFF]/10 px-2 py-0.5 text-[10px] font-semibold text-[#4F6BFF] dark:text-[#9aabff]">
+                        {site.authorAuthorityProfile.voiceStance}
+                      </span>
+                    ) : null}
+                  </div>
+                  {site.authorAuthorityProfile.experienceAngle ? (
+                    <p className="text-slate-600 dark:text-slate-400">
+                      {site.authorAuthorityProfile.experienceAngle}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <span className="text-slate-500 dark:text-slate-400">
+                  Not set yet — click Edit Brand DNA to attach your author identity &amp; first-hand expertise for stronger Authority Signals.
+                </span>
+              )}
+            </dd>
+          </div>
         </dl>
       ) : (
         <form onSubmit={handleSave} className="mt-4 grid gap-3.5 sm:grid-cols-2">
@@ -240,6 +310,72 @@ export function BrandDnaEditorCard({
                 onChange={(e) => setBrandColor(e.target.value)}
                 className={`${STUDIO_TOKENS.input} font-mono`}
               />
+            </div>
+          </div>
+
+          <div className="sm:col-span-2 grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 sm:grid-cols-2 dark:border-white/[0.08] dark:bg-white/[0.02]">
+            <div className="sm:col-span-2">
+              <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                Author Authority Profile (Optional)
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                Automatically attaches your human byline and real-world expertise angle to drafted articles.
+              </p>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Author Name
+              </label>
+              <input
+                type="text"
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                maxLength={100}
+                placeholder="e.g. Alex Rivera"
+                className={STUDIO_TOKENS.input}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Role / Credentials
+              </label>
+              <input
+                type="text"
+                value={authorRole}
+                onChange={(e) => setAuthorRole(e.target.value)}
+                maxLength={120}
+                placeholder="e.g. Founder & Lead Engineer"
+                className={STUDIO_TOKENS.input}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                First-Hand Experience Angle
+              </label>
+              <input
+                type="text"
+                value={experienceAngle}
+                onChange={(e) => setExperienceAngle(e.target.value)}
+                maxLength={260}
+                placeholder="e.g. Hands-on SaaS SEO testing across 40+ client sites"
+                className={STUDIO_TOKENS.input}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Writing Voice / Stance
+              </label>
+              <select
+                value={voiceStance}
+                onChange={(e) => setVoiceStance(e.target.value as AuthorVoiceStance | "")}
+                className={STUDIO_TOKENS.input}
+              >
+                <option value="">Auto (match site voice)</option>
+                <option value="Direct & Technical">Direct &amp; Technical</option>
+                <option value="Practical Step-by-Step">Practical Step-by-Step</option>
+                <option value="Contrarian Founder">Contrarian Founder</option>
+                <option value="Editorial & Analytical">Editorial &amp; Analytical</option>
+              </select>
             </div>
           </div>
 
