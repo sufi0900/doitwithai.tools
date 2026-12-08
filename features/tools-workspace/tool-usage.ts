@@ -9,6 +9,29 @@ export const TOOL_RUN_RECORDED = "doitwithai:tool-run-recorded";
 const DEDUPE_WINDOW_MS = 3_000;
 const recentRunTimestamps = new Map<string, number>();
 
+let userInteracted = false;
+let interactionListenersAttached = false;
+
+function ensureInteractionTracking() {
+  if (typeof window === "undefined" || interactionListenersAttached) return;
+  interactionListenersAttached = true;
+  const mark = () => {
+    userInteracted = true;
+  };
+  window.addEventListener("pointerdown", mark, { capture: true, passive: true, once: true });
+  window.addEventListener("keydown", mark, { capture: true, passive: true, once: true });
+  window.addEventListener("submit", mark, { capture: true, passive: true, once: true });
+}
+
+if (typeof window !== "undefined") {
+  ensureInteractionTracking();
+}
+
+export function hasRealUserInteraction() {
+  ensureInteractionTracking();
+  return userInteracted;
+}
+
 export function shouldRecordToolRun(slug: string, pathname: string, search: string) {
   const params = new URLSearchParams(search);
   return pathname === toolPath(slug) && !["embed", "studio", "app"].some((name) => params.get(name) === "1");
@@ -20,6 +43,9 @@ export function resolveCanonicalToolSlug(pathname: string, search: string): stri
 
 export function recordCompletedToolRun(slug?: string) {
   if (typeof window === "undefined" || window.top !== window) return;
+  // Never count runs triggered automatically on page load, refresh, or bot crawl.
+  if (!hasRealUserInteraction()) return;
+
   const resolvedSlug = slug ?? resolveCanonicalToolSlug(location.pathname, location.search);
   if (!resolvedSlug || !shouldRecordToolRun(resolvedSlug, location.pathname, location.search)) return;
   const toolId = tools.find((tool) => tool.slug === resolvedSlug)?.id;

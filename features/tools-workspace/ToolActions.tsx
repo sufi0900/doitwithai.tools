@@ -80,9 +80,7 @@ export function ToolActions({
           {w.pending.includes("like" + id)
             ? "…"
             : likes === undefined
-              ? compact
-                ? "0"
-                : "0"
+              ? "—"
               : formatCompactCount(likes)}
         </span>
       </button>
@@ -91,17 +89,21 @@ export function ToolActions({
         className="workspace-icon cursor-default"
         title={
           runs === undefined
-            ? "Completed tool runs"
+            ? "Loading completed tool runs"
             : `${runs.toLocaleString()} completed ${runs === 1 ? "run" : "runs"}`
         }
-        aria-label={`${(runs ?? 0).toLocaleString()} completed runs`}
+        aria-label={
+          runs === undefined
+            ? "Loading completed runs"
+            : `${runs.toLocaleString()} completed runs`
+        }
       >
         <Activity size={14} className="text-emerald-500 dark:text-emerald-400" aria-hidden="true" />
         <span className="text-xs font-semibold tabular-nums">
-          {formatCompactCount(runs ?? 0)}
-          {!compact && (
+          {runs === undefined ? "—" : formatCompactCount(runs)}
+          {!compact && runs !== undefined && (
             <span className="ml-1 font-medium text-slate-500 dark:text-slate-400">
-              {(runs ?? 0) === 1 ? "run" : "runs"}
+              {runs === 1 ? "run" : "runs"}
             </span>
           )}
         </span>

@@ -184,7 +184,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       setPending([]);
     };
     const restorePage = (event: PageTransitionEvent) => {
-      if (event.persisted) {
+      if (event.persisted && !window.location.pathname.startsWith("/tools")) {
         fence();
         window.location.reload();
       }
@@ -212,7 +212,10 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
           if (identity.current === announcedId && event !== "INITIAL_SESSION") return;
           if (identity.current !== undefined && identity.current !== announcedId) {
             fence();
-            if (window.location.pathname !== "/auth/callback") {
+            if (
+              window.location.pathname !== "/auth/callback" &&
+              !window.location.pathname.startsWith("/tools")
+            ) {
               window.location.replace(announcedId ? window.location.href : "/");
               return;
             }
@@ -353,13 +356,39 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener(TOOL_RUN_RECORDED, update);
+
+    // Fetch auth-independent public global likes & runs so both signed-out and signed-in users see exact counts immediately
+    void fetch("/api/tools/stats", { credentials: "omit" })
+      .then(async (res) => {
+        if (!active || !res.ok) return;
+        const json = (await res.json()) as {
+          likes?: Record<string, number>;
+          runs?: Record<string, number>;
+        };
+        if (!active) return;
+        if (json.likes && Object.keys(json.likes).length > 0) {
+          setCounts((previous) => ({ ...previous, ...json.likes }));
+        }
+        if (json.runs && Object.keys(json.runs).length > 0) {
+          setRunCounts((previous) =>
+            Object.fromEntries(
+              [...measuredToolIds].map((id) => [
+                id,
+                Math.max(previous[id] ?? 0, Number(json.runs?.[id] ?? 0)),
+              ]),
+            ),
+          );
+        }
+      })
+      .catch(() => {});
+
     void browserAccounts().then(async (client) => {
       if (!client) return;
       const { data, error } = await client.from("tool_usage_stats").select("tool_id,run_count");
       if (!active || error || !data) return;
-      const counts = new Map<string, number>(data.map((row) => [row.tool_id, Number(row.run_count)]));
+      const countsMap = new Map<string, number>(data.map((row) => [row.tool_id, Number(row.run_count)]));
       setRunCounts((previous) => Object.fromEntries([...measuredToolIds].map((id) => [
-        id, Math.max(previous[id] ?? 0, counts.get(id) ?? 0),
+        id, Math.max(previous[id] ?? 0, countsMap.get(id) ?? 0),
       ])));
     }).catch(() => {});
     return () => {
@@ -589,7 +618,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     >
       <Fragment key={typeof window !== "undefined" && window.location.pathname === "/auth/callback"
         ? "oauth-callback"
-        : user?.id ?? (authReady ? "guest" : "pending")}>
+        : user?.id ?? "guest"}>
         {children}
       </Fragment>
       {message && (

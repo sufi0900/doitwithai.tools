@@ -51,6 +51,7 @@ export function ToolRunOverlay({
   onCancel,
   cancelLabel = "Stop checking",
   hint = "Your results will open below when the check finishes.",
+  recordRun = true,
 }: {
   active: boolean;
   title: string;
@@ -59,6 +60,7 @@ export function ToolRunOverlay({
   onCancel?: () => void;
   cancelLabel?: string;
   hint?: string;
+  recordRun?: boolean;
 }) {
   const transferredRuntime = useTransferredToolRuntime();
   const embedded = Boolean(
@@ -87,7 +89,7 @@ export function ToolRunOverlay({
     }
     if (!wasActiveRef.current) return;
     wasActiveRef.current = false;
-    if (embedded || cancelledRef.current) return;
+    if (embedded || cancelledRef.current || !recordRun) return;
 
     const timer = window.setTimeout(() => {
       if (!cancelledRef.current && !hasVisibleErrorAlert()) {
@@ -95,7 +97,7 @@ export function ToolRunOverlay({
       }
     }, 80);
     return () => window.clearTimeout(timer);
-  }, [active, embedded]);
+  }, [active, embedded, recordRun]);
 
   const handleCancel = () => {
     cancelledRef.current = true;
