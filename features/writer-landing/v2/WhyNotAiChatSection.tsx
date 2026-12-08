@@ -1,11 +1,11 @@
 import React from "react";
 import {
   AlertCircle,
+  Award,
   CheckCircle2,
   Database,
   FileSearch,
   Globe,
-  Image as ImageIcon,
   Link2,
   MessageSquare,
   Sparkles,
@@ -13,17 +13,17 @@ import {
 } from "lucide-react";
 
 const GENERIC_CHAT_ISSUES = [
-  "Starts from a blank prompt with zero knowledge of your website",
-  "Invents generic filler without checking live top-ranking SERPs",
-  "No sitemap awareness—leaves internal & external linking to you",
-  "Outputs a plain wall of text with no score, schema, or visuals",
+  "Starts from a blank prompt with zero knowledge of your website or author identity",
+  "Invents generic filler without checking live top-ranking SERPs or E-E-A-T signals",
+  "No sitemap awareness—leaves internal & authoritative external linking to you",
+  "Outputs a plain wall of text with no Content Score, E-E-A-T checks, or visuals",
 ];
 
 const STUDIO_ADVANTAGES = [
-  { icon: Globe, label: "Your Sitemap & Brand DNA", detail: "Auto-syncs tone, offers & real internal URLs" },
+  { icon: Globe, label: "Your Sitemap & Brand DNA", detail: "Auto-syncs tone, Author Profile & real internal URLs" },
   { icon: FileSearch, label: "Live SERP & PAA Gaps", detail: "Extracts NLP entities & unanswered questions first" },
-  { icon: Link2, label: "Verified Internal & External Links", detail: "Anchors every pillar to real pages & sources" },
-  { icon: ImageIcon, label: "Inline Visuals & Live Score", detail: "SVG infographics, 1200×630 banner & speedometer score" },
+  { icon: Link2, label: "Verified Internal & External Links", detail: "Anchors every pillar to your pages & authoritative sources" },
+  { icon: Award, label: "Google E-E-A-T & Human Edge", detail: "Native-language Author Prompt + 4-pillar E-E-A-T score" },
 ];
 
 export function WhyNotAiChatSection({ summary }: { summary: string }) {
@@ -40,7 +40,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
         >
           An AI chat starts from a blank prompt.{" "}
           <span className="text-[#5271FF] dark:text-[#7C9AFF]">
-            We start from your site &amp; live search.
+            We start from your site, live search &amp; E-E-A-T.
           </span>
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
@@ -101,11 +101,11 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
               </span>
               <div>
                 <p className="text-sm font-bold text-slate-900 dark:text-white">Do It With AI Content Writer</p>
-                <p className="text-[11px] text-[#4A6CF7] dark:text-[#93B4FF]">SERP + Brand DNA publishing engine</p>
+                <p className="text-[11px] text-[#4A6CF7] dark:text-[#93B4FF]">SERP + Brand DNA + E-E-A-T engine</p>
               </div>
             </div>
             <span className="rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
-              Citation Ready
+              E-E-A-T Ready
             </span>
           </div>
 
@@ -129,7 +129,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
 
           <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <span>Every draft ships with live Content Score, NLP coverage, internal links &amp; inline visuals.</span>
+            <span>Every draft ships with live Content Score, 4-pillar E-E-A-T checks, verified links &amp; inline visuals.</span>
           </div>
         </div>
       </div>

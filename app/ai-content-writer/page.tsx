@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import FlagshipStudioSimulatorV2 from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
 import { WhyNotAiChatSection } from "@/features/writer-landing/v2/WhyNotAiChatSection";
+import { EeatAuthorityShowcaseSection } from "@/features/writer-landing/v2/EeatAuthorityShowcaseSection";
 import { SerpAndAiOverviewShowcase } from "@/features/writer-landing/v2/SerpAndAiOverviewShowcase";
 import { EditorialFloatingShowcase } from "@/features/writer-landing/v2/EditorialFloatingShowcase";
 import { BackgroundEngineeringTerminal } from "@/features/writer-landing/v2/BackgroundEngineeringTerminal";
@@ -139,6 +140,8 @@ export default function AiContentWriterPage() {
         </div>
 
         <WhyNotAiChatSection summary={summary} />
+
+        <EeatAuthorityShowcaseSection />
 
         <SerpAndAiOverviewShowcase />
 
