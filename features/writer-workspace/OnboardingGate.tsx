@@ -3,12 +3,17 @@
 import React, { useEffect, useState } from "react";
 import {
   ArrowRight,
+  Award,
   LockKeyhole,
   PenLine,
   SlidersHorizontal,
   Sparkles,
   Wand2,
 } from "lucide-react";
+import {
+  buildHumanEdgeBriefAddendum,
+  estimatePreFlightAuthorityScore,
+} from "./authority-signals";
 import { patchWorkspace, resolveCompetitorDomains, workspace } from "./model";
 import type { Project } from "./types";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
@@ -72,14 +77,47 @@ export function OnboardingGate({
     (project.keywordCluster.primaryKeyword.trim().length >= 2 ||
       project.rawUserBriefOrSourceText.trim().length >= 3);
 
+  const activeAuthorProfile =
+    studioWorkspaceSite?.authorAuthorityProfile ?? w.studioWebsite?.authorAuthorityProfile;
+  const preFlight = estimatePreFlightAuthorityScore({
+    authorProfile: activeAuthorProfile,
+    authorName: project.authorName,
+    humanEdge: w.humanEdge,
+  });
+
   const ensureBriefBeforeLaunch = (thenRun: () => void) => {
+    const kw = project.keywordCluster.primaryKeyword.trim();
+    let nextBrief = project.rawUserBriefOrSourceText.trim();
+    if (!nextBrief && kw) {
+      nextBrief = `Topic: ${kw}\nKeyword: ${kw}`;
+    }
+    const addendum = buildHumanEdgeBriefAddendum({
+      authorProfile: activeAuthorProfile,
+      humanEdge: w.humanEdge,
+    });
     if (
-      !project.rawUserBriefOrSourceText.trim() &&
-      project.keywordCluster.primaryKeyword.trim()
+      addendum &&
+      !nextBrief.includes("First-Hand Insight & Real Take") &&
+      !nextBrief.includes("Original Proof / Real Data")
     ) {
-      const kw = project.keywordCluster.primaryKeyword.trim();
+      const missingLines = addendum
+        .split("\n")
+        .filter((line) => line && !nextBrief.includes(line));
+      if (missingLines.length > 0) {
+        nextBrief = [nextBrief, missingLines.join("\n")].filter(Boolean).join("\n\n");
+      }
+    }
+    const authorNamePatch =
+      !project.authorName?.trim() && activeAuthorProfile?.authorName?.trim()
+        ? { authorName: activeAuthorProfile.authorName.trim() }
+        : {};
+    if (
+      nextBrief !== project.rawUserBriefOrSourceText.trim() ||
+      Object.keys(authorNamePatch).length > 0
+    ) {
       onPatchProject({
-        rawUserBriefOrSourceText: `Topic: ${kw}\nKeyword: ${kw}`,
+        rawUserBriefOrSourceText: nextBrief,
+        ...authorNamePatch,
       });
     }
     thenRun();
@@ -218,6 +256,84 @@ export function OnboardingGate({
             </div>
           </div>
         </div>
+
+        <details
+          className={s.onboardingAdvanced}
+          open={Boolean(w.humanEdge?.personalTake || w.humanEdge?.realProofNote)}
+        >
+          <summary className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5 shrink-0" aria-hidden />
+              <span>Add Your Human Edge (+Authority Boost)</span>
+            </span>
+            <span
+              className={
+                preFlight.humanBacked
+                  ? "rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+                  : "rounded-full border border-slate-300/80 bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300"
+              }
+            >
+              {preFlight.humanBacked
+                ? `Human-Backed Draft · Est. Authority ${preFlight.score}/100`
+                : `Standard AI Draft · Est. Authority ~${preFlight.score}/100`}
+            </span>
+          </summary>
+          <div className="mt-3 grid gap-3">
+            {activeAuthorProfile?.authorName || activeAuthorProfile?.experienceAngle ? (
+              <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-3 py-2 text-xs text-slate-700 dark:text-slate-200">
+                <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                  Author Profile Active:
+                </span>{" "}
+                {[activeAuthorProfile.authorName, activeAuthorProfile.authorRole]
+                  .filter(Boolean)
+                  .join(" — ")}
+                {activeAuthorProfile.experienceAngle
+                  ? ` · ${activeAuthorProfile.experienceAngle}`
+                  : ""}
+              </div>
+            ) : null}
+            <div>
+              <label className={s.label} htmlFor="onboarding-human-take">
+                Your Real Take or First-Hand Experience (optional)
+              </label>
+              <textarea
+                id="onboarding-human-take"
+                rows={2}
+                className={s.area}
+                value={w.humanEdge?.personalTake || ""}
+                onChange={(e) =>
+                  onPatchWorkspace({
+                    humanEdge: {
+                      ...(w.humanEdge || {}),
+                      personalTake: e.target.value,
+                    },
+                  })
+                }
+                placeholder="Drop 1–2 quick bullet points: what happened when you actually tried this, or what common mistake should readers avoid?"
+              />
+            </div>
+            <div>
+              <label className={s.label} htmlFor="onboarding-human-proof">
+                Original Proof, Metric, or Real Example (optional)
+              </label>
+              <input
+                id="onboarding-human-proof"
+                type="text"
+                className={s.input}
+                value={w.humanEdge?.realProofNote || ""}
+                onChange={(e) =>
+                  onPatchWorkspace({
+                    humanEdge: {
+                      ...(w.humanEdge || {}),
+                      realProofNote: e.target.value,
+                    },
+                  })
+                }
+                placeholder="e.g. Cut bounce rate 28% across 12 client pages, or quote from our Q3 test"
+              />
+            </div>
+          </div>
+        </details>
 
         <details className={s.onboardingAdvanced}>
           <summary>
