@@ -355,7 +355,7 @@ export default function ToolCatalog({
               Featured tools
             </h2>
           </div>
-          <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {featuredTools.map((tool) => (
               <ToolCard
                 key={`featured-${tool.id}`}
@@ -404,7 +404,7 @@ export default function ToolCatalog({
       {/* Tool Cards Grid / Unified Directory List */}
       {results.length > 0 &&
         (layout === "grid" ? (
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {results.map((tool) => (
               <ToolCard key={tool.id} tool={tool} workspace />
             ))}
