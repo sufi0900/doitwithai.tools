@@ -46,7 +46,7 @@ export function RealExportAndValueSection() {
       {/* ── PART 1: PORTABLE EXPORT FORMATS ─────────────────────────────── */}
       <section
         aria-labelledby="exports-heading"
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
+        className="rounded-[24px] border border-slate-300/80 bg-white p-5 shadow-[0_18px_46px_-18px_rgba(15,23,42,0.14),0_2px_10px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.03] dark:border-slate-800 dark:bg-[#111827] dark:shadow-none sm:p-8"
       >
         <div className="mx-auto max-w-2xl text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
@@ -65,13 +65,13 @@ export function RealExportAndValueSection() {
           </p>
         </div>
 
-        <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-7 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {REAL_EXPORTS.map((item) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.name}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-[#5271FF]/45 dark:border-slate-800 dark:bg-[#0B101D]"
+                className="rounded-xl border border-slate-200/95 bg-slate-50/90 p-4 shadow-2xs transition hover:border-[#5271FF]/50 hover:bg-white hover:shadow-md dark:border-slate-800 dark:bg-[#0B101D] dark:hover:bg-[#0F172A]"
               >
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#5271FF]/25 bg-[#5271FF]/10 text-[#4A6CF7] dark:text-[#93B4FF]">
                   <Icon className="h-4 w-4" />
@@ -104,8 +104,8 @@ export function RealExportAndValueSection() {
 
         <div className="mt-7 grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Left: Fragmented Stack */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-slate-800">
+          <div className="rounded-[24px] border border-slate-300/80 bg-white p-5 shadow-[0_18px_46px_-18px_rgba(15,23,42,0.14),0_2px_10px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.03] dark:border-slate-800 dark:bg-[#111827] dark:shadow-none sm:p-6">
+            <div className="flex items-center justify-between border-b border-slate-200/80 pb-3.5 dark:border-slate-800">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">
                   The Fragmented Way
@@ -123,7 +123,7 @@ export function RealExportAndValueSection() {
               {FRAGMENTED_STACK.map((row) => (
                 <li
                   key={row.role}
-                  className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#0B101D]"
+                  className="flex items-start gap-2.5 rounded-xl border border-slate-200/95 bg-slate-50/90 p-3 dark:border-slate-800 dark:bg-[#0B101D]"
                 >
                   <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
                   <div>
@@ -136,7 +136,7 @@ export function RealExportAndValueSection() {
           </div>
 
           {/* Right: Do It With AI Studio */}
-          <div className="flex flex-col justify-between rounded-2xl border border-[#5271FF]/35 bg-gradient-to-b from-[#5271FF]/[0.07] via-white to-white p-5 shadow-md shadow-[#5271FF]/10 dark:from-[#5271FF]/[0.14] dark:via-[#111827] dark:to-[#0F1523] sm:p-6">
+          <div className="flex flex-col justify-between rounded-[24px] border border-[#5271FF]/45 bg-gradient-to-b from-[#5271FF]/[0.08] via-white to-white p-5 shadow-[0_20px_50px_-18px_rgba(82,113,255,0.22),0_4px_14px_-4px_rgba(15,23,42,0.06)] ring-1 ring-[#5271FF]/10 dark:from-[#5271FF]/[0.14] dark:via-[#111827] dark:to-[#0F1523] dark:shadow-none sm:p-6">
             <div>
               <div className="flex items-center justify-between border-b border-slate-200/80 pb-3.5 dark:border-slate-800">
                 <div>
@@ -165,7 +165,7 @@ export function RealExportAndValueSection() {
               </ul>
             </div>
 
-            <div className="mt-6 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+            <div className="mt-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
               One Brand DNA profile. One synced sitemap. Every article, visual, and social post stays
               consistent automatically.
             </div>

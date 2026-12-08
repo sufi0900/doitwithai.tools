@@ -96,11 +96,11 @@ export function EditorialFloatingShowcase() {
       `}</style>
 
       {/* ── PART 1: WIDE HORIZONTAL CITATION-READY DRAFT SHOWCASE ────────── */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+      <section className="overflow-hidden rounded-[24px] border border-slate-300/80 bg-white shadow-[0_18px_46px_-18px_rgba(15,23,42,0.14),0_2px_10px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.03] dark:border-slate-800 dark:bg-[#111827] dark:shadow-[0_24px_70px_-22px_rgba(0,0,0,0.55)]">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)]">
           {/* Left Visual Canvas: Wider Card with Organic Staggered Floating Icons */}
-          <div className="relative flex min-h-[320px] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF2FF] to-slate-100 px-5 py-16 dark:from-[#0B101D] dark:via-[#111B33] dark:to-[#0B101D] sm:px-8">
-            <div className="relative z-10 w-full max-w-[540px] rounded-2xl border border-slate-200/90 bg-white px-6 py-4 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-[#141D31] dark:shadow-black/60">
+          <div className="relative flex min-h-[320px] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#E8EEFF] to-slate-100 px-5 py-16 dark:from-[#0B101D] dark:via-[#111B33] dark:to-[#0B101D] sm:px-8">
+            <div className="relative z-10 w-full max-w-[540px] rounded-2xl border border-slate-300/80 bg-white px-6 py-4 shadow-xl shadow-slate-900/12 dark:border-slate-700 dark:bg-[#141D31] dark:shadow-black/60">
               <div className="flex items-center justify-between text-[11px] font-bold">
                 <span className="text-[#4A6CF7] dark:text-[#93B4FF]">CITATION-READY DRAFT</span>
                 <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-emerald-700 dark:text-emerald-300">
@@ -128,7 +128,7 @@ export function EditorialFloatingShowcase() {
             {FLOATING_PLATFORMS.map((item) => (
               <div
                 key={item.id}
-                className={`absolute z-20 flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-1.5 shadow-md shadow-slate-900/10 backdrop-blur-xs dark:border-slate-700 dark:bg-[#0F172A]/95 dark:shadow-black/60 ${item.pos}`}
+                className={`absolute z-20 flex items-center gap-2 rounded-xl border border-slate-300/85 bg-white/95 px-3 py-1.5 shadow-md shadow-slate-900/12 backdrop-blur-xs dark:border-slate-700 dark:bg-[#0F172A]/95 dark:shadow-black/60 ${item.pos}`}
                 style={{
                   animation: `floatBadge 4.8s ease-in-out ${item.delay} infinite`,
                 }}
@@ -185,7 +185,8 @@ export function EditorialFloatingShowcase() {
             Built for teams and creators who publish to grow
           </h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            Whether you manage one flagship blog or twenty client domains, Studio adapts to your workflow.
+            Whether you manage one flagship blog or twenty client domains, Studio adapts to your
+            workflow.
           </p>
         </div>
 
@@ -195,7 +196,7 @@ export function EditorialFloatingShowcase() {
             return (
               <div
                 key={card.role}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]"
+                className="overflow-hidden rounded-2xl border border-slate-300/80 bg-white shadow-[0_14px_34px_-16px_rgba(15,23,42,0.14),0_2px_8px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.03] dark:border-slate-800 dark:bg-[#111827] dark:shadow-none"
               >
                 <div className="h-52 w-full overflow-hidden bg-slate-100 dark:bg-[#0F172A]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

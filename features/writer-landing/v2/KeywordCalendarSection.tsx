@@ -31,7 +31,7 @@ export function KeywordCalendarSection() {
   return (
     <section
       aria-labelledby="calendar-section-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
+      className="rounded-[24px] border border-slate-300/80 bg-white p-5 shadow-[0_18px_46px_-18px_rgba(15,23,42,0.14),0_2px_10px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.03] dark:border-slate-800 dark:bg-[#111827] dark:shadow-none sm:p-8"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
@@ -51,7 +51,7 @@ export function KeywordCalendarSection() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+        <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-500" /> Published
           </span>
@@ -66,9 +66,9 @@ export function KeywordCalendarSection() {
 
       {/* True 7-Column Monthly Calendar Grid */}
       <div className="mt-6 overflow-x-auto">
-        <div className="min-w-[640px] overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+        <div className="min-w-[640px] overflow-hidden rounded-xl border border-slate-300/80 dark:border-slate-800">
           {/* Weekday Header */}
-          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-[#0B101D] dark:text-slate-400">
+          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-100/90 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-[#0B101D] dark:text-slate-400">
             {WEEKDAYS.map((wd) => (
               <div key={wd} className="py-2.5">
                 {wd}
@@ -86,11 +86,11 @@ export function KeywordCalendarSection() {
                   key={day}
                   className={`min-h-[86px] p-2 transition ${
                     isSelected
-                      ? "bg-[#5271FF]/[0.07] dark:bg-[#5271FF]/12"
+                      ? "bg-[#5271FF]/[0.08] dark:bg-[#5271FF]/12"
                       : "hover:bg-slate-50 dark:hover:bg-slate-900/50"
                   }`}
                 >
-                  <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-500">
                     {day}
                   </span>
 
@@ -100,10 +100,10 @@ export function KeywordCalendarSection() {
                       onClick={() => setSelectedDay(day)}
                       className={`mt-1.5 w-full rounded-lg border p-1.5 text-left transition ${
                         post.status === "Published"
-                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"
+                          ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"
                           : post.status === "Drafting"
                             ? "border-[#5271FF]/45 bg-[#5271FF]/15 text-[#2E48C7] dark:text-[#C7D6FF]"
-                            : "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+                            : "border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200"
                       }`}
                     >
                       <span className="flex items-center gap-1 text-[9.5px] font-bold uppercase">
@@ -129,7 +129,7 @@ export function KeywordCalendarSection() {
       </div>
 
       {/* Selected Calendar Brief Inspector Bar */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-[#0B101D]">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/95 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-[#0B101D]">
         <div className="flex items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#5271FF]/15 text-[#4A6CF7] dark:text-[#93B4FF]">
             <FileText className="h-4 w-4" />
@@ -139,7 +139,9 @@ export function KeywordCalendarSection() {
               Day {selectedPost.day}: {selectedPost.title}
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Target keyword: <strong className="text-slate-700 dark:text-slate-200">{selectedPost.keyword}</strong> · {selectedPost.words}
+              Target keyword:{" "}
+              <strong className="text-slate-700 dark:text-slate-200">{selectedPost.keyword}</strong>{" "}
+              · {selectedPost.words}
             </p>
           </div>
         </div>

@@ -110,7 +110,7 @@ export function GlobalLanguagesShowcase() {
   return (
     <section
       aria-labelledby="languages-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
+      className="rounded-[24px] border border-slate-300/80 bg-white p-5 shadow-[0_18px_46px_-18px_rgba(15,23,42,0.14),0_2px_10px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.03] dark:border-slate-800 dark:bg-[#111827] dark:shadow-none sm:p-8"
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] lg:items-start">
         <div>
@@ -140,8 +140,8 @@ export function GlobalLanguagesShowcase() {
                   onClick={() => setSelectedId(lang.id)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                     active
-                      ? "border-[#5271FF] bg-[#5271FF] text-white"
-                      : "border-slate-200 bg-slate-50 text-slate-700 hover:border-[#5271FF]/50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                      ? "border-[#5271FF] bg-[#5271FF] text-white shadow-sm shadow-[#5271FF]/25"
+                      : "border-slate-300/80 bg-slate-50 text-slate-700 hover:border-[#5271FF]/50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                   }`}
                 >
                   <span aria-hidden="true">{lang.flag}</span>
@@ -165,7 +165,7 @@ export function GlobalLanguagesShowcase() {
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
               aria-expanded={showAll}
-              className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#5271FF]/45 bg-[#5271FF]/[0.07] px-3 py-1.5 text-xs font-bold text-[#4A6CF7] transition hover:bg-[#5271FF]/15 dark:text-[#93B4FF]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#5271FF]/50 bg-[#5271FF]/[0.07] px-3 py-1.5 text-xs font-bold text-[#4A6CF7] transition hover:bg-[#5271FF]/15 dark:text-[#93B4FF]"
             >
               <span>{showAll ? "Hide extra languages" : "+43 more languages"}</span>
               <ChevronDown
@@ -177,7 +177,7 @@ export function GlobalLanguagesShowcase() {
         </div>
 
         {/* Live Localized Preview Card */}
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-[#0B101D]">
+        <div className="rounded-2xl border border-slate-300/80 bg-slate-50/95 p-5 shadow-inner dark:border-slate-800 dark:bg-[#0B101D]">
           <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
             <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
               <Globe2 className="h-4 w-4 text-[#5271FF]" />
@@ -192,7 +192,7 @@ export function GlobalLanguagesShowcase() {
 
           <div
             dir={sample.rtl ? "rtl" : "ltr"}
-            className="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-5"
+            className="mt-4 rounded-xl border border-slate-200/95 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111827] sm:p-5"
           >
             <span className="inline-block rounded bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
               H1 · Localized Draft
@@ -213,7 +213,7 @@ export function GlobalLanguagesShowcase() {
 
       {/* Expandable Responsive Full Language Drawer */}
       {showAll && (
-        <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#0B101D]">
+        <div className="mt-6 rounded-xl border border-slate-300/80 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#0B101D]">
           <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             All 43 additional supported languages in Studio
           </p>
@@ -221,7 +221,7 @@ export function GlobalLanguagesShowcase() {
             {EXTRA_LANGUAGES.map((lang) => (
               <span
                 key={lang}
-                className="truncate rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-slate-700 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300"
+                className="truncate rounded-lg border border-slate-200/95 bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-slate-700 shadow-2xs dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300"
               >
                 {lang}
               </span>
