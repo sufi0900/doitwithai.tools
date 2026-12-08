@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Briefcase, Building2, CheckCircle2, Sparkles, UserCheck } from "lucide-react";
@@ -70,21 +68,21 @@ const AUDIENCE_CARDS = [
   {
     icon: Building2,
     role: "SEO Teams & Agencies",
-    image: "/images/writer-landing/built-for-agencies.jpg",
+    image: "/images/writer-landing/Gemini_Generated_Image%20(1).jpeg",
     headline: "Manage multiple client websites from one Brand DNA hub",
     example: "Switch between connected client sitemaps, benchmark SERP competitors, and export client-ready DOCX/HTML drafts.",
   },
   {
     icon: Briefcase,
     role: "SaaS & Startup Founders",
-    image: "/images/writer-landing/built-for-founders.jpg",
+    image: "/images/writer-landing/Gemini_Generated_Image%20(2).jpeg",
     headline: "Publish product-led guides without hiring a 5-person stack",
     example: "Turn product positioning and keyword gaps into citation-ready tutorials, inline visuals, and LinkedIn posts.",
   },
   {
     icon: UserCheck,
     role: "Creators & Niche Publishers",
-    image: "/images/writer-landing/built-for-publishers.jpg",
+    image: "/images/writer-landing/Gemini_Generated_Image.jpeg",
     headline: "Write deeper articles faster while keeping your own voice",
     example: "Use Readability & Human Burstiness checks, People Also Ask FAQs, and 1200×630 Discover covers natively.",
   },
@@ -102,35 +100,37 @@ export function EditorialFloatingShowcase() {
 
       {/* ── PART 1: WIDER FLOATING PLATFORM ICONS EDITORIAL BANNER ───────── */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111827]">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]">
-          {/* Left Visual Canvas (Wider Presence) */}
-          <div className="relative flex min-h-[360px] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF2FF] to-slate-100 p-8 dark:from-[#0B101D] dark:via-[#111B33] dark:to-[#0B101D] sm:p-10">
-            {/* Central Editorial Workspace Card */}
-            <div className="relative z-10 w-full max-w-[390px] rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-[#141D31] dark:shadow-black/60">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,0.82fr)]">
+          {/* Left Visual Canvas with Expanded Citation-Ready Draft Card */}
+          <div className="relative flex min-h-[380px] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF2FF] to-slate-100 px-6 py-10 dark:from-[#0B101D] dark:via-[#111B33] dark:to-[#0B101D] sm:px-10">
+            <div className="relative z-10 w-full max-w-[470px] rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-[#141D31] dark:shadow-black/60">
               <div className="flex items-center justify-between text-[11px] font-bold">
                 <span className="text-[#4A6CF7] dark:text-[#93B4FF]">CITATION-READY DRAFT</span>
                 <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-emerald-700 dark:text-emerald-300">
                   94 / 100
                 </span>
               </div>
-              <p className="mt-3 text-base font-extrabold leading-snug text-slate-900 dark:text-white">
+              <p className="mt-3 text-base font-extrabold leading-snug text-slate-900 dark:text-white sm:text-lg">
                 How to Structure Content for Both Google &amp; AI Search
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-[13px]">
                 Pairs verified sitemap anchors, 45-word answer blocks, and structured JSON-LD so
                 Google Search, AI Overviews, and ChatGPT cite your page directly.
               </p>
-              <div className="mt-3.5 space-y-1.5">
-                <div className="h-2 w-full rounded bg-slate-200 dark:bg-slate-700" />
-                <div className="h-2 w-5/6 rounded bg-[#5271FF]/35" />
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                  18/18 NLP Entities
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                  6 Sitemap Anchors
+                </div>
               </div>
-              <div className="mt-4 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                <CheckCircle2 className="h-3.5 w-3.5" />
+              <div className="mt-4 flex items-center gap-1.5 text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="h-4 w-4" />
                 <span>Verified H2 leads + FAQPage JSON-LD</span>
               </div>
             </div>
 
-            {/* Floating Platform Icon Cards */}
             {FLOATING_PLATFORMS.map((item) => (
               <div
                 key={item.id}
@@ -181,7 +181,7 @@ export function EditorialFloatingShowcase() {
         </div>
       </section>
 
-      {/* ── PART 2: WHO IT'S BUILT FOR (3 EDITORIAL PERSONA CARDS) ───────── */}
+      {/* ── PART 2: WHO IT'S BUILT FOR (3 REALISTIC PERSONA CARDS) ───────── */}
       <section aria-labelledby="audience-heading">
         <div className="mx-auto max-w-2xl text-center">
           <h2
@@ -203,16 +203,13 @@ export function EditorialFloatingShowcase() {
                 key={card.role}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-[#5271FF]/45 hover:shadow-lg dark:border-slate-800 dark:bg-[#111827]"
               >
-                {/* Visual Header Slot (Ready for Generated Editorial Images) */}
-                <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-[#EEF2FF] via-[#E0E7FF] to-slate-100 dark:from-[#0F172A] dark:via-[#162347] dark:to-[#0B1222]">
+                <div className="relative h-48 w-full overflow-hidden bg-slate-100 dark:bg-[#0F172A]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={card.image}
                     alt={card.role}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
+                    loading="lazy"
+                    className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.03]"
                   />
                   <div className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-white/95 px-3 py-1 text-[11px] font-bold text-slate-900 shadow-sm backdrop-blur-xs dark:bg-[#0F172A]/95 dark:text-white">
                     <Icon className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" />

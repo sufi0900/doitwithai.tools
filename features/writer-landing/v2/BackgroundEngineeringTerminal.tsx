@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   CheckCircle2,
   Cpu,
@@ -52,54 +52,23 @@ const ENGINEERING_PILLARS = [
 ];
 
 export function BackgroundEngineeringTerminal() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [hasStarted, setHasStarted] = useState(false);
   const [completedCount, setCompletedCount] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [runId, setRunId] = useState(0);
 
+  // Smooth, continuous infinite loop — never stalls midway
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setHasStarted(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setHasStarted(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.2 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!hasStarted || paused) return;
-    const interval = window.setInterval(() => {
-      setCompletedCount((prev) => {
-        if (prev >= ENGINE_STEPS.length) {
-          window.clearInterval(interval);
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, 1450);
-    return () => window.clearInterval(interval);
-  }, [hasStarted, paused, runId]);
+    const isFinished = completedCount >= ENGINE_STEPS.length;
+    const delay = isFinished ? 2600 : 1200;
+    const timer = window.setTimeout(() => {
+      setCompletedCount((prev) => (prev >= ENGINE_STEPS.length ? 0 : prev + 1));
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [completedCount]);
 
   const isFinished = completedCount >= ENGINE_STEPS.length;
   const pct = Math.round((completedCount / ENGINE_STEPS.length) * 100);
 
   return (
-    <section
-      ref={containerRef}
-      aria-labelledby="engineering-heading"
-      className="my-14 sm:my-20"
-    >
+    <section aria-labelledby="engineering-heading" className="my-14 sm:my-20">
       <div className="mx-auto max-w-3xl text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
           <Cpu className="h-3.5 w-3.5" />
@@ -118,93 +87,82 @@ export function BackgroundEngineeringTerminal() {
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)] lg:items-stretch">
-        {/* Live Telemetry Console (Slower Cadence + Pure Brand Blue Progress Bar) */}
-        <div
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-[#0B101D]"
-        >
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-[#080C17]">
+        {/* Live Telemetry Terminal (Emerald Green Checkmarks + Brand Blue Top Progress Bar + Infinite Loop) */}
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#0B101D] text-white shadow-xl dark:border-slate-800">
+          <div className="flex items-center justify-between border-b border-white/10 bg-[#080C17] px-4 py-3">
             <div className="flex items-center gap-2.5">
               <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
               </div>
-              <span className="ml-1 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                <Terminal className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#7C9AFF]" />
+              <span className="ml-1 inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-300">
+                <Terminal className="h-3.5 w-3.5 text-[#7C9AFF]" />
                 doitwithai-engine — yourbrand.com
               </span>
             </div>
             <button
               type="button"
-              onClick={() => {
-                setHasStarted(true);
-                setPaused(false);
-                setCompletedCount(0);
-                setRunId((n) => n + 1);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-1 text-[11px] font-semibold text-[#4A6CF7] transition hover:bg-[#5271FF]/20 dark:text-[#93B4FF]"
+              onClick={() => setCompletedCount(0)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-[#5271FF] hover:bg-[#5271FF]/20"
             >
               <RotateCcw className="h-3 w-3" />
-              Replay
+              Restart
             </button>
           </div>
 
-          {/* 100% Brand Blue Progress Bar */}
-          <div className="h-1.5 w-full bg-slate-200 dark:bg-white/10">
+          {/* Strict Brand Blue Top Progress Bar */}
+          <div className="h-1.5 w-full bg-white/10">
             <div
               className="h-full bg-gradient-to-r from-[#5271FF] via-[#4A6CF7] to-[#7C9AFF] transition-all duration-700"
               style={{ width: `${pct}%` }}
             />
           </div>
 
-          <div className="grid flex-1 grid-cols-1 gap-2.5 p-4 sm:grid-cols-2 sm:p-5">
+          <div className="grid flex-1 grid-cols-1 gap-2 p-4 sm:grid-cols-2 sm:p-5">
             {ENGINE_STEPS.map((step, index) => {
               const done = index < completedCount;
-              const active = hasStarted && index === completedCount && !isFinished;
+              const active = index === completedCount && !isFinished;
               return (
                 <div
                   key={step.id}
-                  className={`rounded-xl border px-3.5 py-3 transition-all duration-500 ${
+                  className={`rounded-xl border px-3 py-2.5 transition-all duration-500 ${
                     done
-                      ? "border-[#5271FF]/35 bg-[#5271FF]/[0.05] dark:border-[#5271FF]/40 dark:bg-[#5271FF]/10"
+                      ? "border-emerald-500/30 bg-emerald-500/[0.08]"
                       : active
-                        ? "border-[#5271FF] bg-[#5271FF]/12 shadow-sm shadow-[#5271FF]/15 dark:bg-[#5271FF]/20"
-                        : "border-slate-200/80 bg-slate-50/70 opacity-55 dark:border-white/[0.06] dark:bg-white/[0.02]"
+                        ? "border-[#5271FF]/70 bg-[#5271FF]/15"
+                        : "border-white/[0.06] bg-white/[0.02] opacity-45"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-100">
                       {done ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#5271FF] dark:text-[#93B4FF]" />
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                       ) : active ? (
-                        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#5271FF] dark:text-[#93B4FF]" />
+                        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#93B4FF]" />
                       ) : (
-                        <span className="h-2 w-2 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600" />
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-slate-600" />
                       )}
                       <span className="line-clamp-1">{step.title}</span>
                     </span>
                   </div>
-                  <p className="mt-1 pl-5.5 font-mono text-[10.5px] text-[#4A6CF7] dark:text-[#93B4FF]">
-                    {done ? `✓ ${step.telemetry}` : active ? "Analyzing..." : `${step.phase} · Queued`}
+                  <p className="mt-1 pl-5.5 font-mono text-[10.5px] text-emerald-300/90">
+                    {done ? `✓ ${step.telemetry}` : active ? "Running pass..." : `${step.phase} · Queued`}
                   </p>
                 </div>
               );
             })}
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] dark:border-white/10 dark:bg-[#080C17]">
-            <span className="inline-flex items-center gap-2 font-mono font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[#5271FF]" />
+          <div className="flex items-center justify-between border-t border-white/10 bg-[#080C17] px-4 py-2.5 text-[11px]">
+            <span className="inline-flex items-center gap-2 font-mono text-emerald-300">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
               {isFinished
                 ? "10/10 passes complete · 94/100 verified"
-                : paused
-                  ? `Paused at pass ${Math.min(completedCount + 1, 10)} of 10`
-                  : `Running pass ${Math.min(completedCount + 1, 10)} of 10...`}
+                : `Running pass ${Math.min(completedCount + 1, 10)} of 10...`}
             </span>
-            <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
-              <Link2 className="h-3 w-3 text-[#5271FF]" /> Real sitemap links
+            <span className="inline-flex items-center gap-1 text-slate-400">
+              <Link2 className="h-3 w-3 text-[#7C9AFF]" /> Real sitemap links
             </span>
           </div>
         </div>
