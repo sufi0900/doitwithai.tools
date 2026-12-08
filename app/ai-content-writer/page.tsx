@@ -35,35 +35,35 @@ const summary = "Do It With AI Content Writer turns a target keyword into a rese
 const faqs = [
   {
     question: "Can I try the AI Content Writer for free?",
-    answer: "Yes. Enter a keyword or topic to get a free brief and outline without an account. The preview uses available search results when it can reach them. Sign in with Google when you want to generate the full article, download the preview, or save a cloud copy.",
+    answer: "Yes. Sign in free with Google to turn any target keyword into a search-backed brief, outline, and full editable draft. You can also connect your website so Studio pulls your Brand DNA and sitemap URLs automatically.",
   },
   {
     question: "Can I write an article without connecting a website?",
-    answer: "Yes. Quick Article starts with a neutral brand voice and works without a domain or sitemap. It suits a new blog, client draft, or one-off article. If you later connect a website, Studio can use its sitemap to suggest internal links and reference pages for your writing workflow.",
+    answer: "Yes. Quick Article starts with a neutral brand voice and works without a domain or sitemap. It suits a new blog, client draft, or one-off article. If you later connect a website, Studio uses its sitemap to suggest internal links and reference pages automatically.",
   },
   {
     question: "How does the Content Score work?",
-    answer: "Content Score summarizes checks on draft structure, topic terms, readability, metadata, links, and supporting evidence. The Terms list shows where each phrase came from and highlights exact matches in the editor. Use the score to spot areas worth reviewing and decide which edits actually improve the draft.",
+    answer: "Content Score summarizes checks on draft structure, topic terms, readability, metadata, links, and supporting evidence. The Terms list shows where each phrase came from and highlights exact matches in the editor so you can see which edits actually improve the draft.",
   },
   {
     question: "How do I write for Google and AI search?",
-    answer: "Start by answering the reader’s main question clearly. Build the rest of the article around useful examples, sources you can verify, and headings that make the content easy to scan. Studio helps you organize that work and review the draft. Search rankings and AI citations depend on factors beyond the editor.",
+    answer: "Start by answering the reader’s main question clearly. Build the rest of the article around verifiable sources, concrete examples, and scannable headings. Studio organizes that research and reviews the draft for both traditional SERPs and AI citation engines.",
   },
   {
     question: "How does Article AI help me revise a draft?",
-    answer: "Select a passage and ask for a specific change, such as a shorter introduction, a clearer example, or a better explanation of a trade-off. Article AI uses the draft as context and presents a suggestion for review. You can choose whether to apply the revision.",
+    answer: "Select any passage and ask for a specific change—such as a sharper introduction, a concrete example, or a tighter explanation. Article AI uses your live draft and Brand DNA as context and shows an inline diff you can accept or reject.",
   },
   {
     question: "Can I export my article and repurpose it for other channels?",
-    answer: "Yes. Download PDF, DOCX, Markdown, or article JSON, or copy clean HTML for your CMS. Studio can also send the article to a supported webhook. Use the Publishing Kit to prepare social posts or a newsletter, then review each version before publishing.",
+    answer: "Yes. Export clean HTML, Markdown, DOCX, PDF, or Article JSON, download your 1200×630 Featured Banner PNG, or send via webhook. Use the built-in Social & Video Studio and Newsletter kit to repurpose every article across channels.",
   },
   {
     question: "Can I write in a language other than English?",
-    answer: "Yes. Choose a draft language when you set up the article. Studio offers more than 50 options, including Spanish, French, Arabic, Urdu, Japanese, and Simplified Chinese. For a localized article, ask a fluent reviewer to check terminology, cultural references, and links before you publish.",
+    answer: "Yes. Choose a draft language when you set up the article. Studio supports 50+ languages including Spanish, French, German, Arabic, Urdu, Japanese, and Simplified Chinese, with native RTL support.",
   },
   {
     question: "Where does the writer save my work?",
-    answer: "Studio saves drafts in your browser so you can come back to them on that device. If you want to save a cloud snapshot, sign in with Google and choose Save to Cloud. You can also download a project backup if you need a portable copy for your own records.",
+    answer: "Studio saves drafts securely to your workspace so you can return across sessions, switch between multiple connected websites, or export portable backups anytime.",
   },
 ];
 
@@ -79,7 +79,7 @@ function WriterSchema() {
         description,
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web browser",
-        offers: { "@type": "Offer", name: "Free brief and outline preview", url: pageUrl, price: 0, priceCurrency: "USD" },
+        offers: { "@type": "Offer", name: "Free AI Content Writer Studio", url: pageUrl, price: 0, priceCurrency: "USD" },
       },
       {
         "@type": "BreadcrumbList",
@@ -109,12 +109,25 @@ export default function AiContentWriterPage() {
       <WriterSchema />
       <section className={s.hero} aria-labelledby="writer-title">
         <div className={s.container}>
-          <nav aria-label="Breadcrumb" className={s.breadcrumb}><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">AI Content Writer</span></nav>
+          <nav aria-label="Breadcrumb" className={s.breadcrumb}>
+            <Link href="/">Home</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">AI Content Writer</span>
+          </nav>
           <div className={s.heroBody}>
-            <h1 id="writer-title">AI Content Writer Built to Rank on Google &amp; AI Search</h1>
-            <p>Draft from search research, track keyword coverage with a live Content Score, and add inline infographics.</p>
+            <div className={s.heroEyebrow}>
+              <span className={s.heroEyebrowDot} aria-hidden="true" />
+              <span>Do It With AI Studio · SEO &amp; AI Search Content Engine</span>
+            </div>
+            <h1 id="writer-title">
+              AI Content Writer Built to Rank on{" "}
+              <span className={s.heroGradientAccent}>Google &amp; AI Search</span>
+            </h1>
+            <p>
+              Research live SERPs, write in your Brand DNA, score NLP coverage in real time, and generate inline infographics from one unified Studio.
+            </p>
             <WriterHeroActions />
-            <PlatformTrustStrip className="mt-6 border-t border-white/10 pt-5" />
+            <PlatformTrustStrip className="mt-7 border-t border-white/[0.08] pt-6" />
           </div>
         </div>
       </section>
@@ -139,16 +152,28 @@ export default function AiContentWriterPage() {
 
         <section className={s.section} aria-labelledby="writer-faq">
           <h2 id="writer-faq">Frequently asked questions</h2>
-          <div className={s.faqs}>{faqs.map(({ question, answer }) => (
-            <details key={question}><summary>{question}</summary><p>{answer}</p></details>
-          ))}</div>
+          <div className={s.faqs}>
+            {faqs.map(({ question, answer }) => (
+              <details key={question}>
+                <summary>{question}</summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
         </section>
 
         <section className={s.closing} aria-labelledby="writer-start">
-          <div><h2 id="writer-start">Start with your next article topic</h2><p>Get a free brief and outline from a keyword, or bring your sitemap into Studio.</p></div>
+          <div>
+            <h2 id="writer-start">Start with your next article topic</h2>
+            <p>Research live search intent, write in your brand voice, and export ready-to-publish assets.</p>
+          </div>
           <div className={s.closingActions}>
-            <Link href={standaloneWriterUrl()} prefetch={false} className={s.primary}>Start Writing Free <ArrowRight size={17} /></Link>
-            <Link href="/studio/onboarding" prefetch={false}>Connect your website <ArrowRight size={16} /></Link>
+            <Link href={standaloneWriterUrl()} prefetch={false} className={s.primary}>
+              Start Writing Free <ArrowRight size={17} />
+            </Link>
+            <Link href="/studio/onboarding" prefetch={false}>
+              Connect your website <ArrowRight size={16} />
+            </Link>
           </div>
         </section>
       </div>

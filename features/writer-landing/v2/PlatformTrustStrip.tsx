@@ -4,14 +4,16 @@ export interface PlatformBadgeItem {
   id: string;
   label: string;
   sublabel: string;
+  accentRing: string;
   svg: React.ReactNode;
 }
 
 const SEARCH_AND_AI_PLATFORMS: PlatformBadgeItem[] = [
   {
     id: "google",
-    label: "Google",
-    sublabel: "SERP & AI Overviews",
+    label: "Google Search",
+    sublabel: "Organic SERPs",
+    accentRing: "group-hover:border-blue-400/35 group-hover:bg-blue-500/[0.08]",
     svg: (
       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
         <path
@@ -34,15 +36,58 @@ const SEARCH_AND_AI_PLATFORMS: PlatformBadgeItem[] = [
     ),
   },
   {
+    id: "ai-overviews",
+    label: "AI Overviews",
+    sublabel: "Zero-Click Citations",
+    accentRing: "group-hover:border-indigo-400/40 group-hover:bg-indigo-500/[0.1]",
+    svg: (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
+        <defs>
+          <linearGradient id="aio-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#818CF8" />
+            <stop offset="100%" stopColor="#38BDF8" />
+          </linearGradient>
+        </defs>
+        <path
+          fill="url(#aio-grad)"
+          d="M12 2.5 14.3 8.7 20.5 11 14.3 13.3 12 19.5 9.7 13.3 3.5 11 9.7 8.7 12 2.5Zm6.5 13 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5Z"
+        />
+      </svg>
+    ),
+  },
+  {
     id: "chatgpt",
     label: "ChatGPT",
-    sublabel: "Search Citations",
+    sublabel: "Web Search",
+    accentRing: "group-hover:border-emerald-400/35 group-hover:bg-emerald-500/[0.08]",
+    svg: (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true">
+        <path
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M12 3.2a3.8 3.8 0 0 1 3.5 2.3 3.8 3.8 0 0 1 4.2 3.7 3.8 3.8 0 0 1-1 2.7 3.8 3.8 0 0 1-.9 4.7 3.8 3.8 0 0 1-4 .4 3.8 3.8 0 0 1-1.8 3.8 3.8 3.8 0 0 1-3.5-2.3 3.8 3.8 0 0 1-4.2-3.7 3.8 3.8 0 0 1 1-2.7 3.8 3.8 0 0 1 .9-4.7 3.8 3.8 0 0 1 4-.4A3.8 3.8 0 0 1 12 3.2Z"
+        />
+        <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+      </svg>
+    ),
+  },
+  {
+    id: "perplexity",
+    label: "Perplexity",
+    sublabel: "Answer Sources",
+    accentRing: "group-hover:border-cyan-400/35 group-hover:bg-cyan-500/[0.08]",
     svg: (
       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
         <path
-          fill="currentColor"
-          className="text-emerald-400"
-          d="M12 2.5a4.6 4.6 0 0 1 4.1 2.52 4.6 4.6 0 0 1 5.18 4.46 4.6 4.6 0 0 1-1.26 3.24 4.6 4.6 0 0 1-1.15 5.66 4.6 4.6 0 0 1-4.88.5A4.6 4.6 0 0 1 12 21.5a4.6 4.6 0 0 1-4.1-2.52 4.6 4.6 0 0 1-5.18-4.46 4.6 4.6 0 0 1 1.26-3.24 4.6 4.6 0 0 1 1.15-5.66 4.6 4.6 0 0 1 4.88-.5A4.6 4.6 0 0 1 12 2.5Zm0 2.4a2.2 2.2 0 0 0-2.15 1.72l-.18.78-.77.18a2.2 2.2 0 0 0-1.35 3.33l.44.66-.44.66a2.2 2.2 0 0 0 1.35 3.33l.77.18.18.78a2.2 2.2 0 0 0 4.3 0l.18-.78.77-.18a2.2 2.2 0 0 0 1.35-3.33l-.44-.66.44-.66a2.2 2.2 0 0 0-1.35-3.33l-.77-.18-.18-.78A2.2 2.2 0 0 0 12 4.9Z"
+          fill="none"
+          stroke="#22D3EE"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M12 3v18M5.5 7.5 12 12l6.5-4.5M5.5 16.5 12 12l6.5 4.5M5.5 7.5v9M18.5 7.5v9"
         />
       </svg>
     ),
@@ -51,28 +96,35 @@ const SEARCH_AND_AI_PLATFORMS: PlatformBadgeItem[] = [
     id: "gemini",
     label: "Gemini",
     sublabel: "Entity Grounding",
+    accentRing: "group-hover:border-violet-400/35 group-hover:bg-violet-500/[0.08]",
     svg: (
       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
+        <defs>
+          <linearGradient id="gem-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#60A5FA" />
+            <stop offset="100%" stopColor="#A78BFA" />
+          </linearGradient>
+        </defs>
         <path
-          fill="#60A5FA"
-          d="M12 2c.6 5.1 4.9 9.4 10 10-5.1.6-9.4 4.9-10 10-.6-5.1-4.9-9.4-10-10 5.1-.6 9.4-4.9 10-10Z"
+          fill="url(#gem-grad)"
+          d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10Z"
         />
       </svg>
     ),
   },
   {
-    id: "perplexity",
-    label: "Perplexity",
-    sublabel: "Answer Sources",
+    id: "claude",
+    label: "Claude",
+    sublabel: "Deep Synthesis",
+    accentRing: "group-hover:border-amber-400/35 group-hover:bg-amber-500/[0.08]",
     svg: (
       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
         <path
           fill="none"
-          stroke="#22D3EE"
+          stroke="#F59E0B"
           strokeWidth="1.9"
           strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M12 3v18M5 7l7 5 7-5M5 17l7-5 7 5M5 7v10M19 7v10"
+          d="M12 3.5v17M4.6 7.8l14.8 8.4M19.4 7.8 4.6 16.2"
         />
       </svg>
     ),
@@ -86,21 +138,26 @@ export function PlatformTrustStrip({
 }) {
   return (
     <div
-      aria-label="Optimized for search and AI discovery platforms"
-      className={`flex flex-col items-center gap-3 ${className}`}
+      aria-label="Engineered for Search and AI Citation Discovery"
+      className={`flex flex-col items-center gap-3.5 ${className}`}
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-        Engineered for Search &amp; AI Citation Discovery
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-2.5">
+      <div className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+        <span className="h-px w-6 bg-gradient-to-r from-transparent to-indigo-400/50" />
+        <span>Engineered for Search &amp; AI Citation Discovery</span>
+        <span className="h-px w-6 bg-gradient-to-l from-transparent to-indigo-400/50" />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-2">
         {SEARCH_AND_AI_PLATFORMS.map((item) => (
           <div
             key={item.id}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-2 text-xs text-slate-200 backdrop-blur-xs transition hover:border-white/20 hover:bg-white/[0.07]"
+            className={`group inline-flex items-center gap-2 rounded-full border border-white/[0.09] bg-white/[0.03] px-3.5 py-1.5 text-xs text-slate-200 transition-all duration-200 hover:-translate-y-0.5 ${item.accentRing}`}
           >
             {item.svg}
-            <span className="font-semibold text-white">{item.label}</span>
-            <span className="hidden text-[11px] text-slate-400 sm:inline">
+            <span className="font-semibold tracking-tight text-slate-100">
+              {item.label}
+            </span>
+            <span className="hidden text-[11px] text-slate-400 md:inline">
               · {item.sublabel}
             </span>
           </div>
