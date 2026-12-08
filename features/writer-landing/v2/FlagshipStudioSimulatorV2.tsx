@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Bold,
@@ -15,17 +15,14 @@ import {
   Italic,
   KeyRound,
   List,
-  Loader2,
   type LucideIcon,
   MessageCircle,
   Monitor,
-  MousePointer2,
   Plus,
   RefreshCw,
   Repeat2,
   RotateCcw,
   Search,
-  Send,
   Share2,
   Smartphone,
   Sparkles,
@@ -33,15 +30,7 @@ import {
   Wand2,
 } from "lucide-react";
 
-type TabId =
-  | "editor"
-  | "score"
-  | "meta"
-  | "readability"
-  | "keywords"
-  | "article-ai"
-  | "social";
-
+type TabId = "editor" | "score" | "meta" | "readability" | "keywords" | "social";
 type BlockKind = "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "ul";
 
 interface EditorBlock {
@@ -57,37 +46,32 @@ const INITIAL_BLOCKS: EditorBlock[] = [
   {
     id: "b1",
     kind: "h1",
-    text: "How to Write Perfect Meta Descriptions with AI: A Step-by-Step Tutorial",
+    text: "How to Write Perfect Meta Descriptions with AI (2026 Guide)",
   },
   {
     id: "b2",
     kind: "p",
-    text: "AI meta description workflows turn raw page copy into concise, click-worthy search snippets in seconds. This guide walks through sitemap grounding, pixel-width limits, real-world examples, and validation rules so Google and AI Overviews surface your exact message.",
+    text: "A high-converting meta description aligns directly with searcher intent, stays within Google's 920px desktop and 680px mobile limits, and gives readers a concrete reason to click before scanning competing results.",
   },
   {
     id: "b3",
     kind: "h2",
-    text: "1. Why Pixel Width Matters More Than Character Count",
+    text: "Why Pixel Width Matters More Than Character Count",
   },
   {
     id: "b4",
     kind: "p",
-    text: "Google truncates search snippets by rendered pixel width (around 920px on desktop and 680px on mobile), not raw character count. Writing front-loaded 145–155 character summaries keeps your primary keyword and value hook visible on every viewport.",
+    text: "Google truncates search snippets based on rendered pixel width—not a fixed character cap. Wide characters like 'W' and 'M' consume nearly twice the space of 'i' or 'l', which is why live SERP previews prevent awkward mid-sentence cutoffs.",
   },
   {
     id: "b5",
-    kind: "ul",
-    text: "Lead with the concrete outcome in the first 80 characters\nMatch the exact search intent behind the query\nInclude one specific proof point or timeframe instead of filler adjectives",
+    kind: "h3",
+    text: "3-Step Formula for Higher Organic CTR",
   },
   {
     id: "b6",
-    kind: "h2",
-    text: "2. Desktop vs. Mobile Snippet Guardrails",
-  },
-  {
-    id: "b7",
-    kind: "p",
-    text: "Every draft in Studio checks desktop and mobile truncation simultaneously, pairs each H2 with a 40-word answer block for AI Overviews, and generates a 1200×630 branded featured banner with WCAG-ready alt text.",
+    kind: "ul",
+    text: "• Front-load your primary keyword within the first 70 characters\n• State one verifiable benefit, metric, or workflow outcome\n• Pair desktop and mobile SERP checks before publishing",
   },
 ];
 
@@ -99,15 +83,15 @@ interface NlpTerm {
 
 const INITIAL_NLP_TERMS: NlpTerm[] = [
   { term: "meta description", used: 4, target: 4 },
-  { term: "click-through rate", used: 3, target: 3 },
-  { term: "search intent", used: 2, target: 2 },
+  { term: "organic CTR", used: 3, target: 3 },
   { term: "pixel width", used: 2, target: 2 },
-  { term: "SERP preview", used: 1, target: 2 },
-  { term: "AI Overviews", used: 0, target: 2 },
-  { term: "JSON-LD schema", used: 0, target: 1 },
-  { term: "canonical tag", used: 0, target: 1 },
-  { term: "organic CTR", used: 1, target: 2 },
-  { term: "featured snippet", used: 1, target: 1 },
+  { term: "search intent", used: 2, target: 2 },
+  { term: "SERP snippet", used: 1, target: 2 },
+  { term: "AI Overviews", used: 1, target: 2 },
+  { term: "mobile truncation", used: 0, target: 1 },
+  { term: "FAQPage schema", used: 0, target: 1 },
+  { term: "click-through rate", used: 2, target: 2 },
+  { term: "Brand DNA", used: 1, target: 1 },
 ];
 
 interface ReadabilitySentence {
@@ -123,8 +107,10 @@ const INITIAL_READABILITY_SENTENCES: ReadabilitySentence[] = [
     id: "r1",
     lead: "Collect",
     severity: "clean",
-    original: "page-level data: URL, headline, primary keyword, and a brief outline of the page's core value.",
-    simplified: "page-level data: URL, headline, primary keyword, and a brief outline of the page's core value.",
+    original:
+      "page-level data: URL, headline, primary keyword, and a brief outline of the page's core value.",
+    simplified:
+      "page-level data: URL, headline, primary keyword, and a brief outline of the page's core value.",
   },
   {
     id: "r2",
@@ -159,73 +145,53 @@ const INITIAL_READABILITY_SENTENCES: ReadabilitySentence[] = [
     severity: "wordy",
     original:
       "underperforming pages in order to achieve significantly better organic visibility by basically reviewing CTR drops on a monthly cadence.",
-    simplified:
-      "underperforming pages every month to lift organic click-through rate.",
+    simplified: "underperforming pages every month to lift organic click-through rate.",
   },
 ];
 
 interface KeywordRow {
-  query: string;
+  keyword: string;
   volume: string;
-  intent: "Commercial" | "Informational";
   kd: number;
-  highOpp?: boolean;
+  intent: "Commercial" | "Informational";
+  opportunity: "High" | "Medium";
 }
 
 const KEYWORD_ROWS: KeywordRow[] = [
-  { query: "ai content writer for aeo", volume: "12.4K", intent: "Commercial", kd: 21, highOpp: true },
-  { query: "what is ai seo & geo", volume: "22.8K", intent: "Informational", kd: 22, highOpp: true },
-  { query: "meta description pixel width", volume: "4.8K", intent: "Informational", kd: 14 },
-  { query: "schema markup generator", volume: "11.2K", intent: "Commercial", kd: 27 },
-  { query: "internal linking strategy guide", volume: "5.4K", intent: "Informational", kd: 19, highOpp: true },
-  { query: "eeat content audit checklist", volume: "6.7K", intent: "Informational", kd: 18 },
-  { query: "topical map generator workflow", volume: "8.1K", intent: "Commercial", kd: 24 },
-  { query: "perplexity citation tracking", volume: "3.9K", intent: "Informational", kd: 16, highOpp: true },
-];
-
-interface AiScenario {
-  id: string;
-  prompt: string;
-  thinkingLabel: string;
-  summary: string;
-  beforeText: string;
-  afterText: string;
-  badge: string;
-}
-
-const ARTICLE_AI_SCENARIOS: AiScenario[] = [
   {
-    id: "hook",
-    prompt: "Improve the intro hook for AI Overviews",
-    thinkingLabel: "Rewriting intro hook for Google & AI Overviews",
-    summary: "Sharpened the opening paragraph to connect entity structure directly with AI answer-engine citations.",
-    beforeText:
-      "Many websites publish isolated blog articles targeting disconnected keywords. Without a structured topical map, search engines struggle to recognize subject depth and authority across your domain.",
-    afterText:
-      "Publishing isolated keyword posts no longer earns reliable organic visibility. Modern search engines and AI Overviews cite domains that connect every core entity, intent stage, and internal link into one coherent topical architecture.",
-    badge: "Intro Hook Updated in Draft",
+    keyword: "ai meta description generator",
+    volume: "14,800",
+    kd: 28,
+    intent: "Commercial",
+    opportunity: "High",
   },
   {
-    id: "aeo",
-    prompt: "Tighten lead answer to 40 words",
-    thinkingLabel: "Structuring 40-word answer block with entity signals",
-    summary: "Condensed the lead answer to 38 words with explicit entity framing so Google AI Overviews extract it cleanly.",
-    beforeText:
-      "When you optimize content for search, you should think about how both traditional search algorithms and newer AI systems read your headings and paragraphs to decide what to show.",
-    afterText:
-      "An AI-ready article pairs every H2 with a direct 40-word answer, grounded competitor NLP terms, and valid FAQPage schema—giving Google Search and AI Overviews a clean, citable passage.",
-    badge: "AI Overview Answer Block Applied",
+    keyword: "meta description pixel width checker",
+    volume: "6,400",
+    kd: 21,
+    intent: "Commercial",
+    opportunity: "High",
   },
   {
-    id: "cta",
-    prompt: "Add a crisp takeaway summary",
-    thinkingLabel: "Drafting scannable key takeaway callout",
-    summary: "Added an actionable 2-line takeaway anchored to your sitemap and internal linking workflow.",
-    beforeText:
-      "Remember to review your articles regularly and make sure your links and headings stay organized over time.",
-    afterText:
-      "Key Takeaway: Anchor each pillar page to one clear commercial entity, link 6–10 intent-matched cluster guides via descriptive anchors, and refresh underperforming snippets every 30 days.",
-    badge: "Key Takeaway Inserted",
+    keyword: "how to optimize articles for ai overviews",
+    volume: "9,200",
+    kd: 32,
+    intent: "Informational",
+    opportunity: "High",
+  },
+  {
+    keyword: "topical map seo template 2026",
+    volume: "5,100",
+    kd: 25,
+    intent: "Informational",
+    opportunity: "High",
+  },
+  {
+    keyword: "internal linking audit checklist",
+    volume: "4,300",
+    kd: 36,
+    intent: "Informational",
+    opportunity: "Medium",
   },
 ];
 
@@ -269,7 +235,7 @@ const SOCIAL_PACKS: SocialChannelPack[] = [
     format: "5-Post Thread",
     badge: "Thread",
     headline: "1/ Stop counting meta description characters. Google truncates by PIXELS.",
-    body: "Desktop cuts off at ~920px. Mobile cuts off at ~680px.\n\nIf your value prop sits past character 115, mobile searchers never see it.\n\nHere's the exact 3-part formula to lift organic CTR without clickbait 🧵👇",
+    body: "Desktop cuts off at ~920px. Mobile cuts off at ~680px.\n\nIf your value prop sits past character 115, mobile searchers never see it.\n\nHere's the exact 3-part formula to lift organic CTR without clickbait:",
     slideBullets: [
       "Desktop safe limit: 920px (~155 chars)",
       "Mobile safe limit: 680px (~118 chars)",
@@ -361,7 +327,14 @@ function SocialPlatformIcon({ id, className = "h-4 w-4" }: { id: string; classNa
     );
   }
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
       <rect x="2" y="4" width="20" height="16" rx="2" />
       <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
     </svg>
@@ -374,7 +347,6 @@ const TABS: Array<{ id: TabId; label: string; icon: LucideIcon }> = [
   { id: "meta", label: "Meta & SERP", icon: Search },
   { id: "readability", label: "Readability", icon: BookOpen },
   { id: "keywords", label: "Keyword Planner", icon: KeyRound },
-  { id: "article-ai", label: "Article AI", icon: Sparkles },
   { id: "social", label: "Social Studio", icon: Share2 },
 ];
 
@@ -396,9 +368,9 @@ export default function FlagshipStudioSimulatorV2() {
     "How to Write Perfect Meta Descriptions with AI (2026 Guide)",
   );
   const [metaDesc, setMetaDesc] = useState(
-    "Learn how to write pixel-perfect meta descriptions with AI, avoid mobile truncation, and earn Google AI Overview citations with real examples.",
+    "Learn how to write pixel-validated meta descriptions that lift organic CTR and earn Google AI Overview citations—with live desktop & mobile SERP checks.",
   );
-  const [metaSlug, setMetaSlug] = useState("/guides/ai-meta-descriptions-tutorial");
+  const [metaSlug, setMetaSlug] = useState("guides/ai-meta-descriptions-2026");
   const [serpMode, setSerpMode] = useState<"desktop" | "mobile" | "ai">("desktop");
   const [aiEngine, setAiEngine] = useState<"aio" | "perplexity" | "chatgpt">("aio");
 
@@ -412,56 +384,9 @@ export default function FlagshipStudioSimulatorV2() {
   const [kwFilter, setKwFilter] = useState<"all" | "high" | "Commercial" | "Informational">("all");
   const [queuedKeywords, setQueuedKeywords] = useState<string[]>([]);
 
-  // Tab 6: Motion-Graphic Article AI (typing -> spinner -> proposed -> cursor-click -> flying transfer -> shimmer -> loop)
-  const [aiScenarioIdx, setAiScenarioIdx] = useState(0);
-  const [aiPhase, setAiPhase] = useState<
-    "typing" | "thinking" | "proposed" | "cursor-click" | "flying" | "applied"
-  >("typing");
-  const [typedPromptLen, setTypedPromptLen] = useState(0);
-  const [customAiPrompt, setCustomAiPrompt] = useState("");
-  const [shimmerActive, setShimmerActive] = useState(false);
-  const shimmerTimerRef = useRef<number | null>(null);
-
-  // Tab 7: Social Studio
+  // Tab 6: Social Studio
   const [activeSocialId, setActiveSocialId] = useState("linkedin");
   const [copiedSocial, setCopiedSocial] = useState(false);
-
-  const selectedBlock = blocks.find((b) => b.id === selectedBlockId) ?? blocks[0];
-
-  const editorWordCount = useMemo(() => {
-    const raw = blocks.map((b) => b.text).join(" ").trim();
-    return raw ? raw.split(/\s+/).length : 0;
-  }, [blocks]);
-
-  const nlpCoveredCount = useMemo(
-    () => nlpTerms.filter((t) => t.used >= t.target).length,
-    [nlpTerms],
-  );
-
-  const contentScore = useMemo(() => {
-    const base = 68;
-    const bonus = Math.round((nlpCoveredCount / nlpTerms.length) * 26);
-    return Math.min(98, base + bonus + (benchmarked ? 2 : 0));
-  }, [nlpCoveredCount, nlpTerms.length, benchmarked]);
-
-  const readabilityMetrics = useMemo(() => {
-    const veryHard = sentences.filter((s) => s.severity === "very-hard").length;
-    const hard = sentences.filter((s) => s.severity === "hard").length;
-    const wordy = sentences.filter((s) => s.severity === "wordy").length;
-    const clarity = clarityApplied ? 96 : Math.max(76, 94 - veryHard * 4 - hard * 3 - wordy * 2);
-    const grade = clarityApplied ? "Grade 8" : veryHard > 0 ? "Grade 13" : "Grade 10";
-    const flesch = clarityApplied ? "68.4" : veryHard > 0 ? "41.2" : "58.6";
-    return { veryHard, hard, wordy, clarity, grade, flesch };
-  }, [sentences, clarityApplied]);
-
-  const filteredKeywords = useMemo(() => {
-    if (kwFilter === "all") return KEYWORD_ROWS;
-    if (kwFilter === "high") return KEYWORD_ROWS.filter((k) => k.highOpp);
-    return KEYWORD_ROWS.filter((k) => k.intent === kwFilter);
-  }, [kwFilter]);
-
-  const currentScenario = ARTICLE_AI_SCENARIOS[aiScenarioIdx];
-  const currentSocial = SOCIAL_PACKS.find((p) => p.id === activeSocialId) ?? SOCIAL_PACKS[0];
 
   useEffect(() => {
     const dotTimer = window.setInterval(() => {
@@ -470,59 +395,26 @@ export default function FlagshipStudioSimulatorV2() {
     return () => window.clearInterval(dotTimer);
   }, []);
 
-  // Full Motion-Graphic Article AI Sequence
-  useEffect(() => {
-    if (activeTab !== "article-ai") return;
+  const selectedBlock = blocks.find((b) => b.id === selectedBlockId) ?? blocks[0];
+  const editorWordCount = useMemo(
+    () =>
+      blocks.reduce(
+        (sum, b) => sum + b.text.trim().split(/\s+/).filter(Boolean).length,
+        0,
+      ),
+    [blocks],
+  );
 
-    if (aiPhase === "typing") {
-      const targetLen = currentScenario.prompt.length;
-      if (typedPromptLen < targetLen) {
-        const t = window.setTimeout(() => {
-          setTypedPromptLen((prev) => Math.min(targetLen, prev + 2));
-        }, 40);
-        return () => window.clearTimeout(t);
-      }
-      const sendTimer = window.setTimeout(() => setAiPhase("thinking"), 420);
-      return () => window.clearTimeout(sendTimer);
-    }
+  const nlpCoveredCount = nlpTerms.filter((t) => t.used >= t.target).length;
+  const contentScore = Math.min(98, 66 + nlpCoveredCount * 3 + (benchmarked ? 4 : 0));
 
-    if (aiPhase === "thinking") {
-      const thinkTimer = window.setTimeout(() => setAiPhase("proposed"), 1550);
-      return () => window.clearTimeout(thinkTimer);
-    }
+  const filteredKeywords = useMemo(() => {
+    if (kwFilter === "all") return KEYWORD_ROWS;
+    if (kwFilter === "high") return KEYWORD_ROWS.filter((k) => k.opportunity === "High");
+    return KEYWORD_ROWS.filter((k) => k.intent === kwFilter);
+  }, [kwFilter]);
 
-    if (aiPhase === "proposed") {
-      const cursorTimer = window.setTimeout(() => setAiPhase("cursor-click"), 950);
-      return () => window.clearTimeout(cursorTimer);
-    }
-
-    if (aiPhase === "cursor-click") {
-      const flyTimer = window.setTimeout(() => setAiPhase("flying"), 700);
-      return () => window.clearTimeout(flyTimer);
-    }
-
-    if (aiPhase === "flying") {
-      const applyTimer = window.setTimeout(() => {
-        setAiPhase("applied");
-        setShimmerActive(true);
-        shimmerTimerRef.current = window.setTimeout(() => setShimmerActive(false), 1400);
-      }, 720);
-      return () => window.clearTimeout(applyTimer);
-    }
-
-    const nextTimer = window.setTimeout(() => {
-      setAiScenarioIdx((prev) => (prev + 1) % ARTICLE_AI_SCENARIOS.length);
-      setTypedPromptLen(0);
-      setAiPhase("typing");
-    }, 3600);
-    return () => window.clearTimeout(nextTimer);
-  }, [activeTab, aiPhase, typedPromptLen, aiScenarioIdx, currentScenario.prompt.length]);
-
-  useEffect(() => {
-    return () => {
-      if (shimmerTimerRef.current) window.clearTimeout(shimmerTimerRef.current);
-    };
-  }, []);
+  const currentSocial = SOCIAL_PACKS.find((p) => p.id === activeSocialId) ?? SOCIAL_PACKS[0];
 
   function updateBlock(id: string, patch: Partial<EditorBlock>) {
     setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
@@ -545,20 +437,18 @@ export default function FlagshipStudioSimulatorV2() {
     setSelectedBlockId(newId);
   }
 
-  function toggleNlpTerm(termName: string) {
+  function toggleNlpTerm(term: string) {
     setNlpTerms((prev) =>
       prev.map((item) =>
-        item.term === termName
-          ? { ...item, used: item.used >= item.target ? 0 : item.target }
+        item.term === term
+          ? { ...item, used: item.used >= item.target ? Math.max(0, item.target - 1) : item.target }
           : item,
       ),
     );
   }
 
   function fixAllMissingNlp() {
-    setNlpTerms((prev) =>
-      prev.map((item) => ({ ...item, used: Math.max(item.used, item.target) })),
-    );
+    setNlpTerms((prev) => prev.map((item) => ({ ...item, used: Math.max(item.used, item.target) })));
   }
 
   function runLiveBenchmark() {
@@ -567,15 +457,15 @@ export default function FlagshipStudioSimulatorV2() {
     window.setTimeout(() => {
       setBenchmarking(false);
       setBenchmarked(true);
-    }, 650);
+    }, 950);
   }
 
-  function applyClarityEdits() {
+  function applyClarityFixes() {
     setSentences((prev) =>
       prev.map((s) => ({
         ...s,
-        severity: "clean",
         original: s.simplified,
+        severity: "clean",
       })),
     );
     setClarityApplied(true);
@@ -584,30 +474,21 @@ export default function FlagshipStudioSimulatorV2() {
   function resetReadability() {
     setSentences(INITIAL_READABILITY_SENTENCES);
     setClarityApplied(false);
+    setActiveFilter("all");
   }
 
-  function triggerAiScenario(index: number) {
-    setAiScenarioIdx(index);
-    setTypedPromptLen(0);
-    setAiPhase("typing");
-    setShimmerActive(false);
+  function toggleKeywordQueue(kw: string) {
+    setQueuedKeywords((prev) =>
+      prev.includes(kw) ? prev.filter((item) => item !== kw) : [...prev, kw],
+    );
   }
 
-  function handleCustomAiSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!customAiPrompt.trim()) return;
-    setCustomAiPrompt("");
-    triggerAiScenario((aiScenarioIdx + 1) % ARTICLE_AI_SCENARIOS.length);
-  }
-
-  function handleCopySocial() {
-    try {
-      void navigator.clipboard?.writeText(`${currentSocial.headline}\n\n${currentSocial.body}`);
-    } catch {
-      // Ignore clipboard restrictions
+  function copySocialPost() {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(`${currentSocial.headline}\n\n${currentSocial.body}`).catch(() => {});
     }
     setCopiedSocial(true);
-    window.setTimeout(() => setCopiedSocial(false), 1800);
+    window.setTimeout(() => setCopiedSocial(false), 1600);
   }
 
   const titlePx = Math.round(metaTitle.length * 9.2);
@@ -615,6 +496,10 @@ export default function FlagshipStudioSimulatorV2() {
   const arcCircumference = Math.PI * 66;
   const arcOffset = arcCircumference * (1 - contentScore / 100);
   const dots = ".".repeat(dotCount);
+
+  const veryHardCount = sentences.filter((s) => s.severity === "very-hard").length;
+  const hardCount = sentences.filter((s) => s.severity === "hard").length;
+  const wordyCount = sentences.filter((s) => s.severity === "wordy").length;
 
   return (
     <section
@@ -626,37 +511,21 @@ export default function FlagshipStudioSimulatorV2() {
           from { transform: rotate(0deg); }
           to { transform: rotate(360deg); }
         }
-        @keyframes diwaFlyToDraft {
-          0% { transform: translate(220px, 60px) scale(0.95); opacity: 0.95; }
-          65% { transform: translate(-24px, -10px) scale(1.04); opacity: 1; }
-          100% { transform: translate(-110px, -18px) scale(0.86); opacity: 0; }
-        }
-        @keyframes diwaShimmerSweep {
-          0% { transform: translateX(-110%); }
-          100% { transform: translateX(130%); }
-        }
-        @keyframes diwaCursorClick {
-          0% { transform: translate(28px, 24px) scale(1); opacity: 0; }
-          45% { transform: translate(0px, 0px) scale(1); opacity: 1; }
-          70% { transform: translate(0px, 0px) scale(0.85); opacity: 1; }
-          100% { transform: translate(0px, 0px) scale(1); opacity: 1; }
-        }
       `}</style>
 
-      <div className="overflow-hidden rounded-[22px] border border-slate-200/90 bg-white shadow-[0_24px_70px_-24px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-[#0B1222] dark:shadow-[0_30px_90px_-20px_rgba(0,0,0,0.65)]">
+      <div className="overflow-hidden rounded-[22px] border border-slate-300/80 bg-white shadow-[0_26px_70px_-20px_rgba(15,23,42,0.2),0_4px_18px_-4px_rgba(15,23,42,0.08)] ring-1 ring-slate-900/[0.04] dark:border-slate-800 dark:bg-[#0B1222] dark:shadow-[0_30px_90px_-20px_rgba(0,0,0,0.65)] dark:ring-white/[0.04]">
         {/* Top Studio Window Chrome */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/90 bg-slate-50/90 px-4 py-3 dark:border-slate-800/90 dark:bg-[#0F172A]/95">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/95 bg-slate-50/95 px-4 py-3 dark:border-slate-800/90 dark:bg-[#0F172A]/95">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5" aria-hidden="true">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
             </div>
-            <span className="text-xs font-bold tracking-tight text-slate-900 dark:text-white">
+            <span className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-white">
               DoIt With AI · Studio
             </span>
-            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 sm:inline-flex">
               Brand DNA · 142 URLs synced
             </span>
           </div>
@@ -669,10 +538,10 @@ export default function FlagshipStudioSimulatorV2() {
           </div>
         </div>
 
-        {/* Workspace Layout */}
+        {/* Workspace Layout: Left Rail (6 Focused Tabs) + Main Interactive Canvas */}
         <div className="grid grid-cols-1 lg:grid-cols-[224px_1fr]">
           {/* Left Rail */}
-          <aside className="flex flex-row gap-1 overflow-x-auto border-b border-slate-200/90 bg-slate-50/60 p-2.5 dark:border-slate-800/90 dark:bg-[#0D1526]/90 lg:flex-col lg:overflow-x-visible lg:border-b-0 lg:border-r lg:p-3">
+          <aside className="flex flex-row gap-1 overflow-x-auto border-b border-slate-200/95 bg-slate-50/80 p-2.5 dark:border-slate-800/90 dark:bg-[#0D1526]/90 lg:flex-col lg:overflow-x-visible lg:border-b-0 lg:border-r lg:p-3">
             <p className="hidden px-2.5 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500 lg:block">
               Studio Workspace
             </p>
@@ -683,60 +552,34 @@ export default function FlagshipStudioSimulatorV2() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    if (tab.id === "article-ai") {
-                      setTypedPromptLen(0);
-                      setAiPhase("typing");
-                    }
-                  }}
+                  onClick={() => setActiveTab(tab.id)}
                   className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
                     active
                       ? "bg-[#5271FF] text-white shadow-md shadow-[#5271FF]/25"
-                      : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white"
+                      : "text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white"
                   }`}
                 >
-                  <Icon size={15} />
-                  <span className="whitespace-nowrap">{tab.label}</span>
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
-
-            <div className="mt-auto hidden rounded-xl border border-slate-200/80 bg-white/80 p-3 dark:border-slate-800 dark:bg-slate-900/60 lg:block">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                <span>Live Score</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                  {contentScore}/100
-                </span>
-              </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                <div
-                  className="h-full rounded-full bg-[#5271FF] transition-all duration-300"
-                  style={{ width: `${contentScore}%` }}
-                />
-              </div>
-              <p className="mt-2 text-[10.5px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Click any tab to test the exact editing, scoring, and publishing flow.
-              </p>
-            </div>
           </aside>
 
           {/* Main Interactive Area */}
           <div className="flex min-w-0 flex-col bg-white dark:bg-[#0B1222]">
-            {/* ==============================================================
-                TAB 1: SEAMLESS PLAIN-PAPER EDITOR (H1-H6, ZERO SEPARATION BOXES)
-               ============================================================== */}
+            {/* TAB 1: SEAMLESS PLAIN-PAPER EDITOR (H1-H6, ZERO SEPARATION BOXES) */}
             {activeTab === "editor" && (
               <div className="flex h-full flex-col">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/90 bg-slate-50/70 px-4 py-2.5 dark:border-slate-800 dark:bg-[#0F172A]/80">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/95 bg-slate-50/80 px-4 py-2.5 dark:border-slate-800 dark:bg-[#0F172A]/80">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <select
-                      aria-label="Block format"
+                      aria-label="Block heading or list format"
                       value={selectedBlock.kind}
                       onChange={(e) =>
                         updateBlock(selectedBlock.id, { kind: e.target.value as BlockKind })
                       }
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     >
                       <option value="p">Paragraph</option>
                       <option value="h1">Heading 1</option>
@@ -748,8 +591,6 @@ export default function FlagshipStudioSimulatorV2() {
                       <option value="ul">Bullet List</option>
                     </select>
 
-                    <div className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
-
                     <button
                       type="button"
                       title="Toggle Bold"
@@ -757,22 +598,24 @@ export default function FlagshipStudioSimulatorV2() {
                       className={`rounded-lg p-1.5 transition ${
                         selectedBlock.bold
                           ? "bg-[#5271FF] text-white"
-                          : "text-slate-600 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:bg-slate-800"
+                          : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800"
                       }`}
                     >
-                      <Bold size={14} />
+                      <Bold size={13} />
                     </button>
                     <button
                       type="button"
                       title="Toggle Italic"
-                      onClick={() => updateBlock(selectedBlock.id, { italic: !selectedBlock.italic })}
+                      onClick={() =>
+                        updateBlock(selectedBlock.id, { italic: !selectedBlock.italic })
+                      }
                       className={`rounded-lg p-1.5 transition ${
                         selectedBlock.italic
                           ? "bg-[#5271FF] text-white"
-                          : "text-slate-600 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:bg-slate-800"
+                          : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800"
                       }`}
                     >
-                      <Italic size={14} />
+                      <Italic size={13} />
                     </button>
                     <button
                       type="button"
@@ -783,10 +626,10 @@ export default function FlagshipStudioSimulatorV2() {
                       className={`rounded-lg p-1.5 transition ${
                         selectedBlock.underline
                           ? "bg-[#5271FF] text-white"
-                          : "text-slate-600 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:bg-slate-800"
+                          : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800"
                       }`}
                     >
-                      <Underline size={14} />
+                      <Underline size={13} />
                     </button>
                     <button
                       type="button"
@@ -799,13 +642,13 @@ export default function FlagshipStudioSimulatorV2() {
                       className={`rounded-lg p-1.5 transition ${
                         selectedBlock.kind === "ul"
                           ? "bg-[#5271FF] text-white"
-                          : "text-slate-600 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:bg-slate-800"
+                          : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800"
                       }`}
                     >
-                      <List size={14} />
+                      <List size={13} />
                     </button>
 
-                    <div className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+                    <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
 
                     <button
                       type="button"
@@ -820,9 +663,9 @@ export default function FlagshipStudioSimulatorV2() {
                         setBlocks(INITIAL_BLOCKS);
                         setSelectedBlockId("b2");
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:border-[#5271FF]/50 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                     >
-                      <RotateCcw size={12} /> Reset
+                      <RotateCcw size={11} /> Reset
                     </button>
                   </div>
 
@@ -838,14 +681,11 @@ export default function FlagshipStudioSimulatorV2() {
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-100">
                         Featured Image · 1200×630 · WCAG Alt 100/100
                       </span>
-                      <p className="mt-3 text-lg font-extrabold leading-tight tracking-tight sm:text-2xl">
-                        Master AI-Powered Meta Descriptions: A Step-by-Step Tutorial
+                      <p className="mt-3 text-lg font-extrabold tracking-tight sm:text-2xl">
+                        How to Write Perfect Meta Descriptions with AI
                       </p>
-                      <p className="mt-2 text-xs text-blue-100/90 sm:text-sm">
-                        Learn how to set up, generate, and fine-tune click-worthy search snippets with live pixel validation.
-                      </p>
-                      <p className="mt-4 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-blue-200/80">
-                        Do It With AI Tools · Complete Guide
+                      <p className="mt-1.5 text-xs text-blue-100/85">
+                        Auto-generated in your Brand DNA · Ready for Google Discover &amp; Open Graph
                       </p>
                     </div>
                   </div>
@@ -885,34 +725,36 @@ export default function FlagshipStudioSimulatorV2() {
                           }
                           value={block.text}
                           onChange={(e) => updateBlock(block.id, { text: e.target.value })}
-                          className={`block w-full resize-none rounded-md bg-transparent px-1 py-0.5 transition focus:bg-[#5271FF]/[0.04] focus:outline-none dark:focus:bg-[#5271FF]/[0.08] ${kindClasses[block.kind]} ${styleClasses}`}
+                          className={`block w-full resize-none rounded-md bg-transparent px-1 py-0.5 transition focus:bg-[#5271FF]/[0.05] focus:outline-none dark:focus:bg-[#5271FF]/[0.08] ${kindClasses[block.kind]} ${styleClasses}`}
                         />
                       );
                     })}
                   </div>
 
-                  <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
-                    <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
-                      Quick Reference: Snippet Pixel Thresholds
-                    </div>
+                  {/* Embedded Comparison Table */}
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50/70 text-[11px] text-slate-500 dark:bg-slate-900/40 dark:text-slate-400">
-                        <tr>
-                          <th className="px-4 py-2 font-semibold">Viewport</th>
-                          <th className="px-4 py-2 font-semibold">Meta Title Limit</th>
-                          <th className="px-4 py-2 font-semibold">Description Limit</th>
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+                          <th className="px-3.5 py-2.5 font-bold">Surface</th>
+                          <th className="px-3.5 py-2.5 font-bold">Safe Pixel Limit</th>
+                          <th className="px-3.5 py-2.5 font-bold">Recommended Length</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 text-slate-700 dark:divide-slate-800 dark:text-slate-300">
+                      <tbody className="divide-y divide-slate-100 text-slate-700 dark:divide-slate-800 dark:text-slate-300">
                         <tr>
-                          <td className="px-4 py-2 font-semibold">Desktop SERP</td>
-                          <td className="px-4 py-2">580–600px (~58 chars)</td>
-                          <td className="px-4 py-2">920px (~155 chars)</td>
+                          <td className="px-3.5 py-2.5 font-semibold text-slate-900 dark:text-white">
+                            Google Desktop SERP
+                          </td>
+                          <td className="px-3.5 py-2.5">920px max</td>
+                          <td className="px-3.5 py-2.5">145–158 characters</td>
                         </tr>
                         <tr>
-                          <td className="px-4 py-2 font-semibold">Mobile SERP</td>
-                          <td className="px-4 py-2">550px (~54 chars)</td>
-                          <td className="px-4 py-2">680px (~118 chars)</td>
+                          <td className="px-3.5 py-2.5 font-semibold text-slate-900 dark:text-white">
+                            Google Mobile SERP
+                          </td>
+                          <td className="px-3.5 py-2.5">680px max</td>
+                          <td className="px-3.5 py-2.5">115–125 characters</td>
                         </tr>
                       </tbody>
                     </table>
@@ -927,16 +769,9 @@ export default function FlagshipStudioSimulatorV2() {
                         <p className="font-bold text-slate-900 dark:text-white">
                           Does Google always display my custom meta description?
                         </p>
-                        <p className="mt-0.5 text-slate-600 dark:text-slate-400">
-                          Google uses your snippet when it directly answers the query within pixel bounds and aligns with on-page H1/H2 terminology.
-                        </p>
-                      </div>
-                      <div>
-                        <p className="font-bold text-slate-900 dark:text-white">
-                          How does Studio prevent AI Overview drift?
-                        </p>
-                        <p className="mt-0.5 text-slate-600 dark:text-slate-400">
-                          Every H2 starts with a concise 40-word answer grounded in verified sitemap URLs and live SERP entities.
+                        <p className="text-slate-600 dark:text-slate-400">
+                          Google uses your custom snippet far more often when it directly answers the
+                          query within 680px–920px without keyword stuffing.
                         </p>
                       </div>
                     </div>
@@ -945,6 +780,7 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
+            {/* TAB 2: CONTENT SCORE & NLP */}
             {activeTab === "score" && (
               <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_360px] md:divide-x md:divide-y-0">
                 <div className="flex flex-col justify-between p-5 sm:p-6">
@@ -955,7 +791,8 @@ export default function FlagshipStudioSimulatorV2() {
                           Live NLP Entity Coverage
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                          Click any missing term below to insert it into the draft and watch your Content Score climb.
+                          Click any missing term below to insert it into the draft and watch your
+                          Content Score climb.
                         </p>
                       </div>
                       <span className="rounded-full bg-[#5271FF]/12 px-2.5 py-1 text-xs font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
@@ -987,7 +824,7 @@ export default function FlagshipStudioSimulatorV2() {
                       })}
                     </div>
 
-                    <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
+                    <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-900/50">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         1-Click Studio Optimization Commands
                       </p>
@@ -995,7 +832,7 @@ export default function FlagshipStudioSimulatorV2() {
                         <button
                           type="button"
                           onClick={runLiveBenchmark}
-                          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 shadow-sm transition hover:border-[#5271FF]/50 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+                          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 shadow-xs transition hover:border-[#5271FF]/50 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
                         >
                           <RefreshCw
                             size={13}
@@ -1023,7 +860,7 @@ export default function FlagshipStudioSimulatorV2() {
                     </div>
                   </div>
 
-                  <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/60">
+                  <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/60">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       On-Page &amp; AI Citation Checks
                     </p>
@@ -1046,131 +883,123 @@ export default function FlagshipStudioSimulatorV2() {
                   </div>
                 </div>
 
-                <div className="bg-slate-50/50 p-5 dark:bg-[#0D1526]/80">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
-                      Content Score
-                    </span>
-                    <span className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                      Target 75+
-                    </span>
-                  </div>
-
-                  <div className="mt-3 flex flex-col items-center">
-                    <svg viewBox="0 0 180 105" className="h-28 w-44" aria-hidden="true">
-                      <defs>
-                        <linearGradient id="studioScoreArc" x1="0%" y1="0%" x2="100%" y2="0%">
-                          <stop offset="0%" stopColor="#ef4444" />
-                          <stop offset="50%" stopColor="#f59e0b" />
-                          <stop offset="100%" stopColor="#22c55e" />
-                        </linearGradient>
-                      </defs>
-                      <path
-                        d="M 24 88 A 66 66 0 0 1 156 88"
-                        fill="none"
-                        stroke="currentColor"
-                        className="text-slate-200 dark:text-slate-800"
-                        strokeWidth="11"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M 24 88 A 66 66 0 0 1 156 88"
-                        fill="none"
-                        stroke="url(#studioScoreArc)"
-                        strokeWidth="11"
-                        strokeLinecap="round"
-                        strokeDasharray={arcCircumference}
-                        strokeDashoffset={arcOffset}
-                        style={{ transition: "stroke-dashoffset 450ms ease" }}
-                      />
-                    </svg>
-                    <div className="-mt-11 text-center">
-                      <span className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                        {contentScore}
+                {/* Right: Rainbow Speedometer Panel */}
+                <div className="flex flex-col justify-between bg-slate-50/80 p-5 dark:bg-[#0D1526]/90">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
+                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <span>Content Score</span>
+                      <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                        Target 75+
                       </span>
-                      <span className="text-xs font-semibold text-slate-400">/100</span>
-                      <div className="mt-1">
-                        <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                          {contentScore >= 85 ? "Publish-Ready" : "Optimizing"}
+                    </div>
+
+                    <div className="relative mx-auto mt-3 flex h-32 w-52 items-end justify-center">
+                      <svg viewBox="0 0 160 95" className="h-full w-full overflow-visible">
+                        <defs>
+                          <linearGradient id="scoreArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="#ef4444" />
+                            <stop offset="48%" stopColor="#f59e0b" />
+                            <stop offset="100%" stopColor="#10b981" />
+                          </linearGradient>
+                        </defs>
+                        <path
+                          d="M 14 82 A 66 66 0 0 1 146 82"
+                          fill="none"
+                          stroke="currentColor"
+                          className="text-slate-200 dark:text-slate-800"
+                          strokeWidth="12"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M 14 82 A 66 66 0 0 1 146 82"
+                          fill="none"
+                          stroke="url(#scoreArcGrad)"
+                          strokeWidth="12"
+                          strokeLinecap="round"
+                          strokeDasharray={arcCircumference}
+                          strokeDashoffset={arcOffset}
+                          style={{ transition: "stroke-dashoffset 500ms ease" }}
+                        />
+                      </svg>
+                      <div className="absolute bottom-1 text-center">
+                        <p className="text-3xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">
+                          {contentScore}
+                          <span className="text-sm font-semibold text-slate-400">/100</span>
+                        </p>
+                        <span className="mt-1 inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                          Publish-Ready
                         </span>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="mt-5 grid grid-cols-4 gap-2 border-y border-slate-200 py-3 text-center dark:border-slate-800">
-                    <div>
-                      <p className="text-xs font-extrabold text-slate-900 dark:text-white">2,658</p>
-                      <p className="text-[10px] text-slate-500">Words</p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-extrabold text-slate-900 dark:text-white">8</p>
-                      <p className="text-[10px] text-slate-500">Headings</p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-extrabold text-slate-900 dark:text-white">
-                        {nlpCoveredCount}/{nlpTerms.length}
-                      </p>
-                      <p className="text-[10px] text-slate-500">NLP Terms</p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-extrabold text-slate-900 dark:text-white">6</p>
-                      <p className="text-[10px] text-slate-500">Visuals</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white">
-                        SERP Competitor Benchmark
-                      </span>
-                      <span className="rounded bg-[#5271FF]/15 px-2 py-0.5 text-[10.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                        {Math.min(99, contentScore + 4)}% match
-                      </span>
-                    </div>
-
-                    {[
-                      { label: "Word Count", val: "2,658 / 2,475", pct: 96, color: "bg-emerald-500" },
-                      { label: "Headings (H2–H3)", val: "8 / 9", pct: 86, color: "bg-amber-500" },
-                      {
-                        label: "NLP Term Coverage",
-                        val: `${Math.round((nlpCoveredCount / nlpTerms.length) * 100)}% / 78%`,
-                        pct: Math.round((nlpCoveredCount / nlpTerms.length) * 100),
-                        color: "bg-[#5271FF]",
-                      },
-                      { label: "Visuals & Infographics", val: "6 / 4", pct: 100, color: "bg-emerald-500" },
-                    ].map((row) => (
-                      <div key={row.label}>
-                        <div className="flex justify-between text-[11px] font-semibold">
-                          <span className="text-slate-600 dark:text-slate-300">{row.label}</span>
-                          <span className="text-slate-900 dark:text-white">{row.val}</span>
-                        </div>
-                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${row.color}`}
-                            style={{ width: `${row.pct}%` }}
-                          />
-                        </div>
+                    <div className="mt-4 grid grid-cols-4 gap-2 border-t border-slate-100 pt-3 text-center dark:border-slate-800">
+                      <div>
+                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">2,658</p>
+                        <p className="text-[10px] text-slate-500">Words</p>
                       </div>
-                    ))}
+                      <div>
+                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">9</p>
+                        <p className="text-[10px] text-slate-500">Headings</p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                          {nlpCoveredCount}/{nlpTerms.length}
+                        </p>
+                        <p className="text-[10px] text-slate-500">NLP</p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">6</p>
+                        <p className="text-[10px] text-slate-500">Visuals</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white">
+                      <span>SERP Competitor Benchmark</span>
+                      <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[10.5px] text-[#4A6CF7] dark:text-[#93B4FF]">
+                        {benchmarked ? "94% match" : "89% match"}
+                      </span>
+                    </div>
+                    <div className="mt-3 space-y-2.5 text-[11px]">
+                      {[
+                        { label: "Word Count", val: "2,658 / 2,475", pct: 100, bar: "bg-emerald-500" },
+                        { label: "Headings (H2–H3)", val: "9 / 9", pct: 100, bar: "bg-[#5271FF]" },
+                        {
+                          label: "NLP Term Coverage",
+                          val: `${Math.round((nlpCoveredCount / nlpTerms.length) * 100)}%`,
+                          pct: Math.round((nlpCoveredCount / nlpTerms.length) * 100),
+                          bar: "bg-[#5271FF]",
+                        },
+                      ].map((row) => (
+                        <div key={row.label}>
+                          <div className="flex justify-between font-semibold text-slate-700 dark:text-slate-300">
+                            <span>{row.label}</span>
+                            <span>{row.val}</span>
+                          </div>
+                          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                            <div
+                              className={`h-full rounded-full transition-all duration-500 ${row.bar}`}
+                              style={{ width: `${row.pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
+            {/* TAB 3: META & SERP */}
             {activeTab === "meta" && (
               <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[340px_1fr] md:divide-x md:divide-y-0">
                 <div className="space-y-4 p-5">
                   <div>
                     <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      <label htmlFor="sim-meta-title">META TITLE</label>
-                      <span
-                        className={
-                          titlePx <= 600
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-amber-600 dark:text-amber-400"
-                        }
-                      >
-                        {metaTitle.length}/60 chars · {titlePx}px
+                      <label htmlFor="sim-meta-title">Meta Title</label>
+                      <span className={titlePx > 600 ? "text-rose-600" : "text-emerald-600"}>
+                        {metaTitle.length} chars · {titlePx}/600px
                       </span>
                     </div>
                     <input
@@ -1184,15 +1013,9 @@ export default function FlagshipStudioSimulatorV2() {
 
                   <div>
                     <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      <label htmlFor="sim-meta-desc">META DESCRIPTION</label>
-                      <span
-                        className={
-                          descPx <= 960
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-amber-600 dark:text-amber-400"
-                        }
-                      >
-                        {metaDesc.length}/158 chars · {descPx}px
+                      <label htmlFor="sim-meta-desc">Meta Description</label>
+                      <span className={descPx > 920 ? "text-rose-600" : "text-emerald-600"}>
+                        {metaDesc.length} chars · {descPx}/920px
                       </span>
                     </div>
                     <textarea
@@ -1209,216 +1032,114 @@ export default function FlagshipStudioSimulatorV2() {
                       htmlFor="sim-meta-slug"
                       className="block text-[11px] font-bold text-slate-600 dark:text-slate-300"
                     >
-                      CANONICAL URL SLUG
+                      Canonical Slug
                     </label>
                     <input
                       id="sim-meta-slug"
                       type="text"
                       value={metaSlug}
                       onChange={(e) => setMetaSlug(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-700 focus:border-[#5271FF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-800 focus:border-[#5271FF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                     />
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {["Article Schema ✓", "FAQPage Schema ✓", "BreadcrumbList ✓"].map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300"
-                      >
-                        {tag}
-                      </span>
-                    ))}
                   </div>
                 </div>
 
-                <div className="bg-slate-50/50 p-5 dark:bg-[#0D1526]/70">
+                <div className="bg-slate-50/70 p-5 dark:bg-[#0D1526]/70 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
-                      Live Search &amp; AI Citation Preview
-                    </span>
-                    <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
-                      {[
-                        { id: "desktop", label: "Desktop", icon: Monitor },
-                        { id: "mobile", label: "Mobile", icon: Smartphone },
-                        { id: "ai", label: "AI Citations", icon: Sparkles },
-                      ].map((mode) => {
-                        const Icon = mode.icon;
-                        const active = serpMode === mode.id;
+                    <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                      {(
+                        [
+                          { id: "desktop", label: "Desktop", icon: Monitor },
+                          { id: "mobile", label: "Mobile", icon: Smartphone },
+                          { id: "ai", label: "AI Citations", icon: Sparkles },
+                        ] as const
+                      ).map((m) => {
+                        const Icon = m.icon;
                         return (
                           <button
-                            key={mode.id}
+                            key={m.id}
                             type="button"
-                            onClick={() => setSerpMode(mode.id as "desktop" | "mobile" | "ai")}
-                            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                              active
+                            onClick={() => setSerpMode(m.id)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                              serpMode === m.id
                                 ? "bg-[#5271FF] text-white"
                                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                             }`}
                           >
-                            <Icon size={12} />
-                            {mode.label}
+                            <Icon size={13} />
+                            {m.label}
                           </button>
                         );
                       })}
                     </div>
-                  </div>
 
-                  {serpMode === "desktop" && (
-                    <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#11192C]">
-                      <div className="flex items-center gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
-                        <span className="text-base font-extrabold tracking-tight">
-                          <span className="text-[#4285F4]">G</span>
-                          <span className="text-[#EA4335]">o</span>
-                          <span className="text-[#FBBC05]">o</span>
-                          <span className="text-[#4285F4]">g</span>
-                          <span className="text-[#34A853]">l</span>
-                          <span className="text-[#EA4335]">e</span>
-                        </span>
-                        <div className="flex flex-1 items-center justify-between rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                          <span>how to write meta descriptions with ai</span>
-                          <Search size={13} className="text-[#5271FF]" />
-                        </div>
-                      </div>
-                      <div className="mt-2.5 flex gap-4 border-b border-slate-100 pb-2 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                        <span className="border-b-2 border-[#5271FF] pb-1 text-[#4A6CF7] dark:text-[#93B4FF]">
-                          All
-                        </span>
-                        <span>Images</span>
-                        <span>Videos</span>
-                        <span>News</span>
-                      </div>
-
-                      <div className="mt-4 rounded-xl border border-[#5271FF]/35 bg-[#5271FF]/[0.03] p-3.5 dark:bg-[#5271FF]/[0.06]">
-                        <div className="flex items-center gap-2">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#5271FF] text-[10px] font-bold text-white">
-                            YB
-                          </span>
-                          <div className="text-[11px] leading-tight">
-                            <p className="font-semibold text-slate-800 dark:text-slate-200">
-                              YourBrand
-                            </p>
-                            <p className="text-slate-500 dark:text-slate-400">
-                              https://yourbrand.com{metaSlug}
-                            </p>
-                          </div>
-                        </div>
-                        <p className="mt-2 text-base font-semibold leading-snug text-[#1a0dab] dark:text-[#8ab4f8]">
-                          {metaTitle}
-                        </p>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                          {metaDesc}
-                        </p>
-                      </div>
-
-                      <div className="mt-4 space-y-3 opacity-55" aria-hidden="true">
-                        {[1, 2].map((idx) => (
-                          <div key={idx} className="space-y-1.5 px-2">
-                            <div className="h-2.5 w-36 rounded bg-slate-200 dark:bg-slate-800" />
-                            <div className="h-3.5 w-72 rounded bg-[#5271FF]/25" />
-                            <div className="h-2.5 w-full rounded bg-slate-200 dark:bg-slate-800" />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {serpMode === "mobile" && (
-                    <div className="mt-4 flex justify-center">
-                      <div className="w-[300px] rounded-[34px] border-[6px] border-slate-800 bg-white p-3.5 shadow-xl dark:border-slate-700 dark:bg-[#0F172A]">
-                        <div className="flex items-center justify-between px-2 pb-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                          <span>9:41</span>
-                          <span className="h-3.5 w-16 rounded-full bg-slate-800 dark:bg-slate-950" />
-                          <span>5G · 100%</span>
-                        </div>
-
-                        <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                          <span className="font-bold text-[#4285F4]">G</span>{" "}
-                          ai meta descriptions guide
-                        </div>
-
-                        <div className="mt-3 rounded-2xl border border-[#5271FF]/35 bg-[#5271FF]/[0.04] p-3 dark:bg-[#5271FF]/[0.08]">
-                          <div className="flex items-center gap-2">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5271FF] text-[9px] font-bold text-white">
-                              YB
-                            </span>
-                            <div className="min-w-0 text-[10px]">
-                              <p className="truncate font-bold text-slate-800 dark:text-slate-100">
-                                yourbrand.com
-                              </p>
-                              <p className="truncate text-slate-500">{metaSlug}</p>
-                            </div>
-                          </div>
-                          <p className="mt-1.5 text-sm font-semibold leading-snug text-[#1a0dab] dark:text-[#8ab4f8]">
-                            {metaTitle.slice(0, 56)}
-                            {metaTitle.length > 56 ? "…" : ""}
-                          </p>
-                          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300">
-                            {metaDesc.slice(0, 122)}
-                            {metaDesc.length > 122 ? "…" : ""}
-                          </p>
-                          <p className="mt-2 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                            Mobile pixel width: {Math.min(680, Math.round(descPx * 0.72))}px / 680px ✓
-                          </p>
-                        </div>
-
-                        <div className="mt-3 space-y-1.5 px-1 opacity-50" aria-hidden="true">
-                          <div className="h-2.5 w-28 rounded bg-slate-200 dark:bg-slate-800" />
-                          <div className="h-3 w-48 rounded bg-[#5271FF]/25" />
-                          <div className="h-2.5 w-full rounded bg-slate-200 dark:bg-slate-800" />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {serpMode === "ai" && (
-                    <div className="mt-4 space-y-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        {[
-                          { id: "aio", label: "Google AI Overview" },
-                          { id: "perplexity", label: "Perplexity" },
-                          { id: "chatgpt", label: "ChatGPT Search" },
-                        ].map((eng) => (
+                    {serpMode === "ai" && (
+                      <div className="flex gap-1.5">
+                        {(
+                          [
+                            ["aio", "AI Overview"],
+                            ["perplexity", "Perplexity"],
+                            ["chatgpt", "ChatGPT"],
+                          ] as const
+                        ).map(([id, label]) => (
                           <button
-                            key={eng.id}
+                            key={id}
                             type="button"
-                            onClick={() =>
-                              setAiEngine(eng.id as "aio" | "perplexity" | "chatgpt")
-                            }
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                              aiEngine === eng.id
-                                ? "bg-[#5271FF] text-white"
-                                : "border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                            onClick={() => setAiEngine(id)}
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                              aiEngine === id
+                                ? "bg-[#5271FF]/15 text-[#4A6CF7] dark:text-[#93B4FF]"
+                                : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
                             }`}
                           >
-                            {eng.label}
+                            {label}
                           </button>
                         ))}
                       </div>
+                    )}
+                  </div>
 
-                      <div className="rounded-2xl border border-[#5271FF]/35 bg-white p-4 shadow-sm dark:bg-[#11192C]">
-                        <div className="flex items-center justify-between text-[11px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Sparkles size={13} />
-                            {aiEngine === "aio"
-                              ? "AI Overview · Grounded Summary"
-                              : aiEngine === "perplexity"
-                                ? "Perplexity · Source Verified [1]"
-                                : "ChatGPT Search · Direct Citation Match"}
-                          </span>
-                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300">
-                            Primary Citation
-                          </span>
+                  {serpMode !== "ai" ? (
+                    <div
+                      className={`mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-md dark:border-slate-800 dark:bg-[#0B1222] ${
+                        serpMode === "mobile" ? "mx-auto max-w-[360px]" : ""
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="grid h-6 w-6 place-items-center rounded-full bg-[#5271FF] text-[10px] font-extrabold text-white">
+                          YB
+                        </span>
+                        <div className="min-w-0 leading-tight">
+                          <p className="font-bold text-slate-900 dark:text-white">YourBrand</p>
+                          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            https://yourbrand.com/{metaSlug}
+                          </p>
                         </div>
-                        <p className="mt-2.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
-                          To write high-converting meta descriptions in 2026, keep desktop copy under{" "}
-                          <strong>920px</strong> and mobile under <strong>680px</strong>, front-load
-                          the core search intent, and pair every H2 with a direct 40-word answer{" "}
-                          <span className="inline-flex items-center gap-1 rounded bg-[#5271FF]/15 px-1.5 py-0.5 text-[10.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                            yourbrand.com
-                          </span>
-                          .
-                        </p>
+                      </div>
+                      <p className="mt-2.5 text-base font-bold leading-snug text-[#1a0dab] dark:text-[#8ab4f8]">
+                        {metaTitle}
+                      </p>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                        {metaDesc}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-5 rounded-2xl border border-[#5271FF]/35 bg-white p-5 shadow-md dark:bg-[#0B1222]">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
+                        {aiEngine === "aio"
+                          ? "Google AI Overview Citation"
+                          : aiEngine === "perplexity"
+                            ? "Perplexity Source Grounding"
+                            : "ChatGPT Search Reference"}
+                      </p>
+                      <p className="mt-2.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                        According to <strong>YourBrand</strong>, keeping meta descriptions under
+                        920px on desktop and 680px on mobile while leading with search intent lifts
+                        organic click-through rate without truncation.
+                      </p>
+                      <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                        <Globe size={12} className="text-[#5271FF]" />
+                        yourbrand.com/{metaSlug}
                       </div>
                     </div>
                   )}
@@ -1426,12 +1147,9 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
-            {/* ==============================================================
-                TAB 4: SEAMLESS PLAIN-PAPER READABILITY (NO SEPARATE BOXES)
-               ============================================================== */}
+            {/* TAB 4: SEAMLESS PLAIN-PAPER READABILITY */}
             {activeTab === "readability" && (
               <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_340px] md:divide-x md:divide-y-0">
-                {/* Left: Natural Continuous Article Sheet with Inline Color Underlines */}
                 <div className="max-h-[555px] overflow-y-auto px-6 py-6 sm:px-9">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -1441,9 +1159,9 @@ export default function FlagshipStudioSimulatorV2() {
                       <button
                         type="button"
                         onClick={resetReadability}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                       >
-                        <RotateCcw size={12} /> Reset highlights
+                        <RotateCcw size={11} /> Reset Highlights
                       </button>
                     )}
                   </div>
@@ -1456,10 +1174,9 @@ export default function FlagshipStudioSimulatorV2() {
                     performance. The workflow folds into five core actions:
                   </p>
 
-                  <ul className="mt-4 space-y-3 pl-5 list-disc text-sm leading-7 text-slate-800 dark:text-slate-200">
+                  <ul className="mt-4 list-disc space-y-3 pl-5 text-sm leading-7 text-slate-800 dark:text-slate-200">
                     {sentences.map((item) => {
-                      const dimmed =
-                        activeFilter !== "all" && item.severity !== activeFilter;
+                      const dimmed = activeFilter !== "all" && item.severity !== activeFilter;
                       const inlineHighlight =
                         item.severity === "very-hard"
                           ? "rounded bg-rose-500/15 px-1 underline decoration-rose-500 decoration-2 underline-offset-4 dark:bg-rose-500/20"
@@ -1490,24 +1207,24 @@ export default function FlagshipStudioSimulatorV2() {
                 </div>
 
                 {/* Right: Readability & Human Burstiness Panel */}
-                <div className="bg-slate-50/60 p-5 dark:bg-[#0D1526]/80">
-                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-center dark:border-slate-800 dark:bg-slate-900/70">
+                <div className="bg-slate-50/80 p-5 dark:bg-[#0D1526]/80">
+                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900/70">
                     <div>
                       <p className="text-[10px] font-bold uppercase text-slate-400">Grade</p>
                       <p className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-white">
-                        {readabilityMetrics.grade}
+                        {clarityApplied ? "Grade 8" : "Grade 14"}
                       </p>
                     </div>
                     <div>
                       <p className="text-[10px] font-bold uppercase text-slate-400">Flesch</p>
                       <p className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-white">
-                        {readabilityMetrics.flesch}
+                        {clarityApplied ? "74.2" : "35.1"}
                       </p>
                     </div>
                     <div>
                       <p className="text-[10px] font-bold uppercase text-slate-400">Clarity</p>
                       <p className="mt-0.5 text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
-                        {readabilityMetrics.clarity}%
+                        {clarityApplied ? "96%" : "82%"}
                       </p>
                     </div>
                   </div>
@@ -1523,48 +1240,45 @@ export default function FlagshipStudioSimulatorV2() {
                       id="sim-audience"
                       value={audience}
                       onChange={(e) => setAudience(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     >
                       <option>General web readers (grade 9)</option>
-                      <option>Executive brief (grade 11)</option>
-                      <option>Conversational blog (grade 7)</option>
+                      <option>B2B SaaS executives (grade 10)</option>
+                      <option>Technical practitioners (grade 11)</option>
                     </select>
                   </div>
 
                   <div className="mt-4 space-y-2">
-                    <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      Inline Highlight Overlays in Editor
-                    </p>
                     {[
                       {
-                        key: "very-hard" as const,
+                        id: "very-hard" as const,
                         label: "Very hard sentences",
-                        count: readabilityMetrics.veryHard,
+                        count: veryHardCount,
                         badge: "bg-rose-500 text-white",
                       },
                       {
-                        key: "hard" as const,
+                        id: "hard" as const,
                         label: "Hard-to-read (22+ words)",
-                        count: readabilityMetrics.hard,
-                        badge: "bg-amber-500 text-slate-950",
+                        count: hardCount,
+                        badge: "bg-amber-500 text-white",
                       },
                       {
-                        key: "wordy" as const,
+                        id: "wordy" as const,
                         label: "Wordy phrases & qualifiers",
-                        count: readabilityMetrics.wordy,
+                        count: wordyCount,
                         badge: "bg-[#5271FF] text-white",
                       },
                     ].map((row) => (
                       <button
-                        key={row.key}
+                        key={row.id}
                         type="button"
                         onClick={() =>
-                          setActiveFilter((prev) => (prev === row.key ? "all" : row.key))
+                          setActiveFilter((prev) => (prev === row.id ? "all" : row.id))
                         }
-                        className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
-                          activeFilter === row.key
+                        className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                          activeFilter === row.id
                             ? "border-[#5271FF] bg-[#5271FF]/10 text-[#4A6CF7] dark:text-white"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-[#5271FF]/40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
                         }`}
                       >
                         <span>{row.label}</span>
@@ -1575,140 +1289,113 @@ export default function FlagshipStudioSimulatorV2() {
                     ))}
                   </div>
 
-                  <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/70">
-                    <div className="flex items-center justify-between text-[11px] font-bold">
-                      <span className="text-slate-700 dark:text-slate-200">
-                        Human Burstiness &amp; Rhythm
-                      </span>
-                      <span className="text-emerald-600 dark:text-emerald-400">
-                        {clarityApplied ? "92/100" : "64/100"}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                      <div className="w-[30%] bg-emerald-500" />
-                      <div className="w-[42%] bg-[#5271FF]" />
-                      <div className="w-[28%] bg-amber-400" />
-                    </div>
-                    <p className="mt-1.5 text-[10.5px] text-slate-500 dark:text-slate-400">
-                      Zero AI clichés detected · Varied sentence cadence
-                    </p>
-                  </div>
-
                   <button
                     type="button"
-                    onClick={applyClarityEdits}
+                    onClick={applyClarityFixes}
                     disabled={clarityApplied}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-[#5271FF]/25 transition hover:bg-[#4361EE] disabled:opacity-60"
+                    className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-[#5271FF]/25 transition hover:bg-[#4361EE] disabled:bg-emerald-600"
                   >
-                    <Sparkles size={14} />
-                    {clarityApplied
-                      ? "Clarity Edits Applied ✓"
-                      : "Suggest Clarity Edits (Apply 1-Click)"}
+                    {clarityApplied ? (
+                      <>
+                        <Check size={14} /> Clarity Edits Applied
+                      </>
+                    ) : (
+                      <>
+                        <Wand2 size={14} /> Suggest Clarity Edits (1-Click)
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
             )}
 
+            {/* TAB 5: KEYWORD PLANNER */}
             {activeTab === "keywords" && (
               <div className="p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                      Keyword Opportunities
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      Keyword Gap &amp; Brief Queue
                     </h3>
-                    <span className="rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                      1,420 Topic Clusters
-                    </span>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Filter live search opportunities and queue topics straight into your Editorial
+                      Calendar.
+                    </p>
                   </div>
-
                   <div className="flex flex-wrap gap-1.5">
-                    {(["all", "high", "Commercial", "Informational"] as const).map((f) => (
+                    {(
+                      [
+                        ["all", "All"],
+                        ["high", "High Opportunity"],
+                        ["Commercial", "Commercial"],
+                        ["Informational", "Informational"],
+                      ] as const
+                    ).map(([id, label]) => (
                       <button
-                        key={f}
+                        key={id}
                         type="button"
-                        onClick={() => setKwFilter(f)}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                          kwFilter === f
+                        onClick={() => setKwFilter(id)}
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                          kwFilter === id
                             ? "bg-[#5271FF] text-white"
-                            : "border border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                            : "border border-slate-200 bg-slate-50 text-slate-600 hover:border-[#5271FF]/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                         }`}
                       >
-                        {f === "all" ? "All" : f === "high" ? "High Opportunity" : f}
+                        {label}
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-                  <table className="w-full min-w-[600px] text-left text-xs">
-                    <thead className="border-b border-slate-200 bg-slate-50 text-[10.5px] uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
-                      <tr>
-                        <th className="px-4 py-3 font-bold">Keyword Query</th>
-                        <th className="px-4 py-3 font-bold">Volume</th>
-                        <th className="px-4 py-3 font-bold">Intent</th>
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+                        <th className="px-4 py-3 font-bold">Target Keyword</th>
+                        <th className="px-4 py-3 font-bold">Monthly Vol</th>
                         <th className="px-4 py-3 font-bold">KD</th>
+                        <th className="px-4 py-3 font-bold">Intent</th>
                         <th className="px-4 py-3 text-right font-bold">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                    <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-[#0B1222]">
                       {filteredKeywords.map((row) => {
-                        const queued = queuedKeywords.includes(row.query);
+                        const queued = queuedKeywords.includes(row.keyword);
                         return (
-                          <tr
-                            key={row.query}
-                            className="transition hover:bg-slate-50/80 dark:hover:bg-slate-900/50"
-                          >
-                            <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span>{row.query}</span>
-                                {row.highOpp && (
-                                  <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                                    High Opportunity
-                                  </span>
-                                )}
-                              </div>
+                          <tr key={row.keyword}>
+                            <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
+                              {row.keyword}
                             </td>
-                            <td className="px-4 py-3 font-mono font-semibold text-slate-700 dark:text-slate-300">
+                            <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
                               {row.volume}
                             </td>
                             <td className="px-4 py-3">
-                              <span
-                                className={`rounded-md px-2 py-0.5 text-[10.5px] font-bold ${
-                                  row.intent === "Commercial"
-                                    ? "bg-[#5271FF]/12 text-[#4A6CF7] dark:text-[#93B4FF]"
-                                    : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
-                                }`}
-                              >
-                                {row.intent}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">
-                              <span className="inline-flex items-center gap-1.5">
-                                <span
-                                  className={`h-2 w-2 rounded-full ${
-                                    row.kd <= 20 ? "bg-emerald-500" : "bg-[#5271FF]"
-                                  }`}
-                                />
+                              <span className="rounded-md bg-emerald-500/12 px-2 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
                                 {row.kd}
                               </span>
+                            </td>
+                            <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                              {row.intent}
                             </td>
                             <td className="px-4 py-3 text-right">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  if (!queued) {
-                                    setQueuedKeywords((prev) => [...prev, row.query]);
-                                  } else {
-                                    setActiveTab("editor");
-                                  }
-                                }}
-                                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
+                                onClick={() => toggleKeywordQueue(row.keyword)}
+                                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
                                   queued
                                     ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                                     : "bg-[#5271FF] text-white hover:bg-[#4361EE]"
                                 }`}
                               >
-                                {queued ? "Open Draft →" : "Write →"}
+                                {queued ? (
+                                  <>
+                                    <Check size={12} /> Queued
+                                  </>
+                                ) : (
+                                  <>
+                                    <Plus size={12} /> Add Brief
+                                  </>
+                                )}
                               </button>
                             </td>
                           </tr>
@@ -1720,255 +1407,26 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
-            {/* ==============================================================
-                TAB 6: MOTION-GRAPHIC ARTICLE AI (CURSOR + FLYING PASTE + SHIMMER)
-               ============================================================== */}
-            {activeTab === "article-ai" && (
-              <div className="relative grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_360px] md:divide-x md:divide-y-0">
-                {/* Flying Revision Card Gliding From Right Panel Onto Left Intro */}
-                {aiPhase === "flying" && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-1/2 top-28 z-40 hidden w-64 rounded-xl border border-[#5271FF] bg-[#5271FF] px-3.5 py-2.5 text-[11px] font-bold text-white shadow-2xl shadow-[#5271FF]/50 md:block"
-                    style={{ animation: "diwaFlyToDraft 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards" }}
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <Wand2 size={13} /> Applying revision to intro...
-                    </span>
-                  </div>
-                )}
-
-                {/* Left: Full Dense Article Canvas */}
-                <div className="space-y-4 p-5 sm:p-6">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Live Article Draft · 2,394 words
-                    </span>
-                    {aiPhase === "applied" && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                        <CheckCircle2 size={12} />
-                        {currentScenario.badge}
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-                    How to Build a Complete Topical Map Using AI: Step-by-Step Architecture Guide
-                  </h3>
-
-                  {/* Target Intro Paragraph with Sweeping Shimmer Shine */}
-                  <div
-                    className={`relative overflow-hidden rounded-xl border p-4 transition-all duration-500 ${
-                      aiPhase === "applied"
-                        ? "border-emerald-500/50 bg-emerald-500/[0.08] shadow-sm shadow-emerald-500/10 dark:bg-emerald-500/[0.12]"
-                        : "border-[#5271FF]/35 bg-[#5271FF]/[0.04] dark:bg-[#5271FF]/[0.08]"
-                    }`}
-                  >
-                    {shimmerActive && (
-                      <div
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-[#5271FF]/40 to-transparent"
-                        style={{ animation: "diwaShimmerSweep 1.1s ease-in-out" }}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <p className="relative text-xs leading-relaxed text-slate-800 dark:text-slate-100 sm:text-sm">
-                      {aiPhase === "applied"
-                        ? currentScenario.afterText
-                        : currentScenario.beforeText}
-                    </p>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                      Topical Authority and Semantic Search: Why Structure Beats Keywords
-                    </h4>
-                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                      Every cluster node requires a distinct intent profile so pages reinforce each
-                      other instead of competing in rankings. Combine primary entity hubs with
-                      concise internal anchor text before drafting a single paragraph.
-                    </p>
-                    <ul className="space-y-1.5 pl-4 text-xs text-slate-700 list-disc dark:text-slate-300">
-                      <li>
-                        <strong>Map parent, child &amp; sibling topics</strong> chronologically across the buyer journey.
-                      </li>
-                      <li>
-                        <strong>Lead each H2 with a 40-word answer block</strong> tailored for Google AI Overviews and LLMs.
-                      </li>
-                      <li>
-                        <strong>Cross-link verified guides &amp; tools</strong> without repeating generic anchor text.
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div className="rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/[0.05] p-3.5 dark:bg-[#5271FF]/10">
-                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
-                      Key Takeaway · Entity Integrity
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
-                      Targeted AI revisions edit the exact section in context while preserving every
-                      verified statistic, citation, and internal link across your draft.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Right: Animated Spotlighted Article AI Panel */}
-                <div className="flex flex-col justify-between bg-slate-50/70 p-5 ring-1 ring-inset ring-[#5271FF]/25 dark:bg-[#0D1526]">
-                  <div>
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5271FF] text-white">
-                          <Sparkles size={14} />
-                        </span>
-                        <div>
-                          <p className="text-xs font-bold text-slate-900 dark:text-white">
-                            Article AI
-                          </p>
-                          <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
-                            Live context-aware section editor
-                          </p>
-                        </div>
-                      </div>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                        Live Demo
-                      </span>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {ARTICLE_AI_SCENARIOS.map((sc, idx) => (
-                        <button
-                          key={sc.id}
-                          type="button"
-                          onClick={() => triggerAiScenario(idx)}
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                            aiScenarioIdx === idx
-                              ? "bg-[#5271FF] text-white"
-                              : "border border-slate-200 bg-white text-slate-600 hover:border-[#5271FF]/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                          }`}
-                        >
-                          {sc.prompt}
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* Conversation Stream */}
-                    <div className="mt-4 space-y-3">
-                      {aiPhase === "typing" ? (
-                        <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-sm border border-[#5271FF]/40 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
-                          {currentScenario.prompt.slice(0, typedPromptLen)}
-                          <span className="ml-0.5 inline-block h-3.5 w-1 bg-[#5271FF] align-middle" />
-                        </div>
-                      ) : (
-                        <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-sm bg-[#5271FF] px-3.5 py-2 text-xs font-semibold text-white shadow-sm">
-                          {currentScenario.prompt}
-                        </div>
-                      )}
-
-                      {aiPhase === "thinking" && (
-                        <div className="rounded-2xl border border-[#5271FF]/35 bg-white p-3.5 text-xs text-slate-700 shadow-xs dark:bg-slate-900 dark:text-slate-200">
-                          <span className="inline-flex items-center gap-2 font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
-                            <Loader2
-                              size={14}
-                              className="shrink-0 text-[#5271FF]"
-                              style={{ animation: "diwaStudioSpin 0.85s linear infinite" }}
-                            />
-                            <span>
-                              {currentScenario.thinkingLabel}
-                              {dots}
-                            </span>
-                          </span>
-                        </div>
-                      )}
-
-                      {(aiPhase === "proposed" ||
-                        aiPhase === "cursor-click" ||
-                        aiPhase === "flying" ||
-                        aiPhase === "applied") && (
-                        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                            Entire Revision Proposed
-                          </p>
-                          <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                            {currentScenario.summary}
-                          </p>
-
-                          <div className="relative mt-3">
-                            <button
-                              type="button"
-                              onClick={() => setAiPhase("flying")}
-                              disabled={aiPhase === "applied"}
-                              className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-white transition ${
-                                aiPhase === "applied"
-                                  ? "bg-emerald-600"
-                                  : aiPhase === "cursor-click"
-                                    ? "scale-[0.97] bg-[#3B5BE8] ring-4 ring-[#5271FF]/35"
-                                    : "bg-[#5271FF] hover:bg-[#4361EE]"
-                              }`}
-                            >
-                              {aiPhase === "applied" ? (
-                                <>
-                                  <Check size={13} /> Applied to Draft
-                                </>
-                              ) : (
-                                <>
-                                  <Wand2 size={13} /> Apply Revision to Draft
-                                </>
-                              )}
-                            </button>
-
-                            {aiPhase === "cursor-click" && (
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute -bottom-3 right-8 z-30 text-slate-900 drop-shadow-md dark:text-white"
-                                style={{ animation: "diwaCursorClick 0.65s ease-out forwards" }}
-                              >
-                                <MousePointer2 size={20} className="fill-white text-slate-900" />
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <form onSubmit={handleCustomAiSubmit} className="mt-5 flex gap-2">
-                    <input
-                      type="text"
-                      value={customAiPrompt}
-                      onChange={(e) => setCustomAiPrompt(e.target.value)}
-                      placeholder="Ask Article AI to rewrite a section..."
-                      className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    />
-                    <button
-                      type="submit"
-                      aria-label="Send prompt to Article AI"
-                      className="inline-flex items-center justify-center rounded-xl bg-[#5271FF] px-3 text-white hover:bg-[#4361EE]"
-                    >
-                      <Send size={13} />
-                    </button>
-                  </form>
-                </div>
-              </div>
-            )}
-
+            {/* TAB 6: DEDICATED SOCIAL STUDIO */}
             {activeTab === "social" && (
               <div className="p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                      Social &amp; Email Repurposing Studio
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      1-Click Social &amp; Newsletter Repurposing
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Turn your finished article into platform-native threads, carousels, scripts, and newsletters in one click.
+                      Turn your finished article into platform-native threads, carousels, scripts,
+                      and email digests.
                     </p>
                   </div>
-
                   <button
                     type="button"
-                    onClick={handleCopySocial}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#5271FF]/50 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    onClick={copySocialPost}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-[#5271FF]/50 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                   >
                     {copiedSocial ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
-                    {copiedSocial ? "Copied!" : "Copy Pack"}
+                    {copiedSocial ? "Copied!" : "Copy Caption"}
                   </button>
                 </div>
 
@@ -1994,7 +1452,7 @@ export default function FlagshipStudioSimulatorV2() {
                 </div>
 
                 <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-                  <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-900/60">
+                  <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/80 p-5 dark:border-slate-800 dark:bg-slate-900/60">
                     <div>
                       <div className="flex items-center justify-between">
                         <span className="inline-flex items-center gap-2 text-xs font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
