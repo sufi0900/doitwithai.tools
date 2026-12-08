@@ -7,6 +7,8 @@ import WriterResources from "@/features/writer-landing/WriterResources";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import { PlatformTrustStrip } from "@/features/writer-landing/v2/PlatformTrustStrip";
 import { FlagshipStudioSimulatorV2 } from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
+import { WhyNotAiChatSection } from "@/features/writer-landing/v2/WhyNotAiChatSection";
+import { BackgroundEngineeringTerminal } from "@/features/writer-landing/v2/BackgroundEngineeringTerminal";
 import { AnimatedPipelineV2 } from "@/features/writer-landing/v2/AnimatedPipelineV2";
 import { CitationBenchmarkChartV2 } from "@/features/writer-landing/v2/CitationBenchmarkChartV2";
 import { ArticleAiDiffSimulatorV2 } from "@/features/writer-landing/v2/ArticleAiDiffSimulatorV2";
@@ -30,7 +32,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images: ["https://doitwithai.tools/ogimage.png"] },
 };
 
-const summary = "Do It With AI Content Writer turns a target keyword into a research brief, article outline, and editable long-form draft. It brings search sources, keyword tracking, readability checks, and inline infographics into one workspace. Start with a free preview, or connect your website to find relevant internal links and write in your brand voice.";
+const summary = "Do It With AI Content Writer turns a target keyword into a search-backed brief, structured outline, and long-form draft—grounded in your website sitemap, Brand DNA, live NLP scoring, and inline infographics.";
 
 const faqs = [
   {
@@ -133,12 +135,12 @@ export default function AiContentWriterPage() {
       </section>
       <div className={s.container}>
         <FlagshipStudioSimulatorV2 className="relative z-10 -mt-10 sm:-mt-12" />
-        <section className={s.answer} aria-labelledby="writer-summary">
-          <h2 id="writer-summary">What is the Do It With AI Content Writer?</h2>
-          <p>{summary}</p>
-        </section>
 
-        <div className="space-y-10 sm:space-y-14">
+        <WhyNotAiChatSection summary={summary} />
+
+        <BackgroundEngineeringTerminal />
+
+        <div className="space-y-12 sm:space-y-16">
           <AnimatedPipelineV2 />
           <CitationBenchmarkChartV2 />
           <ScoreAndFixSection />
