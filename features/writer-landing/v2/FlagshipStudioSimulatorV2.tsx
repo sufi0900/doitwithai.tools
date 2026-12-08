@@ -1,617 +1,864 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  BarChart3,
-  Calendar,
+  Activity,
+  Bot,
+  CalendarDays,
+  Check,
   CheckCircle2,
+  Copy,
   FileText,
+  Gauge,
+  Globe,
   Image as ImageIcon,
+  Layers,
+  Link2,
+  Loader2,
+  Mail,
   Plus,
   RotateCcw,
+  Search,
+  Share2,
   Sparkles,
-  TrendingUp,
+  Wand2,
 } from "lucide-react";
 
-export type SimulatorTabId = "brief" | "score" | "calendar" | "visuals";
+type StudioTabId = "editor" | "score" | "theatre" | "planner" | "social" | "doit-ai";
 
-interface NlpTermChip {
-  id: string;
-  term: string;
-  points: number;
-  snippet: string;
+interface StudioTabMeta {
+  id: StudioTabId;
+  label: string;
+  shortLabel: string;
+  badge?: string;
+  icon: React.ComponentType<{ className?: string }>;
 }
 
-const NLP_TERMS: NlpTermChip[] = [
-  {
-    id: "semantic-search",
-    term: "semantic search intent",
-    points: 7,
-    snippet: "Align headings with semantic search intent rather than raw keyword repetition.",
-  },
-  {
-    id: "ai-overviews",
-    term: "Google AI Overviews",
-    points: 6,
-    snippet: "Lead every H2 with a 45-word direct answer formatted for Google AI Overviews.",
-  },
-  {
-    id: "eeat-evidence",
-    term: "first-party E-E-A-T data",
-    points: 6,
-    snippet: "Embed first-party E-E-A-T data, benchmarks, and verifiable source citations.",
-  },
-  {
-    id: "json-ld",
-    term: "Article + FAQPage JSON-LD",
-    points: 5,
-    snippet: "Ship connected Article + FAQPage JSON-LD so crawlers parse entities cleanly.",
-  },
-  {
-    id: "citation-share",
-    term: "AI citation share",
-    points: 3,
-    snippet: "Measure AI citation share alongside classic organic rankings each week.",
-  },
+const STUDIO_TABS: StudioTabMeta[] = [
+  { id: "editor", label: "Editor & Article AI", shortLabel: "Editor", icon: FileText },
+  { id: "score", label: "Live Score & NLP", shortLabel: "Score", badge: "94", icon: Gauge },
+  { id: "theatre", label: "Writing Theatre", shortLabel: "Theatre", badge: "12", icon: Layers },
+  { id: "planner", label: "Keywords & Planner", shortLabel: "Planner", icon: CalendarDays },
+  { id: "social", label: "Social & Email Kit", shortLabel: "Social", icon: Share2 },
+  { id: "doit-ai", label: "DoIt AI Agent", shortLabel: "DoIt AI", icon: Bot },
 ];
 
-const SERP_BENCHMARKS = [
-  { label: "Word Count", yours: 1840, serpAvg: 1620, unit: "words", pct: 92 },
-  { label: "H2 / H3 Depth", yours: 14, serpAvg: 11, unit: "headings", pct: 88 },
-  { label: "NLP Entities", yours: 24, serpAvg: 19, unit: "terms", pct: 94 },
-  { label: "Visual & Infographic Slots", yours: 4, serpAvg: 2, unit: "visuals", pct: 96 },
+const NLP_TERMS = [
+  { id: "t1", term: "search intent", defaultActive: true },
+  { id: "t2", term: "topical authority", defaultActive: true },
+  { id: "t3", term: "AI Overviews", defaultActive: true },
+  { id: "t4", term: "internal link graph", defaultActive: false },
+  { id: "t5", term: "semantic clustering", defaultActive: false },
+  { id: "t6", term: "JSON-LD schema", defaultActive: false },
+  { id: "t7", term: "entity grounding", defaultActive: false },
 ];
 
-type CalendarStatus = "Draft" | "Scheduled" | "Published";
-
-interface CalendarCard {
-  id: string;
-  day: string;
-  title: string;
-  keyword: string;
-  status: CalendarStatus;
-}
-
-const INITIAL_CALENDAR: CalendarCard[] = [
-  { id: "c1", day: "Mon 18", title: "AI SEO Content Brief Guide", keyword: "ai seo brief", status: "Published" },
-  { id: "c2", day: "Tue 19", title: "AEO Citation Checklist 2026", keyword: "aeo checklist", status: "Scheduled" },
-  { id: "c3", day: "Thu 21", title: "Internal Linking Audit SOP", keyword: "internal link audit", status: "Draft" },
-  { id: "c4", day: "Fri 22", title: "Programmatic Schema Blueprint", keyword: "json-ld graph", status: "Scheduled" },
+const THEATRE_STAGES = [
+  "Article Brief",
+  "Internal Links",
+  "Source Research",
+  "Keywords & Intent",
+  "Search Metadata",
+  "Article Outline",
+  "Featured Image",
+  "Section Drafts",
+  "Section Visuals",
+  "Editorial Review",
+  "Social & Video Assets",
+  "Article AI & Context",
 ];
 
-const VELOCITY_POINTS = [
-  { week: "W1", count: 2 },
-  { week: "W2", count: 4 },
-  { week: "W3", count: 5 },
-  { week: "W4", count: 7 },
-  { week: "W5", count: 9 },
-  { week: "W6", count: 12 },
+const KEYWORD_IDEAS = [
+  { id: "kw1", keyword: "b2b saas content audit template", intent: "Commercial", kd: 28, day: "Thu 12" },
+  { id: "kw2", keyword: "how to rank in google ai overviews", intent: "Informational", kd: 34, day: "Sat 14" },
+  { id: "kw3", keyword: "internal linking strategy for blogs", intent: "Guide", kd: 22, day: "Mon 16" },
 ];
 
-const TABS: Array<{ id: SimulatorTabId; label: string; icon: React.ReactNode }> = [
-  { id: "score", label: "Live Score & NLP", icon: <BarChart3 className="h-4 w-4" aria-hidden /> },
-  { id: "brief", label: "SERP Brief & Writer", icon: <FileText className="h-4 w-4" aria-hidden /> },
-  { id: "visuals", label: "Hybrid AI Visuals", icon: <ImageIcon className="h-4 w-4" aria-hidden /> },
-  { id: "calendar", label: "Editorial Calendar", icon: <Calendar className="h-4 w-4" aria-hidden /> },
+const SOCIAL_CHANNELS = [
+  {
+    id: "linkedin",
+    label: "LinkedIn",
+    tag: "Carousel Hook",
+    content:
+      "Most teams publish 20 blog posts a month and wonder why Google AI Overviews skip them.\n\nWe audited 140+ pages and found 3 structural signals that double citation rate:\n1. 45-word direct answer directly under every H2\n2. Verified internal link clusters from your live sitemap\n3. Original comparison tables + inline infographics\n\nFull breakdown in our latest guide →",
+  },
+  {
+    id: "instagram",
+    label: "Instagram",
+    tag: "Slide 1–5 Caption",
+    content:
+      "Stop writing SEO articles from blank prompts.\n\nSlide 1: Why generic AI drafts stall on page 3\nSlide 2: Start with live SERP & PAA gaps\nSlide 3: Lock Brand DNA + sitemap links\nSlide 4: Score NLP coverage before hitting publish\n\nSave this checklist for your next content sprint.",
+  },
+  {
+    id: "x",
+    label: "X Thread",
+    tag: "4-Post Thread",
+    content:
+      "1/ Ranking on Google in 2026 isn't about word count—it's about answer density.\n\nHere's the exact 12-stage workflow we use to turn one target keyword into a citation-ready guide + inline visual in minutes (thread):",
+  },
+  {
+    id: "newsletter",
+    label: "Email Newsletter",
+    tag: "Subscriber Digest",
+    content:
+      "Subject: The 3-part fix for articles that don't get cited by AI search\n\nHi there — this week we broke down how to map your existing sitemap URLs directly into new long-form briefs so every article strengthens topical authority...",
+  },
 ];
 
 export function FlagshipStudioSimulatorV2({
-  initialTab = "score",
   className = "",
 }: {
-  initialTab?: SimulatorTabId;
   className?: string;
 }) {
-  const [activeTab, setActiveTab] = useState<SimulatorTabId>(initialTab);
-  const [addedTerms, setAddedTerms] = useState<string[]>(["semantic-search"]);
-  const [visualMode, setVisualMode] = useState<"banner" | "infographic" | "repurpose">("infographic");
-  const [calendarItems, setCalendarItems] = useState<CalendarCard[]>(INITIAL_CALENDAR);
+  const [activeTab, setActiveTab] = useState<StudioTabId>("editor");
+  const [replayCount, setReplayCount] = useState(0);
 
-  const liveScore = useMemo(() => {
-    const bonus = NLP_TERMS.reduce(
-      (sum, item) => (addedTerms.includes(item.id) ? sum + item.points : sum),
-      0,
-    );
-    return Math.min(98, 65 + bonus);
-  }, [addedTerms]);
+  // Tab 1: Editor & Article AI state
+  const [diffApplied, setDiffApplied] = useState(false);
+
+  // Tab 2: Live Content Score & NLP state
+  const [activeTerms, setActiveTerms] = useState<string[]>(
+    NLP_TERMS.filter((t) => t.defaultActive).map((t) => t.id),
+  );
+
+  // Tab 3: Writing Theatre live sequential animation
+  const [completedStages, setCompletedStages] = useState(0);
+
+  // Tab 4: Keywords -> Planner state
+  const [queuedKeywords, setQueuedKeywords] = useState<string[]>(["kw1"]);
+
+  // Tab 5: Social & Email channel state
+  const [activeChannel, setActiveChannel] = useState("linkedin");
+  const [copiedSocial, setCopiedSocial] = useState(false);
+
+  // Tab 6: DoIt AI live thinking -> response reveal
+  const [aiReady, setAiReady] = useState(false);
+
+  function selectTab(tab: StudioTabId) {
+    setActiveTab(tab);
+    setReplayCount((c) => c + 1);
+  }
+
+  function handleReplay() {
+    setReplayCount((c) => c + 1);
+    if (activeTab === "editor") setDiffApplied(false);
+    if (activeTab === "score") {
+      setActiveTerms(NLP_TERMS.filter((t) => t.defaultActive).map((t) => t.id));
+    }
+  }
+
+  // Re-trigger Writing Theatre step-by-step animation whenever Theatre tab is selected or replayed
+  useEffect(() => {
+    if (activeTab !== "theatre") return;
+    setCompletedStages(0);
+    const interval = window.setInterval(() => {
+      setCompletedStages((prev) => {
+        if (prev >= THEATRE_STAGES.length) {
+          window.clearInterval(interval);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 340);
+    return () => window.clearInterval(interval);
+  }, [activeTab, replayCount]);
+
+  // Re-trigger DoIt AI brief thinking pulse whenever DoIt AI tab is selected or replayed
+  useEffect(() => {
+    if (activeTab !== "doit-ai") return;
+    setAiReady(false);
+    const timer = window.setTimeout(() => setAiReady(true), 850);
+    return () => window.clearTimeout(timer);
+  }, [activeTab, replayCount]);
 
   const toggleTerm = (id: string) => {
-    setAddedTerms((prev) =>
+    setActiveTerms((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
-  const cycleCalendarStatus = (id: string) => {
-    const order: CalendarStatus[] = ["Draft", "Scheduled", "Published"];
-    setCalendarItems((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item;
-        const nextIdx = (order.indexOf(item.status) + 1) % order.length;
-        return { ...item, status: order[nextIdx] };
-      }),
+  const toggleQueueKeyword = (id: string) => {
+    setQueuedKeywords((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
-  // SVG radial gauge geometry
-  const radius = 44;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference - (liveScore / 100) * circumference;
-  const scoreStroke =
-    liveScore >= 85 ? "#10B981" : liveScore >= 75 ? "#3B82F6" : "#F59E0B";
+  // Live calculated score for Tab 2 speedometer
+  const liveScore = Math.min(98, 72 + activeTerms.length * 4);
+  const arcLength = 251.2; // semi-circle r=80 -> pi * 80
+  const arcOffset = arcLength - (arcLength * liveScore) / 100;
+
+  const selectedSocial =
+    SOCIAL_CHANNELS.find((c) => c.id === activeChannel) ?? SOCIAL_CHANNELS[0];
+
+  const handleCopySocial = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(selectedSocial.content).catch(() => {});
+    }
+    setCopiedSocial(true);
+    window.setTimeout(() => setCopiedSocial(false), 1600);
+  };
+
+  const theatrePercent = Math.round((completedStages / THEATRE_STAGES.length) * 100);
 
   return (
-    <div
-      data-testid="flagship-studio-simulator-v2"
-      className={`overflow-hidden rounded-2xl border border-white/[0.1] bg-[#14171D] text-slate-100 shadow-2xl ${className}`}
+    <section
+      aria-label="Interactive Do It With AI Studio Preview"
+      className={`overflow-hidden rounded-2xl border border-white/[0.11] bg-[#0b1020] shadow-[0_32px_90px_-30px_rgba(2,6,23,0.95)] ${className}`}
     >
-      {/* Window chrome */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#101319] px-4 py-3 sm:px-5">
-        <div className="flex items-center gap-2.5">
+      {/* Top Studio Chrome Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#080d1a] px-4 py-3">
+        <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-500/75" />
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/75" />
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/75" />
           </div>
-          <span className="ml-1 text-xs font-semibold text-white">
-            Content Writer Studio
-          </span>
-          <span className="hidden rounded-md bg-white/[0.06] px-2 py-0.5 text-[11px] text-slate-400 sm:inline">
-            What Is AI SEO? — Live Draft
-          </span>
+          <div className="h-4 w-px bg-white/10" />
+          <div className="flex items-center gap-2 text-xs">
+            <span className="font-semibold text-white">Do It With AI Studio</span>
+            <span className="hidden text-slate-600 sm:inline">/</span>
+            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300 sm:inline-flex">
+              <Globe className="h-3 w-3" />
+              acme-saas.io · 142 URLs synced
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-semibold text-emerald-300 tabular-nums">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Score {liveScore}/100
+        <div className="flex items-center gap-2">
+          <span className="hidden items-center gap-1.5 text-[11px] text-slate-400 md:inline-flex">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+            Interactive Preview · Click any panel
           </span>
-          <span className="hidden text-[11px] text-slate-400 md:inline">
-            Interactive preview
-          </span>
+          <button
+            type="button"
+            onClick={handleReplay}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-indigo-400/40 hover:bg-indigo-500/15 hover:text-white"
+          >
+            <RotateCcw className="h-3 w-3" />
+            Replay
+          </button>
         </div>
       </div>
 
-      {/* Body: Left tab rail + Right interactive stage */}
-      <div className="grid lg:grid-cols-12">
-        <nav
-          aria-label="Writer Studio simulator views"
-          className="flex gap-1.5 overflow-x-auto border-b border-white/[0.08] bg-[#11141B] p-3 lg:col-span-3 lg:flex-col lg:border-b-0 lg:border-r"
-        >
-          {TABS.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                aria-pressed={active}
-                className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
-                  active
-                    ? "bg-[#3B5BDB]/20 text-white ring-1 ring-[#4F6BFF]/50"
-                    : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-200"
-                }`}
-              >
-                <span className={active ? "text-[#7892FF]" : "text-slate-500"}>
-                  {tab.icon}
-                </span>
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+      {/* Main Studio Body: Left Sidebar Rail + Active Interactive Panel */}
+      <div className="grid grid-cols-1 lg:grid-cols-[224px_minmax(0,1fr)]">
+        {/* Left Navigation Rail */}
+        <aside className="border-b border-white/[0.08] bg-[#090e1c] p-2.5 lg:border-b-0 lg:border-r">
+          <p className="mb-2 hidden px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 lg:block">
+            Workspace Panels
+          </p>
+          <div
+            role="tablist"
+            aria-label="Studio workspace views"
+            className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
+          >
+            {STUDIO_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => selectTab(tab.id)}
+                  className={`flex shrink-0 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-all ${
+                    isActive
+                      ? "border border-indigo-400/35 bg-indigo-500/18 text-white shadow-[0_0_20px_-6px_rgba(99,102,241,0.65)]"
+                      : "border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Icon
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        isActive ? "text-indigo-300" : "text-slate-500"
+                      }`}
+                    />
+                    <span className="hidden sm:inline">{tab.label}</span>
+                    <span className="sm:hidden">{tab.shortLabel}</span>
+                  </span>
+                  {tab.badge && (
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                        isActive
+                          ? "bg-indigo-400/25 text-indigo-100"
+                          : "bg-white/[0.06] text-slate-400"
+                      }`}
+                    >
+                      {tab.id === "score" ? liveScore : tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-          <div className="mt-auto hidden rounded-xl border border-white/[0.07] bg-white/[0.03] p-3 text-[11px] leading-relaxed text-slate-400 lg:block">
-            <div className="font-semibold text-slate-200">Try clicking inside</div>
-            <p className="mt-1">
-              Click missing NLP terms, switch visual modes, or cycle calendar statuses live.
+          {/* Mini Brand DNA Card in Sidebar */}
+          <div className="mt-4 hidden rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 lg:block">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-200">
+              <span>Brand DNA</span>
+              <span className="text-emerald-400">Synced</span>
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+              Voice: Direct, tactical SaaS. Internal links &amp; product entities auto-injected.
             </p>
           </div>
-        </nav>
+        </aside>
 
-        <div className="p-5 sm:p-6 lg:col-span-9">
-          {activeTab === "score" ? (
-            <div className="grid gap-5 md:grid-cols-12">
-              {/* Animated Radial Gauge + Draft Live Preview */}
-              <div className="space-y-4 md:col-span-7">
-                <div className="flex flex-wrap items-center gap-5 rounded-xl border border-white/[0.08] bg-[#181C24] p-4">
-                  <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
-                    <svg viewBox="0 0 100 100" className="h-28 w-28 -rotate-90" aria-label={`Live content score ${liveScore} out of 100`}>
-                      <circle
-                        cx="50"
-                        cy="50"
-                        r={radius}
-                        fill="none"
-                        stroke="rgba(255,255,255,0.09)"
-                        strokeWidth="8"
-                      />
-                      <circle
-                        cx="50"
-                        cy="50"
-                        r={radius}
-                        fill="none"
-                        stroke={scoreStroke}
-                        strokeWidth="8"
-                        strokeLinecap="round"
-                        strokeDasharray={circumference}
-                        strokeDashoffset={dashOffset}
-                        style={{ transition: "stroke-dashoffset 450ms ease, stroke 350ms ease" }}
-                      />
-                    </svg>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-2xl font-extrabold text-white tabular-nums">
-                        {liveScore}
-                      </span>
-                      <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                        / 100
-                      </span>
-                    </div>
-                  </div>
+        {/* Active Interactive Canvas (re-animates cleanly via key on tab/replay) */}
+        <div
+          key={`${activeTab}-${replayCount}`}
+          className="min-h-[430px] p-4 sm:p-6 animate-[fadeSlideIn_260ms_ease-out]"
+        >
+          <style>{`
+            @keyframes fadeSlideIn {
+              from { opacity: 0; transform: translateY(6px); }
+              to { opacity: 1; transform: translateY(0); }
+            }
+          `}</style>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-white">
-                        Live Content &amp; AEO Score
-                      </span>
-                      <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                        Target 80+
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                      Click any NLP term on the right to inject it into the draft and watch the score climb in real time.
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setAddedTerms(NLP_TERMS.map((t) => t.id))}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#3B5BDB] px-2.5 text-[11px] font-semibold text-white transition hover:bg-[#324EC2]"
-                      >
-                        <Sparkles className="h-3 w-3" aria-hidden />
-                        <span>Auto-Optimize All</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAddedTerms([])}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/15 px-2.5 text-[11px] font-medium text-slate-300 hover:bg-white/10"
-                      >
-                        <RotateCcw className="h-3 w-3" aria-hidden />
-                        <span>Reset</span>
-                      </button>
-                    </div>
+          {/* ── TAB 1: LIVE EDITOR & ARTICLE AI ─────────────────────────── */}
+          {activeTab === "editor" && (
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_270px]">
+              <div className="rounded-xl border border-white/[0.08] bg-[#0e1529] p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-2.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                    <span className="rounded bg-white/[0.06] px-2 py-0.5 text-slate-200">H1</span>
+                    <span className="rounded bg-white/[0.04] px-2 py-0.5">H2</span>
+                    <span className="rounded bg-white/[0.04] px-2 py-0.5">Bold</span>
+                    <span className="inline-flex items-center gap-1 rounded bg-indigo-500/15 px-2 py-0.5 text-indigo-200">
+                      <Link2 className="h-3 w-3" /> 6 Internal Links
+                    </span>
                   </div>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
+                      diffApplied
+                        ? "bg-emerald-500/15 text-emerald-300"
+                        : "bg-indigo-500/15 text-indigo-200"
+                    }`}
+                  >
+                    Score: {diffApplied ? "94 / 100" : "84 / 100"}
+                  </span>
                 </div>
 
-                {/* Live Draft Excerpt Highlighting Inserted Terms */}
-                <div className="rounded-xl border border-white/[0.08] bg-[#11141B] p-4">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Live Draft Excerpt
+                <h3 className="text-base font-bold text-white sm:text-lg">
+                  How to Structure B2B Guides for Google AI Overviews in 2026
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                  Direct answer blocks placed immediately beneath each H2 give search crawlers and
+                  LLM retrieval systems clean, verifiable claims to cite.
+                </p>
+
+                {/* Interactive Article AI Inline Diff Box */}
+                <div className="mt-3.5 rounded-xl border border-indigo-400/30 bg-[#0a1020] p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-300">
+                      <Wand2 className="h-3.5 w-3.5" />
+                      Article AI · Grounded Revision
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDiffApplied((prev) => !prev)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                        diffApplied
+                          ? "border border-white/15 bg-white/[0.05] text-slate-200 hover:bg-white/10"
+                          : "bg-indigo-600 text-white hover:bg-indigo-500"
+                      }`}
+                    >
+                      {diffApplied ? (
+                        <>
+                          <RotateCcw className="h-3 w-3" /> Undo Revision
+                        </>
+                      ) : (
+                        <>
+                          <Check className="h-3 w-3" /> Apply Suggestion (+10 Score)
+                        </>
+                      )}
+                    </button>
                   </div>
-                  <h3 className="mt-2 text-sm font-bold text-white">
-                    How AI SEO Structures Pages for Google &amp; Generative Engines
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                    Modern technical SEO combines clean crawlability with concise entity-rich answers that both search algorithms and LLMs can verify quickly.
-                  </p>
-                  {addedTerms.length > 0 ? (
-                    <ul className="mt-3 space-y-1.5 border-t border-white/[0.07] pt-3">
-                      {NLP_TERMS.filter((t) => addedTerms.includes(t.id)).map((item) => (
-                        <li
-                          key={item.id}
-                          className="flex items-start gap-2 rounded-lg bg-emerald-500/10 px-2.5 py-1.5 text-xs text-emerald-200"
-                        >
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden />
-                          <span>{item.snippet}</span>
-                        </li>
-                      ))}
-                    </ul>
+
+                  {!diffApplied ? (
+                    <div className="mt-2.5 space-y-2 text-xs leading-relaxed">
+                      <p className="rounded-lg border border-rose-500/20 bg-rose-500/[0.07] px-2.5 py-1.5 text-rose-200/85 line-through">
+                        Internal links are important for SEO and help users find more pages on your
+                        site over time.
+                      </p>
+                      <p className="rounded-lg border border-emerald-500/25 bg-emerald-500/[0.08] px-2.5 py-1.5 text-emerald-100">
+                        Anchor every pillar section to 2–3 verified cluster pages from your sitemap—such
+                        as your <span className="underline decoration-emerald-400">/technical-seo-checklist</span>—to
+                        reinforce topical authority and cut crawl depth.
+                      </p>
+                    </div>
                   ) : (
-                    <p className="mt-3 text-xs italic text-slate-500">
-                      Click any term pill on the right to see live draft injection →
-                    </p>
+                    <div className="mt-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs leading-relaxed text-emerald-100">
+                      <span className="mb-1 inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wider text-emerald-300">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Applied to live draft
+                      </span>
+                      <p>
+                        Anchor every pillar section to 2–3 verified cluster pages from your sitemap—such
+                        as your <span className="underline decoration-emerald-400">/technical-seo-checklist</span>—to
+                        reinforce topical authority and cut crawl depth.
+                      </p>
+                    </div>
                   )}
                 </div>
               </div>
 
-              {/* Clickable NLP Term Pills */}
-              <div className="rounded-xl border border-white/[0.08] bg-[#181C24] p-4 md:col-span-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">
-                    SERP NLP Terms ({addedTerms.length}/{NLP_TERMS.length})
-                  </span>
-                  <span className="text-[11px] text-slate-400">Click to inject</span>
+              {/* Right Mini Panel: Inline Section Infographic */}
+              <div className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0e1529] p-4">
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-200">
+                    <span className="inline-flex items-center gap-1.5">
+                      <ImageIcon className="h-3.5 w-3.5 text-indigo-300" />
+                      Inline Section Visual
+                    </span>
+                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                      SVG Ready
+                    </span>
+                  </div>
+                  <div className="mt-3 rounded-lg border border-indigo-400/20 bg-[#090f1f] p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
+                      Citation Funnel
+                    </p>
+                    <div className="mt-2.5 space-y-2">
+                      {[
+                        { step: "01", title: "Live SERP & PAA Gap", pct: "100%" },
+                        { step: "02", title: "45-Word H2 Answer", pct: "84%" },
+                        { step: "03", title: "Sitemap Link Cluster", pct: "72%" },
+                      ].map((row) => (
+                        <div key={row.step} className="space-y-1">
+                          <div className="flex justify-between text-[10.5px] text-slate-300">
+                            <span>
+                              <strong className="text-indigo-300">{row.step}</strong> · {row.title}
+                            </span>
+                            <span className="text-emerald-300">{row.pct}</span>
+                          </div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-400"
+                              style={{ width: row.pct }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-                <div className="mt-3 space-y-2">
+                <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+                  Generated natively inside your draft—exportable as crisp SVG or 1200×630 PNG.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* ── TAB 2: LIVE CONTENT SCORE & CLICKABLE NLP TERMS ─────────── */}
+          {activeTab === "score" && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
+              {/* Real Studio 188px Speedometer Card */}
+              <div className="flex flex-col items-center justify-center rounded-xl border border-white/[0.08] bg-[#0e1529] p-5 text-center">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                  Live Content Score
+                </p>
+                <div className="relative mt-3 flex items-center justify-center">
+                  <svg viewBox="0 0 200 115" className="h-[110px] w-[188px]">
+                    <path
+                      d="M 20 100 A 80 80 0 0 1 180 100"
+                      fill="none"
+                      stroke="rgba(148,163,184,0.16)"
+                      strokeWidth="14"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M 20 100 A 80 80 0 0 1 180 100"
+                      fill="none"
+                      stroke={liveScore >= 88 ? "#10b981" : "#6366f1"}
+                      strokeWidth="14"
+                      strokeLinecap="round"
+                      strokeDasharray={arcLength}
+                      strokeDashoffset={arcOffset}
+                      style={{ transition: "stroke-dashoffset 450ms ease, stroke 300ms ease" }}
+                    />
+                  </svg>
+                  <div className="absolute bottom-1 flex flex-col items-center">
+                    <span className="text-3xl font-extrabold tracking-tight text-white">
+                      {liveScore}
+                    </span>
+                    <span className="text-[10.5px] font-semibold text-emerald-400">
+                      {liveScore >= 90 ? "Citation Ready" : "Strong Draft"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid w-full grid-cols-2 gap-2 text-left">
+                  {[
+                    { k: "Words", v: "2,140" },
+                    { k: "Headings", v: "14 H2/H3" },
+                    { k: "NLP Terms", v: `${activeTerms.length}/${NLP_TERMS.length}` },
+                    { k: "Readability", v: "Grade 8" },
+                  ].map((stat) => (
+                    <div
+                      key={stat.k}
+                      className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5"
+                    >
+                      <span className="block text-[10px] text-slate-400">{stat.k}</span>
+                      <span className="text-xs font-bold text-slate-100">{stat.v}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Interactive NLP Chips + Live Impact */}
+              <div className="rounded-xl border border-white/[0.08] bg-[#0e1529] p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-white">
+                      Click NLP terms to insert &amp; watch your score update live
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      Extracted from top-ranking SERP competitors and AI answer citations.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
                   {NLP_TERMS.map((item) => {
-                    const active = addedTerms.includes(item.id);
+                    const active = activeTerms.includes(item.id);
                     return (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => toggleTerm(item.id)}
-                        className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition ${
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
                           active
-                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-                            : "border-white/10 bg-[#11141B] text-slate-200 hover:border-[#4F6BFF]"
+                            ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
+                            : "border-amber-400/30 bg-amber-500/10 text-amber-200 hover:border-indigo-400/50 hover:bg-indigo-500/15 hover:text-white"
                         }`}
                       >
-                        <span className="flex items-center gap-2 font-medium">
-                          {active ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
-                          ) : (
-                            <Plus className="h-3.5 w-3.5 text-[#7892FF]" aria-hidden />
-                          )}
-                          <span>{item.term}</span>
-                        </span>
-                        <span className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-400">
-                          +{item.points} pts
-                        </span>
+                        {active ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5 text-amber-300" />
+                        )}
+                        {item.term}
                       </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-5 rounded-xl border border-white/[0.07] bg-[#090f1f] p-3.5 text-xs leading-relaxed text-slate-300">
+                  <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
+                    Live Draft Coverage Preview
+                  </span>
+                  To build lasting{" "}
+                  <mark className="rounded bg-emerald-500/20 px-1 text-emerald-200">
+                    topical authority
+                  </mark>{" "}
+                  and match{" "}
+                  <mark className="rounded bg-emerald-500/20 px-1 text-emerald-200">
+                    search intent
+                  </mark>
+                  , pair concise{" "}
+                  <mark className="rounded bg-emerald-500/20 px-1 text-emerald-200">
+                    AI Overviews
+                  </mark>{" "}
+                  summaries with{" "}
+                  {activeTerms.includes("t4") ? (
+                    <mark className="rounded bg-indigo-500/25 px-1 text-indigo-200">
+                      a clean internal link graph
+                    </mark>
+                  ) : (
+                    <span className="text-slate-500">[click &quot;internal link graph&quot;]</span>
+                  )}
+                  ,{" "}
+                  {activeTerms.includes("t5") ? (
+                    <mark className="rounded bg-indigo-500/25 px-1 text-indigo-200">
+                      semantic clustering
+                    </mark>
+                  ) : (
+                    <span className="text-slate-500">[click &quot;semantic clustering&quot;]</span>
+                  )}
+                  , and{" "}
+                  {activeTerms.includes("t6") ? (
+                    <mark className="rounded bg-indigo-500/25 px-1 text-indigo-200">
+                      JSON-LD schema
+                    </mark>
+                  ) : (
+                    <span className="text-slate-500">[click &quot;JSON-LD schema&quot;]</span>
+                  )}
+                  .
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── TAB 3: 12-STAGE WRITING THEATRE ─────────────────────────── */}
+          {activeTab === "theatre" && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-white/[0.08] bg-[#0e1529] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-white">
+                      12-Stage Live Writing Theatre
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      Every stage runs sequentially with live progress—no black-box single-prompt generation.
+                    </p>
+                  </div>
+                  <span className="rounded-full border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs font-bold text-indigo-200">
+                    {theatrePercent}% Complete
+                  </span>
+                </div>
+
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/[0.07]">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400 transition-all duration-300"
+                    style={{ width: `${theatrePercent}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+                {THEATRE_STAGES.map((stage, idx) => {
+                  const isDone = idx < completedStages;
+                  const isActive = idx === completedStages && completedStages < THEATRE_STAGES.length;
+                  return (
+                    <div
+                      key={stage}
+                      className={`rounded-xl border p-3 transition-all duration-200 ${
+                        isDone
+                          ? "border-emerald-500/30 bg-emerald-500/[0.07]"
+                          : isActive
+                            ? "border-indigo-400/50 bg-indigo-500/15 shadow-[0_0_20px_-6px_rgba(99,102,241,0.6)]"
+                            : "border-white/[0.06] bg-[#0e1529]/70 opacity-65"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Step {idx + 1}
+                        </span>
+                        {isDone ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                        ) : isActive ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-300" />
+                        ) : (
+                          <span className="h-2 w-2 rounded-full bg-slate-600" />
+                        )}
+                      </div>
+                      <p className="mt-1.5 text-xs font-semibold text-white">{stage}</p>
+                      <p className="mt-0.5 text-[10.5px] text-slate-400">
+                        {isDone ? "Complete" : isActive ? "Working..." : "Waiting"}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ── TAB 4: KEYWORDS & EDITORIAL PLANNER ─────────────────────── */}
+          {activeTab === "planner" && (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <div className="rounded-xl border border-white/[0.08] bg-[#0e1529] p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
+                    <Search className="h-3.5 w-3.5 text-indigo-300" />
+                    Keyword Opportunities
+                  </span>
+                  <span className="text-[11px] text-slate-400">Click + Queue to schedule</span>
+                </div>
+                <div className="space-y-2">
+                  {KEYWORD_IDEAS.map((item) => {
+                    const queued = queuedKeywords.includes(item.id);
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-[#090f1f] px-3 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-slate-100">
+                            {item.keyword}
+                          </p>
+                          <p className="mt-0.5 text-[10.5px] text-slate-400">
+                            {item.intent} · KD {item.kd}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => toggleQueueKeyword(item.id)}
+                          className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                            queued
+                              ? "border border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
+                              : "bg-indigo-600 text-white hover:bg-indigo-500"
+                          }`}
+                        >
+                          {queued ? "Scheduled ✓" : "+ Queue"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-white/[0.08] bg-[#0e1529] p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
+                    <CalendarDays className="h-3.5 w-3.5 text-indigo-300" />
+                    Editorial Content Calendar
+                  </span>
+                  <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-indigo-200">
+                    {queuedKeywords.length + 1} Active Slots
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/[0.07] p-2.5">
+                    <span className="text-[10px] font-bold uppercase text-emerald-300">
+                      Tue 10 · Ready
+                    </span>
+                    <p className="mt-1 text-xs font-semibold text-white">
+                      AI Search Citation Checklist
+                    </p>
+                  </div>
+
+                  {KEYWORD_IDEAS.map((item) => {
+                    const queued = queuedKeywords.includes(item.id);
+                    return (
+                      <div
+                        key={item.id}
+                        className={`rounded-lg border p-2.5 transition-all ${
+                          queued
+                            ? "border-indigo-400/35 bg-indigo-500/12"
+                            : "border-dashed border-white/10 bg-white/[0.02] opacity-45"
+                        }`}
+                      >
+                        <span className="text-[10px] font-bold uppercase text-indigo-300">
+                          {item.day} · {queued ? "Queued" : "Open Slot"}
+                        </span>
+                        <p className="mt-1 line-clamp-2 text-xs font-semibold text-white">
+                          {queued ? item.keyword : "Queue a keyword on the left"}
+                        </p>
+                      </div>
                     );
                   })}
                 </div>
               </div>
             </div>
-          ) : null}
+          )}
 
-          {activeTab === "brief" ? (
-            <div className="grid gap-5 md:grid-cols-12">
-              <div className="rounded-xl border border-white/[0.08] bg-[#181C24] p-4 md:col-span-6">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">
-                    SERP-Grounded Outline Tree
-                  </span>
-                  <span className="rounded bg-blue-500/15 px-2 py-0.5 text-[10px] font-semibold text-blue-300">
-                    Informational · AEO
-                  </span>
-                </div>
-                <ul className="mt-3 space-y-2 text-xs">
-                  {[
-                    { tag: "H1", text: "What Is AI SEO? Complete Technical Workflow" },
-                    { tag: "AEO", text: "45-Word Direct Answer Box (AI Overview Ready)" },
-                    { tag: "H2", text: "Core Technologies Behind Semantic Search" },
-                    { tag: "H2", text: "5-Step AI SEO Audit & Citation Framework" },
-                    { tag: "H2", text: "Schema Markup, Internal Links & FAQ Block" },
-                  ].map((row, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-[#11141B] px-3 py-2"
-                    >
-                      <span className="w-9 shrink-0 rounded bg-[#3B5BDB]/25 py-0.5 text-center text-[10px] font-bold text-[#93C5FD]">
-                        {row.tag}
-                      </span>
-                      <span className="text-slate-200">{row.text}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="rounded-xl border border-white/[0.08] bg-[#181C24] p-4 md:col-span-6">
-                <div className="text-xs font-bold text-white">
-                  Your Draft vs. Top-3 SERP Average
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Live structural targets extracted before drafting begins.
-                </p>
-                <div className="mt-4 space-y-3.5">
-                  {SERP_BENCHMARKS.map((metric) => (
-                    <div key={metric.label}>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-200">{metric.label}</span>
-                        <span className="tabular-nums text-slate-400">
-                          <strong className="text-white">{metric.yours}</strong> vs {metric.serpAvg} avg
-                        </span>
-                      </div>
-                      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#3B5BDB] to-[#34D399]"
-                          style={{ width: `${metric.pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          {activeTab === "visuals" ? (
+          {/* ── TAB 5: SOCIAL & EMAIL DISTRIBUTION ──────────────────────── */}
+          {activeTab === "social" && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold text-white">
-                    Hybrid AI Visuals &amp; Multi-Channel Repurposing
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    AI editorial artwork + crisp typo-free HTML/SVG typography exported at 1200×630 PNG.
-                  </p>
-                </div>
-                <div className="inline-flex rounded-lg border border-white/10 bg-[#11141B] p-1 text-[11px]">
-                  {(
-                    [
-                      ["infographic", "Hybrid Infographic"],
-                      ["banner", "AI Banner"],
-                      ["repurpose", "Social + Email"],
-                    ] as const
-                  ).map(([id, label]) => (
+                <div className="flex flex-wrap gap-1.5">
+                  {SOCIAL_CHANNELS.map((ch) => (
                     <button
-                      key={id}
+                      key={ch.id}
                       type="button"
-                      onClick={() => setVisualMode(id)}
-                      className={`rounded-md px-2.5 py-1 font-semibold transition ${
-                        visualMode === id
-                          ? "bg-[#3B5BDB] text-white"
-                          : "text-slate-400 hover:text-white"
+                      onClick={() => setActiveChannel(ch.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                        activeChannel === ch.id
+                          ? "border-indigo-400/45 bg-indigo-500/20 text-white"
+                          : "border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]"
                       }`}
                     >
-                      {label}
+                      {ch.id === "newsletter" ? (
+                        <Mail className="h-3 w-3 text-indigo-300" />
+                      ) : (
+                        <Share2 className="h-3 w-3 text-indigo-300" />
+                      )}
+                      {ch.label}
                     </button>
                   ))}
                 </div>
+                <button
+                  type="button"
+                  onClick={handleCopySocial}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-indigo-400/40 hover:bg-indigo-500/15"
+                >
+                  {copiedSocial ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" /> Copy Draft
+                    </>
+                  )}
+                </button>
               </div>
 
-              {visualMode === "repurpose" ? (
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {[
-                    {
-                      tag: "LinkedIn Carousel",
-                      title: "5 AI SEO Shifts for 2026",
-                      body: "6-slide editable deck generated straight from your H2 sections.",
-                    },
-                    {
-                      tag: "Email Newsletter",
-                      title: "Subject: Why Citations Beat Clicks",
-                      body: "2-minute reader summary with direct link back to your published post.",
-                    },
-                    {
-                      tag: "X / Social Thread",
-                      title: "1/6 — AI Search Playbook",
-                      body: "Hook + 4 punchy takeaways + CTA formatted for instant scheduling.",
-                    },
-                  ].map((card) => (
-                    <div
-                      key={card.tag}
-                      className="rounded-xl border border-white/[0.08] bg-[#181C24] p-4"
-                    >
-                      <span className="rounded bg-[#3B5BDB]/20 px-2 py-0.5 text-[10px] font-semibold text-[#93C5FD]">
-                        {card.tag}
-                      </span>
-                      <div className="mt-2.5 text-sm font-bold text-white">{card.title}</div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{card.body}</p>
-                    </div>
-                  ))}
+              <div className="rounded-xl border border-white/[0.08] bg-[#0e1529] p-4 sm:p-5">
+                <div className="mb-2.5 flex items-center justify-between">
+                  <span className="text-xs font-bold text-white">{selectedSocial.label}</span>
+                  <span className="rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-[10.5px] font-semibold text-indigo-200">
+                    {selectedSocial.tag} · Auto-generated from article
+                  </span>
+                </div>
+                <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-200">
+                  {selectedSocial.content}
+                </pre>
+              </div>
+            </div>
+          )}
+
+          {/* ── TAB 6: DOIT AI BRAND-AWARE AGENT ────────────────────────── */}
+          {activeTab === "doit-ai" && (
+            <div className="space-y-3.5 rounded-xl border border-white/[0.08] bg-[#0e1529] p-4 sm:p-5">
+              <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-indigo-500/20 text-indigo-300">
+                    <Bot className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-bold text-white">DoIt AI · Site-Aware Strategist</p>
+                    <p className="text-[10.5px] text-slate-400">
+                      Grounded in acme-saas.io Brand DNA, 142 sitemap URLs &amp; saved articles
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-300">
+                  Live Context
+                </span>
+              </div>
+
+              <div className="ml-auto max-w-[82%] rounded-xl bg-indigo-600/90 px-3.5 py-2 text-xs font-medium text-white">
+                Which of our saved drafts should we refresh first for Google AI Overviews?
+              </div>
+
+              {!aiReady ? (
+                <div className="flex items-center gap-2.5 rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3.5 py-3 text-xs text-indigo-200">
+                  <Loader2 className="h-4 w-4 animate-spin text-indigo-300" />
+                  <span>Exploring Brand DNA, saved articles &amp; sitemap internal links...</span>
                 </div>
               ) : (
-                <div className="relative overflow-hidden rounded-xl border border-white/[0.1] bg-gradient-to-br from-[#1B2340] via-[#14171D] to-[#0E2429] p-6">
-                  <div className="max-w-lg">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#7892FF]">
-                      {visualMode === "infographic"
-                        ? "HYBRID AI INFOGRAPHIC · 0% TYPOS"
-                        : "AI FEATURED BANNER · 1200×630 PNG"}
+                <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#090f1f] p-3.5 text-xs leading-relaxed text-slate-200">
+                  <p>
+                    Prioritize <strong className="text-white">B2B SaaS Onboarding Checklist</strong>{" "}
+                    (2,140 words): adding a 45-word summary box under H2 #2 and linking to{" "}
+                    <span className="text-indigo-300">/guides/activation-metrics</span> closes your
+                    biggest citation gap.
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-200">
+                      <FileText className="h-3 w-3 text-indigo-300" />
+                      Inspect: B2B Onboarding Checklist
                     </span>
-                    <h4 className="mt-2 text-lg font-extrabold tracking-tight text-white sm:text-xl">
-                      The AI SEO Playbook: Ranking in Google &amp; AI Search
-                    </h4>
-                    {visualMode === "banner" ? (
-                      <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                        Combine semantic briefs, structured schema, and live NLP scoring into one fast publishing workflow.
-                      </p>
-                    ) : (
-                      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                        {[
-                          "01 · Answer-first H2 summaries",
-                          "02 · First-party data & citations",
-                          "03 · Connected JSON-LD graph",
-                          "04 · 1-click 1200×630 PNG export",
-                        ].map((step) => (
-                          <div
-                            key={step}
-                            className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs font-medium text-slate-100"
-                          >
-                            {step}
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-200">
+                      <Activity className="h-3 w-3" />
+                      Open On-Page SEO Workbench
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200">
+                      <Sparkles className="h-3 w-3" />
+                      Run GEO Prompt Matrix
+                    </span>
                   </div>
                 </div>
               )}
             </div>
-          ) : null}
-
-          {activeTab === "calendar" ? (
-            <div className="grid gap-5 md:grid-cols-12">
-              <div className="space-y-2.5 md:col-span-7">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-white">Weekly Editorial Queue</span>
-                  <span className="text-[11px] text-slate-400">Click status to cycle</span>
-                </div>
-                {calendarItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#181C24] px-3.5 py-2.5 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] text-slate-400">{item.day}</span>
-                        <span className="truncate font-semibold text-white">{item.title}</span>
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-slate-400">
-                        Keyword: {item.keyword}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => cycleCalendarStatus(item.id)}
-                      className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-                        item.status === "Published"
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : item.status === "Scheduled"
-                            ? "bg-blue-500/15 text-blue-300"
-                            : "bg-slate-700/60 text-slate-200"
-                      }`}
-                    >
-                      {item.status}
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              {/* SVG Publishing Velocity Sparkline */}
-              <div className="rounded-xl border border-white/[0.08] bg-[#181C24] p-4 md:col-span-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">Publishing Velocity</span>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
-                    <TrendingUp className="h-3.5 w-3.5" aria-hidden />
-                    6x pace
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Articles drafted &amp; scheduled per week
-                </p>
-
-                <svg
-                  viewBox="0 0 220 96"
-                  className="mt-4 h-28 w-full"
-                  aria-label="Weekly publishing velocity chart"
-                >
-                  <defs>
-                    <linearGradient id="velocityFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#4F6BFF" stopOpacity="0.35" />
-                      <stop offset="100%" stopColor="#4F6BFF" stopOpacity="0.02" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 10 82 L 50 68 L 90 60 L 130 46 L 170 32 L 210 14 L 210 90 L 10 90 Z"
-                    fill="url(#velocityFill)"
-                  />
-                  <polyline
-                    fill="none"
-                    stroke="#60A5FA"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    points="10,82 50,68 90,60 130,46 170,32 210,14"
-                  />
-                  {[
-                    [10, 82],
-                    [50, 68],
-                    [90, 60],
-                    [130, 46],
-                    [170, 32],
-                    [210, 14],
-                  ].map(([cx, cy], i) => (
-                    <circle key={i} cx={cx} cy={cy} r="3.2" fill="#93C5FD" />
-                  ))}
-                </svg>
-
-                <div className="mt-2 flex justify-between text-[10px] font-medium text-slate-400">
-                  {VELOCITY_POINTS.map((p) => (
-                    <span key={p.week}>{p.week}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : null}
+          )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }
