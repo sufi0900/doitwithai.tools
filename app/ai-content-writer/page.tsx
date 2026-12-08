@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import FlagshipStudioSimulatorV2 from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
 import { WhyNotAiChatSection } from "@/features/writer-landing/v2/WhyNotAiChatSection";
+import { BackgroundEngineeringTerminal } from "@/features/writer-landing/v2/BackgroundEngineeringTerminal";
 import { AnimatedPipelineV2 } from "@/features/writer-landing/v2/AnimatedPipelineV2";
 import { ScoreReadabilityArticleAiSection } from "@/features/writer-landing/v2/ScoreReadabilityArticleAiSection";
 import { VisualsAndBannerStudioSection } from "@/features/writer-landing/v2/VisualsAndBannerStudioSection";
@@ -139,10 +140,13 @@ export default function AiContentWriterPage() {
           <FlagshipStudioSimulatorV2 />
         </div>
 
-        {/* 3. Real Output Diff + 4-Pillar E-E-A-T Breakdown */}
+        {/* 3. Editorial Spec & E-E-A-T Comparison */}
         <WhyNotAiChatSection summary={summary} />
 
-        {/* 4. Step-by-Step Workflow → 5. Score & Article AI → 6. Visuals & AI Photos → 7. Search & AI Visibility → 8. Scale & Export */}
+        {/* 4. Live Engineering Terminal (Restored) */}
+        <BackgroundEngineeringTerminal />
+
+        {/* 5. Pipeline → 6. Score & Article AI → 7. Animated AI Photos & Infographics → 8. Search & AI Visibility → 9. Scale & Export */}
         <div className="space-y-12 sm:space-y-16">
           <AnimatedPipelineV2 />
           <ScoreReadabilityArticleAiSection />
@@ -154,7 +158,7 @@ export default function AiContentWriterPage() {
           <RealExportAndValueSection />
         </div>
 
-        {/* 9. Official Discovery Strip + SaaS Persona Grid */}
+        {/* 10. Infinite Discovery Marquee + Editorial Photo Persona Cards */}
         <EditorialFloatingShowcase />
 
         <section className={s.section} aria-labelledby="writer-faq">
