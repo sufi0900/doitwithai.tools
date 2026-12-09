@@ -1,426 +1,998 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useReducedMotion,
+} from "framer-motion";
+import {
   ArrowRight,
-  CheckCircle2,
-  Database,
-  FileText,
+  BookOpen,
+  Check,
+  Code2,
+  ExternalLink,
   Globe,
-  Send,
+  Link2,
+  MousePointer2,
+  Pause,
+  Play,
+  Search,
+  ShieldCheck,
   Sparkles,
+  AlertTriangle,
+  Share2,
 } from "lucide-react";
 
-type StageId = "brand-dna" | "eeat-draft" | "serp-geo" | "publish";
+type BeatIndex = 0 | 1 | 2 | 3;
+type DraftMode = "authority" | "generic";
 
-const STAGES: {
-  id: StageId;
+interface BeatConfig {
   step: string;
   label: string;
-  desc: string;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
+  shortDesc: string;
+  score: number;
+  meters: [number, number, number, number];
+  statusNote: string;
+}
+
+const BEATS: BeatConfig[] = [
   {
-    id: "brand-dna",
     step: "01",
-    label: "Sync Brand DNA",
-    desc: "Pull voice, product facts, proof points, and live sitemap URLs into every draft automatically.",
-    icon: Database,
+    label: "Connect Site",
+    shortDesc: "Brand DNA & live URLs",
+    score: 24,
+    meters: [24, 0, 0, 0],
+    statusNote: "42 live URLs & voice profile indexed from acmecloud.io",
   },
   {
-    id: "eeat-draft",
     step: "02",
-    label: "Write E-E-A-T Drafts",
-    desc: "Generate structured authority articles scored live on 90-pt Core SEO + 10-pt E-E-A-T signals.",
-    icon: FileText,
+    label: "Pick Keyword",
+    shortDesc: "Intent & AI Overview signal",
+    score: 46,
+    meters: [24, 8, 6, 8],
+    statusNote: "Target locked: technical seo audit checklist for saas (KD 34)",
   },
   {
-    id: "serp-geo",
     step: "03",
-    label: "SERP & AI Citations",
-    desc: "Validate pixel-exact titles, 40-word AI Overview answer blocks, and entity coverage before export.",
-    icon: Globe,
+    label: "Authority Draft",
+    shortDesc: "Citations, proof & links",
+    score: 86,
+    meters: [24, 22, 21, 19],
+    statusNote: "E-E-A-T proof block, primary citation & 3 internal links wired",
   },
   {
-    id: "publish",
     step: "04",
-    label: "1-Click Publish & Repurpose",
-    desc: "Ship clean HTML/Markdown, JSON-LD schema, email digests, and 10+ social assets from one brief.",
-    icon: Send,
+    label: "Authority Check",
+    shortDesc: "Schema & publish ready",
+    score: 94,
+    meters: [24, 24, 23, 23],
+    statusNote: "Ready to ship: 568px SERP title, Article + FAQ JSON-LD valid",
   },
 ];
 
+const METER_LABELS = [
+  { key: "brand", label: "Brand DNA Grounding", max: 25 },
+  { key: "eeat", label: "E-E-A-T Proof & Citations", max: 25 },
+  { key: "links", label: "Site-Aware Internal Links", max: 25 },
+  { key: "geo", label: "GEO & Schema Structure", max: 25 },
+] as const;
+
+const GENERIC_METERS: [number, number, number, number] = [9, 8, 6, 18];
+const GENERIC_SCORE = 41;
+
+const KEYWORDS = [
+  {
+    term: "saas technical seo guide",
+    intent: "Informational",
+    vol: "1,900",
+    kd: 52,
+    aio: "Active",
+    selected: false,
+  },
+  {
+    term: "technical seo audit checklist for saas",
+    intent: "Commercial",
+    vol: "2,400",
+    kd: 34,
+    aio: "Opportunity",
+    selected: true,
+  },
+  {
+    term: "crawl budget optimization b2b",
+    intent: "Informational",
+    vol: "880",
+    kd: 29,
+    aio: "Active",
+    selected: false,
+  },
+  {
+    term: "programmatic seo index bloat fix",
+    intent: "Commercial",
+    vol: "1,300",
+    kd: 38,
+    aio: "Opportunity",
+    selected: false,
+  },
+];
+
+const CRAWLED_URLS = [
+  { path: "/guides/log-file-analysis", topic: "Server log crawl waste" },
+  { path: "/docs/edge-cache-headers", topic: "TTFB & Core Web Vitals" },
+  { path: "/case-studies/index-pruning", topic: "41% crawl efficiency gain" },
+];
+
+const BEAT_DURATION_MS = 5200;
+
 export default function HomeContentStudioOverview() {
-  const [activeStage, setActiveStage] = useState<StageId>("eeat-draft");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(containerRef, { once: false, amount: 0.25 });
+  const prefersReducedMotion = useReducedMotion();
+
+  const [beat, setBeat] = useState<BeatIndex>(0);
+  const [mode, setMode] = useState<DraftMode>("authority");
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+
+  // Auto-advance choreography when visible, playing, not hovered, and in Authority mode
+  useEffect(() => {
+    if (
+      prefersReducedMotion ||
+      !isInView ||
+      !isPlaying ||
+      isHovered ||
+      mode === "generic"
+    ) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setBeat((prev) => (((prev + 1) % 4) as BeatIndex));
+    }, BEAT_DURATION_MS);
+
+    return () => window.clearInterval(timer);
+  }, [isInView, isPlaying, isHovered, mode, prefersReducedMotion]);
+
+  const handleSelectBeat = (idx: BeatIndex) => {
+    setBeat(idx);
+    setMode("authority");
+    setIsPlaying(false);
+  };
+
+  const handleToggleMode = (nextMode: DraftMode) => {
+    setMode(nextMode);
+    if (nextMode === "generic") {
+      setIsPlaying(false);
+      if (beat < 2) setBeat(2);
+    }
+  };
+
+  const activeConfig = BEATS[beat];
+  const displayScore = mode === "generic" ? GENERIC_SCORE : activeConfig.score;
+  const displayMeters =
+    mode === "generic" ? GENERIC_METERS : activeConfig.meters;
+
+  const ringRadius = 26;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset =
+    ringCircumference - (displayScore / 100) * ringCircumference;
 
   return (
     <section
+      ref={containerRef}
       id="content-writing-studio"
       aria-labelledby="home-content-studio-heading"
-      className="space-y-8"
+      className="space-y-6"
     >
-      {/* Header Row */}
+      {/* Section Header — Tight, Editorial, Zero Fluff */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-        <div className="max-w-3xl">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.1em] text-[#4361EE] uppercase dark:text-[#8fa3ff]">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Flagship AI Content Writing Studio</span>
+        <div className="max-w-2xl">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#4361EE] uppercase dark:text-[#8fa3ff]">
+            AI Content Writing Studio · Authority Pipeline
           </p>
           <h2
             id="home-content-studio-heading"
-            className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl lg:text-[38px] lg:leading-[1.15] dark:text-white"
+            className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl lg:text-[36px] lg:leading-[1.14] dark:text-white"
           >
-            From Brand DNA to E-E-A-T authority articles — in one visual Studio
+            From connected website to high-authority article
           </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-[15px] dark:text-slate-400">
+            Watch how a connected domain, one target keyword, and live Authority
+            Points replace generic AI filler with cited, internally linked
+            articles built to rank.
+          </p>
         </div>
 
         <Link
           href="/ai-content-writer"
-          className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-gradient-to-r from-[#5271FF] to-[#3B6EF5] px-5 py-3 text-sm font-bold text-white shadow-md shadow-[#5271FF]/25 transition hover:opacity-95 active:scale-[0.98] lg:self-auto"
+          className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-[#4361EE] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3651d4] active:scale-[0.98] lg:self-auto dark:bg-[#5271FF] dark:hover:bg-[#4361EE]"
         >
-          <span>Explore AI Content Writer Studio</span>
+          <span>Launch Content Studio</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
 
-      {/* Unified Visual Studio Container */}
-      <div className="relative overflow-hidden rounded-[28px] border border-slate-300/90 bg-white shadow-[0_24px_64px_-24px_rgba(15,23,42,0.16)] dark:border-slate-800 dark:bg-[#0E1525] dark:shadow-[0_28px_72px_-20px_rgba(0,0,0,0.72)]">
-        {/* Top Window Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/90 bg-slate-50/95 px-5 py-3.5 dark:border-slate-800/90 dark:bg-[#0B1120]">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5" aria-hidden="true">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-            </div>
-            <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-600 dark:border-slate-700/80 dark:bg-[#111827] dark:text-slate-300">
-              doitwithai.tools/studio/writer
-            </span>
+      {/* Main Fixed-Height Choreographed Stage */}
+      <div
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        className="overflow-hidden rounded-2xl border border-slate-200/95 bg-white shadow-[0_20px_56px_-28px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-[#0D1424] dark:shadow-[0_24px_64px_-24px_rgba(0,0,0,0.75)]"
+      >
+        {/* Top 4-Beat Progress Rail */}
+        <div className="flex items-stretch border-b border-slate-200/90 bg-slate-50/90 dark:border-slate-800/90 dark:bg-[#0A101E]">
+          <div
+            role="tablist"
+            aria-label="Authority article workflow steps"
+            className="grid flex-1 grid-cols-2 sm:grid-cols-4"
+          >
+            {BEATS.map((item, index) => {
+              const idx = index as BeatIndex;
+              const isActive = beat === idx && mode === "authority";
+              const isDone = beat > idx && mode === "authority";
+
+              return (
+                <button
+                  key={item.step}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleSelectBeat(idx)}
+                  className={`group relative flex flex-col justify-center border-r border-slate-200/80 px-4 py-3 text-left transition last:border-r-0 dark:border-slate-800/80 ${
+                    isActive
+                      ? "bg-white dark:bg-[#0D1424]"
+                      : "hover:bg-white/60 dark:hover:bg-[#111A2E]/60"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`font-mono text-[11px] font-bold ${
+                        isActive
+                          ? "text-[#4361EE] dark:text-[#8fa3ff]"
+                          : isDone
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-slate-400 dark:text-slate-500"
+                      }`}
+                    >
+                      {isDone ? "✓" : item.step}
+                    </span>
+                    <span
+                      className={`text-xs font-semibold sm:text-[13px] ${
+                        isActive
+                          ? "text-slate-900 dark:text-white"
+                          : "text-slate-600 group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-slate-200"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </div>
+                  <span className="mt-0.5 hidden truncate text-[11px] text-slate-500 sm:block dark:text-slate-500">
+                    {item.shortDesc}
+                  </span>
+
+                  {/* Active Progress Underline */}
+                  {isActive && (
+                    <span className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-slate-200 dark:bg-slate-800">
+                      <motion.span
+                        key={`progress-${idx}-${isPlaying && !isHovered}`}
+                        initial={{ scaleX: 0 }}
+                        animate={{
+                          scaleX:
+                            isPlaying && !isHovered && !prefersReducedMotion
+                              ? 1
+                              : 1,
+                        }}
+                        transition={{
+                          duration:
+                            isPlaying && !isHovered && !prefersReducedMotion
+                              ? BEAT_DURATION_MS / 1000
+                              : 0.25,
+                          ease: "linear",
+                        }}
+                        style={{ transformOrigin: "left" }}
+                        className="block h-full w-full bg-[#4361EE] dark:bg-[#5271FF]"
+                      />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-          <div className="flex items-center gap-2 text-[11px] font-bold">
-            <span className="rounded-full bg-[#5271FF]/12 px-2.5 py-1 text-[#4361EE] dark:bg-[#5271FF]/20 dark:text-[#9aabff]">
-              Brand DNA Synced
-            </span>
-            <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">
-              SEO 94/100 · E-E-A-T 9.4/10
-            </span>
-          </div>
+
+          {/* Play / Pause Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              if (mode === "generic") setMode("authority");
+              setIsPlaying((p) => !p);
+            }}
+            aria-label={isPlaying ? "Pause simulation" : "Play simulation"}
+            title={isPlaying ? "Pause autoplay" : "Resume autoplay"}
+            className="flex shrink-0 items-center justify-center border-l border-slate-200/80 px-3.5 text-slate-500 transition hover:bg-white hover:text-slate-900 dark:border-slate-800/80 dark:text-slate-400 dark:hover:bg-[#111A2E] dark:hover:text-white"
+          >
+            {isPlaying && mode === "authority" ? (
+              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
         </div>
 
-        {/* Split Stage */}
+        {/* Balanced 65% / 35% Bento Grid — Fixed Density, Zero Dead Space */}
         <div className="grid lg:grid-cols-12">
-          {/* Left: 4-Stage Interactive Pipeline Selector */}
-          <div className="border-b border-slate-200/80 bg-slate-50/50 p-5 sm:p-6 lg:col-span-4 lg:border-r lg:border-b-0 dark:border-slate-800/80 dark:bg-[#0B1120]/60">
-            <p className="mb-3 text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-              Click a stage to inspect
-            </p>
-            <div className="space-y-2.5">
-              {STAGES.map((stage) => {
-                const Icon = stage.icon;
-                const isActive = stage.id === activeStage;
-                return (
-                  <button
-                    key={stage.id}
-                    type="button"
-                    onClick={() => setActiveStage(stage.id)}
-                    className={`w-full rounded-2xl border p-4 text-left transition-all ${
-                      isActive
-                        ? "border-[#5271FF]/70 bg-white shadow-sm ring-1 ring-[#5271FF]/20 dark:border-[#5271FF]/60 dark:bg-[#111827]"
-                        : "border-transparent bg-transparent hover:border-slate-200 hover:bg-white/70 dark:hover:border-slate-800 dark:hover:bg-[#111827]/60"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                          isActive
-                            ? "bg-gradient-to-br from-[#5271FF] to-[#3B6EF5] text-white shadow-sm shadow-[#5271FF]/30"
-                            : "bg-slate-200/80 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="font-mono text-[10px] font-bold text-[#4361EE] dark:text-[#9aabff]">
-                          STEP {stage.step}
-                        </span>
-                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                          {stage.label}
+          {/* LEFT 65% — Morphing Workspace Canvas */}
+          <div className="relative flex min-h-[450px] flex-col justify-between p-5 sm:p-6 lg:col-span-8 lg:min-h-[470px]">
+            <AnimatePresence mode="wait">
+              {/* BEAT 1: CONNECT WEBSITE & BRAND DNA */}
+              {mode === "authority" && beat === 0 && (
+                <motion.div
+                  key="beat-0"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28, ease: "easeOut" }}
+                  className="flex flex-1 flex-col justify-between gap-4"
+                >
+                  {/* Connected Domain Header Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-[#0A101E]">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#4361EE]/10 text-[#4361EE] dark:bg-[#5271FF]/15 dark:text-[#8fa3ff]">
+                        <Globe className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <p className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
+                          https://acmecloud.io
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Sitemap synced · 42 live pages mapped for internal
+                          links
                         </p>
                       </div>
                     </div>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {stage.desc}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Right: Live Unified Studio Canvas */}
-          <div className="p-5 sm:p-7 lg:col-span-8">
-            {/* Stage 1: Brand DNA */}
-            {activeStage === "brand-dna" && (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold tracking-wide text-slate-900 uppercase dark:text-white">
-                    Active Brand DNA Profile · Synced Across All Drafts
-                  </span>
-                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                    142 Sitemap URLs Indexed
-                  </span>
-                </div>
-
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 dark:border-slate-800 dark:bg-[#111827]">
-                    <p className="text-[11px] font-bold text-[#4361EE] uppercase dark:text-[#9aabff]">
-                      Voice &amp; Authority Rules
-                    </p>
-                    <ul className="mt-2.5 space-y-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-                      <li className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                        Direct, data-backed tone — zero filler intros
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                        First-hand product metrics &amp; real screenshots
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                        40-word answer box under every core H2
-                      </li>
-                    </ul>
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      Connected
+                    </span>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 dark:border-slate-800 dark:bg-[#111827]">
-                    <p className="text-[11px] font-bold text-[#4361EE] uppercase dark:text-[#9aabff]">
-                      Auto-Injected Internal Links
-                    </p>
-                    <div className="mt-2.5 space-y-2 font-mono text-[11px]">
-                      {[
-                        "/studio/on-page → 36-factor URL audit",
-                        "/studio/technical → Core Web Vitals & Schema",
-                        "/tools/meta-length → SERP pixel checker",
-                      ].map((row) => (
+                  {/* Two-Column Brand DNA Extraction Surface */}
+                  <div className="grid flex-1 gap-4 sm:grid-cols-2">
+                    {/* Voice & Product Entities */}
+                    <div className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-4 dark:border-slate-800 dark:bg-[#11192C]">
+                      <div>
+                        <p className="font-mono text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                          Extracted Brand Voice
+                        </p>
+                        <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
+                          Direct, engineering-led, zero hype
+                        </p>
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                          Prioritizes concrete latency benchmarks, real server
+                          log examples, and concise decision tables over generic
+                          intros.
+                        </p>
+                      </div>
+
+                      <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+                        <p className="font-mono text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                          Verified Product Entities
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[11px]">
+                          {[
+                            "Edge Cache",
+                            "Log Stream",
+                            "Zero-Downtime Deploy",
+                          ].map((entity) => (
+                            <span
+                              key={entity}
+                              className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-slate-700 dark:border-slate-700/80 dark:bg-[#0A101E] dark:text-slate-300"
+                            >
+                              {entity}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Crawled Internal Link Graph */}
+                    <div className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-4 dark:border-slate-800 dark:bg-[#11192C]">
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <p className="font-mono text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                            Internal Link Graph Ready
+                          </p>
+                          <Link2
+                            className="h-3.5 w-3.5 text-[#4361EE] dark:text-[#8fa3ff]"
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <div className="mt-3 space-y-2">
+                          {CRAWLED_URLS.map((u, i) => (
+                            <motion.div
+                              key={u.path}
+                              initial={{ opacity: 0, x: -6 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ delay: 0.12 * i, duration: 0.25 }}
+                              className="rounded-lg border border-slate-100 bg-slate-50/90 px-3 py-2 dark:border-slate-800 dark:bg-[#0A101E]"
+                            >
+                              <p className="font-mono text-[11px] font-medium text-[#4361EE] dark:text-[#8fa3ff]">
+                                {u.path}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                {u.topic}
+                              </p>
+                            </motion.div>
+                          ))}
+                        </div>
+                      </div>
+                      <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+                        Auto-matched to headings during drafting—never invented
+                        URLs.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Bottom Step Context Bar */}
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+                    <span>
+                      Step 1 grounds every future draft in your real domain.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectBeat(1)}
+                      className="inline-flex items-center gap-1 font-semibold text-[#4361EE] hover:underline dark:text-[#8fa3ff]"
+                    >
+                      <span>Next: Pick Keyword</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* BEAT 2: KEYWORD DISCOVERY & ANIMATED CURSOR CLICK */}
+              {mode === "authority" && beat === 1 && (
+                <motion.div
+                  key="beat-1"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28, ease: "easeOut" }}
+                  className="relative flex flex-1 flex-col justify-between gap-4"
+                >
+                  {/* Search / Filter Bar */}
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 dark:border-slate-800 dark:bg-[#0A101E]">
+                    <div className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+                      <Search
+                        className="h-3.5 w-3.5 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <span className="font-mono">
+                        topic: technical seo · domain: acmecloud.io
+                      </span>
+                    </div>
+                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      4 high-intent gaps
+                    </span>
+                  </div>
+
+                  {/* Keyword Table with Animated Cursor Click on Row #2 */}
+                  <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#11192C]">
+                    <div className="grid grid-cols-12 border-b border-slate-200/80 bg-slate-50/80 px-4 py-2 font-mono text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:border-slate-800 dark:bg-[#0A101E] dark:text-slate-400">
+                      <span className="col-span-6">Keyword</span>
+                      <span className="col-span-2 text-right">Volume</span>
+                      <span className="col-span-2 text-right">KD</span>
+                      <span className="col-span-2 text-right">AI Overview</span>
+                    </div>
+
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                      {KEYWORDS.map((row) => (
                         <div
-                          key={row}
-                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-700 dark:border-slate-700/80 dark:bg-[#0B1221] dark:text-slate-300"
+                          key={row.term}
+                          className={`relative grid grid-cols-12 items-center px-4 py-3 text-xs transition ${
+                            row.selected
+                              ? "bg-[#4361EE]/[0.07] dark:bg-[#5271FF]/[0.12]"
+                              : "bg-transparent"
+                          }`}
                         >
-                          {row}
+                          <div className="col-span-6 pr-2">
+                            <p
+                              className={`font-medium ${
+                                row.selected
+                                  ? "font-semibold text-slate-900 dark:text-white"
+                                  : "text-slate-700 dark:text-slate-300"
+                              }`}
+                            >
+                              {row.term}
+                            </p>
+                            <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                              {row.intent}
+                            </p>
+                          </div>
+                          <span className="col-span-2 text-right font-mono text-slate-700 dark:text-slate-300">
+                            {row.vol}
+                          </span>
+                          <span className="col-span-2 text-right font-mono font-semibold text-slate-700 dark:text-slate-300">
+                            {row.kd}
+                          </span>
+                          <span
+                            className={`col-span-2 text-right font-mono text-[11px] font-semibold ${
+                              row.selected
+                                ? "text-emerald-700 dark:text-emerald-400"
+                                : "text-slate-500 dark:text-slate-400"
+                            }`}
+                          >
+                            {row.aio}
+                          </span>
+
+                          {/* Animated Click Ripple & Cursor on Selected Row */}
+                          {row.selected && !prefersReducedMotion && (
+                            <>
+                              <motion.span
+                                initial={{ scale: 0.4, opacity: 0 }}
+                                animate={{
+                                  scale: [0.4, 1.8],
+                                  opacity: [0, 0.5, 0],
+                                }}
+                                transition={{
+                                  delay: 0.75,
+                                  duration: 0.65,
+                                  ease: "easeOut",
+                                }}
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-1/2 left-[42%] h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#4361EE] dark:border-[#8fa3ff]"
+                              />
+                              <motion.div
+                                initial={{ x: -70, y: 28, opacity: 0 }}
+                                animate={{
+                                  x: 0,
+                                  y: 0,
+                                  opacity: 1,
+                                  scale: [1, 1, 0.88, 1],
+                                }}
+                                transition={{
+                                  duration: 0.9,
+                                  times: [0, 0.65, 0.8, 1],
+                                  ease: "easeOut",
+                                }}
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-1/2 left-[42%] z-10 -translate-x-1/4 -translate-y-1/4 text-slate-900 drop-shadow-md dark:text-white"
+                              >
+                                <MousePointer2 className="h-5 w-5 fill-[#4361EE] text-white" />
+                              </motion.div>
+                            </>
+                          )}
                         </div>
                       ))}
                     </div>
                   </div>
-                </div>
-              </div>
-            )}
 
-            {/* Stage 2: E-E-A-T Draft Editor */}
-            {activeStage === "eeat-draft" && (
-              <div className="grid gap-4 xl:grid-cols-12">
-                {/* Editor Document Mockup */}
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-5 xl:col-span-7 dark:border-slate-800 dark:bg-[#111827]">
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                      H1 · Authority Guide Draft
-                    </span>
-                    <span className="rounded-md bg-[#5271FF]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#4361EE] dark:text-[#9aabff]">
-                      2,480 words · Grade 8
-                    </span>
-                  </div>
-                  <h3 className="mt-3 text-base font-extrabold text-slate-900 dark:text-white">
-                    How to Optimize Content for Google &amp; AI Overviews in 2027
-                  </h3>
-                  <div className="mt-3 rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/[0.07] p-3 text-xs leading-relaxed text-slate-700 dark:border-[#5271FF]/35 dark:bg-[#5271FF]/10 dark:text-slate-200">
-                    <span className="mb-1 inline-block rounded bg-[#5271FF] px-1.5 py-0.5 text-[9px] font-bold text-white uppercase">
-                      AI Citation Answer Box
-                    </span>
-                    <p>
-                      Pages that pair semantic H2 answer blocks with validated
-                      JSON-LD `@graph` schema and verified first-party metrics
-                      earn 3.2× more AI Overview citations than generic long-form
-                      drafts.
+                  {/* Locked Brief Summary Strip */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.55, duration: 0.3 }}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#4361EE]/25 bg-[#4361EE]/[0.05] px-4 py-2.5 text-xs dark:border-[#5271FF]/30 dark:bg-[#5271FF]/10"
+                  >
+                    <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200">
+                      <Check
+                        className="h-3.5 w-3.5 text-[#4361EE] dark:text-[#8fa3ff]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        Brief locked:{" "}
+                        <strong className="font-semibold">
+                          technical seo audit checklist for saas
+                        </strong>{" "}
+                        · 7 H2 sections · 3 internal links queued
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectBeat(2)}
+                      className="inline-flex items-center gap-1 font-semibold text-[#4361EE] hover:underline dark:text-[#8fa3ff]"
+                    >
+                      <span>Generate Draft</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </motion.div>
+                </motion.div>
+              )}
+
+              {/* BEAT 3 (OR GENERIC COMPARISON): LIVE AUTHORITY ARTICLE CANVAS */}
+              {(beat === 2 || mode === "generic") && (
+                <motion.div
+                  key={`beat-2-${mode}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.26, ease: "easeOut" }}
+                  className="flex flex-1 flex-col justify-between gap-4"
+                >
+                  {mode === "authority" ? (
+                    <>
+                      {/* Editorial Document Header */}
+                      <div className="border-b border-slate-100 pb-3 dark:border-slate-800/80">
+                        <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-slate-500 uppercase dark:text-slate-400">
+                          <span>H1 · Authority Article Draft</span>
+                          <span className="text-emerald-700 dark:text-emerald-400">
+                            4 Authority Signals Locked
+                          </span>
+                        </div>
+                        <h3 className="mt-1.5 text-lg font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
+                          Technical SEO Audit Checklist for SaaS: 7 Crawl Fixes
+                          That Move Pipeline
+                        </h3>
+                      </div>
+
+                      {/* Real Editorial Body with Inline Authority Signals */}
+                      <div className="space-y-3.5 text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+                        {/* Signal 1: Direct Answer + Primary Citation */}
+                        <motion.p
+                          initial={{ opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.08 }}
+                        >
+                          Most B2B SaaS sites lose organic growth not from thin
+                          copy, but from faceted app routes burning crawl budget
+                          before Googlebot reaches commercial pages. Per{" "}
+                          <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
+                            [1] Google Search Central · Crawl Budget
+                          </span>
+                          , consolidating parameterized URLs should precede any
+                          new content sprint.
+                        </motion.p>
+
+                        {/* Signal 2: First-Hand Proof Callout (E-E-A-T) */}
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.2 }}
+                          className="rounded-xl border-l-2 border-[#4361EE] bg-slate-50/90 px-4 py-3 dark:border-[#5271FF] dark:bg-[#0A101E]"
+                        >
+                          <p className="font-mono text-[10px] font-semibold tracking-wider text-[#4361EE] uppercase dark:text-[#8fa3ff]">
+                            First-Hand Benchmark · E-E-A-T Proof
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                            Across 18 SaaS domains (40k–250k URLs), blocking
+                            filter parameters and fixing orphan docs cut wasted
+                            Googlebot hits by{" "}
+                            <strong className="font-semibold text-slate-900 dark:text-white">
+                              41% in 28 days
+                            </strong>{" "}
+                            and lifted product-page impressions by 26%.
+                          </p>
+                        </motion.div>
+
+                        {/* Signal 3: Site-Aware Internal Link */}
+                        <motion.p
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.32 }}
+                        >
+                          Start by auditing raw status codes in your{" "}
+                          <span className="inline-flex items-center gap-1 border-b border-dashed border-[#4361EE] font-medium text-[#4361EE] dark:border-[#8fa3ff] dark:text-[#8fa3ff]">
+                            <Link2 className="h-3 w-3" aria-hidden="true" />
+                            server log file analysis guide
+                          </span>{" "}
+                          <span className="font-mono text-[10px] text-slate-400">
+                            (/guides/log-file-analysis)
+                          </span>
+                          , then verify cache headers on high-intent landing
+                          templates.
+                        </motion.p>
+                      </div>
+
+                      {/* Bottom Strip */}
+                      <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+                        <span>
+                          Every claim is grounded in Brand DNA, sources, or
+                          crawled URLs.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectBeat(3)}
+                          className="inline-flex items-center gap-1 font-semibold text-[#4361EE] hover:underline dark:text-[#8fa3ff]"
+                        >
+                          <span>Next: SERP & Publish</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    /* GENERIC AI COMPARISON VIEW */
+                    <>
+                      <div className="border-b border-rose-200/80 pb-3 dark:border-rose-900/50">
+                        <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-rose-600 uppercase dark:text-rose-400">
+                          <span className="inline-flex items-center gap-1.5">
+                            <AlertTriangle
+                              className="h-3 w-3"
+                              aria-hidden="true"
+                            />
+                            Typical Generic AI Output
+                          </span>
+                          <span>Fails E-E-A-T & AI Overviews</span>
+                        </div>
+                        <h3 className="mt-1.5 text-lg font-bold tracking-tight text-slate-500 sm:text-xl dark:text-slate-400">
+                          The Ultimate Guide to Technical SEO for SaaS in Today’s
+                          Digital Landscape
+                        </h3>
+                      </div>
+
+                      <div className="space-y-3.5 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
+                        <p>
+                          <span className="rounded bg-rose-500/10 px-1 text-rose-700 line-through decoration-rose-400/70 dark:text-rose-300">
+                            In today’s fast-paced digital world, technical SEO
+                            is super important
+                          </span>{" "}
+                          for SaaS businesses looking to unlock growth and
+                          leverage best practices. By ensuring your website is
+                          fast and user-friendly, you can boost your rankings.
+                        </p>
+
+                        <div className="rounded-xl border border-dashed border-rose-300/80 bg-rose-50/60 px-4 py-3 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-300">
+                          <p className="font-mono text-[10px] font-semibold uppercase">
+                            Why this doesn’t rank
+                          </p>
+                          <ul className="mt-1.5 space-y-1">
+                            <li>
+                              • Zero brand voice or real product entities from
+                              your site
+                            </li>
+                            <li>
+                              • Zero primary-source citations or first-hand
+                              benchmarks
+                            </li>
+                            <li>
+                              • Zero internal links to your existing pages
+                            </li>
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+                        <span>
+                          Switch back to see how Authority Studio fixes every
+                          gap.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleMode("authority")}
+                          className="inline-flex items-center gap-1 font-semibold text-[#4361EE] hover:underline dark:text-[#8fa3ff]"
+                        >
+                          <span>View Authority Draft</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </motion.div>
+              )}
+
+              {/* BEAT 4: SERP PREVIEW, SCHEMA & PUBLISH HANDOFF */}
+              {mode === "authority" && beat === 3 && (
+                <motion.div
+                  key="beat-3"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28, ease: "easeOut" }}
+                  className="flex flex-1 flex-col justify-between gap-4"
+                >
+                  {/* Pixel-Checked SERP Preview */}
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11192C]">
+                    <div className="flex items-center justify-between font-mono text-[10px] text-slate-500 uppercase dark:text-slate-400">
+                      <span>Google SERP Preview · Pixel Checked</span>
+                      <span className="text-emerald-700 dark:text-emerald-400">
+                        568px / 600px · No Truncation
+                      </span>
+                    </div>
+                    <p className="mt-2.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      acmecloud.io › guides › technical-seo-audit-checklist-saas
+                    </p>
+                    <p className="mt-1 text-[16px] font-semibold text-[#1a0dab] dark:text-[#8ab4f8]">
+                      Technical SEO Audit Checklist for SaaS (7 Crawl Fixes)
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                      Fix faceted crawl traps, orphan docs, and slow edge cache
+                      headers with a benchmarked 7-step SaaS technical SEO
+                      checklist.
                     </p>
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-bold">
-                    {[
-                      "Entity: E-E-A-T ✓",
-                      "Entity: JSON-LD @graph ✓",
-                      "Entity: SERP Pixel Width ✓",
-                      "Internal Links: 6 ✓",
-                    ].map((chip) => (
-                      <span
-                        key={chip}
-                        className="rounded-md border border-emerald-300/70 bg-emerald-50 px-2 py-0.5 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
-                      >
-                        {chip}
-                      </span>
-                    ))}
+
+                  {/* Structured Readiness Grid (2 Clean Cards, No Clutter) */}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-[#0A101E]">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                        <Code2
+                          className="h-4 w-4 text-[#4361EE] dark:text-[#8fa3ff]"
+                          aria-hidden="true"
+                        />
+                        <span>Schema.org JSON-LD Validated</span>
+                      </div>
+                      <p className="mt-1.5 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                        Article + FAQPage + Author entity graph embedded
+                        automatically.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-[#0A101E]">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                        <BookOpen
+                          className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+                          aria-hidden="true"
+                        />
+                        <span>Export & Distribution Ready</span>
+                      </div>
+                      <p className="mt-1.5 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                        Clean Markdown / HTML + 1-click handoff to 10 social &
+                        email channels.
+                      </p>
+                    </div>
                   </div>
+
+                  {/* Direct Actionable Handoff Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800/80">
+                    <Link
+                      href="/ai-content-writer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#4361EE] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#3651d4] dark:bg-[#5271FF] dark:hover:bg-[#4361EE]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Run this workflow on your site</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+
+                    <Link
+                      href="/studio/social"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 transition hover:text-[#4361EE] dark:text-slate-400 dark:hover:text-[#8fa3ff]"
+                    >
+                      <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Repurpose to 10 channels</span>
+                    </Link>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* RIGHT 35% — Persistent Live Authority Points Panel (Always Anchored & Balanced) */}
+          <aside className="flex flex-col justify-between border-t border-slate-200/90 bg-slate-50/75 p-5 sm:p-6 lg:col-span-4 lg:border-t-0 lg:border-l dark:border-slate-800/90 dark:bg-[#0A101E]">
+            {/* Score Header + Animated Ring */}
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                    Authority Points
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                    {mode === "generic"
+                      ? "Generic AI Baseline"
+                      : "Live Article Score"}
+                  </p>
                 </div>
 
-                {/* Live Score Sidebar */}
-                <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/90 p-5 xl:col-span-5 dark:border-slate-800 dark:bg-[#111827]">
-                  <div>
-                    <span className="text-xs font-bold text-slate-500 uppercase dark:text-slate-400">
-                      Live Studio Scoring
-                    </span>
-                    <div className="mt-4 flex items-center gap-4">
-                      <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
-                        <svg viewBox="0 0 80 80" className="h-20 w-20 -rotate-90">
-                          <circle
-                            cx="40"
-                            cy="40"
-                            r="33"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="7"
-                            className="text-slate-200 dark:text-slate-800"
-                          />
-                          <circle
-                            cx="40"
-                            cy="40"
-                            r="33"
-                            fill="none"
-                            stroke="#5271FF"
-                            strokeWidth="7"
-                            strokeLinecap="round"
-                            strokeDasharray="207.3"
-                            strokeDashoffset="12.4"
-                          />
-                        </svg>
-                        <span className="absolute text-lg font-black text-slate-900 dark:text-white">
-                          94
+                {/* SVG Ring Gauge */}
+                <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+                  <svg
+                    className="-rotate-90 h-16 w-16"
+                    viewBox="0 0 64 64"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r={ringRadius}
+                      fill="none"
+                      strokeWidth="5"
+                      className="stroke-slate-200 dark:stroke-slate-800"
+                    />
+                    <motion.circle
+                      cx="32"
+                      cy="32"
+                      r={ringRadius}
+                      fill="none"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      animate={{ strokeDashoffset: ringOffset }}
+                      transition={{ duration: 0.55, ease: "easeOut" }}
+                      className={
+                        mode === "generic"
+                          ? "stroke-rose-500"
+                          : displayScore >= 80
+                            ? "stroke-emerald-500"
+                            : "stroke-[#4361EE] dark:stroke-[#5271FF]"
+                      }
+                    />
+                  </svg>
+                  <span className="absolute font-mono text-sm font-extrabold text-slate-900 dark:text-white">
+                    {displayScore}
+                  </span>
+                </div>
+              </div>
+
+              {/* 4 Sequential Authority Point Meters */}
+              <div className="mt-5 space-y-3.5">
+                {METER_LABELS.map((meter, idx) => {
+                  const val = displayMeters[idx];
+                  const pct = Math.round((val / meter.max) * 100);
+                  return (
+                    <div key={meter.key}>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-slate-700 dark:text-slate-300">
+                          {meter.label}
+                        </span>
+                        <span className="font-mono text-[11px] font-semibold text-slate-900 dark:text-white">
+                          {val}/{meter.max}
                         </span>
                       </div>
-                      <div className="space-y-1.5 text-xs">
-                        <p className="font-bold text-slate-900 dark:text-white">
-                          Core SEO: 85 / 90
-                        </p>
-                        <p className="font-bold text-emerald-600 dark:text-emerald-400">
-                          E-E-A-T Proof: 9 / 10
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Ready for Google &amp; AI Search
-                        </p>
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/90 dark:bg-slate-800">
+                        <motion.div
+                          animate={{ width: `${pct}%` }}
+                          transition={{ duration: 0.5, ease: "easeOut" }}
+                          className={`h-full rounded-full ${
+                            mode === "generic"
+                              ? "bg-rose-500/80"
+                              : val >= 20
+                                ? "bg-emerald-500"
+                                : "bg-[#4361EE] dark:bg-[#5271FF]"
+                          }`}
+                        />
                       </div>
                     </div>
-                  </div>
-
-                  <div className="mt-4 space-y-2 border-t border-slate-200 pt-3 text-[11px] font-semibold dark:border-slate-800">
-                    <div className="flex justify-between text-slate-700 dark:text-slate-300">
-                      <span>Readability</span>
-                      <span className="text-emerald-600 dark:text-emerald-400">
-                        Optimal (74)
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-slate-700 dark:text-slate-300">
-                      <span>Keyword Cannibalization</span>
-                      <span className="text-emerald-600 dark:text-emerald-400">
-                        None Detected
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                  );
+                })}
               </div>
-            )}
 
-            {/* Stage 3: SERP & AI Citations */}
-            {activeStage === "serp-geo" && (
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-[#111827]">
-                  <div className="flex items-center justify-between text-[11px] font-bold">
-                    <span className="text-slate-500 dark:text-slate-400">
-                      Google Desktop SERP Pixel Preview
-                    </span>
-                    <span className="text-emerald-600 dark:text-emerald-400">
-                      Title: 568px / 600px · Meta: 152 chars
-                    </span>
-                  </div>
-                  <div className="mt-3 space-y-1">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      https://doitwithai.tools › guides › ai-overview-seo
-                    </p>
-                    <p className="text-base font-bold text-[#1a0dab] dark:text-[#8ab4f8]">
-                      AI Studio to Write Authority Content and Win SEO | Do It
-                      With AI
-                    </p>
-                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                      Meet the authority-first AI Studio built for 2027. Sync
-                      your Brand DNA to write E-E-A-T content that ranks on
-                      Google and earns AI citations.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {[
-                    { engine: "Google AI Overviews", status: "Citation Ready · 94%" },
-                    { engine: "Perplexity Search", status: "Structured Facts ✓" },
-                    { engine: "ChatGPT Search", status: "Entity Grounded ✓" },
-                  ].map((item) => (
-                    <div
-                      key={item.engine}
-                      className="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 dark:border-slate-800 dark:bg-[#111827]"
-                    >
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">
-                        {item.engine}
-                      </p>
-                      <p className="mt-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                        {item.status}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+              {/* Live Status Note */}
+              <div className="mt-5 flex items-start gap-2 rounded-lg border border-slate-200/80 bg-white px-3 py-2.5 text-[11px] leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-[#11192C] dark:text-slate-400">
+                <ShieldCheck
+                  className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                    mode === "generic"
+                      ? "text-rose-500"
+                      : "text-emerald-600 dark:text-emerald-400"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>
+                  {mode === "generic"
+                    ? "Generic prompts lack domain context, real citations, and internal link targets."
+                    : activeConfig.statusNote}
+                </span>
               </div>
-            )}
+            </div>
 
-            {/* Stage 4: 1-Click Publish & Repurpose */}
-            {activeStage === "publish" && (
-              <div className="grid gap-3.5 sm:grid-cols-2">
-                {[
-                  {
-                    title: "Clean HTML / Markdown + JSON-LD",
-                    detail: "Copy semantic markup with Article + FAQPage schema embedded.",
-                    tag: "CMS Ready",
-                  },
-                  {
-                    title: "10-Channel Social Pack",
-                    detail: "LinkedIn carousel, X thread, YouTube script, and Reddit teardown.",
-                    tag: "Social Studio",
-                  },
-                  {
-                    title: "Newsletter Email Digest",
-                    detail: "Subject line variants, preview text, and CTA block synced to Brand DNA.",
-                    tag: "Email Studio",
-                  },
-                  {
-                    title: "Saved to Brand Vault",
-                    detail: "Indexed automatically for future internal linking and Do It AI queries.",
-                    tag: "Vault Sync",
-                  },
-                ].map((box) => (
-                  <div
-                    key={box.title}
-                    className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 dark:border-slate-800 dark:bg-[#111827]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-extrabold text-slate-900 dark:text-white">
-                        {box.title}
-                      </p>
-                      <span className="rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold text-[#4361EE] dark:bg-[#5271FF]/20 dark:text-[#9aabff]">
-                        {box.tag}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {box.detail}
-                    </p>
-                  </div>
-                ))}
+            {/* Interactive Comparison Switch — Generic AI vs. Authority Studio */}
+            <div className="mt-5 border-t border-slate-200/80 pt-4 dark:border-slate-800/80">
+              <p className="mb-2 font-mono text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                Compare Output Quality
+              </p>
+              <div className="grid grid-cols-2 rounded-lg border border-slate-200 bg-white p-1 text-xs font-semibold dark:border-slate-800 dark:bg-[#11192C]">
+                <button
+                  type="button"
+                  onClick={() => handleToggleMode("authority")}
+                  className={`rounded-md px-2.5 py-1.5 transition ${
+                    mode === "authority"
+                      ? "bg-[#4361EE] text-white shadow-xs dark:bg-[#5271FF]"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  }`}
+                >
+                  Authority Studio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleMode("generic")}
+                  className={`rounded-md px-2.5 py-1.5 transition ${
+                    mode === "generic"
+                      ? "bg-rose-600 text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  }`}
+                >
+                  Generic AI
+                </button>
               </div>
-            )}
-          </div>
+            </div>
+          </aside>
         </div>
       </div>
     </section>
