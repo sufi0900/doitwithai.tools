@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { homepage } from "@/features/homepage/content";
 import { resolveR2AssetUrl } from "@/lib/asset-url";
 
 const HERO_POSTER = resolveR2AssetUrl("/hero/studio-showcase-poster.webp");
 const HERO_VIDEO_WEBM = resolveR2AssetUrl("/hero/studio-showcase.webm");
 const HERO_VIDEO_MP4 = resolveR2AssetUrl("/hero/studio-showcase.mp4");
 const HERO_ALT =
-  "Do It With AI Studio workflow preview: website connection, keyword intelligence, AI content writer, readability highlights, SERP & AEO preview, Article AI chat, and 10-channel distribution.";
+  "Do It With AI Studio workflow preview: Brand DNA sync, keyword intelligence, E-E-A-T content writer, live SEO audits, custom visuals, and 10-channel distribution.";
 
 export default function Hero() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -71,37 +72,35 @@ export default function Hero() {
       id="home"
       aria-labelledby="hero-heading"
       aria-describedby="hero-description"
-      className="relative z-10 overflow-hidden border-b border-slate-200/80 bg-slate-50/70 pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-24 dark:border-slate-800/80 dark:bg-[#0B1221]"
+      className="relative z-10 overflow-hidden border-b border-slate-200/90 bg-slate-50/75 pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-24 dark:border-slate-800/80 dark:bg-[#0B1221]"
     >
       {/* Subtle architectural background wash compatible with both Light & Dark themes */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(59,110,245,0.08),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(59,110,245,0.14),transparent_55%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(82,113,255,0.12),transparent_58%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(82,113,255,0.16),transparent_58%)]"
       />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left 5 Columns: Editorial Value Proposition & Locked-In CTAs */}
-          <div className="lg:col-span-5">
-            <div className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
-              All-in-One AI Studio
+          {/* Left 6 Columns: Editorial Value Proposition & Locked-In CTAs */}
+          <div className="lg:col-span-6">
+            <div className="inline-flex items-center rounded-full border border-blue-200/90 bg-blue-50/90 px-3.5 py-1.5 text-[11px] font-bold tracking-[0.08em] text-blue-700 uppercase dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
+              {homepage.eyebrow}
             </div>
 
             <h1
               id="hero-heading"
-              className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[42px] lg:leading-[1.12] dark:text-white"
+              className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[42px] lg:leading-[1.14] dark:text-white"
               style={{ textWrap: "balance" }}
             >
-              Build your website, write your content, and grow your SEO with AI.
+              {homepage.headline}
             </h1>
 
             <p
               id="hero-description"
-              className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300"
+              className="mt-4 max-w-xl text-base leading-relaxed text-slate-700 sm:text-lg dark:text-slate-300"
             >
-              Launch SEO-ready websites, write ranking articles, and repurpose
-              across 10 social channels — backed by 100+ free AI SEO tools, 650+
-              prompts, and practical guides.
+              {homepage.heroDescription}
             </p>
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3.5">
@@ -122,9 +121,9 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* Right 7 Columns: Clean 3:2 Framed 60fps Motion-Graphic Stage */}
-          <div className="lg:col-span-7">
-            <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-[#0B1221] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.22)] dark:border-slate-800 dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)]">
+          {/* Right 6 Columns: Clean 3:2 Framed Studio Video Showcase */}
+          <div className="lg:col-span-6">
+            <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-slate-300/90 bg-[#0B1221] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.22)] dark:border-slate-800 dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)]">
               {/* Keep a real image in the first HTML response, independent of video loading. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -144,7 +143,7 @@ export default function Hero() {
                   muted
                   playsInline
                   preload="none"
-                  aria-hidden="true"
+                  aria-label={HERO_ALT}
                   onPlaying={() => setHasVideoFrame(true)}
                   onError={() => setHasVideoFrame(false)}
                   className={`pointer-events-none absolute inset-0 h-full w-full object-cover motion-reduce:hidden ${hasVideoFrame ? "opacity-100" : "opacity-0"}`}

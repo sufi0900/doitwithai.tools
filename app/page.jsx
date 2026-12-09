@@ -2,18 +2,43 @@ import HomePageCode from "./HomePageCode";
 import { homepage } from "@/features/homepage/content";
 import { getHomepageData } from "@/features/homepage/data";
 import { homepageSchema } from "@/features/homepage/schema";
+
 const origin = "https://doitwithai.tools";
-const image = `${origin}/api/og?variant=homepage&title=${encodeURIComponent("Put AI to work on your SEO and content")}`;
+const ogImage = `${origin}/api/og?variant=homepage&title=${encodeURIComponent(homepage.headline)}`;
+
 export const revalidate = 3600;
+
 export const metadata = {
   metadataBase: new URL(origin),
   title: { absolute: homepage.title },
   description: homepage.description,
+  keywords: [
+    "AI Content Studio",
+    "Authority Content",
+    "AI SEO Studio",
+    "E-E-A-T Content Writer",
+    "Brand DNA",
+    "SEO Audit Tools",
+    "AI Search Optimization",
+    "Do It With AI",
+  ],
   applicationName: homepage.brand,
   authors: [{ name: "Sufian Mustafa", url: `${origin}/author/sufian-mustafa` }],
   creator: "Sufian Mustafa",
   publisher: homepage.brand,
+  category: "Software & SEO",
   alternates: { canonical: `${origin}/` },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   other: {
     "google-adsense-account": "ca-pub-1402360917878288",
   },
@@ -22,24 +47,25 @@ export const metadata = {
     locale: "en_US",
     siteName: homepage.brand,
     url: `${origin}/`,
-    title: "Put AI to Work on Your SEO and Content",
+    title: homepage.title,
     description: homepage.description,
     images: [
       {
-        url: image,
+        url: ogImage,
         width: 1200,
         height: 630,
-        alt: "Do It With AI Tools: practical AI tools and guides for SEO and content",
+        alt: `${homepage.brand} — ${homepage.headline}`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Put AI to Work on Your SEO and Content",
+    title: homepage.title,
     description: homepage.description,
-    images: [image],
+    images: [ogImage],
   },
 };
+
 export default async function Page() {
   const data = await getHomepageData();
   const schema = JSON.stringify(

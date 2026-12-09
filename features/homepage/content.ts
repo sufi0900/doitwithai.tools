@@ -1,13 +1,14 @@
 export const homepage = {
-  brand: "Do It With AI Tools",
+  brand: "Do It With AI",
   title:
-    "DoItWithAI — All-in-One DIY AI SEO, Content Writer & Tool Website Builder",
+    "AI Studio to Write Authority Content and Win SEO | Do It With AI",
   description:
-    "Plan keywords, audit pages, write E-E-A-T articles with Infographic Studio V5, use 650+ Pro SEO prompts, and launch isolated AI Tool & Blog websites with hands-on control.",
+    "Meet the authority-first AI Studio built for 2027. Sync your Brand DNA to write E-E-A-T content that ranks on Google and earns AI citations. Start free.",
+  eyebrow: "AUTHORITY-FIRST AI CONTENT & SEO STUDIO",
   headline:
-    "All-in-One DIY AI SEO, Content Writer & Tool Website Builder",
+    "Write, optimize, and rank high-authority content for Google and AI search.",
   heroDescription:
-    "Run 90+ manual SEO tools, write publish-ready articles with inline infographics and social packs, copy battle-tested SEO prompts, and build fast Tool or Blog websites.",
+    "Go beyond generic AI prompts. Connect your site and live search data to write E-E-A-T articles, run SEO audits, create visuals, and publish across 10+ channels.",
   closingDescription:
     "Choose a focused SEO tool, launch the Flagship AI Content Writer, or build your own AI Tool & Blog website with complete manual control.",
   featuredToolSlugs: [
