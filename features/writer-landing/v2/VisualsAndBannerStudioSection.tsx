@@ -55,6 +55,16 @@ const SIM_PROMPT =
 const REALISTIC_PHOTO_SRC =
   "https://assets.doitwithai.tools/images/writer-landing/ai-photo-studio-result.jpeg";
 
+const CURSOR_COORDS: Record<SimPhase, { left: string; top: string; clicking?: boolean }> = {
+  top_read: { left: "68%", top: "24%" },
+  scrolling: { left: "62%", top: "43%" },
+  hover_click: { left: "53%", top: "47%", clicking: true },
+  modal_type: { left: "61%", top: "34%" },
+  modal_shimmer: { left: "70%", top: "58%" },
+  modal_ready: { left: "69%", top: "82%", clicking: true },
+  applied: { left: "76%", top: "64%" },
+};
+
 const PALETTE_PRESETS: Array<{
   id: BlogInfographicConfig["paletteId"];
   name: string;
@@ -248,6 +258,7 @@ export function VisualsAndBannerStudioSection() {
     simPhase === "modal_ready";
 
   const isScrolledDown = simPhase !== "top_read";
+  const cursor = CURSOR_COORDS[simPhase];
 
   const genStageLabel =
     genProgress < 35
@@ -378,8 +389,26 @@ export function VisualsAndBannerStudioSection() {
             </div>
           </div>
 
-          {/* Full-Width Scrolling Article Viewport (Sized so centered image + text above & below never clip) */}
+          {/* Full-Width Scrolling Article Viewport */}
           <div className="relative h-[530px] overflow-hidden bg-white dark:bg-[#0B1120] sm:h-[570px]">
+            {/* Continuous Animated Cursor — Always Visible From Start to Finish */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute z-30 transition-all duration-700 ease-in-out"
+              style={{ left: cursor.left, top: cursor.top }}
+            >
+              <div className="relative">
+                {cursor.clicking && (
+                  <span className="absolute -top-2 -left-2 h-6 w-6 animate-ping rounded-full bg-[#5271FF]/55" />
+                )}
+                <MousePointer2
+                  className={`h-6 w-6 fill-white text-slate-950 drop-shadow-[0_4px_10px_rgba(0,0,0,0.65)] transition-transform duration-200 ${
+                    cursor.clicking ? "scale-90" : "scale-100"
+                  }`}
+                />
+              </div>
+            </div>
+
             {/* Subtle Animated Right-Edge Scrollbar Track */}
             <div
               aria-hidden="true"
@@ -470,33 +499,34 @@ export function VisualsAndBannerStudioSection() {
                     </div>
                   )}
 
-                  {/* Hover Action Overlay + Animated Cursor clicking "Replace with AI" */}
+                  {/* Hover Action Overlay */}
                   {simPhase === "hover_click" && (
                     <div className="absolute inset-0 flex items-center justify-center bg-slate-950/35 backdrop-blur-[1px] transition">
-                      <div className="relative">
-                        <span className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-xl shadow-[#5271FF]/40 ring-2 ring-white/30">
-                          <Sparkles className="h-3.5 w-3.5" />
-                          Replace with AI
-                        </span>
-                        <MousePointer2
-                          className="absolute -right-4 -bottom-5 h-6 w-6 fill-white text-slate-950 drop-shadow-md"
-                          aria-hidden="true"
-                        />
-                      </div>
+                      <span className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-xl shadow-[#5271FF]/40 ring-2 ring-white/30">
+                        <Sparkles className="h-3.5 w-3.5" />
+                        Replace with AI
+                      </span>
                     </div>
                   )}
                 </div>
 
-                {/* Below-Image Editorial Copy (Always visible below the centered image) */}
+                {/* Below-Image Editorial Copy + Section 3 Continuation (Zero Empty Bottom Space) */}
                 <p className="mt-4 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
                   Once applied, Studio automatically writes descriptive WCAG alt text,
                   optimizes compression, and preserves clean 16:9 framing for Google
                   Discover and WordPress exports.
                 </p>
-                <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-500">
-                  Next, run a one-click E-E-A-T and internal link pass before exporting
-                  the finished article directly to your CMS.
-                </p>
+
+                <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800/80">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">
+                    3. Publishing Clean Semantic HTML &amp; JSON-LD Schema
+                  </h4>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
+                    Run a final E-E-A-T and internal sitemap link check before exporting
+                    production-ready HTML, Markdown, or WordPress blocks—complete with
+                    author attribution and verified external citations.
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -599,23 +629,15 @@ export function VisualsAndBannerStudioSection() {
                       <span className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300">
                         Cancel
                       </span>
-                      <div className="relative">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-bold transition ${
-                            simPhase === "modal_ready"
-                              ? "bg-[#5271FF] text-white shadow-lg shadow-[#5271FF]/40 ring-2 ring-white/30"
-                              : "bg-slate-800 text-slate-400"
-                          }`}
-                        >
-                          Apply to Article
-                        </span>
-                        {simPhase === "modal_ready" && (
-                          <MousePointer2
-                            className="absolute -right-3.5 -bottom-4 h-5 w-5 fill-white text-slate-950 drop-shadow-md"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-bold transition ${
+                          simPhase === "modal_ready"
+                            ? "bg-[#5271FF] text-white shadow-lg shadow-[#5271FF]/40 ring-2 ring-white/30"
+                            : "bg-slate-800 text-slate-400"
+                        }`}
+                      >
+                        Apply to Article
+                      </span>
                     </div>
                   </div>
                 </div>
