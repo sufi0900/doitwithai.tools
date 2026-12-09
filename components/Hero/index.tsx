@@ -92,7 +92,11 @@ export default function Hero() {
               className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[42px] lg:leading-[1.14] dark:text-white"
               style={{ textWrap: "balance" }}
             >
-              {homepage.headline}
+              Write, optimize, and rank{" "}
+              <span className="bg-gradient-to-r from-[#2E5CE0] via-[#5271FF] to-[#4361EE] bg-clip-text text-transparent dark:from-[#6B8AFF] dark:via-[#8BA3FF] dark:to-[#60A5FA]">
+                high-authority content
+              </span>{" "}
+              for Google and AI search.
             </h1>
 
             <p
