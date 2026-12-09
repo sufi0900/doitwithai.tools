@@ -346,7 +346,7 @@ export default function SearchPageClient() {
 
           {/* Category Filter Tabs (when searching) */}
           {trimmedQuery.length > 0 && (
-            <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-1">
+            <div className="mt-5 flex flex-wrap items-center gap-2">
               {FILTER_TABS.map((tab) => {
                 const active = activeTab === tab.id;
                 const count = tabCounts[tab.id];

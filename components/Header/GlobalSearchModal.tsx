@@ -303,7 +303,7 @@ export default function GlobalSearchModal({
         className="flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-950/25 dark:border-slate-700/90 dark:bg-[#0B1222]"
       >
         {/* Top Search Input Bar */}
-        <div className="flex items-center gap-3 border-b border-slate-200/80 px-4 py-3.5 sm:px-5 dark:border-slate-800">
+        <div className="flex shrink-0 items-center gap-3 border-b border-slate-200/80 px-4 py-3.5 sm:px-5 dark:border-slate-800">
           {loadingDynamic ? (
             <Loader2
               className="h-5 w-5 shrink-0 animate-spin text-[#5271FF]"
@@ -349,7 +349,7 @@ export default function GlobalSearchModal({
 
         {/* Category Filter Pills (shown when searching) */}
         {trimmedQuery.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-200/70 bg-slate-50/70 px-4 py-2.5 sm:px-5 dark:border-slate-800/80 dark:bg-[#080E1C]">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200/70 bg-slate-50/70 px-4 py-2.5 sm:px-5 dark:border-slate-800/80 dark:bg-[#080E1C]">
             {FILTER_TABS.map((tab) => {
               const active = activeTab === tab.id;
               const count = tabCounts[tab.id];
@@ -381,7 +381,7 @@ export default function GlobalSearchModal({
         )}
 
         {/* Scrollable Results / Quick Access Body */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
           {/* Empty State: Recent Searches */}
           {!trimmedQuery && recentSearches.length > 0 && (
             <div className="mb-4 px-1">
@@ -523,7 +523,7 @@ export default function GlobalSearchModal({
         </div>
 
         {/* Keyboard Hints & Full Search Page Link Footer */}
-        <div className="flex items-center justify-between gap-3 border-t border-slate-200/80 bg-slate-50/80 px-4 py-2.5 text-[11px] text-slate-500 sm:px-5 dark:border-slate-800 dark:bg-[#080E1C] dark:text-slate-400">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200/80 bg-slate-50/80 px-4 py-2.5 text-[11px] text-slate-500 sm:px-5 dark:border-slate-800 dark:bg-[#080E1C] dark:text-slate-400">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
               <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
