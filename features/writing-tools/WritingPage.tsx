@@ -1,12 +1,8 @@
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
 import Link from "next/link";
 import type { Metadata } from "next";
-import {
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  Layers3,
-} from "lucide-react";
+import type { ReactNode } from "react";
+import { BookOpen, CheckCircle2, Layers3 } from "lucide-react";
 import ToolResources from "@/features/tool-catalog/ToolResources";
 import WritingClient from "./WritingClient";
 import WritingEducation from "./WritingEducation";
@@ -95,7 +91,11 @@ const faqContent = {
     ],
     [
       "Is 160 characters a strict Google limit?",
-      "No. Google truncates snippets based on pixel width rather than a fixed character count. Keeping descriptions between 120 and 158 characters puts your primary value proposition inside the safe mobile and desktop window.",
+      "No. Google truncates snippets based on pixel width rather than a fixed character count. Keeping descriptions between 120 and 155 characters—and putting the core benefit in the first 110–120 characters—protects your message on both mobile and desktop.",
+    ],
+    [
+      "Are meta descriptions a direct Google ranking factor?",
+      "No. Google has confirmed meta descriptions are not a direct ranking signal, but they strongly influence organic click-through rate (CTR), especially on competitive pages where a clear, benefit-driven snippet earns more qualified clicks.",
     ],
     [
       "What do the three directions change?",
@@ -130,7 +130,13 @@ const faqContent = {
   ],
 };
 
-export default function WritingPage({ kind }: { kind: WritingKind }) {
+export default function WritingPage({
+  kind,
+  supportOverride,
+}: {
+  kind: WritingKind;
+  supportOverride?: ReactNode;
+}) {
   const page = writingPages[kind];
   const description = kind === "meta-description";
   const url = `https://doitwithai.tools/tools/${page.slug}`;
@@ -261,131 +267,140 @@ export default function WritingPage({ kind }: { kind: WritingKind }) {
           <WritingClient kind={kind} />
         </div>
       </ToolLandingHero>
-      <section
-        aria-labelledby={`${kind}-workflow`}
-        className="bg-slate-50 py-16 dark:bg-[#171C28]"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-xs font-extrabold uppercase tracking-[0.17em] text-[#4662df] dark:text-blue-300">
-              A better draft comes from a better process
-            </p>
-            <h2
-              id={`${kind}-workflow`}
-              className="mt-3 text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl"
-            >
-              Draft with AI. Decide with context.
-            </h2>
-            <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-400">
-              The tool brings alternatives into one workspace. Your knowledge of
-              the page turns those alternatives into useful copy.
-            </p>
-          </div>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {[
-              [
-                BookOpen,
-                "01",
-                "Brief the actual page",
-                "Add the subject, reader, intent, and useful details. Avoid promises the page cannot support.",
-              ],
-              [
-                Layers3,
-                "02",
-                "Compare different directions",
-                description
-                  ? "Choose between a clear summary, supported reader value, and a useful next step."
-                  : "Choose between a direct topic, a reader's task, and an audience-focused opening.",
-              ],
-              [
-                CheckCircle2,
-                "03",
-                "Review the final wording",
-                "Edit locally, inspect the preview, compare your original draft, and copy the final text or HTML.",
-              ],
-            ].map(([Icon, number, title, text]) => {
-              const StepIcon = Icon as typeof BookOpen;
-              return (
-                <div
-                  key={number as string}
-                  className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+      {supportOverride ? (
+        supportOverride
+      ) : (
+        <>
+          <section
+            aria-labelledby={`${kind}-workflow`}
+            className="bg-slate-50 py-16 dark:bg-[#171C28]"
+          >
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <div className="max-w-2xl">
+                <p className="text-xs font-extrabold uppercase tracking-[0.17em] text-[#4662df] dark:text-blue-300">
+                  A better draft comes from a better process
+                </p>
+                <h2
+                  id={`${kind}-workflow`}
+                  className="mt-3 text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl"
                 >
-                  <div className="flex items-center justify-between">
-                    <StepIcon
-                      className="h-6 w-6 text-[#4662df] dark:text-blue-300"
-                      aria-hidden
-                    />
-                    <span className="text-3xl font-black text-slate-100 dark:text-slate-800">
-                      {number as string}
-                    </span>
-                  </div>
-                  <h3 className="mt-5 text-lg font-extrabold text-slate-950 dark:text-white">
-                    {title as string}
-                  </h3>
-                  <p className="mt-3 text-sm leading-7 text-slate-500 dark:text-slate-400">
-                    {text as string}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-      <WritingEducation kind={kind} />
-      <section
-        aria-labelledby={`${kind}-faq`}
-        className="mx-auto max-w-5xl px-4 py-16 sm:px-6"
-      >
-        <div className="text-center">
-          <p className="text-xs font-extrabold uppercase tracking-[0.17em] text-[#4662df] dark:text-blue-300">
-            Understand what you are reviewing
-          </p>
-          <h2
-            id={`${kind}-faq`}
-            className="mt-3 text-3xl font-black text-slate-950 dark:text-white"
+                  Draft with AI. Decide with context.
+                </h2>
+                <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-400">
+                  The tool brings alternatives into one workspace. Your
+                  knowledge of the page turns those alternatives into useful
+                  copy.
+                </p>
+              </div>
+              <div className="mt-8 grid gap-5 md:grid-cols-3">
+                {[
+                  [
+                    BookOpen,
+                    "01",
+                    "Brief the actual page",
+                    "Add the subject, reader, intent, and useful details. Avoid promises the page cannot support.",
+                  ],
+                  [
+                    Layers3,
+                    "02",
+                    "Compare different directions",
+                    description
+                      ? "Choose between a clear summary, supported reader value, and a useful next step."
+                      : "Choose between a direct topic, a reader's task, and an audience-focused opening.",
+                  ],
+                  [
+                    CheckCircle2,
+                    "03",
+                    "Review the final wording",
+                    "Edit locally, inspect the preview, compare your original draft, and copy the final text or HTML.",
+                  ],
+                ].map(([Icon, number, title, text]) => {
+                  const StepIcon = Icon as typeof BookOpen;
+                  return (
+                    <div
+                      key={number as string}
+                      className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+                    >
+                      <div className="flex items-center justify-between">
+                        <StepIcon
+                          className="h-6 w-6 text-[#4662df] dark:text-blue-300"
+                          aria-hidden
+                        />
+                        <span className="text-3xl font-black text-slate-100 dark:text-slate-800">
+                          {number as string}
+                        </span>
+                      </div>
+                      <h3 className="mt-5 text-lg font-extrabold text-slate-950 dark:text-white">
+                        {title as string}
+                      </h3>
+                      <p className="mt-3 text-sm leading-7 text-slate-500 dark:text-slate-400">
+                        {text as string}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+          <WritingEducation kind={kind} />
+          <section
+            aria-labelledby={`${kind}-faq`}
+            className="mx-auto max-w-5xl px-4 py-16 sm:px-6"
           >
-            {description ? "Meta description" : "H1 heading"} questions,
-            answered
-          </h2>
-        </div>
-        <div className="mt-8 space-y-4">
-          {allFaqs.map(([question, answer]) => (
-            <details
-              key={question}
-              className="rounded-2xl border border-slate-200 bg-white p-5 open:shadow-lg dark:border-slate-800 dark:bg-slate-900 sm:p-6"
-            >
-              <summary className="cursor-pointer text-sm font-extrabold text-slate-950 dark:text-white">
-                {question}
-              </summary>
-              <p className="mt-4 border-t border-slate-100 pt-4 text-sm leading-7 text-slate-600 dark:border-slate-800 dark:text-slate-400">
-                {answer}
+            <div className="text-center">
+              <p className="text-xs font-extrabold uppercase tracking-[0.17em] text-[#4662df] dark:text-blue-300">
+                Understand what you are reviewing
               </p>
-            </details>
-          ))}
-        </div>
-        <p className="mt-6 text-center text-xs text-slate-500">
-          <a
-            className="text-[#4662df] underline underline-offset-4 dark:text-blue-300"
-            href={
-              description
-                ? "https://developers.google.com/search/docs/appearance/snippet"
-                : "https://developers.google.com/search/docs/appearance/title-link"
-            }
-          >
-            Read the relevant Google Search Central guidance
-          </a>{" "}
-          ·{" "}
-          <Link
-            className="font-semibold text-[#4662df] underline underline-offset-4 dark:text-blue-300"
-            href={description ? "/ai-seo/meta-description" : "/ai-seo/h1-heading"}
-          >
-            {description
-              ? "Read our complete Meta Description SEO Guide"
-              : "Read our complete H1 Tag SEO Best Practices, Length & Examples Guide"}
-          </Link>
-        </p>
-      </section>
-      <ToolResources slug={page.slug} />
+              <h2
+                id={`${kind}-faq`}
+                className="mt-3 text-3xl font-black text-slate-950 dark:text-white"
+              >
+                {description ? "Meta description" : "H1 heading"} questions,
+                answered
+              </h2>
+            </div>
+            <div className="mt-8 space-y-4">
+              {allFaqs.map(([question, answer]) => (
+                <details
+                  key={question}
+                  className="rounded-2xl border border-slate-200 bg-white p-5 open:shadow-lg dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+                >
+                  <summary className="cursor-pointer text-sm font-extrabold text-slate-950 dark:text-white">
+                    {question}
+                  </summary>
+                  <p className="mt-4 border-t border-slate-100 pt-4 text-sm leading-7 text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                    {answer}
+                  </p>
+                </details>
+              ))}
+            </div>
+            <p className="mt-6 text-center text-xs text-slate-500">
+              <a
+                className="text-[#4662df] underline underline-offset-4 dark:text-blue-300"
+                href={
+                  description
+                    ? "https://developers.google.com/search/docs/appearance/snippet"
+                    : "https://developers.google.com/search/docs/appearance/title-link"
+                }
+              >
+                Read the relevant Google Search Central guidance
+              </a>{" "}
+              ·{" "}
+              <Link
+                className="font-semibold text-[#4662df] underline underline-offset-4 dark:text-blue-300"
+                href={
+                  description ? "/ai-seo/meta-description" : "/ai-seo/h1-heading"
+                }
+              >
+                {description
+                  ? "Read our complete Meta Description SEO Guide"
+                  : "Read our complete H1 Tag SEO Best Practices, Length & Examples Guide"}
+              </Link>
+            </p>
+          </section>
+          <ToolResources slug={page.slug} />
+        </>
+      )}
     </>
   );
 }
