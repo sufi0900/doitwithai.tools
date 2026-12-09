@@ -66,7 +66,7 @@ export default function ToolCard({
           )}
           <span
             data-open-tool
-            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition group-hover:text-[#4A6CF7] dark:text-slate-400 dark:group-hover:text-[#93B4FF]"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#5271FF]/10 px-2.5 py-1 text-xs font-bold text-[#4361EE] transition group-hover:bg-[#5271FF] group-hover:text-white dark:bg-[#5271FF]/20 dark:text-[#9aabff] dark:group-hover:bg-[#5271FF] dark:group-hover:text-white"
           >
             Open
             <ArrowRight
@@ -82,40 +82,47 @@ export default function ToolCard({
   return (
     <article
       data-tool-slug={tool.slug}
-      className={`${workspace ? "workspace-topic-card" : ""} ${
-        homepage ? "home-tool-card" : ""
-      } group relative flex h-full flex-col rounded-2xl border border-slate-200/90 bg-white p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/45 hover:shadow-lg hover:shadow-[#5271FF]/5 dark:border-slate-800/90 dark:bg-[#111827] dark:hover:border-[#5271FF]/50 dark:hover:bg-[#141d31]`}
+      data-homepage-card={homepage ? "true" : undefined}
+      className={`${
+        workspace ? "workspace-topic-card" : ""
+      } group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm shadow-slate-900/[0.03] transition-all duration-200 hover:-translate-y-1 hover:border-[#5271FF]/55 hover:shadow-xl hover:shadow-[#5271FF]/[0.10] dark:border-slate-800/90 dark:bg-[#0D1527] dark:hover:border-[#5271FF]/60 dark:hover:bg-[#111B33]`}
     >
+      {/* Subtle Brand Blue Top Accent Hairline on Hover */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#5271FF] to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+      />
+
       {/* Top Row: Brand Icon + Category Badge + Workflow Badge */}
       <div className="flex items-start justify-between gap-2.5">
         <div
           data-topic-icon
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200/80 bg-slate-50 dark:border-slate-700/70 dark:bg-slate-800/80"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-200/90 bg-slate-50 shadow-xs transition-colors duration-200 group-hover:border-[#5271FF]/35 group-hover:bg-[#5271FF]/[0.06] dark:border-slate-700/80 dark:bg-slate-800/90 dark:group-hover:border-[#5271FF]/45 dark:group-hover:bg-[#5271FF]/15"
         >
           <PlatformBrandIcon slug={tool.slug} size={22} />
         </div>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
-          <span className="rounded-md border border-[#5271FF]/25 bg-[#5271FF]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:border-[#5271FF]/35 dark:bg-[#5271FF]/15 dark:text-[#AEBBFF]">
+          <span className="rounded-md border border-[#5271FF]/25 bg-[#5271FF]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4361EE] dark:border-[#5271FF]/35 dark:bg-[#5271FF]/20 dark:text-[#AEBBFF]">
             {disciplineLabel}
           </span>
-          <span className="rounded-md border border-slate-200 bg-slate-100/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:border-slate-700/80 dark:bg-slate-800/90 dark:text-slate-300">
+          <span className="rounded-md border border-slate-200/90 bg-slate-100/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:border-slate-700/80 dark:bg-slate-800/90 dark:text-slate-300">
             {workflowBadge}
           </span>
         </div>
       </div>
 
       {/* Title & Description */}
-      <Heading className="mt-4 text-base font-bold leading-snug tracking-tight text-slate-900 dark:text-white">
+      <Heading className="mt-4 text-[17px] font-extrabold leading-snug tracking-tight text-slate-900 dark:text-white">
         <Link
           prefetch={false}
           href={toolPath(tool.slug)}
-          className="rounded transition group-hover:text-[#4A6CF7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5271FF] dark:group-hover:text-[#93B4FF]"
+          className="rounded transition group-hover:text-[#4361EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5271FF] dark:group-hover:text-[#9aabff]"
         >
           {tool.name}
         </Link>
       </Heading>
 
-      <p className="mt-2 line-clamp-3 flex-1 text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">
+      <p className="mt-2 line-clamp-3 flex-1 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-300">
         {tool.description}
       </p>
 
@@ -125,7 +132,7 @@ export default function ToolCard({
           {tags.map((tag) => (
             <span
               key={tag}
-              className="rounded-md border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400"
+              className="rounded-lg border border-slate-200/80 bg-slate-50/90 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400"
             >
               #{tag}
             </span>
@@ -133,19 +140,17 @@ export default function ToolCard({
         </div>
       )}
 
-      {/* Primary Open Tool CTA */}
-      <div className="mt-4">
+      {/* Primary Prominent Open Tool CTA — Guaranteed High Contrast in Light & Dark Mode */}
+      <div className="mt-5">
         <Link
           prefetch={false}
           href={toolPath(tool.slug)}
-          data-open-tool
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#5271FF] px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-[#5271FF]/25 transition hover:bg-[#415ee6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5271FF] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+          className="flex w-full items-center justify-between rounded-xl bg-gradient-to-r from-[#5271FF] to-[#3B6EF5] px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-[#5271FF]/25 transition-all duration-200 hover:from-[#4361EE] hover:to-[#315BE0] hover:shadow-lg hover:shadow-[#5271FF]/35 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5271FF] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0D1527]"
         >
-          <span>Open tool</span>
-          <ArrowRight
-            aria-hidden
-            className="h-3.5 w-3.5 transition group-hover:translate-x-0.5 motion-reduce:transform-none"
-          />
+          <span>Open Tool</span>
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/15 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none">
+            <ArrowRight aria-hidden className="h-3.5 w-3.5 text-white" />
+          </span>
         </Link>
       </div>
 
@@ -170,9 +175,12 @@ export default function ToolCard({
                   prefetch={false}
                   href={relevantGuide.href}
                   title={relevantGuide.title}
-                  className="inline-flex items-center gap-1 font-semibold text-slate-600 transition hover:text-[#4A6CF7] dark:text-slate-300 dark:hover:text-[#93B4FF]"
+                  className="inline-flex items-center gap-1 font-semibold text-slate-600 transition hover:text-[#4361EE] dark:text-slate-300 dark:hover:text-[#9aabff]"
                 >
-                  <BookOpen className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
+                  <BookOpen
+                    className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#9aabff]"
+                    aria-hidden="true"
+                  />
                   <span>{relevantGuide.label}</span>
                   <ArrowRight className="h-3 w-3" aria-hidden="true" />
                 </Link>
@@ -183,9 +191,12 @@ export default function ToolCard({
                   prefetch={false}
                   href={relevantPrompt.href}
                   title={relevantPrompt.title}
-                  className="inline-flex items-center gap-1 font-semibold text-slate-600 transition hover:text-[#4A6CF7] dark:text-slate-300 dark:hover:text-[#93B4FF]"
+                  className="inline-flex items-center gap-1 font-semibold text-slate-600 transition hover:text-[#4361EE] dark:text-slate-300 dark:hover:text-[#9aabff]"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400" aria-hidden="true" />
+                  <Sparkles
+                    className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
                   <span>{relevantPrompt.label}</span>
                   <ArrowRight className="h-3 w-3" aria-hidden="true" />
                 </Link>
