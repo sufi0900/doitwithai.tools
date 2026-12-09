@@ -2,7 +2,7 @@ import React from "react";
 import {
   ArrowDown,
   BarChart3,
-  Check,
+  CheckCircle2,
   Code2,
   Download,
   FileCode2,
@@ -31,46 +31,51 @@ const REAL_EXPORTS = [
 const DISCONNECTED_TOOLS = [
   {
     icon: Search,
+    tag: "01 · Research",
     name: "Keyword & Topic Tools",
     pain: "Static CSV exports that never sync with live drafts",
-    unifiedTitle: "Live SERP & Editorial Calendar",
-    unifiedDesc: "PAA questions & keyword clusters synced straight to your writer",
+    iconStyle:
+      "border-sky-500/25 bg-sky-500/10 text-sky-600 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-300",
     y: 50,
     delay: "0s",
   },
   {
     icon: MessageSquare,
+    tag: "02 · Drafting",
     name: "Generic AI Chat Tabs",
     pain: "Zero memory of your sitemap, offers, or author bio",
-    unifiedTitle: "Brand DNA & Author Authority",
-    unifiedDesc: "Native-language directives & real sitemap links woven in automatically",
+    iconStyle:
+      "border-violet-500/25 bg-violet-500/10 text-violet-600 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-300",
     y: 150,
     delay: "0.55s",
   },
   {
     icon: BarChart3,
+    tag: "03 · Optimization",
     name: "Standalone SEO Scorers",
     pain: "Constant copy-pasting back and forth just to optimize",
-    unifiedTitle: "Live 90-pt SEO + 10-pt E-E-A-T",
-    unifiedDesc: "Real-time scoring with 1-click inline Article AI diffs inside one editor",
+    iconStyle:
+      "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300",
     y: 250,
     delay: "1.1s",
   },
   {
     icon: ImageIcon,
+    tag: "04 · Visuals",
     name: "Design & Stock Photo Apps",
     pain: "Separate tools for photos, charts & 1200×630 covers",
-    unifiedTitle: "Built-in AI Photo & SVG Studio",
-    unifiedDesc: "Realistic AI photography, editable infographics & 1200×630 covers",
+    iconStyle:
+      "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-300",
     y: 350,
     delay: "1.65s",
   },
   {
     icon: Share2,
+    tag: "05 · Distribution",
     name: "Social & Newsletter Tools",
     pain: "Re-explaining every post across distribution apps",
-    unifiedTitle: "1-Click Multi-Channel Kit",
-    unifiedDesc: "Social & Video Studio, Newsletter kit & workspace-aware DoIt AI",
+    iconStyle:
+      "border-teal-500/25 bg-teal-500/10 text-teal-600 dark:border-teal-400/20 dark:bg-teal-400/10 dark:text-teal-300",
     y: 450,
     delay: "2.2s",
   },
@@ -90,7 +95,7 @@ export function RealExportAndValueSection() {
         }
         @keyframes consolidationSheen {
           0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
-          18% { opacity: 0.35; }
+          18% { opacity: 0.3; }
           52% { transform: translateX(250%) skewX(-18deg); opacity: 0; }
           100% { transform: translateX(250%) skewX(-18deg); opacity: 0; }
         }
@@ -185,24 +190,32 @@ export function RealExportAndValueSection() {
           </p>
         </div>
 
-        {/* 5 Left Disconnected Tool Nodes -> Curved Animated SVG Beams -> 1 Right Shining Studio Hub */}
-        <div className="mt-10 grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,0.92fr)_116px_minmax(0,1.16fr)] lg:gap-0">
-          {/* LEFT COLUMN: 5 Disconnected Tool Nodes */}
+        {/* 5 Refined Left Tool Cards -> Curved Animated SVG Beams -> 1 Clean Shining Studio Hub Mockup */}
+        <div className="mt-10 grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,0.95fr)_116px_minmax(0,1.15fr)] lg:gap-0">
+          {/* LEFT COLUMN: 5 Elevated Disconnected Tool Nodes */}
           <div className="flex flex-col justify-between gap-3">
             {DISCONNECTED_TOOLS.map((tool) => {
               const Icon = tool.icon;
               return (
                 <div
                   key={tool.name}
-                  className="relative flex flex-1 items-center gap-3.5 rounded-2xl border border-slate-200/95 bg-white px-4 py-3.5 shadow-xs transition hover:border-slate-300 dark:border-slate-800 dark:bg-[#0D1424] dark:hover:border-slate-700"
+                  className="group relative flex flex-1 items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/90 px-4 py-3.5 shadow-[0_6px_18px_-12px_rgba(15,23,42,0.18)] transition duration-200 hover:-translate-y-[1px] hover:border-[#5271FF]/45 hover:shadow-[0_14px_28px_-16px_rgba(82,113,255,0.35)] dark:border-slate-800/90 dark:from-[#10192D] dark:to-[#0B1222] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_10px_24px_-16px_rgba(0,0,0,0.6)] dark:hover:border-[#5271FF]/45"
                 >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-400">
-                    <Icon className="h-4 w-4" />
+                  <span
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-xs transition duration-200 group-hover:scale-[1.03] ${tool.iconStyle}`}
+                  >
+                    <Icon className="h-[18px] w-[18px]" />
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-slate-900 dark:text-white sm:text-[13px]">
-                      {tool.name}
-                    </p>
+
+                  <div className="min-w-0 flex-1 pr-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-[13px] font-bold tracking-tight text-slate-900 dark:text-white sm:text-[13.5px]">
+                        {tool.name}
+                      </p>
+                      <span className="hidden shrink-0 rounded-md border border-slate-200/80 bg-slate-100/80 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-slate-500 dark:border-slate-700/70 dark:bg-slate-800/70 dark:text-slate-400 sm:inline-block">
+                        {tool.tag}
+                      </span>
+                    </div>
                     <p className="mt-0.5 text-[11.5px] leading-snug text-slate-500 dark:text-slate-400">
                       {tool.pain}
                     </p>
@@ -211,7 +224,7 @@ export function RealExportAndValueSection() {
                   {/* Right-Edge Node Exit Port (Desktop) */}
                   <span
                     aria-hidden="true"
-                    className="hidden h-2.5 w-2.5 rounded-full border-2 border-[#5271FF]/60 bg-white shadow-[0_0_8px_rgba(82,113,255,0.45)] dark:bg-[#0D1424] lg:absolute lg:-right-[5px] lg:top-1/2 lg:block lg:-translate-y-1/2"
+                    className="hidden h-2.5 w-2.5 rounded-full border-2 border-[#5271FF]/70 bg-white shadow-[0_0_8px_rgba(82,113,255,0.5)] dark:bg-[#0D1424] lg:absolute lg:-right-[5px] lg:top-1/2 lg:block lg:-translate-y-1/2"
                   />
                 </div>
               );
@@ -237,7 +250,6 @@ export function RealExportAndValueSection() {
                 const pathD = `M 0 ${tool.y} C 62 ${tool.y}, 54 250, 116 250`;
                 return (
                   <g key={tool.name}>
-                    {/* Subtle Static Base Track */}
                     <path
                       d={pathD}
                       fill="none"
@@ -246,7 +258,6 @@ export function RealExportAndValueSection() {
                       vectorEffect="non-scaling-stroke"
                       className="text-slate-300/80 dark:text-slate-700/80"
                     />
-                    {/* Animated Luminous Data Beam */}
                     <path
                       d={pathD}
                       fill="none"
@@ -276,7 +287,7 @@ export function RealExportAndValueSection() {
             </span>
           </div>
 
-          {/* RIGHT COLUMN: Single Shining Unified Studio Hub */}
+          {/* RIGHT COLUMN: Single Clean Unified Studio Hub with Miniature App Mockup */}
           <div className="relative flex flex-col justify-center">
             {/* Soft Ambient Radiant Aura behind Hub */}
             <div
@@ -284,57 +295,158 @@ export function RealExportAndValueSection() {
               className="pointer-events-none absolute -inset-2 rounded-[26px] bg-gradient-to-tr from-[#5271FF]/30 via-sky-400/18 to-emerald-400/28 opacity-75 blur-2xl"
             />
 
-            <div className="consolidation-shine-shell relative h-full rounded-2xl shadow-[0_22px_55px_-18px_rgba(82,113,255,0.42)]">
+            <div className="consolidation-shine-shell relative h-full rounded-2xl shadow-[0_24px_60px_-20px_rgba(82,113,255,0.45)]">
               <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[14.5px] bg-white p-5 dark:bg-[#0B1224] sm:p-6">
+                {/* Subtle Ambient Inner Glow */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#5271FF]/15 blur-3xl dark:bg-[#5271FF]/20"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-16 -left-12 h-52 w-52 rounded-full bg-emerald-400/10 blur-3xl dark:bg-emerald-400/15"
+                />
+
                 {/* Diagonal Specular Sheen */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14.5px]"
                 >
-                  <div className="consolidation-sheen absolute -inset-y-10 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent dark:via-[#93B4FF]/15" />
+                  <div className="consolidation-sheen absolute -inset-y-10 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent dark:via-[#93B4FF]/14" />
                 </div>
 
-                {/* Hub Header */}
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800/90">
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#5271FF] to-indigo-600 text-white shadow-md shadow-[#5271FF]/35">
-                      <Sparkles className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <h3 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
-                        Do It With AI Studio
-                      </h3>
-                      <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
-                        One connected workspace from research to publish
-                      </p>
-                    </div>
-                  </div>
-
-                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
-                    5 Tools → 1 Studio
-                  </span>
-                </div>
-
-                {/* Unified 5-Capability Core List */}
-                <ul className="relative z-10 my-5 space-y-3.5">
-                  {DISCONNECTED_TOOLS.map((tool) => (
-                    <li key={tool.unifiedTitle} className="flex items-start gap-3">
-                      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
-                        <Check className="h-3 w-3" strokeWidth={2.75} />
+                {/* Clean Concise Hub Header */}
+                <div className="relative z-10">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#5271FF] to-indigo-600 text-white shadow-md shadow-[#5271FF]/35">
+                        <Sparkles className="h-5 w-5" />
                       </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900 dark:text-white sm:text-[13px]">
-                          {tool.unifiedTitle}
-                        </p>
-                        <p className="mt-0.5 text-[11.5px] leading-snug text-slate-600 dark:text-slate-300/90">
-                          {tool.unifiedDesc}
+                      <div>
+                        <h3 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-lg">
+                          Do It With AI Studio
+                        </h3>
+                        <p className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
+                          One unified editorial workspace
                         </p>
                       </div>
-                    </li>
-                  ))}
-                </ul>
+                    </div>
 
-                {/* Unified Footer Strip */}
+                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                      5 Tools → 1 Studio
+                    </span>
+                  </div>
+
+                  <p className="mt-3.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-[13px]">
+                    Every stage from live SERP research to AI visuals and 1-click publishing runs
+                    together inside one Brand DNA workspace.
+                  </p>
+                </div>
+
+                {/* Centerpiece: Crisp Miniature Studio UI Mockup */}
+                <div className="relative z-10 my-5 overflow-hidden rounded-xl border border-slate-200/90 bg-slate-50/90 shadow-[0_14px_34px_-16px_rgba(15,23,42,0.35)] dark:border-slate-700/75 dark:bg-[#070D1B] dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75)]">
+                  {/* Mini Window Top Bar */}
+                  <div className="flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-3.5 py-2 dark:border-slate-800 dark:bg-[#0D162B]">
+                    <div className="flex items-center gap-1.5" aria-hidden="true">
+                      <span className="h-2 w-2 rounded-full bg-rose-400/90" />
+                      <span className="h-2 w-2 rounded-full bg-amber-400/90" />
+                      <span className="h-2 w-2 rounded-full bg-emerald-400/90" />
+                    </div>
+                    <span className="font-mono text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                      studio.doitwithai.tools
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[9.5px] font-bold text-emerald-600 dark:text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      Synced
+                    </span>
+                  </div>
+
+                  {/* Mini 2-Column Studio Canvas */}
+                  <div className="grid grid-cols-1 gap-3.5 p-3.5 sm:grid-cols-[1.35fr_0.85fr]">
+                    {/* Left: Mini Editorial Document */}
+                    <div className="rounded-lg border border-slate-200/80 bg-white p-3 dark:border-slate-800/90 dark:bg-[#0B1224]">
+                      {/* Mini Featured Visual Strip */}
+                      <div className="relative flex h-16 items-end justify-between overflow-hidden rounded-md bg-gradient-to-br from-[#1E3A8A] via-[#314BCE] to-[#0F766E] p-2.5">
+                        <div className="space-y-1">
+                          <span className="block h-1.5 w-14 rounded-full bg-white/80" />
+                          <span className="block h-1 w-24 rounded-full bg-white/45" />
+                        </div>
+                        <span className="rounded bg-slate-950/55 px-1.5 py-0.5 font-mono text-[8.5px] font-semibold text-emerald-200 backdrop-blur-xs">
+                          16:9 AI Cover
+                        </span>
+                      </div>
+
+                      {/* Mini Article Lines */}
+                      <div className="mt-3 space-y-2">
+                        <div className="h-2.5 w-4/5 rounded-full bg-slate-800/85 dark:bg-slate-200/90" />
+                        <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700/80" />
+                        <div className="h-1.5 w-11/12 rounded-full bg-slate-200 dark:bg-slate-700/80" />
+                        <div className="h-1.5 w-3/4 rounded-full bg-slate-200 dark:bg-slate-700/80" />
+                      </div>
+
+                      {/* Mini Grounded Pills */}
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-[#5271FF]/25 bg-[#5271FF]/10 px-2 py-0.5 text-[9.5px] font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
+                          Brand DNA
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          Sitemap Links
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Right: Mini Live Score & Status Rail */}
+                    <div className="flex flex-col justify-between gap-2.5 rounded-lg border border-slate-200/80 bg-white p-3 dark:border-slate-800/90 dark:bg-[#0B1224]">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                            Live Score
+                          </p>
+                          <p className="mt-0.5 text-lg font-extrabold leading-none text-emerald-600 dark:text-emerald-400">
+                            94
+                            <span className="text-[10px] font-semibold text-slate-400">/100</span>
+                          </p>
+                        </div>
+                        <svg viewBox="0 0 36 36" className="h-10 w-10 shrink-0 -rotate-90">
+                          <circle
+                            cx="18"
+                            cy="18"
+                            r="14"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="3.5"
+                            className="text-slate-200 dark:text-slate-800"
+                          />
+                          <circle
+                            cx="18"
+                            cy="18"
+                            r="14"
+                            fill="none"
+                            stroke="#10B981"
+                            strokeWidth="3.5"
+                            strokeLinecap="round"
+                            strokeDasharray="88"
+                            strokeDashoffset="6"
+                          />
+                        </svg>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        {["SERP & E-E-A-T", "Visuals Ready", "1-Click Publish"].map((label) => (
+                          <div
+                            key={label}
+                            className="flex items-center gap-1.5 rounded-md border border-slate-200/75 bg-slate-50/90 px-2 py-1 text-[10px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900/75 dark:text-slate-200"
+                          >
+                            <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
+                            <span className="truncate">{label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Clean Minimal Footer Strip */}
                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/90 px-3.5 py-2.5 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-[#0F1830]/90 dark:text-slate-300">
                   <span>Zero tab-switching · Zero copy-paste drift</span>
                   <span className="font-mono font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
