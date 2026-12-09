@@ -32,7 +32,8 @@ type ShowcaseMode =
   | "banner";
 
 type SimPhase =
-  | "scroll"
+  | "top_read"
+  | "scrolling"
   | "hover_click"
   | "modal_type"
   | "modal_shimmer"
@@ -103,8 +104,9 @@ export function VisualsAndBannerStudioSection() {
   const [bannerStyle, setBannerStyle] = useState<FeaturedBannerStyleId>("signature-mesh");
 
   // Full-width unified AI Generated Photo simulation state
-  const [simPhase, setSimPhase] = useState<SimPhase>("scroll");
+  const [simPhase, setSimPhase] = useState<SimPhase>("top_read");
   const [typedChars, setTypedChars] = useState(0);
+  const [genProgress, setGenProgress] = useState(0);
   const [simCycle, setSimCycle] = useState(0);
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -115,63 +117,82 @@ export function VisualsAndBannerStudioSection() {
 
     const run = () => {
       if (cancelled) return;
-      setSimPhase("scroll");
+      setSimPhase("top_read");
       setTypedChars(0);
+      setGenProgress(0);
 
-      // 1. After article scrolls down to image (1.1s), hover image & show "Replace with AI"
+      // 1. Pause briefly at the top of the article (0.9s), then begin smooth camera scroll down
       timers.push(
         window.setTimeout(() => {
           if (cancelled) return;
-          setSimPhase("hover_click");
+          setSimPhase("scrolling");
 
-          // 2. Click "Replace with AI" -> open AI Photo Studio modal & type prompt (1.4s later)
+          // 2. Scroll finishes with Section 2 image centered (1.9s later), hover image & reveal "Replace with AI"
           timers.push(
             window.setTimeout(() => {
               if (cancelled) return;
-              setSimPhase("modal_type");
-              const charMs = 22;
-              for (let i = 1; i <= SIM_PROMPT.length; i++) {
-                timers.push(
-                  window.setTimeout(() => {
-                    if (!cancelled) setTypedChars(i);
-                  }, i * charMs),
-                );
-              }
+              setSimPhase("hover_click");
 
-              // 3. Shimmer & generate inside modal
-              const afterType = SIM_PROMPT.length * charMs + 420;
+              // 3. Click "Replace with AI" -> open AI Photo Studio modal & type prompt (1.45s later)
               timers.push(
                 window.setTimeout(() => {
                   if (cancelled) return;
-                  setSimPhase("modal_shimmer");
+                  setSimPhase("modal_type");
+                  const charMs = 19;
+                  for (let i = 1; i <= SIM_PROMPT.length; i++) {
+                    timers.push(
+                      window.setTimeout(() => {
+                        if (!cancelled) setTypedChars(i);
+                      }, i * charMs),
+                    );
+                  }
 
-                  // 4. Reveal generated photo in modal & highlight "Apply to Article"
+                  // 4. Start animated AI generation & live progress sequence (0% -> 100% over 2.4s)
+                  const afterType = SIM_PROMPT.length * charMs + 380;
                   timers.push(
                     window.setTimeout(() => {
                       if (cancelled) return;
-                      setSimPhase("modal_ready");
+                      setSimPhase("modal_shimmer");
+                      setGenProgress(6);
 
-                      // 5. Click "Apply to Article" -> close modal & show replaced photo in article
+                      const progressSteps = [18, 34, 52, 68, 84, 96, 100];
+                      progressSteps.forEach((pct, idx) => {
+                        timers.push(
+                          window.setTimeout(() => {
+                            if (!cancelled) setGenProgress(pct);
+                          }, (idx + 1) * 320),
+                        );
+                      });
+
+                      // 5. Reveal generated photo in modal & highlight "Apply to Article"
                       timers.push(
                         window.setTimeout(() => {
                           if (cancelled) return;
-                          setSimPhase("applied");
+                          setSimPhase("modal_ready");
 
-                          // 6. Hold replaced article view for 4.2s, then loop cleanly
+                          // 6. Click "Apply to Article" -> close modal & display centered replaced photo in article
                           timers.push(
                             window.setTimeout(() => {
-                              if (!cancelled) setSimCycle((c) => c + 1);
-                            }, 4200),
+                              if (cancelled) return;
+                              setSimPhase("applied");
+
+                              // 7. Hold replaced centered article view for 4.4s, then loop cleanly
+                              timers.push(
+                                window.setTimeout(() => {
+                                  if (!cancelled) setSimCycle((c) => c + 1);
+                                }, 4400),
+                              );
+                            }, 1550),
                           );
-                        }, 1500),
+                        }, 2450),
                       );
-                    }, 1650),
+                    }, afterType),
                   );
-                }, afterType),
+                }, 1450),
               );
-            }, 1450),
+            }, 1900),
           );
-        }, 1150),
+        }, 900),
       );
     };
 
@@ -226,6 +247,15 @@ export function VisualsAndBannerStudioSection() {
     simPhase === "modal_shimmer" ||
     simPhase === "modal_ready";
 
+  const isScrolledDown = simPhase !== "top_read";
+
+  const genStageLabel =
+    genProgress < 35
+      ? "Encoding visual prompt & composition…"
+      : genProgress < 75
+        ? "Diffusing 1152×640 widescreen frame…"
+        : "Refining 35mm lighting & depth of field…";
+
   const photoImg = !imgFailed ? (
     /* eslint-disable-next-line @next/next/no-img-element */
     <img
@@ -243,6 +273,38 @@ export function VisualsAndBannerStudioSection() {
       aria-labelledby="visuals-studio-heading"
       className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
     >
+      <style>{`
+        @keyframes aiPhotoShimmerSweep {
+          0% { transform: translateX(-120%) skewX(-16deg); }
+          100% { transform: translateX(220%) skewX(-16deg); }
+        }
+        @keyframes aiPhotoScanLine {
+          0% { top: 0%; opacity: 0.25; }
+          50% { top: 96%; opacity: 0.85; }
+          100% { top: 0%; opacity: 0.25; }
+        }
+        @keyframes aiPhotoReveal {
+          0% { opacity: 0; transform: scale(1.04); filter: blur(6px); }
+          100% { opacity: 1; transform: scale(1); filter: blur(0px); }
+        }
+        .aiphoto-shimmer-sweep {
+          animation: aiPhotoShimmerSweep 1.65s ease-in-out infinite;
+        }
+        .aiphoto-scan-line {
+          animation: aiPhotoScanLine 2.1s ease-in-out infinite;
+        }
+        .aiphoto-reveal {
+          animation: aiPhotoReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .aiphoto-shimmer-sweep,
+          .aiphoto-scan-line,
+          .aiphoto-reveal {
+            animation: none !important;
+          }
+        }
+      `}</style>
+
       <div className="mx-auto max-w-3xl text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
           <ImageIcon className="h-3.5 w-3.5" />
@@ -297,9 +359,13 @@ export function VisualsAndBannerStudioSection() {
               <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300 sm:inline-flex">
                 {simPhase === "applied"
                   ? "Applied to Article · Alt Score 100/100"
-                  : modalOpen
-                    ? "AI Photo Studio Open"
-                    : "Live Interactive Simulation"}
+                  : simPhase === "modal_shimmer"
+                    ? `Generating Photo · ${genProgress}%`
+                    : modalOpen
+                      ? "AI Photo Studio Open"
+                      : simPhase === "scrolling"
+                        ? "Scrolling to Section 2…"
+                        : "Live Interactive Simulation"}
               </span>
               <button
                 type="button"
@@ -312,43 +378,71 @@ export function VisualsAndBannerStudioSection() {
             </div>
           </div>
 
-          {/* Full-Width Scrolling Article Viewport */}
-          <div className="relative h-[470px] overflow-hidden bg-white dark:bg-[#0B1120] sm:h-[520px]">
+          {/* Full-Width Scrolling Article Viewport (Sized so centered image + text above & below never clip) */}
+          <div className="relative h-[530px] overflow-hidden bg-white dark:bg-[#0B1120] sm:h-[570px]">
+            {/* Subtle Animated Right-Edge Scrollbar Track */}
             <div
-              className="mx-auto max-w-3xl px-5 py-6 transition-transform duration-700 ease-out sm:px-10"
+              aria-hidden="true"
+              className="pointer-events-none absolute top-3 right-2 bottom-3 z-10 w-1.5 rounded-full bg-slate-200/70 dark:bg-slate-800/80"
+            >
+              <div
+                className="w-full rounded-full bg-[#5271FF]/70 transition-all duration-[1800ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{
+                  height: "36%",
+                  transform: isScrolledDown ? "translateY(118%)" : "translateY(0%)",
+                }}
+              />
+            </div>
+
+            <div
+              className="mx-auto max-w-3xl px-5 py-6 transition-transform duration-[1800ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-10"
               style={{
-                transform:
-                  simPhase === "scroll" ? "translateY(0px)" : "translateY(-84px)",
+                transform: isScrolledDown ? "translateY(-248px)" : "translateY(0px)",
               }}
             >
-              {/* Article Intro (scrolls partially out as user scrolls to Section 2) */}
+              {/* Article Top Header + Section 1 (Visible at start before scrolling down) */}
               <div className="border-b border-slate-100 pb-5 dark:border-slate-800/80">
                 <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#5271FF] dark:text-[#93B4FF]">
                   Published Draft · 2,140 words · E-E-A-T 10/10
                 </span>
                 <h3 className="mt-1.5 text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
-                  1. Why First-Hand Visual Proof Beats Stock Photography
+                  1. Why First-Hand Visual Proof Beats Generic Stock Photos
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
-                  Readers immediately recognize generic stock photos. Grounding
-                  each major H2 section with bespoke editorial photography
-                  increases dwell time and reinforces real human craft.
+                <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
+                  Modern readers spot repetitive stock photography in milliseconds.
+                  Pairing each core H2 section with realistic, context-matched editorial
+                  visuals lifts scroll depth, strengthens topical trust, and keeps your
+                  brand voice consistent across every channel.
                 </p>
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      SERP Signal:
+                    </span>{" "}
+                    16:9 widescreen photos qualify for Google Discover cards.
+                  </div>
+                  <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      Zero Tool-Switching:
+                    </span>{" "}
+                    Generate and swap visuals without leaving your draft.
+                  </div>
+                </div>
               </div>
 
-              {/* Section 2 with Interactive Image Slot */}
-              <div className="mt-5">
+              {/* Section 2: Scrolls cleanly into dead-center with text visible BOTH above and below the image */}
+              <div className="mt-6">
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
                   2. Setting Up a Distraction-Free Editorial Workstation
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
-                  Pair structured SERP research and live NLP terms with custom
-                  widescreen visuals generated directly inside your editor.
+                  Pair structured SERP research and live NLP coverage with bespoke
+                  widescreen photography generated directly inside your blog section.
                 </p>
 
-                {/* Inline Article Image Slot */}
+                {/* Centered, Fully Unclipped 16:9 Image Slot */}
                 <div
-                  className={`relative mt-4 aspect-[16/9] w-full overflow-hidden rounded-xl border-2 transition-all duration-500 ${
+                  className={`relative mx-auto mt-4 aspect-[16/9] w-full max-w-[540px] overflow-hidden rounded-xl border-2 transition-all duration-500 ${
                     simPhase === "hover_click"
                       ? "border-[#5271FF] ring-4 ring-[#5271FF]/20"
                       : simPhase === "applied"
@@ -357,13 +451,13 @@ export function VisualsAndBannerStudioSection() {
                   }`}
                 >
                   {simPhase === "applied" ? (
-                    <>
+                    <div className="aiphoto-reveal h-full w-full">
                       {photoImg}
                       <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-slate-950/80 px-3 py-1 text-[11px] font-bold text-emerald-300 backdrop-blur-xs">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         <span>Applied to Article · 1152×640</span>
                       </div>
-                    </>
+                    </div>
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center bg-slate-100 text-slate-400 dark:bg-[#10182B] dark:text-slate-500">
                       <ImageIcon className="h-10 w-10 opacity-50" />
@@ -393,16 +487,22 @@ export function VisualsAndBannerStudioSection() {
                   )}
                 </div>
 
-                <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  Once applied, Studio automatically writes descriptive WCAG alt
-                  text and optimizes the aspect ratio for Google Discover.
+                {/* Below-Image Editorial Copy (Always visible below the centered image) */}
+                <p className="mt-4 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
+                  Once applied, Studio automatically writes descriptive WCAG alt text,
+                  optimizes compression, and preserves clean 16:9 framing for Google
+                  Discover and WordPress exports.
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-500">
+                  Next, run a one-click E-E-A-T and internal link pass before exporting
+                  the finished article directly to your CMS.
                 </p>
               </div>
             </div>
 
             {/* POP-UP MODAL: AI Visual & Photo Studio (Opens on "Replace with AI" click) */}
             {modalOpen && (
-              <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs">
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/68 p-4 backdrop-blur-xs">
                 <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0D1424] text-white shadow-2xl">
                   {/* Modal Header */}
                   <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
@@ -425,7 +525,7 @@ export function VisualsAndBannerStudioSection() {
                     </span>
                   </div>
 
-                  {/* Modal Body: Prompt Box + Shimmer/Generated Preview */}
+                  {/* Modal Body: Prompt Box + Animated Generation Canvas */}
                   <div className="space-y-3.5 p-5">
                     <div className="rounded-xl border border-[#5271FF]/45 bg-[#080D1A] p-3">
                       <div className="flex items-center justify-between text-[10.5px] font-semibold text-slate-400">
@@ -434,7 +534,7 @@ export function VisualsAndBannerStudioSection() {
                           {simPhase === "modal_type"
                             ? "Typing prompt…"
                             : simPhase === "modal_shimmer"
-                              ? "Generating…"
+                              ? `Generating ${genProgress}%`
                               : "Ready ✓"}
                         </span>
                       </div>
@@ -449,18 +549,42 @@ export function VisualsAndBannerStudioSection() {
                       </p>
                     </div>
 
-                    {/* Modal Image Preview Box */}
+                    {/* Modal Image Preview Box with Cinematic Loading Motion */}
                     <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-slate-800 bg-[#080D1A]">
                       {simPhase === "modal_ready" ? (
-                        photoImg
+                        <div className="aiphoto-reveal h-full w-full">{photoImg}</div>
                       ) : simPhase === "modal_shimmer" ? (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-[#0B1222] via-[#131F3A] to-[#0B1222]">
-                          <Loader2 className="h-7 w-7 animate-spin text-[#5271FF]" />
-                          <p className="text-xs font-semibold text-slate-200">
-                            Rendering 1152×640 realistic photo…
-                          </p>
-                          <div className="h-1.5 w-44 overflow-hidden rounded-full bg-slate-800">
-                            <div className="h-full w-3/4 animate-pulse rounded-full bg-[#5271FF]" />
+                        <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#0A1020] via-[#132042] to-[#090F1E] px-6">
+                          {/* Sweeping Diagonal Shimmer Wave */}
+                          <div
+                            aria-hidden="true"
+                            className="aiphoto-shimmer-sweep pointer-events-none absolute -inset-y-6 left-0 w-1/3 bg-gradient-to-r from-transparent via-[#7C9AFF]/25 to-transparent"
+                          />
+                          {/* Animated Horizontal Scanline */}
+                          <div
+                            aria-hidden="true"
+                            className="aiphoto-scan-line pointer-events-none absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#7C9AFF]/80 to-transparent shadow-[0_0_12px_rgba(124,154,255,0.8)]"
+                          />
+
+                          {/* Center Spinning Loader + Live Progress Meter */}
+                          <div className="relative z-10 flex flex-col items-center text-center">
+                            <div className="relative grid h-12 w-12 place-items-center rounded-full border border-[#5271FF]/40 bg-[#5271FF]/15 shadow-[0_0_24px_rgba(82,113,255,0.35)]">
+                              <Loader2 className="h-6 w-6 animate-spin text-[#93B4FF]" />
+                            </div>
+                            <p className="mt-3 text-xs font-semibold text-white">
+                              {genStageLabel}
+                            </p>
+                            <div className="mt-2.5 flex w-56 items-center gap-2.5">
+                              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-[#5271FF] via-sky-400 to-emerald-400 transition-all duration-300 ease-out"
+                                  style={{ width: `${genProgress}%` }}
+                                />
+                              </div>
+                              <span className="w-8 text-right font-mono text-[10.5px] font-bold text-[#93B4FF]">
+                                {genProgress}%
+                              </span>
+                            </div>
                           </div>
                         </div>
                       ) : (
