@@ -4,12 +4,15 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Award,
+  BookOpen,
   Bot,
+  ChevronRight,
+  ChevronDown,
   Code2,
+  Compass,
   FileSearch,
   Globe,
   Handshake,
@@ -21,32 +24,58 @@ import {
   Sparkles,
   Star,
   Target,
+  Terminal,
   User,
   Wrench,
 } from "lucide-react";
 
-const PLATFORM_METRICS = [
+const MARQUEE_METRICS = [
   {
     value: "12+",
     label: "Unified Studio Workbenches",
+    href: "/ai-content-writer",
     icon: Layers,
     accent: "from-[#5271FF] to-[#3B6EF5]",
   },
   {
     value: "90+",
     label: "Free Local .ZIP SEO Tools",
+    href: "/tools",
     icon: Wrench,
     accent: "from-indigo-500 to-blue-600",
   },
   {
+    value: "Prompts",
+    label: "Tested AI & SEO Prompt Library",
+    href: "/prompts",
+    icon: Terminal,
+    accent: "from-violet-500 to-indigo-600",
+  },
+  {
     value: "10+",
     label: "Social & Email Channels",
+    href: "/studio/social",
     icon: Share2,
     accent: "from-sky-500 to-indigo-600",
   },
   {
+    value: "Blogs",
+    label: "In-Depth AI SEO Guides",
+    href: "/blogs",
+    icon: BookOpen,
+    accent: "from-blue-600 to-cyan-500",
+  },
+  {
+    value: "Playbooks",
+    label: "Free Templates & Resources",
+    href: "/free-ai-resources",
+    icon: Compass,
+    accent: "from-amber-500 to-orange-500",
+  },
+  {
     value: "3-in-1",
     label: "SEO, GEO & AEO Search Ready",
+    href: "/studio/on-page",
     icon: Globe,
     accent: "from-emerald-500 to-teal-600",
   },
@@ -101,7 +130,7 @@ const EVOLUTION_STEPS = [
     era: "Phase 01 · Foundation",
     title: "Battle-Tested Guides & Free AI Resources",
     detail:
-      "Started by publishing practical, real-world AI and SEO playbooks, templates, and free resources without paywalls or fluff.",
+      "Started by publishing practical, real-world AI and SEO playbooks, prompts, templates, and free resources without paywalls or fluff.",
     active: false,
   },
   {
@@ -277,9 +306,76 @@ const SOCIAL_PLATFORMS = [
   },
 ];
 
-export default function AboutPageContent() {
-  const prefersReducedMotion = useReducedMotion();
+function MetricCard({ item }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      className="group relative flex w-[232px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 px-5 py-5 text-center shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#5271FF]/60 hover:shadow-lg dark:border-slate-800 dark:bg-[#0E1525]/95 dark:hover:border-[#5271FF]/60"
+    >
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${item.accent} opacity-80 transition group-hover:opacity-100`}
+      />
+      <div
+        className={`mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${item.accent} text-white shadow-sm`}
+      >
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </div>
+      <p className="whitespace-nowrap text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+        {item.value}
+      </p>
+      <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
+        {item.label}
+      </p>
+    </Link>
+  );
+}
 
+function SignalConnector({ delayClass }) {
+  return (
+    <>
+      {/* Desktop Horizontal Pulsing Bridge directly between cards */}
+      <div
+        aria-hidden="true"
+        className="relative hidden w-12 shrink-0 items-center justify-center lg:flex xl:w-16"
+      >
+        {/* Socket on Left Card Edge */}
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-[#5271FF] bg-white shadow-xs dark:bg-[#0E1525]" />
+        {/* Glowing Connecting Track + Traveling Signal Pulse */}
+        <div className="relative h-[2px] flex-1 overflow-hidden bg-slate-200 dark:bg-slate-800">
+          <div className="h-full w-full bg-gradient-to-r from-[#4361EE]/40 via-[#5271FF] to-emerald-400/70" />
+          <span
+            className={`about-signal-dot-h absolute top-1/2 left-0 h-2 w-6 -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-[#5271FF] to-sky-300 shadow-[0_0_10px_#5271FF] ${delayClass}`}
+          />
+        </div>
+        {/* Directional Node Arrow into Next Card */}
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#5271FF]/50 bg-[#5271FF]/15 text-[#4361EE] dark:text-[#9aabff]">
+          <ChevronRight className="h-3.5 w-3.5" />
+        </span>
+      </div>
+
+      {/* Mobile Vertical Pulsing Bridge directly between cards */}
+      <div
+        aria-hidden="true"
+        className="relative flex h-10 w-full flex-col items-center justify-center lg:hidden"
+      >
+        <span className="h-2 w-2 shrink-0 rounded-full border-2 border-[#5271FF] bg-white dark:bg-[#0E1525]" />
+        <div className="relative w-[2px] flex-1 overflow-hidden bg-slate-200 dark:bg-slate-800">
+          <div className="h-full w-full bg-gradient-to-b from-[#4361EE]/50 via-[#5271FF] to-emerald-400/70" />
+          <span
+            className={`about-signal-dot-v absolute left-1/2 top-0 h-5 w-2 -translate-x-1/2 rounded-full bg-gradient-to-b from-transparent via-[#5271FF] to-sky-300 ${delayClass}`}
+          />
+        </div>
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#5271FF]/50 bg-[#5271FF]/15 text-[#4361EE] dark:text-[#9aabff]">
+          <ChevronDown className="h-3.5 w-3.5" />
+        </span>
+      </div>
+    </>
+  );
+}
+
+export default function AboutPageContent() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-[#eef3fc]/70 to-indigo-50/30 dark:from-[#070B16] dark:via-[#0B1221] dark:to-[#0E172C]">
       <style>{`
@@ -287,16 +383,56 @@ export default function AboutPageContent() {
           0%, 100% { width: 58%; opacity: 0.85; }
           50% { width: 88%; opacity: 1; }
         }
-        @keyframes aboutTrackPulse {
-          0% { transform: translateX(-20%); opacity: 0; }
-          15% { opacity: 1; }
-          85% { opacity: 1; }
-          100% { transform: translateX(120%); opacity: 0; }
+        @keyframes aboutMarqueeScroll {
+          0% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(-50%, 0, 0); }
+        }
+        @keyframes aboutSignalFlowH {
+          0% { transform: translate(-100%, -50%); opacity: 0; }
+          20% { opacity: 1; }
+          80% { opacity: 1; }
+          100% { transform: translate(260%, -50%); opacity: 0; }
+        }
+        @keyframes aboutSignalFlowV {
+          0% { transform: translate(-50%, -100%); opacity: 0; }
+          20% { opacity: 1; }
+          80% { opacity: 1; }
+          100% { transform: translate(-50%, 240%); opacity: 0; }
+        }
+        .about-hero-underline {
+          width: 72%;
+          animation: aboutHeroUnderline 3.6s ease-in-out infinite;
+        }
+        .about-marquee-track {
+          display: flex;
+          width: max-content;
+          animation: aboutMarqueeScroll 34s linear infinite;
+          will-change: transform;
+        }
+        .about-marquee-wrap:hover .about-marquee-track {
+          animation-play-state: paused;
+        }
+        .about-signal-dot-h {
+          animation: aboutSignalFlowH 2.4s ease-in-out infinite;
+        }
+        .about-signal-dot-v {
+          animation: aboutSignalFlowV 2.4s ease-in-out infinite;
+        }
+        .about-signal-delay {
+          animation-delay: 1.1s;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .about-hero-underline,
+          .about-marquee-track,
+          .about-signal-dot-h,
+          .about-signal-dot-v {
+            animation: none !important;
+          }
         }
       `}</style>
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        {/* 1. HERO + BALANCED 4-STAT PROOF BAR */}
+        {/* 1. HERO + INFINITE ECOSYSTEM METRICS MARQUEE */}
         <section className="mb-24 flex flex-col items-center text-center">
           {/* Eyebrow Pill — strictly stacked above H1 */}
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-4 py-1.5 text-xs font-bold tracking-wider text-[#4361EE] uppercase dark:border-[#5271FF]/40 dark:bg-[#5271FF]/15 dark:text-[#9aabff]">
@@ -311,13 +447,7 @@ export default function AboutPageContent() {
             </h1>
             <div
               aria-hidden="true"
-              className="mt-3 h-1.5 rounded-full bg-gradient-to-r from-[#5271FF] via-indigo-500 to-sky-400"
-              style={{
-                width: "72%",
-                animation: prefersReducedMotion
-                  ? "none"
-                  : "aboutHeroUnderline 3.6s ease-in-out infinite",
-              }}
+              className="about-hero-underline mt-3 h-1.5 rounded-full bg-gradient-to-r from-[#5271FF] via-indigo-500 to-sky-400"
             />
           </div>
 
@@ -355,38 +485,29 @@ export default function AboutPageContent() {
             </Link>
           </div>
 
-          {/* 4-Stat Proof Bar — Strictly Uniform Height, Single-Line Metrics, Elevated Craft */}
-          <div className="mt-14 grid w-full grid-cols-2 gap-4 lg:grid-cols-4">
-            {PLATFORM_METRICS.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <motion.div
-                  key={item.label}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: 0.35, delay: idx * 0.06 }}
-                  className="group relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#5271FF]/50 hover:shadow-lg dark:border-slate-800 dark:bg-[#0E1525]/95 dark:hover:border-[#5271FF]/50"
-                >
-                  {/* Top Gradient Accent Bar */}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${item.accent} opacity-80 transition group-hover:opacity-100`}
-                  />
-                  <div
-                    className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${item.accent} text-white shadow-sm`}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                  <p className="whitespace-nowrap text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-                    {item.value}
-                  </p>
-                  <p className="mt-1.5 text-xs font-medium text-slate-600 sm:text-[13px] dark:text-slate-400">
-                    {item.label}
-                  </p>
-                </motion.div>
-              );
-            })}
+          {/* Infinite Horizontal Marquee — Tools, Prompts, Studio, Blogs, Playbooks & Search */}
+          <div
+            aria-label="Platform capabilities marquee"
+            className="about-marquee-wrap relative mt-14 w-full overflow-hidden py-2"
+            style={{
+              maskImage:
+                "linear-gradient(to right, transparent, black 7%, black 93%, transparent)",
+              WebkitMaskImage:
+                "linear-gradient(to right, transparent, black 7%, black 93%, transparent)",
+            }}
+          >
+            <div className="about-marquee-track gap-4">
+              <div className="flex shrink-0 gap-4 pr-4">
+                {MARQUEE_METRICS.map((item) => (
+                  <MetricCard key={`a-${item.label}`} item={item} />
+                ))}
+              </div>
+              <div aria-hidden="true" className="flex shrink-0 gap-4 pr-4">
+                {MARQUEE_METRICS.map((item) => (
+                  <MetricCard key={`b-${item.label}`} item={item} />
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -542,16 +663,9 @@ export default function AboutPageContent() {
           </div>
         </section>
 
-        {/* 4. HUMAN-AI COLLABORATION — RESTORED CLEAN EDITORIAL MANIFESTO */}
+        {/* 4. HUMAN-AI COLLABORATION — CLEAN EDITORIAL MANIFESTO */}
         <section className="mb-24">
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.45 }}
-            className="relative overflow-hidden rounded-3xl border border-blue-200/80 bg-gradient-to-br from-slate-50 via-white to-blue-50/50 p-10 shadow-xl sm:p-14 lg:p-16 dark:border-slate-800 dark:from-[#0E1525] dark:via-[#111A30] dark:to-[#0C1324]"
-          >
-            {/* Subtle ambient glow accents (no clutter) */}
+          <div className="relative overflow-hidden rounded-3xl border border-blue-200/80 bg-gradient-to-br from-slate-50 via-white to-blue-50/50 p-10 shadow-xl sm:p-14 lg:p-16 dark:border-slate-800 dark:from-[#0E1525] dark:via-[#111A30] dark:to-[#0C1324]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[#5271FF]/10 blur-3xl dark:bg-[#5271FF]/15"
@@ -600,12 +714,12 @@ export default function AboutPageContent() {
                 </p>
               </div>
             </div>
-          </motion.div>
+          </div>
         </section>
 
-        {/* 5. HOW WE EVOLVED — ANIMATED CONNECTED-NODE SIGNAL TIMELINE */}
+        {/* 5. HOW WE EVOLVED — INLINE CONNECTED CARDS WITH PULSING SIGNAL BRIDGES */}
         <section className="mb-24">
-          <div className="mx-auto mb-14 max-w-3xl text-center">
+          <div className="mx-auto mb-12 max-w-3xl text-center">
             <p className="text-xs font-bold tracking-[0.12em] text-[#4361EE] uppercase dark:text-[#8fa3ff]">
               How We Evolved
             </p>
@@ -614,99 +728,72 @@ export default function AboutPageContent() {
             </h2>
           </div>
 
-          <div className="relative">
-            {/* Desktop Horizontal Connected Track + Moving Light Pulse */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-7 right-[16.666%] left-[16.666%] hidden h-[2px] overflow-hidden rounded-full bg-slate-200 md:block dark:bg-slate-800"
-            >
-              <div className="h-full w-full bg-gradient-to-r from-[#4361EE]/40 via-[#5271FF] to-emerald-400/80" />
-              {!prefersReducedMotion && (
+          <div className="flex flex-col items-stretch lg:flex-row">
+            {EVOLUTION_STEPS.map((item, idx) => (
+              <React.Fragment key={item.step}>
+                {/* Connected Phase Card (Node integrated directly inside the card) */}
                 <div
-                  className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white to-transparent opacity-90"
-                  style={{
-                    animation: "aboutTrackPulse 3.4s ease-in-out infinite",
-                  }}
-                />
-              )}
-            </div>
-
-            {/* Mobile Vertical Connected Track */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-7 bottom-7 left-7 w-[2px] bg-gradient-to-b from-[#4361EE]/50 via-[#5271FF] to-emerald-500/80 md:hidden"
-            />
-
-            <div className="grid gap-8 md:grid-cols-3 md:gap-6">
-              {EVOLUTION_STEPS.map((item, idx) => (
-                <motion.div
-                  key={item.step}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.4, delay: idx * 0.12 }}
-                  className="relative flex items-start gap-5 md:flex-col md:items-center md:gap-0"
+                  className={`relative flex flex-1 flex-col justify-between overflow-hidden rounded-2xl border p-6 transition duration-200 hover:-translate-y-1 ${
+                    item.active
+                      ? "border-[#5271FF]/60 bg-gradient-to-b from-white to-blue-50/50 shadow-lg shadow-[#5271FF]/15 dark:border-[#5271FF]/60 dark:from-[#111B33] dark:to-[#0E1525]"
+                      : "border-slate-200/90 bg-white shadow-sm hover:border-[#5271FF]/40 hover:shadow-md dark:border-slate-800 dark:bg-[#0E1525]"
+                  }`}
                 >
-                  {/* Connected Milestone Node */}
-                  <div className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center md:mb-6">
-                    {/* Active Radar Pulse Ring on Current Phase */}
-                    {item.active && !prefersReducedMotion && (
-                      <>
+                  <div>
+                    {/* Integrated Phase Node Header */}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
                         <span
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-full bg-[#5271FF]/35 animate-ping"
-                        />
+                          className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-extrabold ${
+                            item.active
+                              ? "bg-gradient-to-br from-[#4361EE] to-[#5271FF] text-white shadow-sm shadow-[#5271FF]/40"
+                              : "border border-[#5271FF]/40 bg-[#5271FF]/10 text-[#4361EE] dark:text-[#9aabff]"
+                          }`}
+                        >
+                          {item.active && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-0 rounded-full bg-[#5271FF]/40 animate-ping"
+                            />
+                          )}
+                          <span className="relative z-10">{item.step}</span>
+                        </span>
                         <span
-                          aria-hidden="true"
-                          className="absolute -inset-1.5 rounded-full border border-[#5271FF]/40"
-                        />
-                      </>
-                    )}
+                          className={`font-mono text-[11px] font-bold tracking-wider uppercase ${
+                            item.active
+                              ? "text-[#4361EE] dark:text-[#9aabff]"
+                              : "text-slate-500 dark:text-slate-400"
+                          }`}
+                        >
+                          {item.era}
+                        </span>
+                      </div>
 
-                    <div
-                      className={`relative flex h-14 w-14 items-center justify-center rounded-full border-2 font-mono text-sm font-extrabold shadow-md transition ${
-                        item.active
-                          ? "border-[#5271FF] bg-gradient-to-br from-[#4361EE] to-[#5271FF] text-white shadow-[#5271FF]/40"
-                          : "border-[#5271FF]/40 bg-white text-[#4361EE] dark:border-[#5271FF]/50 dark:bg-[#0E1525] dark:text-[#9aabff]"
-                      }`}
-                    >
-                      {item.step}
-                    </div>
-                  </div>
-
-                  {/* Connected Node Card */}
-                  <div
-                    className={`relative flex-1 overflow-hidden rounded-2xl border p-6 text-left transition duration-200 hover:-translate-y-1 md:w-full md:text-center ${
-                      item.active
-                        ? "border-[#5271FF]/50 bg-gradient-to-b from-white to-blue-50/50 shadow-lg shadow-[#5271FF]/10 dark:border-[#5271FF]/50 dark:from-[#111B33] dark:to-[#0E1525]"
-                        : "border-slate-200/90 bg-white shadow-sm hover:border-[#5271FF]/40 hover:shadow-md dark:border-slate-800 dark:bg-[#0E1525]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 md:justify-center">
                       {item.active && (
-                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          Live
+                        </span>
                       )}
-                      <span
-                        className={`font-mono text-[11px] font-bold tracking-wider uppercase ${
-                          item.active
-                            ? "text-[#4361EE] dark:text-[#9aabff]"
-                            : "text-slate-500 dark:text-slate-400"
-                        }`}
-                      >
-                        {item.era}
-                      </span>
                     </div>
 
-                    <h3 className="mt-3 text-lg font-extrabold text-slate-900 dark:text-white">
+                    <h3 className="mt-4 text-lg font-extrabold text-slate-900 dark:text-white">
                       {item.title}
                     </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                       {item.detail}
                     </p>
                   </div>
-                </motion.div>
-              ))}
-            </div>
+                </div>
+
+                {/* Pulsing Signal Bridge directly connecting Card 1 -> Card 2 -> Card 3 */}
+                {idx < EVOLUTION_STEPS.length - 1 && (
+                  <SignalConnector
+                    delayClass={idx === 1 ? "about-signal-delay" : ""}
+                  />
+                )}
+              </React.Fragment>
+            ))}
           </div>
         </section>
 
