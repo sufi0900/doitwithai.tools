@@ -52,7 +52,7 @@ const SIM_PROMPT =
   "Minimalist dark-mode developer workstation with ultrawide code monitor, warm tungsten desk lamp, shallow depth of field, 35mm editorial photography";
 
 const REALISTIC_PHOTO_SRC =
-  "https://assets.doitwithai.tools/images/writer-landing/ai-photo-studio-result.jpg";
+  "https://assets.doitwithai.tools/images/writer-landing/ai-photo-studio-result.jpeg";
 
 const PALETTE_PRESETS: Array<{
   id: BlogInfographicConfig["paletteId"];

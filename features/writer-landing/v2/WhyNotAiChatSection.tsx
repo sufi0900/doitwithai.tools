@@ -4,9 +4,9 @@ import React, { useEffect, useState } from "react";
 import { Check, Sparkles, X } from "lucide-react";
 
 const LEFT_PHOTO_URL =
-  "https://assets.doitwithai.tools/images/writer-landing/manual-chat-overwhelmed.jpg";
+  "https://assets.doitwithai.tools/images/writer-landing/manual-chat-overwhelmed.jpeg";
 const RIGHT_PHOTO_URL =
-  "https://assets.doitwithai.tools/images/writer-landing/content-writer-happy.jpg";
+  "https://assets.doitwithai.tools/images/writer-landing/content-writer-happy.jpeg";
 
 interface FloatingCardItem {
   title: string;
