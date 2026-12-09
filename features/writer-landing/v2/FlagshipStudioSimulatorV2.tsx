@@ -17,285 +17,30 @@ import {
   List,
   type LucideIcon,
   MessageCircle,
-  Monitor,
   Plus,
-  RefreshCw,
   Repeat2,
   RotateCcw,
   Search,
   Share2,
-  Smartphone,
   Sparkles,
   Underline,
   Wand2,
 } from "lucide-react";
-
-type TabId = "editor" | "score" | "meta" | "readability" | "keywords" | "social";
-type BlockKind = "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "ul";
-
-interface EditorBlock {
-  id: string;
-  kind: BlockKind;
-  text: string;
-  bold?: boolean;
-  italic?: boolean;
-  underline?: boolean;
-}
-
-const INITIAL_BLOCKS: EditorBlock[] = [
-  {
-    id: "b1",
-    kind: "h1",
-    text: "How to Write Perfect Meta Descriptions with AI (2026 Guide)",
-  },
-  {
-    id: "b2",
-    kind: "p",
-    text: "A high-converting meta description aligns directly with searcher intent, stays within Google's 920px desktop and 680px mobile limits, and gives readers a concrete reason to click before scanning competing results.",
-  },
-  {
-    id: "b3",
-    kind: "h2",
-    text: "Why Pixel Width Matters More Than Character Count",
-  },
-  {
-    id: "b4",
-    kind: "p",
-    text: "Google truncates search snippets based on rendered pixel width—not a fixed character cap. Wide characters like 'W' and 'M' consume nearly twice the space of 'i' or 'l', which is why live SERP previews prevent awkward mid-sentence cutoffs.",
-  },
-  {
-    id: "b5",
-    kind: "h3",
-    text: "3-Step Formula for Higher Organic CTR",
-  },
-  {
-    id: "b6",
-    kind: "ul",
-    text: "• Front-load your primary keyword within the first 70 characters\n• State one verifiable benefit, metric, or workflow outcome\n• Pair desktop and mobile SERP checks before publishing",
-  },
-];
-
-interface NlpTerm {
-  term: string;
-  used: number;
-  target: number;
-}
-
-const INITIAL_NLP_TERMS: NlpTerm[] = [
-  { term: "meta description", used: 4, target: 4 },
-  { term: "organic CTR", used: 3, target: 3 },
-  { term: "pixel width", used: 2, target: 2 },
-  { term: "search intent", used: 2, target: 2 },
-  { term: "SERP snippet", used: 1, target: 2 },
-  { term: "AI Overviews", used: 1, target: 2 },
-  { term: "mobile truncation", used: 0, target: 1 },
-  { term: "FAQPage schema", used: 0, target: 1 },
-  { term: "click-through rate", used: 2, target: 2 },
-  { term: "Brand DNA", used: 1, target: 1 },
-];
-
-interface ReadabilitySentence {
-  id: string;
-  lead: string;
-  severity: "very-hard" | "hard" | "wordy" | "clean";
-  original: string;
-  simplified: string;
-}
-
-const INITIAL_READABILITY_SENTENCES: ReadabilitySentence[] = [
-  {
-    id: "r1",
-    lead: "Collect",
-    severity: "clean",
-    original:
-      "page-level data: URL, headline, primary keyword, and a brief outline of the page's core value.",
-    simplified:
-      "page-level data: URL, headline, primary keyword, and a brief outline of the page's core value.",
-  },
-  {
-    id: "r2",
-    lead: "Generate",
-    severity: "very-hard",
-    original:
-      "the snippet by feeding structured page-level metadata, primary keywords, and competing SERP signals into the generator while simultaneously enforcing pixel-width thresholds and brand-voice constraints.",
-    simplified:
-      "the snippet by feeding your URL, keyword, and outline into Studio. Keep length between 150–160 characters so Google shows the full message.",
-  },
-  {
-    id: "r3",
-    lead: "Validate",
-    severity: "very-hard",
-    original:
-      "quality systematically by benchmarking the draft against top-ranking competitor snippets, eliminating repetitive phrasing, and confirming alignment with your H1 headline before publishing.",
-    simplified:
-      "quality against top search results. Remove filler words and confirm alignment with your H1 headline.",
-  },
-  {
-    id: "r4",
-    lead: "Deploy",
-    severity: "hard",
-    original:
-      "and test: insert the snippet into your CMS, run a Google Search Console preview, and watch click-through rate over the next 30 days.",
-    simplified:
-      "and test in your CMS. Track click-through rate in Google Search Console over the next 30 days.",
-  },
-  {
-    id: "r5",
-    lead: "Refresh",
-    severity: "wordy",
-    original:
-      "underperforming pages in order to achieve significantly better organic visibility by basically reviewing CTR drops on a monthly cadence.",
-    simplified: "underperforming pages every month to lift organic click-through rate.",
-  },
-];
-
-interface KeywordRow {
-  keyword: string;
-  volume: string;
-  kd: number;
-  intent: "Commercial" | "Informational";
-  opportunity: "High" | "Medium";
-}
-
-const KEYWORD_ROWS: KeywordRow[] = [
-  {
-    keyword: "ai meta description generator",
-    volume: "14,800",
-    kd: 28,
-    intent: "Commercial",
-    opportunity: "High",
-  },
-  {
-    keyword: "meta description pixel width checker",
-    volume: "6,400",
-    kd: 21,
-    intent: "Commercial",
-    opportunity: "High",
-  },
-  {
-    keyword: "how to optimize articles for ai overviews",
-    volume: "9,200",
-    kd: 32,
-    intent: "Informational",
-    opportunity: "High",
-  },
-  {
-    keyword: "topical map seo template 2026",
-    volume: "5,100",
-    kd: 25,
-    intent: "Informational",
-    opportunity: "High",
-  },
-  {
-    keyword: "internal linking audit checklist",
-    volume: "4,300",
-    kd: 36,
-    intent: "Informational",
-    opportunity: "Medium",
-  },
-];
-
-interface SocialChannelPack {
-  id: string;
-  name: string;
-  handle: string;
-  brandBg: string;
-  format: string;
-  badge: string;
-  headline: string;
-  body: string;
-  slideBullets: string[];
-  stats: { likes: string; comments: string; shares: string };
-  meta: string;
-}
-
-const SOCIAL_PACKS: SocialChannelPack[] = [
-  {
-    id: "linkedin",
-    name: "LinkedIn",
-    handle: "YourBrand · Growth & SEO",
-    brandBg: "#0A66C2",
-    format: "6-Slide Carousel + Post",
-    badge: "1080×1350",
-    headline: "Why 90% of AI blog posts get skipped by Google AI Overviews",
-    body: "Most teams prompt a blank chat box and hope it ranks.\n\nHere is the 4-step workflow we use instead:\n1. Pull live SERP gaps + sitemap internal links first\n2. Lead every H2 with a 40-word direct answer\n3. Pair sections with branded inline infographics\n4. Validate pixel width + JSON-LD before publishing\n\nSave this checklist for your next pillar guide.",
-    slideBullets: [
-      "01 · Ground in live SERP + sitemap URLs",
-      "02 · Lead every H2 with a 40-word answer",
-      "03 · Ship valid FAQPage JSON-LD + visuals",
-    ],
-    stats: { likes: "418", comments: "47", shares: "89" },
-    meta: "Carousel Slide 1/6 · Brand DNA Active",
-  },
-  {
-    id: "x",
-    name: "X (Twitter)",
-    handle: "@yourbrand",
-    brandBg: "#0F172A",
-    format: "5-Post Thread",
-    badge: "Thread",
-    headline: "1/ Stop counting meta description characters. Google truncates by PIXELS.",
-    body: "Desktop cuts off at ~920px. Mobile cuts off at ~680px.\n\nIf your value prop sits past character 115, mobile searchers never see it.\n\nHere's the exact 3-part formula to lift organic CTR without clickbait:",
-    slideBullets: [
-      "Desktop safe limit: 920px (~155 chars)",
-      "Mobile safe limit: 680px (~118 chars)",
-      "Front-load primary keyword in first 70 chars",
-    ],
-    stats: { likes: "1.2K", comments: "64", shares: "312" },
-    meta: "Tweet 1 of 5 · 238/280 chars",
-  },
-  {
-    id: "instagram",
-    name: "Instagram",
-    handle: "@yourbrand.hq",
-    brandBg: "#E1306C",
-    format: "Visual Carousel Pack",
-    badge: "4:5 Visual",
-    headline: "Meta Description Formula That Doubles Organic Clicks",
-    body: "Swipe through the exact 3-line framework:\n• Hook with the concrete outcome\n• Mirror the reader's exact query\n• End with a friction-free proof point\n\n#SEO #ContentMarketing #AISEO #DigitalMarketing",
-    slideBullets: [
-      "Slide 1 · Hook with the concrete outcome",
-      "Slide 2 · Match exact searcher intent",
-      "Slide 3 · Test 680px mobile wrap live",
-    ],
-    stats: { likes: "892", comments: "34", shares: "156" },
-    meta: "5 Visual Slides Ready · WCAG Alt Included",
-  },
-  {
-    id: "youtube",
-    name: "YouTube",
-    handle: "YourBrand Studio",
-    brandBg: "#FF0000",
-    format: "60s Short Script",
-    badge: "Shorts Script",
-    headline: "[0:00–0:05 HOOK] Your blog post is ranking #4 — here's why nobody is clicking.",
-    body: "[0:05–0:25] Google rewrites 60%+ of lazy meta descriptions because they don't match search intent or overflow 680px on mobile.\n[0:25–0:50] Fix it in 30 seconds: put your target keyword in the first 70 characters and test pixel width before hitting publish.",
-    slideBullets: [
-      "0:00 · Pattern-interrupt CTR hook",
-      "0:12 · Live desktop vs mobile SERP split",
-      "0:45 · 30-second pixel-check CTA",
-    ],
-    stats: { likes: "2.4K", comments: "118", shares: "410" },
-    meta: "Est. Duration: 54s · Visual Cue Sheet Ready",
-  },
-  {
-    id: "email",
-    name: "Email",
-    handle: "Weekly Growth Brief",
-    brandBg: "#10B981",
-    format: "Newsletter Brief",
-    badge: "HTML Ready",
-    headline: "Subject: The 150-character fix lifting organic CTR this quarter",
-    body: "Hi there,\n\nWe just published a step-by-step teardown on writing meta descriptions that survive Google's mobile truncation and earn AI Overview citations.\n\nInside the guide: live pixel limits, before/after rewrites, and a copyable QA checklist.",
-    slideBullets: [
-      "Open rate benchmark: 44.2% (+8.1%)",
-      "1-click clean HTML + Markdown export",
-      "Direct CTA linked to your new pillar guide",
-    ],
-    stats: { likes: "44% Open", comments: "6.8% CTR", shares: "Ready" },
-    meta: "Preview text: 78 chars · Ready to export",
-  },
-];
+import {
+  FEATURED_COVER_URL,
+  INITIAL_BLOCKS,
+  INITIAL_NLP_TERMS,
+  INITIAL_READABILITY_SENTENCES,
+  KEYWORD_ROWS,
+  SOCIAL_PACKS,
+  type BlockKind,
+  type EditorBlock,
+  type NlpTerm,
+  type ReadabilitySentence,
+  type TabId,
+} from "./simulatorData";
+import { SimulatorScoreTab } from "./SimulatorScoreTab";
+import { SimulatorMetaSerpTab } from "./SimulatorMetaSerpTab";
 
 function SocialPlatformIcon({ id, className = "h-4 w-4" }: { id: string; className?: string }) {
   if (id === "linkedin") {
@@ -357,11 +102,14 @@ export default function FlagshipStudioSimulatorV2() {
   // Tab 1: Pure Plain-Paper Rich-Text Editor
   const [blocks, setBlocks] = useState<EditorBlock[]>(INITIAL_BLOCKS);
   const [selectedBlockId, setSelectedBlockId] = useState<string>("b2");
+  const [coverImgError, setCoverImgError] = useState(false);
 
-  // Tab 2: Content Score & NLP
+  // Tab 2: Content Score & NLP + E-E-A-T Animation
   const [nlpTerms, setNlpTerms] = useState<NlpTerm[]>(INITIAL_NLP_TERMS);
   const [benchmarking, setBenchmarking] = useState(false);
   const [benchmarked, setBenchmarked] = useState(false);
+  const [scoreAnimReady, setScoreAnimReady] = useState(false);
+  const [displayScore, setDisplayScore] = useState(0);
 
   // Tab 3: Meta & SERP
   const [metaTitle, setMetaTitle] = useState(
@@ -407,6 +155,50 @@ export default function FlagshipStudioSimulatorV2() {
 
   const nlpCoveredCount = nlpTerms.filter((t) => t.used >= t.target).length;
   const contentScore = Math.min(98, 66 + nlpCoveredCount * 3 + (benchmarked ? 4 : 0));
+
+  useEffect(() => {
+    if (activeTab !== "score") {
+      setScoreAnimReady(false);
+      setDisplayScore(0);
+      return;
+    }
+
+    setScoreAnimReady(false);
+    setDisplayScore(0);
+
+    const startTimer = window.setTimeout(() => {
+      setScoreAnimReady(true);
+    }, 65);
+
+    let rafId = 0;
+    const duration = 700;
+    const startTime = performance.now() + 65;
+
+    const tick = (now: number) => {
+      if (now < startTime) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      const progress = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayScore(Math.round(contentScore * eased));
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.clearTimeout(startTimer);
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab === "score" && scoreAnimReady) {
+      setDisplayScore(contentScore);
+    }
+  }, [contentScore, activeTab, scoreAnimReady]);
 
   const filteredKeywords = useMemo(() => {
     if (kwFilter === "all") return KEYWORD_ROWS;
@@ -494,7 +286,8 @@ export default function FlagshipStudioSimulatorV2() {
   const titlePx = Math.round(metaTitle.length * 9.2);
   const descPx = Math.round(metaDesc.length * 5.9);
   const arcCircumference = Math.PI * 66;
-  const arcOffset = arcCircumference * (1 - contentScore / 100);
+  const animatedScorePct = scoreAnimReady ? contentScore : 0;
+  const arcOffset = arcCircumference * (1 - animatedScorePct / 100);
   const dots = ".".repeat(dotCount);
 
   const veryHardCount = sentences.filter((s) => s.severity === "very-hard").length;
@@ -566,9 +359,9 @@ export default function FlagshipStudioSimulatorV2() {
             })}
           </aside>
 
-          {/* Main Interactive Area */}
-          <div className="flex min-w-0 flex-col bg-white dark:bg-[#0B1222]">
-            {/* TAB 1: SEAMLESS PLAIN-PAPER EDITOR (H1-H6, ZERO SEPARATION BOXES) */}
+          {/* Main Interactive Area — Consistent Fixed Height Across All 6 Tabs */}
+          <div className="flex min-h-[580px] min-w-0 flex-col bg-white dark:bg-[#0B1222] lg:h-[620px]">
+            {/* TAB 1: SEAMLESS PLAIN-PAPER EDITOR */}
             {activeTab === "editor" && (
               <div className="flex h-full flex-col">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/95 bg-slate-50/80 px-4 py-2.5 dark:border-slate-800 dark:bg-[#0F172A]/80">
@@ -675,22 +468,37 @@ export default function FlagshipStudioSimulatorV2() {
                 </div>
 
                 {/* Seamless Plain-Paper Article Sheet */}
-                <div className="max-h-[560px] space-y-5 overflow-y-auto px-6 py-6 sm:px-10">
-                  <div className="relative overflow-hidden rounded-2xl border border-[#5271FF]/30 bg-gradient-to-br from-[#1D3CE0] via-[#2B52F5] to-[#0F1F5C] p-6 text-center text-white shadow-lg sm:p-8">
-                    <div className="relative mx-auto max-w-xl">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-100">
-                        Featured Image · 1200×630 · WCAG Alt 100/100
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6 sm:px-10">
+                  <figure className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-900 shadow-lg dark:border-slate-800">
+                    {!coverImgError ? (
+                      <img
+                        src={FEATURED_COVER_URL}
+                        alt="Modern sunlit editorial desk with sleek laptop displaying analytics curves and ceramic espresso cup"
+                        onError={() => setCoverImgError(true)}
+                        className="aspect-[16/9] max-h-[250px] w-full object-cover object-center"
+                      />
+                    ) : (
+                      <div className="flex aspect-[16/9] max-h-[250px] w-full flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-[#132044] to-slate-950 p-6 text-center text-white">
+                        <Sparkles className="h-6 w-6 text-[#93B4FF]" />
+                        <p className="mt-2 text-sm font-bold">Editorial Featured Cover · 16:9</p>
+                        <p className="mt-1 text-xs text-slate-300">
+                          AI-generated photography ready for Google Discover &amp; Open Graph
+                        </p>
+                      </div>
+                    )}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent px-4 pb-3 pt-10">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/65 px-2.5 py-1 text-[10px] font-bold tracking-wide text-white backdrop-blur-sm">
+                        <Sparkles size={11} className="text-[#93B4FF]" />
+                        AI Editorial Cover · 16:9
                       </span>
-                      <p className="mt-3 text-lg font-extrabold tracking-tight sm:text-2xl">
-                        How to Write Perfect Meta Descriptions with AI
-                      </p>
-                      <p className="mt-1.5 text-xs text-blue-100/85">
-                        Auto-generated in your Brand DNA · Ready for Google Discover &amp; Open Graph
-                      </p>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-1 text-[10px] font-bold text-emerald-200 backdrop-blur-sm">
+                        <CheckCircle2 size={11} />
+                        WCAG Alt 100/100
+                      </span>
                     </div>
-                  </div>
+                  </figure>
 
-                  {/* Seamless Document Blocks — Zero Borders or Box Separations */}
+                  {/* Seamless Document Blocks */}
                   <div className="space-y-3">
                     {blocks.map((block) => {
                       const styleClasses = [
@@ -718,9 +526,9 @@ export default function FlagshipStudioSimulatorV2() {
                           onClick={() => setSelectedBlockId(block.id)}
                           rows={
                             block.kind === "ul"
-                              ? Math.max(2, block.text.split("\n").length)
+                              ? Math.max(3, block.text.split("\n").length)
                               : block.kind === "p"
-                                ? Math.max(2, Math.ceil(block.text.length / 95))
+                                ? Math.max(2, Math.ceil(block.text.length / 92))
                                 : 1
                           }
                           value={block.text}
@@ -756,15 +564,23 @@ export default function FlagshipStudioSimulatorV2() {
                           <td className="px-3.5 py-2.5">680px max</td>
                           <td className="px-3.5 py-2.5">115–125 characters</td>
                         </tr>
+                        <tr>
+                          <td className="px-3.5 py-2.5 font-semibold text-slate-900 dark:text-white">
+                            AI Overview Lead
+                          </td>
+                          <td className="px-3.5 py-2.5">40–55 words</td>
+                          <td className="px-3.5 py-2.5">Direct answer under H2</td>
+                        </tr>
                       </tbody>
                     </table>
                   </div>
 
+                  {/* Frequently Asked Questions */}
                   <div className="pt-2">
                     <h3 className="text-base font-bold text-slate-900 dark:text-white">
                       Frequently Asked Questions
                     </h3>
-                    <div className="mt-2.5 space-y-2.5 text-xs leading-relaxed">
+                    <div className="mt-2.5 space-y-3 text-xs leading-relaxed">
                       <div>
                         <p className="font-bold text-slate-900 dark:text-white">
                           Does Google always display my custom meta description?
@@ -774,7 +590,37 @@ export default function FlagshipStudioSimulatorV2() {
                           query within 680px–920px without keyword stuffing.
                         </p>
                       </div>
+                      <div>
+                        <p className="font-bold text-slate-900 dark:text-white">
+                          Should meta descriptions include a call to action?
+                        </p>
+                        <p className="text-slate-600 dark:text-slate-400">
+                          Yes—pair one concrete outcome (such as a checklist, benchmark, or template)
+                          with an active verb so searchers immediately know what they will gain.
+                        </p>
+                      </div>
                     </div>
+                  </div>
+
+                  {/* Editorial Author Authority Byline */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-8 w-8 place-items-center rounded-full bg-[#5271FF]/15 text-xs font-extrabold text-[#4A6CF7] dark:text-[#93B4FF]">
+                        EV
+                      </span>
+                      <div className="leading-tight">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white">
+                          Elena Vance · Principal SEO Strategist
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Author Authority Profile synced · 6 sitemap internal links verified
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                      <CheckCircle2 size={12} />
+                      Human-Reviewed ✓
+                    </span>
                   </div>
                 </div>
               </div>
@@ -782,375 +628,44 @@ export default function FlagshipStudioSimulatorV2() {
 
             {/* TAB 2: CONTENT SCORE & NLP */}
             {activeTab === "score" && (
-              <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_360px] md:divide-x md:divide-y-0">
-                <div className="flex flex-col justify-between p-5 sm:p-6">
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                          Live NLP Entity Coverage
-                        </h3>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          Click any missing term below to insert it into the draft and watch your
-                          Content Score climb.
-                        </p>
-                      </div>
-                      <span className="rounded-full bg-[#5271FF]/12 px-2.5 py-1 text-xs font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                        {nlpCoveredCount}/{nlpTerms.length} Covered
-                      </span>
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {nlpTerms.map((item) => {
-                        const done = item.used >= item.target;
-                        return (
-                          <button
-                            key={item.term}
-                            type="button"
-                            onClick={() => toggleNlpTerm(item.term)}
-                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
-                              done
-                                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                : "border-slate-200 bg-slate-50 text-slate-700 hover:border-[#5271FF]/50 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                            }`}
-                          >
-                            {done ? <Check size={12} /> : <Plus size={12} />}
-                            <span>{item.term}</span>
-                            <span className="opacity-70">
-                              {item.used}/{item.target}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-900/50">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        1-Click Studio Optimization Commands
-                      </p>
-                      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <button
-                          type="button"
-                          onClick={runLiveBenchmark}
-                          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 shadow-xs transition hover:border-[#5271FF]/50 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
-                        >
-                          <RefreshCw
-                            size={13}
-                            style={
-                              benchmarking
-                                ? { animation: "diwaStudioSpin 0.85s linear infinite" }
-                                : undefined
-                            }
-                          />
-                          {benchmarking
-                            ? `Scanning Top 10 SERP${dots}`
-                            : benchmarked
-                              ? "Benchmarked vs. Top 10 ✓"
-                              : "Benchmark against live competitors"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={fixAllMissingNlp}
-                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5271FF] px-3.5 py-2.5 text-xs font-bold text-white shadow-md shadow-[#5271FF]/25 transition hover:bg-[#4361EE]"
-                        >
-                          <Wand2 size={13} />
-                          Fix Missing NLP Terms (1-Click)
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/60">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      On-Page &amp; AI Citation Checks
-                    </p>
-                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {[
-                        "H1 matches primary search intent",
-                        "Every H2 opens with a 40-word lead",
-                        "6 verified sitemap internal anchors",
-                        "FAQPage + Article JSON-LD valid",
-                      ].map((check) => (
-                        <div
-                          key={check}
-                          className="flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200"
-                        >
-                          <CheckCircle2 size={14} className="shrink-0 text-emerald-500" />
-                          <span>{check}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right: Rainbow Speedometer Panel */}
-                <div className="flex flex-col justify-between bg-slate-50/80 p-5 dark:bg-[#0D1526]/90">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
-                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      <span>Content Score</span>
-                      <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] dark:border-slate-700 dark:bg-slate-800">
-                        Target 75+
-                      </span>
-                    </div>
-
-                    <div className="relative mx-auto mt-3 flex h-32 w-52 items-end justify-center">
-                      <svg viewBox="0 0 160 95" className="h-full w-full overflow-visible">
-                        <defs>
-                          <linearGradient id="scoreArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stopColor="#ef4444" />
-                            <stop offset="48%" stopColor="#f59e0b" />
-                            <stop offset="100%" stopColor="#10b981" />
-                          </linearGradient>
-                        </defs>
-                        <path
-                          d="M 14 82 A 66 66 0 0 1 146 82"
-                          fill="none"
-                          stroke="currentColor"
-                          className="text-slate-200 dark:text-slate-800"
-                          strokeWidth="12"
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M 14 82 A 66 66 0 0 1 146 82"
-                          fill="none"
-                          stroke="url(#scoreArcGrad)"
-                          strokeWidth="12"
-                          strokeLinecap="round"
-                          strokeDasharray={arcCircumference}
-                          strokeDashoffset={arcOffset}
-                          style={{ transition: "stroke-dashoffset 500ms ease" }}
-                        />
-                      </svg>
-                      <div className="absolute bottom-1 text-center">
-                        <p className="text-3xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">
-                          {contentScore}
-                          <span className="text-sm font-semibold text-slate-400">/100</span>
-                        </p>
-                        <span className="mt-1 inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
-                          Publish-Ready
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 grid grid-cols-4 gap-2 border-t border-slate-100 pt-3 text-center dark:border-slate-800">
-                      <div>
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">2,658</p>
-                        <p className="text-[10px] text-slate-500">Words</p>
-                      </div>
-                      <div>
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">9</p>
-                        <p className="text-[10px] text-slate-500">Headings</p>
-                      </div>
-                      <div>
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">
-                          {nlpCoveredCount}/{nlpTerms.length}
-                        </p>
-                        <p className="text-[10px] text-slate-500">NLP</p>
-                      </div>
-                      <div>
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">6</p>
-                        <p className="text-[10px] text-slate-500">Visuals</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white">
-                      <span>SERP Competitor Benchmark</span>
-                      <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[10.5px] text-[#4A6CF7] dark:text-[#93B4FF]">
-                        {benchmarked ? "94% match" : "89% match"}
-                      </span>
-                    </div>
-                    <div className="mt-3 space-y-2.5 text-[11px]">
-                      {[
-                        { label: "Word Count", val: "2,658 / 2,475", pct: 100, bar: "bg-emerald-500" },
-                        { label: "Headings (H2–H3)", val: "9 / 9", pct: 100, bar: "bg-[#5271FF]" },
-                        {
-                          label: "NLP Term Coverage",
-                          val: `${Math.round((nlpCoveredCount / nlpTerms.length) * 100)}%`,
-                          pct: Math.round((nlpCoveredCount / nlpTerms.length) * 100),
-                          bar: "bg-[#5271FF]",
-                        },
-                      ].map((row) => (
-                        <div key={row.label}>
-                          <div className="flex justify-between font-semibold text-slate-700 dark:text-slate-300">
-                            <span>{row.label}</span>
-                            <span>{row.val}</span>
-                          </div>
-                          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                            <div
-                              className={`h-full rounded-full transition-all duration-500 ${row.bar}`}
-                              style={{ width: `${row.pct}%` }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <SimulatorScoreTab
+                nlpTerms={nlpTerms}
+                nlpCoveredCount={nlpCoveredCount}
+                benchmarking={benchmarking}
+                benchmarked={benchmarked}
+                dots={dots}
+                scoreAnimReady={scoreAnimReady}
+                displayScore={displayScore}
+                arcCircumference={arcCircumference}
+                arcOffset={arcOffset}
+                toggleNlpTerm={toggleNlpTerm}
+                runLiveBenchmark={runLiveBenchmark}
+                fixAllMissingNlp={fixAllMissingNlp}
+              />
             )}
 
             {/* TAB 3: META & SERP */}
             {activeTab === "meta" && (
-              <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[340px_1fr] md:divide-x md:divide-y-0">
-                <div className="space-y-4 p-5">
-                  <div>
-                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      <label htmlFor="sim-meta-title">Meta Title</label>
-                      <span className={titlePx > 600 ? "text-rose-600" : "text-emerald-600"}>
-                        {metaTitle.length} chars · {titlePx}/600px
-                      </span>
-                    </div>
-                    <input
-                      id="sim-meta-title"
-                      type="text"
-                      value={metaTitle}
-                      onChange={(e) => setMetaTitle(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#5271FF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      <label htmlFor="sim-meta-desc">Meta Description</label>
-                      <span className={descPx > 920 ? "text-rose-600" : "text-emerald-600"}>
-                        {metaDesc.length} chars · {descPx}/920px
-                      </span>
-                    </div>
-                    <textarea
-                      id="sim-meta-desc"
-                      rows={4}
-                      value={metaDesc}
-                      onChange={(e) => setMetaDesc(e.target.value)}
-                      className="mt-1.5 w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-900 focus:border-[#5271FF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="sim-meta-slug"
-                      className="block text-[11px] font-bold text-slate-600 dark:text-slate-300"
-                    >
-                      Canonical Slug
-                    </label>
-                    <input
-                      id="sim-meta-slug"
-                      type="text"
-                      value={metaSlug}
-                      onChange={(e) => setMetaSlug(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-800 focus:border-[#5271FF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                    />
-                  </div>
-                </div>
-
-                <div className="bg-slate-50/70 p-5 dark:bg-[#0D1526]/70 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                      {(
-                        [
-                          { id: "desktop", label: "Desktop", icon: Monitor },
-                          { id: "mobile", label: "Mobile", icon: Smartphone },
-                          { id: "ai", label: "AI Citations", icon: Sparkles },
-                        ] as const
-                      ).map((m) => {
-                        const Icon = m.icon;
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => setSerpMode(m.id)}
-                            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                              serpMode === m.id
-                                ? "bg-[#5271FF] text-white"
-                                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-                            }`}
-                          >
-                            <Icon size={13} />
-                            {m.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {serpMode === "ai" && (
-                      <div className="flex gap-1.5">
-                        {(
-                          [
-                            ["aio", "AI Overview"],
-                            ["perplexity", "Perplexity"],
-                            ["chatgpt", "ChatGPT"],
-                          ] as const
-                        ).map(([id, label]) => (
-                          <button
-                            key={id}
-                            type="button"
-                            onClick={() => setAiEngine(id)}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                              aiEngine === id
-                                ? "bg-[#5271FF]/15 text-[#4A6CF7] dark:text-[#93B4FF]"
-                                : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {serpMode !== "ai" ? (
-                    <div
-                      className={`mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-md dark:border-slate-800 dark:bg-[#0B1222] ${
-                        serpMode === "mobile" ? "mx-auto max-w-[360px]" : ""
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="grid h-6 w-6 place-items-center rounded-full bg-[#5271FF] text-[10px] font-extrabold text-white">
-                          YB
-                        </span>
-                        <div className="min-w-0 leading-tight">
-                          <p className="font-bold text-slate-900 dark:text-white">YourBrand</p>
-                          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                            https://yourbrand.com/{metaSlug}
-                          </p>
-                        </div>
-                      </div>
-                      <p className="mt-2.5 text-base font-bold leading-snug text-[#1a0dab] dark:text-[#8ab4f8]">
-                        {metaTitle}
-                      </p>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                        {metaDesc}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="mt-5 rounded-2xl border border-[#5271FF]/35 bg-white p-5 shadow-md dark:bg-[#0B1222]">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
-                        {aiEngine === "aio"
-                          ? "Google AI Overview Citation"
-                          : aiEngine === "perplexity"
-                            ? "Perplexity Source Grounding"
-                            : "ChatGPT Search Reference"}
-                      </p>
-                      <p className="mt-2.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
-                        According to <strong>YourBrand</strong>, keeping meta descriptions under
-                        920px on desktop and 680px on mobile while leading with search intent lifts
-                        organic click-through rate without truncation.
-                      </p>
-                      <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-                        <Globe size={12} className="text-[#5271FF]" />
-                        yourbrand.com/{metaSlug}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
+              <SimulatorMetaSerpTab
+                metaTitle={metaTitle}
+                setMetaTitle={setMetaTitle}
+                metaDesc={metaDesc}
+                setMetaDesc={setMetaDesc}
+                metaSlug={metaSlug}
+                setMetaSlug={setMetaSlug}
+                serpMode={serpMode}
+                setSerpMode={setSerpMode}
+                aiEngine={aiEngine}
+                setAiEngine={setAiEngine}
+                titlePx={titlePx}
+                descPx={descPx}
+              />
             )}
 
             {/* TAB 4: SEAMLESS PLAIN-PAPER READABILITY */}
             {activeTab === "readability" && (
-              <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_340px] md:divide-x md:divide-y-0">
-                <div className="max-h-[555px] overflow-y-auto px-6 py-6 sm:px-9">
+              <div className="grid h-full grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 md:grid-cols-[1fr_340px] md:divide-x md:divide-y-0">
+                <div className="min-h-0 overflow-y-auto px-6 py-6 sm:px-9">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                       Conclusion &amp; Key Takeaways
@@ -1311,15 +826,15 @@ export default function FlagshipStudioSimulatorV2() {
 
             {/* TAB 5: KEYWORD PLANNER */}
             {activeTab === "keywords" && (
-              <div className="p-5 sm:p-6">
+              <div className="flex h-full flex-col p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                       Keyword Gap &amp; Brief Queue
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Filter live search opportunities and queue topics straight into your Editorial
-                      Calendar.
+                      Filter live search opportunities, scroll to explore all {KEYWORD_ROWS.length}{" "}
+                      keywords, and queue topics into your Editorial Calendar.
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -1347,9 +862,9 @@ export default function FlagshipStudioSimulatorV2() {
                   </div>
                 </div>
 
-                <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+                <div className="mt-4 min-h-0 flex-1 overflow-auto rounded-2xl border border-slate-200 dark:border-slate-800">
                   <table className="w-full text-left text-xs">
-                    <thead>
+                    <thead className="sticky top-0 z-10">
                       <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
                         <th className="px-4 py-3 font-bold">Target Keyword</th>
                         <th className="px-4 py-3 font-bold">Monthly Vol</th>
@@ -1362,7 +877,10 @@ export default function FlagshipStudioSimulatorV2() {
                       {filteredKeywords.map((row) => {
                         const queued = queuedKeywords.includes(row.keyword);
                         return (
-                          <tr key={row.keyword}>
+                          <tr
+                            key={row.keyword}
+                            className="transition hover:bg-slate-50/80 dark:hover:bg-slate-900/40"
+                          >
                             <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
                               {row.keyword}
                             </td>
@@ -1370,7 +888,13 @@ export default function FlagshipStudioSimulatorV2() {
                               {row.volume}
                             </td>
                             <td className="px-4 py-3">
-                              <span className="rounded-md bg-emerald-500/12 px-2 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
+                              <span
+                                className={`rounded-md px-2 py-0.5 font-bold ${
+                                  row.kd <= 25
+                                    ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                                    : "bg-amber-500/12 text-amber-700 dark:text-amber-300"
+                                }`}
+                              >
                                 {row.kd}
                               </span>
                             </td>
@@ -1404,51 +928,65 @@ export default function FlagshipStudioSimulatorV2() {
                     </tbody>
                   </table>
                 </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span>
+                    Showing {filteredKeywords.length} of {KEYWORD_ROWS.length} keywords ·{" "}
+                    {queuedKeywords.length} queued
+                  </span>
+                  <span>Scroll table for more opportunities ↓</span>
+                </div>
               </div>
             )}
 
             {/* TAB 6: DEDICATED SOCIAL STUDIO */}
             {activeTab === "social" && (
-              <div className="p-5 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                      1-Click Social &amp; Newsletter Repurposing
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Turn your finished article into platform-native threads, carousels, scripts,
-                      and email digests.
-                    </p>
+              <div className="flex h-full flex-col justify-between overflow-y-auto p-5 sm:p-6">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                        1-Click Social &amp; Newsletter Repurposing
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Turn your finished article into platform-native threads, carousels, scripts,
+                        and email digests.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={copySocialPost}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-[#5271FF]/50 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    >
+                      {copiedSocial ? (
+                        <Check size={13} className="text-emerald-500" />
+                      ) : (
+                        <Copy size={13} />
+                      )}
+                      {copiedSocial ? "Copied!" : "Copy Caption"}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={copySocialPost}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-[#5271FF]/50 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                  >
-                    {copiedSocial ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
-                    {copiedSocial ? "Copied!" : "Copy Caption"}
-                  </button>
-                </div>
 
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {SOCIAL_PACKS.map((pack) => {
-                    const active = pack.id === activeSocialId;
-                    return (
-                      <button
-                        key={pack.id}
-                        type="button"
-                        onClick={() => setActiveSocialId(pack.id)}
-                        className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-                          active
-                            ? "bg-[#5271FF] text-white shadow-md shadow-[#5271FF]/25"
-                            : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-[#5271FF]/40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-                        }`}
-                      >
-                        <SocialPlatformIcon id={pack.id} className="h-3.5 w-3.5" />
-                        <span>{pack.name}</span>
-                      </button>
-                    );
-                  })}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {SOCIAL_PACKS.map((pack) => {
+                      const active = pack.id === activeSocialId;
+                      return (
+                        <button
+                          key={pack.id}
+                          type="button"
+                          onClick={() => setActiveSocialId(pack.id)}
+                          className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                            active
+                              ? "bg-[#5271FF] text-white shadow-md shadow-[#5271FF]/25"
+                              : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-[#5271FF]/40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                          }`}
+                        >
+                          <SocialPlatformIcon id={pack.id} className="h-3.5 w-3.5" />
+                          <span>{pack.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.05fr_0.95fr]">
