@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, Sparkles } from "lucide-react";
 import type { HomeArticle } from "./data";
 import { articlePath, articleCategory } from "./article-path";
 export { default as HomeWorkflows } from "./HomeJourney";
+
 export function HomeLearning({ articles }: { articles: HomeArticle[] }) {
   return (
     <section
@@ -17,11 +18,12 @@ export function HomeLearning({ articles }: { articles: HomeArticle[] }) {
           <div>
             <p className="home-eyebrow">Learn the process behind the output</p>
             <h2 id="learning-title" className="home-title">
-              Make better decisions about your SEO and content
+              Practical guides for SEO, E-E-A-T, and authority content
             </h2>
             <p className="home-description">
-              Read practical guides with examples, prompts, and review steps
-              you can apply to your own website or client work.
+              Read step-by-step playbooks with real examples, prompts, and
+              review checklists you can apply to your own website or client
+              work.
             </p>
           </div>
           <Link className="home-text-link shrink-0" href="/ai-seo">
@@ -99,6 +101,7 @@ export function HomeLearning({ articles }: { articles: HomeArticle[] }) {
     </section>
   );
 }
+
 export function HomeFounder() {
   return (
     <section
@@ -110,26 +113,32 @@ export function HomeFounder() {
           <div className="home-founder-portrait">
             <Image
               src="/images/founder/sufian-mustafa.webp"
-              alt="Sufian Mustafa, founder of Do It With AI Tools"
+              alt="Sufian Mustafa, founder of Do It With AI"
               width={360}
               height={360}
               sizes="(max-width: 767px) 160px, 180px"
             />
           </div>
           <div className="max-w-3xl">
-            <p className="home-eyebrow">Human judgment, AI assistance</p>
+            <p className="home-eyebrow">Human judgment, AI execution</p>
             <h2 id="founder-title" className="home-title">
-              Built by someone who puts AI to work
+              Built for authority content, not generic AI volume
             </h2>
-            <p className="mt-4 text-base leading-8 text-slate-600 dark:text-slate-300">
-              I’m Sufian Mustafa, founder of Do It With AI Tools, a developer
-              and marketer working with SEO and content.
+            <p className="mt-4 text-base leading-8 text-slate-700 dark:text-slate-300">
+              I’m Sufian Mustafa, founder of Do It With AI — a developer and SEO
+              practitioner focused on building practical AI systems that hold up
+              under real search standards.
             </p>
             <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-              I build practical tools and share guidance that combines AI
-              assistance with careful review and clear explanations.
+              Every Studio workflow and SEO tool on this platform is engineered
+              to pair your Brand DNA and human editorial review with live search
+              data, structured E-E-A-T scoring, and clean multi-channel
+              distribution.
             </p>
-            <Link href="/author/sufian-mustafa" className="home-text-link mt-5">
+            <Link
+              href="/author/sufian-mustafa"
+              className="home-text-link mt-5"
+            >
               Meet the founder <ArrowRight aria-hidden className="h-4 w-4" />
             </Link>
           </div>
@@ -138,6 +147,7 @@ export function HomeFounder() {
     </section>
   );
 }
+
 export function HomeClosing() {
   return (
     <section
@@ -145,41 +155,6 @@ export function HomeClosing() {
       className="home-section bg-white pt-0 dark:bg-[#111827]"
     >
       <div className="home-shell">
-        <div className="mb-12 rounded-3xl border border-slate-200/90 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-[#161F30] sm:p-8">
-          <p className="home-eyebrow">Practical AI across your workflow</p>
-          <h2 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
-            Where AI helps in SEO, content writing, and social media—and what you still review
-          </h2>
-          <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600 dark:text-slate-300">
-            AI can speed up repetitive marketing tasks, from grouping keyword lists and drafting metadata to repurposing blog posts for social channels. Your experience and verification turn those drafts into publishable work.
-          </p>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                SEO &amp; keyword research
-              </h3>
-              <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-300">
-                Use AI to group related keywords, classify search intent, inspect on-page headings, and draft JSON-LD schema—then verify live search results and real site facts.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Content writing &amp; editing
-              </h3>
-              <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-300">
-                Let AI help structure article outlines, compare title and meta description angles, and simplify dense sentences while you supply original examples and accuracy checks.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Social media &amp; visual assets
-              </h3>
-              <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-300">
-                Turn finished articles into LinkedIn posts, short-form video scripts, and visual infographics faster, keeping your brand tone and claims consistent across formats.
-              </p>
-            </div>
-          </div>
-        </div>
         <div className="home-closing-banner">
           <Sparkles
             aria-hidden
@@ -189,21 +164,22 @@ export function HomeClosing() {
             id="closing-title"
             className="text-3xl font-bold leading-tight sm:text-4xl"
           >
-            Put your next content task into motion
+            Ready to write authority content that wins search?
           </h2>
-          <p className="mt-5 max-w-xl text-base leading-8 text-white">
-            Choose an SEO tool, follow a useful guide, or find a free resource
-            to support the work ahead.
+          <p className="mt-5 max-w-xl text-base leading-8 text-white/95">
+            Launch Do It With AI Studio free with Google sign-in, test the
+            flagship AI Content Writer, or jump straight into 100+ free SEO
+            tools.
           </p>
           <div className="home-closing-actions">
-            <Link className="home-closing-primary" href="/tools">
-              Explore tools <ArrowRight aria-hidden className="h-4 w-4" />
+            <Link className="home-closing-primary" href="/studio">
+              Open Studio Free <ArrowRight aria-hidden className="h-4 w-4" />
             </Link>
-            <Link className="home-closing-secondary" href="/ai-seo">
-              Read guides
+            <Link className="home-closing-secondary" href="/ai-content-writer">
+              Explore AI Content Writer
             </Link>
-            <Link className="home-closing-secondary" href="/free-ai-resources">
-              Find resources
+            <Link className="home-closing-secondary" href="/tools">
+              Browse Free Tools
             </Link>
           </div>
         </div>
