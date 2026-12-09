@@ -14,6 +14,7 @@ import { DistributionAndDoItAiSection } from "@/features/writer-landing/v2/Distr
 import { GlobalLanguagesShowcase } from "@/features/writer-landing/v2/GlobalLanguagesShowcase";
 import { RealExportAndValueSection } from "@/features/writer-landing/v2/RealExportAndValueSection";
 import { EditorialFloatingShowcase } from "@/features/writer-landing/v2/EditorialFloatingShowcase";
+import { WriterFaqSection } from "@/features/writer-landing/v2/WriterFaqSection";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import s from "@/features/writer-landing/writer-landing.module.css";
 
@@ -58,6 +59,10 @@ const faqs = [
   {
     question: "How does Article AI help me revise a draft?",
     answer: "Select any passage and ask for a specific change—such as a sharper introduction, a concrete example, or a tighter explanation. Article AI uses your live draft and Brand DNA as context and shows an inline diff you can accept or reject.",
+  },
+  {
+    question: "Can I generate realistic AI photos and custom infographics inside the editor?",
+    answer: "Yes. Hover any section image inside your draft to generate bespoke 1152×640 widescreen photography via Cloudflare Workers AI (Leonardo Lucid Origin), or switch to the built-in Infographic & Banner Studio for editable vector SVGs and 1200×630 Google Discover covers with auto-scored WCAG alt text.",
   },
   {
     question: "Can I export my article and repurpose it for other channels?",
@@ -161,27 +166,8 @@ export default function AiContentWriterPage() {
         {/* 10. Infinite Discovery Marquee + Editorial Photo Persona Cards */}
         <EditorialFloatingShowcase />
 
-        <section className={s.section} aria-labelledby="writer-faq">
-          <h2 id="writer-faq">Frequently asked questions</h2>
-          <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
-            {faqs.map(({ question, answer }) => (
-              <details
-                key={question}
-                className="group rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-[#5271FF]/40 dark:border-slate-800 dark:bg-[#111827] dark:hover:border-[#5271FF]/45"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">
-                  <span>{question}</span>
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-slate-200 bg-slate-50 text-xs font-bold text-[#4A6CF7] transition group-open:rotate-45 group-open:border-[#5271FF]/40 group-open:bg-[#5271FF]/10 dark:border-slate-700 dark:bg-slate-800 dark:text-[#93B4FF]">
-                    +
-                  </span>
-                </summary>
-                <p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-300">
-                  {answer}
-                </p>
-              </details>
-            ))}
-          </div>
-        </section>
+        {/* 11. Balanced Row-Synced Smooth FAQ Accordion */}
+        <WriterFaqSection faqs={faqs} />
 
         <section className={s.closing} aria-labelledby="writer-start">
           <div>
