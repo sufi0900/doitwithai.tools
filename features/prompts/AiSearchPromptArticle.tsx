@@ -1,6 +1,8 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import PromptAuthorBar from "./PromptAuthorBar";
+import PromptStudioPromoCard from "./PromptStudioPromoCard";
 import AiSearchPromptLibrary from "./AiSearchPromptLibrary";
 import { aiSearchPromoGuides } from "./AiSearchPromoGuides";
 import KeywordGuideCard from "./KeywordGuideCard";
@@ -89,27 +91,7 @@ export default function AiSearchPromptArticle({
             Overviews, ChatGPT, and Perplexity.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <Link
-              href="/author/sufian-mustafa"
-              className="inline-flex min-w-0 items-center gap-3"
-            >
-              <Image
-                src="/prompts/sufian-mustafa-portrait.webp"
-                width={48}
-                height={48}
-                alt="Sufian Mustafa"
-                className="!h-12 !w-12 shrink-0 rounded-full object-cover object-[center_25%]"
-              />
-              <span className="min-w-0 text-sm leading-6">
-                <strong className="block">Sufian Mustafa</strong>Founder and
-                author · Do It With AI Tools
-              </span>
-            </Link>
-            <span className="text-sm text-slate-500 dark:text-slate-400">
-              Published November 1, 2026
-            </span>
-          </div>
+          <PromptAuthorBar publishedDate="November 1, 2026" />
 
           <div className="mt-7 flex flex-wrap gap-3">
             <a
@@ -228,6 +210,8 @@ export default function AiSearchPromptArticle({
 
         {/* Main Interactive 91-Prompt Workbench */}
         <AiSearchPromptLibrary />
+
+        <PromptStudioPromoCard promptId="ai-search-aeo-geo" />
 
         {/* Bottom Interactive AEO & GEO Studios Banner */}
         <section className="my-14 rounded-2xl bg-[#101e43] p-6 text-white sm:p-8">

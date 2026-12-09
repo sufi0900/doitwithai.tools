@@ -1,6 +1,8 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import PromptAuthorBar from "./PromptAuthorBar";
+import PromptStudioPromoCard from "./PromptStudioPromoCard";
 import InfographicVizPromptLibrary from "./InfographicVizPromptLibrary";
 import { infographicVizPromoGuides } from "./InfographicVizPromoGuides";
 import KeywordGuideCard from "./KeywordGuideCard";
@@ -21,7 +23,7 @@ export const infographicVizFaqs = [
   ],
   [
     "What is the best aspect ratio and resolution for Pinterest Infographic Pins?",
-    "Pinterest's vertical feed is optimized for a 2:3 aspect ratio at `1000×1500` pixels.Pins longer than 1:2.1 may get truncated in the feed. Pair every tall pin with a keyword-focused 100-character title, 350-to-500 character description, and screen-reader alt text (Prompts 41–50).",
+    "Pinterest's vertical feed is optimized for a 2:3 aspect ratio at 1000×1500 pixels. Pins longer than 1:2.1 may get truncated in the feed. Pair every tall pin with a keyword-focused 100-character title, 350-to-500 character description, and screen-reader alt text (Prompts 41–50).",
   ],
   [
     "How do visual infographics and chart cards help with SEO and AI Search citations?",
@@ -85,31 +87,11 @@ export default function InfographicVizPromptArticle({
           <p className={body + " max-w-3xl"}>
             Convert long blog posts, raw statistics, and frameworks into 8-node
             visual infographics, Bar/Line/Donut chart cards, 2×2 strategy
-            matrices, circular flywheels, `1000×1500` Pinterest pins, and 1-page
+            matrices, circular flywheels, 1000×1500 Pinterest pins, and 1-page
             HTML cheat sheets.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <Link
-              href="/author/sufian-mustafa"
-              className="inline-flex min-w-0 items-center gap-3"
-            >
-              <Image
-                src="/prompts/sufian-mustafa-portrait.webp"
-                width={48}
-                height={48}
-                alt="Sufian Mustafa"
-                className="!h-12 !w-12 shrink-0 rounded-full object-cover object-[center_25%]"
-              />
-              <span className="min-w-0 text-sm leading-6">
-                <strong className="block">Sufian Mustafa</strong>Founder and
-                author · Do It With AI Tools
-              </span>
-            </Link>
-            <span className="text-sm text-slate-500 dark:text-slate-400">
-              Published November 1, 2026
-            </span>
-          </div>
+          <PromptAuthorBar publishedDate="November 1, 2026" />
 
           <div className="mt-7 flex flex-wrap gap-3">
             <a
@@ -227,6 +209,8 @@ export default function InfographicVizPromptArticle({
 
         {/* Main Interactive 77-Prompt Workbench */}
         <InfographicVizPromptLibrary />
+
+        <PromptStudioPromoCard promptId="infographic-data-visualization" />
 
         {/* Bottom Interactive Visual & Infographic Studios Banner */}
         <section className="my-14 rounded-2xl bg-[#101e43] p-6 text-white sm:p-8">

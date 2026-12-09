@@ -11,6 +11,7 @@ import RepurposingPromptArticle from "@/features/prompts/RepurposingPromptArticl
 import KeywordPromptArticle from "@/features/prompts/KeywordPromptArticle";
 import IntentPromptArticle from "@/features/prompts/IntentPromptArticle";
 import MetaPromptArticle from "@/features/prompts/MetaPromptArticle";
+import PromptStudioPromoCard from "@/features/prompts/PromptStudioPromoCard";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -173,8 +174,27 @@ export default function PromptDetailPage({
   if (prompt.id === "topic-clustering-authority")
     return <TopicClusterPromptArticle schema={schema} />;
   if (prompt.id === "search-intent")
-    return <IntentPromptArticle schema={schema} />;
-  if (prompt.id === "meta-title") return <MetaPromptArticle schema={schema} />;
+    return (
+      <>
+        <IntentPromptArticle schema={schema} />
+        <div className="bg-white pb-10 dark:bg-slate-950">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <PromptStudioPromoCard promptId="search-intent" />
+          </div>
+        </div>
+      </>
+    );
+  if (prompt.id === "meta-title")
+    return (
+      <>
+        <MetaPromptArticle schema={schema} />
+        <div className="bg-white pb-10 dark:bg-slate-950">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <PromptStudioPromoCard promptId="meta-title" />
+          </div>
+        </div>
+      </>
+    );
   return (
     <div className={styles.page}>
       <script
