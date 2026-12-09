@@ -90,7 +90,6 @@ export function DistributionAndDoItAiSection() {
     RADIAL_CHANNELS.find((c) => c.id === selectedId) ?? RADIAL_CHANNELS[0];
   const activeTurn = DOIT_AI_TURNS[turnIndex];
 
-  // Auto-scroll chat thread smoothly to the newest message so the latest reply is always visible
   useEffect(() => {
     const el = threadRef.current;
     if (!el) return;
@@ -216,11 +215,11 @@ export function DistributionAndDoItAiSection() {
       <section
         ref={hubRef}
         aria-labelledby="distribution-heading"
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0B1222] sm:p-8"
+        className="rounded-2xl border border-slate-300/90 bg-white p-5 shadow-[0_16px_40px_-20px_rgba(15,23,42,0.16)] dark:border-slate-800 dark:bg-[#0B1222] dark:shadow-none sm:p-8"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/35 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4361EE] dark:text-[#93B4FF]">
               <Share2 className="h-3.5 w-3.5" />
               10-Channel Social &amp; Email Studio
             </span>
@@ -230,7 +229,7 @@ export function DistributionAndDoItAiSection() {
             >
               One ranking article — 10 platform-native packs
             </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+            <p className="mt-2 text-sm text-slate-700 dark:text-slate-400">
               Every node radiates directly from your finished article and Brand DNA—zero manual
               re-prompting or copy-pasting across tools.
             </p>
@@ -242,14 +241,14 @@ export function DistributionAndDoItAiSection() {
               setHubStarted(true);
               setRevealedCount(0);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-bold text-[#4A6CF7] transition hover:bg-[#5271FF]/20 dark:text-[#93B4FF]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#5271FF]/35 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-bold text-[#4361EE] transition hover:bg-[#5271FF]/20 dark:text-[#93B4FF]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Replay Animation
           </button>
         </div>
 
-        <div className="relative mt-8 hidden h-[540px] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-b from-slate-50 via-[#EEF2FF]/50 to-slate-50 dark:border-slate-800/80 dark:from-[#080E1C] dark:via-[#0D162C] dark:to-[#080E1C] lg:block">
+        <div className="relative mt-8 hidden h-[540px] w-full overflow-hidden rounded-2xl border border-slate-300/90 bg-gradient-to-b from-[#e6edf8] via-[#dee7f7] to-[#e7eef9] dark:border-slate-800/80 dark:from-[#080E1C] dark:via-[#0D162C] dark:to-[#080E1C] lg:block">
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
@@ -267,8 +266,8 @@ export function DistributionAndDoItAiSection() {
                   x2={visible ? ch.xPct : 50}
                   y2={visible ? ch.yPct : 50}
                   stroke="#5271FF"
-                  strokeOpacity={visible ? (isSelected ? 0.9 : 0.35) : 0}
-                  strokeWidth={isSelected ? "0.45" : "0.25"}
+                  strokeOpacity={visible ? (isSelected ? 0.95 : 0.48) : 0}
+                  strokeWidth={isSelected ? "0.48" : "0.3"}
                   style={{ transition: "all 500ms cubic-bezier(0.22, 1, 0.36, 1)" }}
                 />
               );
@@ -276,7 +275,7 @@ export function DistributionAndDoItAiSection() {
           </svg>
 
           <div className="absolute left-1/2 top-1/2 z-20 flex h-40 w-40 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-[#5271FF] bg-white text-center shadow-[0_0_60px_-10px_rgba(82,113,255,0.55)] dark:bg-[#0B1222]">
-            <span className="text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[#4A6CF7] dark:text-[#93B4FF]">
+            <span className="text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[#4361EE] dark:text-[#93B4FF]">
               Source Asset
             </span>
             <span className="mt-1 inline-flex items-center gap-1.5 text-lg font-extrabold text-slate-900 dark:text-white">
@@ -303,10 +302,10 @@ export function DistributionAndDoItAiSection() {
                   transform: `translate(-50%, -50%) scale(${visible ? (isSelected ? 1.06 : 1) : 0.45})`,
                   transition: "all 520ms cubic-bezier(0.22, 1, 0.36, 1)",
                 }}
-                className={`absolute z-30 flex w-[185px] items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left shadow-lg backdrop-blur-sm ${
+                className={`absolute z-30 flex w-[192px] items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left backdrop-blur-sm ${
                   isSelected
-                    ? "border-[#5271FF] bg-white ring-2 ring-[#5271FF]/25 dark:bg-[#131F3D]"
-                    : "border-slate-200 bg-white/95 hover:border-[#5271FF]/50 dark:border-slate-700/90 dark:bg-[#0F172A]/95"
+                    ? "border-[#5271FF] bg-white ring-2 ring-[#5271FF]/30 shadow-[0_14px_30px_-12px_rgba(82,113,255,0.42)] dark:bg-[#131F3D]"
+                    : "border-slate-300 bg-white shadow-[0_10px_24px_-12px_rgba(15,23,42,0.24),0_2px_6px_-2px_rgba(15,23,42,0.08)] hover:border-[#5271FF]/65 dark:border-slate-700/90 dark:bg-[#0F172A]/95 dark:shadow-lg"
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -317,10 +316,10 @@ export function DistributionAndDoItAiSection() {
                     {ch.short}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                    <p className="truncate text-[12.5px] font-extrabold text-slate-900 dark:text-white">
                       {ch.name}
                     </p>
-                    <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                    <p className="truncate text-[11px] font-medium text-slate-700 dark:text-slate-300">
                       {ch.format}
                     </p>
                   </div>
@@ -341,8 +340,8 @@ export function DistributionAndDoItAiSection() {
                 onClick={() => setSelectedId(ch.id)}
                 className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${
                   isSelected
-                    ? "border-[#5271FF] bg-[#5271FF]/10"
-                    : "border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-[#0F172A]"
+                    ? "border-[#5271FF] bg-[#5271FF]/12"
+                    : "border-slate-300/90 bg-slate-50 dark:border-slate-800 dark:bg-[#0F172A]"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -353,8 +352,10 @@ export function DistributionAndDoItAiSection() {
                     {ch.short}
                   </span>
                   <div>
-                    <p className="text-xs font-bold text-slate-900 dark:text-white">{ch.name}</p>
-                    <p className="text-[10.5px] text-slate-500 dark:text-slate-400">{ch.format}</p>
+                    <p className="text-xs font-extrabold text-slate-900 dark:text-white">{ch.name}</p>
+                    <p className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                      {ch.format}
+                    </p>
                   </div>
                 </div>
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
@@ -363,16 +364,16 @@ export function DistributionAndDoItAiSection() {
           })}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/[0.05] px-4 py-3 dark:bg-[#5271FF]/10">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#5271FF]/35 bg-[#5271FF]/[0.07] px-4 py-3 dark:bg-[#5271FF]/10">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4361EE] dark:text-[#93B4FF]">
               {selectedChannel.name} · {selectedChannel.format}
             </p>
-            <p className="mt-0.5 text-xs font-medium text-slate-800 dark:text-slate-200">
+            <p className="mt-0.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
               {selectedChannel.preview}
             </p>
           </div>
-          <span className="rounded-full bg-[#5271FF]/15 px-2.5 py-1 text-[10.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+          <span className="rounded-full bg-[#5271FF]/15 px-2.5 py-1 text-[10.5px] font-bold text-[#4361EE] dark:text-[#93B4FF]">
             {revealedCount} / 10 Nodes Ready
           </span>
         </div>
@@ -381,11 +382,11 @@ export function DistributionAndDoItAiSection() {
       {/* ── PART 2: INFINITE MULTI-TURN DOIT AI ASSISTANT (AUTO-SCROLLING) ─── */}
       <section
         aria-labelledby="doit-ai-heading"
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
+        className="rounded-2xl border border-slate-300/90 bg-white p-5 shadow-[0_16px_40px_-20px_rgba(15,23,42,0.16)] dark:border-slate-800 dark:bg-[#111827] dark:shadow-none sm:p-8"
       >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.25fr)] lg:items-start">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/35 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4361EE] dark:text-[#93B4FF]">
               <Bot className="h-3.5 w-3.5" />
               Site-Aware Brand Agent
             </span>
@@ -395,7 +396,7 @@ export function DistributionAndDoItAiSection() {
             >
               Meet DoIt AI—an assistant that actually knows your website
             </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="mt-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-400">
               Ask multi-step editorial questions across your connected domain. DoIt AI reads your
               Brand DNA, synced sitemap URLs, saved articles, and keyword gaps in one continuous thread.
             </p>
@@ -411,8 +412,8 @@ export function DistributionAndDoItAiSection() {
                     onClick={() => runSpecificQuestion(idx)}
                     className={`flex w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition ${
                       isCurrent
-                        ? "border-[#5271FF] bg-[#5271FF]/10 text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-white"
-                        : "border-slate-200 bg-slate-50/70 text-slate-700 hover:border-[#5271FF]/40 dark:border-slate-800 dark:bg-[#0B101D] dark:text-slate-300"
+                        ? "border-[#5271FF] bg-[#5271FF]/12 text-[#4361EE] dark:bg-[#5271FF]/20 dark:text-white"
+                        : "border-slate-300/90 bg-slate-100/75 text-slate-800 hover:border-[#5271FF]/55 dark:border-slate-800 dark:bg-[#0B101D] dark:text-slate-300"
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">
@@ -426,8 +427,8 @@ export function DistributionAndDoItAiSection() {
             </div>
           </div>
 
-          <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/70 shadow-lg dark:border-slate-800 dark:bg-[#0B101D]">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-[#0F172A]">
+          <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-300/90 bg-slate-100/80 shadow-lg dark:border-slate-800 dark:bg-[#0B101D]">
+            <div className="flex items-center justify-between border-b border-slate-300/80 bg-white px-4 py-3 dark:border-slate-800 dark:bg-[#0F172A]">
               <div className="flex items-center gap-2.5">
                 <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#5271FF] text-white">
                   <Bot className="h-4 w-4" />
@@ -436,13 +437,13 @@ export function DistributionAndDoItAiSection() {
                   <p className="text-xs font-bold text-slate-900 dark:text-white">
                     DoIt AI · Studio Assistant
                   </p>
-                  <p className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400">
+                  <p className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     Sitemap (142 URLs) · Brand DNA Active
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-300/80 bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
                 <Globe className="h-3 w-3 text-[#5271FF]" />
                 yourbrand.com
               </span>
@@ -457,7 +458,7 @@ export function DistributionAndDoItAiSection() {
                   <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-[#5271FF] px-4 py-2.5 text-xs font-semibold leading-relaxed text-white shadow-sm">
                     {turn.question}
                   </div>
-                  <div className="mr-auto max-w-[92%] rounded-2xl rounded-bl-sm border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-[#11192C]">
+                  <div className="mr-auto max-w-[92%] rounded-2xl rounded-bl-sm border border-slate-300/80 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-[#11192C]">
                     <p className="text-xs leading-relaxed text-slate-800 dark:text-slate-200">
                       {turn.answer}
                     </p>
@@ -465,7 +466,7 @@ export function DistributionAndDoItAiSection() {
                       {turn.chips.map((chip) => (
                         <span
                           key={chip}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#5271FF]/30 bg-[#5271FF]/10 px-2 py-0.5 text-[10.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#5271FF]/35 bg-[#5271FF]/10 px-2 py-0.5 text-[10.5px] font-bold text-[#4361EE] dark:text-[#93B4FF]"
                         >
                           <Sparkles className="h-2.5 w-2.5" />
                           {chip}
@@ -483,8 +484,8 @@ export function DistributionAndDoItAiSection() {
                   </div>
 
                   {chatPhase === "thinking" ? (
-                    <div className="mr-auto max-w-[88%] rounded-2xl rounded-bl-sm border border-[#5271FF]/35 bg-white px-4 py-3 shadow-xs dark:bg-[#11192C]">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
+                    <div className="mr-auto max-w-[88%] rounded-2xl rounded-bl-sm border border-[#5271FF]/40 bg-white px-4 py-3 shadow-xs dark:bg-[#11192C]">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[#4361EE] dark:text-[#93B4FF]">
                         <Loader2
                           className="h-4 w-4 shrink-0 text-[#5271FF]"
                           style={{ animation: "diwaAssistantSpin 0.85s linear infinite" }}
@@ -496,7 +497,7 @@ export function DistributionAndDoItAiSection() {
                       </div>
                     </div>
                   ) : (
-                    <div className="mr-auto max-w-[92%] rounded-2xl rounded-bl-sm border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-[#11192C]">
+                    <div className="mr-auto max-w-[92%] rounded-2xl rounded-bl-sm border border-slate-300/80 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-[#11192C]">
                       <p className="text-xs leading-relaxed text-slate-800 dark:text-slate-200">
                         {activeTurn.answer.slice(0, streamLen)}
                         <span className="ml-0.5 inline-block h-3.5 w-1.5 bg-[#5271FF] align-middle" />
@@ -507,15 +508,15 @@ export function DistributionAndDoItAiSection() {
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-[#0F172A]">
-              <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
+            <div className="flex items-center justify-between gap-2 border-t border-slate-300/80 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-[#0F172A]">
+              <p className="truncate text-xs font-medium text-slate-800 dark:text-slate-200">
                 {chatPhase === "typing" && activeTurn ? (
                   <>
                     {activeTurn.question.slice(0, typedLen)}
                     <span className="ml-0.5 inline-block h-3.5 w-1 bg-[#5271FF] align-middle" />
                   </>
                 ) : (
-                  <span className="text-slate-400">
+                  <span className="text-slate-500 dark:text-slate-400">
                     Click any prompt on the left to ask DoIt AI...
                   </span>
                 )}

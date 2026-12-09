@@ -27,7 +27,7 @@ export function WriterFaqSection({ faqs }: { faqs: WriterFaqItem[] }) {
   return (
     <section aria-labelledby="writer-faq" className="my-16 sm:my-24">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4A6CF7] dark:text-[#93B4FF]">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4361EE] dark:text-[#93B4FF]">
           FAQ · Everything You Need to Know
         </p>
         <h2
@@ -36,7 +36,7 @@ export function WriterFaqSection({ faqs }: { faqs: WriterFaqItem[] }) {
         >
           Frequently asked questions
         </h2>
-        <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
+        <p className="mt-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-400 sm:text-base">
           Clear answers on Google E-E-A-T scoring, live sitemap syncing, AI visuals, and portable
           exports.
         </p>
@@ -53,8 +53,8 @@ export function WriterFaqSection({ faqs }: { faqs: WriterFaqItem[] }) {
               key={item.question}
               className={`flex flex-col rounded-2xl border transition-all duration-300 ease-out ${
                 isOpen
-                  ? "border-[#5271FF]/45 bg-white shadow-md shadow-[#5271FF]/[0.06] dark:border-[#5271FF]/50 dark:bg-[#11192D] dark:shadow-black/30"
-                  : "border-slate-200 bg-white/90 hover:-translate-y-0.5 hover:border-[#5271FF]/35 hover:shadow-sm dark:border-slate-800 dark:bg-[#0D1424] dark:hover:border-[#5271FF]/40 dark:hover:bg-[#10182B]"
+                  ? "border-[#5271FF]/60 bg-white shadow-[0_12px_28px_-14px_rgba(82,113,255,0.28)] dark:border-[#5271FF]/50 dark:bg-[#11192D] dark:shadow-black/30"
+                  : "border-slate-300/95 bg-white shadow-[0_6px_16px_-10px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 hover:border-[#5271FF]/55 hover:shadow-md dark:border-slate-800 dark:bg-[#0D1424] dark:shadow-none dark:hover:border-[#5271FF]/40 dark:hover:bg-[#10182B]"
               }`}
             >
               <button
@@ -71,8 +71,8 @@ export function WriterFaqSection({ faqs }: { faqs: WriterFaqItem[] }) {
                   aria-hidden="true"
                   className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border transition-all duration-300 ease-out ${
                     isOpen
-                      ? "rotate-45 border-[#5271FF]/45 bg-[#5271FF]/15 text-[#4A6CF7] dark:border-[#7C9AFF]/50 dark:bg-[#5271FF]/20 dark:text-[#93B4FF]"
-                      : "rotate-0 border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-300"
+                      ? "rotate-45 border-[#5271FF]/50 bg-[#5271FF]/15 text-[#4361EE] dark:border-[#7C9AFF]/50 dark:bg-[#5271FF]/20 dark:text-[#93B4FF]"
+                      : "rotate-0 border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-300"
                   }`}
                 >
                   <Plus className="h-4 w-4" strokeWidth={2.25} />
@@ -88,8 +88,8 @@ export function WriterFaqSection({ faqs }: { faqs: WriterFaqItem[] }) {
               >
                 <div className="overflow-hidden">
                   <div className="px-5 pb-5 sm:px-6 sm:pb-6">
-                    <div className="border-t border-slate-100 pt-4 dark:border-slate-800/90">
-                      <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-[15px]">
+                    <div className="border-t border-slate-200 pt-4 dark:border-slate-800/90">
+                      <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-[15px]">
                         {item.answer}
                       </p>
                     </div>

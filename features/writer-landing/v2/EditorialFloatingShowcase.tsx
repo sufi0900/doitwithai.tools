@@ -124,7 +124,7 @@ export function SearchSurfacesMarqueeSection() {
       `}</style>
 
       <div className="mx-auto max-w-2xl text-center">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4A6CF7] dark:text-[#93B4FF]">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4361EE] dark:text-[#93B4FF]">
           Multi-Engine Discovery
         </p>
         <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
@@ -132,30 +132,30 @@ export function SearchSurfacesMarqueeSection() {
         </h2>
       </div>
 
-      <div className="relative mt-8 overflow-hidden py-2">
+      <div className="relative mt-8 overflow-hidden py-3">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-14 bg-gradient-to-r from-[#f7f8fc] to-transparent dark:from-[#080d1a] sm:w-24"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-14 bg-gradient-to-r from-[#ebf0f8] to-transparent dark:from-[#0b101d] sm:w-24"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l from-[#f7f8fc] to-transparent dark:from-[#080d1a] sm:w-24"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l from-[#ebf0f8] to-transparent dark:from-[#0b101d] sm:w-24"
         />
 
         <div className="discovery-marquee-track gap-4">
           {marqueeItems.map((platform, idx) => (
             <div
               key={`${platform.id}-${idx}`}
-              className="flex h-[96px] w-[275px] shrink-0 items-center gap-4 rounded-2xl border border-slate-200/90 bg-white px-5 shadow-xs transition hover:border-[#5271FF]/45 dark:border-slate-800 dark:bg-[#111827]"
+              className="flex h-[104px] w-[292px] shrink-0 items-center gap-4 rounded-2xl border border-slate-300/95 bg-white px-5 shadow-[0_10px_24px_-14px_rgba(15,23,42,0.22),0_2px_6px_-2px_rgba(15,23,42,0.08)] transition hover:border-[#5271FF]/60 dark:border-slate-800 dark:bg-[#111827] dark:shadow-none"
             >
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-slate-200/80 bg-slate-50 dark:border-slate-700/80 dark:bg-[#0B1120]">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-slate-300/80 bg-slate-100/90 dark:border-slate-700/80 dark:bg-[#0B1120]">
                 {platform.svg}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                <p className="truncate text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white">
                   {platform.label}
                 </p>
-                <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-slate-500 dark:text-slate-400">
+                <p className="mt-1 line-clamp-2 text-[12.5px] font-medium leading-snug text-slate-700 dark:text-slate-300">
                   {platform.note}
                 </p>
               </div>
@@ -171,7 +171,7 @@ export function AudiencePersonaCardsSection() {
   return (
     <section aria-labelledby="audience-heading" className="py-4 sm:py-6">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4A6CF7] dark:text-[#93B4FF]">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4361EE] dark:text-[#93B4FF]">
           Who Publishes With Studio
         </p>
         <h2
@@ -180,7 +180,7 @@ export function AudiencePersonaCardsSection() {
         >
           Built for teams and creators who publish to grow
         </h2>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-2 text-sm text-slate-700 dark:text-slate-400">
           Whether you manage one flagship site or twenty client domains, Studio adapts to your Brand
           DNA and editorial standards.
         </p>
@@ -192,7 +192,7 @@ export function AudiencePersonaCardsSection() {
           return (
             <div
               key={card.role}
-              className="group relative h-[320px] overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-900 shadow-md dark:border-slate-800"
+              className="group relative h-[320px] overflow-hidden rounded-2xl border border-slate-300/90 bg-slate-900 shadow-lg dark:border-slate-800"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
