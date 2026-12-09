@@ -21,6 +21,12 @@ import AssistantMessage from "./AssistantMessage";
 
 const STORAGE_KEY = "doitwithai-site-assistant-v1";
 
+const ASSISTANT_THINKING_STAGES = [
+  { badge: "Analyzing", label: "Analyzing your question..." },
+  { badge: "Searching", label: "Searching live SEO tools & guides..." },
+  { badge: "Drafting", label: "Drafting your answer..." },
+];
+
 function messageId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -51,6 +57,7 @@ export default function SiteAssistant() {
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [thinkingStage, setThinkingStage] = useState(0);
   const [hydrated, setHydrated] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -84,7 +91,18 @@ export default function SiteAssistant() {
         behavior: "smooth",
       });
     });
-  }, [messages, loading, open]);
+  }, [messages, loading, thinkingStage, open]);
+
+  useEffect(() => {
+    if (!loading) {
+      setThinkingStage(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setThinkingStage((prev) => (prev + 1) % ASSISTANT_THINKING_STAGES.length);
+    }, 1450);
+    return () => window.clearInterval(timer);
+  }, [loading]);
 
   useEffect(() => {
     if (open) window.setTimeout(() => inputRef.current?.focus(), 120);
@@ -168,12 +186,23 @@ export default function SiteAssistant() {
   }
 
   const showStarters = messages.length === 1 && !loading;
+  const activeStage = ASSISTANT_THINKING_STAGES[thinkingStage];
 
   return (
     <div
       className="pointer-events-none fixed inset-0 z-[1400]"
       data-pathname={pathname}
     >
+      <style>{`
+        @keyframes siteAssistantSpin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        @keyframes siteAssistantSheen {
+          0% { transform: translateX(-120%); }
+          100% { transform: translateX(220%); }
+        }
+      `}</style>
       {!open && (
         <div className="pointer-events-auto absolute bottom-[max(18px,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6">
           <button
@@ -280,19 +309,65 @@ export default function SiteAssistant() {
               {loading && (
                 <div
                   className="flex items-start gap-2.5"
+                  role="status"
                   aria-label="Assistant is thinking"
                 >
                   <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#5271ff] to-[#7657ff] text-white">
                     <Sparkles className="h-3.5 w-3.5" />
                   </div>
-                  <div className="flex items-center gap-1 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                    {[0, 1, 2].map((dot) => (
-                      <span
-                        key={dot}
-                        className="animate-pulse h-1.5 w-1.5 rounded-full bg-[#5271ff]"
-                        style={{ animationDelay: `${dot * 160}ms` }}
-                      />
-                    ))}
+                  <div className="relative flex min-w-[210px] items-center gap-3 overflow-hidden rounded-2xl rounded-tl-md border border-[#5271ff]/35 bg-white px-3.5 py-3 shadow-sm dark:border-[#5271ff]/40 dark:bg-slate-900">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-[#5271ff]/10 to-transparent dark:via-[#5271ff]/15"
+                      style={{
+                        animation: "siteAssistantSheen 2s ease-in-out infinite",
+                      }}
+                    />
+                    <div className="relative flex h-6 w-6 shrink-0 items-center justify-center">
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="h-6 w-6"
+                        style={{
+                          animation: "siteAssistantSpin 0.85s linear infinite",
+                        }}
+                        aria-hidden="true"
+                      >
+                        <circle
+                          cx="12"
+                          cy="12"
+                          r="9.5"
+                          fill="none"
+                          stroke="rgba(82, 113, 255, 0.22)"
+                          strokeWidth="2.5"
+                        />
+                        <path
+                          d="M12 2.5 A9.5 9.5 0 0 1 21.5 12"
+                          fill="none"
+                          stroke="#5271ff"
+                          strokeWidth="2.6"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+                    <div className="relative min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-extrabold tracking-wider text-[#4361EE] uppercase dark:text-[#9aabff]">
+                          {activeStage.badge}
+                        </span>
+                        <span className="inline-flex items-center gap-0.5">
+                          {[0, 1, 2].map((dot) => (
+                            <span
+                              key={dot}
+                              className="h-1 w-1 animate-pulse rounded-full bg-[#5271ff]"
+                              style={{ animationDelay: `${dot * 180}ms` }}
+                            />
+                          ))}
+                        </span>
+                      </div>
+                      <p className="truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        {activeStage.label}
+                      </p>
+                    </div>
                   </div>
                 </div>
               )}
@@ -327,7 +402,12 @@ export default function SiteAssistant() {
                 aria-label="Send message"
               >
                 {loading ? (
-                  <LoaderCircle className="animate-spin h-4 w-4" />
+                  <LoaderCircle
+                    className="h-4 w-4 shrink-0"
+                    style={{
+                      animation: "siteAssistantSpin 0.85s linear infinite",
+                    }}
+                  />
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
