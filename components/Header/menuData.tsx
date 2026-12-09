@@ -43,6 +43,12 @@ const menuData: Menu[] = [
         newTab: false,
       },
       {
+        id: 122,
+        title: "✦ Brand Strategist AI Agent",
+        path: "/studio/do-it-ai",
+        newTab: false,
+      },
+      {
         id: 121,
         title: "Plans & Pricing",
         path: "/pricing",
