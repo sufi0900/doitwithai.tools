@@ -35,6 +35,8 @@ import {
   validateOutput,
   type EnrichedKeywordRow,
 } from "./schema";
+import { KeywordReportHeader } from "./KeywordReportHeader";
+import { KeywordExplorerTable } from "./KeywordExplorerTable";
 import { importMetrics, exportCsv, type Metric } from "./metrics";
 
 type Row = EnrichedKeywordRow & { origin: string };
@@ -648,121 +650,27 @@ export default function KeywordResearchClient() {
           className="mt-6 min-w-0 scroll-mt-32 space-y-5"
           role="region"
         >
-          {/* 4 EXECUTIVE KPI CARDS */}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/60">
-              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-[#5271FF]">
-                <TrendingUp size={13} /> Combined Search Demand
-              </span>
-              <strong className="mt-1 block text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                {kpiStats.totalVolume.toLocaleString("en-US")}
-                <span className="text-xs font-bold text-slate-500">/mo</span>
-              </strong>
-              <span className="mt-0.5 block text-[11px] text-slate-500">
-                Across {rows.length} keywords ({reportMarket})
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setTab("EasyWins");
-                setMaxKd(35);
-              }}
-              className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-left transition hover:border-emerald-500"
-            >
-              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                <Flame size={13} /> Low-Hanging Fruit (KD ≤ 35)
-              </span>
-              <strong className="mt-1 block text-xl sm:text-2xl font-black text-emerald-800 dark:text-emerald-200">
-                {kpiStats.easyWinsCount} Easy Wins
-              </strong>
-              <span className="mt-0.5 block text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                Click to filter fast-ranking keywords →
-              </span>
-            </button>
-
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/60">
-              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-600">
-                <Target size={13} /> Avg. Keyword Difficulty
-              </span>
-              <strong className="mt-1 block text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                {kpiStats.avgKd}
-                <span className="text-xs font-bold text-slate-500"> / 100</span>
-              </strong>
-              <span className="mt-0.5 block text-[11px] text-slate-500">
-                {kpiStats.highIntentCount} commercial / buyer-intent terms
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setTab("Questions");
-                setMaxKd(100);
-              }}
-              className="rounded-2xl border border-indigo-500/30 bg-indigo-500/10 p-4 text-left transition hover:border-indigo-500"
-            >
-              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
-                <HelpCircle size={13} /> People Also Ask &amp; AEO
-              </span>
-              <strong className="mt-1 block text-xl sm:text-2xl font-black text-indigo-900 dark:text-indigo-200">
-                {kpiStats.questionCount} Questions
-              </strong>
-              <span className="mt-0.5 block text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
-                Ready for Featured Snippets &amp; FAQ →
-              </span>
-            </button>
-          </div>
-
-          {/* HEADER ACTIONS & EDITABLE EXECUTIVE SUMMARY */}
-          <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
-            <div className="min-w-0 flex-1 max-w-2xl">
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
-                Executive Market Summary ({reportMarket})
-              </h3>
-              <textarea
-                aria-label="Editable Executive Market Summary"
-                rows={2}
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-transparent bg-transparent p-1 text-xs sm:text-sm leading-relaxed text-slate-600 focus:border-[#5271FF] focus:bg-white focus:outline-none dark:text-slate-300 dark:focus:bg-slate-900"
-              />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={button}
-                onClick={async () => {
-                  await navigator.clipboard.writeText(
-                    visible
-                      .map(
-                        (r) =>
-                          `${r.keyword} (${r.estimatedVolume} | KD ${r.keywordDifficulty} | CPC ${r.cpcLow}-${r.cpcHigh})`,
-                      )
-                      .join("\n"),
-                  );
-                  setStatus("Copied visible keywords with volumes & KD!");
-                }}
-              >
-                <Copy size={14} />
-                Copy Keywords + Metrics
-              </button>
-              <button type="button" className={button} onClick={download}>
-                <Download size={15} />
-                Export CSV ({visible.length})
-              </button>
-              <button
-                type="button"
-                className={button + " bg-[#4058d0] text-white border-[#4058d0]"}
-                disabled={busy || rows.length >= 120}
-                onClick={() => void generate(true)}
-              >
-                <Sparkles size={14} />
-                Expand +60 More Keywords
-              </button>
-            </div>
-          </div>
+          <KeywordReportHeader
+            totalVolumeFormatted={kpiStats.totalVolume.toLocaleString("en-US")}
+            rowCount={rows.length}
+            reportMarket={reportMarket}
+            easyWinsCount={kpiStats.easyWinsCount}
+            avgKd={kpiStats.avgKd}
+            highIntentCount={kpiStats.highIntentCount}
+            questionCount={kpiStats.questionCount}
+            summary={summary}
+            visibleCount={visible.length}
+            busy={busy || rows.length >= 120}
+            onChangeSummary={setSummary}
+            onFilterEasyWins={() => { setTab("EasyWins"); setMaxKd(35); }}
+            onFilterQuestions={() => { setTab("Questions"); setMaxKd(100); }}
+            onCopyVisible={async () => {
+              await navigator.clipboard.writeText(visible.map((r) => `${r.keyword} (${r.estimatedVolume} | KD ${r.keywordDifficulty} | CPC ${r.cpcLow}-${r.cpcHigh})`).join("\n"));
+              setStatus("Copied visible keywords with volumes & KD!");
+            }}
+            onDownloadCsv={download}
+            onExpandMore={() => void generate(true)}
+          />
 
           {/* 5 VIEW TABS */}
           <div
@@ -820,7 +728,7 @@ export default function KeywordResearchClient() {
           </div>
 
           {/* FILTERS & SORT BAR */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <label className="text-xs font-bold">
               Search Keyword or Cluster
               <input
@@ -1087,171 +995,7 @@ export default function KeywordResearchClient() {
             </div>
           ) : (
             /* TAB CONTENT: MAIN KEYWORD EXPLORER TABLE */
-            <div
-              className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700"
-              tabIndex={0}
-              role="region"
-              aria-label="Keyword intelligence table, scroll horizontally"
-            >
-              <table className="w-full min-w-[960px] text-left text-xs sm:text-sm">
-                <thead className="bg-slate-100 text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                  <tr>
-                    <th className="p-3" scope="col">
-                      Save
-                    </th>
-                    <th className="p-3" scope="col">
-                      Keyword, Source Signal &amp; Content Task
-                    </th>
-                    <th className="p-3" scope="col">
-                      Est. Monthly Volume
-                    </th>
-                    <th className="p-3" scope="col">
-                      KD Score (0–100)
-                    </th>
-                    <th className="p-3" scope="col">
-                      Intent &amp; Trend
-                    </th>
-                    <th className="p-3" scope="col">
-                      CPC Bid &amp; Ads Comp
-                    </th>
-                    <th className="p-3" scope="col">
-                      SERP Features &amp; Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visible.map((r) => {
-                    const key = keywordKey(r.keyword);
-                    const m = map.get(key);
-                    const displayVol = m?.volume || r.estimatedVolume;
-                    const displayComp = m?.competition || r.competition;
-                    const displayLow = m?.bidLow || r.cpcLow;
-                    const displayHigh = m?.bidHigh || r.cpcHigh;
-
-                    return (
-                      <tr
-                        key={key}
-                        className="border-t border-slate-200 align-top transition hover:bg-slate-50/80 dark:border-slate-700 dark:hover:bg-slate-800/40"
-                      >
-                        <td className="p-3">
-                          <button
-                            type="button"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 hover:border-[#5271FF] dark:border-slate-600"
-                            aria-label={`${saved.includes(key) ? "Remove" : "Save"} ${r.keyword}`}
-                            aria-pressed={saved.includes(key)}
-                            onClick={() =>
-                              setSaved((p) =>
-                                p.includes(key)
-                                  ? p.filter((k) => k !== key)
-                                  : [...p, key],
-                              )
-                            }
-                          >
-                            <Bookmark
-                              size={14}
-                              className={
-                                saved.includes(key)
-                                  ? "fill-[#5271FF] text-[#5271FF]"
-                                  : ""
-                              }
-                            />
-                          </button>
-                        </td>
-
-                        <th scope="row" className="max-w-md p-3 font-normal">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <strong className="break-words text-sm font-extrabold text-slate-900 dark:text-white">
-                              {r.keyword}
-                            </strong>
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                              {r.sourceSignal || r.origin}
-                            </span>
-                          </div>
-                          <span className="mt-1 block text-xs leading-5 text-slate-600 dark:text-slate-300">
-                            {r.task}
-                          </span>
-                          <span className="mt-1 inline-block rounded bg-[#5271FF]/10 px-2 py-0.5 text-[10px] font-bold text-[#4058D0] dark:text-[#9aabff]">
-                            Cluster: {r.group} · Format: {r.format}
-                          </span>
-                        </th>
-
-                        <td className="p-3 font-mono">
-                          <strong className="block text-sm font-black text-slate-900 dark:text-white">
-                            {displayVol}
-                          </strong>
-                          <span className="text-[10px] font-sans text-slate-500">
-                            {m?.volume ? "Uploaded CSV" : "Est. Search Demand"}
-                          </span>
-                        </td>
-
-                        <td className="p-3">
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-xs font-extrabold ${
-                              r.keywordDifficulty <= 30
-                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                : r.keywordDifficulty <= 55
-                                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                                  : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
-                            }`}
-                          >
-                            KD {r.keywordDifficulty} · {r.difficultyLabel}
-                          </span>
-                        </td>
-
-                        <td className="p-3 space-y-1">
-                          <span className="inline-block rounded-lg bg-blue-50 px-2.5 py-0.5 text-xs font-extrabold uppercase text-blue-900 dark:bg-blue-900/40 dark:text-blue-100">
-                            {r.intent}
-                          </span>
-                          <span className="block text-[11px] font-semibold text-slate-500">
-                            {r.trend === "Rising"
-                              ? "📈 Rising Trend"
-                              : r.trend === "Seasonal"
-                                ? "🗓️ Seasonal"
-                                : "🌲 Evergreen"}
-                          </span>
-                        </td>
-
-                        <td className="p-3 font-mono text-xs">
-                          <strong className="block font-bold text-slate-900 dark:text-white">
-                            {displayLow} – {displayHigh}
-                          </strong>
-                          <span className="font-sans text-[11px] text-slate-500">
-                            Ads Comp: {displayComp}
-                          </span>
-                        </td>
-
-                        <td className="p-3 space-y-2">
-                          <div className="flex flex-wrap gap-1">
-                            {(r.serpFeatures || []).map((sf) => (
-                              <span
-                                key={sf}
-                                className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                              >
-                                {sf}
-                              </span>
-                            ))}
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            <Link
-                              href={`/tools/on-page-ai-seo-analyzer?keyword=${encodeURIComponent(r.keyword)}${url ? `&url=${encodeURIComponent(url)}` : ""}`}
-                              className="inline-flex items-center gap-0.5 rounded bg-slate-900 px-2 py-1 text-[10px] font-bold text-white hover:bg-[#4058D0] dark:bg-slate-700"
-                            >
-                              Audit On-Page <ArrowUpRight size={10} />
-                            </Link>
-                            <Link
-                              href={`/tools/seo-content-brief-generator`}
-                              className="inline-flex items-center gap-0.5 rounded border border-slate-300 px-2 py-1 text-[10px] font-bold text-slate-700 hover:border-[#5271FF] dark:border-slate-600 dark:text-slate-200"
-                            >
-                              Brief <ArrowUpRight size={10} />
-                            </Link>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <KeywordExplorerTable rows={visible} savedKeys={saved} overlayMap={map} keywordKey={keywordKey} siteUrl={url} onToggleSave={(key) => setSaved((p) => p.includes(key) ? p.filter((k) => k !== key) : [...p, key])} />
           )}
 
           {!visible.length && (

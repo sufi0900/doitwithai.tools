@@ -54,7 +54,7 @@ export function compileEmbeddableQuizHtml(
       correctIndex: q.correctIndex,
       explanation: q.explanation,
     }))
-  );
+  ).replace(/</g, "\\u003c");
 
   return [
     `<!-- ========================================================================== -->`,
@@ -643,7 +643,7 @@ export function Stage6DistributionAndQuizPack({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">
-              1-Brief-to-6-Channels · /tools/blog-to-social-repurposer Integration
+              1-Brief-to-6-Channels · /tools/blog-to-social-posts Integration
             </span>
             <h3 className="text-lg font-bold text-white">
               Omnichannel Social, Community, Newsletter &amp; Video Distribution Pack
@@ -684,7 +684,7 @@ export function Stage6DistributionAndQuizPack({
           <div className="mt-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-indigo-300">
-                LinkedIn 8-Slide Carousel Deck Outline (`/tools/linkedin-post-carousel-generator`)
+                LinkedIn 8-Slide Carousel Deck Outline (`/tools/blog-to-linkedin-carousel`)
               </span>
               <button
                 type="button"
@@ -980,7 +980,7 @@ export function Stage6DistributionAndQuizPack({
           <div className="mt-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-emerald-300">
-                UTM Campaign Tracking URLs (`/tools/utm-campaign-url-builder`)
+                UTM Campaign Tracking URLs (`/tools/utm-link-builder`)
               </span>
               <div className="flex gap-2">
                 <button

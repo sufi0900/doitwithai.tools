@@ -1,0 +1,435 @@
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { studioErrorResponse } from "@/lib/studio/security-guard.server";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  ALL_LIVE_TOOLS,
+  FOUNDER_MASTER_KNOWLEDGE,
+  findMatchingArticles,
+  findMatchingPrompts,
+  findMatchingTools,
+  findMatchingVisualsWithSanity,
+} from "@/features/do-it-ai/server-knowledge";
+import {
+  checkStudioRateLimit,
+  executeStudioGroundedSearch,
+  generateStudioStructured,
+  isStudioAiConfigured,
+} from "@/lib/studio/studio-llm-gateway.server";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 45;
+
+const requestSchema = z.object({
+  message: z.string().min(2).max(2500),
+  threadSummary: z.string().max(1000).optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().max(4000),
+      }),
+    )
+    .max(8)
+    .default([]),
+  siteContext: z
+    .object({
+      name: z.string().max(160).optional(),
+      url: z.string().max(500).optional(),
+      niche: z.string().max(300).optional(),
+      audience: z.string().max(300).optional(),
+      sitemapCount: z.number().optional(),
+      seoScore: z.number().optional(),
+      topKeywords: z.array(z.string().max(120)).max(12).optional(),
+      openAuditIssues: z.array(z.string().max(200)).max(6).optional(),
+    })
+    .optional(),
+  workspaceSnapshot: z
+    .object({
+      articleCount: z.number().int().min(0).default(0),
+      articles: z
+        .array(
+          z.object({
+            id: z.string().max(120),
+            title: z.string().max(200),
+            keyword: z.string().max(120).optional(),
+            score: z.number().optional(),
+            wordCount: z.number().optional(),
+            status: z.string().max(40).optional(),
+          }),
+        )
+        .max(10)
+        .default([]),
+      keywordCount: z.number().int().min(0).default(0),
+      plannerCount: z.number().int().min(0).default(0),
+      plannerItems: z
+        .array(
+          z.object({
+            title: z.string().max(180),
+            keyword: z.string().max(120).optional(),
+            status: z.string().max(40).optional(),
+          }),
+        )
+        .max(6)
+        .default([]),
+      pageOptimizationCount: z.number().int().min(0).default(0),
+    })
+    .optional(),
+  selectedItemContext: z
+    .object({
+      kind: z.enum(["article", "social", "email"]),
+      id: z.string().max(120),
+      title: z.string().max(220),
+      channel: z.string().max(60).optional(),
+      content: z.string().max(4000),
+    })
+    .optional(),
+});
+
+const copilotReplySchema = z.object({
+  reply: z.string().min(20).max(4600),
+  updatedThreadSummary: z.string().max(900).optional(),
+  improvedCopy: z
+    .object({
+      label: z.string().min(2).max(90),
+      text: z.string().min(10).max(2800),
+    })
+    .optional(),
+  selectableItems: z
+    .array(
+      z.object({
+        kind: z.enum(["article", "social", "email"]),
+        articleId: z.string().min(1).max(120),
+        title: z.string().min(2).max(180),
+        channel: z.string().max(40).optional(),
+      }),
+    )
+    .max(4)
+    .default([]),
+  dashboardActions: z
+    .array(
+      z.object({
+        label: z.string().min(3).max(70),
+        href: z.string().min(7).max(220),
+        description: z.string().max(120).optional(),
+      }),
+    )
+    .max(3)
+    .default([]),
+  recommendedToolSlugs: z.array(z.string().max(80)).max(4).default([]),
+  followUps: z.array(z.string().min(6).max(120)).min(2).max(3),
+});
+
+const ALLOWED_STUDIO_PREFIXES = [
+  "/studio/overview",
+  "/studio/writer",
+  "/studio/keywords",
+  "/studio/on-page",
+  "/studio/technical",
+  "/studio/off-page",
+  "/studio/social",
+  "/studio/email",
+  "/studio/planner",
+  "/studio/vault",
+];
+
+function sanitizeDashboardHref(rawHref: string): string | null {
+  const clean = (rawHref || "").trim();
+  if (!clean.startsWith("/studio/")) return null;
+  if (
+    !ALLOWED_STUDIO_PREFIXES.some(
+      (prefix) =>
+        clean === prefix ||
+        clean.startsWith(`${prefix}?`) ||
+        clean.startsWith(`${prefix}/`),
+    )
+  ) {
+    return null;
+  }
+  return clean;
+}
+
+function shouldTriggerLiveWebResearch(
+  message: string,
+  hasSelectedItem: boolean,
+): boolean {
+  if (hasSelectedItem) return false;
+  const q = message.toLowerCase();
+  if (
+    /^(how many|list my|show my|open my|navigate|improve my|rewrite my|fix my|edit my)\b/.test(
+      q.trim(),
+    )
+  ) {
+    return false;
+  }
+  return /\b(2025|2026|2027|latest|recent|current|update|algorithm|core update|competitor|serp|ranking|ai overview|ai overviews|google search|perplexity|chatgpt search|geo|ai visibility|stats|statistics|benchmark|trend|trends|regulation|policy|best practice)\b/i.test(
+    q,
+  );
+}
+
+export async function POST(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth)
+    return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
+  try {
+    const limit = await checkStudioRateLimit(request, "studio-brand-copilot", {
+      dailyLimit: 150,
+      burstLimit: 20,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "DoIt AI rate limit reached. Please retry in a moment." },
+        { status: 429 },
+      );
+    }
+
+    const body = requestSchema.parse(await request.json());
+    const matchedTools = findMatchingTools(body.message, 6);
+    const matchedPrompts = findMatchingPrompts(body.message, 3);
+    const matchedArticles = findMatchingArticles(body.message, 3);
+
+    const runLiveSearch = shouldTriggerLiveWebResearch(
+      body.message,
+      Boolean(body.selectedItemContext),
+    );
+
+    const [matchedVisuals, liveSearch] = await Promise.all([
+      findMatchingVisualsWithSanity(body.message, 4).catch(() => []),
+      runLiveSearch
+        ? executeStudioGroundedSearch({
+            query: `${body.message}${body.siteContext?.niche ? ` ${body.siteContext.niche.slice(0, 80)}` : ""}`.slice(
+              0,
+              220,
+            ),
+            brief: body.siteContext?.name
+              ? `SEO and growth advice for ${body.siteContext.name} (${body.siteContext.url || ""})`
+              : "Current SEO, AI visibility, and digital marketing best practices",
+            timeoutMs: 8_000,
+          }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    const liveWebSources = (liveSearch?.groundedSources || [])
+      .filter(
+        (s) =>
+          s.url &&
+          /^https?:\/\//i.test(s.url) &&
+          !/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/i.test(
+            s.url,
+          ),
+      )
+      .slice(0, 3)
+      .map((s) => ({
+        title: s.title || s.url,
+        url: s.url,
+      }));
+
+    const formattedArticles = matchedArticles.map((a) => ({
+      slug: a.slug,
+      title: a.title,
+      url: a.url,
+      summary: a.summary,
+      image: a.image || "",
+      badge: a.badge || "Do It With AI Tools",
+      category: a.category || "SEO Guide",
+      ctaLabel: a.ctaLabel || "Read the step-by-step guide",
+    }));
+
+    const formattedVisuals = matchedVisuals
+      .filter((v) => Boolean(v.src || v.url))
+      .slice(0, 4)
+      .map((v) => ({
+        id: v.id,
+        title: v.title,
+        imageUrl: v.src || v.url,
+        caption: v.caption || v.alt || v.title,
+        category: v.category || "Visual Framework",
+        articleUrl: v.pageHref || "/guides",
+      }));
+
+    const formattedPrompts = matchedPrompts.slice(0, 2).map((p) => ({
+      id: p.id,
+      title: p.title,
+      category: p.category || "SEO Prompt",
+      task: p.task || "",
+      prompt: p.prompt,
+      hubUrl: p.hubUrl || "/prompts",
+    }));
+
+    const workspaceHighlights = body.workspaceSnapshot
+      ? {
+          siteName: body.siteContext?.name || "Your Workspace",
+          articleCount: body.workspaceSnapshot.articleCount,
+          keywordCount: body.workspaceSnapshot.keywordCount,
+          seoScore: body.siteContext?.seoScore,
+          sitemapCount: body.siteContext?.sitemapCount,
+        }
+      : undefined;
+
+    if (!isStudioAiConfigured()) {
+      const articleCount = body.workspaceSnapshot?.articleCount ?? 0;
+      return NextResponse.json({
+        ok: true,
+        reply: `### Workspace Overview for ${body.siteContext?.name || "Your Site"}\n\nYou currently have **${articleCount} saved article${articleCount === 1 ? "" : "s"}** and **${body.workspaceSnapshot?.keywordCount ?? 0} tracked keywords**.\n\n- Start with **${matchedTools[0]?.name || "On-Page AI SEO Analyzer"}** to pinpoint quick wins.\n- Open **Content Writer** to draft or refine your next pillar article.`,
+        workspaceHighlights,
+        dashboardActions: [
+          {
+            label: "Open Content Writer",
+            href: "/studio/writer",
+            description: "Draft, edit, and optimize long-form articles",
+          },
+          {
+            label: "Open On-Page SEO",
+            href: "/studio/on-page",
+            description: "Audit titles, headings, schema, and NLP coverage",
+          },
+        ],
+        recommendedTools: matchedTools.slice(0, 4).map((t) => ({
+          slug: t.slug,
+          name: t.name,
+          shortDescription: t.shortDescription,
+          category: t.category,
+          href: t.href,
+        })),
+        recommendedArticles: formattedArticles,
+        recommendedPrompts: formattedPrompts,
+        recommendedVisuals: formattedVisuals,
+        liveWebSources,
+        followUps: [
+          "Which 3 blog articles should I write first for my site?",
+          "How do I improve my On-Page SEO score above 85/100?",
+          "Show me my current articles and which one to update first.",
+        ],
+      });
+    }
+
+    const validToolSlugSet = new Set(ALL_LIVE_TOOLS.map((t) => t.slug));
+    const validArticleIdSet = new Set(
+      (body.workspaceSnapshot?.articles || []).map((a) => a.id),
+    );
+    const shouldRefreshSummary =
+      body.history.length >= 6 || Boolean(body.threadSummary);
+
+    const { data } = await generateStudioStructured({
+      schema: copilotReplySchema,
+      schemaName: "studio_doit_ai_reply_v4",
+      maxOutputTokens: 2800,
+      timeoutMs: 30_000,
+      temperature: 0.35,
+      systemPrompt: `You are **DoIt AI**, the flagship, site-aware SEO, content, and growth agent inside DoItWithAI Studio.
+
+You fuse three grounded layers:
+1. **User's Live Workspace (Read-Only)**: Connected website Brand DNA, audit issues, saved articles index (count, titles, scores, word counts, exact IDs), tracked keywords, planner items, and—when attached—\`selectedItemContext\` containing the full read-only text of a specific article, social post, or email newsletter.
+2. **DoItWithAI's Master Knowledge Base**: Verified published guides/blogs, live tools, and copyable prompts supplied in context.
+3. **Live Web Grounding** (when \`liveWebResearch\` is present): Current 2026 web facts and authority references.
+
+Strict Rules:
+- **Editorial Craft & Natural Inline Linking**:
+  - Write thorough, practical, magazine-grade Markdown structured with numbered \`###\` headings (e.g., \`### 1. ...\`, \`### 2. ...\`), concrete rules/thresholds, worked examples tailored to the user's connected website, and crisp bullet points with **bold lead-ins**.
+  - Naturally weave clickable Markdown links to relevant guides from \`matchedGuides\` (e.g., \`[Guide Title](/guides/...)\`) and relevant tools from \`availableTools\` (e.g., \`[Tool Name](/tools/...)\`) right inside the prose—just like a senior strategist referencing internal playbooks.
+  - NEVER mention the founder's personal name; speak naturally as **DoIt AI**.
+- **Read-Only Safety**: NEVER claim you edited or saved changes inside the user's dashboard.
+  - If \`selectedItemContext\` IS provided: analyze the exact content and return a ready-to-paste upgraded version in \`improvedCopy\`.
+  - If the user asks to improve/rewrite a specific article, social post, or email newsletter WITHOUT \`selectedItemContext\` attached, ask which one they want to improve and populate \`selectableItems\` (up to 4 items using exact \`articleId\` values from \`workspaceSnapshot.articles\` plus \`kind\`: \`"article" | "social" | "email"\` and optional \`channel\`).
+- **Rolling Thread Memory**: ${
+        shouldRefreshSummary
+          ? "Update `updatedThreadSummary` in 2-3 compact sentences capturing ongoing goals, items reviewed, and agreed strategy."
+          : "You may omit `updatedThreadSummary` on short threads."
+      }
+- **Dashboard Navigation Cards**: Populate \`dashboardActions\` (1–3 items, each with \`label\`, valid \`href\`, and short 6–12 word \`description\`) using ONLY valid Studio routes:
+  - \`/studio/writer\` (or \`/studio/writer?mode=editor&articleId=<id>\` using exact IDs from \`workspaceSnapshot.articles\`)
+  - \`/studio/keywords\`, \`/studio/on-page\`, \`/studio/technical\`, \`/studio/off-page\`, \`/studio/social\`, \`/studio/email\`, \`/studio/planner\`, \`/studio/overview\`, \`/studio/vault\`
+- **Verified Tools Only**: Only include tool slugs from \`availableTools\` in \`recommendedToolSlugs\`.
+- Return valid JSON only.`,
+      userPrompt: JSON.stringify({
+        userQuestion: body.message,
+        priorThreadSummary: body.threadSummary || null,
+        recentHistory: body.history.slice(-6),
+        connectedWebsite: body.siteContext || null,
+        workspaceSnapshot: body.workspaceSnapshot || null,
+        selectedItemContext: body.selectedItemContext || null,
+        liveWebResearch: liveSearch?.groundedSummary
+          ? {
+              summary: liveSearch.groundedSummary.slice(0, 1200),
+              sources: liveWebSources,
+            }
+          : null,
+        availableTools: matchedTools.map((t) => ({
+          slug: t.slug,
+          name: t.name,
+          href: t.href,
+          purpose: t.shortDescription,
+        })),
+        matchedGuides: formattedArticles.map((a) => ({
+          title: a.title,
+          url: a.url,
+          summary: a.summary,
+        })),
+        seoMethodologyExcerpt: String(FOUNDER_MASTER_KNOWLEDGE || "")
+          .replace(/Sufian\s+Mustafa/gi, "DoItWithAI")
+          .slice(0, 1500),
+      }),
+    });
+
+    const verifiedToolSlugs = Array.from(
+      new Set([
+        ...data.recommendedToolSlugs.filter((s) => validToolSlugSet.has(s)),
+        ...matchedTools.slice(0, 2).map((t) => t.slug),
+      ]),
+    ).slice(0, 4);
+
+    const recommendedTools = verifiedToolSlugs
+      .map((slug) => ALL_LIVE_TOOLS.find((t) => t.slug === slug))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t))
+      .map((t) => ({
+        slug: t.slug,
+        name: t.name,
+        shortDescription: t.shortDescription,
+        category: t.category,
+        href: t.href,
+      }));
+
+    const safeActions = (data.dashboardActions || [])
+      .map((a) => {
+        const href = sanitizeDashboardHref(a.href);
+        return href
+          ? { label: a.label, href, description: a.description || "" }
+          : null;
+      })
+      .filter(
+        (a): a is { label: string; href: string; description: string } =>
+          Boolean(a),
+      )
+      .slice(0, 3);
+
+    const safeSelectableItems = (data.selectableItems || [])
+      .filter((item) => validArticleIdSet.has(item.articleId))
+      .slice(0, 4);
+
+    return NextResponse.json({
+      ok: true,
+      reply: data.reply,
+      updatedThreadSummary: data.updatedThreadSummary,
+      workspaceHighlights,
+      improvedCopy: data.improvedCopy,
+      selectableItems: safeSelectableItems,
+      dashboardActions: safeActions,
+      recommendedTools,
+      recommendedArticles: formattedArticles,
+      recommendedPrompts: formattedPrompts,
+      recommendedVisuals: formattedVisuals,
+      liveWebSources,
+      followUps: data.followUps,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "DoIt AI could not complete that reply.",
+      },
+      { status: 400 },
+    );
+  }
+}

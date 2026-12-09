@@ -184,6 +184,7 @@ export default function GrandBlogWriterStudio({
     saveNow,
     isSaving,
     isHydrated,
+    isSwitchingProject,
     lastSavedAt,
     storageBackend,
   } = useBlogProjectWorkspace(variant);
@@ -484,6 +485,35 @@ export default function GrandBlogWriterStudio({
   const score = activeProject.scorecard?.overallScore ?? 92;
   const grade = computeScoreGrade(score);
 
+  // Never mount the onboarding/editor stages until the persisted project has
+  // been resolved. This prevents the default seed project from flashing.
+  if (!isHydrated || isSwitchingProject) {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 py-12 dark:bg-slate-950">
+        <div
+          role="status"
+          aria-live="polite"
+          className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xl shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900"
+        >
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">
+            <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+          </div>
+          <h2 className="mt-5 text-lg font-extrabold text-slate-900 dark:text-white">
+            {isSwitchingProject ? "Opening your article…" : "Restoring your workspace…"}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            {isSwitchingProject
+              ? "Loading the selected article and restoring its saved stage."
+              : "Checking your saved articles before opening the writer."}
+          </p>
+          <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-indigo-500" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* =====================================================================
@@ -678,6 +708,10 @@ export default function GrandBlogWriterStudio({
                     <button
                       type="button"
                       onClick={() => {
+                        if (item.projectId === activeProject.projectId) {
+                          setShowProjectDrawer(false);
+                          return;
+                        }
                         void switchProject(item.projectId);
                         setShowProjectDrawer(false);
                       }}

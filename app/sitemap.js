@@ -4,6 +4,7 @@ import registry from "../features/tool-catalog/registry.json";
 import { contentSitemapEntries, toolSitemapEntries } from "../features/guides/content-routes.mjs";
 
 const baseURL = "https://doitwithai.tools";
+export const revalidate = 3600;
 const toolEntries = toolSitemapEntries(registry, baseURL);
 const retiredToolURLs = new Set([
   ...registry.tools.filter((tool) => tool.legacyPath).map((tool) => `${baseURL}${tool.legacyPath}`),
@@ -12,10 +13,10 @@ const retiredToolURLs = new Set([
 // Resource documents are downloads, not editorial detail pages.
 const staticPaths = [
   "",
+  "/pricing",
   "/prompts",
   "/tools",
   "/tools/categories",
-  "/chrome-extension",
   "/ai-tools",
   "/ai-seo",
   "/ai-code",

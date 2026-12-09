@@ -10,7 +10,7 @@ import { PageCacheProvider } from "@/React_Query_Caching/CacheProvider";
 import { client } from "@/sanity/lib/client";
 import { redisHelpers } from "@/app/lib/redis";
 import AISEOHeroSection from "@/features/content-listing/SeoListingHero";
-export const revalidate = 300;
+export const revalidate = 3600;
 const SUBCATEGORIES_LIMIT = 2;
 const BLOGS_PAGE_LIMIT = 12;
 

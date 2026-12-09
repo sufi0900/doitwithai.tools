@@ -1,0 +1,109 @@
+import type { ConnectedStudioSite } from "@/lib/studio/types";
+import { safeUrl, workspace } from "./model";
+import type { Project, StudioWriterWebsite } from "./types";
+
+export function writerSiteContains(siteUrl: string, candidate: string): boolean {
+  try {
+    const site = new URL(siteUrl);
+    const page = new URL(candidate);
+    const host = (url: URL) => url.hostname.toLowerCase().replace(/^www\./, "");
+    const projectPath = site.pathname.match(/^\/(?:p|ai-website-builder\/studio)\/[^/]+/i)?.[0];
+    return /^https?:$/.test(page.protocol) && !page.username && !page.password &&
+      host(site) === host(page) && (!projectPath || page.pathname === projectPath || page.pathname.startsWith(projectPath + "/"));
+  } catch {
+    return false;
+  }
+}
+
+export function writerProjectConflictsWithSite(
+  project: Project, active: ConnectedStudioSite, sites: readonly ConnectedStudioSite[],
+): boolean {
+  const existing = workspace(project).studioWebsite;
+  if (existing) return existing.id !== active.id;
+  return !writerSiteContains(active.url, project.brandSiteUrl) &&
+    sites.some((site) => site.id !== active.id && writerSiteContains(site.url, project.brandSiteUrl));
+}
+
+export function mergeStudioInternalLinks(
+  websiteUrl: string, ...sources: Project["internalLinks"][]
+): Project["internalLinks"] {
+  const seen = new Set<string>();
+  return sources.flat().filter((link) => {
+    if (!writerSiteContains(websiteUrl, link.targetUrl)) return false;
+    const key = new URL(link.targetUrl);
+    key.hash = "";
+    if (seen.has(key.href)) return false;
+    seen.add(key.href);
+    return true;
+  }).slice(0, 24);
+}
+
+export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioSite): Project {
+  const url = safeUrl(site.url)?.slice(0, 500);
+  if (!url) return project;
+  const state = workspace(project);
+  const brandName = site.name.trim().slice(0, 160) || new URL(url).hostname;
+  const brandDna = [
+    site.niche && "Niche: " + site.niche,
+    site.audience && "Audience: " + site.audience,
+    site.coreOfferSummary && "Core offer: " + site.coreOfferSummary,
+    site.businessModel && "Business model: " + site.businessModel,
+    site.primaryGoal && "Goal: " + site.primaryGoal,
+    site.detectedContentPillars?.length && "Content pillars: " + site.detectedContentPillars.join(", "),
+    site.authorAuthorityProfile?.authorName &&
+      "Author: " +
+        [site.authorAuthorityProfile.authorName, site.authorAuthorityProfile.authorRole]
+          .filter(Boolean)
+          .join(" — "),
+    site.authorAuthorityProfile?.experienceAngle &&
+      "First-hand angle: " + site.authorAuthorityProfile.experienceAngle,
+  ].filter(Boolean).join(" | ").slice(0, 750);
+  const declaredCompetitorDomains = site.declaredCompetitorDomains?.length
+    ? site.declaredCompetitorDomains.slice(0, 10)
+    : undefined;
+  const authorAuthorityProfile = site.authorAuthorityProfile;
+  const studioWebsite: StudioWriterWebsite = {
+    id: site.id,
+    url,
+    brandName,
+    brandDna,
+    ...(declaredCompetitorDomains ? { declaredCompetitorDomains } : {}),
+    ...(authorAuthorityProfile ? { authorAuthorityProfile } : {}),
+  };
+  const formerUrl = state.studioWebsite?.url || project.brandSiteUrl;
+  const wrongResearch = Boolean(
+    (state.research?.siteScanned && !writerSiteContains(url, state.research.siteScanned)) ||
+    (state.research?.brandVoice?.sourceDomain && !writerSiteContains(url, "https://" + state.research.brandVoice.sourceDomain) &&
+      new URL(url).hostname.replace(/^www\./, "") !== state.research.brandVoice.sourceDomain.replace(/^www\./, "")),
+  );
+  const changedSite = Boolean(formerUrl && !writerSiteContains(url, formerUrl));
+  const existing = project.internalLinks.filter((link) => !link.id?.startsWith("studio-sitemap-"));
+  const sitemap = (site.sitemapUrls || []).map(({ url: linkUrl, title }, index) => ({
+    id: "studio-sitemap-" + site.id + "-" + index,
+    targetUrl: linkUrl,
+    targetTitle: (title || linkUrl).slice(0, 280),
+    anchorText: (title || linkUrl).slice(0, 280),
+    category: "pillar-guide" as const,
+  }));
+  const internalLinks = mergeStudioInternalLinks(url, sitemap, existing);
+  const brand = { ...state.brand, name: brandName };
+  if (changedSite) {
+    brand.logo = undefined;
+    brand.color = site.brandColorHex || brand.color;
+  }
+  const research = changedSite || wrongResearch ? undefined : state.research;
+  const references = changedSite || wrongResearch ? state.references.filter((ref) => ref.purpose !== "voice" || writerSiteContains(url, ref.url)) : state.references;
+  const brandVoiceOverride = changedSite ? undefined : state.brandVoiceOverride;
+  const nextAuthorName =
+    project.authorName?.trim() ||
+    authorAuthorityProfile?.authorName?.trim() ||
+    "";
+  if (project.brandSiteUrl === url && state.brand.name === brandName &&
+      project.authorName === nextAuthorName &&
+      JSON.stringify(studioWebsite) === JSON.stringify(state.studioWebsite) &&
+      JSON.stringify(internalLinks) === JSON.stringify(project.internalLinks) &&
+      research === state.research && brandVoiceOverride === state.brandVoiceOverride) return project;
+  return { ...project, brandSiteUrl: url, authorName: nextAuthorName, internalLinks, writerWorkspace: {
+    ...state, studioWebsite, brand, brandVoiceOverride, research, references,
+  } };
+}

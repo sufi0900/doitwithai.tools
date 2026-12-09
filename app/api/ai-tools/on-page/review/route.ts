@@ -12,12 +12,13 @@ import {
   reviewOutput,
   validateReview,
 } from "@/features/on-page-analyzer/review";
+import { runWithRequestByok } from "@/lib/ai-tools/request-byok";
 export const runtime = "nodejs";
 export const maxDuration = 45;
 export const dynamic = "force-dynamic";
 const reply = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let input: ReturnType<typeof reviewInput.parse>;
   try {
     input = reviewInput.parse(await readBoundedJson(request, 150000));
@@ -113,4 +114,8 @@ export async function POST(request: NextRequest) {
       502,
     );
   }
+}
+
+export function POST(request: NextRequest) {
+  return runWithRequestByok(request, () => handlePost(request));
 }

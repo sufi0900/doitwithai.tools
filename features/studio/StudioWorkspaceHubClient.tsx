@@ -1,0 +1,542 @@
+"use client";
+
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { useStudioSiteNavigation } from "./site-navigation";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  CheckCircle2,
+  FilePenLine,
+  FileSearch,
+  Globe,
+  KeyRound,
+  Link2,
+  Loader2,
+  Plus,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
+import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
+import {
+  STUDIO_TOKENS,
+  StudioErrorAlert,
+  StudioPageCanvas,
+  StudioPageHeader,
+  StudioPipelineProgressCard,
+  type StudioPipelineStep,
+} from "./ui";
+import {
+  studioApiPost,
+  type StudioApiClientError,
+} from "@/lib/studio/studio-api-client";
+import {
+  syncKeywordsToCloud,
+  syncSiteToCloud,
+} from "@/lib/studio/cloud-sync-client";
+import {
+  createDefaultStudioState,
+  loadStudioState,
+  removeConnectedSite,
+  subscribeStudioState,
+  upsertConnectedSite,
+} from "@/lib/studio/store";
+import type {
+  ConnectedStudioSite,
+  SavedKeywordItem,
+  SiteAuditSnapshot,
+  StudioWorkspaceState,
+} from "@/lib/studio/types";
+
+const SITE_ONBOARDING_PIPELINE_STEPS: StudioPipelineStep[] = [
+  {
+    id: "crawl",
+    label: "Fetching website & metadata",
+    detail: "Reading homepage HTML, headings, canonicals, and JSON-LD schema",
+  },
+  {
+    id: "sitemap",
+    label: "Crawling XML sitemap & existing pages",
+    detail: "Indexing live URLs to power internal linking and prevent cannibalization",
+  },
+  {
+    id: "dna",
+    label: "Extracting Brand DNA & niche",
+    detail: "Identifying services, target audience, brand colors, and topical pillars",
+  },
+  {
+    id: "keywords",
+    label: "Researching 10 high-intent keywords",
+    detail: "Synthesizing net-new commercial & informational blog topics",
+  },
+  {
+    id: "workspace",
+    label: "Preparing Keyword & Studio workspace",
+    detail: "Saving your site Knowledge Base and opening Keyword Research",
+  },
+];
+
+export default function StudioWorkspaceHubClient() {
+  const router = useRouter();
+  const switchWebsite = useStudioSiteNavigation();
+  const [studio, setStudio] = useState<StudioWorkspaceState>(
+    createDefaultStudioState,
+  );
+  const [showQuickConnect, setShowQuickConnect] = useState(false);
+
+  // Quick-Connect Website form state
+  const [siteUrl, setSiteUrl] = useState("");
+  const [niche, setNiche] = useState("");
+  const [audience, setAudience] = useState("");
+  const [connecting, setConnecting] = useState(false);
+  const [connectError, setConnectError] = useState<StudioApiClientError | null>(
+    null,
+  );
+
+  useEffect(() => {
+    setStudio(loadStudioState());
+    return subscribeStudioState(() => setStudio(loadStudioState()));
+  }, []);
+
+  const handleOpenSiteDashboard = (
+    siteId: string,
+    destination = "/studio/keywords",
+  ) => {
+    switchWebsite(siteId, destination);
+  };
+
+  const handleQuickConnectSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setConnectError(null);
+    if (!siteUrl.trim()) {
+      setConnectError({
+        code: "INVALID_INPUT",
+        message: "Enter your website URL (for example, https://yourdomain.com).",
+        status: 400,
+        retryable: false,
+      });
+      return;
+    }
+
+    setConnecting(true);
+    try {
+      const res = await studioApiPost<{
+        error?: string;
+        siteName?: string;
+        normalizedUrl?: string;
+        brandColorHex?: string;
+        topicSeed?: string;
+        coreOfferSummary?: string;
+        businessModel?: string;
+        detectedAudience?: string;
+        detectedContentPillars?: string[];
+        robotsTxtPreview?: string;
+        hasLlmsTxt?: boolean;
+        sitemapUrls?: Array<{ url: string; title: string }>;
+        snapshot?: SiteAuditSnapshot;
+        seedKeywords?: SavedKeywordItem[];
+      }>("/api/studio/snapshot", {
+        url: siteUrl.trim(),
+        niche: niche.trim(),
+        audience: audience.trim(),
+        primaryGoal:
+          "Grow organic traffic with high-intent blog content and clean technical/on-page SEO",
+      }, { timeoutMs: 55_000 });
+
+      if ("error" in res) {
+        setConnectError(res.error);
+        return;
+      }
+
+      const payload = res.data;
+      if (!payload.snapshot || !payload.normalizedUrl) {
+        setConnectError({
+          code: "INVALID_RESPONSE",
+          message:
+            payload.error ||
+            "Unable to analyze that URL. Check the domain and try again.",
+          status: res.status,
+          retryable: true,
+        });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const siteId = `site-${Date.now()}`;
+      const newSite: ConnectedStudioSite = {
+        id: siteId,
+        name: payload.siteName || new URL(payload.normalizedUrl).hostname,
+        url: payload.normalizedUrl,
+        niche: payload.topicSeed || "Unclassified online business",
+        audience:
+          audience.trim() ||
+          payload.detectedAudience ||
+          "Search-driven buyers, readers, and practitioners",
+        primaryGoal:
+          "Grow organic traffic with high-intent blog content and clean technical/on-page SEO",
+        brandColorHex: payload.brandColorHex || "#5271FF",
+        sourceType: "external-url",
+        coreOfferSummary: payload.coreOfferSummary,
+        businessModel: payload.businessModel,
+        detectedContentPillars: payload.detectedContentPillars,
+        robotsTxtPreview: payload.robotsTxtPreview,
+        hasLlmsTxt: payload.hasLlmsTxt,
+        sitemapUrls: payload.sitemapUrls || [],
+        auditSnapshot: payload.snapshot,
+        createdAtIso: nowIso,
+        updatedAtIso: nowIso,
+      };
+
+      const { cloudSiteId } = await syncSiteToCloud(newSite);
+      if (!cloudSiteId) {
+        setConnectError({ code: "SAVE_FAILED", message: "Could not save this website to your account. Please try again.", status: 502, retryable: true });
+        return;
+      }
+      const connectedSite = { ...newSite, id: cloudSiteId };
+      await syncKeywordsToCloud(cloudSiteId, payload.seedKeywords || []);
+      upsertConnectedSite(connectedSite, payload.seedKeywords || []);
+      router.push("/studio/keywords");
+    } finally {
+      setConnecting(false);
+    }
+  };
+
+  const showConnectPanel = studio.sites.length === 0 || showQuickConnect;
+
+  return (
+    <StudioPageCanvas>
+      <StudioPageHeader
+        title="Your Websites & Studios"
+        subtitle="Select a connected website to open its dedicated SEO & Content Writer dashboard."
+        actions={
+          studio.sites.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setShowQuickConnect((prev) => !prev)}
+              className={STUDIO_TOKENS.primaryBtn}
+            >
+              <Plus size={14} />
+              <span>{showQuickConnect ? "Hide Connect Form" : "Connect Website"}</span>
+            </button>
+          ) : undefined
+        }
+      />
+
+      {/* SECTION 1: CONNECTED WEBSITES */}
+      <section aria-labelledby="connected-websites-heading">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div>
+            <h2
+              id="connected-websites-heading"
+              className="text-sm font-semibold text-slate-900 dark:text-white"
+            >
+              Connected Websites
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Click a website to enter its Content Writer, Keyword, On-Page,
+              Technical &amp; Off-Page SEO workspace.
+            </p>
+          </div>
+          <span className="tabular-nums rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-300">
+            {studio.sites.length} {studio.sites.length === 1 ? "site" : "sites"}
+          </span>
+        </div>
+
+        {/* Inline Connect Website Form (auto-open when 0 sites, or toggled via + Connect Website) */}
+        {showConnectPanel && (
+          <div className="mb-6 space-y-4">
+            <form
+              onSubmit={handleQuickConnectSubmit}
+              className={`p-5 sm:p-6 ${STUDIO_TOKENS.card}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Connect an Existing Website
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    We crawl your live homepage, metadata, JSON-LD schema, XML
+                    sitemap, and niche to prepare tailored article ideas and SEO
+                    checks in real time.
+                  </p>
+                </div>
+                <Link
+                  href="/studio/onboarding"
+                  className="text-xs font-medium text-[#3B5BDB] hover:underline dark:text-[#4F6BFF]"
+                >
+                  Advanced setup options
+                </Link>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-12">
+                <div className="sm:col-span-6">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Website URL
+                  </label>
+                  <ToolUrlInput
+                    value={siteUrl}
+                    onChange={(e) => setSiteUrl(e.target.value)}
+                    urlKind="domain"
+                    placeholder="https://yourdomain.com"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Niche / Offer <span className="font-normal text-slate-400">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={niche}
+                    onChange={(e) => setNiche(e.target.value)}
+                    placeholder="Auto-detected from site"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Target Audience <span className="font-normal text-slate-400">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={audience}
+                    onChange={(e) => setAudience(e.target.value)}
+                    placeholder="Founders, buyers, teams..."
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+              </div>
+
+              {connectError && (
+                <StudioErrorAlert
+                  title="Could not connect website"
+                  message={connectError.message}
+                  code={connectError.code}
+                  retryable={connectError.retryable}
+                  retryAfterSec={connectError.retryAfterSec}
+                  onRetry={() => void handleQuickConnectSubmit()}
+                  onDismiss={() => setConnectError(null)}
+                  className="mt-3"
+                />
+              )}
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={14} className="text-emerald-500" />
+                    Live XML sitemap &amp; internal links
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={14} className="text-emerald-500" />
+                    Brand DNA &amp; 10 tailored keyword ideas
+                  </span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={connecting}
+                  className={`${STUDIO_TOKENS.primaryBtn} disabled:opacity-60`}
+                >
+                  {connecting ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Analyzing Below…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Analyze &amp; Open Website Dashboard</span>
+                      <ArrowRight size={14} />
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+
+            {connecting && (
+              <StudioPipelineProgressCard
+                testId="site-connect-pipeline-progress"
+                title={`Analyzing ${siteUrl.trim().replace(/^https?:\/\//i, "").split("/")[0] || "your website"}`}
+                subtitle="Building your Brand DNA Knowledge Base, crawling sitemap URLs, and discovering fresh keywords"
+                steps={SITE_ONBOARDING_PIPELINE_STEPS}
+                stepDurationMs={2300}
+                skeletonRows={3}
+              />
+            )}
+          </div>
+        )}
+
+        {/* Connected Website Cards Grid */}
+        {studio.sites.length > 0 && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {studio.sites.map((site) => {
+              const siteKeywords = studio.keywords.filter(
+                (k) => k.siteId === site.id,
+              );
+              const cleanHost = site.url
+                .replace(/^https?:\/\//, "")
+                .replace(/\/$/, "");
+              const healthScore = site.auditSnapshot?.overallScore;
+
+              return (
+                <div
+                  key={site.id}
+                  className={`group flex flex-col justify-between p-5 transition hover:border-[#3B5BDB]/50 dark:hover:border-[#4F6BFF]/50 ${STUDIO_TOKENS.card}`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleOpenSiteDashboard(site.id, "/studio/keywords")
+                        }
+                        className="flex min-w-0 items-center gap-3 text-left"
+                      >
+                        <span
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-white"
+                          style={{
+                            backgroundColor: site.brandColorHex || "#4F6BFF",
+                          }}
+                        >
+                          {site.name.slice(0, 2).toUpperCase()}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-base font-semibold text-slate-900 group-hover:text-[#3B5BDB] dark:text-white dark:group-hover:text-[#4F6BFF]">
+                            {site.name}
+                          </span>
+                          <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                            {cleanHost}
+                          </span>
+                        </span>
+                      </button>
+
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
+                          Connected Domain
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const response = await authorizedWebsiteFetch(
+                              `/api/studio/cloud/sites?url=${encodeURIComponent(site.url)}`, { method: "DELETE" }
+                            ).catch(() => null);
+                            if (response?.ok) removeConnectedSite(site.id);
+                            else setConnectError({ code: "DISCONNECT_FAILED", message: "Could not disconnect this website. Please try again.", status: response?.status ?? 0, retryable: true });
+                          }}
+                          title="Remove from hub"
+                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                      {site.coreOfferSummary || site.niche}
+                    </p>
+
+                    {/* Clean Metrics Row */}
+                    <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-slate-200/80 bg-slate-50/70 p-2.5 text-center dark:border-white/[0.06] dark:bg-[#14171D]">
+                      <div>
+                        <p className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                          {siteKeywords.length}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Article Ideas
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                          {site.sitemapUrls.length}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Sitemap URLs
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                          {typeof healthScore === "number"
+                            ? `${healthScore}/100`
+                            : "Ready"}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          SEO Pulse
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Primary & Quick Module Entry Buttons */}
+                  <div className="mt-4 space-y-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleOpenSiteDashboard(site.id, "/studio/keywords")
+                      }
+                      className={`${STUDIO_TOKENS.secondaryBtn} w-full justify-between py-2`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <FilePenLine size={14} />
+                        Open Content Writer &amp; SEO Dashboard
+                      </span>
+                      <ArrowRight size={14} />
+                    </button>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleOpenSiteDashboard(site.id, "/studio/overview")
+                        }
+                        className={STUDIO_TOKENS.ghostBtn}
+                      >
+                        Overview
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleOpenSiteDashboard(site.id, "/studio/keywords")
+                        }
+                        className={STUDIO_TOKENS.ghostBtn}
+                      >
+                        <KeyRound size={11} /> Keywords
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleOpenSiteDashboard(site.id, "/studio/on-page")
+                        }
+                        className={STUDIO_TOKENS.ghostBtn}
+                      >
+                        <FileSearch size={11} /> On-Page
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleOpenSiteDashboard(site.id, "/studio/technical")
+                        }
+                        className={STUDIO_TOKENS.ghostBtn}
+                      >
+                        <ShieldCheck size={11} /> Technical
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleOpenSiteDashboard(site.id, "/studio/off-page")
+                        }
+                        className={STUDIO_TOKENS.ghostBtn}
+                      >
+                        <Link2 size={11} /> Off-Page
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+      </section>
+    </StudioPageCanvas>
+  );
+}

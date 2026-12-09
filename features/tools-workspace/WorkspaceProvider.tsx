@@ -1,6 +1,7 @@
 "use client";
 import {
   createContext,
+  Fragment,
   useCallback,
   useContext,
   useEffect,
@@ -9,19 +10,23 @@ import {
   type ReactNode,
 } from "react";
 import { Info, X } from "lucide-react";
-import type { User } from "@supabase/supabase-js";
+import type { Session, SupabaseClient, User } from "@supabase/supabase-js";
 import {
   browserAccounts,
+  browserAuthStorageKey,
   accountsConfigured,
   safeReturnPath,
 } from "./supabase";
-import { tools } from "../tool-catalog/catalog";
+import { accountLocalStorage, setAccountStorageIdentity } from "@/lib/auth/session-isolation";
+import { hydratePrivateDocuments } from "@/lib/studio/private-documents";
+import { toolPath, tools } from "../tool-catalog/catalog";
+import { measuredToolIds, TOOL_RUN_RECORDED } from "./tool-usage";
 
 const valid = new Set(tools.map((t) => t.id));
 
 function read(key: string): string[] {
   try {
-    const data = JSON.parse(localStorage.getItem(key) || "[]");
+    const data = JSON.parse(accountLocalStorage.getItem(key) || "[]");
     return Array.isArray(data)
       ? data.filter((x) => typeof x === "string" && valid.has(x)).slice(0, 100)
       : [];
@@ -31,6 +36,81 @@ function read(key: string): string[] {
 }
 
 export type WorkspaceView = "all" | "saved" | "recent";
+
+function isPermanentAuthRejection(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const status = "status" in error ? Number((error as { status?: unknown }).status) : NaN;
+  if (status === 401 || status === 403) return true;
+  const message =
+    "message" in error && typeof (error as { message?: unknown }).message === "string"
+      ? (error as { message: string }).message
+      : "";
+  return /invalid|expired|revoked|not found|jwt|refresh.?token|session.?missing/i.test(message);
+}
+
+async function evictDeadBrowserSession(client: SupabaseClient) {
+  try {
+    await client.auth.signOut({ scope: "local" });
+  } catch {
+    // Ignore local sign-out errors while clearing dead storage.
+  }
+  try {
+    const key = browserAuthStorageKey();
+    if (key && typeof window !== "undefined") {
+      window.localStorage.removeItem(key);
+      window.localStorage.removeItem(`${key}-code-verifier`);
+      window.localStorage.removeItem(`${key}-user`);
+    }
+  } catch {
+    // Ignore restricted storage environments.
+  }
+}
+
+async function verifyOrRecoverSession(
+  client: SupabaseClient,
+  session: Session,
+  expectedUserId: string,
+): Promise<{ status: "verified"; user: User } | { status: "evicted" } | { status: "transient" }> {
+  try {
+    const { data, error } = await client.auth.getUser(session.access_token);
+    const verified = data.user;
+    if (!error && verified?.id === expectedUserId && !verified.is_anonymous) {
+      return { status: "verified", user: verified };
+    }
+    if (!error) {
+      await evictDeadBrowserSession(client);
+      return { status: "evicted" };
+    }
+    if (!isPermanentAuthRejection(error)) {
+      return { status: "transient" };
+    }
+  } catch (err) {
+    if (!isPermanentAuthRejection(err)) {
+      return { status: "transient" };
+    }
+  }
+
+  // Access token was stale/expired: attempt a single refresh before giving up.
+  try {
+    const refreshed = await client.auth.refreshSession();
+    const nextSession = refreshed.data.session;
+    const nextUser = refreshed.data.user ?? nextSession?.user ?? null;
+    if (!refreshed.error && nextUser?.id === expectedUserId && !nextUser.is_anonymous) {
+      return { status: "verified", user: nextUser };
+    }
+    if (!refreshed.error || isPermanentAuthRejection(refreshed.error)) {
+      await evictDeadBrowserSession(client);
+      return { status: "evicted" };
+    }
+    return { status: "transient" };
+  } catch (err) {
+    if (isPermanentAuthRejection(err)) {
+      await evictDeadBrowserSession(client);
+      return { status: "evicted" };
+    }
+    return { status: "transient" };
+  }
+}
 
 function parseHashView(): WorkspaceView | null {
   if (typeof window === "undefined") return null;
@@ -48,12 +128,16 @@ type Workspace = {
   recent: string[];
   likes: string[];
   counts: Record<string, number>;
+  runCounts: Record<string, number>;
+  authReady: boolean;
+  privateDocumentsStatus: "loading" | "ready" | "unavailable";
+  retryPrivateDocuments: () => void;
   ready: boolean;
   message: string;
   dismissMessage: () => void;
   pending: string[];
   toggle: (id: string, kind: "bookmark" | "like") => void;
-  signIn: () => void;
+  signIn: (returnPath?: string) => void;
   signOut: () => void;
   visit: (id: string) => void;
   sync: () => void;
@@ -89,6 +173,10 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     [recent, setRecent] = useState<string[]>([]),
     [likes, setLikes] = useState<string[]>([]),
     [counts, setCounts] = useState<Record<string, number>>({}),
+    [runCounts, setRunCounts] = useState<Record<string, number>>({}),
+    [authReady, setAuthReady] = useState(false),
+    [privateDocumentsStatus, setPrivateDocumentsStatus] = useState<Workspace["privateDocumentsStatus"]>("loading"),
+    [documentRetry, setDocumentRetry] = useState(0),
     [ready, setReady] = useState(false),
     [message, setMessage] = useState(""),
     [pending, setPending] = useState<string[]>([]),
@@ -98,7 +186,8 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     [activeTopic, setActiveTopic] = useState(""),
     [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const identity = useRef<string | null>(null),
+  const identity = useRef<string | null | undefined>(undefined),
+    signingOut = useRef(false),
     busy = useRef(new Set<string>());
 
   // Sync view with URL hash on mount, hashchange, and popstate
@@ -118,11 +207,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
 
   // Auto-dismiss transient status messages so they never block the workspace
   useEffect(() => {
-    if (
-      !message ||
-      /could|failed|unavailable|not available|expired|wait/i.test(message)
-    )
-      return;
+    if (!message) return;
     const timer = window.setTimeout(() => {
       setMessage("");
     }, 4000);
@@ -145,43 +230,130 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setSaved(read("tools:saved"));
-    setLocalCount(read("tools:saved").length);
-    setRecent(read("tools:recent"));
     let active = true;
+    let verification = 0;
     let dispose = () => {};
+    const finish = (verifiedUser: User | null) => {
+      identity.current = verifiedUser?.id ?? null;
+      setAccountStorageIdentity(identity.current);
+      setUser(verifiedUser);
+      const bookmarks = read("tools:saved");
+      setSaved(bookmarks);
+      setLocalCount(bookmarks.length);
+      setRecent(read("tools:recent"));
+      setLikes([]);
+      setReady(!verifiedUser);
+      setSigningIn(false);
+      setAuthReady(true);
+    };
+    const fence = () => {
+      ++verification;
+      identity.current = undefined;
+      setAccountStorageIdentity(undefined);
+      setAuthReady(false);
+      setPrivateDocumentsStatus("loading");
+      setUser(null);
+      setSaved([]);
+      setRecent([]);
+      setLikes([]);
+      setPending([]);
+    };
+    const storageChanged = (event: StorageEvent) => {
+      if (identity.current && event.key === browserAuthStorageKey() && event.newValue === null) {
+        fence();
+        finish(null);
+      }
+    };
+    const cloudFailure = () => setMessage("Cloud sync failed. Your device copy is still available.");
+    window.addEventListener("storage", storageChanged);
+    window.addEventListener("studio:cloud-save-failed", cloudFailure);
     browserAccounts()
       .then((client) => {
         if (!active) return;
         if (!client) {
-          setReady(true);
+          finish(null);
           return;
         }
-        const {
-          data: { subscription },
-        } = client.auth.onAuthStateChange((_event, session) => {
-          if (active) {
-            const nextId = session?.user.id || null;
-            if (identity.current !== nextId || _event === "INITIAL_SESSION") {
-              identity.current = nextId;
-              setSaved(session ? [] : read("tools:saved"));
-              setLikes([]);
-              setReady(!session);
-              setMessage("");
+        const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
+          if (!active || signingOut.current) return;
+          const announcedId = session?.user.is_anonymous ? null : session?.user.id ?? null;
+
+          // Silently keep same-user token refreshes and profile updates in place (zero reload/remount).
+          if (identity.current === announcedId && event !== "INITIAL_SESSION") {
+            if (announcedId && session?.user && (event === "TOKEN_REFRESHED" || event === "USER_UPDATED")) {
+              setUser(session.user);
             }
-            setUser(session?.user || null);
+            return;
           }
+
+          // When switching between distinct authenticated accounts, fence old state in memory first.
+          if (
+            identity.current !== undefined &&
+            identity.current !== null &&
+            identity.current !== announcedId
+          ) {
+            fence();
+          }
+
+          const request = ++verification;
+          if (!announcedId || !session) {
+            finish(null);
+            return;
+          }
+
+          // Supabase serializes its callback. Verify/recover outside the callback to avoid deadlocking it.
+          window.setTimeout(() => {
+            void verifyOrRecoverSession(client, session, announcedId)
+              .then((outcome) => {
+                if (!active || request !== verification || signingOut.current) return;
+                if (outcome.status === "verified") {
+                  finish(outcome.user);
+                  return;
+                }
+                if (outcome.status === "evicted") {
+                  finish(null);
+                  return;
+                }
+                // Transient network/5xx error: keep current state if already verified, else finish gracefully.
+                if (identity.current === undefined) {
+                  finish(null);
+                }
+              })
+              .catch(() => {
+                if (active && request === verification && !signingOut.current && identity.current === undefined) {
+                  finish(null);
+                }
+              });
+          }, 0);
         });
         dispose = () => subscription.unsubscribe();
       })
       .catch(() => {
-        if (active) setReady(true);
+        if (active && !signingOut.current) finish(null);
       });
     return () => {
       active = false;
       dispose();
+      window.removeEventListener("storage", storageChanged);
+      window.removeEventListener("studio:cloud-save-failed", cloudFailure);
     };
   }, []);
+
+  useEffect(() => {
+    if (!authReady) return;
+    if (!user) {
+      setPrivateDocumentsStatus("ready");
+      return;
+    }
+    let active = true;
+    const id = user.id;
+    setPrivateDocumentsStatus("loading");
+    void hydratePrivateDocuments(id).then(
+      () => { if (active && identity.current === id) setPrivateDocumentsStatus("ready"); },
+      () => { if (active && identity.current === id) setPrivateDocumentsStatus("unavailable"); },
+    );
+    return () => { active = false; };
+  }, [authReady, user?.id, documentRetry]);
 
   useEffect(() => {
     let active = true;
@@ -197,9 +369,8 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
         ]);
         if (!active || identity.current !== id) return;
         if (bookmarks.error || votes.error) {
-          setMessage(
-            "Your saved tools could not load. Reload this page to retry.",
-          );
+          setSaved(read("tools:saved"));
+          setReady(true);
           return;
         } else {
           setSaved((bookmarks.data || []).map((x) => x.tool_id));
@@ -209,9 +380,8 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         if (active) {
-          setMessage(
-            "Account saving is temporarily unavailable. Reload this page to retry.",
-          );
+          setSaved(read("tools:saved"));
+          setReady(true);
         }
       });
     return () => {
@@ -264,7 +434,57 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  async function signIn() {
+  useEffect(() => {
+    let active = true;
+    const update = (event: Event) => {
+      const { toolId, count } = (event as CustomEvent<{ toolId: string; count: number }>).detail;
+      if (measuredToolIds.has(toolId)) {
+        setRunCounts((previous) => ({ ...previous, [toolId]: Math.max(previous[toolId] ?? 0, count) }));
+      }
+    };
+    window.addEventListener(TOOL_RUN_RECORDED, update);
+
+    // Fetch auth-independent public global likes & runs so both signed-out and signed-in users see exact counts immediately
+    void fetch("/api/tools/stats", { credentials: "omit" })
+      .then(async (res) => {
+        if (!active || !res.ok) return;
+        const json = (await res.json()) as {
+          likes?: Record<string, number>;
+          runs?: Record<string, number>;
+        };
+        if (!active) return;
+        if (json.likes && Object.keys(json.likes).length > 0) {
+          setCounts((previous) => ({ ...previous, ...json.likes }));
+        }
+        if (json.runs && Object.keys(json.runs).length > 0) {
+          setRunCounts((previous) =>
+            Object.fromEntries(
+              [...measuredToolIds].map((id) => [
+                id,
+                Math.max(previous[id] ?? 0, Number(json.runs?.[id] ?? 0)),
+              ]),
+            ),
+          );
+        }
+      })
+      .catch(() => {});
+
+    void browserAccounts().then(async (client) => {
+      if (!client) return;
+      const { data, error } = await client.from("tool_usage_stats").select("tool_id,run_count");
+      if (!active || error || !data) return;
+      const countsMap = new Map<string, number>(data.map((row) => [row.tool_id, Number(row.run_count)]));
+      setRunCounts((previous) => Object.fromEntries([...measuredToolIds].map((id) => [
+        id, Math.max(previous[id] ?? 0, countsMap.get(id) ?? 0),
+      ])));
+    }).catch(() => {});
+    return () => {
+      active = false;
+      window.removeEventListener(TOOL_RUN_RECORDED, update);
+    };
+  }, []);
+
+  async function signIn(returnPath?: string) {
     if (signingIn) return;
     setMessage("");
     if (!accountsConfigured) {
@@ -275,14 +495,20 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     }
     try {
       const client = await browserAccounts();
-      sessionStorage.setItem(
-        "tools:return",
-        safeReturnPath(location.pathname + location.search + location.hash),
-      );
+      const targetReturn = safeReturnPath(returnPath ?? null);
+      try {
+        sessionStorage.setItem("tools:return", targetReturn);
+        localStorage.setItem(
+          "tools:return:pending",
+          JSON.stringify({ path: targetReturn, expiresAt: Date.now() + 10 * 60 * 1000 }),
+        );
+      } catch {
+        // Ignore restricted storage environments.
+      }
       setSigningIn(true);
       const result = await client!.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: location.origin + "/auth/callback" },
+        options: { redirectTo: `${location.origin}/auth/callback` },
       });
       if (result.error) throw result.error;
     } catch {
@@ -346,12 +572,28 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       );
       return true;
     } catch (error) {
-      if (identity.current === uid)
-        setMessage(
-          error instanceof Error
-            ? error.message
-            : "Your change could not be saved.",
-        );
+      if (identity.current === uid) {
+        if (kind === "bookmark") {
+          setSaved((old) => {
+            const next = active
+              ? Array.from(new Set([...old, id]))
+              : old.filter((x) => x !== id);
+            try {
+              accountLocalStorage.setItem("tools:saved", JSON.stringify(next));
+              setLocalCount(next.length);
+            } catch {
+              /* ignore */
+            }
+            return next;
+          });
+        } else {
+          setMessage(
+            error instanceof Error
+              ? error.message
+              : "Your change could not be saved.",
+          );
+        }
+      }
       return false;
     } finally {
       busy.current.delete(key);
@@ -363,14 +605,15 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     if (!valid.has(id)) return;
     if (!user) {
       if (kind === "like") {
-        void signIn();
+        const tool = tools.find((candidate) => candidate.id === id);
+        void signIn(tool ? toolPath(tool.slug) : "/tools");
         return;
       }
       setSaved((old) => {
         const isRemoving = old.includes(id);
         const next = isRemoving ? old.filter((x) => x !== id) : [...old, id];
         try {
-          localStorage.setItem("tools:saved", JSON.stringify(next));
+          accountLocalStorage.setItem("tools:saved", JSON.stringify(next));
           setLocalCount(next.length);
           setMessage(
             isRemoving
@@ -393,7 +636,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     setRecent((old) => {
       const next = [id, ...old.filter((x) => x !== id)].slice(0, 12);
       try {
-        localStorage.setItem("tools:recent", JSON.stringify(next));
+        accountLocalStorage.setItem("tools:recent", JSON.stringify(next));
       } catch {}
       return next;
     });
@@ -407,7 +650,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
       if (!saved.includes(id) && !(await action(id, "bookmark", true))) return;
     }
     try {
-      localStorage.removeItem("tools:saved");
+      accountLocalStorage.removeItem("tools:saved");
       setLocalCount(0);
     } catch {}
     setMessage("Your device bookmarks are now saved to your account.");
@@ -421,21 +664,60 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
         recent,
         likes,
         counts,
+        runCounts,
+        authReady,
+        privateDocumentsStatus,
+        retryPrivateDocuments: () => {
+          setPrivateDocumentsStatus("loading");
+          setDocumentRetry((attempt) => attempt + 1);
+        },
         ready,
         message,
         dismissMessage: () => setMessage(""),
         pending,
         toggle,
-        signIn: () => {
-          void signIn();
+        signIn: (returnPath) => {
+          void signIn(returnPath);
         },
         signOut: () => {
-          void browserAccounts()
-            .then(async (c) => {
-              const result = await c?.auth.signOut();
-              if (result?.error) throw result.error;
+          if (signingOut.current) return;
+          const previousUserId = identity.current;
+          const currentPath =
+            typeof window !== "undefined" ? window.location.pathname : "/";
+          signingOut.current = true;
+          identity.current = undefined;
+          setAccountStorageIdentity(undefined);
+          setAuthReady(false);
+          setPrivateDocumentsStatus("loading");
+          setUser(null);
+          setSaved([]);
+          setRecent([]);
+          setLikes([]);
+          setPending([]);
+          void import("./sign-out")
+            .then(({ signOutOfWorkspace }) =>
+              signOutOfWorkspace({ accountId: previousUserId, pathname: currentPath }),
+            )
+            .then(({ redirected }) => {
+              if (redirected) return;
+              signingOut.current = false;
+              identity.current = null;
+              setAccountStorageIdentity(null);
+              const bookmarks = read("tools:saved");
+              setSaved(bookmarks);
+              setLocalCount(bookmarks.length);
+              setRecent(read("tools:recent"));
+              setLikes([]);
+              setReady(true);
+              setSigningIn(false);
+              setAuthReady(true);
+              setPrivateDocumentsStatus("ready");
+              setMessage("You've been signed out.");
             })
-            .catch(() => setMessage("Sign-out failed. Please try again."));
+            .catch(() => {
+              signingOut.current = false;
+              window.location.replace("/auth?signedOut=1");
+            });
         },
         visit,
         sync: () => {
@@ -452,7 +734,11 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
         setSidebarCollapsed,
       }}
     >
-      {children}
+      <Fragment key={typeof window !== "undefined" && window.location.pathname === "/auth/callback"
+        ? "oauth-callback"
+        : user?.id ?? "guest"}>
+        {children}
+      </Fragment>
       {message && (
         <div
           role="status"

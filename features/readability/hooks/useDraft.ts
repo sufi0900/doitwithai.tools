@@ -1,4 +1,5 @@
 "use client";
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import type { RichDocument } from "../engine/document";
 import { useEffect, useRef, useState } from "react";
 
@@ -13,7 +14,7 @@ export type StoredDraft = {
 
 function read(): StoredDraft | null {
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = accountLocalStorage.getItem(KEY);
     if (!raw || raw.length > 1_000_000) return null;
     const parsed = JSON.parse(raw);
     return typeof parsed?.text === "string" ? parsed : null;
@@ -24,7 +25,7 @@ function read(): StoredDraft | null {
 
 export function clearStoredDraft() {
   try {
-    window.localStorage.removeItem(KEY);
+    accountLocalStorage.removeItem(KEY);
   } catch {
     /* Storage can be blocked. The editor still works without it. */
   }
@@ -37,6 +38,7 @@ export function clearStoredDraft() {
 export function useDraft(
   value: StoredDraft,
   onRestore: (draft: StoredDraft) => void,
+  enabled = true,
 ) {
   const [ready, setReady] = useState(false);
   const [saved, setSaved] = useState<"idle" | "saved" | "unavailable">("idle");
@@ -46,25 +48,26 @@ export function useDraft(
   latest.current = value;
 
   useEffect(() => {
+    if (!enabled) return;
     const draft = read();
     if (draft) restore.current(draft);
     setReady(true);
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!enabled || !ready) return;
     const timer = window.setTimeout(() => {
       const current = latest.current;
       try {
-        if (!current.text) window.localStorage.removeItem(KEY);
-        else window.localStorage.setItem(KEY, JSON.stringify(current));
+        if (!current.text) accountLocalStorage.removeItem(KEY);
+        else accountLocalStorage.setItem(KEY, JSON.stringify(current));
         setSaved(current.text ? "saved" : "idle");
       } catch {
         setSaved("unavailable");
       }
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [ready, value.text, value.mode, value.target, value.document]);
+  }, [enabled, ready, value.text, value.mode, value.target, value.document]);
 
   return { ready, saved };
 }

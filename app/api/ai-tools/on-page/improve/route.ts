@@ -9,6 +9,7 @@ import {
   geminiTextFormat,
   geminiFailure,
 } from "@/lib/ai-tools/gemini";
+import { runWithRequestByok } from "@/lib/ai-tools/request-byok";
 export const runtime = "nodejs";
 export const maxDuration = 45;
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ const output = z.object({
 });
 const reply = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let input: z.infer<typeof schema>;
   try {
     input = schema.parse(await readBoundedJson(request, 26000));
@@ -142,4 +143,8 @@ export async function POST(request: NextRequest) {
       failure?.status || 502,
     );
   }
+}
+
+export function POST(request: NextRequest) {
+  return runWithRequestByok(request, () => handlePost(request));
 }

@@ -5,14 +5,10 @@ const ThemeToggler = () => {
   return (
     <button
       type="button"
-      aria-label="theme toggler"
-      title={
-        resolvedTheme === "dark"
-          ? "Switch to light mode"
-          : "Switch to dark mode"
-      }
+      aria-label="Toggle light and dark mode"
+      title="Toggle light and dark mode"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-      className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-700 shadow-sm transition-all duration-200 hover:border-[#5271FF]/50 hover:bg-[#5271FF]/10 hover:text-[#5271FF] focus:outline-none focus:ring-2 focus:ring-[#5271FF]/40 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-[#5271FF]/60 dark:hover:bg-[#5271FF]/20 dark:hover:text-white"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-700 shadow-sm transition-all duration-200 hover:border-[#5271FF]/50 hover:bg-[#5271FF]/10 hover:text-[#5271FF] focus:outline-none focus:ring-2 focus:ring-[#5271FF]/40 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-[#5271FF]/60 dark:hover:bg-[#5271FF]/20 dark:hover:text-white"
     >
       <svg
         viewBox="0 0 23 23"

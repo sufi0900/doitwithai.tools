@@ -1,0 +1,151 @@
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
+import { synthesizeAiSiteKeywordsAndIdeas } from "@/lib/studio/site-snapshot.server";
+import {
+  STUDIO_SECURITY_HEADERS,
+  assertSafePublicUrl,
+  getIdempotencyKey,
+  runWithIdempotency,
+  studioErrorResponse,
+} from "@/lib/studio/security-guard.server";
+import {
+  enforceEdgeRateLimit,
+  readStudioKvJson,
+  writeStudioKvJson,
+} from "@/lib/studio/cloudflare-bindings.server";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 35;
+
+const requestSchema = z.object({
+  siteId: z.string().min(1).max(120).default("studio-site"),
+  siteUrl: z.string().min(3).max(500),
+  siteName: z.string().max(160).default(""),
+  niche: z.string().max(240).default(""),
+  businessModel: z.string().max(80).optional(),
+  coreOfferSummary: z.string().max(600).optional(),
+  coreTopics: z.array(z.string().max(80)).max(12).optional(),
+  audience: z.string().max(240).default(""),
+  primaryGoal: z.string().max(300).default(""),
+  focusTopic: z.string().max(200).default(""),
+  existingKeywords: z.array(z.string().max(160)).max(250).default([]),
+  sitemapUrls: z
+    .array(
+      z.object({
+        url: z.string().max(600),
+        title: z.string().max(240).default(""),
+      }),
+    )
+    .max(400)
+    .default([]),
+});
+
+export async function POST(request: Request) {
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
+  try {
+    const edgeLimit = await enforceEdgeRateLimit(
+      request,
+      "STUDIO_API_RATELIMIT",
+      "studio-discover-keywords",
+    );
+    if (!edgeLimit.allowed) {
+      return studioErrorResponse(
+        "RATE_LIMITED",
+        "Keyword discovery rate limit reached. Please retry in a moment.",
+        429,
+        { retryable: true, retryAfterSec: edgeLimit.retryAfterSec ?? 60 },
+      );
+    }
+
+    const limit = await checkStudioRateLimit(request, "studio-discover-keywords", {
+      dailyLimit: 80,
+      burstLimit: 12,
+    });
+    if (!limit.allowed) {
+      return studioErrorResponse(
+        "RATE_LIMITED",
+        "Keyword discovery rate limit reached. Please retry shortly.",
+        429,
+        { retryable: true, retryAfterSec: 45 },
+      );
+    }
+
+    const raw = await request.json();
+    const body = requestSchema.parse(raw);
+
+    let safeSiteUrl: URL;
+    try {
+      safeSiteUrl = assertSafePublicUrl(body.siteUrl);
+    } catch (ssrfErr) {
+      return studioErrorResponse(
+        "SSRF_BLOCKED",
+        ssrfErr instanceof Error
+          ? ssrfErr.message
+          : "A valid public website URL is required.",
+        400,
+        { retryable: false },
+      );
+    }
+
+    const idempotencyKey = getIdempotencyKey(request);
+    const kvCacheKey = idempotencyKey
+      ? `studio:idemp:keywords:v2:${auth.userId}:${idempotencyKey}`
+      : "";
+
+    if (kvCacheKey) {
+      const cached = await readStudioKvJson<Record<string, unknown>>(kvCacheKey);
+      if (cached) {
+        return NextResponse.json(cached, { headers: STUDIO_SECURITY_HEADERS });
+      }
+    }
+
+    const payload = await runWithIdempotency(
+      idempotencyKey ? `keywords:v2:${auth.userId}:${idempotencyKey}` : "",
+      60_000,
+      async () => {
+        const synthesis = await synthesizeAiSiteKeywordsAndIdeas({
+          siteId: body.siteId,
+          siteUrl: safeSiteUrl.href,
+          siteName: body.siteName || safeSiteUrl.hostname,
+          title: body.siteName,
+          metaDescription: body.niche,
+          homepage: { headings: [], bodyExcerpt: "", organizations: [] },
+          businessModel: body.businessModel,
+          coreOfferSummary: body.coreOfferSummary,
+          coreTopics: body.coreTopics,
+          explicitNiche: body.niche,
+          explicitAudience: body.audience,
+          primaryGoal: body.primaryGoal,
+          focusTopic: body.focusTopic,
+          existingKeywords: body.existingKeywords,
+          sitemapUrls: body.sitemapUrls,
+        });
+
+        return {
+          ok: true,
+          usedAi: synthesis.usedAi,
+          contentPillars: synthesis.contentPillars || [],
+          keywords: synthesis.keywords,
+        };
+      },
+    );
+
+    if (kvCacheKey) {
+      await writeStudioKvJson(kvCacheKey, payload, 180);
+    }
+
+    return NextResponse.json(payload, { headers: STUDIO_SECURITY_HEADERS });
+  } catch (err) {
+    return studioErrorResponse(
+      "INVALID_INPUT",
+      err instanceof Error
+        ? err.message
+        : "Unable to generate keyword ideas right now.",
+      400,
+      { retryable: true },
+    );
+  }
+}

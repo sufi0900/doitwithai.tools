@@ -1,3 +1,4 @@
+import { privateResponseHeaders } from "@/lib/auth/private-response";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
@@ -8,19 +9,46 @@ import { NextResponse, type NextRequest } from "next/server";
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, x-user-api-key, x-gemini-api-key, x-goog-api-key",
   "Access-Control-Max-Age": "86400",
 };
 
 const NOINDEX_HEADERS: Record<string, string> = {
   "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet, noimageindex",
-  "Cache-Control": "private, no-store, no-cache, must-revalidate",
+  ...privateResponseHeaders,
+  Vary: "RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Url, Cookie, Authorization",
 };
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname.startsWith("/founder-hub") || pathname.startsWith("/api/founder-hub")) {
+  // Clean up malformed relative links indexed as /https:... or /http:... in GSC
+  if (/^\/https?:/i.test(pathname)) {
+    const rawTarget = pathname.replace(/^\/+/, "");
+    const fixedScheme = rawTarget.replace(/^(https?):\/?(?!\/)/i, "$1://");
+    let destination = "/";
+    if (/^https?:\/\/(?:www\.)?doitwithai\.tools(?=[/?#]|$)/i.test(fixedScheme)) {
+      destination =
+        fixedScheme.replace(/^https?:\/\/(?:www\.)?doitwithai\.tools/i, "") || "/";
+    }
+    const redirectUrl = new URL(destination, request.url);
+    const res = NextResponse.redirect(redirectUrl, 301);
+    res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return res;
+  }
+
+  if (
+    pathname.startsWith("/founder-hub") ||
+    pathname.startsWith("/api/founder-hub") ||
+    pathname === "/studio" ||
+    pathname.startsWith("/studio/") ||
+    pathname.startsWith("/api/studio") ||
+    pathname.startsWith("/api/account/") ||
+    pathname.startsWith("/api/billing") ||
+    pathname.startsWith("/api/writer-workspace") ||
+    pathname === "/auth" ||
+    pathname.startsWith("/auth/")
+  ) {
     const response = NextResponse.next();
     for (const [key, value] of Object.entries(NOINDEX_HEADERS)) {
       response.headers.set(key, value);
@@ -40,6 +68,16 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/https\\::path*",
+    "/http\\::path*",
+    "/studio",
+    "/studio/:path*",
+    "/api/studio/:path*",
+    "/api/account/:path*",
+    "/api/billing/:path*",
+    "/api/writer-workspace/:path*",
+    "/auth",
+    "/auth/:path*",
     "/founder-hub",
     "/founder-hub/:path*",
     "/api/founder-hub/:path*",

@@ -1,10 +1,13 @@
 .home-shell {
   width: 100%;
   max-width: 1200px;
+  min-width: 0;
   margin-inline: auto;
   padding-inline: 24px;
 }
 .home-section {
+  max-width: 100%;
+  overflow-x: clip;
   padding-block: 80px;
 }
 .home-section-head {
@@ -13,6 +16,9 @@
   justify-content: space-between;
   gap: 24px;
   margin-bottom: 36px;
+}
+.home-section-head > div {
+  min-width: 0;
 }
 .home-eyebrow {
   font-size: 12px;
@@ -450,6 +456,8 @@
 }
 .home-original-resource-carousel {
   margin-inline: -12px;
+  max-width: calc(100% + 24px);
+  overflow: hidden;
 }
 .home-original-resource-carousel .home-resource-slide {
   min-width: 0;
@@ -877,6 +885,7 @@
 .home-contact {
   width: 100%;
   max-width: 1200px;
+  overflow-x: clip;
   margin-inline: auto;
   padding: 64px 24px;
 }
@@ -1066,6 +1075,13 @@
 @media (max-width: 767px) {
   .home-learning-grid {
     grid-template-columns: 1fr;
+  }
+  .home-original-resource-carousel {
+    margin-inline: 0;
+    max-width: 100%;
+  }
+  .home-original-resource-carousel .px-3 {
+    padding-inline: 0;
   }
 }
 

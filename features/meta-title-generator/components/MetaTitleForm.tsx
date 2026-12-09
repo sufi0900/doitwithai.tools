@@ -1,4 +1,6 @@
 "use client";
+
+import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import UrlArticleExtractorBar from "@/features/tool-ui/UrlArticleExtractorBar";
 
@@ -82,15 +84,16 @@ export default function MetaTitleForm({
   onSubmit,
   onLoadSample,
 }: Props) {
+  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
   const [form, setForm] = useState<MetaTitleInput>(sampleForm);
   const [secondaryText, setSecondaryText] = useState(() =>
-    joinList(sampleForm.secondaryKeywords),
+    joinList(form.secondaryKeywords),
   );
   const [existingTitlesText, setExistingTitlesText] = useState(() =>
-    sampleForm.existingTitles.join("\n"),
+    form.existingTitles.join("\n"),
   );
   const [prohibitedTermsText, setProhibitedTermsText] = useState(() =>
-    joinList(sampleForm.prohibitedTerms),
+    joinList(form.prohibitedTerms),
   );
   // Open Advanced controls by default so Brand Name, Page URL, and Secondary Keywords are never hidden
   const [advanced, setAdvanced] = useState(true);
@@ -147,31 +150,46 @@ export default function MetaTitleForm({
     setErrors({});
   }
 
+  function loadSample() {
+    applyPreset(sampleForm);
+    onLoadSample?.();
+  }
+
+  useEmbeddedToolSample(loadSample, busy);
+
+  const urlImporter = (
+    <UrlArticleExtractorBar
+      label="Optional: Import a live URL to auto-populate topic summary, current title, and URL"
+      placeholder="https://your-site.com/blog/article"
+      onExtracted={(res) => {
+        setForm((prev) => ({
+          ...prev,
+          pageUrl: res.url || prev.pageUrl,
+          currentTitle: res.title || prev.currentTitle,
+          brandName: res.domain || prev.brandName,
+          topicSummary:
+            res.description && res.description.length >= 40
+              ? res.description
+              : res.cleanText
+                ? res.cleanText.slice(0, 800)
+                : prev.topicSummary,
+        }));
+      }}
+    />
+  );
+
   return (
-    <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_24px_70px_-34px_rgba(15,23,42,0.4)] dark:border-slate-800 dark:bg-slate-900">
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_280px]">
-        <form onSubmit={submit} className="space-y-6 p-5 sm:p-7 lg:p-9">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-6 dark:border-slate-800">
-            <div>
-              <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#5271ff]/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-[#4662df]">
-                <WandSparkles className="h-3.5 w-3.5" />
-                Page brief
-              </div>
-              <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-                Tell the tool what the page actually delivers
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">
-                Better context produces titles that are specific, accurate, and
-                easier to refine.
-              </p>
-            </div>
+    <div data-wb-input-panel className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_24px_70px_-34px_rgba(15,23,42,0.4)] dark:border-slate-800 dark:bg-slate-900">
+      <div className={embedded ? "grid gap-6" : "grid lg:grid-cols-[minmax(0,1fr)_280px]"}>
+        <form onSubmit={submit} className={embedded ? "min-w-0 space-y-4" : "space-y-6 p-5 sm:p-7 lg:p-9"}>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+            <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
+              Page brief &amp; title context
+            </span>
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  applyPreset(sampleForm);
-                  onLoadSample?.();
-                }}
+                onClick={loadSample}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#5271ff]/20 bg-[#5271ff]/5 px-3 py-2 text-xs font-bold text-[#4662df] transition hover:bg-[#5271ff]/10"
               >
                 <Sparkles className="h-3.5 w-3.5" /> Load sample workspace
@@ -188,24 +206,7 @@ export default function MetaTitleForm({
             </div>
           </div>
 
-          <UrlArticleExtractorBar
-            label="Optional: Import a live URL to auto-populate topic summary, current title, and URL"
-            placeholder="https://your-site.com/blog/article"
-            onExtracted={(res) => {
-              setForm((prev) => ({
-                ...prev,
-                pageUrl: res.url || prev.pageUrl,
-                currentTitle: res.title || prev.currentTitle,
-                brandName: res.domain || prev.brandName,
-                topicSummary:
-                  res.description && res.description.length >= 40
-                    ? res.description
-                    : res.cleanText
-                      ? res.cleanText.slice(0, 800)
-                      : prev.topicSummary,
-              }));
-            }}
-          />
+          {urlImporter}
 
           <FormField
             label="Page topic or content summary"
@@ -221,7 +222,7 @@ export default function MetaTitleForm({
               placeholder="Example: A step-by-step guide that helps local businesses..."
               className={`${inputClass} resize-y`}
             />
-            <div className="mt-1 text-right text-[11px] font-medium text-slate-400">
+            <div className="mt-1 text-right text-[11px] font-medium text-slate-500 dark:text-slate-400">
               {form.topicSummary.length.toLocaleString()} / 5,000
             </div>
           </FormField>
@@ -499,12 +500,12 @@ export default function MetaTitleForm({
           </button>
         </form>
 
-        <aside className="border-t border-slate-200 bg-slate-950 p-6 text-white lg:border-l lg:border-t-0 lg:p-7">
+        <aside className="border-t border-slate-200 bg-white dark:bg-slate-950 p-6 text-slate-900 dark:text-white lg:border-l lg:border-t-0 lg:p-7">
           <div className="sticky top-28 space-y-7">
             <div>
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
+              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
                 <span>Brief readiness</span>
-                <span className="text-white">{readiness}%</span>
+                <span className="text-slate-900 dark:text-white">{readiness}%</span>
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
                 <div
@@ -512,14 +513,14 @@ export default function MetaTitleForm({
                   style={{ width: `${readiness}%` }}
                 />
               </div>
-              <p className="mt-3 text-xs leading-5 text-slate-400">
+              <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
                 Add the page promise and secondary context to improve
                 differentiation.
               </p>
             </div>
 
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
                 M.E.T.A. method
               </p>
               <div className="mt-4 space-y-3">
@@ -538,7 +539,7 @@ export default function MetaTitleForm({
                     </div>
                     <div>
                       <p className="text-sm font-bold">{label}</p>
-                      <p className="mt-0.5 text-[11px] leading-4 text-slate-400">
+                      <p className="mt-0.5 text-[11px] leading-4 text-slate-500 dark:text-slate-400">
                         {description}
                       </p>
                     </div>

@@ -1,5 +1,9 @@
 "use client";
 
+import { recordCompletedToolRun } from "@/features/tools-workspace/tool-usage";
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
+import { useEmbeddedToolSample, useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
+
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import { readToolResponse } from "@/lib/ai-tools/client-response";
@@ -141,9 +145,10 @@ const SAMPLE_CLUSTER_OUTPUT: ClusterOutput = {
 };
 
 export default function KeywordClusteringClient() {
-  const [text, setText] = useState(example);
-  const [context, setContext] = useState(SAMPLE_CLUSTER_INPUT.context);
-  const [audience, setAudience] = useState(SAMPLE_CLUSTER_INPUT.audience);
+  const embedded = Boolean(useTransferredToolRuntime()?.workspaceOnly);
+  const [text, setText] = useState(embedded ? "" : example);
+  const [context, setContext] = useState(embedded ? "" : SAMPLE_CLUSTER_INPUT.context);
+  const [audience, setAudience] = useState(embedded ? "" : SAMPLE_CLUSTER_INPUT.audience);
   const [mode, setMode] = useState<ClusterInput["mode"]>("page-intent");
   const [imported, setImported] = useState<string[][] | null>(null);
   const [column, setColumn] = useState(0);
@@ -152,17 +157,17 @@ export default function KeywordClusteringClient() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [source, setSource] = useState<ClusterInput | null>(
-    SAMPLE_CLUSTER_INPUT,
+    embedded ? null : SAMPLE_CLUSTER_INPUT,
   );
   const [result, setResult] = useState<ClusterOutput | null>(
-    SAMPLE_CLUSTER_OUTPUT,
+    embedded ? null : SAMPLE_CLUSTER_OUTPUT,
   );
   const [workspace, setWorkspace] = useState<Workspace | null>(() =>
-    createWorkspace(SAMPLE_CLUSTER_OUTPUT),
+    embedded ? null : createWorkspace(SAMPLE_CLUSTER_OUTPUT),
   );
   const [history, setHistory] = useState<Workspace[]>([]);
   const [active, setActive] = useState(
-    () => createWorkspace(SAMPLE_CLUSTER_OUTPUT).groups[0]?.id || "review",
+    () => embedded ? "review" : createWorkspace(SAMPLE_CLUSTER_OUTPUT).groups[0]?.id || "review",
   );
   const [selected, setSelected] = useState<string[]>([]);
   const [target, setTarget] = useState("review");
@@ -461,6 +466,7 @@ export default function KeywordClusteringClient() {
     assertCoverage(next, input.data.keywords);
     setSource(input.data);
     setResult(builtOutput);
+    recordCompletedToolRun("keyword-clustering-tool");
     setWorkspace(next);
     setHistory([]);
     setSelected([]);
@@ -513,6 +519,7 @@ export default function KeywordClusteringClient() {
       assertCoverage(next, input.data.keywords);
       setSource(input.data);
       setResult(valid);
+      recordCompletedToolRun("keyword-clustering-tool");
       setWorkspace(next);
       setHistory([]);
       setSelected([]);
@@ -545,13 +552,9 @@ export default function KeywordClusteringClient() {
       setBusy(false);
     }
   }
-  return (
-    <div className="space-y-6 text-slate-900 dark:text-white">
-      <ToolRunOverlay
-        active={busy}
-        title="Clustering keywords by shared page intent"
-        description="Grouping related search queries into single-page topic clusters and content briefs."
-      />
+  useEmbeddedToolSample(loadInteractiveExample, busy);
+
+  const projectControls = (
       <div className={card}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -568,7 +571,7 @@ export default function KeywordClusteringClient() {
               disabled={busy}
               onClick={() =>
                 action(() => {
-                  const saved = localStorage.getItem(storageKey);
+                  const saved = accountLocalStorage.getItem(storageKey);
                   if (!saved)
                     throw Error("No saved project exists in this browser.");
                   restore(readProject(saved));
@@ -619,7 +622,7 @@ export default function KeywordClusteringClient() {
               className={button}
               onClick={() =>
                 action(() => {
-                  localStorage.setItem(storageKey, writeProject(project()));
+                  accountLocalStorage.setItem(storageKey, writeProject(project()));
                   setStatus(
                     "Project saved in this browser. Later edits need another save.",
                   );
@@ -642,7 +645,7 @@ export default function KeywordClusteringClient() {
               className={button}
               onClick={() =>
                 action(() => {
-                  localStorage.removeItem(storageKey);
+                  accountLocalStorage.removeItem(storageKey);
                   setStatus(
                     "Browser save removed. Your open workspace is unchanged.",
                   );
@@ -654,16 +657,26 @@ export default function KeywordClusteringClient() {
           </div>
         )}
       </div>
-      <form onSubmit={generate} className={card}>
+  );
+
+  return (
+    <div className="space-y-6 text-slate-900 dark:text-white">
+      <ToolRunOverlay
+        active={busy}
+        title="Clustering keywords by shared page intent"
+        description="Grouping related search queries into single-page topic clusters and content briefs."
+      />
+      {!embedded && projectControls}
+      <form data-wb-input-panel onSubmit={generate} className={card}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#4662df] dark:text-blue-300">
+            <p data-wb-workspace-intro className="text-xs font-bold uppercase tracking-widest text-[#4662df] dark:text-blue-300">
               01 / Build your brief
             </p>
             <h2 className="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">
               Start with your keyword list
             </h2>
-            <p className="mt-2 text-sm leading-7 text-slate-500 dark:text-slate-400">
+            <p data-wb-workspace-intro className="mt-2 text-sm leading-7 text-slate-500 dark:text-slate-400">
               Paste 2–80 unique keywords, one per line. Exact duplicates are
               removed before generation.
             </p>
@@ -671,6 +684,7 @@ export default function KeywordClusteringClient() {
           <button
             type="button"
             className={button}
+            data-wb-workspace-intro
             onClick={loadInteractiveExample}
           >
             <Sparkles size={15} className="text-[#5271ff]" />
@@ -700,7 +714,7 @@ export default function KeywordClusteringClient() {
               Maximum 120 characters per keyword and 16,000 characters total.
               Oversized lists are blocked, never silently truncated.
             </p>
-            <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-slate-50 p-4 text-center dark:bg-slate-950">
+            <div data-wb-mobile-stack className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-slate-50 p-4 text-center dark:bg-slate-950">
               <div>
                 <strong className="text-xl">{parsed.lines}</strong>
                 <p className="text-xs text-slate-500">Nonempty rows</p>
@@ -906,6 +920,7 @@ export default function KeywordClusteringClient() {
           {error}
         </p>
       )}
+      {embedded && projectControls}
       {workspace && source && result && (
         <section
           id="keyword-results"

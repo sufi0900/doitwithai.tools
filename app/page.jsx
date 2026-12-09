@@ -4,7 +4,7 @@ import { getHomepageData } from "@/features/homepage/data";
 import { homepageSchema } from "@/features/homepage/schema";
 const origin = "https://doitwithai.tools";
 const image = `${origin}/api/og?variant=homepage&title=${encodeURIComponent("Put AI to work on your SEO and content")}`;
-export const revalidate = 600;
+export const revalidate = 3600;
 export const metadata = {
   metadataBase: new URL(origin),
   title: { absolute: homepage.title },

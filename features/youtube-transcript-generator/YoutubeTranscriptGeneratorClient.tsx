@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -136,7 +137,7 @@ function requestTranscriptFromExtensionBridge(
 
   // 1. Check localStorage cache populated by the DoItWithAI Chrome Extension content script (require >= 35 lines so partial snippets are ignored)
   try {
-    const byId = window.localStorage.getItem(
+    const byId = accountLocalStorage.getItem(
       `diwat_ext_yt_transcript_${targetVideoId}`,
     );
     if (byId) {
@@ -145,7 +146,7 @@ function requestTranscriptFromExtensionBridge(
         return Promise.resolve(parsed);
       }
     }
-    const latest = window.localStorage.getItem(
+    const latest = accountLocalStorage.getItem(
       "diwat_ext_yt_transcript_latest",
     );
     if (latest) {

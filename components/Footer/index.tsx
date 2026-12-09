@@ -10,7 +10,7 @@ const TrustpilotInvite = () => {
       {/* Trustpilot Card */}
       <div className="bg-gradient-to-r from-blue-500/10 to-indigo-500/10 dark:from-blue-700/15 dark:to-indigo-700/15 border border-blue-500/20 dark:border-blue-700/30 rounded-xl shadow-sm hover:shadow-md backdrop-blur-sm transition-all duration-300 px-4 py-4 sm:px-6 sm:py-5 md:px-8 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 text-center sm:text-left">
         {/* Rating Section */}
-        <Link
+        <Link prefetch={false}
           href="https://www.trustpilot.com/review/doitwithai.tools"
           target="_blank"
           rel="noopener noreferrer"
@@ -38,7 +38,7 @@ const TrustpilotInvite = () => {
         {/* Message to invite reviews */}
         <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
           Love our content?{" "}
-          <Link
+          <Link prefetch={false}
             href="https://www.trustpilot.com/review/doitwithai.tools"
             target="_blank"
             rel="noopener noreferrer"
@@ -86,7 +86,7 @@ const Footer = () => {
                 {/* Logo and Content Container */}
                 <div className="flex flex-col items-center space-y-4 sm:space-y-5 lg:flex-row lg:items-start lg:space-y-0 lg:space-x-4 xl:space-x-6">
                   {/* Logo */}
-                  <Link href="/" className="inline-block group flex-shrink-0">
+                  <Link prefetch={false} href="/" className="inline-block group flex-shrink-0">
                     <Image
                       src="/logoForHeader.png"
                       alt="DoItWithAI.tools Logo"
@@ -104,7 +104,7 @@ const Footer = () => {
 Put AI to work with practical tools, step-by-step guides, and free resources for smarter work and stronger online presence.                    </p>
                     <p className="dark:text-gray-300 mb-4 sm:mb-5 lg:mb-6 text-sm sm:text-base leading-relaxed text-gray-600">
                       Learn, build & grow with AI at{" "}
-                      <Link
+                      <Link prefetch={false}
                         className="font-medium text-[#2563eb] hover:text-[#1d4ed8] underline
                                    dark:text-blue-400 dark:hover:text-blue-300 hover:no-underline
                                    transition-colors duration-300 break-words"
@@ -140,7 +140,7 @@ Put AI to work with practical tools, step-by-step guides, and free resources for
       { icon: "tiktok", href: "https://www.tiktok.com/@doitwithai.tools" },
       { icon: "pinterest", href: "https://www.pinterest.com/doitwithai/" }
     ].map((social) => (
-      <Link
+      <Link prefetch={false}
         key={social.icon}
         href={social.href}
         target="_blank"
@@ -196,7 +196,7 @@ Put AI to work with practical tools, step-by-step guides, and free resources for
 
         {social.icon === "pinterest" && (
           <svg width="18" height="18" viewBox="0 0 24 24" className="fill-current">
-            <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.174-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.749.097.118.112.219.083.402-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.357-.629-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24.009 12.017 24.009c6.624 0 11.99-5.367 11.99-11.988C24.007 5.367 18.641.001.012.001z.017 0z"/>
+            <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.174-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.749.097.118.112.219.083.402-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.357-.629-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24.009 12.017 24.009c6.624 0 11.99-5.367 11.99-11.988C24.007 5.367 18.641.001.012.001z"/>
           </svg>
         )}
 
@@ -231,6 +231,8 @@ Put AI to work with practical tools, step-by-step guides, and free resources for
                 <ul className="space-y-2 sm:space-y-3 w-full">
                   {[
                     { href: "/tools", text: "AI tools" },
+                    { href: "/ai-content-writer", text: "AI Content Writer" },
+                    { href: "/pricing", text: "Pricing" },
                     { href: "/prompts", text: "AI prompt library" },
                     { href: "/ai-seo", text: "Learn with AI" },
                     { href: "/blogs", text: "All articles" },
@@ -239,7 +241,7 @@ Put AI to work with practical tools, step-by-step guides, and free resources for
                     { href: "/free-ai-resources", text: "Free Resources" }
                   ].map((link) => (
                     <li key={link.href} className="text-center sm:text-left">
-                      <Link
+                      <Link prefetch={false}
                         href={link.href}
                         className="text-gray-600 dark:text-gray-300 hover:text-[#2563eb]
                                    dark:hover:text-blue-400 transition-colors duration-300
@@ -268,8 +270,8 @@ Put AI to work with practical tools, step-by-step guides, and free resources for
                     { href: "/privacy", text: "Privacy Policy" },
                     { href: "/privacy", text: "Refund Policy" }
                   ].map((link) => (
-                    <li key={link.href} className="text-center sm:text-left">
-                      <Link
+                    <li key={link.text} className="text-center sm:text-left">
+                      <Link prefetch={false}
                         href={link.href}
                         className="text-gray-600 dark:text-gray-300 hover:text-[#2563eb]
                                    dark:hover:text-blue-400 transition-colors duration-300
@@ -299,7 +301,7 @@ Put AI to work with practical tools, step-by-step guides, and free resources for
                     { href: "/about", text: "About Us" }
                   ].map((link) => (
                     <li key={link.href} className="text-center sm:text-left">
-                      <Link
+                      <Link prefetch={false}
                         href={link.href}
                         className="text-gray-600 dark:text-gray-300 hover:text-[#2563eb]
                                    dark:hover:text-blue-400 transition-colors duration-300
@@ -332,7 +334,7 @@ Put AI to work with practical tools, step-by-step guides, and free resources for
               </p>
               <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400 max-w-md mx-auto">
                 Template by{" "}
-                <Link
+                <Link prefetch={false}
                   className="font-medium text-[#2563eb] hover:text-[#1d4ed8] underline
                              dark:text-blue-400 dark:hover:text-blue-300 hover:no-underline
                              transition-colors duration-300"
@@ -342,7 +344,7 @@ Put AI to work with practical tools, step-by-step guides, and free resources for
                   Next.js Templates
                 </Link>
                 {" "} • Redesigned by{" "}
-                <Link
+                <Link prefetch={false}
                   className="font-medium text-[#2563eb] hover:text-[#1d4ed8] underline
                              dark:text-blue-400 dark:hover:text-blue-300 hover:no-underline
                              transition-colors duration-300"

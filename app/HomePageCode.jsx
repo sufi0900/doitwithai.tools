@@ -41,7 +41,7 @@ const Contact = dynamic(() => import("@/components/Contact"), { ssr: true });
 export default function HomePage({ initialServerData }) {
   const { articles = [], resources = [] } = initialServerData || {};
   return (
-    <>
+    <div className="w-full max-w-full overflow-x-clip">
       <Hero />
       <HomeTools />
       <HomeDoItAiSection />
@@ -52,6 +52,6 @@ export default function HomePage({ initialServerData }) {
       <HomeFounder />
       <HomeClosing />
       <Contact homepage />
-    </>
+    </div>
   );
 }
