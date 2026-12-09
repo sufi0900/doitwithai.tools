@@ -4,15 +4,14 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import EcosystemMarquee from "@/components/EcosystemMarquee";
 import {
   ArrowRight,
   Award,
-  BookOpen,
   Bot,
   ChevronRight,
   ChevronDown,
   Code2,
-  Compass,
   FileSearch,
   Globe,
   Handshake,
@@ -24,62 +23,9 @@ import {
   Sparkles,
   Star,
   Target,
-  Terminal,
   User,
   Wrench,
 } from "lucide-react";
-
-const MARQUEE_METRICS = [
-  {
-    value: "12+",
-    label: "Unified Studio Workbenches",
-    href: "/ai-content-writer",
-    icon: Layers,
-    accent: "from-[#5271FF] to-[#3B6EF5]",
-  },
-  {
-    value: "90+",
-    label: "Free Local .ZIP SEO Tools",
-    href: "/tools",
-    icon: Wrench,
-    accent: "from-indigo-500 to-blue-600",
-  },
-  {
-    value: "Prompts",
-    label: "Tested AI & SEO Prompt Library",
-    href: "/prompts",
-    icon: Terminal,
-    accent: "from-violet-500 to-indigo-600",
-  },
-  {
-    value: "10+",
-    label: "Social & Email Channels",
-    href: "/studio/social",
-    icon: Share2,
-    accent: "from-sky-500 to-indigo-600",
-  },
-  {
-    value: "Blogs",
-    label: "In-Depth AI SEO Guides",
-    href: "/blogs",
-    icon: BookOpen,
-    accent: "from-blue-600 to-cyan-500",
-  },
-  {
-    value: "Playbooks",
-    label: "Free Templates & Resources",
-    href: "/free-ai-resources",
-    icon: Compass,
-    accent: "from-amber-500 to-orange-500",
-  },
-  {
-    value: "3-in-1",
-    label: "SEO, GEO & AEO Search Ready",
-    href: "/studio/on-page",
-    icon: Globe,
-    accent: "from-emerald-500 to-teal-600",
-  },
-];
 
 const ECOSYSTEM_PILLARS = [
   {
@@ -306,32 +252,6 @@ const SOCIAL_PLATFORMS = [
   },
 ];
 
-function MetricCard({ item }) {
-  const Icon = item.icon;
-  return (
-    <Link
-      href={item.href}
-      className="group relative flex w-[232px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 px-5 py-5 text-center shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#5271FF]/60 hover:shadow-lg dark:border-slate-800 dark:bg-[#0E1525]/95 dark:hover:border-[#5271FF]/60"
-    >
-      <span
-        aria-hidden="true"
-        className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${item.accent} opacity-80 transition group-hover:opacity-100`}
-      />
-      <div
-        className={`mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${item.accent} text-white shadow-sm`}
-      >
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </div>
-      <p className="whitespace-nowrap text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-        {item.value}
-      </p>
-      <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
-        {item.label}
-      </p>
-    </Link>
-  );
-}
-
 function SignalConnector({ delayClass }) {
   return (
     <>
@@ -383,10 +303,6 @@ export default function AboutPageContent() {
           0%, 100% { width: 58%; opacity: 0.85; }
           50% { width: 88%; opacity: 1; }
         }
-        @keyframes aboutMarqueeScroll {
-          0% { transform: translate3d(0, 0, 0); }
-          100% { transform: translate3d(-50%, 0, 0); }
-        }
         @keyframes aboutSignalFlowH {
           0% { transform: translate(-100%, -50%); opacity: 0; }
           20% { opacity: 1; }
@@ -403,15 +319,6 @@ export default function AboutPageContent() {
           width: 72%;
           animation: aboutHeroUnderline 3.6s ease-in-out infinite;
         }
-        .about-marquee-track {
-          display: flex;
-          width: max-content;
-          animation: aboutMarqueeScroll 34s linear infinite;
-          will-change: transform;
-        }
-        .about-marquee-wrap:hover .about-marquee-track {
-          animation-play-state: paused;
-        }
         .about-signal-dot-h {
           animation: aboutSignalFlowH 2.4s ease-in-out infinite;
         }
@@ -423,7 +330,6 @@ export default function AboutPageContent() {
         }
         @media (prefers-reduced-motion: reduce) {
           .about-hero-underline,
-          .about-marquee-track,
           .about-signal-dot-h,
           .about-signal-dot-v {
             animation: none !important;
@@ -486,29 +392,7 @@ export default function AboutPageContent() {
           </div>
 
           {/* Infinite Horizontal Marquee — Tools, Prompts, Studio, Blogs, Playbooks & Search */}
-          <div
-            aria-label="Platform capabilities marquee"
-            className="about-marquee-wrap relative mt-14 w-full overflow-hidden py-2"
-            style={{
-              maskImage:
-                "linear-gradient(to right, transparent, black 7%, black 93%, transparent)",
-              WebkitMaskImage:
-                "linear-gradient(to right, transparent, black 7%, black 93%, transparent)",
-            }}
-          >
-            <div className="about-marquee-track gap-4">
-              <div className="flex shrink-0 gap-4 pr-4">
-                {MARQUEE_METRICS.map((item) => (
-                  <MetricCard key={`a-${item.label}`} item={item} />
-                ))}
-              </div>
-              <div aria-hidden="true" className="flex shrink-0 gap-4 pr-4">
-                {MARQUEE_METRICS.map((item) => (
-                  <MetricCard key={`b-${item.label}`} item={item} />
-                ))}
-              </div>
-            </div>
-          </div>
+          <EcosystemMarquee className="mt-14" />
         </section>
 
         {/* 2. MEET THE CREATOR & STRATEGIC MISSION (SIGNATURE SPLIT CARD) */}
