@@ -50,7 +50,7 @@ export default function StudioPromoBanner({
         className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#5271FF]/12 blur-3xl dark:bg-[#5271FF]/20"
       />
 
-      <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 max-w-2xl">
           <div className="inline-flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-0.5 text-[11px] font-bold tracking-wider text-[#4361EE] uppercase dark:border-[#5271FF]/40 dark:bg-[#5271FF]/20 dark:text-[#b5c2ff]">
@@ -86,22 +86,22 @@ export default function StudioPromoBanner({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-stretch gap-2.5 sm:flex-row sm:items-center lg:flex-col lg:items-end">
+        <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center lg:w-[240px] lg:flex-col lg:items-stretch">
           <Link
             href={target.href}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5271FF] px-5 py-3 text-sm font-bold text-white shadow-md shadow-[#5271FF]/25 transition hover:bg-[#4361EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5271FF] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F172A]"
           >
             <span>{target.ctaLabel}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </Link>
 
           {target.href !== "/studio" && (
             <Link
               href="/studio"
-              className="inline-flex items-center justify-center gap-1 text-xs font-semibold text-[#4361EE] transition hover:text-[#3451d1] dark:text-[#9aabff] dark:hover:text-white"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300/90 bg-white/90 px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-2xs transition hover:border-[#5271FF]/60 hover:bg-white hover:text-[#4361EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5271FF] focus-visible:ring-offset-2 dark:border-slate-600/80 dark:bg-slate-800/70 dark:text-slate-100 dark:hover:border-[#7c94ff]/70 dark:hover:bg-slate-800 dark:hover:text-white dark:focus-visible:ring-offset-[#0F172A]"
             >
               <span>Explore Full Studio</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
           )}
         </div>
