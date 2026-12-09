@@ -21,8 +21,8 @@ export function homepageSchema(
   const studioApp = `${origin}/studio#app`;
   const doitAiApp = `${origin}/do-it-ai#app`;
 
-  const heroPosterUrl = resolveR2AssetUrl("/hero/studio-showcase-poster.webp");
-  const heroVideoMp4Url = resolveR2AssetUrl("/hero/studio-showcase.mp4");
+  const heroPosterUrl = resolveR2AssetUrl("/images/hero/studio-showcase-poster.webp");
+  const heroVideoMp4Url = resolveR2AssetUrl("/images/hero/studio-showcase.mp4");
 
   const items = homepage.featuredToolSlugs
     .map((slug) => tools.find((t) => t.slug === slug))

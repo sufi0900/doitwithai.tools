@@ -6,9 +6,8 @@ import { ArrowRight } from "lucide-react";
 import { homepage } from "@/features/homepage/content";
 import { resolveR2AssetUrl } from "@/lib/asset-url";
 
-const HERO_POSTER = resolveR2AssetUrl("/hero/studio-showcase-poster.webp");
-const HERO_VIDEO_WEBM = resolveR2AssetUrl("/hero/studio-showcase.webm");
-const HERO_VIDEO_MP4 = resolveR2AssetUrl("/hero/studio-showcase.mp4");
+const HERO_POSTER = resolveR2AssetUrl("/images/hero/studio-showcase-poster.webp");
+const HERO_VIDEO_MP4 = resolveR2AssetUrl("/images/hero/studio-showcase.mp4");
 const HERO_ALT =
   "Do It With AI Studio workflow preview: Brand DNA sync, keyword intelligence, E-E-A-T content writer, live SEO audits, custom visuals, and 10-channel distribution.";
 
@@ -142,13 +141,12 @@ export default function Hero() {
                   loop
                   muted
                   playsInline
-                  preload="none"
+                  preload="metadata"
                   aria-label={HERO_ALT}
                   onPlaying={() => setHasVideoFrame(true)}
                   onError={() => setHasVideoFrame(false)}
                   className={`pointer-events-none absolute inset-0 h-full w-full object-cover motion-reduce:hidden ${hasVideoFrame ? "opacity-100" : "opacity-0"}`}
                 >
-                  <source src={HERO_VIDEO_WEBM} type="video/webm" />
                   <source src={HERO_VIDEO_MP4} type="video/mp4" />
                 </video>
               )}
