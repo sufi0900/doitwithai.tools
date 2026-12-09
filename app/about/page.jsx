@@ -1,209 +1,166 @@
-import React from 'react'
-import AboutPageContent from '@/features/about/AboutPageContent'
-import Script from "next/script";
+import React from "react";
+import AboutPageContent from "@/features/about/AboutPageContent";
 
 export const revalidate = 3600;
 
-// Enhanced utility functions
-function getBaseUrl() {
-  // For production, always use your custom domain
-  if (process.env.NODE_ENV === 'production') {
-    return 'https://doitwithai.tools';  // Remove trailing slash
-  }
-  
-  // For development
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
-  }
-  
-  return 'http://localhost:3000';
-}
-
+const BASE_URL = "https://doitwithai.tools";
+const PAGE_URL = `${BASE_URL}/about`;
 
 function generateOGImageURL(params) {
-  const baseURL = `${getBaseUrl()}/api/og`;
   const searchParams = new URLSearchParams(params);
-  return `${baseURL}?${searchParams.toString()}`;
+  return `${BASE_URL}/api/og?${searchParams.toString()}`;
 }
 
+const ogImageUrl = generateOGImageURL({
+  title:
+    "About Do It With AI — Authority-First AI Content, SEO Studio & 90+ Free Tools",
+  category: "Our Mission",
+  ctaText: "Explore Our Story",
+  features: "Brand DNA Studio,Full SEO Suite,10+ Social Channels",
+});
+
 export const metadata = {
-  title: "About Do It With AI Tools – Our Story, Mission, and Vision",
-  description: "Learn about Do It With AI Tools, our mission to empower creators & businesses with AI insights, & the story behind building this smart AI-powered platform.",
-  author: "Sufian Mustafa",
+  title: "About Do It With AI — Our Story, Mission & All-in-One SEO Studio",
+  description:
+    "Discover the mission behind Do It With AI: replacing generic AI content with an all-in-one Authority Content Studio, connected-site On-Page/Technical/Off-Page SEO, and 90+ free local tools.",
+  authors: [{ name: "Sufian Mustafa", url: `${BASE_URL}/author/sufian-mustafa` }],
+  alternates: {
+    canonical: PAGE_URL,
+  },
   openGraph: {
-    title: "About Do It With AI Tools – Our Story, Mission, and Vision",
-    description: "Learn about Do It With AI Tools, our mission to empower creators & businesses with AI insights, & the story behind building this smart AI-powered platform.",
-    images: [{
-      url: generateOGImageURL({
-        title: 'The Story of Do It With AI Tools — Our Mission to Empower Creators & Businesses with AI Insights',
-        // description: 'Learn about the vision and mission behind doitwithai.tools, a platform dedicated to making powerful AI tools accessible to everyone.',
-        category: 'Our Mission',
-        ctaText: 'Discover Our Story',
-        features: 'Our Story,Our Vision,Our Values',
-      }),
-      width: 1200,
-      height: 630,
-      alt: 'About Do It With AI Tools – Our Story, Mission, and Vision'
-    }],
-    url: `${getBaseUrl()}/about`,
-    type: 'website',
-    siteName: 'doitwithai.tools'
+    title: "About Do It With AI — Our Story, Mission & All-in-One SEO Studio",
+    description:
+      "Meet the creator and mission behind Do It With AI: high-authority E-E-A-T content writing, connected-site Technical & Off-Page SEO, 10+ channel distribution, and 90+ portable tools.",
+    images: [
+      {
+        url: ogImageUrl,
+        width: 1200,
+        height: 630,
+        alt: "About Do It With AI — Authority-First AI Content & SEO Studio",
+      },
+    ],
+    url: PAGE_URL,
+    type: "website",
+    siteName: "Do It With AI",
   },
   twitter: {
-    card: 'summary_large_image',
-    title: "About Do It With AI Tools – Our Story, Mission, and Vision",
-    description: "Learn about Do It With AI Tools, our mission to empower creators & businesses with AI insights, & the story behind building this smart AI-powered platform.",
-    image: generateOGImageURL({
-      title: 'The Story of Do It With AI Tools — Our Mission to Empower Creators & Businesses with AI Insights',
-      // description: 'Learn about the vision and mission behind doitwithai.tools, a platform dedicated to making powerful AI tools accessible to everyone.',
-      category: 'Our Mission',
-      ctaText: 'Discover Our Story',
-        features: 'Our Story,Our Vision,Our Values',
-    }),
+    card: "summary_large_image",
+    title: "About Do It With AI — Our Story, Mission & All-in-One SEO Studio",
+    description:
+      "Replacing generic AI content with Brand-DNA authority writing, connected-site SEO workbenches, and 90+ local-first tools.",
+    images: [ogImageUrl],
   },
-  keywords: "about AI tools, AI SEO platform, artificial intelligence productivity, AI-powered SEO, AI coding resources, AI learning platform, free AI resources, AI automation tools, SEO with AI, AI for business",
-  robots: "index, follow",
-  canonical: `${getBaseUrl()}/about`
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function AboutPage() {
-  
-  function aboutPageSchema() {
-    return {
-      __html: `{
-        "@context": "https://schema.org",
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
         "@type": "AboutPage",
-        "name": "About doitwithai.tools",
-        "url": "${getBaseUrl()}/about",
-        "description": "Learn about Do It With AI Tools, our mission to empower creators & businesses with AI insights, & the story behind building this smart AI-powered platform.",
-        "mainEntity": {
-          "@type": "Organization",
-          "name": "doitwithai.tools",
-          "url": "${getBaseUrl()}",
-          "logo": "${getBaseUrl()}/logoForHeader.png",
-          "description": "doitwithai.tools is a comprehensive platform that empowers businesses, creators, and marketers to double their SEO performance and boost productivity using cutting-edge AI strategies, tools, and resources.",
-          "founder": {
-            "@type": "Person",
-            "name": "Sufian Mustafa",
-            "jobTitle": "AI Strategist & Web Developer"
-          },
-          "contactPoint": {
-            "@type": "ContactPoint",
-            "contactType": "customer service",
-            "email": "sufianmustafa0900@gmail.com",
-            "url": "${getBaseUrl()}/contact",
-            "areaServed": "Worldwide",
-            "availableLanguage": ["en"]
-          },
-        "sameAs": [
-        "https://x.com/doitwithaitools",
-        "https://www.facebook.com/profile.php?id=61579751720695&mibextid=ZbWKwL",
-        "https://www.linkedin.com/company/do-it-with-ai-tools",
-        "https://www.pinterest.com/doitwithai/",
-        "https://www.tiktok.com/@doitwithai.tools",
-        "https://www.youtube.com/@doitwithaitools"
-      ],
-          "hasOfferCatalog": {
-            "@type": "OfferCatalog",
-            "name": "AI Tools and Resources",
-            "itemListElement": [
-              {
-                "@type": "Offer",
-                "itemOffered": {
-                  "@type": "Service",
-                  "name": "AI SEO Strategies",
-                  "description": "Comprehensive AI-powered SEO strategies and tools"
-                }
-              },
-              {
-                "@type": "Offer",
-                "itemOffered": {
-                  "@type": "Service",
-                  "name": "AI Coding Resources",
-                  "description": "AI-assisted coding tutorials and tools"
-                }
-              },
-              {
-                "@type": "Offer",
-                "itemOffered": {
-                  "@type": "Service",
-                  "name": "Free AI Resources",
-                  "description": "Downloadable AI templates, prompts, and tools"
-                }
-              }
-            ]
-          }
+        "@id": `${PAGE_URL}#aboutpage`,
+        name: "About Do It With AI",
+        url: PAGE_URL,
+        description:
+          "The story, mission, and editorial standards behind Do It With AI — an all-in-one Authority Content Studio, On-Page/Technical/Off-Page SEO platform, Do It AI agent, and 90+ free portable tools.",
+        mainEntity: { "@id": `${BASE_URL}/#organization` },
+        breadcrumb: { "@id": `${PAGE_URL}#breadcrumb` },
+      },
+      {
+        "@type": "Organization",
+        "@id": `${BASE_URL}/#organization`,
+        name: "Do It With AI",
+        alternateName: "doitwithai.tools",
+        url: BASE_URL,
+        logo: `${BASE_URL}/logoForHeader.png`,
+        description:
+          "Authority-first AI Content & SEO Studio uniting Brand DNA authoring, On-Page, Technical, Off-Page, and Keyword SEO workbenches, 10+ channel social distribution, Do It AI, and 90+ local-first SEO tools.",
+        founder: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: `${BASE_URL}/author/sufian-mustafa`,
+          jobTitle: "Founder, Full-Stack Developer & AI SEO Strategist",
         },
-        "breadcrumb": {
-          "@type": "BreadcrumbList",
-          "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Home",
-              "item": "${getBaseUrl()}/"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "About",
-              "item": "${getBaseUrl()}/about"
-            }
-          ]
-        }
-      }`
-    };
-  }
-
-  function faqSchema() {
-    return {
-      __html: `{
-        "@context": "https://schema.org",
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer support",
+          email: "sufianmustafa0900@gmail.com",
+          url: `${BASE_URL}/contact`,
+          areaServed: "Worldwide",
+          availableLanguage: ["en"],
+        },
+        sameAs: [
+          "https://x.com/doitwithaitools",
+          "https://www.facebook.com/profile.php?id=61579751720695&mibextid=ZbWKwL",
+          "https://www.linkedin.com/company/do-it-with-ai-tools",
+          "https://www.pinterest.com/doitwithai/",
+          "https://www.tiktok.com/@doitwithai.tools",
+          "https://www.youtube.com/@doitwithaitools",
+          "https://www.instagram.com/doitwithaitools/",
+        ],
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${PAGE_URL}#breadcrumb`,
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${BASE_URL}/`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "About",
+            item: PAGE_URL,
+          },
+        ],
+      },
+      {
         "@type": "FAQPage",
-        "mainEntity": [
+        mainEntity: [
           {
             "@type": "Question",
-            "name": "What is doitwithai.tools?",
-            "acceptedAnswer": {
+            name: "What is Do It With AI?",
+            acceptedAnswer: {
               "@type": "Answer",
-              "text": "doitwithai.tools is a comprehensive platform that empowers businesses, creators, and marketers to double their SEO performance and boost productivity using cutting-edge AI strategies, tools, and resources across 5 dynamic categories: AI Tools, AI SEO, AI Code, AI Learn & Earn, and Free AI Resources."
-            }
+              text: "Do It With AI is an all-in-one Authority Content & SEO Studio built for Google and AI search. It combines Brand-DNA-grounded E-E-A-T content writing, connected-site On-Page, Technical, Off-Page, and Keyword SEO workbenches, 10+ channel social distribution, the Do It AI strategist agent, and 90+ free downloadable local SEO tools.",
+            },
           },
           {
             "@type": "Question",
-            "name": "How can AI help improve my SEO performance?",
-            "acceptedAnswer": {
+            name: "How is Do It With AI different from generic AI writing tools?",
+            acceptedAnswer: {
               "@type": "Answer",
-              "text": "AI can revolutionize your SEO through automated keyword research, content optimization, technical SEO analysis, link building strategies, and performance monitoring. Our AI SEO section provides comprehensive guides and tools to help you implement these strategies effectively."
-            }
+              text: "Instead of generating thin, generic drafts from blank prompts, Do It With AI syncs your Brand DNA, product facts, and live sitemap to score articles on 90-point Core SEO + 10-point E-E-A-T signals, pairs writing with deterministic Technical and Off-Page SEO workbenches, and repurposes published pieces natively across 10+ social and email channels.",
+            },
           },
           {
             "@type": "Question",
-            "name": "Are the AI resources really free to download?",
-            "acceptedAnswer": {
+            name: "Can I use Do It With AI tools for free or run them locally?",
+            acceptedAnswer: {
               "@type": "Answer",
-              "text": "Yes! Our Free AI Resources section offers a growing library of downloadable assets including templates, prompts, guides, images, videos, and documents - all completely free to help kickstart your AI journey."
-            }
-          }
-        ]
-      }`
-    };
-  }
+              text: "Yes. You can start free in the AI Studio and access our library of 90+ portable SEO tools, templates, and prompts—many downloadable as standalone .ZIP packages that run privately and offline directly inside your browser.",
+            },
+          },
+        ],
+      },
+    ],
+  };
 
   return (
     <>
       <AboutPageContent />
-      
-      <Script
-        id="about-page-schema"
+      <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={aboutPageSchema()}
-      />
-      
-      <Script
-        id="about-faq-schema"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={faqSchema()}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
       />
     </>
   );

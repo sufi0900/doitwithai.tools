@@ -1,631 +1,764 @@
-/* eslint-disable @next/next/no-img-element */
 /* eslint-disable react/no-unescaped-entities */
-"use client"
-import React, { useState, useEffect } from 'react';
+"use client";
+
+import React from "react";
 import Link from "next/link";
-import { 
-
-  Code, 
-
-  AutoAwesome, 
-  Verified, 
-  Handshake,
-  Favorite 
-} from '@mui/icons-material';
-import { 
-  Star, 
-  ArrowRight, 
-  Twitter, 
-  Linkedin, 
-  Facebook,
-  User,
+import Image from "next/image";
+import {
+  ArrowRight,
   Award,
-  Target,
-  Users,
+  Bot,
+  CheckCircle2,
+  Code2,
+  FileSearch,
+  Globe,
+  Handshake,
+  Layers,
   Lightbulb,
-  LightbulbIcon
+  PenTool,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Target,
+  User,
+  Wrench,
 } from "lucide-react";
-import Image from 'next/image';
 
-// Hero Section - UPDATED with modern focus
-const HeroSection = ({ animationPhase, pulseIntensity }) => (
-  <div className="relative text-center mb-32 overflow-hidden">
-    <div className="absolute inset-0 "></div>
-    
-    <div className="relative z-10">
-      <div className="relative inline-block mb-8">
-        <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold bg-gradient-to-r from-blue-600 via-blue-700 to-blue-800 bg-clip-text text-transparent leading-tight">
-          About DoIt With AI Tools
-        </h1>
-        <div 
-          className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 h-1.5 bg-gradient-to-r from-blue-600 to-blue-700 rounded-full transition-all duration-300"
-          style={{width: `${60 + pulseIntensity * 20}%`}}
-        />
-      </div>
-      
-      <p className="text-xl md:text-2xl text-slate-600 dark:text-slate-300 max-w-5xl mx-auto leading-relaxed mb-12">
-        Discover the story behind 
-        <span className="font-semibold text-blue-600 dark:text-blue-400"> DoIt With AI Tools</span>
-        — your modern AI hub for mastering content creation, SEO optimization (including AI search engines), and business scaling strategies that deliver real results.
-      </p>
-      
-      <div className="flex flex-wrap justify-center gap-6">
-        <Link href="/blogs" className="group px-10 py-5 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold rounded-2xl hover:from-blue-700 hover:to-blue-800 transform hover:scale-105 transition-all duration-300 shadow-xl hover:shadow-2xl">
-          <span className="flex items-center gap-2">
-            Read Our Blog
-            <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform duration-300" />
-          </span>
-        </Link>
-        <Link href="/ai-free-resources" className="px-10 py-5 bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 font-semibold rounded-2xl border-2 border-blue-200 dark:border-blue-700 hover:border-blue-600 dark:hover:border-blue-500 transform hover:scale-105 transition-all duration-300 shadow-xl hover:shadow-2xl">
-          Get Free Resources
-        </Link>
-      </div>
-    </div>
-  </div>
-);
-// Creator & Mission Section - UPDATED with specific focus
-const CreatorMissionSection = () => (
-  <div className="mb-32">
-    <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 dark:from-slate-800 dark:to-blue-900/20 rounded-3xl overflow-hidden shadow-xl border border-blue-100 dark:border-blue-800/20">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
-        {/* Image Section */}
-       <div className="relative bg-gradient-to-br from-blue-600 to-indigo-700 p-12 flex items-center justify-center">
-  <div className="text-center">
-    {/* Added overflow-hidden and removed padding issues */}
-    <div className="w-64 h-64 mx-auto mb-8 relative rounded-full overflow-hidden border-4 border-white/30 shadow-2xl backdrop-blur-sm bg-white/10">
-      <Image
-        src="/sufian-mustafa-founder-doitwithaitools.png"
-        alt="Sufian Mustafa - Creator of DoItWithAITools"
-        fill // This makes it fill the parent container exactly
-        priority
-        className="object-cover"
-      />        
-    </div>
+const PLATFORM_METRICS = [
+  { value: "12+", label: "Unified Studio Workbenches" },
+  { value: "90+", label: "Free Local .ZIP SEO Tools" },
+  { value: "10+", label: "Native Social & Email Channels" },
+  { value: "SEO · GEO · AEO", label: "Built for Google & AI Search" },
+];
 
-            <div className="flex justify-center gap-4">
-              <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 border border-white/30">
-                <div className="flex items-center gap-2 text-white">
-                  <Award className="w-5 h-5" />
-                  <span className="font-semibold">AI SEO Strategist</span>
-                </div>
-              </div>
-              <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 border border-white/30">
-                <div className="flex items-center gap-2 text-white">
-                  <Code className="w-5 h-5" />
-                  <span className="font-semibold">Web Developer</span>
-                </div>
-              </div>
-            </div>
+const ECOSYSTEM_PILLARS = [
+  {
+    step: "01 · PRIMARY PILLAR",
+    title: "High-Authority AI Content Studio",
+    description:
+      "Replace generic AI filler with E-E-A-T articles grounded in your Brand DNA, verified proof points, live SERP pixel checks, and AI Overview answer blocks.",
+    href: "/ai-content-writer",
+    cta: "Explore Content Studio",
+    icon: PenTool,
+    accent: "from-[#5271FF] to-[#3B6EF5]",
+  },
+  {
+    step: "02 · CONNECTED SITE SEO",
+    title: "On-Page, Technical & Off-Page SEO",
+    description:
+      "Connect your website once to run 36-factor On-Page audits, Core Web Vitals, JSON-LD @graph & llms.txt technical checks, backlink gap discovery, and keyword clustering.",
+    href: "/studio/on-page",
+    cta: "Open SEO Workbenches",
+    icon: FileSearch,
+    accent: "from-indigo-600 to-blue-600",
+  },
+  {
+    step: "03 · DISTRIBUTION ENGINE",
+    title: "10+ Channel Social & Email Distribution",
+    description:
+      "Publish once and repurpose natively across LinkedIn, X, YouTube, TikTok, Instagram, Pinterest, Reddit, Quora, and newsletter digests without losing your brand voice.",
+    href: "/studio/social",
+    cta: "Open Social Studio",
+    icon: Share2,
+    accent: "from-sky-500 to-indigo-600",
+  },
+  {
+    step: "04 · OPEN ECOSYSTEM",
+    title: "Do It AI Agent & 90+ Local .ZIP Tools",
+    description:
+      "Chat with our brand-aware SEO strategist in Do It AI or download 90+ portable HTML/JS SEO tools to run privately and offline directly inside your browser.",
+    href: "/do-it-ai",
+    cta: "Try Do It AI & Tools",
+    icon: Bot,
+    accent: "from-emerald-500 to-teal-600",
+  },
+];
 
-          <div className="mt-8 bg-white/20 backdrop-blur-sm rounded-2xl p-6 border border-white/30">
-  <div className="flex items-center gap-4 justify-center">
-    <div className="flex items-center gap-2 text-white">
-<svg 
-        viewBox="0 0 24 24" 
-        fill="none" 
-        stroke="currentColor" 
-        strokeWidth="2" 
-        strokeLinecap="round" 
-        strokeLinejoin="round" 
-        className="w-6 h-6 text-white"
-      >
-        <circle cx="12" cy="12" r="10" />
-        <line x1="2" y1="12" x2="22" y2="12" />
-        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+const EVOLUTION_STEPS = [
+  {
+    era: "Phase 01",
+    title: "Battle-Tested Guides & Free AI Resources",
+    detail:
+      "Started by publishing practical, real-world AI and SEO playbooks, templates, and free resources without paywalls or fluff.",
+  },
+  {
+    era: "Phase 02",
+    title: "90+ Portable, Local-First SEO Tools",
+    detail:
+      "Built deterministic browser utilities and downloadable .ZIP toolkits so creators could audit SERP pixels, schema, and SEO locally with zero lock-in.",
+  },
+  {
+    era: "Phase 03 · Today",
+    title: "All-in-One Authority Content & SEO Studio",
+    detail:
+      "Unified Brand DNA authoring, On-Page, Technical, Off-Page, and Keyword SEO workbenches, 10-channel social distribution, and the Do It AI agent under one roof.",
+  },
+];
+
+const WHY_CHOOSE_FEATURES = [
+  {
+    icon: ShieldCheck,
+    title: "Authority Over Generic AI Slop",
+    description:
+      "Generic prompts flood the web with forgettable drafts. Our Studio pairs your synced Brand DNA with real E-E-A-T structure so every piece earns human trust and search authority.",
+  },
+  {
+    icon: Layers,
+    title: "All-in-One Connected Site SEO",
+    description:
+      "Connect your domain and move seamlessly from writing to 36-factor On-Page audits, Technical Core Web Vitals & @graph schema, Off-Page authority, and Keyword Intelligence.",
+  },
+  {
+    icon: Handshake,
+    title: "Local-First Freedom & Free Hub",
+    description:
+      "Alongside the cloud Studio, we give creators 90+ downloadable .ZIP tools, prompt libraries, and free resources you can run locally with full privacy and zero barriers.",
+  },
+  {
+    icon: Sparkles,
+    title: "Built for Google & AI Search (2027)",
+    description:
+      "Search is no longer just ten blue links. Every workflow is engineered for traditional Google rankings (SEO), AI Overviews & Perplexity (GEO), and direct answer engines (AEO).",
+  },
+];
+
+const SOCIAL_PLATFORMS = [
+  {
+    name: "YouTube",
+    url: "https://www.youtube.com/@doitwithaitools",
+    external: true,
+    icon: (
+      <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
       </svg>
-      <span className="font-semibold">
-        Founder of{" "}
-        <Link 
-          href="https://doitwithai.tools" 
-          target="_blank"
-          className="text-white decoration-white/40 underline-offset-4 hover:underline hover:text-blue-100 transition-all duration-300"
-        >
-          Do It With AI Tools
-        </Link>
-      </span>
-    </div>
-  </div>
-</div>
+    ),
+    color: "from-red-500 to-red-600",
+    bgColor: "bg-red-50/70 dark:bg-red-950/20",
+    borderColor: "border-red-200/80 dark:border-red-900/40",
+    description: "Watch Studio walkthroughs, AI SEO tutorials, and live workflow demos.",
+  },
+  {
+    name: "LinkedIn",
+    url: "https://www.linkedin.com/company/do-it-with-ai-tools",
+    external: true,
+    icon: (
+      <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+      </svg>
+    ),
+    color: "from-blue-600 to-blue-700",
+    bgColor: "bg-blue-50/70 dark:bg-blue-950/20",
+    borderColor: "border-blue-200/80 dark:border-blue-900/40",
+    description: "Follow authority content frameworks, product updates, and SEO research.",
+  },
+  {
+    name: "X (Twitter)",
+    url: "https://x.com/doitwithaitools",
+    external: true,
+    icon: (
+      <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" />
+      </svg>
+    ),
+    color: "from-slate-800 to-black",
+    bgColor: "bg-slate-100/80 dark:bg-slate-900/50",
+    borderColor: "border-slate-300/80 dark:border-slate-800",
+    description: "Daily AI search updates, quick SEO teardowns, and shipping notes.",
+  },
+  {
+    name: "Pinterest",
+    url: "https://www.pinterest.com/doitwithai/",
+    external: true,
+    icon: (
+      <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.174-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.357-.629-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24.009 12.017 24c6.624 0 11.99-5.367 11.99-11.987C24.007 5.367 18.641.001 12.017.001z" />
+      </svg>
+    ),
+    color: "from-red-600 to-rose-700",
+    bgColor: "bg-rose-50/70 dark:bg-rose-950/20",
+    borderColor: "border-rose-200/80 dark:border-rose-900/40",
+    description: "Visual SEO checklists, workflow diagrams, and authority infographics.",
+  },
+  {
+    name: "Instagram",
+    url: "https://www.instagram.com/doitwithaitools/",
+    external: true,
+    icon: (
+      <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.772 1.691 4.974 4.974.058 1.265.069 1.645.069 4.849 0 3.204-.012 3.584-.069 4.849-.202 3.283-1.722 4.834-4.974 4.974-1.265.058-1.645.069-4.849.069s-3.585-.012-4.849-.069c-3.252-.148-4.773-1.691-4.974-4.974-.058-1.265-.069-1.645-.069-4.849s.012-3.584.069-4.849c.202-3.283 1.722-4.834 4.974-4.974 1.265-.057 1.645-.069 4.849-.069zm0 2.115c-3.262 0-3.64.012-4.908.07-.361.016-.68.083-.984.202-.303.12-.569.294-.821.546-.252.252-.427.518-.546.821-.12.304-.187.623-.202.984-.058 1.268-.07 1.645-.07 4.908s.012 3.64.07 4.908c.016.361.083.68.202.984.12.303.294.569.546.821.252.252.518.427.821.546.304.12.623.187.984.202 1.268.058 1.645.07 4.908.07s3.64-.012 4.908-.07c.361-.016.68-.083.984-.202.303-.12.569-.294.821-.546.252-.252.427-.518.546-.821.12-.304.187-.623.202-.984.058-1.268.07-1.645.07-4.908s-.012-3.64-.07-4.908c-.016-.361-.083-.68-.202-.984-.12-.303-.294-.569-.546-.821-.252-.252-.518-.427-.821-.546-.304-.12-.623-.187-.984-.202-1.268-.058-1.645-.07-4.908-.07zm0 1.666c2.585 0 4.686 2.101 4.686 4.686s-2.101 4.686-4.686 4.686-4.686-2.101-4.686-4.686 2.101-4.686 4.686-4.686zm0 1.996c-1.488 0-2.69 1.202-2.69 2.69s1.202 2.69 2.69 2.69 2.69-1.202 2.69-2.69-1.202-2.69-2.69-2.69zm5.353-2.674c0 .641-.523 1.164-1.164 1.164s-1.164-.523-1.164-1.164.523-1.164 1.164-1.164 1.164.523 1.164 1.164z" />
+      </svg>
+    ),
+    color: "from-fuchsia-500 via-pink-500 to-orange-400",
+    bgColor: "bg-fuchsia-50/70 dark:bg-fuchsia-950/20",
+    borderColor: "border-fuchsia-200/80 dark:border-fuchsia-900/40",
+    description: "Short-form reels, visual carousels, and practical AI content tips.",
+  },
+  {
+    name: "Facebook",
+    url: "https://www.facebook.com/profile.php?id=61579751720695&mibextid=ZbWKwL",
+    external: true,
+    icon: (
+      <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+      </svg>
+    ),
+    color: "from-blue-500 to-blue-600",
+    bgColor: "bg-blue-50/70 dark:bg-blue-950/20",
+    borderColor: "border-blue-200/80 dark:border-blue-900/40",
+    description: "Join community discussions, tool launches, and SEO Q&As.",
+  },
+  {
+    name: "TikTok",
+    url: "https://www.tiktok.com/@doitwithai.tools",
+    external: true,
+    icon: (
+      <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
+      </svg>
+    ),
+    color: "from-pink-500 to-red-500",
+    bgColor: "bg-pink-50/70 dark:bg-pink-950/20",
+    borderColor: "border-pink-200/80 dark:border-pink-900/40",
+    description: "60-second AI SEO hacks and behind-the-scenes product builds.",
+  },
+  {
+    name: "Free AI Resources",
+    url: "/free-ai-resources",
+    external: false,
+    icon: <Lightbulb className="h-6 w-6" />,
+    color: "from-emerald-500 to-teal-500",
+    bgColor: "bg-emerald-50/70 dark:bg-emerald-950/20",
+    borderColor: "border-emerald-200/80 dark:border-emerald-900/40",
+    description: "Download free templates, prompt packs, checklists, and assets.",
+  },
+  {
+    name: "Linktree",
+    url: "https://linktr.ee/doitwithaitools",
+    external: true,
+    icon: <Globe className="h-6 w-6" />,
+    color: "from-lime-500 to-cyan-500",
+    bgColor: "bg-lime-50/70 dark:bg-lime-950/20",
+    borderColor: "border-lime-200/80 dark:border-lime-900/40",
+    description: "Access every official link, tool release, and social channel in one hub.",
+  },
+];
+
+export default function AboutPageContent() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-[#eef3fc]/70 to-indigo-50/30 dark:from-[#070B16] dark:via-[#0B1221] dark:to-[#0E172C]">
+      <style>{`
+        @keyframes aboutHeroUnderline {
+          0%, 100% { width: 62%; opacity: 0.85; }
+          50% { width: 88%; opacity: 1; }
+        }
+      `}</style>
+
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        {/* 1. HERO + PROOF STRIP */}
+        <section className="mb-24 text-center">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-4 py-1.5 text-xs font-bold tracking-wider text-[#4361EE] uppercase dark:border-[#5271FF]/40 dark:bg-[#5271FF]/15 dark:text-[#9aabff]">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Authority-First AI Content &amp; SEO Studio</span>
           </div>
-          <div className="absolute top-6 right-6 w-20 h-20 bg-white/10 rounded-full blur-sm"></div>
-          <div className="absolute bottom-8 left-8 w-16 h-16 bg-white/10 rounded-full blur-sm"></div>
-        </div>
 
-        {/* Content Section - FIXED: No first-person, smooth flow, no duplication */}
-        <div className="p-12">
-          {/* FIXED: Made "Meet the Creator" more prominent */}
-          <div className="mb-8">
-            <h2 className="text-4xl md:text-5xl font-bold text-slate-800 dark:text-white mb-4">
-              Meet the Creator
-            </h2>
-            <div className="inline-flex items-center gap-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-4 py-2 rounded-full text-sm font-semibold">
-              <User className="w-4 h-4" />
-              Making Modern AI Strategies Accessible
-            </div>
+          <div className="relative mx-auto mb-8 inline-block">
+            <h1 className="bg-gradient-to-r from-[#3B6EF5] via-[#5271FF] to-indigo-600 bg-clip-text text-4xl leading-tight font-extrabold tracking-tight text-transparent sm:text-5xl lg:text-6xl dark:from-[#7d98ff] dark:via-[#5271FF] dark:to-sky-400">
+              About Do It With AI
+            </h1>
+            <div
+              aria-hidden="true"
+              className="mx-auto mt-3 h-1.5 rounded-full bg-gradient-to-r from-[#5271FF] to-indigo-500"
+              style={{ animation: "aboutHeroUnderline 3.6s ease-in-out infinite" }}
+            />
           </div>
 
-          {/* FIXED: Generic tone, smooth narrative, no duplication */}
-          <div className="prose prose-lg max-w-none text-slate-600 dark:text-slate-300 leading-relaxed space-y-6">
-            <p>
-              <Link href="/author/sufian-mustafa" className="font-semibold text-blue-600 dark:text-blue-400 underline hover:no-underline">Sufian Mustafa</Link> 
-              {' '}is the founder and developer behind DoItWithAITools. As a web developer, AI strategist, and SEO specialist, 
-              he brings firsthand experience in how generative AI transforms content creation, search optimization, and business outcomes.
-            </p>
-            
-            <p>
-              The platform was created with a clear focus: helping content creators, marketers, SEO specialists, and business owners 
-              master AI-powered strategies for creating high-quality content optimized for traditional search engines (SEO), 
-              AI-powered search (GEO), and answer engines (AEO). Every guide, tool, and resource reflects real-world testing 
-              and proven workflows designed to deliver measurable results.
-            </p>
+          <p className="mx-auto mb-10 max-w-4xl text-lg leading-relaxed text-slate-700 sm:text-xl dark:text-slate-300">
+            We built{" "}
+            <span className="font-bold text-[#4361EE] dark:text-[#9aabff]">
+              Do It With AI
+            </span>{" "}
+            to end the era of generic, low-quality AI content. Our mission is to
+            give creators, marketers, and founders one unified Studio to write{" "}
+            <strong className="font-semibold text-slate-900 dark:text-white">
+              high-authority E-E-A-T content
+            </strong>
+            , connect their website for full{" "}
+            <strong className="font-semibold text-slate-900 dark:text-white">
+              On-Page, Technical &amp; Off-Page SEO
+            </strong>
+            , and distribute natively across 10+ social and email channels.
+          </p>
 
-            {/* Mission Box - REDESIGNED for better flow */}
-            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 p-8 rounded-2xl border border-blue-200 dark:border-blue-800/30 not-prose">
-              <div className="flex items-start gap-4">
-                <div className="p-3 bg-blue-600 rounded-xl flex-shrink-0">
-                  <Target className="w-6 h-6 text-white" />
+          <div className="flex flex-wrap justify-center gap-4">
+            <Link
+              href="/ai-content-writer"
+              className="group inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#5271FF] to-[#3B6EF5] px-8 py-4 text-sm font-bold text-white shadow-lg shadow-[#5271FF]/25 transition hover:-translate-y-0.5 hover:opacity-95 sm:text-base"
+            >
+              <span>Launch AI Studio Free</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+            <Link
+              href="/tools"
+              className="inline-flex items-center gap-2 rounded-2xl border-2 border-[#5271FF]/30 bg-white px-8 py-4 text-sm font-bold text-[#4361EE] shadow-md transition hover:-translate-y-0.5 hover:border-[#5271FF] sm:text-base dark:border-slate-700 dark:bg-[#0E1525] dark:text-[#9aabff] dark:hover:border-[#5271FF]"
+            >
+              <Wrench className="h-4 w-4" aria-hidden="true" />
+              <span>Explore 90+ Free Tools</span>
+            </Link>
+          </div>
+
+          {/* 4-Stat Proof Bar */}
+          <div className="mt-14 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {PLATFORM_METRICS.map((item) => (
+              <div
+                key={item.label}
+                className="rounded-2xl border border-slate-200/90 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-[#0E1525]/90"
+              >
+                <p className="text-2xl font-black tracking-tight text-[#4361EE] sm:text-3xl dark:text-[#9aabff]">
+                  {item.value}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-slate-600 sm:text-sm dark:text-slate-300">
+                  {item.label}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 2. MEET THE CREATOR & STRATEGIC MISSION (SIGNATURE SPLIT CARD) */}
+        <section className="mb-24">
+          <div className="overflow-hidden rounded-3xl border border-blue-200/80 bg-white shadow-xl dark:border-slate-800 dark:bg-[#0E1525]">
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              {/* Left Signature Portrait Column */}
+              <div className="relative flex flex-col items-center justify-center bg-gradient-to-br from-[#4361EE] via-[#5271FF] to-indigo-700 p-10 text-center lg:col-span-5">
+                <div className="relative mb-7 h-56 w-56 overflow-hidden rounded-full border-4 border-white/30 bg-white/10 shadow-2xl sm:h-64 sm:w-64">
+                  <Image
+                    src="/sufian-mustafa-founder-doitwithaitools.png"
+                    alt="Sufian Mustafa - Founder of Do It With AI"
+                    fill
+                    priority
+                    className="object-cover"
+                  />
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold text-blue-600 dark:text-blue-400 mb-3">Our Mission</h3>
-                  <p className="text-gray-700 dark:text-gray-200 leading-relaxed">
-                    To make cutting-edge AI and SEO strategies accessible to everyone through battle-tested workflows, 
-                    comprehensive free resources, and practical guidance that helps businesses scale, content creators rank higher, 
-                    and professionals stay ahead of modern search evolution.
+
+                <div className="flex flex-wrap justify-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 bg-white/15 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xs">
+                    <Award className="h-4 w-4" />
+                    AI SEO Strategist
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 bg-white/15 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xs">
+                    <Code2 className="h-4 w-4" />
+                    Full-Stack Builder
+                  </span>
+                </div>
+
+                <div className="mt-6 w-full max-w-xs rounded-2xl border border-white/25 bg-white/15 px-5 py-4 text-sm font-semibold text-white backdrop-blur-xs">
+                  Founder of{" "}
+                  <Link
+                    href="/"
+                    className="underline decoration-white/50 underline-offset-4 hover:text-blue-100"
+                  >
+                    Do It With AI
+                  </Link>
+                </div>
+              </div>
+
+              {/* Right Narrative + Mission Column */}
+              <div className="p-8 sm:p-10 lg:col-span-7 lg:p-12">
+                <div className="mb-6">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3.5 py-1.5 text-xs font-bold text-[#4361EE] dark:bg-[#5271FF]/20 dark:text-[#9aabff]">
+                    <User className="h-3.5 w-3.5" />
+                    Founder Story &amp; Vision
+                  </span>
+                  <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+                    Meet the Creator
+                  </h2>
+                </div>
+
+                <div className="space-y-4 text-base leading-relaxed text-slate-700 dark:text-slate-300">
+                  <p>
+                    <Link
+                      href="/author/sufian-mustafa"
+                      className="font-bold text-[#4361EE] underline decoration-[#4361EE]/40 underline-offset-4 hover:decoration-[#4361EE] dark:text-[#9aabff]"
+                    >
+                      Sufian Mustafa
+                    </Link>{" "}
+                    is the founder and developer behind Do It With AI. Working at
+                    the intersection of web engineering, technical SEO, and
+                    generative AI, he saw a growing problem: most AI writing tools
+                    made it effortless to publish thin, generic articles—yet left
+                    teams scrambling across five separate subscriptions to fix
+                    technical SEO, build authority, and distribute content.
+                  </p>
+                  <p>
+                    That frustration sparked a single, unified product vision:
+                    build one authority-first workspace where high-trust content
+                    creation comes first, connected websites get complete On-Page,
+                    Technical, and Off-Page SEO intelligence automatically, and
+                    every published piece turns into native social and email
+                    distribution in one click.
                   </p>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-);
-// AI Collaboration - SLIGHT UPDATE to add content context
-const AICollaborationSection = () => (
-  <div className="mb-32">
-    <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 dark:from-slate-800 dark:to-blue-900/20 rounded-3xl p-12 md:p-16 shadow-xl border border-blue-100 dark:border-blue-800/20 relative overflow-hidden">
-      <div className="absolute top-8 right-8 text-6xl opacity-10">🤖</div>
-      <div className="absolute bottom-8 left-8 text-4xl opacity-10">✨</div>
-      
-      <div className="max-w-4xl mx-auto text-center relative z-10">
-        <div className="inline-flex items-center gap-2 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 px-6 py-3 rounded-full text-sm font-semibold mb-8">
-          <AutoAwesome className="w-5 h-5" />
-          Human-AI Collaboration
-        </div>
-        
-        <h2 className="text-4xl md:text-5xl font-bold text-slate-800 dark:text-white mb-8">
-          Built with AI, Powered by Human Expertise
-        </h2>
-        
-        <div className="space-y-6 text-lg md:text-xl text-slate-600 dark:text-slate-300 leading-relaxed">
-          <p>
-            This platform itself demonstrates the power of human-AI collaboration. From design and development 
-            to content creation and SEO optimization, this site was built with advanced AI tools like 
-            ChatGPT, Gemini, and Claude. <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-            This showcases what's possible when we embrace AI as a strategic partner in content and business growth.</span>
-          </p>
-          
-          <p>
-            I apply the same human-led approach to all our content. AI assists with research, structuring, and 
-            optimization, but every strategy, insight, and recommendation is shaped by real testing and expertise. 
-            This ensures our content is 100% authentic, trustworthy, and genuinely helpful for scaling your projects and achieving measurable results.
-          </p>
-        </div>
-        
-        <div className="mt-12 p-8 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl text-white">
-          <p className="text-xl md:text-2xl font-bold">
-            The future is collaborative - humans and AI working together to create authentic content and business success! 🤖✨
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-);
 
-// Why Choose Us - UPDATED with modern SEO/content focus
-const WhyChooseUsSection = ({ features }) => (
-  <div className="mb-32">
-    {/* FIXED: Made "Why Choose Us" the main heading */}
-    <div className="text-center mb-16">
-      <h2 className="text-4xl md:text-5xl font-bold text-slate-800 dark:text-white mb-4">
-        Why Choose Us
-      </h2>
-      <div className="inline-flex items-center gap-2 bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 px-6 py-3 rounded-full text-sm font-semibold mb-6">
-        <Award className="w-5 h-5" />
-        Your Modern AI Content & SEO Partner
-      </div>
-      <p className="text-lg text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-        Not just another AI blog — a strategic partner specializing in modern content creation, next-generation SEO, and business scaling
-      </p>
-    </div>
-    
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-      {features.map((feature, index) => (
-        <div key={index} className="bg-white dark:bg-slate-800 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border border-blue-100 dark:border-blue-800/20 group hover:-translate-y-2">
-          <div className="flex items-start">
-            <div className="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-2xl mr-6 flex-shrink-0 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/50 transition-all duration-300 group-hover:scale-110">
-              {feature.icon}
-            </div>
-            <div>
-              <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-4">
-                {feature.title}
-              </h3>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                {feature.description}
-              </p>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  </div>
-);
-// CTA Section - UNCHANGED (already effective)
-const CombinedCTASection = () => {
-  return (
-    <div className="bg-gradient-to-r from-blue-50/70 to-indigo-50/70 dark:from-blue-900/20 dark:to-indigo-900/30 rounded-3xl p-8 md:p-12 mb-20 shadow-lg border border-blue-100 dark:border-blue-800/20">
-      
-      {/* Full Width Engaging Question & Supporting Text remain unchanged */}
-      <div className="text-center mb-8">
-        <h2 className="text-3xl md:text-4xl font-bold text-slate-800 dark:text-white mb-4">
-          What's Your Next AI Adventure?
-        </h2>
-      </div>
-
-      <div className="text-center mb-10">
-        <p className="text-lg md:text-xl text-slate-600 dark:text-slate-300 max-w-4xl mx-auto leading-relaxed">
-          Now that you know our story and understand our human-AI collaboration approach, 
-          we'd love to continue building this connection with you. There are two wonderful ways we can keep growing together.
-        </p>
-      </div>
-
-      {/* Two-Column Action Section - IMPORTANT: Add h-full to this grid container's children */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        
-        {/* Left Side - Write a Review */}
-        <div className="bg-white/60 dark:bg-slate-800/60 rounded-2xl p-8 text-center border border-white/50 dark:border-slate-700/50">
-          {/* Apply Flex classes here to align button to the bottom */}
-          <div className="flex flex-col h-full justify-between "> 
-            <div>
-              {/* Trustpilot Logo and Stars */}
-              <div className="flex flex-col items-center gap-3 mb-6">
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl font-bold text-gray-900 dark:text-white">Trustpilot</span>
-                  <div className="bg-[#00b67a] px-2 py-1 rounded-lg flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star key={star} className="w-4 h-4 text-white fill-white" />
-                    ))}
+                {/* Highlighted Mission Box */}
+                <div className="mt-7 rounded-2xl border border-[#5271FF]/25 bg-gradient-to-r from-[#5271FF]/[0.08] to-indigo-500/[0.06] p-6 dark:border-[#5271FF]/35 dark:from-[#5271FF]/15 dark:to-indigo-500/10">
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#5271FF] to-[#3B6EF5] text-white shadow-md shadow-[#5271FF]/25">
+                      <Target className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-extrabold text-[#4361EE] dark:text-[#9aabff]">
+                        Our Mission
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-slate-700 sm:text-base dark:text-slate-200">
+                        To replace low-quality AI content with an all-in-one
+                        Authority Content &amp; SEO Studio—giving every creator
+                        and business Brand-DNA-grounded writing, connected-site
+                        Technical &amp; Off-Page SEO, and multi-channel social
+                        distribution without enterprise bloat.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-
-              <h3 className="text-xl md:text-2xl font-bold text-slate-800 dark:text-white mb-4">
-                Share Your Experience
-              </h3>
-              
-              <p className="text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
-                Your thoughts and experiences matter deeply to us, and sharing them on Trustpilot guides fellow AI enthusiasts to these authentic resources.
-              </p>
             </div>
-
-            <Link 
-              href="https://www.trustpilot.com/review/doitwithai.tools"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-flex items-center justify-center gap-2 rounded-lg bg-[#00b67a] px-6 py-3 text-sm font-semibold text-white shadow-md transition-all duration-300 hover:bg-[#009b69] hover:shadow-lg w-full mt-auto" // mt-auto optional, but good practice
-            >
-              Write a Review
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </Link>
           </div>
-        </div>
+        </section>
 
-        {/* Right Side - Read Our Blog */}
-        <div className="bg-white/60 dark:bg-slate-800/60 rounded-2xl p-8 text-center border border-white/50 dark:border-slate-700/50">
-          {/* Apply Flex classes here to align button to the bottom */}
-          <div className="flex flex-col h-full justify-between">
-            <div>
-              {/* Blog Icon */}
-              <div className="flex justify-center mb-6">
-                <div className="p-4 bg-blue-600 rounded-full">
-                  <LightbulbIcon className="w-8 h-8 text-white" />
-                </div>
+        {/* 3. WHAT WE BUILD — 4-PILLAR ALL-IN-ONE ECOSYSTEM */}
+        <section className="mb-24">
+          <div className="mx-auto mb-12 max-w-3xl text-center">
+            <p className="text-xs font-bold tracking-[0.12em] text-[#4361EE] uppercase dark:text-[#8fa3ff]">
+              The Complete Platform Architecture
+            </p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+              One connected ecosystem for content, SEO &amp; distribution
+            </h2>
+            <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
+              Every pillar inside Do It With AI feeds the next—so your Brand DNA,
+              live site audits, and publishing workflows stay completely in sync.
+            </p>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            {ECOSYSTEM_PILLARS.map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <Link
+                  key={pillar.title}
+                  href={pillar.href}
+                  className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-7 shadow-md transition duration-200 hover:-translate-y-1 hover:border-[#5271FF]/60 hover:shadow-xl dark:border-slate-800 dark:bg-[#0E1525] dark:hover:border-[#5271FF]/60"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div
+                        className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${pillar.accent} text-white shadow-md`}
+                      >
+                        <Icon className="h-6 w-6" aria-hidden="true" />
+                      </div>
+                      <span className="font-mono text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                        {pillar.step}
+                      </span>
+                    </div>
+                    <h3 className="mt-5 text-xl font-extrabold text-slate-900 group-hover:text-[#4361EE] dark:text-white dark:group-hover:text-[#9aabff]">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-[15px] dark:text-slate-300">
+                      {pillar.description}
+                    </p>
+                  </div>
+                  <div className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-[#4361EE] dark:text-[#9aabff]">
+                    <span>{pillar.cta}</span>
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 4. HUMAN-AI COLLABORATION & ANTI-SLOP EDITORIAL PHILOSOPHY */}
+        <section className="mb-24">
+          <div className="relative overflow-hidden rounded-3xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/40 to-indigo-50/50 p-8 shadow-xl sm:p-12 lg:p-14 dark:border-slate-800 dark:from-[#0E1525] dark:via-[#101930] dark:to-[#0E1525]">
+            <div className="mx-auto max-w-4xl text-center">
+              <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-indigo-100 px-5 py-2 text-xs font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+                <Sparkles className="h-4 w-4" />
+                Human-AI Collaboration &amp; Editorial Standard
               </div>
 
-              <h3 className="text-xl md:text-2xl font-bold text-slate-800 dark:text-white mb-4">
-                Explore Our Insights
-              </h3>
-              
-              <p className="text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
-                Meanwhile, our blog awaits with fresh AI strategies and tutorials crafted with the same authentic approach you've just discovered.
+              <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+                Built with AI. Grounded in Human Expertise.
+              </h2>
+
+              <p className="mt-5 text-base leading-relaxed text-slate-700 sm:text-lg dark:text-slate-300">
+                AI should accelerate real expertise—never replace it with
+                generic filler. From engineering this platform to scoring
+                articles inside the Studio, we combine deterministic SEO engines
+                with human verification so every guide, tool, and audit is
+                genuinely accurate, transparent, and built for measurable growth.
+              </p>
+
+              {/* 3 Concrete Standards */}
+              <div className="mt-8 grid gap-4 text-left sm:grid-cols-3">
+                {[
+                  {
+                    title: "Deterministic SEO Checks",
+                    text: "Real pixel widths, Core Web Vitals, and schema validation—never guessed numbers.",
+                  },
+                  {
+                    title: "Brand DNA Grounding",
+                    text: "Your tone, real product proof, and live sitemap URLs guide every generated draft.",
+                  },
+                  {
+                    title: "Human-in-the-Loop",
+                    text: "Built to keep editors, founders, and SEOs in full control before anything publishes.",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.title}
+                    className="rounded-2xl border border-slate-200/90 bg-white/90 p-5 dark:border-slate-800 dark:bg-[#0B1221]/90"
+                  >
+                    <p className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                      <span>{item.title}</span>
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                      {item.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-9 rounded-2xl bg-gradient-to-r from-[#4361EE] via-[#5271FF] to-indigo-600 px-6 py-6 text-white shadow-lg">
+                <p className="text-lg font-extrabold sm:text-xl">
+                  The winning edge in 2027 isn&apos;t publishing more AI content
+                  — it&apos;s publishing unmistakable authority faster.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. PLATFORM EVOLUTION TIMELINE */}
+        <section className="mb-24">
+          <div className="mx-auto mb-10 max-w-3xl text-center">
+            <p className="text-xs font-bold tracking-[0.12em] text-[#4361EE] uppercase dark:text-[#8fa3ff]">
+              How We Evolved
+            </p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+              From practical AI guides to a full Content &amp; SEO Studio
+            </h2>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
+            {EVOLUTION_STEPS.map((step) => (
+              <div
+                key={step.era}
+                className="rounded-3xl border border-slate-200/90 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-[#0E1525]"
+              >
+                <span className="inline-block rounded-full bg-[#5271FF]/12 px-3 py-1 font-mono text-xs font-bold text-[#4361EE] dark:bg-[#5271FF]/20 dark:text-[#9aabff]">
+                  {step.era}
+                </span>
+                <h3 className="mt-4 text-lg font-extrabold text-slate-900 dark:text-white">
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  {step.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 6. WHY CHOOSE US — 2x2 ELEVATED GRID */}
+        <section className="mb-24">
+          <div className="mx-auto mb-12 max-w-3xl text-center">
+            <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+              Why Creators &amp; SEO Teams Choose Us
+            </h2>
+            <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
+              Built for real search performance, complete site ownership, and
+              modern multi-channel growth.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {WHY_CHOOSE_FEATURES.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <div
+                  key={feature.title}
+                  className="group rounded-3xl border border-slate-200/90 bg-white p-7 shadow-md transition duration-200 hover:-translate-y-1 hover:border-[#5271FF]/50 hover:shadow-xl dark:border-slate-800 dark:bg-[#0E1525]"
+                >
+                  <div className="flex items-start gap-5">
+                    <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#5271FF]/12 text-[#4361EE] transition group-hover:scale-105 dark:bg-[#5271FF]/20 dark:text-[#9aabff]">
+                      <Icon className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                        {feature.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-[15px] dark:text-slate-300">
+                        {feature.description}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 7. COMBINED CTA (TRUSTPILOT + LAUNCH STUDIO) */}
+        <section className="mb-24">
+          <div className="rounded-3xl border border-blue-200/80 bg-gradient-to-r from-blue-50/80 to-indigo-50/80 p-8 shadow-lg sm:p-12 dark:border-slate-800 dark:from-[#0E1525] dark:to-[#111B33]">
+            <div className="mx-auto mb-10 max-w-3xl text-center">
+              <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+                Ready to Build Higher-Authority Content?
+              </h2>
+              <p className="mt-3 text-base text-slate-600 sm:text-lg dark:text-slate-300">
+                Try the Studio free on your own domain, or leave a quick review
+                to help other creators discover our tools.
               </p>
             </div>
 
-            <Link 
-              href="/blogs"
-              className="group inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-md transition-all duration-300 hover:bg-blue-700 hover:shadow-lg w-full mt-auto" // mt-auto optional, but good practice
-            >
-              Read Our Blog
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </Link>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {/* Left: Trustpilot */}
+              <div className="flex flex-col justify-between rounded-2xl border border-white/70 bg-white/90 p-7 text-center shadow-sm dark:border-slate-800 dark:bg-[#0B1221]/90">
+                <div>
+                  <div className="mb-5 flex items-center justify-center gap-2">
+                    <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                      Trustpilot
+                    </span>
+                    <div className="flex items-center gap-1 rounded-lg bg-[#00b67a] px-2.5 py-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          className="h-3.5 w-3.5 fill-white text-white"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                    Share Your Experience
+                  </h3>
+                  <p className="mt-2.5 mb-6 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    Your honest feedback shapes what we build next and helps
+                    fellow creators and SEOs find battle-tested tools.
+                  </p>
+                </div>
+
+                <a
+                  href="https://www.trustpilot.com/review/doitwithai.tools"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#00b67a] px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#009b69]"
+                >
+                  <span>Write a Review</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </a>
+              </div>
+
+              {/* Right: Start in Studio */}
+              <div className="flex flex-col justify-between rounded-2xl border border-white/70 bg-white/90 p-7 text-center shadow-sm dark:border-slate-800 dark:bg-[#0B1221]/90">
+                <div>
+                  <div className="mb-5 flex justify-center">
+                    <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#5271FF] to-[#3B6EF5] text-white shadow-md shadow-[#5271FF]/30">
+                      <PenTool className="h-6 w-6" />
+                    </div>
+                  </div>
+                  <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                    Start Building in the Studio
+                  </h3>
+                  <p className="mt-2.5 mb-6 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    Sync your Brand DNA, audit your site&apos;s SEO, and create
+                    E-E-A-T content built to rank on Google and AI Overviews.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <Link
+                    href="/ai-content-writer"
+                    className="group inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5271FF] to-[#3B6EF5] px-5 py-3.5 text-sm font-bold text-white shadow-md transition hover:opacity-95"
+                  >
+                    <span>Open AI Studio</span>
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </Link>
+                  <Link
+                    href="/blogs"
+                    className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-5 py-3.5 text-sm font-bold text-slate-800 transition hover:border-[#5271FF] hover:text-[#4361EE] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#5271FF] dark:hover:text-[#9aabff]"
+                  >
+                    Read Blog
+                  </Link>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* Optional: Small motivational footer */}
-      <div className="text-center mt-8">
-        <p className="text-sm text-slate-500 dark:text-slate-400 italic">
-          Every review and every reader helps us build a stronger AI community 🚀
-        </p>
-      </div>
+        {/* 8. CONNECT ACROSS PLATFORMS */}
+        <section>
+          <div className="rounded-3xl border border-blue-200/80 bg-gradient-to-r from-blue-50/70 to-indigo-50/70 p-8 shadow-lg sm:p-12 dark:border-slate-800 dark:from-[#0E1525] dark:to-[#111B33]">
+            <div className="mx-auto mb-10 max-w-3xl text-center">
+              <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+                Connect With Us Across Platforms
+              </h2>
+              <p className="mt-3 text-base text-slate-600 sm:text-lg dark:text-slate-300">
+                Follow our latest Studio releases, live SEO breakdowns, and free
+                AI workflows wherever you spend time.
+              </p>
+            </div>
 
-    </div>
-  );
-};
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {SOCIAL_PLATFORMS.map((platform) => {
+                const cardClasses = `group flex flex-col justify-between rounded-2xl border ${platform.borderColor} ${platform.bgColor} p-6 transition duration-200 hover:-translate-y-0.5 hover:shadow-md`;
+                const inner = (
+                  <>
+                    <div>
+                      <div className="mb-4 flex items-center gap-3.5">
+                        <div
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r ${platform.color} text-white shadow-md`}
+                        >
+                          {platform.icon}
+                        </div>
+                        <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                          {platform.name}
+                        </h3>
+                      </div>
+                      <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                        {platform.description}
+                      </p>
+                    </div>
+                    <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#4361EE] dark:text-[#9aabff]">
+                      <span>{platform.external ? "Follow us" : "Explore hub"}</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                    </div>
+                  </>
+                );
 
-
-// Main component with UPDATED data
-export default function ImprovedAboutPage() {
-  const [animationPhase, setAnimationPhase] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setAnimationPhase(prev => (prev + 1) % 100);
-    }, 50);
-    return () => clearInterval(interval);
-  }, []);
-
-  const pulseIntensity = Math.abs(Math.sin(animationPhase * 0.1)) * 0.5 + 0.5;
-
-  // UPDATED categories with content/SEO/business focus
-  
-
-  // UPDATED features with modern SEO/content focus
- const features = [
-    {
-      icon: <Verified className="text-blue-600" fontSize="large" />,
-      title: "Battle-Tested Quality",
-      description: "We don't just dump random resources. Every guide is carefully created with deep thinking and rigorously tested on our own workflows to ensure you get real-world results, not generic content."
-    },
-    {
-      icon: <Lightbulb className="text-blue-600" />,
-      title: "Deep AI SEO Insights",
-      description: "Master modern search with expert strategies for traditional SEO, AI-powered search (GEO), and AEO. We provide the tools, tested prompts, and examples needed to stay ahead of evolving AI trends."
-    },
-    {
-      icon: <Handshake className="text-blue-600" fontSize="large" />,
-      title: "Free & Accessible Hub",
-      description: "Get instant access to professional templates, infographics, and docs with no signups, paywalls, or limits. Our resources are designed for all skill levels to help you build and grow without barriers."
-    },
-    {
-      icon: <AutoAwesome className="text-blue-600" fontSize="large" />,
-      title: "Fresh Weekly Updates",
-      description: "The AI landscape moves fast, and so do we. All resources are regularly updated to reflect the latest changes in AI models and search behavior, ensuring your strategy always stays ahead of the curve."
-    }
-  ];
-
-const SocialMediaLinks = () => {
-
-const LinktreeIcon = (
-  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14h-2v-2h2v2zm0-4h-2V8h2v4z"/>
-  </svg>
-);
-
-// New Instagram Icon (simple gradient style)
-const InstagramIcon = (
-  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.772 1.691 4.974 4.974.058 1.265.069 1.645.069 4.849 0 3.204-.012 3.584-.069 4.849-.202 3.283-1.722 4.834-4.974 4.974-1.265.058-1.645.069-4.849.069s-3.585-.012-4.849-.069c-3.252-.148-4.773-1.691-4.974-4.974-.058-1.265-.069-1.645-.069-4.849s.012-3.584.069-4.849c.202-3.283 1.722-4.834 4.974-4.974 1.265-.057 1.645-.069 4.849-.069zm0 2.115c-3.262 0-3.64.012-4.908.07-.361.016-.68.083-.984.202-.303.12-.569.294-.821.546-.252.252-.427.518-.546.821-.12.304-.187.623-.202.984-.058 1.268-.07 1.645-.07 4.908s.012 3.64.07 4.908c.016.361.083.68.202.984.12.303.294.569.546.821.252.252.518.427.821.546.304.12.623.187.984.202 1.268.058 1.645.07 4.908.07s3.64-.012 4.908-.07c.361-.016.68-.083.984-.202.303-.12.569-.294.821-.546.252-.252.427-.518.546-.821.12-.304.187-.623.202-.984.058-1.268.07-1.645.07-4.908s-.012-3.64-.07-4.908c-.016-.361-.083-.68-.202-.984-.12-.303-.294-.569-.546-.821-.252-.252-.518-.427-.821-.546-.304-.12-.623-.187-.984-.202-1.268-.058-1.645-.07-4.908-.07zm0 1.666c2.585 0 4.686 2.101 4.686 4.686s-2.101 4.686-4.686 4.686-4.686-2.101-4.686-4.686 2.101-4.686 4.686-4.686zm0 1.996c-1.488 0-2.69 1.202-2.69 2.69s1.202 2.69 2.69 2.69 2.69-1.202 2.69-2.69-1.202-2.69-2.69-2.69zm5.353-2.674c0 .641-.523 1.164-1.164 1.164s-1.164-.523-1.164-1.164.523-1.164 1.164-1.164 1.164.523 1.164 1.164z"/>
-  </svg>
-);
-
-  const socialPlatforms = [
-    {
-      name: "YouTube",
-      url: "https://www.youtube.com/@doitwithaitools",
-      icon: (
-        <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-        </svg>
-      ),
-      color: "from-red-500 to-red-600",
-      bgColor: "bg-red-50 dark:bg-red-900/20",
-      borderColor: "border-red-200 dark:border-red-800/30",
-      hoverColor: "hover:from-red-600 hover:to-red-700",
-      description: "Watch AI tutorials, tool reviews, and practical guides"
-    },
-    {
-      name: "Pinterest",
-      url: "https://www.pinterest.com/doitwithai/",
-      icon: (
-        <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.174-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.357-.629-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24.009 12.017 24c6.624 0 11.99-5.367 11.99-11.987C24.007 5.367 18.641.001 12.017.001z"/>
-        </svg>
-      ),
-      color: "from-red-600 to-red-700",
-      bgColor: "bg-red-50 dark:bg-red-900/20",
-      borderColor: "border-red-200 dark:border-red-800/30",
-      hoverColor: "hover:from-red-700 hover:to-red-800",
-      description: "Discover AI tips, infographics, and visual inspiration"
-    },
-    {
-      name: "X (Twitter)",
-      url: "https://x.com/doitwithaitools",
-      icon: (
-        <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/>
-        </svg>
-      ),
-      color: "from-gray-800 to-black",
-      bgColor: "bg-gray-50 dark:bg-gray-900/20",
-      borderColor: "border-gray-200 dark:border-gray-800/30",
-      hoverColor: "hover:from-gray-900 hover:to-black",
-      description: "Get daily AI updates, quick tips, and industry insights"
-    },
-    {
-      name: "LinkedIn",
-      url: "https://www.linkedin.com/company/do-it-with-ai-tools",
-      icon: (
-        <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-        </svg>
-      ),
-      color: "from-blue-600 to-blue-700",
-      bgColor: "bg-blue-50 dark:bg-blue-900/20",
-      borderColor: "border-blue-200 dark:border-blue-800/30",
-      hoverColor: "hover:from-blue-700 hover:to-blue-800",
-      description: "Connect with our professional AI community"
-    },
-    {
-      name: "Facebook",
-      url: "https://www.facebook.com/profile.php?id=61579751720695&mibextid=ZbWKwL",
-      icon: (
-        <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-        </svg>
-      ),
-      color: "from-blue-500 to-blue-600",
-      bgColor: "bg-blue-50 dark:bg-blue-900/20",
-      borderColor: "border-blue-200 dark:border-blue-800/30",
-      hoverColor: "hover:from-blue-600 hover:to-blue-700",
-      description: "Join our AI community discussions and updates"
-    },
-    {
-      name: "TikTok",
-      url: "https://www.tiktok.com/@doitwithai.tools",
-      icon: (
-        <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
-        </svg>
-      ),
-      color: "from-pink-500 to-red-500",
-      bgColor: "bg-pink-50 dark:bg-pink-900/20",
-      borderColor: "border-pink-200 dark:border-pink-800/30",
-      hoverColor: "hover:from-pink-600 hover:to-red-600",
-      description: "Watch quick AI tips and behind-the-scenes content"
-    },
-     {
-      name: "Free AI Resources",
-      url: "/free-ai-resources", // Use internal Next.js link
-      icon: <LightbulbIcon className="w-6 h-6" />,
-      color: "from-green-500 to-teal-500",
-      bgColor: "bg-green-50 dark:bg-green-900/20",
-      borderColor: "border-green-200 dark:border-green-800/30",
-      hoverColor: "hover:from-green-600 hover:to-teal-600",
-      description: "Get templates, prompts, and assets for instant use on your projects."
-    },
-  
-    {
-      name: "Instagram",
-      url: "https://www.instagram.com/doitwithaitools/", // Assuming this URL is correct
-      icon: InstagramIcon,
-      color: "from-fuchsia-500 via-pink-500 to-orange-400", // Instagram-like gradient
-      bgColor: "bg-fuchsia-50 dark:bg-fuchsia-900/20",
-      borderColor: "border-fuchsia-200 dark:border-fuchsia-800/30",
-      hoverColor: "hover:from-fuchsia-600 hover:via-pink-600 hover:to-orange-500",
-      description: "Find short-form engaging content, reels, and visual AI insights."
-    },
-  
-    {
-      name: "Linktree",
-      url: "https://linktr.ee/doitwithaitools", // Assuming this URL is correct
-      icon: LinktreeIcon,
-      color: "from-lime-500 to-cyan-500", // Unique blend for Linktree (often uses multiple colors)
-      bgColor: "bg-lime-50 dark:bg-lime-900/20",
-      borderColor: "border-lime-200 dark:border-lime-800/30",
-      hoverColor: "hover:from-lime-600 hover:to-cyan-600",
-      description: "Find all our links, resources, and latest content in one place."
-    },
-    
-  ];
-
-  return (
-    <div className="bg-gradient-to-r from-blue-50/70 to-indigo-50/70 dark:from-blue-900/20 dark:to-indigo-900/30 rounded-3xl p-8 md:p-12 shadow-lg border border-blue-100 dark:border-blue-800/20">
-      
-      {/* Header Section */}
-      <div className="text-center mb-10">
-        <h2 className="text-3xl md:text-4xl font-bold text-slate-800 dark:text-white mb-4">
-          Connect With Us Across Platforms
-        </h2>
-        <p className="text-lg md:text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto leading-relaxed">
-          Join our growing community across multiple social platforms. Each platform offers unique content and ways to engage with the latest AI trends and tools.
-        </p>
-      </div>
-
-      {/* Social Links Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-        {socialPlatforms.map((platform, index) => (
-<a
- key={index}
-      href={platform.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`social-card bg-white/60 dark:bg-slate-800/60 ${platform.bgColor} rounded-2xl p-6 border ${platform.borderColor} cursor-pointer`}
-    >
-      <div className="flex items-center mb-4">
-        <div className={`social-icon p-3 bg-gradient-to-r ${platform.color} text-white rounded-xl mr-4 shadow-lg`}>
-          {platform.icon}
-        </div>
-        <h3 className="social-title text-xl font-bold text-slate-800 dark:text-white">
-          {platform.name}
-        </h3>
-      </div>
-      
-      <p className="social-description text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
-        {platform.description}
-      </p>
-      
-      <div className="flex items-center text-sm font-medium text-blue-600 dark:text-blue-400">
-        Follow us
-        <ArrowRight className="social-arrow h-4 w-4 ml-2" />
-      </div>
-    </a>
-        ))}
-      </div>
-
-      {/* Call to Action Footer (Remains the same) */}
-      <div className="text-center bg-white/60 dark:bg-slate-800/60 rounded-2xl p-6 border border-white/50 dark:border-slate-700/50">
-        <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-3">
-          Stay Updated with the Latest AI Trends
-        </h3>
-        <p className="text-slate-600 dark:text-slate-300 mb-4">
-          Choose your favorite platform and never miss our latest AI tools, tutorials, and industry insights.
-        </p>
-        <div className="flex flex-wrap justify-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-          <span className="flex items-center gap-1">
-            <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-            Daily Updates
-          </span>
-          <span className="mx-2">•</span>
-          <span className="flex items-center gap-1">
-            <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
-            Exclusive Content
-          </span>
-          <span className="mx-2">•</span>
-          <span className="flex items-center gap-1">
-            <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse"></div>
-            Community Discussions
-          </span>
-        </div>
-      </div>
-      
-    </div>
-  );
-};
-
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 dark:from-slate-900 dark:via-blue-950/30 dark:to-indigo-950/20">
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
-        <HeroSection animationPhase={animationPhase} pulseIntensity={pulseIntensity} />
-        <CreatorMissionSection/>
-        <AICollaborationSection />
-        {/* <CategoriesSection categories={categories} /> */}
-        <WhyChooseUsSection features={features} />
-        <CombinedCTASection />
-<SocialMediaLinks/>
-
+                return platform.external ? (
+                  <a
+                    key={platform.name}
+                    href={platform.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cardClasses}
+                  >
+                    {inner}
+                  </a>
+                ) : (
+                  <Link
+                    key={platform.name}
+                    href={platform.url}
+                    className={cardClasses}
+                  >
+                    {inner}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );
