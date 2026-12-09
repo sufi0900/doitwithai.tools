@@ -14,7 +14,7 @@ const menuData: Menu[] = [
     newTab: false,
   },
   {
-    id: 108,
+    id: 118,
     title: "AI Content Writer",
     path: "/ai-content-writer",
     newTab: false,

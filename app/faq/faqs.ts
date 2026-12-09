@@ -1,82 +1,152 @@
-export const faqsData = [
+export type FaqCategory =
+  | "Platform & Vision"
+  | "Studio & Content"
+  | "SEO, AEO & GEO"
+  | "Tools & Portable Apps"
+  | "Pricing & Privacy";
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+  category: FaqCategory;
+}
+
+export const FAQ_CATEGORIES: FaqCategory[] = [
+  "Platform & Vision",
+  "Studio & Content",
+  "SEO, AEO & GEO",
+  "Tools & Portable Apps",
+  "Pricing & Privacy",
+];
+
+export const faqsData: FaqItem[] = [
+  /* ----------------------------- PLATFORM & VISION ----------------------------- */
   {
-    question: "What is Do It With AI Tools?",
+    category: "Platform & Vision",
+    question: "What is Do It With AI Tools, and what problem does it solve?",
     answer:
-      "Do It With AI Tools is a comprehensive platform founded by Sufian Mustafa that helps content creators, marketers, and businesses master generative AI for content creation and SEO optimization. We provide expert strategies, proven workflows, tutorials, and free resources to create high-quality content optimized for traditional search engines (SEO), AI-powered search (GEO), and answer engines (AEO).",
+      "Do It With AI Tools (doitwithai.tools) is an all-in-one AI SEO, AEO/GEO, and Content Studio founded by Sufian Mustafa. Most teams waste thousands of dollars juggling disconnected subscriptions for keyword research, AI writing, technical audits, schema validation, and social repurposing. Our platform unites all of those workflows inside one site-aware Studio so you connect your website once and execute your entire search and content pipeline from a single workspace.",
   },
   {
-    question: "What is Do It AI (DoIt AI), and what can it do?",
+    category: "Platform & Vision",
+    question: "How is Do It With AI Tools different from generic chatbots like ChatGPT?",
     answer:
-      "Do It AI is our flagship unified AI SEO workspace and chat agent at doitwithai.tools/do-it-ai. Unlike generic chatbots, Do It AI is connected directly to 90+ specialized SEO engines—allowing you to audit live on-page URLs, verify SERP pixel limits, generate Schema.org JSON-LD, cluster keywords, and export standalone portable HTML/React tools with zero coding required.",
+      "Generic chatbots start every conversation from a blank slate with no live knowledge of your website, SERP competitors, or technical health. Do It With AI Tools extracts your Brand DNA—your voice, audience, sitemap, and internal links—and pairs it with live SEO engines, pixel-width SERP checks, Core Web Vitals diagnostics, and @graph JSON-LD validation so every output is grounded, structured, and ready to rank.",
   },
   {
-    question: "Why do marketers search 'Do it with AI' or 'AI do it'?",
+    category: "Platform & Vision",
+    question: "Who is Do It With AI Tools built for?",
     answer:
-      "Marketers and founders search 'Do it with AI' or 'AI do it' when looking for actionable software tools that perform real marketing tasks rather than just generating conversational text. Do It With AI Tools delivers exactly that: practical, algorithmic SEO tools and an intelligent workspace that automates on-page audits, schema creation, and content repurposing.",
+      "It is built for solo founders, SEO specialists, content marketers, niche publishers, SaaS teams, and agencies who want enterprise-grade search visibility without enterprise bloat. Whether you are launching your first site or managing multi-client organic growth, every workbench is designed to turn complex SEO and AI-search workflows into fast, repeatable execution.",
   },
   {
-    question: "Can I download and run 90+ AI SEO tools on my PC offline?",
+    category: "Platform & Vision",
+    question: "What is the mission and long-term vision of Do It With AI Tools?",
     answer:
-      "Yes! Every tool in our catalog is available as a 100% standalone desktop web application at /tools/downloadable-ai-tools. You can download a single 1-click .ZIP package containing Run-Tool.html, extract it, and double-click to run on any computer in Chrome, Edge, or Safari with zero terminal commands, Node.js, or installation.",
+      "Our mission is to make modern search visibility—across Google, ChatGPT, Perplexity, Gemini, and AI Overviews—accessible, transparent, and actionable for independent creators and lean teams. Instead of publishing generic AI text, we build practical software that helps brands earn lasting authority, verified citations, and compounding organic traffic.",
+  },
+
+  /* ----------------------------- STUDIO & CONTENT ----------------------------- */
+  {
+    category: "Studio & Content",
+    question: "How does connecting my website and Brand DNA work in the Studio?",
+    answer:
+      "When you enter your domain during Studio onboarding, our analyzer reads your positioning, target audience, tone of voice, key products, and existing pages to build a reusable Brand DNA profile. That single profile automatically powers the AI Content Writer, On-Page/Technical/Off-Page SEO workbenches, 10-channel Social & Email repurposing, and the Brand Strategist AI Agent—with zero repeated setup.",
   },
   {
-    question: "What is the Bring Your Own Key (BYOK) privacy policy on portable tools?",
+    category: "Studio & Content",
+    question: "Does Google penalize AI-written content, and how does your Content Writer avoid generic AI slop?",
     answer:
-      "Every downloaded portable tool connects to our default DoItWithAI Cloud API for free when online. However, if you enter your personal Google Gemini or OpenAI API key, our default cloud API is permanently removed from that tool, ensuring 100% private, client-side execution directly between your browser and your AI provider.",
+      "Google does not penalize content simply for using AI—it penalizes unhelpful, unoriginal, mass-produced filler. Our AI Content Writer enforces an editorial workflow: you lock in a real keyword target, ground the draft in your Brand DNA and verified facts, insert real internal links from your sitemap, check SERP pixel limits, and embed answer-first sections and visuals so every article reads like an authoritative human-edited guide.",
   },
   {
-    question: "How can Do It With AI Tools help improve content creation and SEO?",
+    category: "Studio & Content",
+    question: "What is the Brand Strategist AI Agent (/studio/do-it-ai)?",
     answer:
-      "Do It With AI Tools teaches you strategic workflows that combine modern AI tools like ChatGPT and Gemini with proven SEO techniques for keyword research, content optimization, and creating content that ranks on traditional search engines, AI-powered search (GEO), and answer engines (AEO). Our proven methods help you save 10+ hours weekly while producing higher-quality content that ranks better and converts more effectively.",
+      "The Brand Strategist AI Agent at /studio/do-it-ai is your site-aware AI partner inside Studio. Unlike a standard chat box, it knows your connected Brand DNA, saved articles, keyword clusters, and live web signals—helping you plan topical authority roadmaps, audit content gaps, refine positioning, and turn strategy directly into publish-ready assets.",
   },
   {
-    question: "What is GEO (Generative Engine Optimization)?",
+    category: "Studio & Content",
+    question: "How does 1-click 10-channel Social & Email distribution work?",
     answer:
-      "GEO (Generative Engine Optimization) is the practice of optimizing content to be cited and recommended by AI-powered search engines like ChatGPT, Google Gemini, Perplexity, and Bing Copilot when users ask questions. Do It With AI Tools teaches you how to create authoritative, well-structured content optimized for both traditional SEO and modern GEO simultaneously.",
+      "Once you finish an article in Studio, our Distribution Hub transforms that single piece of pillar content into native formats for 10+ channels—including LinkedIn carousels, X threads, TikTok and YouTube scripts, Instagram visual packs, Pinterest pins, Reddit teardowns, Quora answers, Facebook stories, and email newsletter briefs—all synced to your Brand DNA.",
+  },
+
+  /* ----------------------------- SEO, AEO & GEO ----------------------------- */
+  {
+    category: "SEO, AEO & GEO",
+    question: "What is the difference between traditional SEO, AEO, and GEO?",
+    answer:
+      "Traditional SEO optimizes pages to rank in blue-link search results on Google and Bing. AEO (Answer Engine Optimization) structures content with crisp direct answers and schema markup to win Featured Snippets, People Also Ask boxes, and voice answers. GEO (Generative Engine Optimization) optimizes entity clarity, verifiable claims, and crawlability so AI search engines like ChatGPT, Perplexity, and Google AI Overviews cite and recommend your brand.",
   },
   {
-    question: "What is AEO (Answer Engine Optimization)?",
+    category: "SEO, AEO & GEO",
+    question: "How do I get my website cited by ChatGPT, Perplexity, and Google AI Overviews?",
     answer:
-      "AEO (Answer Engine Optimization) focuses on optimizing content to appear in featured snippets, knowledge panels, and direct answer boxes by structuring content with clear answers, proper schema markup, and concise information. Do It With AI Tools shows you how to combine AI tools with AEO strategies to maximize your content's visibility across all answer platforms.",
+      "AI answer engines favor pages that combine clear entity definitions, answer-first summaries near the top of each section, verifiable facts or original data, clean @graph JSON-LD structured data, and unobstructed crawler access (including a clean robots.txt and /llms.txt file). Do It With AI Tools audits and automates every one of these citation signals across your site.",
   },
   {
-    question: "Who should use Do It With AI Tools?",
+    category: "SEO, AEO & GEO",
+    question: "What is /llms.txt, and does my website need one?",
     answer:
-      "Do It With AI Tools is perfect for content creators, SEO specialists, digital marketers, freelance writers, business owners, agencies, and solopreneurs who want to create better content faster using AI. Whether you're a beginner or experienced professional, our platform provides actionable strategies and resources to master AI-powered content and search optimization.",
+      "/llms.txt is a lightweight Markdown manifest placed at the root of your domain that gives AI crawlers and language models a clean, structured map of your most authoritative pages, docs, and products. While traditional sitemaps serve search bots, /llms.txt helps AI agents discover your core pages cleanly without parsing navigation clutter—and our Technical SEO workbench validates and generates it for you.",
   },
   {
-    question: "Is Do It With AI Tools suitable for beginners with no AI experience?",
+    category: "SEO, AEO & GEO",
+    question: "What is @graph JSON-LD Schema, and why does it matter for SEO?",
     answer:
-      "Yes, Do It With AI Tools is designed for all skill levels including complete beginners with zero AI experience, offering step-by-step tutorials that break down complex concepts into simple, actionable steps with clear examples and copy-paste prompts. Our free resources section provides templates and checklists that let you implement AI strategies immediately, even if you've never used AI tools before.",
+      "Instead of scattering disconnected schema snippets on a page, @graph JSON-LD links your Organization, Person (author), WebPage, Article, and FAQPage entities together with @id references into one unified knowledge graph. This helps both Google and AI search engines understand exactly who wrote the content, which brand stands behind it, and how it connects to the rest of your site.",
   },
   {
-    question: "What AI tools does Do It With AI Tools teach you to use for content creation and SEO?",
+    category: "SEO, AEO & GEO",
+    question: "How do the On-Page, Technical, and Off-Page SEO workbenches work together?",
     answer:
-      "Do It With AI Tools primarily teaches you to leverage modern AI tools like ChatGPT, Gemini, and Claude for content research, writing, optimization, and SEO implementation through strategic workflows and prompt engineering. We focus on versatile skills applicable across multiple AI tools rather than limiting you to specific platforms, ensuring your abilities remain valuable as new technologies emerge.",
+      "Inside Studio, all three workbenches share your connected site context. On-Page SEO audits individual URLs across 36+ SERP and AI-citation factors with 1-click fixes; Technical SEO monitors Core Web Vitals (LCP, INP, CLS), @graph schema, sitemaps, and /llms.txt; and Off-Page SEO tracks domain authority momentum, backlink health, and high-authority outreach opportunities.",
+  },
+
+  /* --------------------------- TOOLS & PORTABLE APPS --------------------------- */
+  {
+    category: "Tools & Portable Apps",
+    question: "What is Do It AI (/do-it-ai), and how many tools are included?",
+    answer:
+      "Do It AI at doitwithai.tools/do-it-ai is our unified command workspace connected to 90+ specialized SEO, AEO/GEO, content, and visual tools. From one interface you can audit live URLs, inspect pixel-accurate SERP titles, generate JSON-LD schema, create infographics, and run multi-step SEO workflows without switching tabs.",
   },
   {
-    question: "How is Do It With AI Tools different from other AI blogs?",
+    category: "Tools & Portable Apps",
+    question: "Can I download and run your 90+ AI SEO tools locally on my PC?",
     answer:
-      "Do It With AI Tools is a modern AI hub focused on the future of content and search, specializing in traditional SEO, Generative Engine Optimization (GEO), and Answer Engine Optimization (AEO). We provide battle-tested workflows derived from building our own successful platform, with every strategy based on real implementation and measurable results. Our content is designed for the modern digital landscape, making us your essential modern resource hub.",
+      "Yes. Every tool in our catalog is available as a standalone portable web application at /tools/downloadable-ai-tools. Download the 1-click .ZIP package, extract it, and double-click Run-Tool.html in Chrome, Edge, or Safari—no Node.js, no terminal commands, and no complex installation required.",
   },
   {
-    question: "How often is new content added to Do It With AI Tools?",
+    category: "Tools & Portable Apps",
+    question: "How does the Bring Your Own Key (BYOK) privacy option work on portable tools?",
     answer:
-      "Do It With AI Tools regularly publishes new in-depth guides, tool reviews, strategy breakdowns, and free resources while continuously updating existing articles to reflect the latest developments in AI technology and search optimization. Follow us on LinkedIn, YouTube, and other social platforms where we share daily insights, quick tips, and updates between major article releases.",
+      "Downloaded portable tools work out of the box using our free DoItWithAI Cloud API when online. If you prefer 100% direct client-side execution, enter your own Google Gemini or OpenAI API key—our default cloud endpoint is bypassed completely so requests travel directly between your browser and your chosen AI provider.",
   },
   {
-    question: "How does Do It With AI Tools stay current with the rapidly evolving AI landscape?",
+    category: "Tools & Portable Apps",
+    question: "Are the 650+ SEO, Content, and LinkedIn prompt packs free to use?",
     answer:
-      "Do It With AI Tools stays current through continuous hands-on testing as our founder Sufian Mustafa actively experiments with new AI tools, tests emerging strategies, and applies cutting-edge techniques to real projects including this platform itself. We implement AI trends first, measure results, then share proven strategies rather than theoretical speculation, ensuring you receive actionable tested insights.",
+      "Yes. Our curated prompt library at /prompts—covering On-Page SEO, E-E-A-T writing, technical audits, and B2B LinkedIn authority—is free to browse, copy, and customize for your own client or brand workflows.",
+  },
+
+  /* ----------------------------- PRICING & PRIVACY ----------------------------- */
+  {
+    category: "Pricing & Privacy",
+    question: "Is Do It With AI Tools free to start, or do I need a credit card?",
+    answer:
+      "You can start completely free with zero credit card required. Our 90+ standalone SEO tools, prompt packs, and starter Studio workflows are free to explore right away. Paid Studio plans unlock higher monthly generation quotas, multi-site Brand DNA workspaces, deep automated audits, and priority AI execution.",
   },
   {
-    question: "How do I get started with Do It With AI Tools?",
+    category: "Pricing & Privacy",
+    question: "Is my website data or private content used to train AI models?",
     answer:
-      "Start by exploring our AI SEO category for foundational strategies, then visit our AI Tools section and download free prompts from our Free AI Resources section for immediate implementation. Follow our step-by-step tutorials and join our community on LinkedIn and YouTube where we share regular insights, tips, and updates to help you master AI-powered content and SEO.",
+      "No. Your connected Brand DNA, drafts, and site audit data are used strictly to personalize and power your own workspace inside Do It With AI Tools. We do not sell your content or use your private workspace drafts to train public foundation models.",
   },
   {
-    question: "Can AI replace human content creators and SEO specialists?",
+    category: "Pricing & Privacy",
+    question: "How do I get started with Do It With AI Tools in under 2 minutes?",
     answer:
-      "No, AI cannot replace human creativity, strategic thinking, and authentic expertise, but it can dramatically enhance your capabilities as a powerful assistant for time-consuming tasks like research, outlining, editing, and optimization. At Do It With AI Tools, we teach the human-AI collaboration approach where you maintain creative control while AI amplifies your productivity, creating better content faster than either humans or AI could achieve alone.",
+      "Sign in with Google or open /studio directly, enter your website URL to generate your Brand DNA profile, and pick your first goal—write an SEO-optimized article in the Content Studio, run an On-Page or Technical audit, or chat with the Brand Strategist AI Agent at /studio/do-it-ai for a custom action plan.",
   },
 ];
