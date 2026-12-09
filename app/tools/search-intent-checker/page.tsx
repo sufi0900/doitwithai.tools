@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import { Suspense } from "react";
-import Link from "next/link";
-import {
-  Search,
-  ArrowRight,
-} from "lucide-react";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import SearchIntentClient from "@/features/search-intent/Client";
-import ToolResources from "@/features/tool-catalog/ToolResources";
+
 const pageUrl = "https://doitwithai.tools/tools/search-intent-checker";
 const description =
   "Analyze any keyword list to identify informational, commercial, transactional, navigational, or local search intent and match each query to the right SERP page format.";
-const image = `https://doitwithai.tools/api/og?${new URLSearchParams({ title: "Search Intent Checker", category: "AI SEO · Content Planning", ctaText: "Understand. Verify. Plan.", features: "Reader Tasks,Intent Cues,Content Angles" })}`;
+const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  title: "Search Intent Checker",
+  category: "AI SEO · Content Planning",
+  ctaText: "Understand. Verify. Plan.",
+  features: "Reader Tasks,Intent Cues,Content Angles",
+})}`;
+
 export const metadata: Metadata = {
-  title: "Free Keyword Intent Checker & Search Intent Analyzer (Instant + AI)",
+  title:
+    "Free Keyword Intent Checker & Search Intent Analyzer (Instant + AI)",
   description,
   keywords: [
     "keyword intent checker",
@@ -29,6 +31,7 @@ export const metadata: Metadata = {
     description,
     url: pageUrl,
     type: "website",
+    siteName: "Do It With AI Tools",
     images: [{ url: image, width: 1200, height: 630 }],
   },
   twitter: {
@@ -37,95 +40,120 @@ export const metadata: Metadata = {
     description,
     images: [image],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
+
 const faqs = [
-  [
-    "Is keyword intent different from search intent?",
-    "Both describe the task behind a search query. This keyword intent checker and search intent checker use the same workspace and intent categories.",
-  ],
-  [
-    "Does this tool check live Google results?",
-    "No. Quick check uses query wording. AI review interprets your supplied text. Optional result notes are user-provided and are not independently verified.",
-  ],
-  [
-    "Can I check several keywords at once?",
-    "Yes. Enter up to ten distinct queries. Use one query when adding result notes so evidence cannot be assigned to the wrong keyword.",
-  ],
-  [
-    "Is the intent label a ranking signal or confidence score?",
-    "No. It is a planning interpretation. The checker does not measure ranking impact, search volume, keyword difficulty, or statistical confidence.",
-  ],
-  [
-    "Why does a keyword return mixed or unclear intent?",
-    "A short query may support several reader tasks. Conflicting modifiers also create ambiguity. Check current results before selecting a format.",
-  ],
-  [
-    "What if a review cannot be completed?",
-    "Your inputs and previous results stay available. Try again later, or use Quick check for a wording-based estimate.",
-  ],
-  [
-    "What does Quick check include?",
-    "Quick check estimates intent from keyword wording. Use a detailed review to include audience context and pasted search-result notes.",
-  ],
-  [
-    "Are my market and audience independently researched?",
-    "No. They are context you supply for AI review. The checker does not verify demographics, local search results, or audience behavior.",
-  ],
-  [
-    "What should I do after checking intent?",
-    "Verify the result mix, choose one primary reader task, and plan a page that completes it. Then draft an outline and review your evidence.",
-  ],
+  {
+    question: "Is keyword intent different from search intent?",
+    answer:
+      "Both describe the underlying reader goal behind a query. This keyword intent checker and search intent analyzer use the same workspace, wording cues, and intent categories.",
+  },
+  {
+    question: "Does this tool check live Google results?",
+    answer:
+      "No. Quick check analyzes query wording and modifiers locally, while AI review interprets your supplied keywords, audience context, and optional pasted SERP notes. Always verify top results in your target market before writing.",
+  },
+  {
+    question: "Can I check several keywords at once?",
+    answer:
+      "Yes. Enter up to ten distinct queries in a batch. Use a single query when pasting search-result notes so SERP evidence stays accurately paired with that keyword.",
+  },
+  {
+    question: "Is the intent label a ranking signal or confidence score?",
+    answer:
+      "No. It is a planning interpretation to help you select the right page type and format—not a ranking guarantee, search volume estimate, or keyword difficulty score.",
+  },
+  {
+    question: "Why does a keyword return mixed or unclear intent?",
+    answer:
+      "Short 1–2 word queries or phrases with competing modifiers can serve multiple tasks at once (for example, both tutorials and software landing pages). Inspect live search results in your market to pick one clear primary format.",
+  },
+  {
+    question: "What does Quick check include vs. AI review?",
+    answer:
+      "Quick check gives an instant wording-based estimate from modifier patterns. Detailed AI review incorporates your audience, market, and optional pasted SERP notes to recommend content type, format, and editorial angle.",
+  },
+  {
+    question: "Does a brand name always mean navigational intent?",
+    answer:
+      "No. Searchers typing a brand name may be comparing alternatives, checking pricing, reading reviews (commercial), or trying to sign in (navigational). Modifiers and live SERPs clarify which task dominates.",
+  },
+  {
+    question: "What should I do after checking search intent?",
+    answer:
+      "Confirm the live SERP format mix, choose one primary reader task, cluster closely related queries in the Keyword Clustering Tool, and build a focused brief or H1–H3 outline.",
+  },
 ];
-const examples = [
-  [
-    "how to write a meta title",
-    "Informational",
-    "A practical guide with a worked example",
-  ],
-  ["ChatGPT login", "Navigational", "The official sign-in destination"],
-  [
-    "best AI writing tools",
-    "Commercial investigation",
-    "A comparison with useful selection criteria",
-  ],
-  [
-    "buy a keyword research course",
-    "Transactional",
-    "A course page with requirements and terms",
-  ],
-  [
-    "AI writing",
-    "Mixed / unclear",
-    "Validate the result mix before choosing a format",
-  ],
-];
-const prose = "mt-4 text-base leading-8 text-slate-600 dark:text-slate-300";
-export default function Page() {
+
+export default function SearchIntentCheckerPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
         name: "Search Intent Checker",
         alternateName: "Keyword Intent Checker",
         featureList: [
-          "Check up to ten keyword queries",
-          "Identify likely primary and secondary intent",
-          "Review supporting wording cues and suggested page formats",
-          "Copy results or download CSV",
+          "Check up to 10 keyword queries at once with Instant + AI modes",
+          "Classify Informational, Commercial, Transactional, Navigational, Local, and Mixed intent",
+          "Inspect wording cues, reader tasks, and recommended page formats",
+          "Copy structured results or export clean CSV",
         ],
         url: pageUrl,
         description,
-        applicationCategory: "BusinessApplication",
+        applicationCategory: "SEOApplication",
         operatingSystem: "Any",
         browserRequirements: "Requires JavaScript",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        creator: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: "https://doitwithai.tools/author/sufian-mustafa",
+        },
+      },
+      {
+        "@type": "HowTo",
+        name: "How to Classify Search Intent and Choose the Right Page Format in 3 Steps",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Enter real search queries and optional context",
+            text: "Paste up to 10 exact phrases your audience searches, plus optional audience, market, or single-query SERP notes.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Review primary intent, wording cues, and uncertainty",
+            text: "Inspect whether the query is Informational, Commercial, Transactional, Navigational, Local, or Mixed along with the underlying reader task.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Verify on live SERPs and select content type, format, and angle",
+            text: "Check current results in your target market, pick one clear page type and format, and export your intent table to CSV.",
+          },
+        ],
       },
       {
         "@type": "FAQPage",
-        mainEntity: faqs.map(([question, answer]) => ({
+        mainEntity: faqs.map((faq) => ({
           "@type": "Question",
-          name: question,
-          acceptedAnswer: { "@type": "Answer", text: answer },
+          name: faq.question,
+          acceptedAnswer: { "@type": "Answer", text: faq.answer },
         })),
       },
       {
@@ -142,6 +170,7 @@ export default function Page() {
       },
     ],
   };
+
   return (
     <>
       <script
@@ -162,379 +191,317 @@ export default function Page() {
           <SearchIntentClient />
         </div>
       </ToolLandingHero>
-      <div className="mx-auto max-w-6xl space-y-16 px-4 py-16 sm:px-6">
-        <section>
-          <h2 className="text-3xl font-black">How to check keyword intent</h2>
-          <ol className="mt-6 grid gap-5 sm:grid-cols-3">
-            {[
-              [
-                "1. Enter real queries",
-                "Use the wording readers search, rather than a broad topic list. Add audience and market context for AI review.",
-              ],
-              [
-                "2. Review the interpretation",
-                "Check the reader task, suggested format, and uncertainty. Inspect supporting cues before accepting an intent label.",
-              ],
-              [
-                "3. Verify before writing",
-                "Search the query in your target market. Compare page types and decide which reader task your page can satisfy.",
-              ],
-            ].map(([title, text]) => (
-              <li
-                key={title}
-                className="rounded-2xl border border-slate-200 p-5 dark:border-slate-700"
-              >
-                <h3 className="font-bold">{title}</h3>
-                <p className={prose}>{text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            Keyword intent and search intent explained
-          </h2>
-          <p className={prose}>
-            Keyword intent, also called search intent, is the task behind a
-            query. Someone may want to understand, compare, purchase, or reach a
-            known destination.
-          </p>
-          <p className={prose}>
-            The same topic can support several tasks. “Meta title examples” and
-            “meta title generator” may need different page experiences.
-          </p>
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
-            <table className="w-full text-left text-sm">
-              <caption className="p-4 text-left text-xs text-slate-500 dark:text-slate-400">
-                Illustrative wording-based interpretations, not current
-                search-result measurements
-              </caption>
-              <thead className="bg-slate-100 dark:bg-slate-800">
-                <tr>
-                  {[
-                    "Example query",
-                    "Likely intent",
-                    "Useful starting format",
-                  ].map((label) => (
-                    <th key={label} scope="col" className="p-4 font-bold">
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {examples.map((row) => (
-                  <tr
-                    key={row[0]}
-                    className="border-t border-slate-200 dark:border-slate-700"
-                  >
-                    {row.map((cell, index) =>
-                      index === 0 ? (
-                        <th key={index} scope="row" className="p-4 font-medium">
-                          {cell}
-                        </th>
-                      ) : (
-                        <td key={index} className="p-4 leading-6">
-                          {cell}
-                        </td>
-                      ),
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className={prose}>
-            The four common intent types describe different reader goals. A
-            mixed result needs more context, rather than an arbitrary confidence
-            score. Semrush’s{" "}
-            <a
-              href="https://www.semrush.com/blog/keyword-intent/"
-              rel="noopener noreferrer"
-              className="text-primary underline dark:text-blue-300"
-            >
-              keyword intent guide
-            </a>{" "}
-            also explains why one keyword can support multiple intents.
-          </p>
-          <p className={prose}>
-            A brand name alone does not prove navigational intent. Readers may
-            be researching features, pricing, alternatives, or account access.
-          </p>
-        </section>
-        <section className="rounded-2xl border border-[#5271FF]/30 bg-[#5271FF]/5 p-6">
-          <h2 className="text-2xl font-bold">
-            Use ChatGPT prompts to explore keyword intent
-          </h2>
-          <p className={prose}>
-            Review wording cues, compare supplied search-result notes, and turn
-            mixed intent into a focused content brief.
-          </p>
-          <Link
-            href="/prompts/chatgpt-prompts-for-search-intent"
-            className="mt-4 inline-flex min-h-11 items-center font-bold text-primary underline dark:text-blue-300"
-          >
-            Read the search intent prompt guide
-          </Link>
-        </section>
-        <section aria-labelledby="intent-strategies">
-          <h2 id="intent-strategies" className="text-3xl font-black">
-            Different intents need different content strategies
-          </h2>
-          <p className={prose}>
-            Match the page to the reader’s next task. These starting strategies
-            help you turn an intent label into a useful experience.
-          </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {[
-              [
-                "Informational",
-                "Readers want an explanation or practical guidance.",
-                "Give a clear answer, useful steps, and worked examples. Link to relevant next learning steps.",
-              ],
-              [
-                "Navigational",
-                "Readers want a known website, account, or destination.",
-                "Make the destination easy to identify. Keep access instructions short and avoid unrelated introductions.",
-              ],
-              [
-                "Commercial investigation",
-                "Readers are evaluating alternatives before choosing.",
-                "Compare meaningful criteria, costs, limitations, and suitable use cases. Support recommendations with evidence.",
-              ],
-              [
-                "Transactional",
-                "Readers want to buy, book, download, or register.",
-                "Explain the offer, requirements, and terms. Provide a clear action that matches the query.",
-              ],
-              [
-                "Mixed or unclear",
-                "The wording supports several tasks or lacks enough context.",
-                "Inspect current results in your target market. Choose a primary purpose before combining competing page formats.",
-              ],
-            ].map(([name, overview, strategy]) => (
-              <article
-                key={name}
-                className="rounded-2xl border border-slate-200 p-5 dark:border-slate-700"
-              >
-                <h3 className="text-lg font-bold">{name}</h3>
-                <p className={prose}>{overview}</p>
-                <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                  <strong>Content strategy</strong> {strategy}
-                </p>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            Choose the type, format, and angle separately
-          </h2>
-          <p className={prose}>
-            An intent label does not tell you exactly what to publish. Make
-            three practical decisions after checking the reader task.
-          </p>
-          <dl className="mt-6 space-y-4">
-            {[
-              [
-                "Content type",
-                "Choose between an article, tool, product page, service page, or official destination.",
-              ],
-              [
-                "Content format",
-                "For an article, consider a tutorial, comparison, checklist, review, or explanation.",
-              ],
-              [
-                "Content angle",
-                "Decide which reader, constraint, or practical problem your page will address. Avoid copying a competitor’s wording.",
-              ],
-            ].map(([title, text]) => (
-              <div
-                key={title}
-                className="rounded-xl bg-slate-100 p-5 dark:bg-slate-800"
-              >
-                <dt className="font-bold">{title}</dt>
-                <dd className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                  {text}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className={prose}>
-            If results mix tutorials and product pages, do not force every task
-            into one article. Select a clear primary purpose and connect related
-            pages.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            Use your audience to sharpen the reader task
-          </h2>
-          <p className={prose}>
-            Start with our{" "}
-            <Link
-              href="/tools/target-audience-research-tool"
-              className="text-primary underline dark:text-blue-300"
-            >
-              Target Audience Research Tool
-            </Link>{" "}
-            to explore working personas and research gaps. Our{" "}
-            <Link
-              href="/ai-seo/chatgpt-target-audience-research"
-              className="text-primary underline dark:text-blue-300"
-            >
-              target audience research guide
-            </Link>{" "}
-            examines needs, pain points, experience, and content preferences.
-            Bring those details into your planning.
-          </p>
-          <p className={prose}>
-            For example, beginners comparing writing tools may need setup
-            difficulty and free-plan limits. An experienced team may prioritize
-            review controls and integrations.
-          </p>
-          <p className={prose}>
-            These are possible planning angles, not verified audience findings.
-            Support your chosen angle with customer questions, interviews,
-            feedback, or other relevant evidence.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            Verify the interpretation with actual results
-          </h2>
-          <ul className="mt-5 list-disc space-y-3 pl-5 text-base leading-8 text-slate-600 dark:text-slate-300">
-            <li>
-              Inspect current results for the exact query, market, and language.
-            </li>
-            <li>Record which page types and formats appear repeatedly.</li>
-            <li>
-              Separate informational explanations from comparisons and direct
-              action pages.
-            </li>
-            <li>Look for conflicting meanings or a mix of reader tasks.</li>
-            <li>
-              Paste short notes into this tool for one query, then request an AI
-              review.
-            </li>
-          </ul>
-          <p className={prose}>
-            The AI can interpret supplied notes. It cannot establish that they
-            are complete, current, representative, or accurate.
-          </p>
-          <p className={prose}>
-            Our{" "}
-            <Link
-              href="/ai-seo/what-is-ai-seo"
-              className="text-primary underline dark:text-blue-300"
-            >
-              AI SEO guide
-            </Link>{" "}
-            separates AI-assisted work from visibility outcomes. Apply that
-            distinction here: an interpretation helps planning but does not
-            prove search performance.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            Move from intent to a focused content plan
-          </h2>
-          <p className={prose}>
-            Start with the research questions in our{" "}
-            <Link
-              href="/ai-seo/chatgpt-keyword-research"
-              className="text-primary underline dark:text-blue-300"
-            >
-              ChatGPT keyword research guide
-            </Link>
-            . Keep keyword ideas separate from verified demand and difficulty
-            data.
-          </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {[
-              [
-                "/tools/keyword-clustering-tool",
-                "Group related reader tasks",
-                "Organize a supplied keyword list after reviewing its intent.",
-              ],
-              [
-                "/tools/article-outline-generator",
-                "Build the right outline",
-                "Use your chosen reader task and content angle as the brief.",
-              ],
-              [
-                "/tools/meta-title-generator",
-                "Write a faithful page title",
-                "Describe the page’s real purpose instead of promising an unrelated outcome.",
-              ],
-              [
-                "/tools/internal-link-opportunity-finder",
-                "Connect relevant next steps",
-                "Help readers reach useful supporting pages once your draft is ready.",
-              ],
-            ].map(([href, title, text]) => (
-              <Link
-                key={href}
-                href={href}
-                className="rounded-2xl border border-slate-200 p-5 transition hover:border-[#5271ff] dark:border-slate-700"
-              >
-                <h3 className="flex items-center gap-2 font-bold">
-                  {title}
-                  <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
-                </h3>
-                <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                  {text}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </section>
-        <section className="rounded-2xl border border-amber-300/50 bg-amber-50 p-6 dark:bg-amber-400/5">
-          <h2 className="text-2xl font-black">
-            What this checker can and cannot establish
-          </h2>
-          <p className={prose}>
-            The tool suggests intent and content decisions from supplied text.
-            It does not fetch websites, inspect live rankings, or provide
-            proprietary keyword metrics.
-          </p>
-          <p className={prose}>
-            An empty modifier pattern is not a failed check. It means a cautious
-            interpretation needs more context. Do not invent certainty to fill
-            the gap.
-          </p>
-          <p className={prose}>
-            Google’s{" "}
-            <a
-              href="https://developers.google.com/search/docs/fundamentals/creating-helpful-content"
-              rel="noopener noreferrer"
-              className="text-primary underline dark:text-blue-300"
-            >
-              people-first content guidance
-            </a>{" "}
-            emphasizes useful content for an intended audience. Use this checker
-            to clarify that purpose, then apply your own evidence and judgment.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            Keyword intent checker questions
-          </h2>
-          <div className="mt-6 divide-y divide-slate-200 rounded-2xl border border-slate-200 px-5 dark:divide-slate-700 dark:border-slate-700">
-            {faqs.map(([question, answer]) => (
-              <details key={question} className="py-5">
-                <summary className="cursor-pointer font-bold leading-7">
-                  {question}
-                </summary>
-                <p className={prose}>{answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      </div>
-      <Suspense fallback={null}>
-        <ToolResources slug="search-intent-checker" />
-      </Suspense>
+
+      <ToolSupportSections
+        slug="search-intent-checker"
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          eyebrow: "Quick Answer · 2026 Search Intent SEO",
+          heading: "Why does matching search intent matter more than ever in 2026?",
+          body: "Search intent is the specific task behind a query—learning (Informational), comparing options (Commercial), acting or buying (Transactional), finding a destination (Navigational), visiting nearby (Local), or completing a direct task (Generative/Tool). In 2026, matching the exact page type and format Google rewards is essential to rank alongside AI Overviews and earn qualified clicks.",
+        }}
+        workflow={{
+          eyebrow: "3-Step Intent Verification Workflow",
+          heading: "How does the Free Keyword & Search Intent Checker work?",
+          intro:
+            "Classify up to 10 keywords in seconds, separate primary from secondary intent, and translate labels into winning page formats.",
+          steps: [
+            {
+              num: "1",
+              title: "Enter real user queries",
+              body: "Paste up to 10 exact search phrases—not broad category nouns—and optionally add target audience, market, or pasted SERP notes.",
+            },
+            {
+              num: "2",
+              title: "Inspect intent & wording cues",
+              body: "Review primary and secondary intent labels, modifier patterns, and explicit uncertainty flags when a query can serve multiple tasks.",
+            },
+            {
+              num: "3",
+              title: "Match type, format & angle",
+              body: "Verify live Google results in your target market, decide between an article, comparison, landing page, or interactive tool, and export CSV.",
+            },
+          ],
+        }}
+        differentiators={{
+          eyebrow: "Beyond Generic Labels",
+          heading: "Turn intent classification into concrete page decisions",
+          intro:
+            "An intent tag alone doesn't write your brief. This workspace connects query wording to Content Type, Content Format, and Audience Angle.",
+          items: [
+            {
+              accent: "blue",
+              title: "Instant Quick Check + AI Review",
+              body: "Get immediate modifier-based estimates for up to 10 keywords at once, or run deeper AI review with audience and SERP-note context.",
+            },
+            {
+              accent: "orange",
+              title: "Honest mixed-intent detection",
+              body: "Flags ambiguous queries honestly instead of inventing fake confidence percentages—reminding you when to inspect live SERPs before picking a format.",
+            },
+            {
+              accent: "emerald",
+              title: "2026 AI Overview & task-intent aware",
+              body: "Helps distinguish pure definitions (often answered directly by AI Overviews) from comparisons, workflows, and interactive tool queries that still drive high CTR.",
+            },
+          ],
+        }}
+        comparisonTable={{
+          eyebrow: "2026 Search Intent Classification Matrix",
+          heading: "All 6 search intent types, examples & winning page formats",
+          intro:
+            "Use this matrix to map every keyword in your research list to the page experience searchers expect.",
+          headers: [
+            "Search Intent",
+            "Example Query",
+            "Primary Reader Task",
+            "Winning Page Format",
+          ],
+          rows: [
+            [
+              "Informational",
+              "how to write a meta title",
+              "Learn a concept, process, or answer",
+              "Step-by-step guide, checklist, or worked example",
+            ],
+            [
+              "Commercial Investigation",
+              "best AI writing tools vs alternatives",
+              "Compare options, criteria, and trade-offs",
+              "Comparison table, honest review, or buyer's guide",
+            ],
+            [
+              "Transactional",
+              "buy keyword research course / pricing",
+              "Purchase, book, sign up, or download",
+              "Product, pricing, or conversion landing page",
+            ],
+            [
+              "Navigational",
+              "Google Search Console login",
+              "Reach a specific brand, portal, or page",
+              "Official homepage, docs, or sign-in destination",
+            ],
+            [
+              "Local",
+              "SEO agency near me / plumber Islamabad",
+              "Find a nearby provider or physical venue",
+              "Location service page + verified Google Business Profile",
+            ],
+            [
+              "Task / Generative Tool",
+              "meta title generator / JSON-LD validator",
+              "Create, calculate, or check something immediately",
+              "Interactive browser tool with instant output",
+            ],
+          ],
+        }}
+        guidance={{
+          eyebrow: "Intent-to-Brief Playbook",
+          heading: "Search intent best practices vs. common mistakes",
+          practicesTitle: "How to align every page with real user intent",
+          practices: [
+            {
+              title: "Choose Type, Format, and Angle separately",
+              body: "First pick Content Type (article vs. tool vs. product), then Format (tutorial vs. comparison vs. checklist), then the specific Audience Angle.",
+            },
+            {
+              title: "Prepare for AI Overviews on commercial queries",
+              body: "AI Overviews now appear frequently on commercial comparisons—include clear comparison tables, real criteria, and People Also Ask answers to earn citations and clicks.",
+            },
+            {
+              title: "Validate mixed intent on live SERPs",
+              body: "Search the exact query in your target country; if 8 of 10 results are free interactive tools, a 2,000-word blog post rarely breaks into the top 3.",
+            },
+            {
+              title: "Cover the full funnel across connected pages",
+              body: "Pair transactional landing pages with supporting informational guides and commercial comparisons linked naturally together.",
+            },
+          ],
+          mistakesTitle: "Common search intent mistakes to avoid",
+          mistakes: [
+            "Publishing a hard-sell product pitch for an informational 'how-to' query where readers want unbiased steps first.",
+            "Forcing two competing intents (e.g., an encyclopedia definition and a checkout page) onto one unfocused URL.",
+            "Assuming every branded query is purely navigational—users often search '[Brand] pricing' or '[Brand] vs [Competitor]'.",
+            "Relying on automated intent labels without ever glancing at the actual Page 1 results in your target market.",
+          ],
+          sourceUrl:
+            "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+          sourceLabel: "Google Search Central: People-First Content",
+          internalGuideHref: "/prompts/chatgpt-prompts-for-search-intent",
+          internalGuideLabel: "Open our Search Intent Prompt Guide",
+        }}
+        useCases={{
+          eyebrow: "Built for Smarter Content Decisions",
+          heading: "Who uses the Free Keyword & Search Intent Checker?",
+          items: [
+            {
+              title: "SEO Content Strategists",
+              body: "Audit raw keyword lists before assigning briefs so writers never build the wrong page format for a target query.",
+            },
+            {
+              title: "Content Writers & Editors",
+              body: "Clarify whether an article should open with a tutorial, comparison matrix, or decision checklist before drafting the outline.",
+            },
+            {
+              title: "SaaS & Product Marketers",
+              body: "Separate commercial comparison queries from interactive tool queries and transactional pricing searches.",
+            },
+            {
+              title: "Affiliate & Review Publishers",
+              body: "Spot high-intent commercial investigation keywords where structured criteria and real testing earn clicks and conversions.",
+            },
+            {
+              title: "Agencies & SEO Consultants",
+              body: "Export clean CSV intent tables to explain content-format recommendations clearly during client onboarding.",
+            },
+            {
+              title: "Ecommerce & Local Marketers",
+              body: "Distinguish category-shopping queries from informational care guides and local service-area intent.",
+            },
+          ],
+        }}
+        studioPromo={{
+          badge: "My DIY Studio · Keyword & Intent Workbench",
+          headline:
+            "Classify intent, cluster keywords & map winning page formats in one studio",
+          description:
+            "Move from one-off intent checks to repeatable content planning inside My DIY Studio's Keyword Studio. Save classified keyword sets, build pillar-and-spoke maps grounded in your Brand DNA, and launch aligned drafts in one click.",
+          primaryHref: "/studio/keywords",
+          primaryLabel: "Launch Keyword Studio",
+          secondaryHref: "/do-it-ai?tool=search-intent-checker",
+          secondaryLabel: "Open in Do It AI Workspace",
+          highlights: [
+            "SERP Intent Mapping",
+            "Saved Keyword Briefs",
+            "Direct Writer Handoff",
+          ],
+          quickLinks: [
+            {
+              href: "/tools/keyword-clustering-tool",
+              label: "Keyword Clustering Tool",
+            },
+            {
+              href: "/tools/seo-content-brief-generator",
+              label: "SEO Content Brief Generator",
+            },
+          ],
+        }}
+        relatedTools={{
+          heading: "Related free AI tools for intent, clustering & outlines",
+          items: [
+            {
+              slug: "keyword-clustering-tool",
+              label: "AI Keyword Clustering Tool",
+              why: "Group queries that share the same intent onto a single canonical URL",
+            },
+            {
+              slug: "keyword-research-tool",
+              label: "Free Keyword Research Tool",
+              why: "Discover new long-tail phrases and natural questions to classify",
+            },
+            {
+              slug: "target-audience-research-tool",
+              label: "Target Audience Research Tool",
+              why: "Sharpen your content angle around real reader roles and pain points",
+            },
+            {
+              slug: "seo-content-brief-generator",
+              label: "SEO Content Brief Generator",
+              why: "Turn your verified intent and format choice into a complete brief",
+            },
+            {
+              slug: "article-outline-generator",
+              label: "AI Article Outline Generator",
+              why: "Build an intent-matched H1–H3 outline ready for drafting",
+            },
+            {
+              slug: "meta-title-generator",
+              label: "Free AI Meta Title Generator",
+              why: "Write a pixel-safe title tag that faithfully matches the searcher's task",
+            },
+          ],
+        }}
+        promptCards={{
+          heading:
+            "Copy-paste AI prompt packs for search intent, keywords & AEO",
+          items: [
+            {
+              badge: "SEARCH INTENT PROMPT GUIDE",
+              title: "ChatGPT Prompts for Search Intent & Page Format Mapping",
+              desc: "Analyze wording cues, interpret pasted SERP notes, and turn mixed-intent queries into focused briefs.",
+              image: "/prompts/search-intent-prompts-hero.webp",
+              snippet:
+                "Classify these 10 queries by primary and secondary search intent, explain the exact reader task, and specify Content Type, Format, and Angle...",
+              href: "/prompts/chatgpt-prompts-for-search-intent",
+              cta: "Open Search Intent Prompts",
+            },
+            {
+              badge: "100 KEYWORD RESEARCH PROMPTS",
+              title: "100 Keyword Research Prompts for SEO & YouTube",
+              desc: "Generate intent-segmented keyword ideas across informational, commercial, and transactional funnel stages.",
+              image: "/prompts/keyword-research-prompts-hero-v2.webp",
+              snippet:
+                "Generate 15 commercial-investigation and 15 informational long-tail queries for [Product Category] with zero overlap...",
+              href: "/prompts/keyword-research-prompts",
+              cta: "Open Keyword Prompt Pack",
+            },
+            {
+              badge: "94 TOPIC CLUSTER PROMPTS",
+              title:
+                "Topic Clustering, Pillar Pages & Topical Authority Prompts",
+              desc: "Organize intent-verified keywords into non-cannibalizing topic clusters and internal linking blueprints.",
+              image:
+                "/prompts/topic-clustering-topical-authority-prompts-hero-v2.webp",
+              snippet:
+                "Map these intent-classified keywords into 1 Pillar Page and 6 Spoke Articles, ensuring no two URLs compete for the same reader task...",
+              href: "/prompts/topic-clustering-topical-authority-prompts",
+              cta: "Open Topic Cluster Prompts",
+            },
+          ],
+        }}
+        guideCards={{
+          heading: "Editorial playbooks on search intent & AI SEO strategy",
+          items: [
+            {
+              category: "Intent & AI SEO · 8 Min Read",
+              title:
+                "What to Do After Keyword Research: Matching Intent to Page Formats",
+              summary:
+                "Learn how aligning content type, format, and angle with live SERPs lifts rankings and organic CTR.",
+              image: "/images/articles/what-to-do-after-keyword-research.jpg",
+              author: "Sufian Mustafa",
+              href: "/ai-seo",
+              cta: "Explore AI SEO Playbooks",
+            },
+            {
+              category: "Ranking Diagnostics · 7 Min Read",
+              title:
+                "How to Check Google Keyword Rankings & Fix Intent Mismatches",
+              summary:
+                "Spot pages stuck on Page 2 because Google shifted SERP intent—and see how to reformat them to recover.",
+              image: "/images/articles/check-google-keyword-rankings.jpg",
+              author: "Sufian Mustafa",
+              href: "/guides",
+              cta: "Read Ranking & SEO Guides",
+            },
+            {
+              category: "AI Tool Reviews · 6 Min Read",
+              title:
+                "Best Free AI SEO Tools for Search Intent, Clustering & Briefs",
+              summary:
+                "Compare fast browser tools that combine instant modifier checks with AI-assisted content planning.",
+              image:
+                "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
+              author: "Sufian Mustafa",
+              href: "/ai-tools",
+              cta: "Browse AI Tool Reviews",
+            },
+          ],
+        }}
+        faqTitle="Keyword & Search Intent Checker FAQs"
+        faqs={faqs}
+      />
     </>
   );
 }
