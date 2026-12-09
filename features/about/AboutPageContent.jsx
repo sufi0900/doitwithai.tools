@@ -4,11 +4,11 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Award,
   Bot,
-  CheckCircle2,
   Code2,
   FileSearch,
   Globe,
@@ -26,10 +26,30 @@ import {
 } from "lucide-react";
 
 const PLATFORM_METRICS = [
-  { value: "12+", label: "Unified Studio Workbenches" },
-  { value: "90+", label: "Free Local .ZIP SEO Tools" },
-  { value: "10+", label: "Native Social & Email Channels" },
-  { value: "SEO · GEO · AEO", label: "Built for Google & AI Search" },
+  {
+    value: "12+",
+    label: "Unified Studio Workbenches",
+    icon: Layers,
+    accent: "from-[#5271FF] to-[#3B6EF5]",
+  },
+  {
+    value: "90+",
+    label: "Free Local .ZIP SEO Tools",
+    icon: Wrench,
+    accent: "from-indigo-500 to-blue-600",
+  },
+  {
+    value: "10+",
+    label: "Social & Email Channels",
+    icon: Share2,
+    accent: "from-sky-500 to-indigo-600",
+  },
+  {
+    value: "3-in-1",
+    label: "SEO, GEO & AEO Search Ready",
+    icon: Globe,
+    accent: "from-emerald-500 to-teal-600",
+  },
 ];
 
 const ECOSYSTEM_PILLARS = [
@@ -77,22 +97,28 @@ const ECOSYSTEM_PILLARS = [
 
 const EVOLUTION_STEPS = [
   {
-    era: "Phase 01",
+    step: "01",
+    era: "Phase 01 · Foundation",
     title: "Battle-Tested Guides & Free AI Resources",
     detail:
       "Started by publishing practical, real-world AI and SEO playbooks, templates, and free resources without paywalls or fluff.",
+    active: false,
   },
   {
-    era: "Phase 02",
+    step: "02",
+    era: "Phase 02 · Utilities",
     title: "90+ Portable, Local-First SEO Tools",
     detail:
       "Built deterministic browser utilities and downloadable .ZIP toolkits so creators could audit SERP pixels, schema, and SEO locally with zero lock-in.",
+    active: false,
   },
   {
+    step: "03",
     era: "Phase 03 · Today",
     title: "All-in-One Authority Content & SEO Studio",
     detail:
       "Unified Brand DNA authoring, On-Page, Technical, Off-Page, and Keyword SEO workbenches, 10-channel social distribution, and the Do It AI agent under one roof.",
+    active: true,
   },
 ];
 
@@ -136,7 +162,8 @@ const SOCIAL_PLATFORMS = [
     color: "from-red-500 to-red-600",
     bgColor: "bg-red-50/70 dark:bg-red-950/20",
     borderColor: "border-red-200/80 dark:border-red-900/40",
-    description: "Watch Studio walkthroughs, AI SEO tutorials, and live workflow demos.",
+    description:
+      "Watch Studio walkthroughs, AI SEO tutorials, and live workflow demos.",
   },
   {
     name: "LinkedIn",
@@ -150,7 +177,8 @@ const SOCIAL_PLATFORMS = [
     color: "from-blue-600 to-blue-700",
     bgColor: "bg-blue-50/70 dark:bg-blue-950/20",
     borderColor: "border-blue-200/80 dark:border-blue-900/40",
-    description: "Follow authority content frameworks, product updates, and SEO research.",
+    description:
+      "Follow authority content frameworks, product updates, and SEO research.",
   },
   {
     name: "X (Twitter)",
@@ -164,7 +192,8 @@ const SOCIAL_PLATFORMS = [
     color: "from-slate-800 to-black",
     bgColor: "bg-slate-100/80 dark:bg-slate-900/50",
     borderColor: "border-slate-300/80 dark:border-slate-800",
-    description: "Daily AI search updates, quick SEO teardowns, and shipping notes.",
+    description:
+      "Daily AI search updates, quick SEO teardowns, and shipping notes.",
   },
   {
     name: "Pinterest",
@@ -178,7 +207,8 @@ const SOCIAL_PLATFORMS = [
     color: "from-red-600 to-rose-700",
     bgColor: "bg-rose-50/70 dark:bg-rose-950/20",
     borderColor: "border-rose-200/80 dark:border-rose-900/40",
-    description: "Visual SEO checklists, workflow diagrams, and authority infographics.",
+    description:
+      "Visual SEO checklists, workflow diagrams, and authority infographics.",
   },
   {
     name: "Instagram",
@@ -192,7 +222,8 @@ const SOCIAL_PLATFORMS = [
     color: "from-fuchsia-500 via-pink-500 to-orange-400",
     bgColor: "bg-fuchsia-50/70 dark:bg-fuchsia-950/20",
     borderColor: "border-fuchsia-200/80 dark:border-fuchsia-900/40",
-    description: "Short-form reels, visual carousels, and practical AI content tips.",
+    description:
+      "Short-form reels, visual carousels, and practical AI content tips.",
   },
   {
     name: "Facebook",
@@ -230,7 +261,8 @@ const SOCIAL_PLATFORMS = [
     color: "from-emerald-500 to-teal-500",
     bgColor: "bg-emerald-50/70 dark:bg-emerald-950/20",
     borderColor: "border-emerald-200/80 dark:border-emerald-900/40",
-    description: "Download free templates, prompt packs, checklists, and assets.",
+    description:
+      "Download free templates, prompt packs, checklists, and assets.",
   },
   {
     name: "Linktree",
@@ -240,40 +272,56 @@ const SOCIAL_PLATFORMS = [
     color: "from-lime-500 to-cyan-500",
     bgColor: "bg-lime-50/70 dark:bg-lime-950/20",
     borderColor: "border-lime-200/80 dark:border-lime-900/40",
-    description: "Access every official link, tool release, and social channel in one hub.",
+    description:
+      "Access every official link, tool release, and social channel in one hub.",
   },
 ];
 
 export default function AboutPageContent() {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-[#eef3fc]/70 to-indigo-50/30 dark:from-[#070B16] dark:via-[#0B1221] dark:to-[#0E172C]">
       <style>{`
         @keyframes aboutHeroUnderline {
-          0%, 100% { width: 62%; opacity: 0.85; }
+          0%, 100% { width: 58%; opacity: 0.85; }
           50% { width: 88%; opacity: 1; }
+        }
+        @keyframes aboutTrackPulse {
+          0% { transform: translateX(-20%); opacity: 0; }
+          15% { opacity: 1; }
+          85% { opacity: 1; }
+          100% { transform: translateX(120%); opacity: 0; }
         }
       `}</style>
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        {/* 1. HERO + PROOF STRIP */}
-        <section className="mb-24 text-center">
+        {/* 1. HERO + BALANCED 4-STAT PROOF BAR */}
+        <section className="mb-24 flex flex-col items-center text-center">
+          {/* Eyebrow Pill — strictly stacked above H1 */}
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-4 py-1.5 text-xs font-bold tracking-wider text-[#4361EE] uppercase dark:border-[#5271FF]/40 dark:bg-[#5271FF]/15 dark:text-[#9aabff]">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Authority-First AI Content &amp; SEO Studio</span>
           </div>
 
-          <div className="relative mx-auto mb-8 inline-block">
+          {/* Centered H1 + Animated Gradient Underline */}
+          <div className="relative mb-7 flex flex-col items-center">
             <h1 className="bg-gradient-to-r from-[#3B6EF5] via-[#5271FF] to-indigo-600 bg-clip-text text-4xl leading-tight font-extrabold tracking-tight text-transparent sm:text-5xl lg:text-6xl dark:from-[#7d98ff] dark:via-[#5271FF] dark:to-sky-400">
               About Do It With AI
             </h1>
             <div
               aria-hidden="true"
-              className="mx-auto mt-3 h-1.5 rounded-full bg-gradient-to-r from-[#5271FF] to-indigo-500"
-              style={{ animation: "aboutHeroUnderline 3.6s ease-in-out infinite" }}
+              className="mt-3 h-1.5 rounded-full bg-gradient-to-r from-[#5271FF] via-indigo-500 to-sky-400"
+              style={{
+                width: "72%",
+                animation: prefersReducedMotion
+                  ? "none"
+                  : "aboutHeroUnderline 3.6s ease-in-out infinite",
+              }}
             />
           </div>
 
-          <p className="mx-auto mb-10 max-w-4xl text-lg leading-relaxed text-slate-700 sm:text-xl dark:text-slate-300">
+          <p className="mx-auto mb-9 max-w-3xl text-lg leading-relaxed text-slate-700 sm:text-xl dark:text-slate-300">
             We built{" "}
             <span className="font-bold text-[#4361EE] dark:text-[#9aabff]">
               Do It With AI
@@ -307,21 +355,38 @@ export default function AboutPageContent() {
             </Link>
           </div>
 
-          {/* 4-Stat Proof Bar */}
-          <div className="mt-14 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {PLATFORM_METRICS.map((item) => (
-              <div
-                key={item.label}
-                className="rounded-2xl border border-slate-200/90 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-[#0E1525]/90"
-              >
-                <p className="text-2xl font-black tracking-tight text-[#4361EE] sm:text-3xl dark:text-[#9aabff]">
-                  {item.value}
-                </p>
-                <p className="mt-1 text-xs font-semibold text-slate-600 sm:text-sm dark:text-slate-300">
-                  {item.label}
-                </p>
-              </div>
-            ))}
+          {/* 4-Stat Proof Bar — Strictly Uniform Height, Single-Line Metrics, Elevated Craft */}
+          <div className="mt-14 grid w-full grid-cols-2 gap-4 lg:grid-cols-4">
+            {PLATFORM_METRICS.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <motion.div
+                  key={item.label}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: 0.35, delay: idx * 0.06 }}
+                  className="group relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#5271FF]/50 hover:shadow-lg dark:border-slate-800 dark:bg-[#0E1525]/95 dark:hover:border-[#5271FF]/50"
+                >
+                  {/* Top Gradient Accent Bar */}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${item.accent} opacity-80 transition group-hover:opacity-100`}
+                  />
+                  <div
+                    className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${item.accent} text-white shadow-sm`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <p className="whitespace-nowrap text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+                    {item.value}
+                  </p>
+                  <p className="mt-1.5 text-xs font-medium text-slate-600 sm:text-[13px] dark:text-slate-400">
+                    {item.label}
+                  </p>
+                </motion.div>
+              );
+            })}
           </div>
         </section>
 
@@ -477,71 +542,70 @@ export default function AboutPageContent() {
           </div>
         </section>
 
-        {/* 4. HUMAN-AI COLLABORATION & ANTI-SLOP EDITORIAL PHILOSOPHY */}
+        {/* 4. HUMAN-AI COLLABORATION — RESTORED CLEAN EDITORIAL MANIFESTO */}
         <section className="mb-24">
-          <div className="relative overflow-hidden rounded-3xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/40 to-indigo-50/50 p-8 shadow-xl sm:p-12 lg:p-14 dark:border-slate-800 dark:from-[#0E1525] dark:via-[#101930] dark:to-[#0E1525]">
-            <div className="mx-auto max-w-4xl text-center">
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-indigo-100 px-5 py-2 text-xs font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
-                <Sparkles className="h-4 w-4" />
-                Human-AI Collaboration &amp; Editorial Standard
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45 }}
+            className="relative overflow-hidden rounded-3xl border border-blue-200/80 bg-gradient-to-br from-slate-50 via-white to-blue-50/50 p-10 shadow-xl sm:p-14 lg:p-16 dark:border-slate-800 dark:from-[#0E1525] dark:via-[#111A30] dark:to-[#0C1324]"
+          >
+            {/* Subtle ambient glow accents (no clutter) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[#5271FF]/10 blur-3xl dark:bg-[#5271FF]/15"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl dark:bg-indigo-500/15"
+            />
+
+            <div className="relative z-10 mx-auto max-w-4xl text-center">
+              <div className="mb-7 inline-flex items-center gap-2 rounded-full bg-indigo-100 px-5 py-2.5 text-sm font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>Human-AI Collaboration</span>
               </div>
 
-              <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-                Built with AI. Grounded in Human Expertise.
+              <h2 className="mb-7 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl dark:text-white">
+                Built with AI, Powered by Human Expertise
               </h2>
 
-              <p className="mt-5 text-base leading-relaxed text-slate-700 sm:text-lg dark:text-slate-300">
-                AI should accelerate real expertise—never replace it with
-                generic filler. From engineering this platform to scoring
-                articles inside the Studio, we combine deterministic SEO engines
-                with human verification so every guide, tool, and audit is
-                genuinely accurate, transparent, and built for measurable growth.
-              </p>
+              <div className="space-y-6 text-lg leading-relaxed text-slate-600 sm:text-xl dark:text-slate-300">
+                <p>
+                  This platform itself is proof of what disciplined human-AI
+                  collaboration looks like. From product architecture and
+                  engineering to technical SEO and content workflows, we build
+                  alongside leading AI models while keeping real human judgment
+                  in the driver&apos;s seat.{" "}
+                  <span className="font-semibold text-[#4361EE] dark:text-[#9aabff]">
+                    When AI is treated as a precision instrument instead of a
+                    shortcut, quality goes up instead of down.
+                  </span>
+                </p>
 
-              {/* 3 Concrete Standards */}
-              <div className="mt-8 grid gap-4 text-left sm:grid-cols-3">
-                {[
-                  {
-                    title: "Deterministic SEO Checks",
-                    text: "Real pixel widths, Core Web Vitals, and schema validation—never guessed numbers.",
-                  },
-                  {
-                    title: "Brand DNA Grounding",
-                    text: "Your tone, real product proof, and live sitemap URLs guide every generated draft.",
-                  },
-                  {
-                    title: "Human-in-the-Loop",
-                    text: "Built to keep editors, founders, and SEOs in full control before anything publishes.",
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.title}
-                    className="rounded-2xl border border-slate-200/90 bg-white/90 p-5 dark:border-slate-800 dark:bg-[#0B1221]/90"
-                  >
-                    <p className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
-                      <span>{item.title}</span>
-                    </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {item.text}
-                    </p>
-                  </div>
-                ))}
+                <p>
+                  We apply that exact same standard inside our Studio. AI
+                  accelerates research, Brand DNA structuring, and multi-channel
+                  formatting, while real site data, verified sources, and human
+                  editorial standards ensure every article you publish is
+                  authentic, trustworthy, and built to earn lasting authority.
+                </p>
               </div>
 
-              <div className="mt-9 rounded-2xl bg-gradient-to-r from-[#4361EE] via-[#5271FF] to-indigo-600 px-6 py-6 text-white shadow-lg">
-                <p className="text-lg font-extrabold sm:text-xl">
-                  The winning edge in 2027 isn&apos;t publishing more AI content
-                  — it&apos;s publishing unmistakable authority faster.
+              <div className="mt-11 rounded-2xl bg-gradient-to-r from-[#4361EE] via-[#5271FF] to-indigo-600 px-8 py-7 text-white shadow-lg shadow-[#5271FF]/20">
+                <p className="text-xl font-bold leading-snug sm:text-2xl">
+                  The future isn&apos;t publishing more AI content — it&apos;s
+                  humans and AI working together to build unmistakable authority.
                 </p>
               </div>
             </div>
-          </div>
+          </motion.div>
         </section>
 
-        {/* 5. PLATFORM EVOLUTION TIMELINE */}
+        {/* 5. HOW WE EVOLVED — ANIMATED CONNECTED-NODE SIGNAL TIMELINE */}
         <section className="mb-24">
-          <div className="mx-auto mb-10 max-w-3xl text-center">
+          <div className="mx-auto mb-14 max-w-3xl text-center">
             <p className="text-xs font-bold tracking-[0.12em] text-[#4361EE] uppercase dark:text-[#8fa3ff]">
               How We Evolved
             </p>
@@ -550,23 +614,99 @@ export default function AboutPageContent() {
             </h2>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-3">
-            {EVOLUTION_STEPS.map((step) => (
-              <div
-                key={step.era}
-                className="rounded-3xl border border-slate-200/90 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-[#0E1525]"
-              >
-                <span className="inline-block rounded-full bg-[#5271FF]/12 px-3 py-1 font-mono text-xs font-bold text-[#4361EE] dark:bg-[#5271FF]/20 dark:text-[#9aabff]">
-                  {step.era}
-                </span>
-                <h3 className="mt-4 text-lg font-extrabold text-slate-900 dark:text-white">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  {step.detail}
-                </p>
-              </div>
-            ))}
+          <div className="relative">
+            {/* Desktop Horizontal Connected Track + Moving Light Pulse */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-7 right-[16.666%] left-[16.666%] hidden h-[2px] overflow-hidden rounded-full bg-slate-200 md:block dark:bg-slate-800"
+            >
+              <div className="h-full w-full bg-gradient-to-r from-[#4361EE]/40 via-[#5271FF] to-emerald-400/80" />
+              {!prefersReducedMotion && (
+                <div
+                  className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white to-transparent opacity-90"
+                  style={{
+                    animation: "aboutTrackPulse 3.4s ease-in-out infinite",
+                  }}
+                />
+              )}
+            </div>
+
+            {/* Mobile Vertical Connected Track */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-7 bottom-7 left-7 w-[2px] bg-gradient-to-b from-[#4361EE]/50 via-[#5271FF] to-emerald-500/80 md:hidden"
+            />
+
+            <div className="grid gap-8 md:grid-cols-3 md:gap-6">
+              {EVOLUTION_STEPS.map((item, idx) => (
+                <motion.div
+                  key={item.step}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.4, delay: idx * 0.12 }}
+                  className="relative flex items-start gap-5 md:flex-col md:items-center md:gap-0"
+                >
+                  {/* Connected Milestone Node */}
+                  <div className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center md:mb-6">
+                    {/* Active Radar Pulse Ring on Current Phase */}
+                    {item.active && !prefersReducedMotion && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-full bg-[#5271FF]/35 animate-ping"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="absolute -inset-1.5 rounded-full border border-[#5271FF]/40"
+                        />
+                      </>
+                    )}
+
+                    <div
+                      className={`relative flex h-14 w-14 items-center justify-center rounded-full border-2 font-mono text-sm font-extrabold shadow-md transition ${
+                        item.active
+                          ? "border-[#5271FF] bg-gradient-to-br from-[#4361EE] to-[#5271FF] text-white shadow-[#5271FF]/40"
+                          : "border-[#5271FF]/40 bg-white text-[#4361EE] dark:border-[#5271FF]/50 dark:bg-[#0E1525] dark:text-[#9aabff]"
+                      }`}
+                    >
+                      {item.step}
+                    </div>
+                  </div>
+
+                  {/* Connected Node Card */}
+                  <div
+                    className={`relative flex-1 overflow-hidden rounded-2xl border p-6 text-left transition duration-200 hover:-translate-y-1 md:w-full md:text-center ${
+                      item.active
+                        ? "border-[#5271FF]/50 bg-gradient-to-b from-white to-blue-50/50 shadow-lg shadow-[#5271FF]/10 dark:border-[#5271FF]/50 dark:from-[#111B33] dark:to-[#0E1525]"
+                        : "border-slate-200/90 bg-white shadow-sm hover:border-[#5271FF]/40 hover:shadow-md dark:border-slate-800 dark:bg-[#0E1525]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 md:justify-center">
+                      {item.active && (
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                      )}
+                      <span
+                        className={`font-mono text-[11px] font-bold tracking-wider uppercase ${
+                          item.active
+                            ? "text-[#4361EE] dark:text-[#9aabff]"
+                            : "text-slate-500 dark:text-slate-400"
+                        }`}
+                      >
+                        {item.era}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-3 text-lg font-extrabold text-slate-900 dark:text-white">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                      {item.detail}
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -730,7 +870,9 @@ export default function AboutPageContent() {
                       </p>
                     </div>
                     <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#4361EE] dark:text-[#9aabff]">
-                      <span>{platform.external ? "Follow us" : "Explore hub"}</span>
+                      <span>
+                        {platform.external ? "Follow us" : "Explore hub"}
+                      </span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                     </div>
                   </>
