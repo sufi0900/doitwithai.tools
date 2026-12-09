@@ -8,52 +8,79 @@ const LEFT_PHOTO_URL =
 const RIGHT_PHOTO_URL =
   "https://assets.doitwithai.tools/images/writer-landing/content-writer-happy.jpeg";
 
-interface FloatingCardItem {
+interface FloatingPillItem {
   title: string;
   detail: string;
+  positionClass: string;
+  floatClass: string;
+  delay: string;
 }
 
-const MANUAL_FRICTION_CARDS: FloatingCardItem[] = [
+const MANUAL_FLOATING_PILLS: FloatingPillItem[] = [
   {
     title: "Re-paste Brand DNA",
-    detail: "Every blank chat forgets your tone & offers",
+    detail: "Forgets tone every chat",
+    positionClass: "top-14 right-3 sm:top-5 sm:right-4",
+    floatClass: "whynot-float-1",
+    delay: "0s",
   },
   {
     title: "Check Live SERPs",
-    detail: "Open 10 rival tabs for headings & gaps",
+    detail: "10 rival tabs open",
+    positionClass: "top-[34%] left-3 sm:left-4",
+    floatClass: "whynot-float-2",
+    delay: "0.7s",
   },
   {
-    title: "Verify Claims & Links",
-    detail: "Fix hallucinated URLs and citations by hand",
+    title: "Verify Facts & Links",
+    detail: "Fix hallucinated URLs",
+    positionClass: "bottom-16 right-3 sm:bottom-[22%] sm:right-4",
+    floatClass: "whynot-float-3",
+    delay: "1.3s",
   },
   {
     title: "Hunt Visuals & HTML",
-    detail: "Stock photos, alt text & broken WP paste",
+    detail: "Stock photos & WP paste",
+    positionClass: "bottom-3.5 left-4 sm:bottom-4 sm:left-5",
+    floatClass: "whynot-float-4",
+    delay: "1.9s",
   },
 ];
 
-const STUDIO_FLOW_CARDS: FloatingCardItem[] = [
+const STUDIO_FLOATING_PILLS: FloatingPillItem[] = [
   {
     title: "Brand DNA Synced",
-    detail: "Voice, author profile & sitemap loaded once",
+    detail: "Voice & sitemap loaded",
+    positionClass: "top-14 right-3 sm:top-5 sm:right-4",
+    floatClass: "whynot-float-2",
+    delay: "0.2s",
   },
   {
     title: "Live SERP Brief",
-    detail: "Top competitors & NLP coverage mapped",
+    detail: "Rivals & NLP mapped",
+    positionClass: "top-[30%] left-3 sm:left-4",
+    floatClass: "whynot-float-1",
+    delay: "0.9s",
   },
   {
     title: "Citations & HD Visuals",
-    detail: "Verified sources + AI photos generated inline",
+    detail: "Verified + AI photos",
+    positionClass: "bottom-16 right-3 sm:bottom-[22%] sm:right-4",
+    floatClass: "whynot-float-4",
+    delay: "1.5s",
   },
   {
     title: "1-Click Publish Ready",
-    detail: "Clean WordPress, HTML & schema export",
+    detail: "Clean WordPress export",
+    positionClass: "bottom-3.5 left-4 sm:bottom-4 sm:left-5",
+    floatClass: "whynot-float-3",
+    delay: "2.1s",
   },
 ];
 
 function AiChatLogoDock() {
   return (
-    <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/75 px-3 py-1.5 backdrop-blur-md shadow-sm">
+    <div className="whynot-float-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/80 px-3 py-1.5 backdrop-blur-md shadow-[0_10px_25px_-6px_rgba(0,0,0,0.65)]">
       <div className="flex items-center -space-x-1">
         {/* ChatGPT */}
         <span
@@ -134,32 +161,40 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
   return (
     <section aria-labelledby="writer-summary" className="my-16 sm:my-24">
       <style>{`
-        @keyframes whyNotFloatA {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-4px); }
+        @keyframes whyNotFloat1 {
+          0%, 100% { transform: translate3d(0, 0px, 0); }
+          50% { transform: translate3d(0, -6px, 0); }
         }
-        @keyframes whyNotFloatB {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-5px); }
+        @keyframes whyNotFloat2 {
+          0%, 100% { transform: translate3d(0, 0px, 0); }
+          50% { transform: translate3d(3px, -5px, 0); }
+        }
+        @keyframes whyNotFloat3 {
+          0%, 100% { transform: translate3d(0, 0px, 0); }
+          50% { transform: translate3d(-3px, -6px, 0); }
+        }
+        @keyframes whyNotFloat4 {
+          0%, 100% { transform: translate3d(0, 0px, 0); }
+          50% { transform: translate3d(2px, -4px, 0); }
         }
         @keyframes whyNotShinySweep {
           0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
-          18% { opacity: 0.55; }
-          52% { transform: translateX(240%) skewX(-18deg); opacity: 0; }
-          100% { transform: translateX(240%) skewX(-18deg); opacity: 0; }
+          18% { opacity: 0.45; }
+          52% { transform: translateX(250%) skewX(-18deg); opacity: 0; }
+          100% { transform: translateX(250%) skewX(-18deg); opacity: 0; }
         }
-        .whynot-float-a {
-          animation: whyNotFloatA 4.6s ease-in-out infinite;
-        }
-        .whynot-float-b {
-          animation: whyNotFloatB 5.4s ease-in-out infinite;
-        }
+        .whynot-float-1 { animation: whyNotFloat1 4.4s ease-in-out infinite; }
+        .whynot-float-2 { animation: whyNotFloat2 5.2s ease-in-out infinite; }
+        .whynot-float-3 { animation: whyNotFloat3 4.8s ease-in-out infinite; }
+        .whynot-float-4 { animation: whyNotFloat4 5.6s ease-in-out infinite; }
         .whynot-shiny-sweep {
-          animation: whyNotShinySweep 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+          animation: whyNotShinySweep 5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
         }
         @media (prefers-reduced-motion: reduce) {
-          .whynot-float-a,
-          .whynot-float-b,
+          .whynot-float-1,
+          .whynot-float-2,
+          .whynot-float-3,
+          .whynot-float-4,
           .whynot-shiny-sweep {
             animation: none !important;
           }
@@ -185,113 +220,94 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
         </p>
       </div>
 
-      {/* Hybrid Editorial Photo + Animated Coded Motion-Graphics Split */}
-      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* LEFT CONTAINER: Standard AI Chat (Muted / Normal Container) */}
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0D1322]">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800/90 sm:px-6">
-            <div>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Standard AI Chat
-              </p>
-              <h3 className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white sm:text-base">
-                Everything you still have to do manually
-              </h3>
-            </div>
-            <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[10px] font-medium text-slate-500 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-400 sm:inline-flex">
-              Manual loop
+      {/* Borderless Editorial Photo Containers with Organic Spatial Floating Cards */}
+      <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-7">
+        {/* LEFT: Photo IS the Container (Normal / Muted, Borderless) */}
+        <div className="flex flex-col">
+          <div className="mb-3 flex items-center justify-between px-1">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
+              Standard AI Chat
+            </span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Manual prompt loop
             </span>
           </div>
 
-          {/* Editorial Photo Canvas + Floating Coded Friction Overlays */}
-          <div className="relative flex-1 bg-slate-950">
-            <div className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-auto sm:min-h-[430px] lg:min-h-[450px]">
+          <div className="relative overflow-hidden rounded-3xl bg-slate-950 shadow-xl shadow-black/20">
+            <div className="relative aspect-[4/3] w-full overflow-hidden">
               <img
                 src={LEFT_PHOTO_URL}
                 alt="Writer overwhelmed juggling manual prompts across blank AI chat tabs"
                 loading="lazy"
-                className="h-full w-full object-cover object-center opacity-90 saturate-[0.82] transition-transform duration-700"
+                className="h-full w-full object-cover object-center saturate-[0.84]"
               />
-              {/* Subtle top & bottom vignettes keep floating cards crisp while preserving the subject */}
+              {/* Light vignette so floating elements stay readable without dulling the photo */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/15 to-slate-950/90"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/35"
               />
 
-              {/* Top Overlay Row (Sits in upper negative space) */}
-              <div className="absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
+              {/* Top-Left Floating AI Model Dock */}
+              <div className="absolute left-3 top-3 sm:left-4 sm:top-4">
                 <AiChatLogoDock />
-
-                <div className="whynot-float-a inline-flex items-center gap-1.5 rounded-full border border-rose-400/25 bg-slate-950/75 px-3 py-1.5 text-[11px] font-medium text-rose-200 backdrop-blur-md">
-                  <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse" />
-                  <span>Context reset · 6 prompts deep</span>
-                </div>
               </div>
 
-              {/* Desktop / Tablet Floating Friction Cards (Anchored over lower desk vignette) */}
-              <div className="absolute inset-x-3 bottom-3 hidden grid-cols-2 gap-2.5 sm:inset-x-4 sm:bottom-4 sm:grid">
-                {MANUAL_FRICTION_CARDS.map((card, idx) => {
-                  const isActive = activeIndex === idx;
-                  return (
-                    <div
-                      key={card.title}
-                      style={{ animationDelay: `${idx * 0.45}s` }}
-                      className={`rounded-xl border px-3 py-2.5 backdrop-blur-md transition-all duration-500 ${
-                        idx % 2 === 0 ? "whynot-float-a" : "whynot-float-b"
-                      } ${
-                        isActive
-                          ? "border-rose-400/45 bg-slate-950/88 shadow-lg shadow-black/40"
-                          : "border-white/12 bg-slate-950/72"
-                      }`}
-                    >
-                      <div className="flex items-start gap-2.5">
-                        <span
-                          className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full transition-colors duration-300 ${
-                            isActive
-                              ? "bg-rose-500/25 text-rose-300"
-                              : "bg-rose-500/15 text-rose-400/90"
-                          }`}
-                        >
-                          <X className="h-3 w-3" strokeWidth={2.5} />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-white">
-                            {card.title}
-                          </p>
-                          <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-300/90">
-                            {card.detail}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Mobile-only clean card stack below photo to avoid covering the subject */}
-            <div className="grid grid-cols-1 gap-2 border-t border-slate-800/80 bg-[#0B101D] p-3.5 sm:hidden">
-              {MANUAL_FRICTION_CARDS.map((card, idx) => {
+              {/* Organic Scattered Floating Friction Pills (Desktop / Tablet) */}
+              {MANUAL_FLOATING_PILLS.map((pill, idx) => {
                 const isActive = activeIndex === idx;
                 return (
                   <div
-                    key={card.title}
-                    className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors duration-300 ${
+                    key={pill.title}
+                    style={{ animationDelay: pill.delay }}
+                    className={`absolute hidden max-w-[205px] rounded-2xl border px-3 py-2 backdrop-blur-md transition-all duration-500 sm:block ${pill.positionClass} ${pill.floatClass} ${
                       isActive
-                        ? "border-rose-400/40 bg-slate-900/95"
+                        ? "border-rose-400/55 bg-slate-950/90 shadow-[0_14px_32px_-8px_rgba(244,63,94,0.35)] scale-[1.03]"
+                        : "border-white/15 bg-slate-950/78 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.6)]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-300 ${
+                          isActive
+                            ? "bg-rose-500/25 text-rose-300"
+                            : "bg-rose-500/15 text-rose-400"
+                        }`}
+                      >
+                        <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-white">
+                          {pill.title}
+                        </p>
+                        <p className="truncate text-[10.5px] text-slate-300/90">
+                          {pill.detail}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Mobile-only compact pill grid below photo */}
+            <div className="grid grid-cols-1 gap-2 bg-slate-950/95 p-3.5 sm:hidden">
+              {MANUAL_FLOATING_PILLS.map((pill, idx) => {
+                const isActive = activeIndex === idx;
+                return (
+                  <div
+                    key={pill.title}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 transition-colors ${
+                      isActive
+                        ? "border-rose-400/45 bg-slate-900"
                         : "border-white/10 bg-slate-900/60"
                     }`}
                   >
-                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-rose-500/15 text-rose-400">
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-rose-500/15 text-rose-400">
                       <X className="h-3 w-3" strokeWidth={2.5} />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-white">
-                        {card.title}
-                      </p>
-                      <p className="mt-0.5 text-[11px] leading-snug text-slate-400">
-                        {card.detail}
-                      </p>
+                      <p className="text-xs font-semibold text-white">{pill.title}</p>
+                      <p className="text-[11px] text-slate-400">{pill.detail}</p>
                     </div>
                   </div>
                 );
@@ -300,130 +316,114 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
           </div>
         </div>
 
-        {/* RIGHT CONTAINER: Do It With AI Studio (Shiny Luminous Container) */}
-        <div className="group relative rounded-2xl p-[1.5px] bg-gradient-to-br from-[#5271FF]/60 via-sky-400/40 to-emerald-400/55 shadow-[0_14px_45px_-16px_rgba(82,113,255,0.4)] transition-shadow duration-500 hover:shadow-[0_18px_55px_-14px_rgba(82,113,255,0.52)]">
-          <div className="relative flex h-full flex-col overflow-hidden rounded-[15px] bg-white dark:bg-[#0E162B]">
-            {/* Animated Specular Shiny Light Sweep */}
+        {/* RIGHT: Photo IS the Container (Radiant Shiny Finish, Borderless Feel) */}
+        <div className="flex flex-col">
+          <div className="mb-3 flex items-center justify-between px-1">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#4A6CF7] dark:text-[#93B4FF]">
+              <Sparkles className="h-3.5 w-3.5" />
+              Do It With AI Studio
+            </span>
+            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+              Automated end to end
+            </span>
+          </div>
+
+          <div className="group relative">
+            {/* Soft Ambient Shiny Aura behind Right Photo */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[15px]"
-            >
-              <div className="whynot-shiny-sweep absolute -inset-y-8 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent dark:via-[#93B4FF]/20" />
-            </div>
+              className="pointer-events-none absolute -inset-1.5 rounded-[28px] bg-gradient-to-tr from-[#5271FF]/35 via-sky-400/20 to-emerald-400/35 opacity-75 blur-xl transition-opacity duration-500 group-hover:opacity-100"
+            />
 
-            <div className="relative z-10 flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800/90 sm:px-6">
-              <div>
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
-                  Do It With AI Studio
-                </p>
-                <h3 className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white sm:text-base">
-                  Connected pipeline — automated end to end
-                </h3>
+            <div className="relative overflow-hidden rounded-3xl bg-[#0A1124] shadow-[0_20px_50px_-15px_rgba(82,113,255,0.45)] ring-1 ring-[#7C9AFF]/35">
+              {/* Animated Diagonal Specular Shiny Light Sweep */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-3xl"
+              >
+                <div className="whynot-shiny-sweep absolute -inset-y-10 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent dark:via-[#93B4FF]/22" />
               </div>
-              <span className="hidden items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#4A6CF7] dark:border-[#7C9AFF]/35 dark:bg-[#5271FF]/15 dark:text-[#93B4FF] sm:inline-flex">
-                <Sparkles className="h-3 w-3" />
-                Automated
-              </span>
-            </div>
 
-            {/* Editorial Photo Canvas + Floating Coded Automation Overlays */}
-            <div className="relative z-10 flex-1 bg-[#0A1124]">
-              <div className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-auto sm:min-h-[430px] lg:min-h-[450px]">
+              <div className="relative aspect-[4/3] w-full overflow-hidden">
                 <img
                   src={RIGHT_PHOTO_URL}
-                  alt="Relaxed content creator smiling as DoItWithAI Content Writer automates research, visuals, and SEO"
+                  alt="Celebrating writer looking at laptop as DoItWithAI Content Writer automates research, visuals, and SEO"
                   loading="lazy"
-                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.015]"
+                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
                 />
-                {/* Crisp subtle studio vignette & soft top-right indigo ambient sheen */}
+                {/* Crisp subtle studio vignette */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0A1124]/60 via-transparent to-[#0A1124]/88"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#5271FF]/20 blur-3xl"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1124]/60 via-transparent to-[#0A1124]/30"
                 />
 
-                {/* Top Overlay Row (Sits in upper negative space) */}
-                <div className="absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-[#7C9AFF]/35 bg-[#0D1630]/80 px-3 py-1.5 backdrop-blur-md shadow-sm">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
-                    <span className="text-[11px] font-semibold text-white">
-                      DoItWithAI Writer
-                    </span>
-                  </div>
-
-                  <div className="whynot-float-b inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-[#0D1630]/80 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 backdrop-blur-md">
-                    <Check className="h-3 w-3" strokeWidth={2.75} />
-                    <span>94/100 SEO Ready</span>
-                  </div>
+                {/* Top-Left Floating Live Studio Pill */}
+                <div className="whynot-float-4 absolute left-3 top-3 z-10 inline-flex items-center gap-2 rounded-full border border-[#7C9AFF]/40 bg-[#0D1630]/85 px-3 py-1.5 backdrop-blur-md shadow-[0_10px_25px_-6px_rgba(82,113,255,0.5)] sm:left-4 sm:top-4">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.95)]" />
+                  <span className="text-[11px] font-semibold text-white">
+                    DoItWithAI Writer
+                  </span>
+                  <span className="rounded-full bg-emerald-400/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                    94/100
+                  </span>
                 </div>
 
-                {/* Desktop / Tablet Floating Automation Cards (Anchored over lower desk vignette) */}
-                <div className="absolute inset-x-3 bottom-3 hidden grid-cols-2 gap-2.5 sm:inset-x-4 sm:bottom-4 sm:grid">
-                  {STUDIO_FLOW_CARDS.map((card, idx) => {
-                    const isActive = activeIndex === idx;
-                    return (
-                      <div
-                        key={card.title}
-                        style={{ animationDelay: `${idx * 0.45}s` }}
-                        className={`rounded-xl border px-3 py-2.5 backdrop-blur-md transition-all duration-500 ${
-                          idx % 2 === 0 ? "whynot-float-b" : "whynot-float-a"
-                        } ${
-                          isActive
-                            ? "border-[#7C9AFF]/60 bg-[#0F1B3A]/90 shadow-lg shadow-[#5271FF]/20"
-                            : "border-white/15 bg-[#0C142B]/76"
-                        }`}
-                      >
-                        <div className="flex items-start gap-2.5">
-                          <span
-                            className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full transition-colors duration-300 ${
-                              isActive
-                                ? "bg-emerald-400/25 text-emerald-300"
-                                : "bg-emerald-500/15 text-emerald-400"
-                            }`}
-                          >
-                            <Check className="h-3 w-3" strokeWidth={2.75} />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-white">
-                              {card.title}
-                            </p>
-                            <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-200/90">
-                              {card.detail}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Mobile-only clean card stack below photo */}
-              <div className="grid grid-cols-1 gap-2 border-t border-slate-800/80 bg-[#0B1328] p-3.5 sm:hidden">
-                {STUDIO_FLOW_CARDS.map((card, idx) => {
+                {/* Organic Scattered Floating Automation Pills (Desktop / Tablet) */}
+                {STUDIO_FLOATING_PILLS.map((pill, idx) => {
                   const isActive = activeIndex === idx;
                   return (
                     <div
-                      key={card.title}
-                      className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors duration-300 ${
+                      key={pill.title}
+                      style={{ animationDelay: pill.delay }}
+                      className={`absolute z-10 hidden max-w-[210px] rounded-2xl border px-3 py-2 backdrop-blur-md transition-all duration-500 sm:block ${pill.positionClass} ${pill.floatClass} ${
                         isActive
-                          ? "border-[#7C9AFF]/55 bg-[#122042]"
-                          : "border-white/12 bg-[#0F1830]/75"
+                          ? "border-emerald-400/60 bg-[#0D1833]/92 shadow-[0_14px_34px_-8px_rgba(16,185,129,0.38)] scale-[1.03]"
+                          : "border-white/20 bg-[#0C142B]/80 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.55)]"
                       }`}
                     >
-                      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-emerald-400">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-300 ${
+                            isActive
+                              ? "bg-emerald-400/25 text-emerald-300"
+                              : "bg-emerald-500/18 text-emerald-400"
+                          }`}
+                        >
+                          <Check className="h-3.5 w-3.5" strokeWidth={2.75} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-white">
+                            {pill.title}
+                          </p>
+                          <p className="truncate text-[10.5px] text-slate-200/90">
+                            {pill.detail}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Mobile-only compact pill grid below photo */}
+              <div className="grid grid-cols-1 gap-2 bg-[#0A1124]/95 p-3.5 sm:hidden">
+                {STUDIO_FLOATING_PILLS.map((pill, idx) => {
+                  const isActive = activeIndex === idx;
+                  return (
+                    <div
+                      key={pill.title}
+                      className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 transition-colors ${
+                        isActive
+                          ? "border-emerald-400/50 bg-[#101D3D]"
+                          : "border-white/12 bg-[#0E1730]/75"
+                      }`}
+                    >
+                      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500/18 text-emerald-400">
                         <Check className="h-3 w-3" strokeWidth={2.75} />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-white">
-                          {card.title}
-                        </p>
-                        <p className="mt-0.5 text-[11px] leading-snug text-slate-300">
-                          {card.detail}
-                        </p>
+                        <p className="text-xs font-semibold text-white">{pill.title}</p>
+                        <p className="text-[11px] text-slate-300">{pill.detail}</p>
                       </div>
                     </div>
                   );
