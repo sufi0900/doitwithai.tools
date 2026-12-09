@@ -15,31 +15,31 @@ interface FloatingPillItem {
 
 const MANUAL_FLOATING_PILLS: FloatingPillItem[] = [
   {
-    text: "Re-paste your brand voice, offers & audience in every blank chat",
+    text: "Re-paste your brand voice & offers in every chat",
     positionClass: "top-3 -right-2 sm:top-4 sm:-right-4",
     floatClass: "whynot-float-1",
     delay: "0s",
   },
   {
-    text: "Open 10 browser tabs to check live Google SERPs and rival gaps",
+    text: "Open 10 tabs to check Google SERPs & rival gaps",
     positionClass: "top-[28%] -left-2 sm:-left-4",
     floatClass: "whynot-float-2",
     delay: "1.4s",
   },
   {
-    text: "Verify claims and fix hallucinated internal links completely by hand",
+    text: "Verify claims & fix hallucinated links by hand",
     positionClass: "top-[47%] -right-2 sm:-right-4",
     floatClass: "whynot-float-3",
     delay: "2.6s",
   },
   {
-    text: "Hunt stock photos, resize covers & write WCAG alt text manually",
+    text: "Hunt stock photos & write WCAG alt text manually",
     positionClass: "bottom-[11%] -left-2 sm:-left-4",
     floatClass: "whynot-float-4",
     delay: "3.8s",
   },
   {
-    text: "Clean broken HTML formatting and build JSON-LD schema yourself",
+    text: "Clean broken HTML & build JSON-LD schema yourself",
     positionClass: "-bottom-4 -right-2 sm:-bottom-5 sm:-right-4",
     floatClass: "whynot-float-1",
     delay: "5s",
@@ -48,31 +48,31 @@ const MANUAL_FLOATING_PILLS: FloatingPillItem[] = [
 
 const STUDIO_FLOATING_PILLS: FloatingPillItem[] = [
   {
-    text: "Brand DNA, author profile & live sitemap stay synced automatically",
+    text: "Brand DNA, author profile & sitemap stay synced",
     positionClass: "top-3 -right-2 sm:top-4 sm:-right-4",
     floatClass: "whynot-float-2",
     delay: "0.4s",
   },
   {
-    text: "Live Google SERP rivals, PAA & NLP terms mapped in one brief",
+    text: "Live Google SERPs, PAA & NLP terms in one brief",
     positionClass: "top-[28%] -left-2 sm:-left-4",
     floatClass: "whynot-float-1",
     delay: "1.8s",
   },
   {
-    text: "Real sitemap internal links & verified external sources woven in",
+    text: "Real sitemap links & verified citations woven in",
     positionClass: "top-[47%] -right-2 sm:-right-4",
     floatClass: "whynot-float-4",
     delay: "3s",
   },
   {
-    text: "Bespoke AI photos, editable SVG charts & 1200×630 cover built-in",
+    text: "Built-in AI photos, SVG charts & 1200×630 cover",
     positionClass: "bottom-[11%] -left-2 sm:-left-4",
     floatClass: "whynot-float-3",
     delay: "4.2s",
   },
   {
-    text: "1-click clean WordPress & HTML export with 94/100 SEO readiness",
+    text: "1-click WordPress & HTML export, 94/100 SEO ready",
     positionClass: "-bottom-4 -right-2 sm:-bottom-5 sm:-right-4",
     floatClass: "whynot-float-2",
     delay: "5.4s",
@@ -81,7 +81,7 @@ const STUDIO_FLOATING_PILLS: FloatingPillItem[] = [
 
 function AiChatLogoDock() {
   return (
-    <div className="whynot-float-3 inline-flex items-center gap-2 rounded-full border border-rose-400/25 bg-[#17121C]/95 px-3 py-1.5 backdrop-blur-md shadow-[0_12px_28px_-6px_rgba(0,0,0,0.72)]">
+    <div className="whynot-float-3 inline-flex items-center gap-2 rounded-full border border-rose-400/25 bg-[#17121C] px-3 py-1.5 shadow-[0_12px_28px_-6px_rgba(0,0,0,0.72)]">
       <div className="flex items-center -space-x-1">
         {/* ChatGPT */}
         <span
@@ -169,12 +169,6 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
           0%, 100% { transform: translate3d(0, 0px, 0); }
           50% { transform: translate3d(1.5px, -3px, 0); }
         }
-        @keyframes whyNotShinySweep {
-          0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
-          18% { opacity: 0.42; }
-          52% { transform: translateX(250%) skewX(-18deg); opacity: 0; }
-          100% { transform: translateX(250%) skewX(-18deg); opacity: 0; }
-        }
         @keyframes whyNotBorderShineSweep {
           0% { background-position: 0% 50%; }
           100% { background-position: 240% 50%; }
@@ -183,9 +177,6 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
         .whynot-float-2 { animation: whyNotFloat2 10.8s ease-in-out infinite; }
         .whynot-float-3 { animation: whyNotFloat3 10.2s ease-in-out infinite; }
         .whynot-float-4 { animation: whyNotFloat4 11.4s ease-in-out infinite; }
-        .whynot-shiny-sweep {
-          animation: whyNotShinySweep 6.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-        }
         .whynot-shine-shell {
           padding: 1.5px;
           background: linear-gradient(
@@ -199,7 +190,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
           background-size: 240% 240%;
           animation: whyNotBorderShineSweep 5.5s linear infinite;
           box-shadow:
-            0 16px 34px -10px rgba(82, 113, 255, 0.32),
+            0 16px 34px -10px rgba(82, 113, 255, 0.3),
             0 10px 24px -8px rgba(0, 0, 0, 0.65);
         }
         @media (prefers-reduced-motion: reduce) {
@@ -207,7 +198,6 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
           .whynot-float-2,
           .whynot-float-3,
           .whynot-float-4,
-          .whynot-shiny-sweep,
           .whynot-shine-shell {
             animation: none !important;
           }
@@ -235,7 +225,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
 
       {/* Borderless Editorial Photo Containers with Edge-Breaking 2-Line Floating Pills */}
       <div className="mt-12 grid grid-cols-1 gap-12 px-1 sm:px-4 lg:grid-cols-2 lg:gap-12 xl:gap-14">
-        {/* LEFT: Standard AI Chat (Deep Charcoal-Rose Muted Pills, Static Borders) */}
+        {/* LEFT: Standard AI Chat (Static Charcoal-Rose Pills) */}
         <div className="flex flex-col pb-4 sm:pb-5">
           <div className="mb-3 flex items-center justify-between px-1">
             <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
@@ -266,18 +256,18 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
               <AiChatLogoDock />
             </div>
 
-            {/* 5 Edge-Breaking 2-Line Floating Friction Pills (Static Charcoal-Rose Contrast) */}
+            {/* 5 Edge-Breaking 2-Line Floating Friction Pills */}
             {MANUAL_FLOATING_PILLS.map((pill) => (
               <div
                 key={pill.text}
                 style={{ animationDelay: pill.delay }}
-                className={`absolute z-10 hidden w-[248px] rounded-2xl border border-rose-400/25 bg-[#17121C]/94 px-3.5 py-2.5 backdrop-blur-md shadow-[0_16px_34px_-10px_rgba(0,0,0,0.75)] ring-1 ring-inset ring-white/[0.04] sm:block xl:w-[270px] ${pill.positionClass} ${pill.floatClass}`}
+                className={`absolute z-10 hidden w-[252px] rounded-2xl border border-rose-400/25 bg-[#17121C] px-3.5 py-2.5 shadow-[0_16px_34px_-10px_rgba(0,0,0,0.75)] ring-1 ring-inset ring-white/[0.04] sm:block xl:w-[274px] ${pill.positionClass} ${pill.floatClass}`}
               >
                 <div className="flex items-center gap-2.5">
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-rose-400/30 bg-rose-500/20 text-rose-300">
                     <X className="h-3.5 w-3.5" strokeWidth={2.5} />
                   </span>
-                  <p className="line-clamp-2 text-[12.5px] font-medium leading-[1.35] text-slate-100 xl:text-[13px]">
+                  <p className="text-[12.5px] font-medium leading-[1.35] text-slate-100 xl:text-[13px]">
                     {pill.text}
                   </p>
                 </div>
@@ -289,7 +279,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
               {MANUAL_FLOATING_PILLS.map((pill) => (
                 <div
                   key={pill.text}
-                  className="flex items-center gap-2.5 rounded-xl border border-rose-400/25 bg-[#17121C]/95 px-3.5 py-2.5"
+                  className="flex items-center gap-2.5 rounded-xl border border-rose-400/25 bg-[#17121C] px-3.5 py-2.5"
                 >
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-rose-400/30 bg-rose-500/20 text-rose-300">
                     <X className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -303,7 +293,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
           </div>
         </div>
 
-        {/* RIGHT: Do It With AI Studio (Hero ShineShell Traveling Border Beam on Pills) */}
+        {/* RIGHT: Do It With AI Studio (Uniform Hero Border Shine, Solid Card Fill, Zero Sweeping Overlay) */}
         <div className="flex flex-col pb-4 sm:pb-5">
           <div className="mb-3 flex items-center justify-between px-1">
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#4A6CF7] dark:text-[#93B4FF]">
@@ -322,15 +312,8 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
               className="pointer-events-none absolute -inset-1.5 rounded-[28px] bg-gradient-to-tr from-[#5271FF]/35 via-sky-400/20 to-emerald-400/35 opacity-75 blur-xl transition-opacity duration-500 group-hover:opacity-100"
             />
 
-            {/* Inner Rounded Photo Canvas with Specular Light Sweep */}
+            {/* Inner Rounded Photo Canvas (Clean, steady photo — no distracting sweeping light overlay) */}
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-[#0A1124] shadow-[0_20px_50px_-15px_rgba(82,113,255,0.45)] ring-1 ring-[#7C9AFF]/35">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-3xl"
-              >
-                <div className="whynot-shiny-sweep absolute -inset-y-10 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent dark:via-[#93B4FF]/22" />
-              </div>
-
               <img
                 src={RIGHT_PHOTO_URL}
                 alt="Celebrating writer looking at laptop as DoItWithAI Content Writer automates research, visuals, and SEO"
@@ -343,33 +326,37 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
               />
             </div>
 
-            {/* Top-Left Floating Live Studio Pill with Hero Border Shine */}
-            <div className="whynot-float-4 whynot-shine-shell absolute -left-1.5 top-3 z-20 rounded-full sm:-left-3 sm:top-4">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#0C142B]/95 px-3 py-1.5 backdrop-blur-md">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.95)]" />
-                <span className="text-[11.5px] font-semibold text-white">
-                  DoItWithAI Writer
-                </span>
-                <span className="rounded-full bg-emerald-400/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
-                  94/100
-                </span>
+            {/* Top-Left Floating Live Studio Pill */}
+            <div className="whynot-float-4 absolute -left-1.5 top-3 z-20 sm:-left-3 sm:top-4">
+              <div className="whynot-shine-shell rounded-full">
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#0B1328] px-3 py-1.5">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.95)]" />
+                  <span className="text-[11.5px] font-semibold text-white">
+                    DoItWithAI Writer
+                  </span>
+                  <span className="rounded-full bg-emerald-400/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                    94/100
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* 5 Edge-Breaking 2-Line Floating Automation Pills (Hero ShineShell Traveling Border) */}
+            {/* 5 Edge-Breaking 2-Line Floating Automation Pills (Synced Border Shine, Solid Fill, Zero Truncation) */}
             {STUDIO_FLOATING_PILLS.map((pill) => (
               <div
                 key={pill.text}
                 style={{ animationDelay: pill.delay }}
-                className={`whynot-shine-shell absolute z-20 hidden w-[250px] rounded-2xl sm:block xl:w-[272px] ${pill.positionClass} ${pill.floatClass}`}
+                className={`absolute z-20 hidden w-[254px] sm:block xl:w-[276px] ${pill.positionClass} ${pill.floatClass}`}
               >
-                <div className="flex items-center gap-2.5 rounded-[14.5px] bg-[#0B1328]/95 px-3.5 py-2.5 backdrop-blur-md">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-emerald-400/30 bg-emerald-500/20 text-emerald-300">
-                    <Check className="h-3.5 w-3.5" strokeWidth={2.75} />
-                  </span>
-                  <p className="line-clamp-2 text-[12.5px] font-medium leading-[1.35] text-white xl:text-[13px]">
-                    {pill.text}
-                  </p>
+                <div className="whynot-shine-shell rounded-2xl">
+                  <div className="flex items-center gap-2.5 rounded-[14.5px] bg-[#0B1328] px-3.5 py-2.5">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-emerald-400/30 bg-emerald-500/20 text-emerald-300">
+                      <Check className="h-3.5 w-3.5" strokeWidth={2.75} />
+                    </span>
+                    <p className="text-[12.5px] font-medium leading-[1.35] text-white xl:text-[13px]">
+                      {pill.text}
+                    </p>
+                  </div>
                 </div>
               </div>
             ))}
@@ -378,7 +365,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
             <div className="mt-3 grid grid-cols-1 gap-2 sm:hidden">
               {STUDIO_FLOATING_PILLS.map((pill) => (
                 <div key={pill.text} className="whynot-shine-shell rounded-xl">
-                  <div className="flex items-center gap-2.5 rounded-[10.5px] bg-[#0B1328]/95 px-3.5 py-2.5">
+                  <div className="flex items-center gap-2.5 rounded-[10.5px] bg-[#0B1328] px-3.5 py-2.5">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-emerald-400/30 bg-emerald-500/20 text-emerald-300">
                       <Check className="h-3.5 w-3.5" strokeWidth={2.75} />
                     </span>
