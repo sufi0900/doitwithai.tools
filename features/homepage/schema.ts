@@ -76,7 +76,7 @@ export function homepageSchema(
           "@type": "SearchAction",
           target: {
             "@type": "EntryPoint",
-            urlTemplate: `${origin}/tools?q={search_term_string}`,
+            urlTemplate: `${origin}/search?q={search_term_string}`,
           },
           "query-input": "required name=search_term_string",
         },

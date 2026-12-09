@@ -86,7 +86,9 @@ export default function GlobalSearchModal({
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          setRecentSearches(parsed.filter((s) => typeof s === "string").slice(0, MAX_RECENT));
+          setRecentSearches(
+            parsed.filter((s) => typeof s === "string").slice(0, MAX_RECENT)
+          );
         }
       }
     } catch {
@@ -240,7 +242,22 @@ export default function GlobalSearchModal({
       saveRecentSearch(trimmedQuery);
     }
     onClose();
-    router.push("/studio/do-it-ai");
+    const target = trimmedQuery
+      ? `/studio/do-it-ai?prompt=${encodeURIComponent(trimmedQuery)}`
+      : "/studio/do-it-ai";
+    router.push(target);
+  };
+
+  const openFullSearchPage = () => {
+    if (trimmedQuery) {
+      saveRecentSearch(trimmedQuery);
+    }
+    onClose();
+    const params = new URLSearchParams();
+    if (trimmedQuery) params.set("q", trimmedQuery);
+    if (activeTab !== "all") params.set("tab", activeTab);
+    const qs = params.toString();
+    router.push(qs ? `/search?${qs}` : "/search");
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -492,7 +509,7 @@ export default function GlobalSearchModal({
                       Ask Brand Strategist AI about &ldquo;{trimmedQuery}&rdquo;
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Get a site-aware answer inside /studio/do-it-ai
+                      Pre-fills your query directly inside /studio/do-it-ai
                     </p>
                   </div>
                 </div>
@@ -505,8 +522,8 @@ export default function GlobalSearchModal({
           )}
         </div>
 
-        {/* Keyboard Hints Footer */}
-        <div className="flex items-center justify-between border-t border-slate-200/80 bg-slate-50/80 px-4 py-2.5 text-[11px] text-slate-500 sm:px-5 dark:border-slate-800 dark:bg-[#080E1C] dark:text-slate-400">
+        {/* Keyboard Hints & Full Search Page Link Footer */}
+        <div className="flex items-center justify-between gap-3 border-t border-slate-200/80 bg-slate-50/80 px-4 py-2.5 text-[11px] text-slate-500 sm:px-5 dark:border-slate-800 dark:bg-[#080E1C] dark:text-slate-400">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
               <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
@@ -521,9 +538,25 @@ export default function GlobalSearchModal({
               Open
             </span>
           </div>
-          <span className="hidden font-medium sm:inline">
-            Tools · Studio · Articles · Prompts · Free Resources
-          </span>
+          {trimmedQuery.length > 0 ? (
+            <button
+              type="button"
+              onClick={openFullSearchPage}
+              className="inline-flex items-center gap-1 font-bold text-[#4361EE] transition hover:text-[#5271FF] dark:text-[#9aabff] dark:hover:text-white"
+            >
+              View all results
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={openFullSearchPage}
+              className="hidden font-semibold text-slate-500 transition hover:text-[#4361EE] sm:inline-flex sm:items-center sm:gap-1 dark:text-slate-400 dark:hover:text-[#9aabff]"
+            >
+              Open full search page
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
     </div>,
