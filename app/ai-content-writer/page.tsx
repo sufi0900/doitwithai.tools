@@ -12,8 +12,14 @@ import { SerpAndAiOverviewShowcase } from "@/features/writer-landing/v2/SerpAndA
 import { KeywordCalendarSection } from "@/features/writer-landing/v2/KeywordCalendarSection";
 import { DistributionAndDoItAiSection } from "@/features/writer-landing/v2/DistributionAndDoItAiSection";
 import { GlobalLanguagesShowcase } from "@/features/writer-landing/v2/GlobalLanguagesShowcase";
-import { RealExportAndValueSection } from "@/features/writer-landing/v2/RealExportAndValueSection";
-import { EditorialFloatingShowcase } from "@/features/writer-landing/v2/EditorialFloatingShowcase";
+import {
+  PortableExportsSection,
+  WorkflowConsolidationSection,
+} from "@/features/writer-landing/v2/RealExportAndValueSection";
+import {
+  AudiencePersonaCardsSection,
+  SearchSurfacesMarqueeSection,
+} from "@/features/writer-landing/v2/EditorialFloatingShowcase";
 import { WriterFaqSection } from "@/features/writer-landing/v2/WriterFaqSection";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import s from "@/features/writer-landing/writer-landing.module.css";
@@ -22,59 +28,82 @@ export const revalidate = 3600;
 
 const pageUrl = "https://doitwithai.tools/ai-content-writer";
 const title = "AI SEO Content Writer for Google E-E-A-T & Human-Backed Authority | Do It With AI";
-const description = "Draft E-E-A-T-ready SEO articles—not generic AI text. Built-in internal linking, authoritative external citations, native-language Author Prompts, and live E-E-A-T scoring free.";
+const description =
+  "Draft E-E-A-T-ready SEO articles—not generic AI text. Built-in internal linking, authoritative external citations, native-language Author Prompts, and live E-E-A-T scoring free.";
 
 export const metadata: Metadata = {
   title,
   description,
   robots: { index: true, follow: true },
   alternates: { canonical: pageUrl },
-  openGraph: { title, description, url: pageUrl, type: "website", images: ["https://doitwithai.tools/ogimage.png"] },
-  twitter: { card: "summary_large_image", title, description, images: ["https://doitwithai.tools/ogimage.png"] },
+  openGraph: {
+    title,
+    description,
+    url: pageUrl,
+    type: "website",
+    images: ["https://doitwithai.tools/ogimage.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["https://doitwithai.tools/ogimage.png"],
+  },
 };
 
-const summary = "Do It With AI Content Writer naturally builds Google E-E-A-T into every automated draft—weaving contextual internal links from your sitemap, verified external links to authoritative sources, and SERP-grounded structure—then elevates your score even further when you connect your Brand DNA, Author Authority Profile, and native-language Human Edge directives.";
+const summary =
+  "Do It With AI Content Writer naturally builds Google E-E-A-T into every automated draft—weaving contextual internal links from your sitemap, verified external links to authoritative sources, and SERP-grounded structure—then elevates your score even further when you connect your Brand DNA, Author Authority Profile, and native-language Human Edge directives.";
 
 const faqs = [
   {
-    question: "How does this writer support Google E-E-A-T and beat generic 1-click AI writers?",
-    answer: "Even in automated mode, Studio follows core E-E-A-T best practices: contextual internal linking from your sitemap, verified external links to authoritative websites, and live SERP-grounded structure. Connecting your Brand DNA, Author Authority Profile, and optional native-language Author Prompt (in English, Hindi, Urdu, or any language) pushes your Experience, Expertise, Authoritativeness, and Trustworthiness score even higher.",
+    question: "How does this writer support Google E-E-A-T and beat generic AI tools?",
+    answer:
+      "Studio weaves contextual sitemap links, verified external citations, and live SERP structure into every draft. Connecting your Brand DNA, Author Profile, and native-language Author Prompt pushes all four Google E-E-A-T pillars even higher.",
   },
   {
     question: "Can I try the AI Content Writer for free?",
-    answer: "Yes. Sign in free with Google to turn any target keyword into a search-backed brief, outline, and full editable draft. You can also connect your website so Studio pulls your Brand DNA and sitemap URLs automatically.",
+    answer:
+      "Yes. Sign in free with Google to turn any target keyword into a search-backed brief, structured outline, and full editable draft. Connect your website anytime so Studio syncs your Brand DNA, author bio, and live sitemap URLs automatically.",
   },
   {
     question: "Can I write an article without connecting a website?",
-    answer: "Yes. Quick Article starts with a neutral brand voice and works without a domain or sitemap. It suits a new blog, client draft, or one-off article. If you later connect a website, Studio uses its sitemap to suggest internal links and reference pages automatically.",
+    answer:
+      "Yes. Quick Article starts with a clean, neutral editorial voice and works without connecting a domain or sitemap. It is ideal for new blogs, client drafts, or one-off guides, and you can connect a site later to unlock automatic internal linking.",
   },
   {
     question: "How does the Content Score & E-E-A-T scoring work?",
-    answer: "Your 0–100 Content Score combines core SEO signals (structure, NLP topic terms, readability, metadata, internal/external links, and live grounding) with a universal 4-pillar E-E-A-T breakdown—Experience, Expertise, Authoritativeness, and Trustworthiness—including a flat Human-Reviewed checkmark when you actively polish the draft.",
+    answer:
+      "Your 0–100 Content Score blends core SEO signals—structure, NLP topic coverage, readability, metadata, and verified links—with a 4-pillar E-E-A-T audit covering Experience, Expertise, Authoritativeness, Trustworthiness, and Human-Reviewed status.",
   },
   {
-    question: "How do I write for Google and AI search?",
-    answer: "Start by answering the reader’s main question clearly. Build the rest of the article around verifiable sources, concrete examples, and scannable headings. Studio organizes that research and reviews the draft for both traditional SERPs and AI citation engines.",
+    question: "How do I write for Google Search and AI Overviews?",
+    answer:
+      "Lead every major section with a clear, direct answer supported by verifiable sources, concrete examples, and scannable headings. Studio structures your research automatically and audits every draft for both classic Google SERPs and AI citation engines.",
   },
   {
     question: "How does Article AI help me revise a draft?",
-    answer: "Select any passage and ask for a specific change—such as a sharper introduction, a concrete example, or a tighter explanation. Article AI uses your live draft and Brand DNA as context and shows an inline diff you can accept or reject.",
+    answer:
+      "Highlight any sentence or section and request a targeted edit—such as a sharper hook, real example, or tighter explanation. Article AI reads your live draft and Brand DNA, then presents a clean inline diff you can accept or reject in one click.",
   },
   {
-    question: "Can I generate realistic AI photos and custom infographics inside the editor?",
-    answer: "Yes. Hover any section image inside your draft to generate bespoke 1152×640 widescreen photography via Cloudflare Workers AI (Leonardo Lucid Origin), or switch to the built-in Infographic & Banner Studio for editable vector SVGs and 1200×630 Google Discover covers with auto-scored WCAG alt text.",
+    question: "Can I generate AI photos and custom infographics inside the editor?",
+    answer:
+      "Yes. Generate bespoke 1152×640 editorial photography directly inside any article section, or open the built-in Infographic & Banner Studio to create editable vector SVGs and 1200×630 Google Discover covers complete with auto-scored WCAG alt text.",
   },
   {
     question: "Can I export my article and repurpose it for other channels?",
-    answer: "Yes. Export clean HTML, Markdown, DOCX, PDF, or Article JSON, download your 1200×630 Featured Banner PNG, or send via webhook. Use the built-in Social & Video Studio and Newsletter kit to repurpose every article across channels.",
+    answer:
+      "Yes. Export clean HTML, Markdown, DOCX, PDF, or Article JSON, download your 1200×630 PNG cover, or push straight to your CMS via webhook. Then open Social & Video Studio and the Newsletter kit to turn every post into multi-channel campaigns.",
   },
   {
     question: "Can I write in a language other than English?",
-    answer: "Yes. Choose a draft language when you set up the article, and write your Author Prompt directives in whichever native language is easiest for you. Studio supports 50+ output languages including Spanish, French, German, Arabic, Urdu, Japanese, and Simplified Chinese, with native RTL support.",
+    answer:
+      "Yes. Choose any target publishing language during setup and write your Author Prompt directives in whichever native language feels most natural. Studio supports 50+ languages—including Spanish, French, Arabic, Urdu, and Japanese—with full RTL support.",
   },
   {
-    question: "Where does the writer save my work?",
-    answer: "Studio saves drafts securely to your workspace so you can return across sessions, switch between multiple connected websites, or export portable backups anytime.",
+    question: "Where does the writer save my drafts and brand settings?",
+    answer:
+      "Studio saves every draft, Brand DNA profile, author bio, and synced sitemap securely inside your workspace. You can return across sessions, switch cleanly between multiple client domains, or export portable backups in any format whenever needed.",
   },
 ];
 
@@ -90,7 +119,13 @@ function WriterSchema() {
         description,
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web browser",
-        offers: { "@type": "Offer", name: "Free AI Content Writer Studio", url: pageUrl, price: 0, priceCurrency: "USD" },
+        offers: {
+          "@type": "Offer",
+          name: "Free AI Content Writer Studio",
+          url: pageUrl,
+          price: 0,
+          priceCurrency: "USD",
+        },
       },
       {
         "@type": "BreadcrumbList",
@@ -111,7 +146,12 @@ function WriterSchema() {
       },
     ],
   };
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />;
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
+    />
+  );
 }
 
 export default function AiContentWriterPage() {
@@ -132,7 +172,9 @@ export default function AiContentWriterPage() {
               <span className={s.heroBrandAccent}>Google E-E-A-T &amp; Real Authority</span>
             </h1>
             <p>
-              Automatically weaves sitemap internal links, authoritative external citations, and live SERP structure—then elevates your score further with your Brand DNA, Author Profile, and native-language Human Edge directives.
+              Automatically weaves sitemap internal links, authoritative external citations, and
+              live SERP structure—then elevates your score further with your Brand DNA, Author
+              Profile, and native-language Human Edge directives.
             </p>
             <WriterHeroActions />
           </div>
@@ -145,34 +187,58 @@ export default function AiContentWriterPage() {
           <FlagshipStudioSimulatorV2 />
         </div>
 
-        {/* 3. Editorial Spec & E-E-A-T Comparison */}
+        {/* 3. Manual AI Chat vs. Connected Studio */}
         <WhyNotAiChatSection summary={summary} />
 
-        {/* 4. Live Engineering Terminal (Restored) */}
-        <BackgroundEngineeringTerminal />
+        {/* 4. Multi-Engine Search Discovery Marquee -> 5. Social Distribution -> Animated Showcases -> Deep Workflow -> Bottom 3 */}
+        <div className="space-y-14 sm:space-y-20">
+          {/* 4. Infinite Discovery Marquee */}
+          <SearchSurfacesMarqueeSection />
 
-        {/* 5. Pipeline → 6. Score & Article AI → 7. Animated AI Photos & Infographics → 8. Search & AI Visibility → 9. Scale & Export */}
-        <div className="space-y-12 sm:space-y-16">
-          <AnimatedPipelineV2 />
-          <ScoreReadabilityArticleAiSection />
-          <VisualsAndBannerStudioSection />
-          <SerpAndAiOverviewShowcase />
-          <KeywordCalendarSection />
+          {/* 5. Social & Multi-Channel Distribution */}
           <DistributionAndDoItAiSection />
+
+          {/* 6. Animated AI Photos & Infographics */}
+          <VisualsAndBannerStudioSection />
+
+          {/* 7. Animated 5-to-1 Workflow Consolidation */}
+          <WorkflowConsolidationSection />
+
+          {/* 8. Dual-Channel Google SERP & AI Overviews */}
+          <SerpAndAiOverviewShowcase />
+
+          {/* 9. Animated Automated Pipeline */}
+          <AnimatedPipelineV2 />
+
+          {/* 10. Live Engineering Terminal */}
+          <BackgroundEngineeringTerminal />
+
+          {/* 11. Content Score, Readability & Article AI */}
+          <ScoreReadabilityArticleAiSection />
+
+          {/* 12. Keyword Research & Editorial Calendar */}
+          <KeywordCalendarSection />
+
+          {/* 13. Global Languages Showcase */}
           <GlobalLanguagesShowcase />
-          <RealExportAndValueSection />
+
+          {/* 14. (3rd-to-Last) Portable Exports — Upgraded Design */}
+          <PortableExportsSection />
+
+          {/* 15. (2nd-to-Last) Built for Teams & Creators */}
+          <AudiencePersonaCardsSection />
         </div>
 
-        {/* 10. Infinite Discovery Marquee + Editorial Photo Persona Cards */}
-        <EditorialFloatingShowcase />
-
-        {/* 11. Balanced Row-Synced Smooth FAQ Accordion */}
+        {/* 16. (Last) Balanced Row-Synced Smooth FAQ Accordion */}
         <WriterFaqSection faqs={faqs} />
 
         <section className={s.closing} aria-labelledby="writer-start">
           <div>
             <h2 id="writer-start">Start with your next article topic</h2>
-            <p>Combine automated internal/external E-E-A-T linking with your Author Profile and native-language directives to publish high-authority articles.</p>
+            <p>
+              Combine automated internal/external E-E-A-T linking with your Author Profile and
+              native-language directives to publish high-authority articles.
+            </p>
           </div>
           <div className={s.closingActions}>
             <Link href={standaloneWriterUrl()} prefetch={false} className={s.primary}>

@@ -103,11 +103,11 @@ const AUDIENCE_CARDS = [
   },
 ];
 
-export function EditorialFloatingShowcase() {
+export function SearchSurfacesMarqueeSection() {
   const marqueeItems = [...MARQUEE_PLATFORMS, ...MARQUEE_PLATFORMS];
 
   return (
-    <div className="my-16 space-y-16 sm:my-24 sm:space-y-24">
+    <section aria-label="Search and AI discovery platforms" className="py-4 sm:py-6">
       <style>{`
         @keyframes discoveryMarquee {
           0% { transform: translateX(0); }
@@ -123,105 +123,113 @@ export function EditorialFloatingShowcase() {
         }
       `}</style>
 
-      {/* ── PART 1: FULL-SCALE INFINITE DISCOVERY MARQUEE ────────────────── */}
-      <section aria-label="Search and AI discovery platforms">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4A6CF7] dark:text-[#93B4FF]">
-            Multi-Engine Discovery
-          </p>
-          <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            Engineered to be cited across every modern search surface
-          </h2>
+      <div className="mx-auto max-w-2xl text-center">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4A6CF7] dark:text-[#93B4FF]">
+          Multi-Engine Discovery
+        </p>
+        <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+          Engineered to be cited across every modern search surface
+        </h2>
+      </div>
+
+      <div className="relative mt-8 overflow-hidden py-2">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-14 bg-gradient-to-r from-[#f7f8fc] to-transparent dark:from-[#080d1a] sm:w-24"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l from-[#f7f8fc] to-transparent dark:from-[#080d1a] sm:w-24"
+        />
+
+        <div className="discovery-marquee-track gap-4">
+          {marqueeItems.map((platform, idx) => (
+            <div
+              key={`${platform.id}-${idx}`}
+              className="flex h-[96px] w-[275px] shrink-0 items-center gap-4 rounded-2xl border border-slate-200/90 bg-white px-5 shadow-xs transition hover:border-[#5271FF]/45 dark:border-slate-800 dark:bg-[#111827]"
+            >
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-slate-200/80 bg-slate-50 dark:border-slate-700/80 dark:bg-[#0B1120]">
+                {platform.svg}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                  {platform.label}
+                </p>
+                <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-slate-500 dark:text-slate-400">
+                  {platform.note}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
+      </div>
+    </section>
+  );
+}
 
-        <div className="relative mt-8 overflow-hidden py-2">
-          {/* Left & Right Edge Fade Masks */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-14 bg-gradient-to-r from-[#f7f8fc] to-transparent dark:from-[#080d1a] sm:w-24"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l from-[#f7f8fc] to-transparent dark:from-[#080d1a] sm:w-24"
-          />
+export function AudiencePersonaCardsSection() {
+  return (
+    <section aria-labelledby="audience-heading" className="py-4 sm:py-6">
+      <div className="mx-auto max-w-2xl text-center">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4A6CF7] dark:text-[#93B4FF]">
+          Who Publishes With Studio
+        </p>
+        <h2
+          id="audience-heading"
+          className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
+        >
+          Built for teams and creators who publish to grow
+        </h2>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+          Whether you manage one flagship site or twenty client domains, Studio adapts to your Brand
+          DNA and editorial standards.
+        </p>
+      </div>
 
-          <div className="discovery-marquee-track gap-4">
-            {marqueeItems.map((platform, idx) => (
+      <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+        {AUDIENCE_CARDS.map((card) => {
+          const Icon = card.icon;
+          return (
+            <div
+              key={card.role}
+              className="group relative h-[320px] overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-900 shadow-md dark:border-slate-800"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={card.image}
+                alt={card.role}
+                loading="lazy"
+                className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.04]"
+              />
               <div
-                key={`${platform.id}-${idx}`}
-                className="flex h-[96px] w-[275px] shrink-0 items-center gap-4 rounded-2xl border border-slate-200/90 bg-white px-5 shadow-xs transition hover:border-[#5271FF]/45 dark:border-slate-800 dark:bg-[#111827]"
-              >
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-slate-200/80 bg-slate-50 dark:border-slate-700/80 dark:bg-[#0B1120]">
-                  {platform.svg}
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/45 to-slate-950/10"
+              />
+              <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
+                  <Icon className="h-3 w-3" />
+                  {card.tag}
                 </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                    {platform.label}
-                  </p>
-                  <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-slate-500 dark:text-slate-400">
-                    {platform.note}
-                  </p>
-                </div>
+                <h3 className="mt-2.5 text-lg font-extrabold leading-snug tracking-tight text-white">
+                  {card.role}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-200/90">
+                  {card.subtitle}
+                </p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
-      {/* ── PART 2: ELEVATED EDITORIAL PHOTO PERSONA CARDS ──────────────── */}
-      <section aria-labelledby="audience-heading">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4A6CF7] dark:text-[#93B4FF]">
-            Who Publishes With Studio
-          </p>
-          <h2
-            id="audience-heading"
-            className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
-          >
-            Built for teams and creators who publish to grow
-          </h2>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            Whether you manage one flagship site or twenty client domains,
-            Studio adapts to your Brand DNA and editorial standards.
-          </p>
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-          {AUDIENCE_CARDS.map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.role}
-                className="group relative h-[320px] overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-900 shadow-md dark:border-slate-800"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={card.image}
-                  alt={card.role}
-                  loading="lazy"
-                  className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.04]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/45 to-slate-950/10"
-                />
-                <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
-                    <Icon className="h-3 w-3" />
-                    {card.tag}
-                  </span>
-                  <h3 className="mt-2.5 text-lg font-extrabold leading-snug tracking-tight text-white">
-                    {card.role}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-200/90">
-                    {card.subtitle}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+export function EditorialFloatingShowcase() {
+  return (
+    <div className="my-16 space-y-16 sm:my-24 sm:space-y-24">
+      <SearchSurfacesMarqueeSection />
+      <AudiencePersonaCardsSection />
     </div>
   );
 }
