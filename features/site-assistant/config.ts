@@ -3,23 +3,24 @@ export const SITE_ASSISTANT_BASE_URL = "https://doitwithai.tools";
 
 export const SITE_ASSISTANT_STARTERS = [
   "Find an AI tool for my task",
-  "Find the right AI SEO guide",
-  "Show me the free AI resources",
+  "What can I do in My DIY Studio?",
+  "Show me SEO & content prompt packs",
   "How can I contact Sufian?",
 ] as const;
 
 export const SITE_ASSISTANT_WELCOME =
-  "How can I help you put AI to work? I can find a tool, suggest a practical guide, or recommend a free resource.";
+  "How can I help you put AI to work? I can find a tool, guide you through My DIY Studio, suggest prompt packs, or recommend an SEO guide.";
 
 export const SITE_PROFILE_FACTS = {
   identity:
-    "Do It With AI Tools is a modern AI hub founded by Sufian Mustafa. It helps creators, SEO specialists, marketers, developers, and businesses use AI for SEO, content improvement, productivity, and sustainable digital growth.",
+    "Do It With AI Tools (doitwithai.tools) is an all-in-one AI SEO, AEO/GEO, and Content Studio founded by Sufian Mustafa. It helps solo founders, creators, SEO specialists, marketers, developers, and agencies execute search visibility, content production, and social distribution from one site-aware platform.",
   scope: [
-    "AI-assisted SEO and content optimization",
-    "AEO and GEO alongside traditional SEO",
-    "AI tool reviews and practical tutorials",
-    "Free prompts, templates, tools, videos, and downloadable resources",
-    "AI-supported coding, productivity, and learning workflows",
+    "My DIY Studio (/studio): Brand DNA onboarding, On-Page SEO, Technical SEO, Off-Page SEO, Keyword Research, Content Planner, Social & Email Distribution, and Brand Strategist AI Agent",
+    "AI Content Writer Studio (/ai-content-writer): Brand-grounded, SEO & AEO-ready article drafting with internal links and visuals",
+    "100+ Free Browser & Portable Offline (.ZIP) AI Tools (/tools & /tools/downloadable-ai-tools) with Bring Your Own Key (BYOK) privacy",
+    "650+ Engineered SEO, Content, AEO/GEO, Technical & B2B Prompt Libraries (/prompts)",
+    "AI SEO, AEO, and GEO strategy guides, tutorials, and tool reviews (/ai-seo, /ai-tools, /ai-code, /ai-learn-earn, /blogs)",
+    "Free AI Resources library (/free-ai-resources) and instant Global Search (/search or Cmd/Ctrl+K)",
   ],
   contact: {
     email: "contact@doitwithai.tools",
@@ -34,12 +35,11 @@ export const SITE_PROFILE_FACTS = {
       "Founder of Do It With AI Tools, SEO specialist, AI SEO strategist, content writer, and Next.js developer based in Pakistan.",
   },
   technology: [
-    "Next.js App Router and React frontend",
-    "Sanity headless CMS for structured publishing",
-    "Tailwind CSS for the interface",
-    "Vercel deployment and analytics",
-    "Redis and React Query caching where appropriate",
-    "Gemini with live published Sanity content and the tools registry for the website assistant",
+    "Next.js App Router, React, and TypeScript frontend",
+    "Cloudflare Workers edge deployment and caching",
+    "Sanity headless CMS for published articles and free resources",
+    "Tailwind CSS with full Light and Dark mode support",
+    "Gemini-powered Site Assistant grounded in live Sanity content, Studio workbenches, tools registry, prompt libraries, and FAQs",
   ],
   social: [
     ["YouTube", "https://www.youtube.com/@doitwithaitools"],
@@ -62,7 +62,7 @@ URL: ${SITE_ASSISTANT_BASE_URL}
 ## Identity
 ${facts.identity}
 
-## Topics covered
+## Platform capabilities & hubs
 ${facts.scope.map((item) => `- ${item}`).join("\n")}
 
 ## Contact
@@ -83,7 +83,7 @@ ${facts.technology.map((item) => `- ${item}`).join("\n")}
 ${facts.social.map(([name, url]) => `- ${name}: ${url}`).join("\n")}
 
 ## Assistant boundaries
-- Answer questions about this website, its published subjects, resources, tools, author, contact options, and public technology overview.
+- Answer questions about this website, My DIY Studio, AI Content Writer, tools, prompt libraries, FAQs, published guides, free resources, author, contact options, and public technology overview.
 - Recommend the most relevant internal page when the knowledge base supports it.
 - Do not claim access to private analytics, user accounts, unpublished drafts, email inboxes, private CMS data, or internal credentials.
 - Direct consultation, partnership, support, or personal-contact requests to the contact form.

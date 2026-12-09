@@ -4,10 +4,13 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import ToolUtilityMenu from "./ToolUtilityMenu";
+import StudioPromoBanner, {
+  type StudioPromoOverride,
+} from "./StudioPromoBanner";
 import { useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 
 export interface ToolLandingHeroProps {
-  /** Tool slug used for Do It AI and Embed/PC App deep links. */
+  /** Tool slug used for Studio routing, Do It AI, and Embed/PC App deep links. */
   slug: string;
   /** Plain single-string H1 title (prevents JSX span missing-space bugs). */
   title: string;
@@ -21,6 +24,8 @@ export interface ToolLandingHeroProps {
   workspaceId?: string;
   /** Set true if the child tool already renders its own crisp white outer card. */
   unwrapWorkspaceCard?: boolean;
+  /** Optional per-tool override for the unified Studio promo card, or `false` to hide it. */
+  studioPromo?: StudioPromoOverride | false;
   /** Interactive tool workspace rendered directly above the fold. */
   children: React.ReactNode;
 }
@@ -33,6 +38,7 @@ export default function ToolLandingHero({
   categoryHref = "/tools",
   workspaceId = "tool-studio-workspace",
   unwrapWorkspaceCard = false,
+  studioPromo,
   children,
 }: ToolLandingHeroProps) {
   const transferred = useTransferredToolRuntime();
@@ -54,7 +60,7 @@ export default function ToolLandingHero({
       {/* Matte charcoal Ahrefs-style top hero band */}
       <div className="bg-[#14171D] pb-28 pt-8 text-white sm:pb-32 sm:pt-10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          {/* Row 1: Minimal Breadcrumb / Back Navigation (left) + Option A Utility Actions (right) */}
+          {/* Row 1: Minimal Breadcrumb / Back Navigation (left) + Studio & Utility Actions (right) */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             {isTransferred ? (
               transferred?.onBack && transferred.backLabel ? (
@@ -135,6 +141,14 @@ export default function ToolLandingHero({
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-[0_20px_50px_rgba(15,23,42,0.12)] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
             {children}
           </div>
+        )}
+
+        {/* Unified Studio Internal-Linking Promotional Card (suppressed in embeds & transferred sites) */}
+        {studioPromo !== false && !isTransferred && (
+          <StudioPromoBanner
+            slug={slug}
+            override={studioPromo || undefined}
+          />
         )}
       </div>
     </section>
