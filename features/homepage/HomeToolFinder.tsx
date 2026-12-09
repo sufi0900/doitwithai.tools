@@ -137,23 +137,23 @@ export default function HomeToolFinder() {
           ))}
         </div>
 
-        {/* Integrated Compact Portable Offline & Embed Pack Callout */}
-        <div className="mt-10 rounded-3xl border border-slate-300/90 bg-[#f4f7fc] p-6 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-[#111827]">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-2xl">
+        {/* Integrated Visual Portable Offline & Embed Pack Window */}
+        <div className="mt-10 rounded-3xl border border-slate-300/90 bg-[#f4f7fc] p-6 shadow-[0_16px_42px_-20px_rgba(15,23,42,0.16)] sm:p-8 dark:border-slate-800 dark:bg-[#111827] dark:shadow-[0_20px_48px_-22px_rgba(0,0,0,0.7)]">
+          <div className="grid gap-7 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold tracking-wide text-[#4361EE] uppercase dark:border-[#5271FF]/40 dark:bg-[#5271FF]/20 dark:text-[#a8b8ff]">
                 <Laptop className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Portable Offline &amp; Embed Apps</span>
               </div>
-              <h3 className="mt-3 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
+              <h3 className="mt-3 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
                 Download &amp; run 90+ AI SEO tools locally on your PC — or embed on your site
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                 Every tool exports as a 1-click <code>.ZIP</code> bundle containing{" "}
                 <code>Run-Tool.html</code>, React TSX code, and a setup guide—with zero
                 terminal commands and built-in Cloud API or BYOK support.
               </p>
-              <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
                   Zero installation
@@ -167,17 +167,58 @@ export default function HomeToolFinder() {
                   Gemini &amp; OpenAI BYOK
                 </span>
               </div>
+              <div className="mt-6">
+                <Link
+                  href="/tools/downloadable-ai-tools"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#3B6EF5] px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#2E5CE0]"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Browse &amp; Download 90+ Portable Tools</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
 
-            <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row lg:flex-col">
-              <Link
-                href="/tools/downloadable-ai-tools"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#3B6EF5] px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#2E5CE0]"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span>Download Portable Tools</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+            {/* Right Visual Package Window Preview */}
+            <div className="min-w-0 lg:col-span-5">
+              <div className="rounded-2xl border border-slate-300/90 bg-white p-4 shadow-md dark:border-slate-700/80 dark:bg-[#0B1120]">
+                <div className="flex items-center justify-between border-b border-slate-200/90 pb-2.5 dark:border-slate-800">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+                    <span className="ml-1.5 font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      Run-Tool.html
+                    </span>
+                  </div>
+                  <span className="rounded-full bg-[#5271FF]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#4361EE] dark:bg-[#5271FF]/20 dark:text-[#b4c2ff]">
+                    STANDALONE APP
+                  </span>
+                </div>
+
+                <div className="mt-3.5 space-y-2.5 font-mono text-xs">
+                  <div className="rounded-xl border border-slate-200/90 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/90">
+                    <p className="break-all text-[11px] font-bold text-[#4361EE] dark:text-[#9aabff]">
+                      📦 on-page-ai-seo-analyzer-portable-pack.zip
+                    </p>
+                    <ul className="mt-2 space-y-1 text-[11px] text-slate-700 dark:text-slate-400">
+                      <li>├── 📄 Run-Tool.html (Full Interactive App)</li>
+                      <li>├── 📄 USER-MANUAL.md (Setup &amp; API Guide)</li>
+                      <li>├── ⚛️ React-Component.tsx (Next.js / Tailwind)</li>
+                      <li>└── 📝 Vibe-Coding-Prompts.md</li>
+                    </ul>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2 text-[11px] dark:border-slate-800 dark:bg-slate-900/90">
+                    <span className="font-sans text-slate-600 dark:text-slate-400">
+                      Cloud API + BYOK:
+                    </span>
+                    <span className="font-sans font-bold text-emerald-600 dark:text-emerald-400">
+                      ● Active Out-of-the-Box
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

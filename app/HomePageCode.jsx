@@ -2,8 +2,7 @@ import "../components/Hero/critical-hero.css";
 import "@/features/homepage/homepage.css";
 import dynamic from "next/dynamic";
 import Hero from "@/components/Hero";
-import HomeStudioPillars from "@/features/homepage/HomeStudioPillars";
-import HomeAuthorityWorkflow from "@/features/homepage/HomeAuthorityWorkflow";
+import HomeVisualShowcaseBand from "@/features/homepage/HomeVisualShowcaseBand";
 
 const HomeDoItAiSection = dynamic(
   () => import("@/features/homepage/HomeDoItAiSection"),
@@ -38,8 +37,7 @@ export default function HomePage({ initialServerData }) {
   return (
     <div className="w-full max-w-full overflow-x-clip">
       <Hero />
-      <HomeStudioPillars />
-      <HomeAuthorityWorkflow />
+      <HomeVisualShowcaseBand />
       <HomeDoItAiSection />
       <HomeTools />
       <HomeLearning articles={articles} />
