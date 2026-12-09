@@ -259,15 +259,31 @@ export default function HomeSocialDistributionHub() {
           0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.55; }
           100% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
         }
+        @keyframes socialDashFlow {
+          from { stroke-dashoffset: 0; }
+          to { stroke-dashoffset: -10.8; }
+        }
+        @keyframes socialActiveBeam {
+          from { stroke-dashoffset: 48; }
+          to { stroke-dashoffset: 0; }
+        }
         .social-node-pulse {
           animation: socialAmbientPulse 3.2s ease-in-out infinite;
         }
         .social-center-ring {
           animation: socialCenterRing 2.6s ease-out infinite;
         }
+        .social-spoke-dash {
+          animation: socialDashFlow 2.2s linear infinite;
+        }
+        .social-spoke-active-beam {
+          animation: socialActiveBeam 1.45s linear infinite;
+        }
         @media (prefers-reduced-motion: reduce) {
           .social-node-pulse,
-          .social-center-ring {
+          .social-center-ring,
+          .social-spoke-dash,
+          .social-spoke-active-beam {
             animation: none !important;
           }
         }
@@ -287,7 +303,7 @@ export default function HomeSocialDistributionHub() {
               className="pointer-events-none absolute top-1/2 left-1/2 h-[74%] w-[74%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-slate-300/60 dark:border-slate-800/90"
             />
 
-            {/* SVG Spokes + Ambient Pulses + Bright Active Signal Comet */}
+            {/* SVG Spokes: Animated Existing Dashes (Inactive) + Flowing Brand Blue Line (Active) */}
             <svg
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
@@ -296,32 +312,46 @@ export default function HomeSocialDistributionHub() {
             >
               {RADIAL_CHANNELS.map((ch, idx) => {
                 const active = idx === activeIdx;
-                const pathId = `spoke-${ch.id}`;
-                return (
-                  <g key={ch.id}>
-                    <path
-                      id={pathId}
-                      d={`M 50 50 L ${ch.xPct} ${ch.yPct}`}
-                      fill="none"
-                      stroke={active ? "#5271FF" : "rgba(100,116,139,0.26)"}
-                      strokeWidth={active ? "0.75" : "0.38"}
-                      strokeDasharray={active ? "none" : "1.5 1.5"}
-                    />
-                    {/* Ambient traveling pulse dot on every channel */}
-                    {!prefersReducedMotion && (
-                      <circle
-                        r={active ? "1.25" : "0.65"}
-                        fill={active ? "#5271FF" : "#94A3B8"}
-                        opacity={active ? "0.95" : "0.55"}
-                      >
-                        <animateMotion
-                          dur={active ? "1.35s" : `${3.2 + (idx % 4) * 0.45}s`}
-                          repeatCount="indefinite"
-                          path={`M 50 50 L ${ch.xPct} ${ch.yPct}`}
+                const d = `M 50 50 L ${ch.xPct} ${ch.yPct}`;
+
+                if (active) {
+                  return (
+                    <g key={ch.id}>
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="#5271FF"
+                        strokeWidth="0.82"
+                        strokeOpacity={prefersReducedMotion ? "0.9" : "0.34"}
+                        strokeLinecap="round"
+                      />
+                      {!prefersReducedMotion && (
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke="#5271FF"
+                          strokeWidth="1.05"
+                          strokeLinecap="round"
+                          strokeDasharray="14 34"
+                          className="social-spoke-active-beam"
                         />
-                      </circle>
-                    )}
-                  </g>
+                      )}
+                    </g>
+                  );
+                }
+
+                return (
+                  <path
+                    key={ch.id}
+                    d={d}
+                    fill="none"
+                    strokeWidth="0.48"
+                    strokeLinecap="round"
+                    strokeDasharray="1.8 1.8"
+                    className={`${
+                      prefersReducedMotion ? "" : "social-spoke-dash "
+                    }stroke-[#5271FF]/35 dark:stroke-slate-400/50`}
+                  />
                 );
               })}
             </svg>
