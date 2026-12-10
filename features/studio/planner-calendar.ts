@@ -27,10 +27,10 @@ export function plannerMonthDays(month: Date) {
 }
 
 export const calendarStatuses = {
-  idea: { label: "Draft", dot: "bg-slate-400" },
-  outlined: { label: "Draft", dot: "bg-slate-400" },
+  idea: { label: "Planned", dot: "bg-slate-400" },
+  outlined: { label: "Outlined", dot: "bg-slate-400" },
   drafting: { label: "In progress", dot: "bg-[#4F6BFF]" },
-  review: { label: "In review", dot: "bg-amber-500" },
+  review: { label: "Written", dot: "bg-amber-500" },
   scheduled: { label: "Scheduled", dot: "bg-violet-500" },
   published: { label: "Published", dot: "bg-emerald-500" },
 } satisfies Record<EditorialTaskStatus, { label: string; dot: string }>;
@@ -44,23 +44,49 @@ export interface UnifiedCalendarEntry {
   title: string;
   targetKeyword: string;
   dateKey: string; // YYYY-MM-DD in user's local timezone
-  timestampIso: string; // Best timestamp for display & sorting
+  timestampIso: string; // Honest primary timestamp for calendar placement & sorting
+  dateLabel: string; // e.g. "Written", "Published", "Scheduled for", "Last edited", "Target date"
+  createdAtIso?: string;
+  updatedAtIso?: string;
   timeLabel: string; // e.g., "8:12 PM"
   status: EditorialTaskStatus;
+  isCompletedArticle: boolean; // True when article is already written or published
+  canReschedule: boolean; // False for already-written or published articles
   scheduleMode?: PlannerScheduleMode;
   clusterRole?: PlannerClusterRole;
   wordCount?: number;
   urlSlug?: string;
 }
 
+export function normalizeEditorialKey(keyword?: string, title?: string): string {
+  return (keyword || title || "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 function mapArticleToCalendarStatus(
   article: StudioArticleEntry,
 ): EditorialTaskStatus {
-  if (article.job?.status === "scheduled") return "scheduled";
   if (article.status === "published") return "published";
   if (article.status === "written") return "review";
+  if (article.job?.status === "scheduled") return "scheduled";
   if (article.status === "in-progress") return "drafting";
   return "idea";
+}
+
+export function resolvePlannerItemStatus(
+  item: EditorialPlannerItem,
+  linkedArticle?: StudioArticleEntry,
+  linkedJob?: WriterJobSummary,
+): EditorialTaskStatus {
+  if (linkedArticle?.status === "published") return "published";
+  if (linkedArticle?.status === "written") return "review";
+  if (linkedJob?.status === "scheduled") return "scheduled";
+  if (
+    linkedArticle?.status === "in-progress" ||
+    (linkedJob && ["queued", "running", "planning", "drafting"].includes(linkedJob.status))
+  ) {
+    return "drafting";
+  }
+  return item.status;
 }
 
 export function buildUnifiedCalendarEntries({
@@ -76,77 +102,129 @@ export function buildUnifiedCalendarEntries({
 }): UnifiedCalendarEntry[] {
   const entries: UnifiedCalendarEntry[] = [];
   const articleById = new Map<string, StudioArticleEntry>();
+  const articleBySemanticKey = new Map<string, StudioArticleEntry>();
+
+  const articleRank = (a: StudioArticleEntry) =>
+    a.status === "published" ? 4 : a.status === "written" ? 3 : a.status === "in-progress" ? 2 : 1;
+
   for (const article of articles) {
     articleById.set(article.projectId, article);
+    const keys = [
+      normalizeEditorialKey(article.primaryKeyword),
+      normalizeEditorialKey(article.title),
+    ].filter(Boolean);
+    for (const key of keys) {
+      const existing = articleBySemanticKey.get(key);
+      if (
+        !existing ||
+        articleRank(article) > articleRank(existing) ||
+        (articleRank(article) === articleRank(existing) &&
+          (article.updatedAtIso || "") > (existing.updatedAtIso || ""))
+      ) {
+        articleBySemanticKey.set(key, article);
+      }
+    }
   }
+
   const jobById = new Map<string, WriterJobSummary>();
   for (const job of jobs) {
     jobById.set(job.projectId, job);
   }
 
-  const normalizeEntryKey = (keyword?: string, title?: string) =>
-    (keyword || title || "").trim().toLowerCase().replace(/\s+/g, " ");
-
   const seenProjectIds = new Set<string>();
   const seenSemanticKeys = new Set<string>();
 
   for (const item of plannerItems) {
-    const linkedArticle = item.articleProjectId
-      ? articleById.get(item.articleProjectId)
-      : undefined;
-    const linkedJob = item.articleProjectId
-      ? jobById.get(item.articleProjectId)
-      : undefined;
+    const linkedArticle =
+      (item.articleProjectId ? articleById.get(item.articleProjectId) : undefined) ||
+      articleBySemanticKey.get(normalizeEditorialKey(item.targetKeyword)) ||
+      articleBySemanticKey.get(normalizeEditorialKey(item.title));
+
+    const resolvedProjectId = linkedArticle?.projectId || item.articleProjectId;
+    const linkedJob =
+      linkedArticle?.job || (resolvedProjectId ? jobById.get(resolvedProjectId) : undefined);
 
     const resolvedKeyword = linkedArticle?.primaryKeyword || item.targetKeyword;
     const resolvedTitle = linkedArticle?.title || item.title;
-    const semanticKey = normalizeEntryKey(resolvedKeyword, resolvedTitle);
+    const semanticKey = normalizeEditorialKey(resolvedKeyword, resolvedTitle);
 
-    if (item.articleProjectId && seenProjectIds.has(item.articleProjectId)) continue;
+    if (resolvedProjectId && seenProjectIds.has(resolvedProjectId)) continue;
     if (semanticKey && seenSemanticKeys.has(semanticKey)) continue;
 
-    if (item.articleProjectId) {
-      seenProjectIds.add(item.articleProjectId);
+    if (resolvedProjectId) seenProjectIds.add(resolvedProjectId);
+    if (semanticKey) seenSemanticKeys.add(semanticKey);
+
+    const status = resolvePlannerItemStatus(item, linkedArticle, linkedJob);
+    const isCompletedArticle =
+      status === "published" ||
+      status === "review" ||
+      linkedArticle?.status === "written" ||
+      linkedArticle?.status === "published";
+
+    const canReschedule = !isCompletedArticle;
+
+    // Pick the honest date & label for this item's actual lifecycle state:
+    // Completed (written/published) articles MUST appear on the date they were
+    // actually written/published, never on a stale future scheduled slot.
+    let bestIso = item.updatedAtIso;
+    let dateKey = item.dueDate || localDateKeyFromIso(item.updatedAtIso, timeZone);
+    let dateLabel = "Target date";
+    let showTime = false;
+
+    if (status === "published") {
+      bestIso = item.publishedAtIso || linkedArticle?.updatedAtIso || item.updatedAtIso;
+      dateKey = localDateKeyFromIso(bestIso, timeZone) || item.dueDate || calendarDateKey(new Date());
+      dateLabel = "Published";
+      showTime = Boolean(bestIso);
+    } else if (isCompletedArticle) {
+      bestIso = linkedArticle?.updatedAtIso || linkedArticle?.createdAtIso || item.updatedAtIso;
+      dateKey = localDateKeyFromIso(bestIso, timeZone) || item.dueDate || calendarDateKey(new Date());
+      dateLabel = "Written";
+      showTime = Boolean(bestIso);
+    } else if (status === "scheduled") {
+      bestIso = linkedJob?.scheduledFor || item.scheduledRunAtIso || item.updatedAtIso;
+      dateKey =
+        (linkedJob?.scheduledFor && localDateKeyFromIso(linkedJob.scheduledFor, timeZone)) ||
+        (item.scheduledRunAtIso && localDateKeyFromIso(item.scheduledRunAtIso, timeZone)) ||
+        item.dueDate ||
+        localDateKeyFromIso(bestIso, timeZone);
+      dateLabel = "Scheduled for";
+      showTime = Boolean(linkedJob?.scheduledFor || item.scheduledRunAtIso);
+    } else if (status === "drafting") {
+      bestIso = linkedArticle?.updatedAtIso || item.updatedAtIso;
+      dateKey =
+        (linkedArticle?.updatedAtIso && localDateKeyFromIso(linkedArticle.updatedAtIso, timeZone)) ||
+        item.dueDate ||
+        localDateKeyFromIso(bestIso, timeZone);
+      dateLabel = "Last edited";
+      showTime = Boolean(linkedArticle?.updatedAtIso);
+    } else {
+      bestIso = item.scheduledRunAtIso || item.updatedAtIso;
+      dateKey =
+        item.dueDate ||
+        (item.scheduledRunAtIso && localDateKeyFromIso(item.scheduledRunAtIso, timeZone)) ||
+        localDateKeyFromIso(bestIso, timeZone);
+      dateLabel = "Target date";
+      showTime = Boolean(item.scheduledRunAtIso);
     }
-    if (semanticKey) {
-      seenSemanticKeys.add(semanticKey);
-    }
-
-    const bestIso =
-      linkedJob?.scheduledFor ||
-      item.scheduledRunAtIso ||
-      item.publishedAtIso ||
-      linkedArticle?.updatedAtIso ||
-      item.updatedAtIso;
-
-    const dateKey =
-      (linkedJob?.scheduledFor && localDateKeyFromIso(linkedJob.scheduledFor, timeZone)) ||
-      (item.scheduledRunAtIso && localDateKeyFromIso(item.scheduledRunAtIso, timeZone)) ||
-      item.dueDate ||
-      localDateKeyFromIso(bestIso, timeZone);
-
-    const status: EditorialTaskStatus =
-      linkedArticle?.status === "published"
-        ? "published"
-        : linkedJob?.status === "scheduled"
-          ? "scheduled"
-          : item.status;
 
     entries.push({
       id: item.id,
       source: linkedArticle ? "both" : "planner",
       plannerItem: item,
       article: linkedArticle,
-      articleProjectId: item.articleProjectId,
-      title: linkedArticle?.title || item.title,
-      targetKeyword: linkedArticle?.primaryKeyword || item.targetKeyword,
+      articleProjectId: resolvedProjectId,
+      title: resolvedTitle,
+      targetKeyword: resolvedKeyword,
       dateKey,
       timestampIso: bestIso,
-      timeLabel:
-        item.scheduledRunAtIso || linkedJob?.scheduledFor || linkedArticle?.updatedAtIso
-          ? formatCompactTime(bestIso, timeZone)
-          : "",
+      dateLabel,
+      createdAtIso: linkedArticle?.createdAtIso,
+      updatedAtIso: linkedArticle?.updatedAtIso || item.updatedAtIso,
+      timeLabel: showTime && bestIso ? formatCompactTime(bestIso, timeZone) : "",
       status,
+      isCompletedArticle,
+      canReschedule,
       scheduleMode: item.scheduleMode,
       clusterRole: item.clusterRole,
       wordCount: linkedArticle?.wordCount,
@@ -155,13 +233,34 @@ export function buildUnifiedCalendarEntries({
   }
 
   for (const article of articles) {
-    const articleSemanticKey = normalizeEntryKey(article.primaryKeyword, article.title);
+    const articleSemanticKey = normalizeEditorialKey(article.primaryKeyword, article.title);
     if (seenProjectIds.has(article.projectId)) continue;
     if (articleSemanticKey && seenSemanticKeys.has(articleSemanticKey)) continue;
     seenProjectIds.add(article.projectId);
     if (articleSemanticKey) seenSemanticKeys.add(articleSemanticKey);
-    const bestIso = article.job?.scheduledFor || article.updatedAtIso;
+
+    const status = mapArticleToCalendarStatus(article);
+    const isCompletedArticle =
+      status === "published" ||
+      status === "review" ||
+      article.status === "written" ||
+      article.status === "published";
+    const canReschedule = !isCompletedArticle;
+
+    const bestIso =
+      status === "scheduled" && article.job?.scheduledFor
+        ? article.job.scheduledFor
+        : article.updatedAtIso;
     const dateKey = localDateKeyFromIso(bestIso, timeZone) || calendarDateKey(new Date());
+    const dateLabel =
+      status === "published"
+        ? "Published"
+        : isCompletedArticle
+          ? "Written"
+          : status === "scheduled"
+            ? "Scheduled for"
+            : "Last edited";
+
     entries.push({
       id: `writer-${article.projectId}`,
       source: "writer",
@@ -171,8 +270,13 @@ export function buildUnifiedCalendarEntries({
       targetKeyword: article.primaryKeyword,
       dateKey,
       timestampIso: bestIso,
+      dateLabel,
+      createdAtIso: article.createdAtIso,
+      updatedAtIso: article.updatedAtIso,
       timeLabel: formatCompactTime(bestIso, timeZone),
-      status: mapArticleToCalendarStatus(article),
+      status,
+      isCompletedArticle,
+      canReschedule,
       wordCount: article.wordCount,
       urlSlug: article.urlSlug,
     });

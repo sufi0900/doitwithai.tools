@@ -275,9 +275,10 @@ export function StudioPlannerCalendar({
             {dayLabel.format(day)} ({shownItems.length})
           </h3>
           <div className="hidden flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 sm:flex">
+            <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-slate-400" /> Planned</span>
             <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-violet-500" /> Scheduled</span>
             <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-[#4F6BFF]" /> In progress</span>
-            <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-amber-500" /> In review</span>
+            <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-amber-500" /> Written</span>
             <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-emerald-500" /> Published</span>
           </div>
         </div>

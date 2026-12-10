@@ -1,6 +1,51 @@
 import { browserAccounts } from "@/features/tools-workspace/supabase";
 import { accountStorageGeneration, currentAccountId } from "@/lib/auth/session-isolation";
+import type { ArticleTrashMeta } from "@/lib/blog-writer/canonical-state";
 import type { Project } from "./types";
+
+export const WRITER_TRASH_RETENTION_DAYS = 7;
+export const WRITER_DB_PURGE_GRACE_DAYS = 3;
+const DAY_MS = 86_400_000;
+
+export function buildTrashMeta(nowMs = Date.now()): ArticleTrashMeta {
+  return {
+    deletedAtIso: new Date(nowMs).toISOString(),
+    trashExpiresAtIso: new Date(nowMs + WRITER_TRASH_RETENTION_DAYS * DAY_MS).toISOString(),
+  };
+}
+
+export function buildPermanentDeleteMeta(
+  existing?: ArticleTrashMeta,
+  nowMs = Date.now(),
+): ArticleTrashMeta {
+  const nowIso = new Date(nowMs).toISOString();
+  return {
+    deletedAtIso: existing?.deletedAtIso || nowIso,
+    trashExpiresAtIso: existing?.trashExpiresAtIso || nowIso,
+    permanentlyDeletedAtIso: nowIso,
+    dbPurgeAfterIso: new Date(nowMs + WRITER_DB_PURGE_GRACE_DAYS * DAY_MS).toISOString(),
+  };
+}
+
+export function isProjectPermanentlyDeleted(
+  project: { trashMeta?: ArticleTrashMeta } | null | undefined,
+  nowMs = Date.now(),
+): boolean {
+  const meta = project?.trashMeta;
+  if (!meta) return false;
+  if (meta.permanentlyDeletedAtIso) return true;
+  const expiresMs = Date.parse(meta.trashExpiresAtIso || "");
+  return Number.isFinite(expiresMs) && nowMs >= expiresMs;
+}
+
+export function isProjectInTrash(
+  project: { trashMeta?: ArticleTrashMeta } | null | undefined,
+  nowMs = Date.now(),
+): boolean {
+  const meta = project?.trashMeta;
+  if (!meta?.deletedAtIso) return false;
+  return !isProjectPermanentlyDeleted(project, nowMs);
+}
 
 async function writerCloudScope() {
   const userId = currentAccountId();
@@ -25,18 +70,57 @@ export async function saveWriterCloudCopy(project: Project) {
   if (!scope.current() || error) throw new Error("The cloud copy could not be saved. Your local draft is still available.");
 }
 
+async function upsertWriterCloudBestEffort(project: Project): Promise<void> {
+  const scope = await writerCloudScope();
+  if (!scope) return;
+  try {
+    if (new Blob([JSON.stringify(project)]).size > 3_500_000) return;
+    const { error } = await scope.client.from("writer_cloud_projects").upsert({
+      user_id: scope.userId,
+      project_id: project.projectId,
+      payload: project,
+      saved_at: new Date().toISOString(),
+    }, { onConflict: "user_id,project_id" }).abortSignal(AbortSignal.timeout(8_000));
+    if (error && !isIgnorableCloudDeleteError(error as { code?: string; message?: string; status?: number })) {
+      console.warn("[writer-cloud] non-fatal cloud sync warning:", error.message);
+    }
+  } catch (err) {
+    console.warn("[writer-cloud] cloud sync skipped:", err instanceof Error ? err.message : err);
+  }
+}
+
+export async function softDeleteWriterCloudCopy(project: Project): Promise<void> {
+  await upsertWriterCloudBestEffort(project);
+}
+
+export async function restoreWriterCloudCopy(project: Project): Promise<void> {
+  await upsertWriterCloudBestEffort(project);
+}
+
+export async function permanentlyDeleteWriterCloudCopy(project: Project): Promise<void> {
+  const tombstoned: Project = {
+    ...project,
+    trashMeta: buildPermanentDeleteMeta(project.trashMeta),
+  };
+  await upsertWriterCloudBestEffort(tombstoned);
+}
+
 export async function listWriterCloudCopies(): Promise<Project[]> {
   const scope = await writerCloudScope();
   if (!scope) return [];
   const projects: Project[] = [];
   const timeout = AbortSignal.timeout(8_000);
+  const nowMs = Date.now();
   for (let offset = 0; ; offset += 25) {
     const { data, error } = await scope.client.from("writer_cloud_projects")
       .select("project_id,payload").eq("user_id", scope.userId)
       .order("project_id").range(offset, offset + 24).abortSignal(timeout);
     if (!scope.current() || error) return [];
     for (const row of data) {
-      if (row.payload?.projectId === row.project_id) projects.push(row.payload as Project);
+      const payload = row.payload as Project | undefined;
+      if (payload?.projectId === row.project_id && !isProjectPermanentlyDeleted(payload, nowMs)) {
+        projects.push(payload);
+      }
     }
     if (data.length < 25) return projects;
   }
@@ -48,7 +132,10 @@ export async function readWriterCloudCopy(projectId: string): Promise<Project | 
   const { data, error } = await scope.client.from("writer_cloud_projects").select("payload")
     .eq("user_id", scope.userId).eq("project_id", projectId)
     .abortSignal(AbortSignal.timeout(8_000)).maybeSingle();
-  return scope.current() && !error && data?.payload?.projectId === projectId ? data.payload as Project : undefined;
+  const payload = data?.payload as Project | undefined;
+  return scope.current() && !error && payload?.projectId === projectId && !isProjectPermanentlyDeleted(payload)
+    ? payload
+    : undefined;
 }
 
 function isIgnorableCloudDeleteError(error: { code?: string; message?: string; status?: number } | null): boolean {
