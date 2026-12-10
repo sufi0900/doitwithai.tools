@@ -10,6 +10,7 @@ import {
 import {
   appendWriterJobLog,
   isWriterJobActive,
+  isWriterJobPending,
   summarizeWriterJob,
   type WriterJobLogEntry,
   type WriterJobStatus,
@@ -159,7 +160,25 @@ type Job = WriterJobView & {
   attempts: number;
   revision: number;
   runAfter: number;
+  deferrals?: number;
 };
+
+function hashOwnerJitterMs(owner: string): number {
+  let hash = 0;
+  for (let i = 0; i < owner.length; i++) {
+    hash = ((hash << 5) - hash + owner.charCodeAt(i)) | 0;
+  }
+  return (Math.abs(hash) % 240) * 1000; // 0 to 4 minutes deterministic spread
+}
+
+function snapScheduledRunMs(scheduledForIso: string, owner: string): number | null {
+  const parsed = new Date(scheduledForIso).getTime();
+  if (!Number.isFinite(parsed)) return null;
+  const fifteenMinMs = 15 * 60_000;
+  const snapped = Math.round(parsed / fifteenMinMs) * fifteenMinMs;
+  const withJitter = snapped + hashOwnerJitterMs(owner);
+  return withJitter > Date.now() + 30_000 ? withJitter : null;
+}
 type StoredSummary = WriterJobSummary & { runAfter: number };
 type Store = {
   get<T>(key: string): Promise<T | undefined>;
@@ -173,8 +192,17 @@ type Store = {
 export interface WriterJobService {
   list(): Promise<WriterJobSummary[]>;
   get(projectId: string): Promise<WriterJobView | null>;
-  start(owner: string, project: Project, prepareOutline: boolean): Promise<WriterJobView>;
-  change(id: string, operation: "pause" | "resume" | "delete"): Promise<WriterJobView | null>;
+  start(
+    owner: string,
+    project: Project,
+    prepareOutline: boolean,
+    options?: { scheduledFor?: string },
+  ): Promise<WriterJobView>;
+  change(
+    id: string,
+    operation: "pause" | "resume" | "delete" | "reschedule",
+    options?: { scheduledFor?: string },
+  ): Promise<WriterJobView | null>;
 }
 
 function view(job: Job): WriterJobView {
@@ -378,6 +406,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       job.attempts > 0 && job.status === "queued",
       job.subStep,
       resolvedMeta,
+      job.scheduledFor,
     );
     const checkpoint = this.storage.put({
       [jobKey(job.projectId)]: { ...job, ...summary, project },
@@ -390,15 +419,33 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     return { ...summary, project };
   }
 
-  async start(owner: string, project: Project, prepareOutline: boolean) {
-    const active = (await this.summaries()).filter((summary) => isWriterJobActive(summary.status));
+  async start(
+    owner: string,
+    project: Project,
+    prepareOutline: boolean,
+    options?: { scheduledFor?: string },
+  ) {
+    const allSummaries = await this.summaries();
+    const active = allSummaries.filter((summary) => isWriterJobActive(summary.status));
+    const scheduled = allSummaries.filter((summary) => summary.status === "scheduled");
     const existing = await this.storage.get<Job>(jobKey(project.projectId));
     if (existing && (existing.status !== "done" ||
         workspace(project).backgroundCheckpoint !== existing.updatedAt)) {
-      if (isWriterJobActive(existing.status)) await this.wakeAt(existing.runAfter);
+      if (isWriterJobPending(existing.status)) await this.wakeAt(existing.runAfter);
       return view(existing);
     }
-    if (active.length >= 3) throw new Error("You can queue three articles at a time.");
+
+    const scheduledMs = options?.scheduledFor
+      ? snapScheduledRunMs(options.scheduledFor, owner)
+      : null;
+
+    if (scheduledMs !== null) {
+      if (scheduled.length >= 15) {
+        throw new Error("You can keep up to 15 scheduled articles queued at once.");
+      }
+    } else if (active.length >= 3) {
+      throw new Error("You can queue three articles at a time.");
+    }
 
     const forceOutline = prepareOutline && !project.metaPack.metaDescription &&
       pendingSections(project).length === project.sections.length;
@@ -409,15 +456,23 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         : "outline";
     const subStep = defaultSubStepFor(step);
     const now = Date.now();
+    const initialStatus: WriterJobStatus = scheduledMs !== null ? "scheduled" : "queued";
+    const runAfter = scheduledMs !== null ? scheduledMs : now;
+    const scheduledFor = scheduledMs !== null ? new Date(scheduledMs).toISOString() : undefined;
     const queued = patchWorkspace(project, { run: { ...workspace(project).run, status: "planning", error: undefined } });
     return this.write({
-      ...summarizeWriterJob(queued, "queued", step, new Date(now).toISOString(), false, subStep),
-      project: queued, owner, forceOutline, runAfter: now,
+      ...summarizeWriterJob(queued, initialStatus, step, new Date(now).toISOString(), false, subStep, undefined, scheduledFor),
+      project: queued, owner, forceOutline, runAfter,
+      ...(scheduledFor ? { scheduledFor } : {}),
       attempts: 0, revision: (existing?.revision ?? 0) + 1,
-    }, queued, now + 100);
+    }, queued, scheduledMs !== null ? scheduledMs : now + 100);
   }
 
-  async change(id: string, operation: "pause" | "resume" | "delete") {
+  async change(
+    id: string,
+    operation: "pause" | "resume" | "delete" | "reschedule",
+    options?: { scheduledFor?: string },
+  ) {
     const atCapacity = operation === "resume" &&
       (await this.summaries()).filter((summary) => isWriterJobActive(summary.status)).length >= 3;
     const existing = await this.storage.get<Job>(jobKey(id));
@@ -428,23 +483,31 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       return null;
     }
     const job = { ...existing };
-    if (operation === "pause" && isWriterJobActive(job.status)) {
+    if (operation === "reschedule" && options?.scheduledFor && (job.status === "scheduled" || job.status === "paused" || job.status === "failed")) {
+      const snapped = snapScheduledRunMs(options.scheduledFor, job.owner);
+      if (!snapped) throw new Error("Choose a future date and time to reschedule.");
+      job.status = "scheduled";
+      job.runAfter = snapped;
+      job.scheduledFor = new Date(snapped).toISOString();
+      job.attempts = 0;
+    } else if (operation === "pause" && isWriterJobPending(job.status)) {
       job.status = "paused";
       if (this.active?.id === id) this.active.abort.abort();
-    } else if (operation === "resume" && (job.status === "failed" || job.status === "paused")) {
+    } else if (operation === "resume" && (job.status === "failed" || job.status === "paused" || job.status === "scheduled")) {
       if (atCapacity) throw new Error("You can queue three articles at a time.");
       job.status = "queued";
       job.attempts = 0;
       job.subStep = job.subStep || defaultSubStepFor(job.step);
       job.runAfter = Date.now();
+      job.scheduledFor = undefined;
     } else {
-      if (isWriterJobActive(existing.status)) await this.wakeAt(existing.runAfter);
+      if (isWriterJobPending(existing.status)) await this.wakeAt(existing.runAfter);
       return view(existing);
     }
     job.revision++;
     return this.write(job, patchWorkspace(job.project, {
       run: { ...workspace(job.project).run, status: job.status === "paused" ? "paused" : "planning", error: undefined },
-    }), job.status === "queued" ? job.runAfter + 100 : undefined);
+    }), isWriterJobPending(job.status) ? (job.status === "scheduled" ? job.runAfter : job.runAfter + 100) : undefined);
   }
 
   async alarm() {
@@ -452,18 +515,52 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       await this.wakeAt(Date.now() + 2_000);
       return;
     }
-    const active = (await this.summaries()).filter((job) => isWriterJobActive(job.status))
+    const pending = (await this.summaries()).filter((job) => isWriterJobPending(job.status))
       .sort((a, b) => a.runAfter - b.runAfter);
-    if (!active.length) return;
-    const next = active[0];
+    if (!pending.length) return;
+    const next = pending[0];
     if (next.runAfter > Date.now()) {
       await this.wakeAt(next.runAfter);
       return;
     }
 
-    const job = await this.storage.get<Job>(jobKey(next.projectId));
+    let job = await this.storage.get<Job>(jobKey(next.projectId));
+    if (job && job.status === "scheduled") {
+      const kv = this.kvBinding;
+      let deferred = false;
+      if (kv) {
+        try {
+          const rawCount = await kv.get("global:writer:active_window");
+          const currentCount = Number(rawCount || "0");
+          if (Number.isFinite(currentCount) && currentCount >= 12 && (job.deferrals ?? 0) < 3) {
+            const deferUntil = Date.now() + 20 * 60_000;
+            const deferrals = (job.deferrals ?? 0) + 1;
+            const logs = appendWriterJobLog(job.logs, {
+              ts: new Date().toISOString(),
+              step: job.subStep || "brief_policy",
+              level: "warn",
+              event: "circuit_breaker_deferred",
+              detail: `Deferred 20m due to API pool load (${deferrals}/3)`,
+            });
+            await this.write({ ...job, runAfter: deferUntil, deferrals, logs }, job.project, deferUntil);
+            deferred = true;
+          } else {
+            const nextCount = Number.isFinite(currentCount) ? currentCount + 1 : 1;
+            await kv.put("global:writer:active_window", String(nextCount), { expirationTtl: 60 });
+          }
+        } catch {
+          // Non-blocking KV check
+        }
+      }
+      if (!deferred) {
+        job = { ...job, status: "queued", attempts: 0, scheduledFor: undefined };
+        await this.write(job, job.project, Date.now() + 50);
+      } else {
+        job = null;
+      }
+    }
     if (job && isWriterJobActive(job.status)) await this.advance(job);
-    const remaining = (await this.summaries()).filter((summary) => isWriterJobActive(summary.status));
+    const remaining = (await this.summaries()).filter((summary) => isWriterJobPending(summary.status));
     if (remaining.length) await this.wakeAt(Math.max(Date.now() + 50, Math.min(...remaining.map((summary) => summary.runAfter))));
   }
 
