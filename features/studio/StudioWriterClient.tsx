@@ -45,6 +45,7 @@ import {
   getTimeZoneDisplayLabel,
   getValidQuarterHourOptionsForDate,
   getZonedDateTimeParts,
+  localDateKeyFromIso,
   isScheduledRunLocked,
   useAuthoritativeClock,
   zonedLocalDateTimeToUtcIso,
@@ -364,9 +365,20 @@ export default function StudioWriterClient() {
 
   const rescheduleBookedIsos = useMemo(() => {
     const excludeId = rescheduleTarget?.projectId;
+    const nowRef = clock.nowMs || Date.now();
+    const nonScheduledJobIds = new Set(
+      writingJobs.filter((j) => j.status !== "scheduled").map((j) => j.projectId),
+    );
+    const trashedIds = new Set(trashedArticles.map((a) => a.projectId));
     const isos: string[] = [];
     for (const job of writingJobs) {
-      if (job.status === "scheduled" && job.scheduledFor && job.projectId !== excludeId) {
+      if (
+        job.status === "scheduled" &&
+        job.scheduledFor &&
+        job.projectId !== excludeId &&
+        !trashedIds.has(job.projectId) &&
+        Date.parse(job.scheduledFor) > nowRef
+      ) {
         isos.push(job.scheduledFor);
       }
     }
@@ -374,13 +386,15 @@ export default function StudioWriterClient() {
       if (
         item.status === "scheduled" &&
         item.scheduledRunAtIso &&
-        item.articleProjectId !== excludeId
+        item.articleProjectId !== excludeId &&
+        !(item.articleProjectId && (nonScheduledJobIds.has(item.articleProjectId) || trashedIds.has(item.articleProjectId))) &&
+        Date.parse(item.scheduledRunAtIso) > nowRef
       ) {
         isos.push(item.scheduledRunAtIso);
       }
     }
     return isos;
-  }, [writingJobs, studio.plannerItems, rescheduleTarget?.projectId]);
+  }, [writingJobs, studio.plannerItems, trashedArticles, rescheduleTarget?.projectId, clock.nowMs]);
 
   const validRescheduleTimeOptions = useMemo(
     () =>
@@ -510,6 +524,8 @@ export default function StudioWriterClient() {
             : j,
         ),
       );
+      const nowIso = new Date().toISOString();
+      const todayKey = localDateKeyFromIso(nowIso, clientTimeZone) || nowIso.slice(0, 10);
       saveStudioStateOptimistic((prev) => ({
         ...prev,
         plannerItems: prev.plannerItems.map((item) =>
@@ -517,7 +533,10 @@ export default function StudioWriterClient() {
             ? {
                 ...item,
                 status: "drafting",
-                updatedAtIso: new Date().toISOString(),
+                scheduledRunAtIso: undefined,
+                scheduleMode: "plan_only",
+                dueDate: todayKey,
+                updatedAtIso: nowIso,
               }
             : item,
         ),
@@ -916,6 +935,39 @@ export default function StudioWriterClient() {
       const trashExpiresAtIso =
         trashed?.trashMeta?.trashExpiresAtIso ||
         new Date(Date.now() + 7 * 86_400_000).toISOString();
+      // Free any scheduled slot in Planner immediately so the Calendar & slot pickers reflect the deletion.
+      saveStudioStateOptimistic((prev) => {
+        let changed = false;
+        const nextItems = prev.plannerItems
+          .filter((item) => {
+            if (
+              item.articleProjectId === article.projectId &&
+              item.status === "scheduled" &&
+              item.scheduleMode === "auto_generate"
+            ) {
+              changed = true;
+              return false;
+            }
+            return true;
+          })
+          .map((item) => {
+            if (
+              item.articleProjectId === article.projectId &&
+              (item.status === "scheduled" || Boolean(item.scheduledRunAtIso))
+            ) {
+              changed = true;
+              return {
+                ...item,
+                status: "idea" as const,
+                scheduledRunAtIso: undefined,
+                scheduleMode: "plan_only" as const,
+                updatedAtIso: deletedAtIso,
+              };
+            }
+            return item;
+          });
+        return changed ? { ...prev, plannerItems: nextItems } : prev;
+      });
       setLocalArticles((previous) => previous.filter((a) => a.projectId !== article.projectId));
       setTrashedArticles((previous) => [
         { ...article, job: undefined, deletedAtIso, trashExpiresAtIso },
@@ -1838,6 +1890,13 @@ export default function StudioWriterClient() {
                     </div>
                   </>
                 )}
+
+                {availableRescheduleOptions.length === 0 &&
+                  !isScheduledRunLocked(rescheduleTarget.job?.scheduledFor, liveNowMs) && (
+                    <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">
+                      All remaining 15-minute slots on this date are booked. Choose another date.
+                    </p>
+                  )}
 
                 {rescheduleError && (
                   <p role="alert" className="mt-3 text-xs text-rose-600 dark:text-rose-400">
