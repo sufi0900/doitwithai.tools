@@ -1,6 +1,7 @@
 "use client";
 
 import { accountLocalStorage } from "@/lib/auth/session-isolation";
+import { DOITAI_CLOUD_SITE_ID, migrateLegacyJwtChatMetadata } from "@/lib/auth/jwt-metadata-hygiene";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -13,6 +14,7 @@ import { tools as catalogTools } from "@/features/tool-catalog/catalog";
 import { useWorkspace } from "@/features/tools-workspace/WorkspaceProvider";
 import { browserAccounts } from "@/features/tools-workspace/supabase";
 import { WorkspaceMasterHub } from "./WorkspaceMasterHub";
+import { DoItAiThinkingCard } from "./DoItAiThinkingCard";
 import type { RichToolExecutionResult } from "@/app/api/do-it-ai/route";
 
 type VisualCard = {
@@ -822,8 +824,38 @@ export default function DoItAiDashboardClient() {
           setSessions(combined);
           setActiveSessionId(combined[0].id);
           setCloudSynced(true);
-          return;
         }
+        // Also hydrate any cloud-synced Do It AI sessions from studio_ai_threads
+        void migrateLegacyJwtChatMetadata(googleUser);
+        browserAccounts()
+          .then(async (client) => {
+            if (!client) return;
+            const { data, error } = await client
+              .from("studio_ai_threads")
+              .select("id,title,messages_json,updated_at")
+              .eq("user_id", googleUser.id)
+              .eq("site_id", DOITAI_CLOUD_SITE_ID)
+              .order("updated_at", { ascending: false })
+              .limit(20)
+              .abortSignal(AbortSignal.timeout(6_000));
+            if (error || !Array.isArray(data) || data.length === 0) return;
+            const prefix = `doitai:${googleUser.id}:`;
+            const cloudRows: ChatSession[] = data
+              .map((row) => ({
+                id: typeof row.id === "string" && row.id.startsWith(prefix)
+                  ? row.id.slice(prefix.length)
+                  : String(row.id),
+                title: typeof row.title === "string" ? row.title : "Do It AI Session",
+                updatedAt: typeof row.updated_at === "string" ? row.updated_at : "Synced",
+                messages: Array.isArray(row.messages_json) ? row.messages_json : [],
+              }))
+              .filter((s) => s.messages.length > 0);
+            if (cloudRows.length === 0) return;
+            setSessions((prev) => mergeSessions(prev, cloudRows));
+            setCloudSynced(true);
+          })
+          .catch(() => {});
+        if (combined.length > 0) return;
       } else if (Array.isArray(guestSessions) && guestSessions.length > 0) {
         setSessions(guestSessions);
         setActiveSessionId(guestSessions[0].id);
@@ -842,7 +874,7 @@ export default function DoItAiDashboardClient() {
     setActiveSessionId(initialSession.id);
   }, [googleUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Save sessions to localStorage AND sync to Google Account (Supabase user_metadata) whenever updated
+  // Save sessions to scoped localStorage AND sync to RLS-protected studio_ai_threads (never JWT user_metadata)
   useEffect(() => {
     if (sessions.length === 0) return;
     try {
@@ -856,31 +888,38 @@ export default function DoItAiDashboardClient() {
           STORAGE_KEY,
           JSON.stringify(sessions.slice(0, 15)),
         );
-        const compactForCloud = sessions
+        const rowsForCloud = sessions
           .filter((s) => s.messages.length > 0)
-          .slice(0, 12)
+          .slice(0, 15)
           .map((s) => ({
-            id: s.id,
-            title: s.title,
-            updatedAt: s.updatedAt,
-            messages: s.messages.slice(-10).map((m) => ({
+            id: `doitai:${googleUser.id}:${s.id}`,
+            user_id: googleUser.id,
+            site_id: DOITAI_CLOUD_SITE_ID,
+            title: (s.title || "Do It AI Session").slice(0, 160),
+            messages_json: s.messages.slice(-20).map((m) => ({
               id: m.id,
               role: m.role,
-              content: m.content.slice(0, 1800),
+              content: m.content.slice(0, 4000),
               timestamp: m.timestamp,
               followUpQuestions: m.followUpQuestions?.slice(0, 3),
             })),
+            updated_at: new Date().toISOString(),
           }));
 
+        // Never store chat transcripts in auth user_metadata (which bloats every JWT).
+        // Sync to RLS-protected studio_ai_threads instead and migrate any legacy metadata.
         const timer = window.setTimeout(() => {
+          void migrateLegacyJwtChatMetadata(googleUser);
+          if (rowsForCloud.length === 0) return;
           browserAccounts()
-            .then((client) => {
+            .then(async (client) => {
               if (!client) return;
-              return client.auth.updateUser({
-                data: { doitai_chat_sessions_v1: compactForCloud },
-              });
+              const { error } = await client
+                .from("studio_ai_threads")
+                .upsert(rowsForCloud, { onConflict: "id" })
+                .abortSignal(AbortSignal.timeout(6_000));
+              if (!error) setCloudSynced(true);
             })
-            .then(() => setCloudSynced(true))
             .catch(() => {});
         }, 900);
         return () => window.clearTimeout(timer);
@@ -1851,15 +1890,7 @@ export default function DoItAiDashboardClient() {
               </div>
             )}
 
-            {isLoading && (
-              <div className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-[#0B132B]/90 p-4 max-w-xl">
-                <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-400 border-t-transparent" />
-                <div className="text-xs sm:text-sm font-medium text-slate-300">
-                  Do It AI is synthesizing your answer with live Sanity visuals,
-                  prompts, and connected tools...
-                </div>
-              </div>
-            )}
+            {isLoading && <DoItAiThinkingCard />}
           </div>
         </div>
 
@@ -1883,9 +1914,37 @@ export default function DoItAiDashboardClient() {
             <button
               type="submit"
               disabled={isLoading || !inputPrompt.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-md shadow-blue-600/30 transition shrink-0"
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-md shadow-blue-600/30 transition shrink-0"
             >
-              <span>➤ Do It</span>
+              {isLoading ? (
+                <>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4 shrink-0"
+                    style={{ animation: "doitAiSpin 0.85s linear infinite" }}
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="9"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.3)"
+                      strokeWidth="2.5"
+                    />
+                    <path
+                      d="M12 3 A9 9 0 0 1 21 12"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span>Thinking...</span>
+                </>
+              ) : (
+                <span>➤ Do It</span>
+              )}
             </button>
           </form>
         </div>
