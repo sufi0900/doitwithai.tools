@@ -534,7 +534,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
         </>}
         {showNavigation && activeSite && (
           isBrandProfileSite(activeSite) ? (
-            <span className={styles.syncCount}>Brand Profile</span>
+            <span className={styles.syncCount}>Custom Workspace</span>
           ) : activeSite.sitemapUrls.length > 0 ? (
             <span className={styles.syncCount}>{activeSite.sitemapUrls.length} URLs synced</span>
           ) : null

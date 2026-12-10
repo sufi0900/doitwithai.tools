@@ -69,6 +69,7 @@ import {
   zonedLocalDateTimeToUtcIso,
 } from "@/lib/studio/local-datetime";
 import { calendarDateKey } from "./planner-calendar";
+import { isBrandProfileSite } from "@/lib/studio/site-scope";
 
 export default function StudioKeywordsClient() {
   const router = useRouter();
@@ -124,6 +125,8 @@ export default function StudioKeywordsClient() {
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
     studio.sites[0] ||
     null;
+  const isCustomWorkspace = activeSite ? isBrandProfileSite(activeSite) : false;
+  const autoDiscoverTriggeredRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -266,6 +269,12 @@ export default function StudioKeywordsClient() {
     setKeywordPage(1);
   }, [activeCluster, activeTab, statusFilter, keywordSearch, activeSite?.id]);
 
+  useEffect(() => {
+    if (isCustomWorkspace && activeTab === "existing-gaps") {
+      setActiveTab("new-ideas");
+    }
+  }, [isCustomWorkspace, activeTab]);
+
   const paginatedKeywords = useMemo(
     () => paginateItems(filteredKeywords, keywordPage, DEFAULT_STUDIO_PAGE_SIZE),
     [filteredKeywords, keywordPage],
@@ -285,7 +294,8 @@ export default function StudioKeywordsClient() {
         contentPillars?: string[];
       }>("/api/studio/discover-keywords", {
         siteId: activeSite.id,
-        siteUrl: activeSite.url,
+        workspaceType: activeSite.sourceType === "brand-profile" || !activeSite.url?.trim() ? "brand_profile" : "website",
+        siteUrl: activeSite.url || "",
         siteName: activeSite.name,
         niche: activeSite.niche,
         businessModel: activeSite.businessModel ?? activeSite.auditSnapshot?.businessModel,
@@ -594,13 +604,32 @@ export default function StudioKeywordsClient() {
     }));
   };
 
+  useEffect(() => {
+    if (typeof window === "undefined" || !activeSite || discoveringAi) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("autoDiscover") !== "1") return;
+    if (autoDiscoverTriggeredRef.current === activeSite.id) return;
+    autoDiscoverTriggeredRef.current = activeSite.id;
+    params.delete("autoDiscover");
+    const nextSearch = params.toString();
+    window.history.replaceState(
+      {},
+      "",
+      `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`,
+    );
+    void handleRunAiDiscovery();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSite?.id]);
+
   return (
     <StudioPageCanvas>
       <StudioPageHeader
         title="Keyword Research & Topic Clusters"
         subtitle={
           activeSite
-            ? `Search-intent keywords, cannibalization checks against ${activeSite.sitemapUrls.length} sitemap URLs, and 1-click Content Writer handoff for ${activeSite.name}.`
+            ? isCustomWorkspace
+              ? `Search-intent keywords, niche topic clusters, and 1-click Content Writer handoff for ${activeSite.name}.`
+              : `Search-intent keywords, cannibalization checks against ${activeSite.sitemapUrls.length} sitemap URLs, and 1-click Content Writer handoff for ${activeSite.name}.`
             : "Discover search-intent keywords and send any topic straight into the Content Writer."
         }
         actions={
@@ -661,7 +690,11 @@ export default function StudioKeywordsClient() {
               type="text"
               value={focusTopic}
               onChange={(e) => setFocusTopic(e.target.value)}
-              placeholder="Optional seed pillar or product angle (leave blank to expand full website niche)..."
+              placeholder={
+                isCustomWorkspace
+                  ? "Optional seed pillar or topic angle (leave blank to expand your full niche)..."
+                  : "Optional seed pillar or product angle (leave blank to expand full website niche)..."
+              }
               className={`${STUDIO_TOKENS.input} flex-1`}
             />
             <div className="flex shrink-0 items-center gap-2">
@@ -748,10 +781,14 @@ export default function StudioKeywordsClient() {
       )}
 
       <StudioFilterBar
-        tabs={[
-          { id: "new-ideas", label: "New Ideas", count: statusCounts.toWrite },
-          { id: "existing-gaps", label: "Page Gaps", count: sitePagePlans.length },
-        ]}
+        tabs={
+          isCustomWorkspace
+            ? [{ id: "new-ideas", label: "New Ideas", count: statusCounts.toWrite }]
+            : [
+                { id: "new-ideas", label: "New Ideas", count: statusCounts.toWrite },
+                { id: "existing-gaps", label: "Page Gaps", count: sitePagePlans.length },
+              ]
+        }
         activeTabId={activeTab}
         onTabChange={(id) => setActiveTab(id as "new-ideas" | "existing-gaps")}
         rightControls={
@@ -819,25 +856,53 @@ export default function StudioKeywordsClient() {
 
       {discoveringAi && (
         <StudioPipelineProgressCard
-          title="Discovering non-cannibalizing keyword ideas"
-          subtitle={`Analyzing ${activeSite?.name || "connected site"} against ${siteKeywords.length} saved topics`}
-          steps={[
-            {
-              id: "sitemap",
-              label: "Reviewing synced sitemap URLs",
-              detail: "Scanning existing pages to prevent keyword cannibalization",
-            },
-            {
-              id: "dedup",
-              label: "Filtering existing keywords & covered topics",
-              detail: `Excluding ${siteKeywords.length} existing keywords from candidate pool`,
-            },
-            {
-              id: "research",
-              label: "Researching fresh commercial & informational gaps",
-              detail: "Synthesizing high-opportunity keyword clusters and article titles",
-            },
-          ]}
+          title={
+            isCustomWorkspace
+              ? "Discovering niche keyword & topic ideas"
+              : "Discovering non-cannibalizing keyword ideas"
+          }
+          subtitle={
+            isCustomWorkspace
+              ? `Analyzing ${activeSite?.name || "your workspace"} niche against ${siteKeywords.length} saved topics`
+              : `Analyzing ${activeSite?.name || "connected site"} against ${siteKeywords.length} saved topics`
+          }
+          steps={
+            isCustomWorkspace
+              ? [
+                  {
+                    id: "niche",
+                    label: "Analyzing workspace niche & Brand DNA",
+                    detail: "Mapping your audience, offer, and core content pillars",
+                  },
+                  {
+                    id: "dedup",
+                    label: "Filtering existing keywords & covered topics",
+                    detail: `Excluding ${siteKeywords.length} existing keywords from candidate pool`,
+                  },
+                  {
+                    id: "research",
+                    label: "Researching fresh commercial & informational gaps",
+                    detail: "Synthesizing high-opportunity keyword clusters and article titles",
+                  },
+                ]
+              : [
+                  {
+                    id: "sitemap",
+                    label: "Reviewing synced sitemap URLs",
+                    detail: "Scanning existing pages to prevent keyword cannibalization",
+                  },
+                  {
+                    id: "dedup",
+                    label: "Filtering existing keywords & covered topics",
+                    detail: `Excluding ${siteKeywords.length} existing keywords from candidate pool`,
+                  },
+                  {
+                    id: "research",
+                    label: "Researching fresh commercial & informational gaps",
+                    detail: "Synthesizing high-opportunity keyword clusters and article titles",
+                  },
+                ]
+          }
           skeletonRows={4}
           testId="keywords-discovery-progress-card"
         />
@@ -887,8 +952,9 @@ export default function StudioKeywordsClient() {
                       : `No keywords in "${statusFilter.replace("-", " ")}" yet.`}
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Click &ldquo;Generate AI Ideas&rdquo; above to synthesize
-                  non-cannibalizing keywords and blog titles for your site.
+                  {isCustomWorkspace
+                    ? 'Click "Generate AI Ideas" above to synthesize high-intent keywords and article titles for your niche.'
+                    : 'Click "Generate AI Ideas" above to synthesize non-cannibalizing keywords and blog titles for your site.'}
                 </p>
               </>
             )}
@@ -933,7 +999,7 @@ export default function StudioKeywordsClient() {
                     <th className="px-3 py-2.5">Cluster</th>
                     <th className="px-3 py-2.5">Intent</th>
                     <th className="px-3 py-2.5">Status</th>
-                    <th className="px-3 py-2.5">Sitemap</th>
+                    {!isCustomWorkspace && <th className="px-3 py-2.5">Sitemap</th>}
                     <th className="px-4 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -1030,22 +1096,24 @@ export default function StudioKeywordsClient() {
                           </Link>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3">
-                        {overlap === "clear" ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                            <CheckCircle2 size={12} /> Net-New
-                          </span>
-                        ) : (
-                          <Link
-                            href={`/studio/on-page?url=${encodeURIComponent(
-                              item.existingOverlapUrl || activeSite?.url || "",
-                            )}`}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 hover:underline dark:text-amber-400"
-                          >
-                            <AlertCircle size={12} /> Review URL
-                          </Link>
-                        )}
-                      </td>
+                      {!isCustomWorkspace && (
+                        <td className="whitespace-nowrap px-3 py-3">
+                          {overlap === "clear" ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                              <CheckCircle2 size={12} /> Net-New
+                            </span>
+                          ) : (
+                            <Link
+                              href={`/studio/on-page?url=${encodeURIComponent(
+                                item.existingOverlapUrl || activeSite?.url || "",
+                              )}`}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 hover:underline dark:text-amber-400"
+                            >
+                              <AlertCircle size={12} /> Review URL
+                            </Link>
+                          )}
+                        </td>
+                      )}
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
                           {item.status === "backlog" && overlap === "optimize-existing" ? (
