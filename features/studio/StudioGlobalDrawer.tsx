@@ -1077,7 +1077,7 @@ export function DoItAiWorkspace({
               </div>
               <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                 {activeSite
-                  ? `${activeSite.url} · Brand DNA, Saved Articles & Live Web`
+                  ? `${activeSite.url || "Custom Workspace"} · Brand DNA, Saved Articles & Live Web`
                   : "Site-Aware SEO & Growth Agent"}
               </p>
             </div>
