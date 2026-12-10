@@ -6,8 +6,10 @@ import {
   StudioPageCanvas,
   StudioPageHeader,
   StudioQuickToolsDropdown,
+  StudioWebsiteRequiredGate,
 } from "./ui";
 import { StudioOnPageV3Workspace } from "./StudioOnPageV3Workspace";
+import { hasConnectedWebsite } from "@/lib/studio/site-scope";
 import {
   dispatchStudioDrawer,
   loadStudioState,
@@ -35,6 +37,7 @@ export default function StudioOnPageClient() {
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
     studio.sites[0] ||
     null;
+  const siteHasWebsite = Boolean(activeSite && hasConnectedWebsite(activeSite));
 
   return (
     <StudioPageCanvas>
@@ -42,37 +45,47 @@ export default function StudioOnPageClient() {
         title="On-Page SEO & Existing Page Optimizer"
         subtitle="Full On-Page AI SEO Analyzer + Connected Sitemap Dropdown, Auto-Restore Audit History & Studio Improve Rewrites."
         actions={
-          <StudioQuickToolsDropdown
-            items={ONPAGE_DRAWER_TOOLS.map((tool) => ({
-              label: tool.label,
-              onClick: () =>
-                dispatchStudioDrawer({
-                  type: "open-tool",
-                  slug: tool.slug,
-                  title: tool.label,
-                }),
-            }))}
-          />
+          siteHasWebsite ? (
+            <StudioQuickToolsDropdown
+              items={ONPAGE_DRAWER_TOOLS.map((tool) => ({
+                label: tool.label,
+                onClick: () =>
+                  dispatchStudioDrawer({
+                    type: "open-tool",
+                    slug: tool.slug,
+                    title: tool.label,
+                  }),
+              }))}
+            />
+          ) : undefined
         }
       />
 
-      <StudioOnPageV3Workspace
-        connectedSiteUrl={activeSite?.url || ""}
-        siteId={activeSite?.id}
-        siteName={activeSite?.name}
-        niche={activeSite?.coreOfferSummary || activeSite?.niche}
-        audience={activeSite?.audience}
-        sitemapUrls={activeSite?.sitemapUrls || []}
-        onOpenInWriter={(keyword, subtopics) => {
-          const params = new URLSearchParams({
-            keyword,
-            ...(subtopics.length > 0
-              ? { outline: subtopics.slice(0, 4).join(" | ") }
-              : {}),
-          });
-          router.push(`/studio/content-writer?${params.toString()}`);
-        }}
-      />
+      <StudioWebsiteRequiredGate
+        featureName="On-Page SEO"
+        description="On-Page SEO audits live URLs, meta tags, headings, and internal links on your website."
+        activeSite={activeSite}
+        sites={studio.sites}
+        currentSectionPath="/studio/on-page"
+      >
+        <StudioOnPageV3Workspace
+          connectedSiteUrl={activeSite?.url || ""}
+          siteId={activeSite?.id}
+          siteName={activeSite?.name}
+          niche={activeSite?.coreOfferSummary || activeSite?.niche}
+          audience={activeSite?.audience}
+          sitemapUrls={activeSite?.sitemapUrls || []}
+          onOpenInWriter={(keyword, subtopics) => {
+            const params = new URLSearchParams({
+              keyword,
+              ...(subtopics.length > 0
+                ? { outline: subtopics.slice(0, 4).join(" | ") }
+                : {}),
+            });
+            router.push(`/studio/content-writer?${params.toString()}`);
+          }}
+        />
+      </StudioWebsiteRequiredGate>
     </StudioPageCanvas>
   );
 }

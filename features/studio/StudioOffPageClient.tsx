@@ -6,8 +6,10 @@ import {
   StudioPageCanvas,
   StudioPageHeader,
   StudioQuickToolsDropdown,
+  StudioWebsiteRequiredGate,
 } from "./ui";
 import { StudioOffPageV3Workspace } from "./StudioOffPageV3Workspace";
+import { hasConnectedWebsite } from "@/lib/studio/site-scope";
 import {
   dispatchStudioDrawer,
   loadStudioState,
@@ -36,6 +38,7 @@ export default function StudioOffPageClient() {
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
     studio.sites[0] ||
     null;
+  const siteHasWebsite = Boolean(activeSite && hasConnectedWebsite(activeSite));
 
   return (
     <StudioPageCanvas>
@@ -43,34 +46,44 @@ export default function StudioOffPageClient() {
         title="Off-Page SEO, Backlinks & Digital PR Workbench"
         subtitle="Open PageRank & Competitor Gap, Backlink/Anchor/Disavow Audit, Mentions & Broken Links, Guest Post Quality, Digital PR & HARO, and Outreach CRM."
         actions={
-          <StudioQuickToolsDropdown
-            items={OFFPAGE_DRAWER_TOOLS.map((tool) => ({
-              label: tool.label,
-              onClick: () =>
-                dispatchStudioDrawer({
-                  type: "open-tool",
-                  slug: tool.slug,
-                  title: tool.label,
-                }),
-            }))}
-          />
+          siteHasWebsite ? (
+            <StudioQuickToolsDropdown
+              items={OFFPAGE_DRAWER_TOOLS.map((tool) => ({
+                label: tool.label,
+                onClick: () =>
+                  dispatchStudioDrawer({
+                    type: "open-tool",
+                    slug: tool.slug,
+                    title: tool.label,
+                  }),
+              }))}
+            />
+          ) : undefined
         }
       />
 
-      <StudioOffPageV3Workspace
-        connectedSiteUrl={activeSite?.url || ""}
-        siteId={activeSite?.id}
-        siteName={activeSite?.name}
-        niche={activeSite?.coreOfferSummary || activeSite?.niche}
-        sitemapUrls={activeSite?.sitemapUrls || []}
-        onDraftAssetInWriter={(title, angle) => {
-          const params = new URLSearchParams({
-            keyword: title,
-            outline: angle,
-          });
-          router.push(`/studio/content-writer?${params.toString()}`);
-        }}
-      />
+      <StudioWebsiteRequiredGate
+        featureName="Off-Page SEO"
+        description="Off-Page SEO tracks domain authority, competitor backlink gaps, anchor profiles, and link-building outreach for a connected domain."
+        activeSite={activeSite}
+        sites={studio.sites}
+        currentSectionPath="/studio/off-page"
+      >
+        <StudioOffPageV3Workspace
+          connectedSiteUrl={activeSite?.url || ""}
+          siteId={activeSite?.id}
+          siteName={activeSite?.name}
+          niche={activeSite?.coreOfferSummary || activeSite?.niche}
+          sitemapUrls={activeSite?.sitemapUrls || []}
+          onDraftAssetInWriter={(title, angle) => {
+            const params = new URLSearchParams({
+              keyword: title,
+              outline: angle,
+            });
+            router.push(`/studio/content-writer?${params.toString()}`);
+          }}
+        />
+      </StudioWebsiteRequiredGate>
     </StudioPageCanvas>
   );
 }

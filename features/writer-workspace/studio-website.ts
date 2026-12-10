@@ -39,10 +39,11 @@ export function mergeStudioInternalLinks(
 }
 
 export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioSite): Project {
-  const url = safeUrl(site.url)?.slice(0, 500);
-  if (!url) return project;
+  const isBrandProfile = site.sourceType === "brand-profile" || !site.url?.trim() || site.url.startsWith("profile://");
+  const url = isBrandProfile ? "" : safeUrl(site.url)?.slice(0, 500);
+  if (!isBrandProfile && !url) return project;
   const state = workspace(project);
-  const brandName = site.name.trim().slice(0, 160) || new URL(url).hostname;
+  const brandName = site.name.trim().slice(0, 160) || (url ? new URL(url).hostname : "Brand Profile");
   const brandDna = [
     site.niche && "Niche: " + site.niche,
     site.audience && "Audience: " + site.audience,
@@ -50,6 +51,13 @@ export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioS
     site.businessModel && "Business model: " + site.businessModel,
     site.primaryGoal && "Goal: " + site.primaryGoal,
     site.detectedContentPillars?.length && "Content pillars: " + site.detectedContentPillars.join(", "),
+    isBrandProfile && "Workspace mode: Brand Profile (no website — do not invent internal blog links)",
+    site.socialProfiles?.length &&
+      "Active channels: " +
+        site.socialProfiles
+          .slice(0, 6)
+          .map((sp) => `${sp.platform}: ${sp.handleOrUrl}`)
+          .join(", "),
     site.authorAuthorityProfile?.authorName &&
       "Author: " +
         [site.authorAuthorityProfile.authorName, site.authorAuthorityProfile.authorRole]
@@ -64,7 +72,7 @@ export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioS
   const authorAuthorityProfile = site.authorAuthorityProfile;
   const studioWebsite: StudioWriterWebsite = {
     id: site.id,
-    url,
+    url: url || "",
     brandName,
     brandDna,
     ...(declaredCompetitorDomains ? { declaredCompetitorDomains } : {}),
@@ -72,38 +80,47 @@ export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioS
   };
   const formerUrl = state.studioWebsite?.url || project.brandSiteUrl;
   const wrongResearch = Boolean(
-    (state.research?.siteScanned && !writerSiteContains(url, state.research.siteScanned)) ||
-    (state.research?.brandVoice?.sourceDomain && !writerSiteContains(url, "https://" + state.research.brandVoice.sourceDomain) &&
-      new URL(url).hostname.replace(/^www\./, "") !== state.research.brandVoice.sourceDomain.replace(/^www\./, "")),
+    url &&
+      ((state.research?.siteScanned && !writerSiteContains(url, state.research.siteScanned)) ||
+        (state.research?.brandVoice?.sourceDomain &&
+          !writerSiteContains(url, "https://" + state.research.brandVoice.sourceDomain) &&
+          new URL(url).hostname.replace(/^www\./, "") !==
+            state.research.brandVoice.sourceDomain.replace(/^www\./, ""))),
   );
-  const changedSite = Boolean(formerUrl && !writerSiteContains(url, formerUrl));
+  const changedSite = Boolean(
+    (state.studioWebsite?.id && state.studioWebsite.id !== site.id) ||
+      (url && formerUrl && !writerSiteContains(url, formerUrl)),
+  );
   const existing = project.internalLinks.filter((link) => !link.id?.startsWith("studio-sitemap-"));
-  const sitemap = (site.sitemapUrls || []).map(({ url: linkUrl, title }, index) => ({
-    id: "studio-sitemap-" + site.id + "-" + index,
-    targetUrl: linkUrl,
-    targetTitle: (title || linkUrl).slice(0, 280),
-    anchorText: (title || linkUrl).slice(0, 280),
-    category: "pillar-guide" as const,
-  }));
-  const internalLinks = mergeStudioInternalLinks(url, sitemap, existing);
+  const sitemap = isBrandProfile
+    ? []
+    : (site.sitemapUrls || []).map(({ url: linkUrl, title }, index) => ({
+        id: "studio-sitemap-" + site.id + "-" + index,
+        targetUrl: linkUrl,
+        targetTitle: (title || linkUrl).slice(0, 280),
+        anchorText: (title || linkUrl).slice(0, 280),
+        category: "pillar-guide" as const,
+      }));
+  const internalLinks = url ? mergeStudioInternalLinks(url, sitemap, existing) : [];
   const brand = { ...state.brand, name: brandName };
   if (changedSite) {
     brand.logo = undefined;
     brand.color = site.brandColorHex || brand.color;
   }
   const research = changedSite || wrongResearch ? undefined : state.research;
-  const references = changedSite || wrongResearch ? state.references.filter((ref) => ref.purpose !== "voice" || writerSiteContains(url, ref.url)) : state.references;
+  const references = changedSite || wrongResearch ? state.references.filter((ref) => ref.purpose !== "voice" || (url ? writerSiteContains(url, ref.url) : false)) : state.references;
   const brandVoiceOverride = changedSite ? undefined : state.brandVoiceOverride;
   const nextAuthorName =
     project.authorName?.trim() ||
     authorAuthorityProfile?.authorName?.trim() ||
     "";
-  if (project.brandSiteUrl === url && state.brand.name === brandName &&
+  const resolvedBrandSiteUrl = url || "";
+  if (project.brandSiteUrl === resolvedBrandSiteUrl && state.brand.name === brandName &&
       project.authorName === nextAuthorName &&
       JSON.stringify(studioWebsite) === JSON.stringify(state.studioWebsite) &&
       JSON.stringify(internalLinks) === JSON.stringify(project.internalLinks) &&
       research === state.research && brandVoiceOverride === state.brandVoiceOverride) return project;
-  return { ...project, brandSiteUrl: url, authorName: nextAuthorName, internalLinks, writerWorkspace: {
+  return { ...project, brandSiteUrl: resolvedBrandSiteUrl, authorName: nextAuthorName, internalLinks, writerWorkspace: {
     ...state, studioWebsite, brand, brandVoiceOverride, research, references,
   } };
 }

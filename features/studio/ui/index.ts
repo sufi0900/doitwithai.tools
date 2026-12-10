@@ -40,3 +40,8 @@ export {
   StudioUpgradeBlurOverlay,
   type StudioUpgradeBlurOverlayProps,
 } from "./StudioUpgradeBlurOverlay";
+
+export {
+  StudioWebsiteRequiredGate,
+  type StudioWebsiteRequiredGateProps,
+} from "./StudioWebsiteRequiredGate";

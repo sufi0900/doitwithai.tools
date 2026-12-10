@@ -5,8 +5,10 @@ import {
   StudioPageCanvas,
   StudioPageHeader,
   StudioQuickToolsDropdown,
+  StudioWebsiteRequiredGate,
 } from "./ui";
 import { StudioTechnicalV3Workspace } from "./StudioTechnicalV3Workspace";
+import { hasConnectedWebsite } from "@/lib/studio/site-scope";
 import {
   dispatchStudioDrawer,
   loadStudioState,
@@ -34,6 +36,7 @@ export default function StudioTechnicalClient() {
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
     studio.sites[0] ||
     null;
+  const siteHasWebsite = Boolean(activeSite && hasConnectedWebsite(activeSite));
 
   return (
     <StudioPageCanvas>
@@ -41,25 +44,35 @@ export default function StudioTechnicalClient() {
         title="Technical SEO & AI Crawlability"
         subtitle="Core Web Vitals (CrUX & 4 Lighthouse scores), AI Bot Matrix, Redirects & Canonicals, JSON-LD Schema, and Live Link Health."
         actions={
-          <StudioQuickToolsDropdown
-            items={TECHNICAL_DRAWER_TOOLS.map((tool) => ({
-              label: tool.label,
-              onClick: () =>
-                dispatchStudioDrawer({
-                  type: "open-tool",
-                  slug: tool.slug,
-                  title: tool.label,
-                }),
-            }))}
-          />
+          siteHasWebsite ? (
+            <StudioQuickToolsDropdown
+              items={TECHNICAL_DRAWER_TOOLS.map((tool) => ({
+                label: tool.label,
+                onClick: () =>
+                  dispatchStudioDrawer({
+                    type: "open-tool",
+                    slug: tool.slug,
+                    title: tool.label,
+                  }),
+              }))}
+            />
+          ) : undefined
         }
       />
 
-      <StudioTechnicalV3Workspace
-        connectedSiteUrl={activeSite?.url || ""}
-        siteId={activeSite?.id}
-        sitemapUrls={activeSite?.sitemapUrls || []}
-      />
+      <StudioWebsiteRequiredGate
+        featureName="Technical SEO"
+        description="Technical SEO inspects Core Web Vitals, robots.txt, AI bot crawlability, canonicals, and live link health for a live domain."
+        activeSite={activeSite}
+        sites={studio.sites}
+        currentSectionPath="/studio/technical"
+      >
+        <StudioTechnicalV3Workspace
+          connectedSiteUrl={activeSite?.url || ""}
+          siteId={activeSite?.id}
+          sitemapUrls={activeSite?.sitemapUrls || []}
+        />
+      </StudioWebsiteRequiredGate>
     </StudioPageCanvas>
   );
 }

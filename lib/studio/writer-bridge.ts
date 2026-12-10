@@ -62,9 +62,19 @@ export function buildStudioArticleBrief(params: {
     `Write a comprehensive, helpful, search-optimized article on "${params.title}".`,
     `Primary Focus Keyword: ${params.keyword}`,
     ...(site
-      ? [
-          `Target Website: ${site.url}${cleanSiteSummary ? ` (${cleanSiteSummary})` : ""}`,
-        ]
+      ? site.url && site.sourceType !== "brand-profile"
+        ? [
+            `Target Website: ${site.url}${cleanSiteSummary ? ` (${cleanSiteSummary})` : ""}`,
+          ]
+        : [
+            `Brand Profile: ${site.name}${cleanSiteSummary ? ` (${cleanSiteSummary})` : ""}`,
+            "Publishing Mode: Standalone / Social / Creator brand profile without a connected website — do not invent internal blog links or fake domain URLs.",
+            ...(site.socialProfiles?.length
+              ? [
+                  `Active Channels: ${site.socialProfiles.map((sp) => `${sp.platform} (${sp.handleOrUrl})`).join(", ")}`,
+                ]
+              : []),
+          ]
       : []),
     ...(site?.audience ? [`Target Reader / ICP: ${site.audience}`] : []),
     ...(site?.authorAuthorityProfile?.authorName || site?.authorAuthorityProfile?.authorRole
