@@ -6,11 +6,36 @@ import type { NextRequest } from "next/server";
 type AuthConfig = { url: string; key: string };
 type AuthResult = { userId: string } | { failure: "expired" | "anonymous" | "unavailable" };
 
+// Matches wrangler.jsonc `previews.vars` so *.workers.dev previews still verify
+// preview-issued JWTs even when `keep_vars: true` injects production Worker vars at runtime.
+const PREVIEW_SUPABASE_CONFIG: AuthConfig = {
+  url: "https://xsxrriejjnxjkbffwdxh.supabase.co",
+  key: "sb_publishable_pamlxeiKiGNjXxIk3KHt5Q__LbiT1l6",
+};
+
 function normalizeOrigin(url: string): string {
   try {
     return new URL(url.trim()).origin.toLowerCase();
   } catch {
     return "";
+  }
+}
+
+function isPreviewOrLocalRequest(request: NextRequest): boolean {
+  try {
+    const rawHost =
+      request.headers.get("x-forwarded-host") ||
+      request.headers.get("host") ||
+      request.nextUrl.hostname ||
+      "";
+    const host = rawHost.split(",")[0]!.split(":")[0]!.trim().toLowerCase();
+    return (
+      host.endsWith(".workers.dev") ||
+      host === "localhost" ||
+      host === "127.0.0.1"
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -66,10 +91,9 @@ function extractJwtIssuerOrigin(token: string): string {
   }
 }
 
-async function writerAuthConfigs(): Promise<AuthConfig[]> {
+async function writerAuthConfigs(includePreviewFallback: boolean): Promise<AuthConfig[]> {
   // Collect all trusted configs: Cloudflare runtime bindings first, then process.env,
-  // then Next.js build-inlined NEXT_PUBLIC_* values (crucial when preview builds and
-  // Worker dashboard vars differ between staging and production Supabase projects).
+  // then Next.js build-inlined NEXT_PUBLIC_* values, plus preview fallback on *.workers.dev.
   const collected: AuthConfig[] = [];
   try {
     collected.push(...configsFrom(getCloudflareContext().env as Record<string, unknown>));
@@ -84,6 +108,9 @@ async function writerAuthConfigs(): Promise<AuthConfig[]> {
       NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     }),
   );
+  if (includePreviewFallback) {
+    collected.push(PREVIEW_SUPABASE_CONFIG);
+  }
   return dedupeConfigs(collected);
 }
 
@@ -153,7 +180,7 @@ export function requireWriterAccount(
       const custom = await getConfig().catch(() => undefined);
       candidates = custom ? [custom] : [];
     } else {
-      candidates = await writerAuthConfigs().catch(() => []);
+      candidates = await writerAuthConfigs(isPreviewOrLocalRequest(request)).catch(() => []);
     }
     if (!candidates.length) return unavailable();
 
@@ -178,8 +205,15 @@ export function requireWriterAccount(
       }
       lastResult = result;
       if (result.failure === "anonymous") break;
-      // Only continue to another trusted config if the first config's origin didn't match the JWT issuer.
-      if (jwtOrigin && normalizeOrigin(config.url) === jwtOrigin) break;
+      // Only stop early if this config's origin matched the JWT issuer AND Supabase
+      // explicitly rejected the token itself (not an API key mismatch / unavailable error).
+      if (
+        result.failure === "expired" &&
+        jwtOrigin &&
+        normalizeOrigin(config.url) === jwtOrigin
+      ) {
+        break;
+      }
     }
 
     if (lastResult.failure === "anonymous") {
