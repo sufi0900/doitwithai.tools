@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  Calendar,
+  CalendarClock,
   CalendarPlus,
   Crown,
   FileText,
@@ -29,7 +31,18 @@ import {
 } from "./ui";
 import { getStudioAccessToken } from "@/lib/studio/cloud-sync-client";
 import { studioApiPost } from "@/lib/studio/studio-api-client";
-import { calendarDateKey } from "./planner-calendar";
+import { buildUnifiedCalendarEntries, calendarDateKey, calendarStatuses } from "./planner-calendar";
+import { StudioMiniCalendarPopover } from "./StudioMiniCalendarPopover";
+import {
+  formatCompactDate,
+  formatCompactTime,
+  formatFullLocalDateTime,
+  getNextRecommendedSlot,
+  getTimeZoneDisplayLabel,
+  localDateTimeToUtcIso,
+  QUARTER_HOUR_OPTIONS,
+  useClientTimeZone,
+} from "@/lib/studio/local-datetime";
 import { useWorkspace as useAccount } from "@/features/tools-workspace/WorkspaceProvider";
 import writerStyles from "@/features/writer-workspace/workspace.module.css";
 import WriterWorkspace from "@/features/writer-workspace/WriterWorkspace";
@@ -121,17 +134,19 @@ export default function StudioWriterClient() {
   const source = from === "keywords" || from === "planner" ? from : undefined;
   const backTarget = source ? studioOrigins[source] : { href: articleListUrl, label: "Articles" };
   const newArticleTopic = mode === "new" ? standaloneTopic(params.get("topic") || undefined) : "";
-  const viewMode = articleId || mode === "new" ? "editor" : "table";
+  const viewMode: "table" | "editor" =
+    articleId || mode === "new" || mode === "editor" ? "editor" : "table";
+
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
-  const [unlimitedTesting, setUnlimitedTesting] = useState(true);
-  const [localReady, setLocalReady] = useState(false);
   const [studioReady, setStudioReady] = useState(false);
-  const [jobsSyncState, setJobsSyncState] = useState<"syncing" | "ok" | "offline" | "auth">("syncing");
-  const libraryReady = localReady;
-  const [libraryError, setLibraryError] = useState("");
+  const [localReady, setLocalReady] = useState(false);
   const [writingJobs, setWritingJobs] = useState<WriterJobSummary[]>([]);
+  const [jobsSyncState, setJobsSyncState] = useState<"syncing" | "ok" | "auth" | "offline">("syncing");
+  const libraryReady = localReady || jobsSyncState === "ok";
+  const [libraryError, setLibraryError] = useState("");
+  const [unlimitedTesting, setUnlimitedTesting] = useState(false);
   const [creating, setCreating] = useState(false);
   const [opening, setOpening] = useState<ArticleOpening | null>(null);
   const [openingAttempt, setOpeningAttempt] = useState(0);
@@ -146,6 +161,14 @@ export default function StudioWriterClient() {
   const [tableStatusFilter, setTableStatusFilter] = useState<
     "all" | "in-progress" | "written" | "published"
   >("all");
+  const clientTimeZone = useClientTimeZone();
+  const [miniCalendarTarget, setMiniCalendarTarget] = useState<{
+    projectId: string;
+    dateIso: string;
+  } | null>(null);
+  const [publishScheduleTarget, setPublishScheduleTarget] = useState<StudioArticleEntry | null>(null);
+  const [publishScheduleDate, setPublishScheduleDate] = useState(() => getNextRecommendedSlot([]).dateKey);
+  const [publishScheduleTime, setPublishScheduleTime] = useState("09:00");
 
   useEffect(() => {
     setStudio(loadStudioState());
@@ -445,21 +468,11 @@ export default function StudioWriterClient() {
     if (article.job) {
       try {
         await changeWriterJob(article.projectId, "delete");
-        setWritingJobs((previous) => previous.filter((job) => job.projectId !== article.projectId));
-      } catch (error) {
-        if (error instanceof WriterJobApiError && error.isAuthError) {
-          setLibraryError("Sign in to delete the cloud-synced copy of this article.");
-          return;
-        }
-        setLibraryError("Could not delete the server copy. Try again.");
+      } catch {
+        setLibraryError("Could not delete this background writing job. Try again.");
         return;
       }
-    }
-    const remaining = articles.filter((a) => a.projectId !== article.projectId);
-    if (article.projectId === activeProjectId) {
-      const nextId = remaining[0]?.projectId || "";
-      setActiveWriterProject(nextId, activeSite?.id);
-      setActiveProjectId(nextId);
+      setWritingJobs((prev) => prev.filter((item) => item.projectId !== article.projectId));
     }
     try {
       await deleteBlogProject(article.projectId, article.siteId);
@@ -662,7 +675,8 @@ export default function StudioWriterClient() {
             }
           />
 
-          {libraryError && <p role="alert" className="mb-3 text-sm text-rose-700 dark:text-rose-300">{libraryError}</p>}
+          {libraryError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{libraryError}</p>}
+
           <StudioFilterBar
             tabs={[
               { id: "all", label: "All", count: statusCounts.all },
@@ -741,16 +755,18 @@ export default function StudioWriterClient() {
                     const canPublishToggle = !running && (
                       article.status === "written" || article.status === "published"
                     );
-                    const formattedDate = article.updatedAtIso
-                      ? new Date(article.updatedAtIso).toLocaleDateString(
-                          undefined,
-                          {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          },
-                        )
-                      : "—";
+                    const bestDateIso = article.job?.scheduledFor || article.updatedAtIso;
+                    const compactDate = formatCompactDate(bestDateIso, clientTimeZone);
+                    const compactTime = formatCompactTime(bestDateIso, clientTimeZone);
+                    const fullLocalTitle = formatFullLocalDateTime(bestDateIso, clientTimeZone);
+                    const pillDot =
+                      article.job?.status === "scheduled"
+                        ? calendarStatuses.scheduled.dot
+                        : article.status === "published"
+                          ? calendarStatuses.published.dot
+                          : running
+                            ? calendarStatuses.drafting.dot
+                            : calendarStatuses.review.dot;
 
                     return (
                       <tr
@@ -810,6 +826,8 @@ export default function StudioWriterClient() {
                         >
                           {running && article.job ? (
                             <JobProgress job={article.job} />
+                          ) : article.job?.status === "scheduled" ? (
+                            <StudioStatusBadge label="Scheduled" tone="accent" />
                           ) : article.job?.status === "paused" || article.job?.status === "failed" || article.checkpointStatus ? (
                             <StudioStatusBadge
                               label={`${(article.job?.status || article.checkpointStatus) === "paused" ? "Paused" : "Needs attention"}${article.job ? ` · ${article.job.progress}%` : ""}`}
@@ -870,8 +888,41 @@ export default function StudioWriterClient() {
                           </div>
                         </td>
 
-                        <td className="whitespace-nowrap px-3 py-3.5 tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
-                          {formattedDate}
+                        <td
+                          className="whitespace-nowrap px-2.5 py-3.5"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {bestDateIso ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setMiniCalendarTarget({
+                                  projectId: article.projectId,
+                                  dateIso: bestDateIso,
+                                })
+                              }
+                              title={`View on calendar (${fullLocalTitle})`}
+                              className="group/cal inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50/80 px-2 py-1 text-left transition hover:border-[#4F6BFF]/45 hover:bg-[#4F6BFF]/10 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-[#4F6BFF]/45 dark:hover:bg-[#4F6BFF]/15"
+                            >
+                              <Calendar
+                                size={12}
+                                className="shrink-0 text-slate-400 transition group-hover/cal:text-[#4F6BFF]"
+                              />
+                              <span className="leading-tight">
+                                <span className="flex items-center gap-1 text-[11px] font-medium text-slate-700 dark:text-slate-200">
+                                  <span className={`size-1.5 rounded-full ${pillDot}`} />
+                                  {compactDate}
+                                </span>
+                                {compactTime && (
+                                  <span className="block text-[10px] tabular-nums text-slate-400 dark:text-slate-400">
+                                    {compactTime}
+                                  </span>
+                                )}
+                              </span>
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">—</span>
+                          )}
                         </td>
 
                         <td
@@ -893,6 +944,26 @@ export default function StudioWriterClient() {
                               </span>
                               <ArrowRight size={12} />
                             </button>
+                            {article.status === "written" && !running && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const nextSlot = getNextRecommendedSlot(
+                                    studio.plannerItems
+                                      .map((p) => p.scheduledRunAtIso)
+                                      .filter((v): v is string => Boolean(v)),
+                                  );
+                                  setPublishScheduleDate(nextSlot.dateKey);
+                                  setPublishScheduleTime(nextSlot.timeStr);
+                                  setPublishScheduleTarget(article);
+                                }}
+                                title="Schedule Publish Date on Calendar"
+                                aria-label={`Schedule publish date for ${article.title}`}
+                                className={STUDIO_TOKENS.ghostBtn}
+                              >
+                                <CalendarClock size={14} />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => void handleDeleteArticle(article)}
@@ -910,6 +981,167 @@ export default function StudioWriterClient() {
                 </tbody>
               </table>
             </StudioTableShell>
+          )}
+
+          {miniCalendarTarget && (
+            <StudioMiniCalendarPopover
+              anchorDateIso={miniCalendarTarget.dateIso}
+              targetProjectId={miniCalendarTarget.projectId}
+              entries={buildUnifiedCalendarEntries({
+                plannerItems: studio.plannerItems.filter((item) =>
+                  activeSite ? item.siteId === activeSite.id : item.siteId === "general",
+                ),
+                articles,
+                jobs: writingJobs,
+                timeZone: clientTimeZone,
+              })}
+              timeZone={clientTimeZone}
+              onOpenArticle={(projectId) => openArticle(projectId)}
+              onClose={() => setMiniCalendarTarget(null)}
+            />
+          )}
+
+          {publishScheduleTarget && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[1px]"
+              onClick={() => setPublishScheduleTarget(null)}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Schedule publish date"
+            >
+              <div
+                className={`${STUDIO_TOKENS.card} w-full max-w-md p-5 shadow-2xl`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Schedule Publish Target
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      Place this completed article on your Content Calendar ({getTimeZoneDisplayLabel(clientTimeZone)}).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPublishScheduleTarget(null)}
+                    aria-label="Close publish schedule modal"
+                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+
+                <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.08] dark:bg-white/[0.03]">
+                  <p className="font-semibold text-slate-900 dark:text-white">
+                    {publishScheduleTarget.title}
+                  </p>
+                  <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                    {publishScheduleTarget.wordCount.toLocaleString()} words · Keyword:{" "}
+                    {publishScheduleTarget.primaryKeyword || "—"}
+                  </p>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Target Date
+                    </label>
+                    <input
+                      type="date"
+                      value={publishScheduleDate}
+                      onChange={(e) => setPublishScheduleDate(e.target.value)}
+                      className={STUDIO_TOKENS.input}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Target Time
+                    </label>
+                    <select
+                      value={publishScheduleTime}
+                      onChange={(e) => setPublishScheduleTime(e.target.value)}
+                      className={STUDIO_TOKENS.select}
+                    >
+                      {QUARTER_HOUR_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPublishScheduleTarget(null)}
+                    className={STUDIO_TOKENS.secondaryBtn}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const iso = localDateTimeToUtcIso(publishScheduleDate, publishScheduleTime);
+                      const existing = studio.plannerItems.find(
+                        (item) => item.articleProjectId === publishScheduleTarget.projectId,
+                      );
+                      if (existing) {
+                        saveStudioStateOptimistic((prev) => ({
+                          ...prev,
+                          plannerItems: prev.plannerItems.map((item) =>
+                            item.id === existing.id
+                              ? {
+                                  ...item,
+                                  dueDate: publishScheduleDate,
+                                  scheduledRunAtIso: iso,
+                                  ianaTimeZone: clientTimeZone,
+                                  scheduleMode: "publish_target",
+                                  status: "scheduled",
+                                  updatedAtIso: new Date().toISOString(),
+                                }
+                              : item,
+                          ),
+                        }));
+                      } else {
+                        addPlannerItemOptimistic({
+                          id: `plan-${Date.now()}`,
+                          siteId: activeSite?.id || "general",
+                          title: publishScheduleTarget.title,
+                          targetKeyword:
+                            publishScheduleTarget.primaryKeyword ||
+                            publishScheduleTarget.title.toLowerCase(),
+                          dueDate: publishScheduleDate,
+                          scheduledRunAtIso: iso,
+                          ianaTimeZone: clientTimeZone,
+                          scheduleMode: "publish_target",
+                          status: "scheduled",
+                          checklist: {
+                            keywordLocked: true,
+                            outlineReviewed: true,
+                            eeatAdded: false,
+                            infographicReady: false,
+                            internalLinksChecked: false,
+                            publishedManually: false,
+                          },
+                          notes: "Scheduled from completed Content Writer article.",
+                          writerUrl: `/studio/writer?mode=editor&articleId=${encodeURIComponent(publishScheduleTarget.projectId)}`,
+                          articleProjectId: publishScheduleTarget.projectId,
+                          updatedAtIso: new Date().toISOString(),
+                        });
+                      }
+                      setPublishScheduleTarget(null);
+                      router.push(`/studio/planner?view=calendar&date=${encodeURIComponent(publishScheduleDate)}`);
+                    }}
+                    className={STUDIO_TOKENS.primaryBtn}
+                  >
+                    <CalendarClock size={14} />
+                    <span>Add to Calendar</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
         </StudioPageCanvas>
       ) : (
