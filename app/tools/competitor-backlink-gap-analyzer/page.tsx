@@ -1,30 +1,40 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
-import {
-  FileSearch,
-  GitCompareArrows,
-  ListChecks,
-} from "lucide-react";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import GapClient from "@/features/backlink-gap/GapClient";
-import ToolFaq from "@/features/tool-ui/ToolFaq";
-import ToolResources from "@/features/tool-catalog/ToolResources";
 
 const pageUrl =
   "https://doitwithai.tools/tools/competitor-backlink-gap-analyzer";
 const title = "Competitor Backlink Gap Analyzer | Compare CSV Exports";
 const description =
-  "Compare your backlink exports with up to five competitors. Find referring-domain gaps, inspect source evidence, shortlist prospects, and export clear reports.";
+  "Compare your backlink exports with up to 5 competitors directly in your browser. Find referring-domain gaps, inspect source evidence, shortlist prospects, and export CSV reports.";
+
 export const metadata: Metadata = {
   title,
   description,
+  keywords: [
+    "competitor backlink gap analyzer",
+    "link intersect tool",
+    "backlink gap csv comparison",
+    "referring domain gap finder",
+    "competitor link building prospects",
+    "free backlink intersect tool",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
     title,
     description,
     url: pageUrl,
     type: "website",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    siteName: "Do It With AI Tools",
+    images: [
+      {
+        url: "https://doitwithai.tools/ogimage.png",
+        width: 1200,
+        height: 630,
+        alt: "Do It With AI Tools Competitor Backlink Gap Analyzer",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
@@ -32,99 +42,116 @@ export const metadata: Metadata = {
     description,
     images: ["https://doitwithai.tools/ogimage.png"],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
+
 const faqs = [
   {
-    question: "What is a competitor backlink gap?",
+    question: "What is a competitor backlink gap analysis?",
     answer:
-      "It is a referring source recorded for competitors but absent from your own comparison data. A sampled export can miss existing links, so verify apparent gaps.",
+      "A backlink gap (or link intersect) analysis subtracts your referring domains from your competitors' referring domains to surface publishers already linking to rivals in your niche—but not yet linking to you. Always verify apparent gaps because sampled exports can omit existing links.",
   },
   {
-    question: "Can I find competitors’ backlinks by entering their domains?",
+    question: "Can I analyze competitors by typing only their domain names?",
     answer:
-      "This tool compares supplied exports or lists. It does not query a backlink database or discover incoming links from a domain alone.",
+      "No. This tool compares backlink CSV/TSV exports or plain domain/URL lists you supply from Search Console, Bing Webmaster Tools, Ahrefs, Semrush, Moz, or outreach sheets. It does not query a paid backlink database automatically.",
   },
   {
-    question: "Which export formats can I use?",
+    question: "How many competitors and rows can I compare?",
     answer:
-      "Use CSV, TSV, or one referring domain or URL per line. Preview the columns and confirm their mapping before comparing provider exports.",
+      "Compare your own dataset against 1 to 5 competitors. Each dataset accepts up to 5,000 records, 100 columns, and 2 MB of decoded source text—all processed locally inside your browser.",
   },
   {
-    question: "Can I use Search Console or Bing data?",
+    question: "Why are domains linking to multiple competitors the highest priority?",
     answer:
-      "You can compare their supplied linking-page or referring-domain data. These datasets can be sampled and may differ from commercial backlink indexes.",
+      "A site linking to 2, 3, or all 5 of your direct rivals—such as an industry roundup, comparison guide, or curated directory—has already shown repeated editorial willingness to cover solutions in your category.",
   },
   {
-    question: "Why do I need my own backlink data?",
+    question: "How are duplicate rows and subdomains handled?",
     answer:
-      "Your own dataset supplies the reference for missing-source comparisons. You can explicitly choose an empty own-site list, but this does not prove zero backlinks.",
+      "Identical normalized linking records are deduplicated per dataset so multiple links from one site cannot inflate competitor match counts. Registrable-domain grouping uses public suffix rules (preserving private hosted subdomains), while exact-host mode separates subdomains while grouping www.",
   },
   {
-    question: "What does the all-competitors view mean?",
+    question: "Are my uploaded competitor CSV exports sent to a server?",
     answer:
-      "It shows sources recorded for every included competitor and absent from your own accepted records. It does not establish quality, relevance, or willingness to link.",
+      "No. All parsing, domain grouping, filtering, and shortlist notes run locally in your browser. You can download a project file to resume later or export filtered CSV shortlists.",
   },
   {
-    question: "How are duplicate rows handled?",
+    question: "Can I mix exports from different providers like GSC and Ahrefs?",
     answer:
-      "Identical normalized linking records are counted once within each dataset. Multiple placements from one referring source cannot increase the number of competitors matched.",
+      "Yes, with care. Column mapping handles different provider headers, and imported authority labels stay attached to their original provider without being blended into invented scores. Keep in mind GSC exports are sampled differently than commercial crawlers.",
   },
   {
-    question: "How are subdomains and hosted sites grouped?",
+    question: "What should I do after building a gap shortlist?",
     answer:
-      "Domain grouping uses public suffix rules, including private hosting suffixes. Exact-host mode separates other subdomains while grouping www with its corresponding host.",
-  },
-  {
-    question: "Will relationship filters create false missing-domain gaps?",
-    answer:
-      "Relationship filters select groups using competitor evidence. Full imported counts remain visible. An existing accepted own-site record still prevents a missing-domain classification.",
-  },
-  {
-    question: "Does a lost record mean a backlink is currently absent?",
-    answer:
-      "A status in an export is historical evidence. Inactive competitor records are excluded by default. Own-site records retain membership until you review their live state.",
-  },
-  {
-    question: "Can I compare authority scores across providers?",
-    answer:
-      "Imported metric labels and values remain attached to their source records. They are not combined, converted, or used to rank prospects.",
-  },
-  {
-    question: "Are my exports uploaded to a server?",
-    answer:
-      "The comparison runs in your browser. Saving a review stores decisions locally. A downloaded project contains your supplied data, so share it carefully.",
-  },
-  {
-    question: "Can I save my work and continue later?",
-    answer:
-      "Download a project to preserve inputs, column choices, and review notes. Restore it later and run the comparison again. Browser-saved reviews contain decisions only.",
-  },
-  {
-    question: "How many records can I compare?",
-    answer:
-      "Use your own dataset and up to five competitors. Each dataset accepts 5,000 data records and up to 2 MB of decoded source text.",
-  },
-  {
-    question: "What should I do after finding a gap?",
-    answer:
-      "Review the exact publisher page, relevance, link placement, and your own coverage. Verify supplied source URLs before deciding whether a specific outreach approach makes sense.",
+      "Open the actual linking page to confirm the link is live, check why the editor linked to your rivals (roundup, comparison, data citation, or directory), and craft a specific pitch showing what your resource adds.",
   },
 ];
-const prose = "mt-4 text-base leading-8 text-slate-600 dark:text-slate-300";
-const section = "mx-auto max-w-6xl px-4 py-12 sm:px-6";
-export default function Page() {
+
+export default function CompetitorBacklinkGapAnalyzerPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "Competitor Backlink Gap Analyzer",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools Competitor Backlink Gap Analyzer",
         url: pageUrl,
         description,
-        applicationCategory: "BusinessApplication",
+        applicationCategory: "SEOApplication",
         operatingSystem: "Any",
+        browserRequirements: "Requires JavaScript",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        featureList: [
+          "Compare your own backlink export against up to 5 competitors locally in your browser",
+          "Import CSV, TSV, or plain domain/URL lists with interactive column mapping",
+          "Filter by Missing From Your Export, All-Competitors Overlap, Shared, and Own-Only views",
+          "Group by registrable domain (public suffix aware) or exact host without inflating counts",
+          "Shortlist prospects with review notes, save/restore projects, and export CSV evidence",
+        ],
+        creator: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: "https://doitwithai.tools/author/sufian-mustafa",
+        },
+      },
+      {
+        "@type": "HowTo",
+        name: "How to run a competitor backlink gap analysis and build a prospect shortlist in three steps",
+        description:
+          "Import your own backlink export alongside 1 to 5 rival exports, filter high-overlap referring domains, and export an evidence-backed outreach shortlist.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Upload your own backlink export and 1 to 5 peer competitors",
+            text: "Add your own referring-domain or linking-page CSV/TSV first, then add 2–5 realistic peer competitors serving the same audience.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Confirm column mapping and inspect overlap views",
+            text: "Verify source URL, target, anchor, and rel mappings, then focus on domains linking to multiple competitors while absent from your list.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Shortlist relevant publishers and export CSV evidence",
+            text: "Expand source records to inspect linking pages, add review notes, save your project, and export your vetted outreach shortlist as CSV.",
+          },
+        ],
       },
       {
         "@type": "BreadcrumbList",
@@ -144,14 +171,16 @@ export default function Page() {
       },
     ],
   };
+
   return (
-    <div className="bg-white text-slate-900 dark:bg-[#0F1523] dark:text-white">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
+
       <ToolLandingHero
         slug="competitor-backlink-gap-analyzer"
         title="Find competitor backlink gaps you can actually review"
@@ -164,256 +193,306 @@ export default function Page() {
           <GapClient />
         </div>
       </ToolLandingHero>
-      <section
-        className={`${section} border-t border-slate-200 dark:border-slate-800`}
-      >
-        <p className="text-xs font-bold uppercase tracking-wider text-[#5271ff]">
-          Start with the right question
-        </p>
-        <h2 className="mt-3 text-3xl font-extrabold">
-          Which referring sources appear in competitors’ data?
-        </h2>
-        <p className={prose}>
-          Backlink gap analysis compares incoming-link evidence across websites.
-          The useful outcome is a set of publishers worth reviewing for a clear
-          reason.
-        </p>
-        <p className={prose}>
-          Our analyzer works from the lists and exports you provide. It keeps
-          source records visible, so you can review what supports each apparent
-          gap.
-        </p>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {[
+
+      <ToolSupportSections
+        slug="competitor-backlink-gap-analyzer"
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          eyebrow: "Quick Answer · 2026 Competitor Link Intersect",
+          heading: "How Do You Turn a Competitor Backlink Gap Into Real Links?",
+          body: "Compare your backlink export against 2 to 5 peer competitors targeting the same audience, subtract domains already linking to you, and prioritize publishers linking to multiple rivals—especially roundups, comparison lists, and curated directories. Always inspect the actual linking page and pitch a clear differentiator rather than chasing raw authority scores.",
+        }}
+        workflow={{
+          eyebrow: "3-Step Backlink Gap Workflow",
+          heading: "Compare Exports, Spot Multi-Rival Overlap & Build a Vetted Shortlist",
+          intro:
+            "Everything runs privately in your browser—up to 5,000 records per dataset across your site and up to 5 competitors.",
+          steps: [
+            {
+              num: "1",
+              title: "Load Your Export & 1–5 Competitors",
+              body: "Upload CSV/TSV exports (GSC, Bing, Ahrefs, Semrush, Moz) or paste domain/URL lists and confirm column mappings.",
+            },
+            {
+              num: "2",
+              title: "Filter Multi-Competitor Overlap",
+              body: "Switch between Missing From Your Export, All-Competitors Overlap, and Shared views while deduplicating repeat rows per domain.",
+            },
+            {
+              num: "3",
+              title: "Vet Source Pages & Export Shortlist",
+              body: "Expand referring groups to inspect linking pages, anchors, and rel values, record shortlist notes, and export clean CSVs.",
+            },
+          ],
+        }}
+        differentiators={{
+          eyebrow: "Transparent Browser-Local Intersect",
+          heading: "Why SEO Teams & Agencies Run Gap Audits in This Workspace",
+          intro:
+            "No invented scores and no hidden server uploads—just clean set-difference math, honest provider labels, and built-in shortlist triage.",
+          items: [
+            {
+              title: "Deduplicated Multi-Competitor Overlap",
+              body: "Counts unique referring domains cleanly so a site linking to one competitor 40 times never inflates its overlap count.",
+              accent: "blue",
+            },
+            {
+              title: "Public-Suffix Domain & Exact-Host Grouping",
+              body: "Handles multi-part TLDs (like .co.uk) and private hosting suffixes accurately, with an exact-host toggle for subdomain audits.",
+              accent: "emerald",
+            },
+            {
+              title: "Built-In Shortlisting & Project Save/Restore",
+              body: "Tag prospects, write pitch notes, export filtered evidence CSVs, and download full project files to continue later.",
+              accent: "orange",
+            },
+          ],
+        }}
+        comparisonTable={{
+          eyebrow: "Gap Comparison Views Explained",
+          heading: "How to Prioritize Each Backlink Gap View (2026)",
+          intro:
+            "Start with multi-competitor overlap for the warmest outreach wins, then inspect shared domains for deeper placement gaps.",
+          headers: [
+            "Comparison View",
+            "What It Reveals",
+            "Outreach Priority",
+            "Recommended Next Action",
+          ],
+          rows: [
             [
-              FileSearch,
-              "Inspect the source records",
-              "Expand a referring group to review linking pages, targets, anchors, relationships, provider labels, and export dates.",
+              "All Competitors, Missing for You",
+              "Every included rival has a link from this referring domain",
+              "Highest (proven category interest)",
+              "Inspect linking page—likely a roundup, comparison, or niche directory",
             ],
             [
-              GitCompareArrows,
-              "Compare meaningful membership",
-              "See missing, shared, own-only, and all-competitor groups. Repeated records cannot inflate the number of competitors represented.",
+              "Missing From Your Export (2+ Rivals)",
+              "Multiple competitors appear, absent from your dataset",
+              "High (strong topical overlap)",
+              "Check link type (editorial vs. PR vs. partner) and shortlist best fits",
             ],
             [
-              ListChecks,
-              "Build a practical shortlist",
-              "Mark sources for review, shortlist suitable prospects, add notes, and export the evidence behind your decisions.",
-            ],
-          ].map(([Icon, heading, text]) => {
-            const Graphic = Icon as typeof FileSearch;
-            return (
-              <div
-                className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-700 dark:bg-slate-900"
-                key={String(heading)}
-              >
-                <Graphic aria-hidden size={25} className="text-[#5271ff]" />
-                <h3 className="mt-4 text-lg font-bold">{String(heading)}</h3>
-                <p className={prose}>{String(text)}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-      <section className={section}>
-        <h2 className="text-3xl font-extrabold">
-          Prepare comparable backlink exports
-        </h2>
-        <ol className="mt-8 grid gap-5 md:grid-cols-3">
-          {[
-            [
-              "Use a clear reference set",
-              "Add your own linking-page or referring-domain data first. Record its provider and date so you can judge possible coverage gaps.",
+              "Missing From Your Export (1 Rival)",
+              "Unique to a single competitor's dataset",
+              "Selective (verify relevance)",
+              "Filter out brand-specific press or partnerships you can't replicate",
             ],
             [
-              "Map competitor evidence",
-              "Add one dataset per competitor. Preview the source column and map optional targets, anchors, attributes, and status fields.",
+              "Shared With Competitors",
+              "Both your site and at least one rival are linked",
+              "Maintenance & expansion",
+              "Compare target URLs, anchors, and placement prominence",
             ],
             [
-              "Review the import totals",
-              "Check accepted records, duplicates, wrong-site targets, and skipped rows. Resolve mapping issues before acting on the comparison.",
+              "Only in Your Export",
+              "Present in your data, absent from competitor exports",
+              "Competitive moat review",
+              "Identify which linkable assets earn you unique coverage and double down",
             ],
-          ].map(([heading, text], i) => (
-            <li
-              className="rounded-2xl border border-[#5271ff]/25 p-6"
-              key={heading}
-            >
-              <span className="text-sm font-black text-[#5271ff]">
-                0{i + 1}
-              </span>
-              <h3 className="mt-3 text-lg font-bold">{heading}</h3>
-              <p className={prose}>{text}</p>
-            </li>
-          ))}
-        </ol>
-        <p className={prose}>
-          CSV and TSV headers vary between providers. We suggest column matches,
-          while the preview gives you control over the final mapping.
-        </p>
-        <p className={prose}>
-          For plain lists, put one referring domain or source URL on each line.
-          A domain-only record does not supply a verified linking page.
-        </p>
-      </section>
-      <section className={section}>
-        <h2 className="text-3xl font-extrabold">
-          Read the comparison views correctly
-        </h2>
-        <div className="mt-7 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
-          <table className="w-full min-w-[580px] text-left text-sm leading-7">
-            <caption className="sr-only">
-              Backlink gap comparison views and their limits
-            </caption>
-            <thead className="bg-slate-100 dark:bg-slate-900">
-              <tr>
-                <th scope="col" className="p-4">
-                  View
-                </th>
-                <th scope="col" className="p-4">
-                  What it shows
-                </th>
-                <th scope="col" className="p-4">
-                  What to review next
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                [
-                  "Missing from your export",
-                  "A competitor has a recorded source that your own dataset does not contain.",
-                  "Check whether your own export is sampled, dated, or filtered.",
-                ],
-                [
-                  "All competitors, missing for you",
-                  "Every submitted competitor has an eligible record from this source.",
-                  "Review why that publisher links to those websites.",
-                ],
-                [
-                  "Shared with competitors",
-                  "Your site and at least one competitor have records from the same referring group.",
-                  "Inspect page-level differences and the context of each placement.",
-                ],
-                [
-                  "Only in your export",
-                  "Your dataset contains the source, while the competitor datasets do not.",
-                  "Treat this as supplied-data uniqueness, not proof of exclusivity.",
-                ],
-              ].map((row) => (
-                <tr
-                  key={row[0]}
-                  className="border-t border-slate-200 dark:border-slate-700"
-                >
-                  {row.map((cell, i) =>
-                    i === 0 ? (
-                      <th scope="row" key={i} className="p-4 font-semibold">
-                        {cell}
-                      </th>
-                    ) : (
-                      <td
-                        key={i}
-                        className="p-4 text-slate-600 dark:text-slate-300"
-                      >
-                        {cell}
-                      </td>
-                    ),
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section className={`${section} grid gap-8 lg:grid-cols-2`}>
-        <div className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700">
-          <h2 className="text-2xl font-extrabold">
-            Referring groups and backlink counts describe different things
-          </h2>
-          <p className={prose}>
-            A publisher can link to several competitors through many pages. The
-            competitor match count measures represented websites, not the number
-            of link rows.
-          </p>
-          <p className={prose}>
-            Matrix counts describe accepted imported records. Domain-summary
-            exports and backlink-level exports have different detail, so their
-            record counts are not directly equivalent.
-          </p>
-          <p className={prose}>
-            Imported authority metrics remain attached to their provider and
-            column names. We do not combine different scoring systems or invent
-            a quality score.
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700">
-          <h2 className="text-2xl font-extrabold">
-            Choose domain or host grouping deliberately
-          </h2>
-          <p className={prose}>
-            Registrable-domain grouping combines related subdomains using public
-            suffix rules. This handles country suffixes such as co.uk without
-            treating every co.uk website as one publisher.
-          </p>
-          <p className={prose}>
-            Private hosting suffixes keep separately registered hosted sites
-            distinct. Exact-host mode can help you inspect differences between a
-            publisher’s subdomains.
-          </p>
-          <p className={prose}>
-            Neither grouping mode establishes publisher ownership or editorial
-            independence. Review the actual source before treating it as a
-            separate outreach opportunity.
-          </p>
-        </div>
-      </section>
-      <section className={section}>
-        <div className="rounded-3xl border border-[#5271ff]/30 bg-[#5271ff]/5 p-7 sm:p-9">
-          <h2 className="text-2xl font-extrabold">
-            Turn an apparent gap into a reason to reach out
-          </h2>
-          <p className={prose}>
-            Open the supplied source page and review its topic, audience,
-            existing references, and editorial purpose. Decide what useful
-            resource your website could contribute.
-          </p>
-          <p className={prose}>
-            A competitor match alone does not establish relevance. Avoid
-            assuming that a directory, partnership, sponsorship, or old resource
-            page accepts the same approach.
-          </p>
-          <p className={prose}>
-            Record your reasoning in a review note. Copy the supplied source
-            URLs and verify the placements before planning outreach.
-          </p>
-        </div>
-      </section>
-      <section className={section}>
-        <h2 className="text-3xl font-extrabold">
-          Data handling and comparison limits
-        </h2>
-        <div className="mt-5 grid gap-x-10 md:grid-cols-2">
-          <p className={prose}>
-            Your site can be compared with one to five competitors. Each dataset
-            supports 5,000 records, 100 columns, and 2 MB of decoded text.
-          </p>
-          <p className={prose}>
-            Inactive competitor records are excluded by default. Own-site
-            records retain membership, including historical records that deserve
-            a live recheck.
-          </p>
-          <p className={prose}>
-            Expanded groups show up to 50 evidence records. Filtered evidence
-            exports retain all accepted records in the current result selection.
-          </p>
-          <p className={prose}>
-            Projects preserve your source text and column choices in a
-            downloaded file. Browser-saved reviews contain decisions and notes,
-            with no automatic monitoring.
-          </p>
-        </div>
-      </section>
-      <ToolFaq title="Questions about competitor backlink gaps" faqs={faqs} />
-      <ToolResources slug="competitor-backlink-gap-analyzer" />
-    </div>
+          ],
+        }}
+        guidance={{
+          eyebrow: "2026 Link Intersect Playbook",
+          heading: "Smart Backlink Gap Strategy vs. Common Pitfalls",
+          practicesTitle: "How to Get High-ROI Prospects From a Gap Audit",
+          practices: [
+            {
+              title: "Pick 2–5 Realistic Peer Competitors, Not Mega-Portals",
+              body: "Comparing a boutique SaaS against Wikipedia or giant enterprise incumbents floods your list with unreachable brand press. Choose direct audience peers.",
+            },
+            {
+              title: "Prioritize Topical Relevance & Real Organic Traffic",
+              body: "A niche-relevant blog or industry tool roundup with active readers delivers far better SEO and referral value than an unrelated high-DR directory.",
+            },
+            {
+              title: "Group Prospects by Link Type Before Drafting Pitches",
+              body: "Roundups, comparison tables, integration directories, and data citations each require a completely different outreach angle.",
+            },
+            {
+              title: "Verify Apparent Gaps Against Live Pages First",
+              body: "Historical or sampled exports can contain lost links or miss your own recent links—verify top shortlist URLs live before emailing editors.",
+            },
+          ],
+          mistakesTitle: "Backlink Gap Mistakes to Avoid",
+          mistakes: [
+            "Chasing every single domain in a 1,000-row gap export instead of filtering down to the top 20–50 genuinely relevant publishers.",
+            "Blending incompatible third-party authority scores across different SEO tools as if they were equivalent.",
+            "Pitching competitor-specific PR stories, founder interviews, or exclusive sponsorships that cannot be replicated.",
+            "Assuming an empty own-site export proves you have zero backlinks—always export your full GSC/backlink list first.",
+          ],
+          sourceUrl:
+            "https://developers.google.com/search/docs/fundamentals/seo-starter-guide",
+          sourceLabel: "Google Search Central: SEO Starter Guide & Promotion",
+          internalGuideHref: "/ai-seo",
+          internalGuideLabel: "Explore Competitive SEO & Authority Guides",
+        }}
+        useCases={{
+          eyebrow: "Who Uses This Backlink Gap Analyzer",
+          heading: "Six Practical Competitive Link-Building Workflows",
+          items: [
+            {
+              title: "SaaS & Tool Comparison Roundup Discovery",
+              body: "Spot 'Best [Category] Tools' articles listing 2–4 of your direct rivals so you can pitch inclusion with clear product differentiation.",
+            },
+            {
+              title: "Digital PR & Industry Journalist Prospecting",
+              body: "Identify trade publications and newsletters that repeatedly cover competing studies, surveys, and product launches.",
+            },
+            {
+              title: "Agency Client Quarterly Link-Gap Sprints",
+              body: "Compare client exports against 3–5 local or national competitors in-browser, annotate shortlist decisions, and export CSV roadmaps.",
+            },
+            {
+              title: "Page-Level Link Intersect for Key Money Pages",
+              body: "Export backlinks pointing to top-3 ranking rival URLs for one high-value keyword to build a laser-focused link plan.",
+            },
+            {
+              title: "Free-Stack Comparison Without Paid Intersect Seat Limits",
+              body: "Combine Search Console, Bing Webmaster Tools, or one-off CSV exports locally with zero recurring seat fees.",
+            },
+            {
+              title: "Audit-Ready Prospect Handoff to Outreach Writers",
+              body: "Export filtered evidence CSVs containing exact competitor linking pages, anchors, and your review notes.",
+            },
+          ],
+        }}
+        studioPromo={{
+          badge: "MY DIY STUDIO · AI Content Writer & Keyword Studio",
+          headline: "Create Differentiated Assets That Give Publishers a Reason to Add You",
+          description:
+            "Finding a gap is half the battle—winning the link requires a stronger guide, benchmark, or comparison page. Plan missing topics in Keyword Studio and draft link-worthy assets in the AI Content Writer.",
+          primaryHref: "/studio/writer",
+          primaryLabel: "Open AI Content Writer",
+          secondaryHref: "/studio/keywords",
+          secondaryLabel: "Open Keyword Studio",
+          highlights: [
+            "Spot content gaps alongside backlink gaps across your niche",
+            "Draft original guides and comparisons worth featuring in roundups",
+            "Keep keyword planning, content creation, and off-page outreach connected",
+          ],
+          quickLinks: [
+            { href: "/studio/writer", label: "AI Content Writer" },
+            { href: "/studio/keywords", label: "Keyword Studio" },
+            { href: "/studio/on-page", label: "On-Page Studio" },
+          ],
+        }}
+        relatedTools={{
+          heading: "Complete Your Competitive Link Stack With 6 Related Free Tools",
+          intro:
+            "Vet shortlisted publishers, verify live links, plan linkable assets, check broken links, and draft targeted outreach.",
+          tools: [
+            {
+              slug: "link-placement-quality-checker",
+              label: "Link Placement Quality Checker",
+              why: "Vet shortlisted competitor referring domains for editorial quality and spam signals before pitching.",
+            },
+            {
+              slug: "backlink-verification-tool",
+              label: "Backlink Verification Tool",
+              why: "Verify whether shortlisted competitor linking pages are still live—and track your own earned placements later.",
+            },
+            {
+              slug: "broken-link-opportunity-finder",
+              label: "Broken Link Opportunity Finder",
+              why: "Scan competitor-linking resource pages for HTTP 404/410 links to open outreach with a helpful fix.",
+            },
+            {
+              slug: "digital-pr-linkable-asset-planner",
+              label: "Digital PR Linkable Asset Planner",
+              why: "Design original studies, calculators, or templates tailored to the publications in your gap shortlist.",
+            },
+            {
+              slug: "outreach-email-builder",
+              label: "Outreach Email Builder",
+              why: "Turn vetted gap prospects and review notes into concise, personalized outreach emails.",
+            },
+            {
+              slug: "anchor-text-analyzer",
+              label: "Anchor Text Analyzer",
+              why: "Check your current backlink anchor ratios before launching outreach so new placements stay natural.",
+            },
+          ],
+        }}
+        promptCards={{
+          eyebrow: "Free AI Prompt Packs",
+          heading: "Prompt Playbooks for Competitive Gap Positioning & Outreach",
+          intro:
+            "Copy structured prompts to position your product cleanly against rivals featured in roundups and industry guides.",
+          cards: [
+            {
+              badge: "AEO & GEO",
+              title: "AI Search (AEO / GEO) Citation & Roundup Prompts",
+              desc: "Position your brand for inclusion in 'Best Tools' lists that drive both referral traffic and AI search citations.",
+              image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+              snippet:
+                "Write a 100-word pitch to an editor whose roundup covers [Competitor A] and [Competitor B], highlighting our 2 clear differentiators...",
+              href: "/prompts/ai-search-aeo-geo-visibility-prompts",
+              cta: "Open AEO / GEO Prompts",
+            },
+            {
+              badge: "TOPICAL AUTHORITY",
+              title: "Topic Clustering & Linkable Asset Prompts",
+              desc: "Identify which content formats earn the most competitor backlinks and plan superior evergreen assets.",
+              image: "/prompts/topic-clustering-topical-authority-prompts-hero-v2.webp",
+              snippet:
+                "Analyze these 10 competitor pages that earned the most referring domains and propose 3 higher-utility assets we can publish...",
+              href: "/prompts/topic-clustering-topical-authority-prompts",
+              cta: "Open Clustering Prompts",
+            },
+            {
+              badge: "ON-PAGE SEO",
+              title: "On-Page SEO & Comparison Page Prompts",
+              desc: "Strengthen the landing pages you pitch to roundup editors so visitors convert cleanly once links go live.",
+              image: "/prompts/on-page-seo-content-writing-prompts-hero-v2.webp",
+              snippet:
+                "Audit our comparison and product overview sections so editors evaluating us alongside [Rivals] see clear specs and proof...",
+              href: "/prompts/on-page-seo-content-writing-prompts",
+              cta: "Open On-Page Prompts",
+            },
+          ],
+        }}
+        guideCards={{
+          eyebrow: "Editorial Guides & Playbooks",
+          heading: "Close Authority Gaps With Focused Competitive Intelligence",
+          intro:
+            "Learn how to pair competitor link intersect data with strong content clusters and rank tracking.",
+          cards: [
+            {
+              category: "AI SEO Hub",
+              title: "What to Do After Keyword Research: Closing Link & Topic Gaps",
+              summary:
+                "Combine topical maps with competitor backlink gaps to prioritize the highest-leverage pages first.",
+              image: "/images/articles/what-to-do-after-keyword-research.jpg",
+              author: "Sufian Mustafa",
+              href: "/ai-seo",
+              cta: "Read AI SEO Hub",
+            },
+            {
+              category: "SEO Guides",
+              title: "How to Check Google Rankings & Measure Competitive Gains",
+              summary:
+                "Track how closing referring-domain gaps moves your target pages past entrenched competitors.",
+              image: "/images/articles/check-google-keyword-rankings.jpg",
+              author: "Sufian Mustafa",
+              href: "/guides",
+              cta: "Browse SEO Guides",
+            },
+            {
+              category: "AI Tools Workflow",
+              title: "Free Browser Competitive SEO & Link Intersect Stack",
+              summary:
+                "Run private CSV gap analyses, publisher quality checks, and live backlink verification in one browser workspace.",
+              image: "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
+              author: "Sufian Mustafa",
+              href: "/ai-tools",
+              cta: "Explore AI Tools Hub",
+            },
+          ],
+        }}
+        faqTitle="Competitor Backlink Gap Analyzer FAQ"
+        faqs={faqs}
+      />
+    </>
   );
 }
