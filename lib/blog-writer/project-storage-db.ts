@@ -1,6 +1,15 @@
 "use client";
 
-import { listWriterCloudCopies, readWriterCloudCopy, deleteWriterCloudCopy } from "@/features/writer-workspace/writer-cloud";
+import {
+  buildTrashMeta,
+  deleteWriterCloudCopy,
+  isProjectPermanentlyDeleted,
+  listWriterCloudCopies,
+  permanentlyDeleteWriterCloudCopy,
+  readWriterCloudCopy,
+  restoreWriterCloudCopy,
+  softDeleteWriterCloudCopy,
+} from "@/features/writer-workspace/writer-cloud";
 import { accountLocalStorage, accountStorageGeneration, accountStorageScope, onAccountStorageReset } from "@/lib/auth/session-isolation";
 /**
  * Phase 2 Core Deliverable: IndexedDB Multi-Project Workspace, Autosave History & Portable .JSON Backup Engine
@@ -72,6 +81,8 @@ export interface BlogProjectMetaSummary {
   wordCount: number;
   siteId?: string;
   siteUrl?: string;
+  deletedAtIso?: string;
+  trashExpiresAtIso?: string;
 }
 
 /** Envelope written into every `<slug>.blogproject.json` backup file. */
@@ -144,6 +155,8 @@ export function buildBlogProjectMetaSummary(
     updatedAtIso: project.updatedAtIso,
     overallScore: project.scorecard?.overallScore ?? 0,
     wordCount: project.scorecard?.totalWordCount ?? countProjectWords(project),
+    deletedAtIso: project.trashMeta?.deletedAtIso,
+    trashExpiresAtIso: project.trashMeta?.trashExpiresAtIso,
   };
 }
 
@@ -373,30 +386,57 @@ export async function getBlogStorageBackend(): Promise<"indexeddb" | "memory"> {
 /* Public async CRUD API                                                       */
 /* -------------------------------------------------------------------------- */
 
-/** Lists saved projects (newest first). Reconciles the localStorage index with IndexedDB. */
-export async function listSavedBlogProjects(): Promise<BlogProjectMetaSummary[]> {
+function isSummaryExpiredTrash(summary: BlogProjectMetaSummary, nowMs = Date.now()): boolean {
+  if (!summary.deletedAtIso) return false;
+  const expiresMs = Date.parse(summary.trashExpiresAtIso || "");
+  return Number.isFinite(expiresMs) && nowMs >= expiresMs;
+}
+
+/** Lists saved projects (newest first). By default returns only active (non-trashed) projects. */
+export async function listSavedBlogProjects(
+  options: { includeTrashed?: boolean } = {},
+): Promise<BlogProjectMetaSummary[]> {
   const generation = accountStorageGeneration();
   if (!accountStorageScope()) return [];
-  const fromMemory = [...memoryStore.values()].map(buildBlogProjectMetaSummary);
+  const includeTrashed = Boolean(options.includeTrashed);
+  const nowMs = Date.now();
+  const fromMemory = [...memoryStore.values()]
+    .filter((proj) => !isProjectPermanentlyDeleted(proj, nowMs))
+    .map(buildBlogProjectMetaSummary);
+
   const mergeWithMemory = (items: BlogProjectMetaSummary[]): BlogProjectMetaSummary[] => {
     const byId = new Map<string, BlogProjectMetaSummary>();
     for (const item of items) {
+      if (isSummaryExpiredTrash(item, nowMs)) continue;
       const current = byId.get(item.projectId);
-      if (!current || current.updatedAtIso <= item.updatedAtIso) byId.set(item.projectId, item);
+      if (
+        !current ||
+        current.updatedAtIso < item.updatedAtIso ||
+        (current.updatedAtIso === item.updatedAtIso && Boolean(item.deletedAtIso) !== Boolean(current.deletedAtIso))
+      ) {
+        byId.set(item.projectId, item);
+      }
     }
     for (const mem of fromMemory) {
+      if (isSummaryExpiredTrash(mem, nowMs)) continue;
       const existing = byId.get(mem.projectId);
-      if (!existing || (mem.updatedAtIso || "") > (existing.updatedAtIso || "")) {
+      if (
+        !existing ||
+        (mem.updatedAtIso || "") >= (existing.updatedAtIso || "")
+      ) {
         byId.set(mem.projectId, mem);
       }
     }
-    return [...byId.values()].sort((a, b) => (b.updatedAtIso || "").localeCompare(a.updatedAtIso || ""));
+    return [...byId.values()]
+      .filter((item) => includeTrashed || !item.deletedAtIso)
+      .sort((a, b) => (b.updatedAtIso || "").localeCompare(a.updatedAtIso || ""));
   };
 
   const [db, cloud] = await Promise.all([openBlogStudioDb(), listWriterCloudCopies()]);
   if (generation !== accountStorageGeneration()) return [];
   const cloudSummaries = cloud.flatMap((project) => {
     try {
+      if (isProjectPermanentlyDeleted(project, nowMs)) return [];
       const normalized = normalizeBlogProjectState(project);
       // Reuse cloud payloads for the list's subsequent individual project loads.
       const local = memoryStore.get(normalized.projectId);
@@ -410,15 +450,24 @@ export async function listSavedBlogProjects(): Promise<BlogProjectMetaSummary[]>
   try {
     const all = await runStoreRequest<CanonicalBlogProjectState[]>(db, "readonly", (s) => s.getAll());
     if (generation !== accountStorageGeneration()) return [];
-    const summaries = mergeWithMemory([...all.map(buildBlogProjectMetaSummary), ...cloudSummaries]);
+    const activeAndValidLocal = all.filter((proj) => !isProjectPermanentlyDeleted(proj, nowMs));
+    const allSummaries = mergeWithMemory([
+      ...activeAndValidLocal.map(buildBlogProjectMetaSummary),
+      ...cloudSummaries,
+    ]);
+    const fullMerged = new Map<string, BlogProjectMetaSummary>();
+    for (const s of [...activeAndValidLocal.map(buildBlogProjectMetaSummary), ...cloudSummaries, ...fromMemory]) {
+      if (isSummaryExpiredTrash(s, nowMs)) continue;
+      fullMerged.set(s.projectId, s);
+    }
     const buckets = new Map<string | undefined, BlogProjectMetaSummary[]>([[undefined, []]]);
-    for (const summary of summaries) {
+    for (const summary of fullMerged.values()) {
       const bucket = buckets.get(summary.siteId) || [];
       bucket.push(summary);
       buckets.set(summary.siteId, bucket);
     }
     for (const [siteId, bucket] of buckets) writeBlogProjectIndex(bucket, siteId);
-    return summaries;
+    return allSummaries;
   } catch {
     return generation === accountStorageGeneration() ? mergeWithMemory([...readBlogProjectIndex(), ...cloudSummaries]) : [];
   }
@@ -461,18 +510,18 @@ export async function loadBlogProjectById(projectId: string): Promise<CanonicalB
  */
 export async function saveBlogProject(
   project: CanonicalBlogProjectState,
-  options: { activate?: boolean } = {},
+  options: { activate?: boolean; preserveUpdatedAt?: boolean } = {},
 ): Promise<CanonicalBlogProjectState> {
   const generation = accountStorageGeneration();
   if (!accountStorageScope()) throw new Error("The active account is not ready.");
-  const scored = withFreshScorecard(project);
+  const scored = withFreshScorecard(project, !options.preserveUpdatedAt);
   memoryStore.set(scored.projectId, deepClone(scored));
   const db = await openBlogStudioDb();
   if (db) {
     try {
       await runStoreRequest(db, "readwrite", (s) => s.put(scored));
     } catch {
-      /* keep memoryStore + localStorage index updated even if IndexedDB quota is exceeded */
+      /* In-memory fallback retains the saved project when IndexedDB write fails. */
     }
   }
   if (generation !== accountStorageGeneration()) throw new Error("The active account changed.");
@@ -481,12 +530,71 @@ export async function saveBlogProject(
   return scored;
 }
 
-export async function deleteBlogProject(projectId: string, siteId?: string): Promise<void> {
+/** Moves a saved article to Trash for 7 days without altering its original updatedAtIso / createdAtIso. */
+export async function trashBlogProject(
+  projectId: string,
+  siteId?: string,
+): Promise<CanonicalBlogProjectState | null> {
+  const generation = accountStorageGeneration();
+  let project: CanonicalBlogProjectState;
+  try {
+    project = await loadBlogProjectById(projectId);
+  } catch {
+    await deleteBlogProject(projectId, siteId);
+    return null;
+  }
+  if (generation !== accountStorageGeneration()) return null;
+
+  const trashed: CanonicalBlogProjectState = {
+    ...project,
+    trashMeta: buildTrashMeta(),
+  };
+  const saved = await saveBlogProject(trashed, { activate: false, preserveUpdatedAt: true });
+  void softDeleteWriterCloudCopy(saved);
+
+  if (readActiveProjectId() === projectId && hasLocalStorage()) {
+    try {
+      accountLocalStorage.removeItem(BLOG_ACTIVE_PROJECT_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+  return saved;
+}
+
+/** Restores a trashed article back to its exact original timestamps, status, and position. */
+export async function restoreBlogProject(
+  projectId: string,
+): Promise<CanonicalBlogProjectState | null> {
+  const generation = accountStorageGeneration();
+  const project = await loadBlogProjectById(projectId);
+  if (generation !== accountStorageGeneration()) return null;
+
+  const restored: CanonicalBlogProjectState = { ...project };
+  delete restored.trashMeta;
+  const saved = await saveBlogProject(restored, { activate: false, preserveUpdatedAt: true });
+  void restoreWriterCloudCopy(saved);
+  return saved;
+}
+
+/**
+ * Permanently removes an article from the user's browser & Trash immediately,
+ * while recording a 3-day backend database retention tombstone before hard purge.
+ */
+export async function permanentlyDeleteBlogProject(
+  projectId: string,
+  siteId?: string,
+): Promise<void> {
   const generation = accountStorageGeneration();
   try {
-    await deleteWriterCloudCopy(projectId);
+    const existing = await loadBlogProjectById(projectId);
+    await permanentlyDeleteWriterCloudCopy(existing);
   } catch {
-    // Cloud cleanup is best-effort; always proceed with local removal.
+    try {
+      await deleteWriterCloudCopy(projectId);
+    } catch {
+      /* best-effort cloud cleanup */
+    }
   }
   if (generation !== accountStorageGeneration()) return;
   try {
@@ -495,7 +603,7 @@ export async function deleteBlogProject(projectId: string, siteId?: string): Pro
       await runStoreRequest(db, "readwrite", (s) => s.delete(projectId));
     }
   } catch (err) {
-    console.warn("[project-storage-db] IndexedDB delete fallback:", err instanceof Error ? err.message : err);
+    console.warn("[project-storage-db] IndexedDB permanent delete fallback:", err instanceof Error ? err.message : err);
   }
   if (generation !== accountStorageGeneration()) return;
   memoryStore.delete(projectId);
@@ -507,6 +615,10 @@ export async function deleteBlogProject(projectId: string, siteId?: string): Pro
       /* ignore */
     }
   }
+}
+
+export async function deleteBlogProject(projectId: string, siteId?: string): Promise<void> {
+  await permanentlyDeleteBlogProject(projectId, siteId);
 }
 
 /** Clones a saved project under a new id with a "(Copy)" title and persists it. */
