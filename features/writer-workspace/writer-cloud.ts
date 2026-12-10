@@ -51,10 +51,25 @@ export async function readWriterCloudCopy(projectId: string): Promise<Project | 
   return scope.current() && !error && data?.payload?.projectId === projectId ? data.payload as Project : undefined;
 }
 
+function isIgnorableCloudDeleteError(error: { code?: string; message?: string; status?: number } | null): boolean {
+  if (!error) return true;
+  const code = (error.code || "").toUpperCase();
+  if (code === "42P01" || code === "PGRST205" || code === "PGRST116" || code === "42501") return true;
+  if (error.status === 404 || error.status === 401 || error.status === 403) return true;
+  const msg = (error.message || "").toLowerCase();
+  return msg.includes("does not exist") || msg.includes("could not find the table") || msg.includes("not found");
+}
+
 export async function deleteWriterCloudCopy(projectId: string): Promise<void> {
   const scope = await writerCloudScope();
   if (!scope) return;
-  const { error } = await scope.client.from("writer_cloud_projects").delete()
-    .eq("user_id", scope.userId).eq("project_id", projectId).abortSignal(AbortSignal.timeout(8_000));
-  if (error) throw new Error("Could not delete the cloud copy. Try again.");
+  try {
+    const { error } = await scope.client.from("writer_cloud_projects").delete()
+      .eq("user_id", scope.userId).eq("project_id", projectId).abortSignal(AbortSignal.timeout(8_000));
+    if (error && !isIgnorableCloudDeleteError(error as { code?: string; message?: string; status?: number })) {
+      console.warn("[writer-cloud] non-fatal cloud delete warning:", error.message);
+    }
+  } catch (err) {
+    console.warn("[writer-cloud] cloud delete skipped:", err instanceof Error ? err.message : err);
+  }
 }

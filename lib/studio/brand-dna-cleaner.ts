@@ -140,6 +140,75 @@ export function normalizeWebsiteOrigin(rawUrl: string): URL {
   return new URL(parsed.origin);
 }
 
+const TOPIC_MODIFIER_NOISE = new Set([
+  "ai",
+  "tool",
+  "tools",
+  "generator",
+  "generators",
+  "checker",
+  "checkers",
+  "analyzer",
+  "analyzers",
+  "auditor",
+  "auditors",
+  "calculator",
+  "calculators",
+  "optimizer",
+  "optimizers",
+  "finder",
+  "builder",
+  "maker",
+  "validator",
+  "online",
+  "software",
+  "app",
+  "apps",
+  "platform",
+  "powered",
+  "driven",
+  "automated",
+  "automatic",
+  "writing",
+  "write",
+  "creating",
+  "create",
+  "generating",
+  "generate",
+  "checking",
+  "check",
+  "finding",
+  "find",
+  "auditing",
+  "audit",
+  "optimizing",
+  "optimize",
+  "using",
+  "use",
+  "score",
+  "scores",
+  "file",
+  "files",
+  "tag",
+  "tags",
+  "page",
+  "pages",
+]);
+
+/** Lightweight English suffix stemmer for cannibalization & deduplication checks. */
+export function stemKeywordToken(raw: string): string {
+  let token = raw.toLowerCase().trim();
+  if (token.length <= 4) return token;
+  if (token.endsWith("ies") && token.length > 5) token = `${token.slice(0, -3)}y`;
+  else if (token.endsWith("es") && token.length > 5 && !token.endsWith("ses")) token = token.slice(0, -2);
+  else if (token.endsWith("s") && !token.endsWith("ss") && token.length > 4) token = token.slice(0, -1);
+
+  if (token.endsWith("ing") && token.length > 6) return token.slice(0, -3);
+  if (token.endsWith("tion") && token.length > 7) return token.slice(0, -4);
+  if (token.endsWith("ness") && token.length > 6) return token.slice(0, -4);
+  return token;
+}
+
 /**
  * Extracts normalized meaningful tokens for keyword/URL overlap checks.
  */
@@ -150,6 +219,26 @@ export function normalizeKeywordTokens(input: string): string[] {
     .replace(/-/g, " ")
     .split(/\s+/)
     .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+}
+
+/**
+ * Extracts stemmed core topic tokens after stripping generic tool/action modifiers
+ * so "ai tool for checking readability scores" matches "/tools/readability-checker".
+ */
+export function normalizeTopicCoreTokens(input: string): string[] {
+  const raw = normalizeKeywordTokens(input).filter((w) => !TOPIC_MODIFIER_NOISE.has(w));
+  return Array.from(new Set(raw.map(stemKeywordToken).filter((w) => w.length >= 3)));
+}
+
+/** Returns the normalized 2-word opening stem of a keyword for prefix-diversity checks. */
+export function keywordOpeningStem(keyword: string): string {
+  const words = (keyword || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return words.slice(0, 2).join(" ");
 }
 
 export function tokenOverlapRatio(a: string[], b: string[]): number {
@@ -165,8 +254,9 @@ export function tokenOverlapRatio(a: string[], b: string[]): number {
 /**
  * Filters candidate keyword items to remove:
  * 1. Junk/phone-number keywords
- * 2. Exact or near-duplicate keywords already saved in the workspace
- * 3. Duplicates within the incoming batch itself
+ * 2. Exact or near-duplicate keywords already saved in the workspace (stemmed core overlap)
+ * 3. Cannibalizing overlaps against existing sitemap URLs/titles
+ * 4. Repetitive opening-stem spam within the incoming batch (e.g., 10x "ai tool for...")
  */
 export function deduplicateKeywordBatch<
   T extends { keyword: string; suggestedSlug?: string },
@@ -181,8 +271,12 @@ export function deduplicateKeywordBatch<
   const existingTokenLists = existingKeywords
     .map((k) => normalizeKeywordTokens(k))
     .filter((t) => t.length >= 2);
+  const existingCoreLists = existingKeywords
+    .map((k) => normalizeTopicCoreTokens(k))
+    .filter((t) => t.length >= 2);
 
   const sitemapSlugs = new Set<string>();
+  const sitemapCoreLists: string[][] = [];
   for (const page of sitemapUrls) {
     try {
       const seg = new URL(page.url).pathname
@@ -190,7 +284,11 @@ export function deduplicateKeywordBatch<
         .filter(Boolean)
         .pop()
         ?.toLowerCase();
-      if (seg && seg.length >= 4) sitemapSlugs.add(seg);
+      if (seg && seg.length >= 4) {
+        sitemapSlugs.add(seg);
+        const core = normalizeTopicCoreTokens(`${seg.replace(/[-_]/g, " ")} ${page.title || ""}`);
+        if (core.length >= 1) sitemapCoreLists.push(core);
+      }
     } catch {
       // ignore invalid URLs
     }
@@ -199,6 +297,8 @@ export function deduplicateKeywordBatch<
   const accepted: T[] = [];
   const acceptedExact = new Set<string>();
   const acceptedTokens: string[][] = [];
+  const acceptedCoreTokens: string[][] = [];
+  const openingStemCounts = new Map<string, number>();
 
   for (const item of candidates) {
     const cleanKw = item.keyword.replace(/\s+/g, " ").trim().toLowerCase();
@@ -213,20 +313,45 @@ export function deduplicateKeywordBatch<
     if (slug && sitemapSlugs.has(slug)) continue;
 
     const tokens = normalizeKeywordTokens(cleanKw);
-    if (tokens.length >= 2) {
-      const tooCloseToExisting = existingTokenLists.some(
-        (existing) => tokenOverlapRatio(tokens, existing) >= 0.85,
-      );
-      if (tooCloseToExisting) continue;
+    const coreTokens = normalizeTopicCoreTokens(cleanKw);
 
-      const tooCloseToAccepted = acceptedTokens.some(
-        (prev) => tokenOverlapRatio(tokens, prev) >= 0.85,
-      );
-      if (tooCloseToAccepted) continue;
+    // Block semantic duplicates against already-saved keywords
+    if (tokens.length >= 2) {
+      if (existingTokenLists.some((existing) => tokenOverlapRatio(tokens, existing) >= 0.75)) continue;
+      if (acceptedTokens.some((prev) => tokenOverlapRatio(tokens, prev) >= 0.75)) continue;
+    }
+    if (coreTokens.length >= 2) {
+      if (existingCoreLists.some((existing) => tokenOverlapRatio(coreTokens, existing) >= 0.75)) continue;
+      if (acceptedCoreTokens.some((prev) => tokenOverlapRatio(coreTokens, prev) >= 0.75)) continue;
+    }
+
+    // Block cannibalizing overlap against existing sitemap pages when sitemapUrls were supplied
+    if (sitemapCoreLists.length > 0 && coreTokens.length >= 1) {
+      const cannibalizesSitemap = sitemapCoreLists.some((siteCore) => {
+        if (siteCore.length === 1 && coreTokens.length === 1) {
+          return siteCore[0] === coreTokens[0];
+        }
+        if (siteCore.length >= 2 && coreTokens.length >= 2) {
+          return tokenOverlapRatio(coreTokens, siteCore) >= 0.75;
+        }
+        return false;
+      });
+      if (cannibalizesSitemap) continue;
+    }
+
+    // Enforce prefix diversity: never let a batch repeat "ai tool for..." or any 2-word opener
+    const opener = keywordOpeningStem(cleanKw);
+    if (opener) {
+      const isGenericToolOpener = /^(?:ai tools?|best ai|free ai|top ai)$/i.test(opener);
+      const maxAllowedForOpener = isGenericToolOpener ? 1 : 2;
+      const seenCount = openingStemCounts.get(opener) ?? 0;
+      if (seenCount >= maxAllowedForOpener) continue;
+      openingStemCounts.set(opener, seenCount + 1);
     }
 
     acceptedExact.add(cleanKw);
     acceptedTokens.push(tokens);
+    if (coreTokens.length >= 2) acceptedCoreTokens.push(coreTokens);
     accepted.push(item);
   }
 

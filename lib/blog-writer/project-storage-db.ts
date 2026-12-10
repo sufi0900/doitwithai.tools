@@ -243,7 +243,10 @@ function upsertIndexEntry(summary: BlogProjectMetaSummary): void {
 }
 
 function removeIndexEntry(projectId: string, siteId?: string): void {
-  writeBlogProjectIndex(readBlogProjectIndex(siteId).filter((x) => x.projectId !== projectId), siteId);
+  if (siteId) {
+    writeBlogProjectIndex(readBlogProjectIndex(siteId).filter((x) => x.projectId !== projectId), siteId);
+  }
+  writeBlogProjectIndex(readBlogProjectIndex(undefined).filter((x) => x.projectId !== projectId), undefined);
 }
 
 function readActiveProjectId(): string | null {
@@ -469,7 +472,7 @@ export async function saveBlogProject(
     try {
       await runStoreRequest(db, "readwrite", (s) => s.put(scored));
     } catch {
-      /* In-memory fallback retains the saved project when IndexedDB write fails. */
+      /* keep memoryStore + localStorage index updated even if IndexedDB quota is exceeded */
     }
   }
   if (generation !== accountStorageGeneration()) throw new Error("The active account changed.");
@@ -480,11 +483,19 @@ export async function saveBlogProject(
 
 export async function deleteBlogProject(projectId: string, siteId?: string): Promise<void> {
   const generation = accountStorageGeneration();
-  await deleteWriterCloudCopy(projectId);
+  try {
+    await deleteWriterCloudCopy(projectId);
+  } catch {
+    // Cloud cleanup is best-effort; always proceed with local removal.
+  }
   if (generation !== accountStorageGeneration()) return;
-  const db = await openBlogStudioDb();
-  if (db) {
-    await runStoreRequest(db, "readwrite", (s) => s.delete(projectId));
+  try {
+    const db = await openBlogStudioDb();
+    if (db) {
+      await runStoreRequest(db, "readwrite", (s) => s.delete(projectId));
+    }
+  } catch (err) {
+    console.warn("[project-storage-db] IndexedDB delete fallback:", err instanceof Error ? err.message : err);
   }
   if (generation !== accountStorageGeneration()) return;
   memoryStore.delete(projectId);
