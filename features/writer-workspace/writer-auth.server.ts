@@ -185,12 +185,18 @@ export function requireWriterAccount(
   getConfig?: () => Promise<AuthConfig | undefined>,
 ) {
   return async (request: NextRequest) => {
+    const isPreview = isPreviewOrLocalRequest(request);
     const rawAuth = (request.headers.get("authorization") || "").trim();
-    const token = rawAuth.match(/^Bearer\s+([^\s]{1,16384})$/i)?.[1];
+    const token = rawAuth.match(/^Bearer\s+([^\s]+)$/i)?.[1];
     if (!token) {
-      return authError(401, "writer_session_missing", "Sign in with Google to continue writing.", {
-        reason: rawAuth ? "malformed_authorization_header" : "missing_authorization_header",
-      });
+      return authError(
+        401,
+        "writer_session_missing",
+        "Sign in with Google to continue writing.",
+        isPreview
+          ? { reason: rawAuth ? "malformed_authorization_header" : "missing_authorization_header" }
+          : undefined,
+      );
     }
 
     let candidates: AuthConfig[];
@@ -198,7 +204,7 @@ export function requireWriterAccount(
       const custom = await getConfig().catch(() => undefined);
       candidates = custom ? [custom] : [];
     } else {
-      candidates = await writerAuthConfigs(isPreviewOrLocalRequest(request)).catch(() => []);
+      candidates = await writerAuthConfigs(isPreview).catch(() => []);
     }
     if (!candidates.length) return unavailable();
 
@@ -236,18 +242,20 @@ export function requireWriterAccount(
 
     const checkedOrigins = ordered.map((c) => normalizeOrigin(c.url));
     if (lastResult.failure === "anonymous") {
-      return authError(401, "writer_session_missing", "Sign in with Google to continue writing.", {
-        reason: "anonymous_supabase_user",
-        jwtOrigin,
-        checkedOrigins,
-      });
+      return authError(
+        401,
+        "writer_session_missing",
+        "Sign in with Google to continue writing.",
+        isPreview ? { reason: "anonymous_supabase_user", jwtOrigin, checkedOrigins } : undefined,
+      );
     }
     if (lastResult.failure === "expired") {
-      return authError(401, "writer_session_expired", "Your writing session expired. Sign in again to continue.", {
-        reason: "token_rejected_by_supabase",
-        jwtOrigin,
-        checkedOrigins,
-      });
+      return authError(
+        401,
+        "writer_session_expired",
+        "Your writing session expired. Sign in again to continue.",
+        isPreview ? { reason: "token_rejected_by_supabase", jwtOrigin, checkedOrigins } : undefined,
+      );
     }
     return unavailable();
   };

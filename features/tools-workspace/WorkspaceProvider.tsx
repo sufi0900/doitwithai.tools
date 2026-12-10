@@ -18,6 +18,7 @@ import {
   safeReturnPath,
 } from "./supabase";
 import { accountLocalStorage, setAccountStorageIdentity } from "@/lib/auth/session-isolation";
+import { migrateLegacyJwtChatMetadata } from "@/lib/auth/jwt-metadata-hygiene";
 import { hydratePrivateDocuments } from "@/lib/studio/private-documents";
 import { toolPath, tools } from "../tool-catalog/catalog";
 import { measuredToolIds, TOOL_RUN_RECORDED } from "./tool-usage";
@@ -348,6 +349,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     let active = true;
     const id = user.id;
     setPrivateDocumentsStatus("loading");
+    void migrateLegacyJwtChatMetadata(user);
     void hydratePrivateDocuments(id).then(
       () => { if (active && identity.current === id) setPrivateDocumentsStatus("ready"); },
       () => { if (active && identity.current === id) setPrivateDocumentsStatus("unavailable"); },
