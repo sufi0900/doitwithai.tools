@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import FaqSchemaValidatorClient from "@/features/faq-schema-validator/FaqSchemaValidatorClient";
-import ToolResources from "@/features/tool-catalog/ToolResources";
 
 const pageUrl = "https://doitwithai.tools/tools/faq-schema-validator";
+const title = "Free FAQ Schema Validator & AI Visibility Optimizer";
 const description =
-  "Validate, repair, and optimize your FAQPage and Product JSON-LD schema markup to fix syntax errors and win Google AI Overview and Perplexity citations.";
+  "Validate, repair, and optimize your FAQPage, Product, and WebApplication JSON-LD schema markup—checking Schema.org syntax, 40–55 word concise answers, and unified @graph entities.";
 const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
   title: "Free FAQ Schema Validator & AI Visibility Optimizer",
   category: "AI SEO · Structured Data & AI Search Citations",
@@ -15,136 +15,146 @@ const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
 })}`;
 
 export const metadata: Metadata = {
-  title: "Free FAQ Schema Validator & AI Visibility Optimizer",
+  title,
   description,
+  keywords: [
+    "faq schema validator",
+    "faqpage json-ld validator",
+    "product faq schema graph",
+    "faq schema optimizer ai search",
+    "schema.org faqpage checker",
+    "json-ld faq repair tool",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
-    title: "Free FAQ Schema Validator & AI Visibility Optimizer",
+    title,
     description,
     url: pageUrl,
     type: "website",
+    siteName: "Do It With AI Tools",
     images: [{ url: image, width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free FAQ Schema Validator & AI Visibility Optimizer",
+    title,
     description,
     images: [image],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
 
 const faqs = [
-  [
-    "What are the best SEO tools for FAQ schema markup validation and optimization?",
-    "An effective FAQ schema validator checks both strict Schema.org JSON-LD syntax (@context, @type: FAQPage, mainEntity array, and XSS escaping) and AI search readiness—verifying that each acceptedAnswer.text is 40–55 words long, contains verifiable metrics, and matches visible HTML text.",
-  ],
-  [
-    "Does FAQPage schema still matter in 2026 if Google limits classic SERP FAQ drop-downs?",
-    "Yes—while Google restricts expandable classic SERP accordions to authoritative health and government domains, Google AI Mode, AI Overviews, Perplexity, Microsoft Copilot, and ChatGPT Search actively parse FAQPage JSON-LD to extract direct Q&A citations.",
-  ],
-  [
-    "How do I optimize product schema markup for AI search alongside FAQPage?",
-    "Select 'FAQPage + Product (@graph)' in Input #3 above to merge your Product node (including Offer price, currency, availability, and AggregateRating) with your FAQPage node inside a single @graph array so AI shopping assistants read specs and buyer answers together.",
-  ],
-  [
-    "What is the ideal answer length inside acceptedAnswer.text for AI visibility?",
-    "Keep each FAQ answer between 40 and 55 words, starting the first sentence with a direct factual answer and at least one concrete number, price, or specification before adding secondary context.",
-  ],
-  [
-    "Why does the validator convert http://schema.org to https://schema.org?",
-    "Modern validators and structured data parsers standardize on 'https://schema.org' and require all embedded canonical URLs and offer links to use HTTPS.",
-  ],
-  [
-    "How can I generate brand-new FAQ questions before validating my JSON-LD?",
-    "Use our AI FAQ Generator to brainstorm high-intent People Also Ask questions for your topic, then paste them here to validate your combined @graph JSON-LD.",
-  ],
-];
-
-const FAQ_SCHEMA_PROMPTS = [
   {
-    title: "1. AI Overview & Perplexity FAQ Answer Optimizer Prompt",
-    badge: "AI Visibility",
-    prompt: `Rewrite the following FAQ pairs about [Target Keyword] so every answer is 40–55 words long, opens with a direct factual statement containing at least one concrete benchmark or specification, and outputs a valid Schema.org FAQPage JSON-LD block.`,
+    question: "Did Google retire FAQ rich results in 2026, and is FAQPage schema still valid?",
+    answer:
+      "Yes—Google retired classic FAQ rich-result dropdowns in May 2026 (ending Search Console FAQ reporting in June 2026). However, FAQPage remains completely valid Schema.org vocabulary that causes zero harm, clarifies Q&A structure for non-Google crawlers and AI retrieval systems, and pairs cleanly with active Product or Article graphs when matching visible FAQs.",
   },
   {
-    title: "2. E-Commerce Product + FAQPage Combined @graph Prompt",
-    badge: "Product Schema",
-    prompt: `Generate a unified Schema.org "@graph" JSON-LD script for [Product Name] at [Canonical URL] combining a Product node (Offer price, priceCurrency, InStock availability, AggregateRating) and an FAQPage node answering the top 4 buyer objections.`,
+    question: "What does this FAQ Schema Validator check and repair?",
+    answer:
+      "It checks strict Schema.org JSON-LD syntax (@context https://schema.org, @type: FAQPage, mainEntity Question/Answer array, and XSS < escaping) alongside answer conciseness—flagging bloated answers outside the crisp 40–55 word window and repairing raw JSON-LD or plain Q:/A: pairs.",
+  },
+  {
+    question: "How do I combine Product or WebApplication schema with FAQPage in @graph?",
+    answer:
+      "Choose 'FAQPage + Product (@graph)' or 'FAQPage + WebApplication (@graph)' in the workspace to merge active Google rich-result nodes (such as Product Offer price, currency, availability, and ratings) with your visible Q&As inside one clean JSON-LD script.",
+  },
+  {
+    question: "What is the ideal length for acceptedAnswer.text and visible FAQ copy?",
+    answer:
+      "Aim for 40 to 55 clear, factual words per answer—leading the first sentence with a direct verdict and at least one concrete specification, threshold, or step so both human skimmers and AI answer systems parse it cleanly.",
+  },
+  {
+    question: "Why does the validator standardize http://schema.org to https://schema.org?",
+    answer:
+      "Modern Schema.org validators and structured data parsers standardize on 'https://schema.org' and expect all embedded canonical URLs and Offer links to use absolute HTTPS paths.",
+  },
+  {
+    question: "When should I remove FAQPage schema from a page?",
+    answer:
+      "Remove FAQPage markup if the Q&As are no longer visible on the rendered page, or if a thin FAQ block was stuffed onto the page solely to chase old SERP dropdowns. Keep it only for genuinely helpful, visible buyer or reader questions.",
   },
 ];
-
-const prose = "mt-4 text-sm leading-8 text-slate-600 dark:text-slate-300";
 
 export default function FaqSchemaValidatorPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "Free FAQ Schema Validator & AI Visibility Optimizer",
-        alternateName: [
-          "Best SEO Tools for FAQ Schema Markup Validation and Optimization",
-          "Best FAQ Generator for SEO and AI Visibility",
-          "Product & FAQPage JSON-LD @graph Validator",
-        ],
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools FAQ Schema Validator & AI Visibility Optimizer",
         url: pageUrl,
         description,
-        applicationCategory: "DeveloperApplication",
+        applicationCategory: "SEOApplication",
         operatingSystem: "Any",
         browserRequirements: "Requires JavaScript",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        featureList: [
+          "Validate and repair FAQPage JSON-LD syntax, @context HTTPS normalization, and XSS escaping",
+          "Build unified @graph blocks combining FAQPage with Product or WebApplication nodes",
+          "Convert plain Q: / A: text pairs directly into spec-compliant Schema.org JSON-LD",
+          "Check acceptedAnswer.text conciseness against a 40–55 word direct-answer benchmark",
+        ],
+        creator: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: "https://doitwithai.tools/author/sufian-mustafa",
+        },
       },
       {
         "@type": "HowTo",
-        name: "How to Validate and Optimize FAQPage and Product Schema for AI Search",
+        name: "How to validate and optimize FAQPage and Product @graph schema",
         description:
-          "Validate JSON-LD syntax, optimize answer lengths for AI Overviews, and build a combined @graph in 4 steps.",
+          "Validate JSON-LD syntax, calibrate concise visible Q&A answers, and build a combined @graph in three steps.",
         step: [
           {
             "@type": "HowToStep",
             position: 1,
-            name: "Enter your target keyword and canonical URL",
-            text: "Provide the primary keyword or product name and the canonical URL of the page.",
+            name: "Enter your topic, canonical URL, and @graph mode",
+            text: "Provide the page topic and HTTPS canonical URL, then choose Standalone FAQPage, FAQPage + Product, or FAQPage + WebApplication.",
           },
           {
             "@type": "HowToStep",
             position: 2,
-            name: "Select your @graph combination mode",
-            text: "Choose FAQPage + WebApplication, FAQPage + Product, or Standalone FAQPage.",
+            name: "Paste existing JSON-LD or plain Q: / A: pairs",
+            text: "Load broken JSON-LD to repair syntax and HTTPS @context issues, or paste plain Q&A text to auto-generate valid mainEntity objects.",
           },
           {
             "@type": "HowToStep",
             position: 3,
-            name: "Paste your raw JSON-LD or Q: / A: text pairs",
-            text: "Paste existing JSON-LD to repair syntax errors or plain Q&A text to auto-build the schema.",
-          },
-          {
-            "@type": "HowToStep",
-            position: 4,
-            name: "Copy your validated <script type='application/ld+json'> block",
-            text: "Embed the validated JSON-LD script into your page head alongside matching visible HTML FAQs.",
+            name: "Refine 40–55 word answers and embed with visible HTML parity",
+            text: "Tighten verbose answers into direct factual statements, copy the validated <script type='application/ld+json'> tag, and ensure 100% parity with visible FAQs.",
           },
         ],
-      },
-      {
-        "@type": "FAQPage",
-        mainEntity: faqs.map(([question, answer]) => ({
-          "@type": "Question",
-          name: question,
-          acceptedAnswer: { "@type": "Answer", text: answer },
-        })),
       },
       {
         "@type": "BreadcrumbList",
         itemListElement: [
           { name: "Home", item: "https://doitwithai.tools" },
           { name: "Tools", item: "https://doitwithai.tools/tools" },
-          {
-            name: "FAQ Schema Validator & AI Visibility Optimizer",
-            item: pageUrl,
-          },
+          { name: "FAQ Schema Validator & AI Visibility Optimizer", item: pageUrl },
         ].map((s, i) => ({ "@type": "ListItem", position: i + 1, ...s })),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.question,
+          acceptedAnswer: { "@type": "Answer", text: f.answer },
+        })),
       },
     ],
   };
@@ -157,10 +167,11 @@ export default function FaqSchemaValidatorPage() {
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
+
       <ToolLandingHero
         slug="faq-schema-validator"
         title="Free FAQ Schema Validator & AI Visibility Optimizer"
-        description="Validate, repair, and optimize your FAQPage, Product, and WebApplication JSON-LD markup—checking 40–55 word AI Overview answer lengths , Schema.org syntax , and unified @graph entities ."
+        description="Validate, repair, and optimize your FAQPage, Product, and WebApplication JSON-LD markup—checking 40–55 word AI Overview answer lengths, Schema.org syntax, and unified @graph entities."
         categoryLabel="STRUCTURED DATA STUDIO"
         categoryHref="/tools"
         workspaceId="tool-studio-workspace"
@@ -170,142 +181,298 @@ export default function FaqSchemaValidatorPage() {
         </div>
       </ToolLandingHero>
 
-      <div className="mx-auto max-w-6xl space-y-20 px-4 py-16 sm:px-6 lg:px-8">
-        {/* 50-WORD QUICK ANSWER */}
-        <section className="rounded-3xl border border-slate-200 bg-slate-50/70 p-7 dark:border-slate-800 dark:bg-slate-900/80">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#4662df] dark:text-blue-300">
-            Quick Answer · FAQ Schema Validation &amp; AI Search
-          </p>
-          <h2 className="mt-2 text-2xl font-black sm:text-3xl">
-            How to Validate and Optimize FAQ Schema for AI Visibility
-          </h2>
-          <p className={prose}>
-            To pass <strong>FAQ schema markup validation</strong> and win AI
-            Overview citations, use{" "}
-            <code>&quot;@context&quot;: &quot;https://schema.org&quot;</code>,
-            nest 3–6 conversational <code>Question</code> objects inside{" "}
-            <code>mainEntity</code>, write{" "}
-            <strong>40–55 word factual answers</strong> inside{" "}
-            <code>acceptedAnswer.text</code>, ensure 100% parity with visible
-            HTML text, and combine <code>FAQPage</code> with{" "}
-            <code>Product</code> or <code>WebApplication</code> in{" "}
-            <code>@graph</code>.
-          </p>
-        </section>
-
-        {/* COMPARISON TABLE */}
-        <section>
-          <h2 className="text-3xl font-black">
-            Standalone FAQPage vs. Product + FAQ @graph vs. Unstructured HTML Q&amp;As
-          </h2>
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-100 text-xs font-bold uppercase text-slate-700 dark:bg-slate-950 dark:text-slate-200">
-                <tr>
-                  <th className="px-4 py-3.5">Schema Implementation</th>
-                  <th className="px-4 py-3.5">Google AIO &amp; LLM Extraction</th>
-                  <th className="px-4 py-3.5">Best Page Type</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-800 dark:bg-slate-900">
-                <tr>
-                  <td className="px-4 py-3.5 font-bold">
-                    FAQPage + Product / WebApp (<code>@graph</code>)
-                  </td>
-                  <td className="px-4 py-3.5">
-                    Highest — links price/specs directly to buyer Q&amp;As
-                  </td>
-                  <td className="px-4 py-3.5">
-                    E-commerce product pages, SaaS landing pages &amp; free tools
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3.5 font-bold">
-                    Standalone <code>FAQPage</code> JSON-LD (40–55w)
-                  </td>
-                  <td className="px-4 py-3.5">
-                    High — clean machine-readable Question/Answer pairs
-                  </td>
-                  <td className="px-4 py-3.5">
-                    Informational blog guides, tutorials &amp; glossaries
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3.5 font-bold">
-                    Plain HTML Headings Without JSON-LD
-                  </td>
-                  <td className="px-4 py-3.5">
-                    Moderate — relies on DOM heuristics alone
-                  </td>
-                  <td className="px-4 py-3.5">
-                    Short news updates or simple announcements
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p className={prose}>
-            Need to generate fresh questions before validating your schema? Use
-            our{" "}
-            <Link
-              href="/tools/ai-faq-generator"
-              className="font-semibold text-[#4662df] underline dark:text-blue-300"
-            >
-              AI FAQ Generator
-            </Link>{" "}
-            or build complete multi-entity structured data in the{" "}
-            <Link
-              href="/tools/schema-markup-generator"
-              className="font-semibold text-[#4662df] underline dark:text-blue-300"
-            >
-              Schema Markup Generator
-            </Link>
-            .
-          </p>
-        </section>
-
-        {/* PROMPTS */}
-        <section>
-          <h2 className="text-3xl font-black">
-            Copy-Paste Prompts for FAQ Schema Validation &amp; Product @graph
-          </h2>
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
-            {FAQ_SCHEMA_PROMPTS.map((item) => (
-              <article
-                key={item.title}
-                className="rounded-3xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900"
-              >
-                <span className="inline-block rounded-full bg-blue-500/10 px-3 py-1 text-xs font-bold text-[#4662df] dark:text-blue-300">
-                  {item.badge}
-                </span>
-                <h3 className="mt-3 text-lg font-bold">{item.title}</h3>
-                <pre className="mt-3 whitespace-pre-wrap rounded-2xl bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-200">
-                  {item.prompt}
-                </pre>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* FAQS */}
-        <section>
-          <h2 className="text-3xl font-black">
-            Frequently Asked Questions: FAQ Schema Validator &amp; AI Visibility
-          </h2>
-          <div className="mt-7 divide-y divide-slate-200 rounded-3xl border border-slate-200 px-6 dark:divide-slate-800 dark:border-slate-800">
-            {faqs.map(([q, a]) => (
-              <details key={q} className="py-5" open>
-                <summary className="cursor-pointer text-base font-bold leading-7">
-                  {q}
-                </summary>
-                <p className={prose}>{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <ToolResources slug="faq-schema-validator" />
-      </div>
+      <ToolSupportSections
+        slug="faq-schema-validator"
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          eyebrow: "Quick Answer · Late-2026 FAQPage Reality & Q&A Structure",
+          heading: "How Should You Use FAQPage Schema After Google's May 2026 Change?",
+          body: "Google permanently retired classic FAQ SERP dropdowns on May 7, 2026—so never add bloated FAQs just for old accordions. However, valid FAQPage JSON-LD paired with active Product, Article, or WebApplication @graph nodes still gives non-Google crawlers and AI retrieval pipelines crisp, 40–55 word Q&A pairs when every answer matches visible page HTML.",
+        }}
+        workflow={{
+          eyebrow: "3-Step FAQ Schema Workflow",
+          heading: "Repair Broken JSON-LD & Build Unified @graph Markup Fast",
+          intro:
+            "Validate syntax, normalize HTTPS @context URLs, tighten wordy answers, and merge active Product or WebApplication entities in one pass.",
+          steps: [
+            {
+              num: "1",
+              title: "Choose Standalone or Combined @graph",
+              body: "Enter your topic and canonical URL, then select Standalone FAQPage, FAQPage + Product, or FAQPage + WebApplication.",
+            },
+            {
+              num: "2",
+              title: "Paste Raw JSON-LD or Q: / A: Pairs",
+              body: "Repair malformed JSON-LD blocks automatically or convert plain-text questions and answers straight into valid mainEntity arrays.",
+            },
+            {
+              num: "3",
+              title: "Calibrate Answers & Verify Visible Parity",
+              body: "Keep each acceptedAnswer.text concise (40–55 factual words), copy the escaped <script> block, and confirm 100% match with visible HTML.",
+            },
+          ],
+        }}
+        differentiators={{
+          eyebrow: "Syntax + Concise Answer QA",
+          heading: "Why Teams Use This FAQ Schema & @graph Validator",
+          intro:
+            "Combines strict Schema.org JSON-LD validation with practical answer-clarity checks and active Product/WebApplication graph wiring.",
+          items: [
+            {
+              title: "Automatic Syntax & HTTPS @context Repair",
+              body: "Fixes common broken quotes, upgrades http://schema.org to https://schema.org, and escapes '<' safely for inline script tags.",
+              accent: "blue",
+            },
+            {
+              title: "Unified Product + WebApp @graph Builder",
+              body: "Pairs FAQPage with active Google rich-result nodes (Product Offer price, stock, ratings, or WebApplication details) in a single graph.",
+              accent: "emerald",
+            },
+            {
+              title: "40–55 Word Direct-Answer Calibration",
+              body: "Flags rambling 200-word FAQ answers so your visible Q&As stay crisp, scannable, and easy for readers and AI parsers to quote.",
+              accent: "orange",
+            },
+          ],
+        }}
+        comparisonTable={{
+          eyebrow: "2026 Implementation Matrix",
+          heading: "Comparing FAQ & Q&A Markup Approaches in Late 2026",
+          intro:
+            "Choose the cleanest setup for your page type—prioritizing active rich results and genuine reader utility.",
+          headers: [
+            "Implementation Pattern",
+            "Google SERP & AI Parsing Reality",
+            "Best Page Type",
+            "Maintenance Rule",
+          ],
+          rows: [
+            [
+              "Product / WebApp + FAQPage (@graph)",
+              "Product/Offer remains eligible for active Google rich results; FAQPage structures buyer Q&As",
+              "E-commerce product pages, SaaS pricing, and free web tools",
+              "Generate from the same CMS data so prices and Q&As never drift",
+            ],
+            [
+              "Standalone FAQPage JSON-LD (40–55w)",
+              "No Google SERP dropdown (retired May 2026); valid Schema.org for Bing & AI parsers",
+              "Long-form guides, tutorials, and documentation FAQs",
+              "Keep only genuine reader questions visible on the page",
+            ],
+            [
+              "Visible Semantic HTML Q&As Only",
+              "Fully readable by Google AI Overviews and LLMs (Google confirms schema is not required for AIO)",
+              "Lightweight posts or pages where CMS restricts custom JSON-LD",
+              "Use clear H3 questions + 45-word direct lead answers",
+            ],
+            [
+              "Hidden or Thin Spam FAQ Markup",
+              "Risks Google structured data manual action with zero user benefit",
+              "Avoid on all pages",
+              "Delete orphaned FAQ schema whenever visible Q&As are removed",
+            ],
+          ],
+        }}
+        guidance={{
+          eyebrow: "2026 Honest FAQ Schema Playbook",
+          heading: "Smart FAQ Markup Practices vs. Outdated 2023 Habits",
+          practicesTitle: "What Still Pays Off in Late 2026",
+          practices: [
+            {
+              title: "Keep Visible FAQs Focused on Real Buyer & Reader Objections",
+              body: "Write 4–6 genuinely helpful questions users actually ask (pricing, limits, compatibility, edge cases)—great visible Q&As convert users and feed People Also Ask.",
+            },
+            {
+              title: "Pair FAQPage With Active Rich-Result Types in @graph",
+              body: "Because Google retired FAQ dropdowns in May 2026, anchor your @graph around active types like Product, Article, Organization, or BreadcrumbList.",
+            },
+            {
+              title: "Lead Every Answer With a Direct 40–55 Word Fact",
+              body: "Skip 'That's a great question!' filler. Open immediately with 'Yes—...' or 'No—...' followed by one concrete metric, rule, or step.",
+            },
+            {
+              title: "Maintain 100% Parity Between Visible HTML and JSON-LD",
+              body: "Every Question and acceptedAnswer.text in your script must match the visible page copy so crawlers never flag deceptive markup.",
+            },
+          ],
+          mistakesTitle: "Outdated FAQ Schema Mistakes to Avoid",
+          mistakes: [
+            "Expecting FAQPage schema to display expandable Google SERP accordions (permanently retired May 7, 2026) or testing it in Google Rich Results Test for FAQ eligibility.",
+            "Stuffing 15 thin, repetitive SEO questions onto a landing page purely to inflate schema size.",
+            "Leaving stale or hidden FAQPage JSON-LD in page headers after redesigning the visible FAQ section.",
+            "Embedding unescaped HTML tags or broken quotes inside acceptedAnswer.text that invalidate the entire @graph script.",
+          ],
+          sourceUrl: "https://developers.google.com/search/updates",
+          sourceLabel: "Google Search Central: Official Documentation Updates",
+          internalGuideHref: "/ai-seo",
+          internalGuideLabel: "Explore 2026 AEO & Structured Data Guides",
+        }}
+        useCases={{
+          eyebrow: "Who Uses This Validator",
+          heading: "Six Practical FAQ & @graph Optimization Workflows",
+          items: [
+            {
+              title: "E-Commerce Product Page Q&A Upgrades",
+              body: "Combine active Product Offer/Rating schema with concise shipping, warranty, and sizing Q&As in one @graph.",
+            },
+            {
+              title: "SaaS Pricing & Feature Objection FAQs",
+              body: "Pair WebApplication/SoftwareApplication markup with crisp 40–55 word answers on billing, limits, and security.",
+            },
+            {
+              title: "Repairing Legacy Broken FAQ JSON-LD",
+              body: "Paste malfunctioning CMS plugin scripts to fix syntax errors, upgrade http://schema.org, and strip bloated text.",
+            },
+            {
+              title: "Converting Plain Q&A Copy to JSON-LD",
+              body: "Turn approved writer Q: / A: pairs directly into clean, escaped <script type='application/ld+json'> markup.",
+            },
+            {
+              title: "Post-May 2026 Schema Hygiene Audits",
+              body: "Audit older FAQ blocks to remove thin filler, confirm visible parity, and validate against Schema.org standards.",
+            },
+            {
+              title: "AI Retrieval & Help Center Documentation",
+              body: "Structure clean Question/Answer pairs across product docs so both human readers and AI assistants locate exact specs fast.",
+            },
+          ],
+        }}
+        studioPromo={{
+          badge: "MY DIY STUDIO · On-Page & AI Content Writer",
+          headline: "Audit Full Page Schema & Draft Crisp Q&A Blocks in Studio",
+          description:
+            "Open On-Page Studio to inspect your live JSON-LD and visible-HTML alignment across the whole page, or draft sharper FAQ sections in the AI Content Writer.",
+          primaryHref: "/studio/on-page",
+          primaryLabel: "Open On-Page Studio",
+          secondaryHref: "/studio/writer",
+          secondaryLabel: "Open AI Content Writer",
+          highlights: [
+            "Check visible FAQs and JSON-LD alignment in one audit",
+            "Write concise 40–55 word direct answers without fluff",
+            "Combine technical schema QA with editorial polishing",
+          ],
+          quickLinks: [
+            { href: "/studio/on-page", label: "On-Page Studio" },
+            { href: "/studio/writer", label: "AI Content Writer" },
+            { href: "/studio/keywords", label: "Keyword Studio" },
+          ],
+        }}
+        relatedTools={{
+          heading: "Complete Your Q&A & Schema Stack With 6 Related Free Tools",
+          intro:
+            "Brainstorm high-intent questions, build full 16-type schema graphs, debug live JSON-LD, and optimize answer passages.",
+          tools: [
+            {
+              slug: "ai-faq-generator",
+              label: "AI FAQ Generator",
+              why: "Brainstorm high-intent buyer and People Also Ask questions before formatting and validating your FAQ JSON-LD.",
+            },
+            {
+              slug: "schema-markup-generator",
+              label: "Schema Markup Generator",
+              why: "Generate deterministic JSON-LD for active 2026 rich-result types like Product, Article, Organization, and BreadcrumbList.",
+            },
+            {
+              slug: "structured-data-validator",
+              label: "Structured Data Validator",
+              why: "Inspect every JSON-LD script and nested entity across a live URL to catch syntax or date errors.",
+            },
+            {
+              slug: "featured-snippet-optimizer",
+              label: "Featured Snippet Optimizer",
+              why: "Calibrate 45–58 word lead definitions, step lists, and comparison tables beneath your page's main H2s.",
+            },
+            {
+              slug: "ai-citation-readiness-checker",
+              label: "AI Citation Readiness Checker",
+              why: "Audit crawler rules, snippet controls, opening answer capsules, and sourcing clarity across AI search engines.",
+            },
+            {
+              slug: "on-page-ai-seo-analyzer",
+              label: "On-Page AI SEO Analyzer",
+              why: "Run a complete 8-pillar HTML audit verifying visible copy, headings, and structured data together.",
+            },
+          ],
+        }}
+        promptCards={{
+          eyebrow: "Free AI Prompt Packs",
+          heading: "Prompt Playbooks for Concise FAQs & Product @graph Markup",
+          intro:
+            "Copy ready-to-use prompts to tighten verbose FAQ answers into 40–55 word facts and pair them with Product or Article schema.",
+          cards: [
+            {
+              badge: "AEO & GEO",
+              title: "AI Search (AEO / GEO) Visibility Prompts",
+              desc: "Rewrite wordy FAQ answers into 40–55 word direct factual blocks backed by concrete metrics and specs.",
+              image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+              snippet:
+                "Rewrite these 5 FAQ pairs for [Topic] so every answer is 40–55 words, opens with a direct factual verdict, and includes 1 concrete spec...",
+              href: "/prompts/ai-search-aeo-geo-visibility-prompts",
+              cta: "Open AEO / GEO Prompts",
+            },
+            {
+              badge: "ON-PAGE SEO",
+              title: "On-Page SEO & Content Writing Prompts",
+              desc: "Draft high-converting buyer objection FAQs for Product and SaaS pages without generic filler.",
+              image: "/prompts/on-page-seo-content-writing-prompts-hero-v2.webp",
+              snippet:
+                "List the top 5 buyer objections for [Product] and write concise, honest 45-word answers matching our visible pricing and specs...",
+              href: "/prompts/on-page-seo-content-writing-prompts",
+              cta: "Open On-Page Prompts",
+            },
+            {
+              badge: "SEARCH INTENT",
+              title: "ChatGPT Prompts for Search Intent Mapping",
+              desc: "Surface the exact follow-up questions readers ask next so every FAQ earns its place on the page.",
+              image: "/prompts/search-intent-prompts-hero.webp",
+              snippet:
+                "Identify 6 real follow-up questions searchers ask after reading a guide on [Keyword], avoiding basic definitions already covered in H2s...",
+              href: "/prompts/chatgpt-prompts-for-search-intent",
+              cta: "Open Intent Prompts",
+            },
+          ],
+        }}
+        guideCards={{
+          eyebrow: "Editorial Guides & Playbooks",
+          heading: "Adapt Your Structured Data & Q&A Strategy for 2026",
+          intro:
+            "Learn how clean Q&A UX, active rich-result schema, and Search Console diagnostics work together.",
+          cards: [
+            {
+              category: "AI SEO Hub",
+              title: "What to Do After Keyword Research: Structuring High-Value FAQs",
+              summary:
+                "Turn real customer objections and follow-up intent into crisp visible FAQs and valid @graph markup.",
+              image: "/images/articles/what-to-do-after-keyword-research.jpg",
+              author: "Sufian Mustafa",
+              href: "/ai-seo",
+              cta: "Read AI SEO Hub",
+            },
+            {
+              category: "SEO Guides",
+              title: "How to Check Google Rankings & Post-Deprecation CTR Shifts",
+              summary:
+                "Track organic impressions and clicks as Google transitions from legacy SERP features to AI search.",
+              image: "/images/articles/check-google-keyword-rankings.jpg",
+              author: "Sufian Mustafa",
+              href: "/guides",
+              cta: "Browse SEO Guides",
+            },
+            {
+              category: "AI Tools Workflow",
+              title: "Free Browser SEO Tools for Structured Data & AEO QA",
+              summary:
+                "Combine FAQ validation, full schema generation, and citation readiness checks in one free stack.",
+              image: "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
+              author: "Sufian Mustafa",
+              href: "/ai-tools",
+              cta: "Explore AI Tools Hub",
+            },
+          ],
+        }}
+        faqTitle="FAQ Schema Validator & AI Visibility FAQ"
+        faqs={faqs}
+      />
     </>
   );
 }
