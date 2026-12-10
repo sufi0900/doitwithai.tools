@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   Bookmark,
@@ -284,6 +284,79 @@ const AI_TARGETS = [
 ] as const;
 
 type AiTargetId = (typeof AI_TARGETS)[number]["id"];
+
+function AiTargetLogo({ targetId }: { targetId: AiTargetId }) {
+  const gradId = useId();
+
+  if (targetId === "doit-ai") {
+    return (
+      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#5271FF]/12 text-[#5271FF] ring-1 ring-[#5271FF]/25 dark:bg-[#5271FF]/20 dark:text-[#9aabff] dark:ring-[#5271FF]/35">
+        <Bot size={15} aria-hidden="true" />
+      </span>
+    );
+  }
+
+  if (targetId === "chatgpt") {
+    return (
+      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#10A37F]/10 text-[#10A37F] ring-1 ring-[#10A37F]/20 dark:bg-[#19C37D]/12 dark:text-[#19C37D] dark:ring-[#19C37D]/25">
+        <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
+          <path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (targetId === "claude") {
+    return (
+      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#D97757]/12 text-[#D97757] ring-1 ring-[#D97757]/25 dark:bg-[#D97757]/15 dark:text-[#E89578] dark:ring-[#D97757]/30">
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <line x1="12" y1="2.75" x2="12" y2="21.25" />
+          <line x1="2.75" y1="12" x2="21.25" y2="12" />
+          <line x1="5.45" y1="5.45" x2="18.55" y2="18.55" />
+          <line x1="18.55" y1="5.45" x2="5.45" y2="18.55" />
+          <line x1="8.25" y1="3.6" x2="15.75" y2="20.4" />
+          <line x1="20.4" y1="8.25" x2="3.6" y2="15.75" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (targetId === "gemini") {
+    return (
+      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#4285F4]/10 ring-1 ring-[#4285F4]/20 dark:bg-[#4285F4]/15 dark:ring-[#4285F4]/30">
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id={gradId} x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#4285F4" />
+              <stop offset="52%" stopColor="#9B72CB" />
+              <stop offset="100%" stopColor="#D96570" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M12 2C12.38 7.5 16.5 11.62 22 12C16.5 12.38 12.38 16.5 12 22C11.62 16.5 7.5 12.38 2 12C7.5 11.62 11.62 7.5 12 2Z"
+            fill={`url(#${gradId})`}
+          />
+        </svg>
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#20808D]/12 text-[#20808D] ring-1 ring-[#20808D]/25 dark:bg-[#22B8CF]/15 dark:text-[#22B8CF] dark:ring-[#22B8CF]/30">
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 2.5v19" />
+        <path d="M6.5 4.75L12 9.5l5.5-4.75" />
+        <path d="M6.5 4.75v5.5" />
+        <path d="M17.5 4.75v5.5" />
+        <path d="M4 9.5h16v6.5h-3.5" />
+        <path d="M4 9.5v6.5h3.5" />
+        <path d="M7.5 19.25L12 14.5l4.5 4.75" />
+        <path d="M7.5 19.25V13" />
+        <path d="M16.5 19.25V13" />
+      </svg>
+    </span>
+  );
+}
 
 export default function StudioVaultClient() {
   const router = useRouter();
@@ -645,7 +718,7 @@ export default function StudioVaultClient() {
                   <button
                     type="button"
                     onClick={() => handleCopyPrompt(item.id, hydrated.text)}
-                    className={STUDIO_TOKENS.secondaryBtn}
+                    className={`${STUDIO_TOKENS.secondaryBtn} h-8`}
                   >
                     {copiedId === item.id ? (
                       <>
@@ -662,34 +735,42 @@ export default function StudioVaultClient() {
 
                   {/* Multi-AI Split Action Menu */}
                   <div
-                    className="relative flex items-center"
+                    className="relative inline-flex items-stretch"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleLaunchInAi("doit-ai", item.id, hydrated.text)
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-l-lg bg-[#5271FF] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#4361EE]"
-                    >
-                      <Bot size={13} />
-                      <span>Run in DoIt AI</span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Choose AI model"
-                      aria-expanded={isMenuOpen}
-                      onClick={() =>
-                        setOpenMenuId((cur) => (cur === item.id ? null : item.id))
-                      }
-                      className="inline-flex items-center justify-center rounded-r-lg border-l border-white/20 bg-[#5271FF] px-2 py-1.5 text-white transition hover:bg-[#4361EE]"
-                    >
-                      <ChevronDown size={14} />
-                    </button>
+                    <div className="inline-flex h-8 items-stretch overflow-hidden rounded-lg bg-[#5271FF] shadow-xs">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleLaunchInAi("doit-ai", item.id, hydrated.text)
+                        }
+                        className="inline-flex h-full items-center gap-1.5 px-3 text-xs font-bold leading-none text-white transition hover:bg-[#4361EE]"
+                      >
+                        <Bot size={14} aria-hidden="true" />
+                        <span>Run in DoIt AI</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Choose AI model"
+                        aria-expanded={isMenuOpen}
+                        onClick={() =>
+                          setOpenMenuId((cur) => (cur === item.id ? null : item.id))
+                        }
+                        className="inline-flex h-full w-8 items-center justify-center border-l border-white/20 text-white transition hover:bg-[#4361EE]"
+                      >
+                        <ChevronDown
+                          size={14}
+                          className={`transition-transform duration-150 ${
+                            isMenuOpen ? "rotate-180" : ""
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
 
                     {isMenuOpen && (
-                      <div className="absolute right-0 bottom-full z-30 mb-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#0D1526]">
-                        <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="absolute right-0 bottom-full z-30 mb-2 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#0D1526]">
+                        <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                           Run Customized Prompt In
                         </p>
                         {AI_TARGETS.map((target) => (
@@ -699,32 +780,37 @@ export default function StudioVaultClient() {
                             onClick={() =>
                               handleLaunchInAi(target.id, item.id, hydrated.text)
                             }
-                            className="flex w-full items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+                            className="group flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-slate-100 dark:hover:bg-white/[0.06]"
                           >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-bold text-slate-900 dark:text-white">
-                                  {target.label}
-                                </span>
-                                {target.recommended && (
-                                  <span className="rounded bg-[#5271FF]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#5271FF] dark:text-[#9aabff]">
-                                    Best
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <AiTargetLogo targetId={target.id} />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                                    {target.label}
                                   </span>
-                                )}
+                                  {target.recommended && (
+                                    <span className="shrink-0 rounded bg-[#5271FF]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#5271FF] dark:text-[#9aabff]">
+                                      Best
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 truncate text-[10.5px] text-slate-500 dark:text-slate-400">
+                                  {target.hint}
+                                </p>
                               </div>
-                              <p className="mt-0.5 text-[10.5px] text-slate-500 dark:text-slate-400">
-                                {target.hint}
-                              </p>
                             </div>
                             {target.id === "doit-ai" ? (
-                              <Bot
+                              <ArrowUpRight
                                 size={13}
-                                className="mt-0.5 shrink-0 text-[#5271FF]"
+                                className="shrink-0 text-[#5271FF] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 dark:text-[#9aabff]"
+                                aria-hidden="true"
                               />
                             ) : (
                               <ExternalLink
                                 size={12}
-                                className="mt-0.5 shrink-0 text-slate-400"
+                                className="shrink-0 text-slate-400 transition-colors group-hover:text-slate-600 dark:group-hover:text-slate-200"
+                                aria-hidden="true"
                               />
                             )}
                           </button>
