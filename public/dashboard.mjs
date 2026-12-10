@@ -4,8 +4,8 @@ const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric"
 const longDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const formatDate = (value, formatter = shortDate) => formatter.format(new Date(value + "T00:00:00Z"));
 const descriptions = {
-  overview: ["Overview", "Account activity, connected sites, and tool usage."],
-  accounts: ["Accounts", "Find an account and review its plan, sites, and usage."],
+  overview: ["Overview", "Account activity, connected workspaces, content output, and API usage."],
+  accounts: ["Accounts", "Search users, compare workspace activity, and inspect websites, brand profiles, articles, and social posts."],
   tools: ["Tools", "Compare completed runs and likes across the demo catalog."],
 };
 
@@ -13,10 +13,42 @@ let snapshot;
 let pendingRequest;
 let activeView = "overview";
 let accountRequest;
+let searchDebounce;
 const accountPageId = /^\/accounts\/([a-f0-9-]+)$/.exec(location.pathname)?.[1];
 const accountDate = new Intl.DateTimeFormat("en", {
   dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi",
 });
+const dollars = new Intl.NumberFormat("en", {
+  style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 6,
+});
+
+/* Theme Management (Dark Mode default + Light Mode toggle) */
+const THEME_KEY = "studio_admin_theme";
+function applyTheme(theme) {
+  const resolved = theme === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = resolved;
+  const label = $("theme-label");
+  if (label) label.textContent = resolved === "dark" ? "Light mode" : "Dark mode";
+  try {
+    localStorage.setItem(THEME_KEY, resolved);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+function initTheme() {
+  let saved = "dark";
+  try {
+    saved = localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+  } catch {
+    saved = "dark";
+  }
+  applyTheme(saved);
+  $("theme-toggle")?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+  });
+}
 
 function element(tag, text, className) {
   const el = document.createElement(tag);
@@ -27,6 +59,39 @@ function element(tag, text, className) {
 
 function set(id, ...children) {
   $(id).replaceChildren(...children);
+}
+
+function initialsOf(name, email) {
+  const source = (name || email || "U").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return source.slice(0, 2).toUpperCase();
+}
+
+function pill(text, tone = "neutral") {
+  return element("span", text, "pill pill-" + tone);
+}
+
+function planBadge(plan) {
+  const cls = plan === "Pro Plus" ? "plan-pill pro-plus" : plan === "Pro Creator" ? "plan-pill pro-creator" : "plan-pill";
+  return element("span", plan || "Free", cls);
+}
+
+function statusPill(status) {
+  const map = {
+    written: ["Written", "written"],
+    published: ["Published", "published"],
+    scheduled: ["Scheduled", "scheduled"],
+    "in-progress": ["In Progress", "in-progress"],
+    brief: ["Brief", "brief"],
+    trashed: ["Trashed", "trashed"],
+  };
+  const [label, tone] = map[status] ?? [status || "Saved", "neutral"];
+  return pill(label, tone);
+}
+
+function workspaceBadge(type) {
+  return type === "brand_profile" ? pill("Brand Profile", "profile") : pill("Website", "website");
 }
 
 function table(columns, rows, empty, compact = false) {
@@ -79,14 +144,42 @@ function showAccount(account) {
   $("account-detail").showModal();
 }
 
+function renderBarChart(series, chartId, dataId, summaryId, tzLabel) {
+  if (!series.length) return;
+  const high = Math.max(4, Math.ceil(Math.max(...series.flatMap(({ signIns, signups }) => [signIns, signups])) / 4) * 4);
+  const axis = element("div", undefined, "axis");
+  for (let line = 4; line >= 0; line--) axis.append(element("span", String(high * line / 4)));
+  const plot = element("div", undefined, "plot");
+  const days = series.length;
+  const labelEvery = days <= 7 ? 1 : days <= 14 ? 2 : 5;
+  series.forEach(({ date, signIns, signups }, index) => {
+    const group = element("div", undefined, "chart-group");
+    const pair = element("div", undefined, "bar-pair");
+    for (const [value, type] of [[signIns, "signins"], [signups, "signups"]]) {
+      const bar = element("span", undefined, "bar " + type);
+      bar.style.height = (value / high * 100) + "%";
+      pair.append(bar);
+    }
+    const label = (index % labelEvery === 0 && index < days - labelEvery) || index === days - 1;
+    group.title = formatDate(date) + " · " + signIns + " sign-ins · " + signups + " new accounts";
+    group.append(pair, element("span", label ? formatDate(date) : "", "axis-label"));
+    plot.append(group);
+  });
+  $(summaryId).textContent = formatDate(series[0].date) + " – " + formatDate(series.at(-1).date) + " · " + tzLabel;
+  set(chartId, axis, plot);
+  set(dataId, table(["Date", "Sign-ins", "New accounts"], [...series].reverse().map((day) => [
+    formatDate(day.date), integer.format(day.signIns), integer.format(day.signups),
+  ]), "", true));
+}
+
 function renderMetrics() {
   const { totals, days, accountActivity } = snapshot;
   const metrics = snapshot.mode === "live" ? [
-    ["Registered accounts", totals.accounts, "Total signups", "activity-mark"],
-    ["New accounts today", totals.signupsToday, "Since midnight in Pakistan", "new-mark"],
-    ["Accounts signed in today", accountActivity.signedInToday, "Unique accounts since midnight in Pakistan", "activity-mark"],
-    ["Accounts signed in over 7 days", accountActivity.signedInLastSevenDays, "Today and the preceding 6 days in Pakistan", "activity-mark"],
-    ["Accounts ever signed in", accountActivity.signedInEver, "Unique accounts with a recorded sign-in", "activity-mark"],
+    ["Registered accounts", totals.accounts, "Permanent accounts", "activity-mark"],
+    ["New accounts today", totals.signupsToday, "Since midnight PKT", "new-mark"],
+    ["Signed in today", accountActivity.signedInToday, "Unique accounts today (PKT)", "activity-mark"],
+    ["Active over 7 days", accountActivity.signedInLastSevenDays, "Rolling 7-day sign-ins", "activity-mark"],
+    ["Ever signed in", accountActivity.signedInEver, "Accounts with recorded login", "activity-mark"],
     ["Public tool runs", totals.toolRuns, "All-time recorded completions", "runs-mark"],
   ] : [
     ["Sign-ins today", totals.signInsToday, integer.format(totals.signInsInRange) + " in the last " + days + " days", "activity-mark"],
@@ -105,54 +198,57 @@ function renderMetrics() {
   }));
 }
 
-function renderChart() {
-  const { activity, days } = snapshot;
-  const high = Math.max(4, Math.ceil(Math.max(...activity.flatMap(({ signIns, signups }) => [signIns, signups])) / 4) * 4);
-  const axis = element("div", undefined, "axis");
-  for (let line = 4; line >= 0; line--) axis.append(element("span", String(high * line / 4)));
-  const plot = element("div", undefined, "plot");
-  const labelEvery = days === 7 ? 1 : days === 14 ? 3 : 7;
-  activity.forEach(({ date, signIns, signups }, index) => {
-    const group = element("div", undefined, "chart-group");
-    const pair = element("div", undefined, "bar-pair");
-    for (const [value, type] of [[signIns, "signins"], [signups, "signups"]]) {
-      const bar = element("span", undefined, "bar " + type);
-      bar.style.height = (value / high * 100) + "%";
-      pair.append(bar);
-    }
-    const label = index % labelEvery === 0 && index < days - labelEvery || index === days - 1;
-    group.title = formatDate(date) + " · " + signIns + " sign-ins · " + signups + " new accounts";
-    group.append(pair, element("span", label ? formatDate(date) : "", "axis-label"));
-    plot.append(group);
-  });
-  $("range-summary").textContent = formatDate(activity[0].date) + " – " + formatDate(activity.at(-1).date) + " · UTC";
-  set("chart", axis, plot);
-  set("chart-data", table(["Date", "Sign-ins", "New accounts"], [...activity].reverse().map((day) => [
-    formatDate(day.date), integer.format(day.signIns), integer.format(day.signups),
-  ]), "", true));
+function renderLiveChartsAndAdoption() {
+  const hasV5 = Array.isArray(snapshot.dailySeries) && snapshot.dailySeries.length > 0 && snapshot.studioTotals;
+  $("live-charts").hidden = !hasV5;
+  if (!hasV5) return;
+
+  const days = Number($("days").value) || 14;
+  const sliced = snapshot.dailySeries.slice(-days);
+  renderBarChart(sliced, "live-chart", "live-chart-data", "live-range-summary", "PKT");
+
+  const st = snapshot.studioTotals;
+  const tiles = [
+    ["Connected websites", st.websites],
+    ["Custom brand profiles", st.brandProfiles],
+    ["Active articles", st.articles],
+    ["Synced social drafts", st.socialDrafts],
+    ["Saved keywords", st.keywords],
+    ["Builder projects", st.builderProjects],
+  ];
+  const grid = element("div", undefined, "adoption-grid");
+  for (const [label, value] of tiles) {
+    const tile = element("div", undefined, "adoption-tile");
+    tile.append(element("span", label), element("strong", integer.format(value)));
+    grid.append(tile);
+  }
+  set("live-studio-totals", grid);
 }
 
-function renderPlans() {
-  const plans = [["Free", "free"], ["Pro Creator", "creator"], ["Pro Plus", "plus"]];
+function renderPlanMixBar(containerId, planEntries, footerEntry) {
   const mix = element("div", undefined, "plan-mix");
   const track = element("div", undefined, "plan-track");
   track.setAttribute("aria-hidden", "true");
   const legend = element("ul", undefined, "plan-legend");
-  for (const [plan, className] of plans) {
-    const count = snapshot.accounts.filter((account) => account.plan === plan).length;
-    const segment = element("span", undefined, className);
-    segment.style.flexGrow = String(count);
-    track.append(segment);
+  for (const [plan, count, className] of planEntries) {
+    if (count > 0) {
+      const segment = element("span", undefined, className);
+      segment.style.flexGrow = String(count);
+      track.append(segment);
+    }
     const row = element("li");
     const name = element("span");
     name.append(element("span", undefined, "swatch " + className), document.createTextNode(plan));
     row.append(name, element("strong", integer.format(count)));
     legend.append(row);
   }
-  const sites = element("div", undefined, "site-total");
-  sites.append(element("span", "Connected sites"), element("strong", integer.format(snapshot.totals.connectedSites)));
-  mix.append(track, legend, sites);
-  set("plan-mix", mix);
+  mix.append(track, legend);
+  if (footerEntry) {
+    const total = element("div", undefined, "site-total");
+    total.append(element("span", footerEntry[0]), element("strong", integer.format(footerEntry[1])));
+    mix.append(total);
+  }
+  set(containerId, mix);
 }
 
 function renderLiveUsage() {
@@ -184,40 +280,48 @@ function renderLiveBilling() {
   const { recordedEntitlements, planCounts } = snapshot.billing;
   $("live-entitlements-note").textContent = integer.format(recordedEntitlements)
     + (recordedEntitlements === 1 ? " account has a saved plan record" : " accounts have saved plan records");
-  // Standard quotas from PLAN_ENTITLEMENTS in lib/studio/quotas.server.ts.
+  renderPlanMixBar("live-plans", [
+    ["Free", planCounts.free, "free"],
+    ["Pro Creator", planCounts.proCreator, "creator"],
+    ["Pro Plus", planCounts.proPlus, "plus"],
+  ], ["Total permanent accounts", snapshot.totals.accounts]);
+
   const plans = [
-    ["Free", planCounts.free, 1, 5],
-    ["Pro Creator", planCounts.proCreator, 20, 50],
-    ["Pro Plus", planCounts.proPlus, 50, 200],
+    ["Free", 1, 5],
+    ["Pro Creator", 20, 50],
+    ["Pro Plus", 50, 200],
   ];
-  set("live-plans", table(["Effective plan", "Accounts"], plans.map(([plan, accounts]) => [
-    plan, integer.format(accounts),
-  ]), "", true));
-  set("live-quotas", table(["Plan", "Articles / month", "Snapshots / day"], plans.map(([plan, , articles, snapshots]) => [
-    plan, integer.format(articles), integer.format(snapshots),
+  set("live-quotas", table(["Plan", "Articles / month", "Snapshots / day"], plans.map(([plan, articles, snapshots]) => [
+    planBadge(plan), integer.format(articles), integer.format(snapshots),
   ]), "", true));
 }
 
 function renderOverview() {
   renderMetrics();
   if (snapshot.mode === "live") {
+    renderLiveChartsAndAdoption();
     renderLiveUsage();
     renderLiveBilling();
     return;
   }
-  renderChart();
-  renderPlans();
+  renderBarChart(snapshot.activity, "chart", "chart-data", "range-summary", "UTC");
+  renderPlanMixBar("plan-mix", [
+    ["Free", snapshot.accounts.filter((a) => a.plan === "Free").length, "free"],
+    ["Pro Creator", snapshot.accounts.filter((a) => a.plan === "Pro Creator").length, "creator"],
+    ["Pro Plus", snapshot.accounts.filter((a) => a.plan === "Pro Plus").length, "plus"],
+  ], ["Connected sites", snapshot.totals.connectedSites]);
+
   const list = element("ul", undefined, "summary-list");
   const sorted = [...snapshot.accounts].sort((a, b) => b.joined.localeCompare(a.joined));
   for (const account of sorted.slice(0, 4)) {
     const row = element("li");
-    const initials = account.name.split(" ").map((part) => part[0]).join("");
     const identity = element("span", undefined, "summary-identity");
-    identity.append(element("span", initials, "avatar"), accountLink(account));
+    identity.append(element("span", initialsOf(account.name), "avatar"), accountLink(account));
     row.append(identity, element("span", formatDate(account.joined), "summary-value"));
     list.append(row);
   }
   set("recent-accounts", list);
+
   const tools = element("ul", undefined, "summary-list");
   for (const tool of [...snapshot.tools].sort((a, b) => b.runs - a.runs).slice(0, 4)) {
     const row = element("li");
@@ -235,7 +339,7 @@ function renderAccounts() {
     [item.id, item.name, item.domain ?? "", item.emailHost].some((value) => value.toLowerCase().includes(term))
   ).sort((a, b) => b.joined.localeCompare(a.joined)).map((item) => [
     accountLink(item),
-    element("span", item.plan, "plan-pill"),
+    planBadge(item.plan),
     item.access,
     item.domain ?? "—",
     formatDate(item.lastSignIn),
@@ -254,33 +358,20 @@ function renderTools() {
     table(["Tool", "Category", "Runs", "Likes"], rows, "No tools match your search."));
 }
 
-const activityLabels = {
-  writerCloudCopies: "Writer cloud copies (last saved)", keywords: "Saved keyword records",
-  connectedSites: "Connected Studio sites", sitemapUrls: "Known sitemap URLs",
-  onPageAudits: "On-page audits", technicalAudits: "Technical audits", backlinks: "Saved backlinks",
-  outreach: "Off-page outreach records", websiteAgentEvents: "Website agent events",
-};
-const dollars = new Intl.NumberFormat("en", {
-  style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 6,
-});
-
 function link(label, href, className = "inline-link") {
   const anchor = element("a", label, className);
   anchor.href = href;
   return anchor;
 }
 
-function accountLinkToPage(account) {
-  const item = link(account.id, "/accounts/" + encodeURIComponent(account.id), "account-link");
-  item.setAttribute("aria-label", "View account for " + (account.name ?? account.email ?? account.id));
-  return item;
-}
-
-function detailSection(id, title, content) {
+function detailSection(id, title, content, subtitle) {
   const section = element("section", undefined, "panel account-section");
   section.id = id;
   const heading = element("div", undefined, "panel-heading");
-  heading.append(element("h2", title));
+  const left = element("div");
+  left.append(element("h2", title));
+  if (subtitle) left.append(element("p", subtitle));
+  heading.append(left);
   section.append(heading, content);
   return section;
 }
@@ -289,16 +380,16 @@ function detailPager(base, site, page, total, tab = "overview") {
   const pager = element("nav", undefined, "toolbar account-pager");
   pager.setAttribute("aria-label", "Account activity pages");
   const href = (number) => base + "?" + new URLSearchParams({ ...(site && { site }), page: number }) + "#" + tab;
-  if (page > 1) pager.append(link("Previous", href(page - 1)));
+  if (page > 1) pager.append(link("← Previous", href(page - 1)));
   pager.append(element("span", "Page " + integer.format(page)));
-  if (page * 25 < total) pager.append(link("Next", href(page + 1)));
+  if (page * 25 < total) pager.append(link("Next →", href(page + 1)));
   return pager;
 }
 
 const workspaceLabels = {
-  overview: "Overview", writer: "Writer", social: "Social", email: "Email", news: "News",
+  overview: "Overview", writer: "Articles", social: "Social Posts", email: "Email", news: "News",
   keywords: "Keywords", "on-page": "On-Page", technical: "Technical", "off-page": "Off-Page",
-  builder: "Website Builder", usage: "API usage",
+  builder: "Website Builder", usage: "API & Credits",
 };
 
 function workspaces(content) {
@@ -332,26 +423,133 @@ function workspaceCards(entries) {
   const grid = element("div", undefined, "workspace-cards");
   for (const [label, value] of entries) {
     const card = element("div", undefined, "workspace-stat");
-    card.append(element("span", label), element("strong", integer.format(value)));
+    card.append(element("span", label), element("strong", typeof value === "string" ? value : integer.format(value)));
     grid.append(card);
   }
   return grid;
 }
 
-function channelsSection(data, email = false) {
-  const rows = data.channels.filter((row) => (row.platform === "Email") === email);
+function renderSocialPostsSection(data, emailOnly = false) {
+  const allPosts = (data.socialPosts ?? []).filter((post) => (post.platform === "Email") === emailOnly);
+  const channels = data.channels.filter((row) => (row.platform === "Email") === emailOnly);
+  const sections = [];
+
+  if (allPosts.length > 0) {
+    const container = element("div");
+    const platforms = ["All", ...new Set(allPosts.map((p) => p.platform))];
+    let selectedPlatform = "All";
+    const listWrap = element("div");
+
+    const drawPosts = () => {
+      const visible = selectedPlatform === "All"
+        ? allPosts
+        : allPosts.filter((p) => p.platform === selectedPlatform);
+      listWrap.replaceChildren(
+        table(
+          ["Post title / hook", "Platform", "Workspace", "Origin", "Updated (PKT)"],
+          visible.map((post) => {
+            const titleBox = element("div", undefined, "title-cell");
+            titleBox.append(element("strong", post.title));
+            return [
+              titleBox,
+              pill(post.platform, post.platform === "Email" ? "scheduled" : "website"),
+              post.workspaceName || "Account-wide",
+              pill(post.origin === "studio_draft" ? "Studio Draft" : "Writer Pack", post.origin === "studio_draft" ? "profile" : "neutral"),
+              accountDate.format(new Date(post.at)),
+            ];
+          }),
+          "No generated posts for this filter.",
+        ),
+      );
+    };
+
+    if (!emailOnly && platforms.length > 2) {
+      const bar = element("div", undefined, "filter-pills");
+      for (const name of platforms) {
+        const btn = element("button", name, "filter-pill");
+        btn.type = "button";
+        btn.setAttribute("aria-pressed", String(name === "All"));
+        btn.addEventListener("click", () => {
+          selectedPlatform = name;
+          bar.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          drawPosts();
+        });
+        bar.append(btn);
+      }
+      container.append(bar);
+    }
+
+    drawPosts();
+    container.append(listWrap);
+    sections.push(detailSection(
+      emailOnly ? "email-posts" : "social-posts-list",
+      emailOnly ? "Generated email newsletters" : "Generated social media posts",
+      container,
+      integer.format(allPosts.length) + " recent cloud-synced posts & distribution copies",
+    ));
+  }
+
   const body = element("div");
-  body.append(table(["Channel", "Synced Studio drafts", "Writer copies with content", "Latest save (PKT)"],
-    rows.map((row) => [row.platform, integer.format(row.studioDrafts), integer.format(row.writerCopies),
-      row.lastSavedAt ? accountDate.format(new Date(row.lastSavedAt)) : "—"]), "No channel data."),
-    element("p", "Counts cover saved cloud records. Browser-only drafts and publishing activity are outside this report.", "account-note"));
-  return detailSection(email ? "email-workspace" : "social-workspace", email ? "Email and newsletter" : "Social channels", body);
+  body.append(
+    table(
+      ["Channel", "Synced Studio drafts", "Writer copies with content", "Latest save (PKT)"],
+      channels.map((row) => [
+        element("strong", row.platform),
+        integer.format(row.studioDrafts),
+        integer.format(row.writerCopies),
+        row.lastSavedAt ? accountDate.format(new Date(row.lastSavedAt)) : "—",
+      ]),
+      "No channel data.",
+    ),
+    element("p", "Counts include cloud-synced Studio drafts and Writer distribution packs. Browser-only unsynced drafts are excluded.", "account-note"),
+  );
+  sections.push(detailSection(
+    emailOnly ? "email-workspace" : "social-workspace",
+    emailOnly ? "Email channel totals" : "Channel breakdown",
+    body,
+  ));
+  return sections;
+}
+
+function renderArticlesTable(articles, emptyMessage) {
+  const hasRich = articles.some((a) => a.status !== undefined || a.wordCount !== undefined || a.keyword !== undefined);
+  if (!hasRich) {
+    return table(
+      ["Article title", "Last saved (PKT)"],
+      articles.map((item) => [
+        element("strong", item.title ?? "Untitled Writer project"),
+        accountDate.format(new Date(item.at ?? item.savedAt)),
+      ]),
+      emptyMessage,
+    );
+  }
+  return table(
+    ["Article & keyword", "Status", "Words", "Workspace", "Last saved (PKT)"],
+    articles.map((item) => {
+      const titleBox = element("div", undefined, "title-cell");
+      titleBox.append(element("strong", item.title ?? "Untitled Writer project"));
+      if (item.keyword) titleBox.append(element("small", "Keyword: " + item.keyword));
+      const wsCell = element("div", undefined, "count-chips");
+      wsCell.append(workspaceBadge(item.workspaceType));
+      if (item.workspaceName) wsCell.append(element("span", item.workspaceName, "user-sub"));
+      return [
+        titleBox,
+        statusPill(item.status),
+        item.wordCount ? integer.format(item.wordCount) : "—",
+        wsCell,
+        accountDate.format(new Date(item.at)),
+      ];
+    }),
+    emptyMessage,
+  );
 }
 
 function newsSection(data) {
   return detailSection("news-workspace", "Website Builder posts in News",
     table(["Title", "Status", "Last updated (PKT)"], data.news.map((item) => [
-      item.title ?? "Untitled post", item.status ?? "—", accountDate.format(new Date(item.at)),
+      element("strong", item.title ?? "Untitled post"),
+      pill(item.status ?? "Draft", item.status === "published" ? "published" : "neutral"),
+      accountDate.format(new Date(item.at)),
     ]), "No linked Builder posts with the News category."));
 }
 
@@ -365,79 +563,209 @@ function seoSection(data, kinds, title, totals) {
   return detailSection("seo-" + kinds[0], title, body);
 }
 
+function renderAccountHero(data, isSite = false) {
+  const hero = element("div", undefined, "account-hero");
+  const left = element("div", undefined, "account-hero-id");
+  const displayName = isSite
+    ? (data.website?.name ?? data.website?.domain ?? "Workspace")
+    : (data.profile.name ?? data.profile.email ?? "Studio Account");
+  left.append(element("div", initialsOf(displayName, data.profile.email), "account-hero-avatar"));
+
+  const meta = element("div", undefined, "account-hero-meta");
+  const titleRow = element("div", undefined, "account-hero-title");
+  titleRow.append(element("strong", displayName));
+  if (data.plan) titleRow.append(planBadge(data.plan));
+  if (isSite && data.website) titleRow.append(workspaceBadge(data.website.workspaceType));
+  meta.append(titleRow);
+
+  const subParts = isSite
+    ? [
+        data.website?.workspaceType === "brand_profile"
+          ? (data.website?.niche ? "Niche: " + data.website.niche : "Custom Brand Profile")
+          : data.website?.domain,
+        data.profile.name || data.profile.email,
+        "Updated " + accountDate.format(new Date(data.asOf)) + " PKT",
+      ]
+    : [
+        data.profile.email,
+        "Updated " + accountDate.format(new Date(data.asOf)) + " PKT",
+      ];
+  meta.append(element("div", subParts.filter(Boolean).join(" · "), "account-hero-sub"));
+  left.append(meta);
+
+  const badges = element("div", undefined, "account-hero-badges");
+  if (isSite && data.website?.socialProfiles?.length) {
+    for (const sp of data.website.socialProfiles) {
+      badges.append(pill(sp.platform + (sp.handle ? ": " + sp.handle : ""), "profile"));
+    }
+  } else if (!isSite && data.workspaceSummary) {
+    badges.append(
+      pill(integer.format(data.workspaceSummary.websites) + " Websites", "website"),
+      pill(integer.format(data.workspaceSummary.brandProfiles) + " Brand Profiles", "profile"),
+      pill(integer.format(data.workspaceSummary.articles) + " Articles", "written"),
+      pill(integer.format(data.workspaceSummary.socialPosts) + " Social Drafts", "scheduled"),
+    );
+  }
+  hero.append(left, badges);
+  return hero;
+}
+
 function renderSitePage(data, base, page) {
   const { website, siteActivity, articles, keywords } = data;
+  const isProfile = website.workspaceType === "brand_profile";
   const scope = (tab) => base + "?" + new URLSearchParams({ site: website.id, page }) + "#" + tab;
   const pager = (tab, total) => detailPager(base, website.id, page, total, tab);
+  const socialCount = (data.socialPosts?.length ?? 0) || data.channels.reduce((s, c) => s + c.studioDrafts + c.writerCopies, 0);
+
   return workspaces({
     overview: [
-      workspaceCards([["Sitemap URLs", website.urls], ["Writer cloud copies", website.articles], ["Saved keywords", website.keywords]]),
-      detailSection("site-overview", "Website activity", table(["Workspace", "Saved records"], [
-        [link("Writer", scope("writer")), integer.format(website.articles)],
+      workspaceCards(isProfile
+        ? [["Workspace type", "Brand Profile"], ["Articles", website.articles], ["Social posts", socialCount], ["Saved keywords", website.keywords]]
+        : [["Sitemap URLs", website.urls], ["Articles", website.articles], ["Social posts", socialCount], ["Saved keywords", website.keywords]]),
+      detailSection("site-overview", "Workspace breakdown", table(["Workspace area", "Saved records"], [
+        [link("Articles (Writer)", scope("writer")), integer.format(website.articles)],
+        [link("Social Posts", scope("social")), integer.format(socialCount)],
         [link("Keywords", scope("keywords")), integer.format(website.keywords)],
-        [link("On-Page", scope("on-page")), integer.format(siteActivity.onPageAudits)],
-        [link("Technical", scope("technical")), integer.format(siteActivity.technicalAudits)],
-        [link("Off-Page", scope("off-page")), integer.format(siteActivity.backlinks + siteActivity.outreach)],
+        ...(!isProfile ? [
+          [link("On-Page SEO", scope("on-page")), integer.format(siteActivity.onPageAudits)],
+          [link("Technical SEO", scope("technical")), integer.format(siteActivity.technicalAudits)],
+          [link("Off-Page & Outreach", scope("off-page")), integer.format(siteActivity.backlinks + siteActivity.outreach)],
+        ] : []),
       ], "")),
     ],
-    writer: [detailSection("site-articles", "Writer cloud copies", table(["Article title", "Last saved (PKT)"], articles.map((item) => [
-      item.title ?? "Untitled Writer project", accountDate.format(new Date(item.at)),
-    ]), "No linked Writer cloud copies on this page.")), pager("writer", website.articles)],
-    social: [channelsSection(data)],
-    email: [channelsSection(data, true)],
+    writer: [
+      detailSection("site-articles", "Articles for this workspace", renderArticlesTable(articles, "No linked articles on this page.")),
+      pager("writer", website.articles),
+    ],
+    social: renderSocialPostsSection(data, false),
+    email: renderSocialPostsSection(data, true),
     news: [newsSection(data)],
     keywords: [detailSection("site-keywords", "Saved keywords", table(["Keyword", "Saved (PKT)"], keywords.map((item) => [
-      item.keyword ?? "Unnamed keyword", accountDate.format(new Date(item.at)),
+      element("strong", item.keyword ?? "Unnamed keyword"), accountDate.format(new Date(item.at)),
     ]), "No saved keywords on this page.")), pager("keywords", website.keywords)],
     "on-page": [seoSection(data, ["on-page"], "On-page activity", [["Saved audits", siteActivity.onPageAudits]])],
     technical: [seoSection(data, ["technical"], "Technical activity", [["Saved audits", siteActivity.technicalAudits]])],
     "off-page": [seoSection(data, ["off-page", "outreach"], "Off-page activity", [["Backlink records", siteActivity.backlinks], ["Outreach records", siteActivity.outreach]])],
-    usage: [workspaceCards([["Recorded LLM entries for this site", siteActivity.modelEntries]])],
+    usage: [workspaceCards([["Recorded LLM entries for this workspace", siteActivity.modelEntries]])],
   });
 }
 
 function renderAccountPage(data, base, page) {
-  return workspaces({
-    overview: [
-      workspaceCards([["Connected websites", data.activity.connectedSites.total], ["Writer cloud copies", data.activity.writerCloudCopies.total],
-        ["Website Builder projects", data.builderTotal], ["Saved keywords", data.activity.keywords.total]]),
-      detailSection("websites", "Connected websites",
-        table(["Website", "Domain", "Sitemap URLs", "Writer copies", "Keywords"], data.websites.map((site) => [
+  const websitesOnly = data.websites.filter((s) => s.workspaceType !== "brand_profile");
+  const brandProfilesOnly = data.websites.filter((s) => s.workspaceType === "brand_profile");
+  const wsSummary = data.workspaceSummary;
+  const totalWebsites = wsSummary ? wsSummary.websites : websitesOnly.length;
+  const totalProfiles = wsSummary ? wsSummary.brandProfiles : brandProfilesOnly.length;
+  const totalArticles = wsSummary ? wsSummary.articles : data.activity.writerCloudCopies.total;
+  const totalSocial = wsSummary ? wsSummary.socialPosts : data.channels.reduce((sum, c) => sum + c.studioDrafts + c.writerCopies, 0);
+  const accountArticles = data.articles ?? data.titles;
+
+  const overviewSections = [
+    workspaceCards([
+      ["Connected websites", totalWebsites],
+      ["Custom brand profiles", totalProfiles],
+      ["Active articles", totalArticles],
+      ["Social drafts", totalSocial],
+      ["Website Builder", data.builderTotal],
+      ["LLM API calls", data.modelEntries],
+    ]),
+    detailSection(
+      "websites",
+      "Connected websites",
+      table(
+        ["Website", "Domain", "Sitemap URLs", "Articles", "Keywords"],
+        websitesOnly.map((site) => [
           link(site.name ?? site.domain ?? "Unnamed site", base + "?" + new URLSearchParams({ site: site.id })),
-          site.domain ?? "Unavailable", integer.format(site.urls), integer.format(site.articles), integer.format(site.keywords),
-        ]), "No connected Studio sites on this page.")),
-      detailPager(base, null, page, data.activity.connectedSites.total, "overview"),
-      detailSection("recent", "Recent recorded activity",
-        table(["Activity", "Time (PKT)"], data.recent.map((item) => [item.category, accountDate.format(new Date(item.at))]),
-          "No recent activity in the connected sources.")),
-    ],
-    writer: [workspaceCards([["Cloud copies", data.activity.writerCloudCopies.total], ["Last saved today", data.activity.writerCloudCopies.today]]),
-      detailSection("articles", "Recent Writer cloud copies",
-        table(["Title", "Last saved (PKT)"], data.titles.map((item) => [item.title, accountDate.format(new Date(item.savedAt))]),
-          "No titled cloud copies."))],
-    social: [channelsSection(data)],
-    email: [channelsSection(data, true)],
-    news: [newsSection(data)],
-    keywords: [workspaceCards([["Saved keywords", data.activity.keywords.total], ["Saved today", data.activity.keywords.today]]),
-      detailSection("keyword-sites", "Keyword research by website",
-        table(["Website", "Saved keywords"], data.websites.map((site) => [
-          link(site.name ?? site.domain ?? "View website", base + "?" + new URLSearchParams({ site: site.id }) + "#keywords"),
+          site.domain ?? "—",
+          integer.format(site.urls),
+          integer.format(site.articles),
           integer.format(site.keywords),
-        ]), "No connected websites on this page.")),
-      detailPager(base, null, page, data.activity.connectedSites.total, "keywords")],
+        ]),
+        "No connected websites on this page.",
+      ),
+      integer.format(totalWebsites) + " website workspace" + (totalWebsites === 1 ? "" : "s"),
+    ),
+    detailSection(
+      "brand-profiles",
+      "Custom brand profiles (Website-free)",
+      table(
+        ["Brand profile", "Niche", "Linked social accounts", "Articles", "Keywords"],
+        brandProfilesOnly.map((profile) => {
+          const handles = profile.socialProfiles?.length
+            ? profile.socialProfiles.map((sp) => sp.platform).join(", ")
+            : "None added";
+          return [
+            link(profile.name ?? "Custom Brand Profile", base + "?" + new URLSearchParams({ site: profile.id })),
+            profile.niche ?? "General",
+            handles,
+            integer.format(profile.articles),
+            integer.format(profile.keywords),
+          ];
+        }),
+        "No website-free custom brand profiles created yet.",
+      ),
+      integer.format(totalProfiles) + " custom profile" + (totalProfiles === 1 ? "" : "s"),
+    ),
+    detailPager(base, null, page, data.activity.connectedSites.total, "overview"),
+    detailSection("recent", "Recent recorded activity",
+      table(["Activity", "Time (PKT)"], data.recent.map((item) => [item.category, accountDate.format(new Date(item.at))]),
+        "No recent activity in the connected sources.")),
+  ];
+
+  const usageCards = [["Recorded LLM entries", data.modelEntries]];
+  if (data.plan) usageCards.unshift(["Effective plan", data.plan]);
+  if (data.builderCredits) {
+    usageCards.push(["Free Builder credits spent", data.builderCredits.free?.total ?? 0]);
+    usageCards.push(["Pro Builder credits spent", data.builderCredits.pro?.total ?? 0]);
+  }
+
+  return workspaces({
+    overview: overviewSections,
+    writer: [
+      workspaceCards([
+        ["Active articles", totalArticles],
+        ["Saved today", data.activity.writerCloudCopies.today],
+        ...(wsSummary ? [["In Trash (7-day)", wsSummary.trashedArticles]] : []),
+      ]),
+      detailSection("articles", "Writer articles", renderArticlesTable(accountArticles, "No articles saved yet.")),
+      detailPager(base, null, page, data.activity.writerCloudCopies.total, "writer"),
+    ],
+    social: renderSocialPostsSection(data, false),
+    email: renderSocialPostsSection(data, true),
+    news: [newsSection(data)],
+    keywords: [
+      workspaceCards([["Saved keywords", data.activity.keywords.total], ["Saved today", data.activity.keywords.today]]),
+      detailSection("keyword-sites", "Keyword research by workspace",
+        table(["Workspace", "Type", "Saved keywords"], data.websites.map((site) => [
+          link(site.name ?? site.domain ?? "View workspace", base + "?" + new URLSearchParams({ site: site.id }) + "#keywords"),
+          workspaceBadge(site.workspaceType),
+          integer.format(site.keywords),
+        ]), "No workspaces on this page.")),
+      detailPager(base, null, page, data.activity.connectedSites.total, "keywords"),
+    ],
     "on-page": [seoSection(data, ["on-page"], "On-page activity", [["Saved audits", data.activity.onPageAudits.total], ["Today", data.activity.onPageAudits.today]])],
     technical: [seoSection(data, ["technical"], "Technical activity", [["Saved audits", data.activity.technicalAudits.total], ["Today", data.activity.technicalAudits.today]])],
     "off-page": [seoSection(data, ["off-page", "outreach"], "Off-page activity", [["Backlink records", data.activity.backlinks.total], ["Outreach records", data.activity.outreach.total]])],
-    builder: [workspaceCards([["Website Builder projects", data.builderTotal]]),
+    builder: [
+      workspaceCards([["Website Builder projects", data.builderTotal]]),
       detailSection("builder", "Website Builder projects", table(["Website", "Status", "Last updated (PKT)"], data.builderSites.map((site) => [
-        site.name ?? "Unnamed project", site.published ? "Published" : "Draft", accountDate.format(new Date(site.updatedAt)),
-      ]), "No Builder projects on this page.")), detailPager(base, null, page, data.builderTotal, "builder")],
-    usage: [workspaceCards([["Recorded LLM entries", data.modelEntries]]),
+        element("strong", site.name ?? "Unnamed project"),
+        pill(site.published ? "Published" : "Draft", site.published ? "published" : "neutral"),
+        accountDate.format(new Date(site.updatedAt)),
+      ]), "No Builder projects on this page.")),
+      detailPager(base, null, page, data.builderTotal, "builder"),
+    ],
+    usage: [
+      workspaceCards(usageCards),
       detailSection("models", "Recorded model usage",
         table(["Model", "Today", "Entries", "Tokens", "Estimated cost"], data.models.map((usage) => [
-          usage.model, integer.format(usage.today), integer.format(usage.calls), integer.format(usage.tokens),
+          element("strong", usage.model),
+          integer.format(usage.today),
+          integer.format(usage.calls),
+          integer.format(usage.tokens),
           usage.withCostEstimate ? dollars.format(usage.costMicros / 1000000) : "—",
-        ]), "No LLM ledger entries. Untracked calls are outside this view."))],
+        ]), "No LLM ledger entries. Untracked calls are outside this view.")),
+    ],
   });
 }
 
@@ -447,7 +775,7 @@ async function loadAccountPage() {
   const page = Number(params.get("page") ?? "1");
   const root = $("account-page");
   root.hidden = false;
-  $("page-title").textContent = site ? "Connected website" : "Account activity";
+  $("page-title").textContent = site ? "Workspace details" : "Account details";
   $("page-description").textContent = "";
   $("breadcrumb").textContent = "Accounts";
   $("range-control").hidden = true;
@@ -469,11 +797,13 @@ async function loadAccountPage() {
     const data = await response.json();
     $("page-title").textContent = data.website?.name ?? data.website?.domain ?? data.profile.name ?? data.profile.email ?? "Account activity";
     $("page-description").textContent = [
-      data.website?.domain, data.website ? data.profile.name : data.profile.email,
+      data.website?.workspaceType === "brand_profile" ? "Custom Brand Profile" : data.website?.domain,
+      data.website ? (data.profile.name || data.profile.email) : data.profile.email,
       "Updated " + accountDate.format(new Date(data.asOf)) + " PKT",
     ].filter(Boolean).join(" · ");
     status.hidden = true;
-    set("account-page", trail, ...(site ? renderSitePage(data, base, page) : renderAccountPage(data, base, page)));
+    const hero = renderAccountHero(data, Boolean(site));
+    set("account-page", trail, hero, ...(site ? renderSitePage(data, base, page) : renderAccountPage(data, base, page)));
     selectWorkspace();
   } catch {
     status.textContent = "Account or website activity could not be loaded.";
@@ -496,30 +826,80 @@ async function loadAccounts(page) {
     item.addEventListener("click", handler);
     return item;
   };
+  const searchVal = ($("live-account-search")?.value ?? "").trim();
+  const sortVal = $("live-account-sort")?.value ?? "last_signed_in";
+  const query = new URLSearchParams({ page: String(page) });
+  if (searchVal) query.set("search", searchVal);
+  if (sortVal !== "last_signed_in") query.set("sort", sortVal);
+
   try {
-    const response = await fetch("/api/accounts?page=" + page, { signal: controller.signal });
+    const response = await fetch("/api/accounts?" + query, { signal: controller.signal });
     if (!response.ok) throw new Error("Unavailable");
-    const { accounts, hasMore } = await response.json();
+    const { accounts, hasMore, totalMatches } = await response.json();
     if (accountRequest !== controller || controller.signal.aborted) return;
-    const rows = accounts.map((account) => [
-      element("strong", account.name ?? "Name unavailable"),
-      account.email ?? "No email",
-      account.email ? (account.emailVerified ? "Verified" : "Unverified") : "—",
-      account.providers.map((name) => name === "google" ? "Google" : name).join(", ") || "Unavailable",
-      accountDate.format(new Date(account.createdAt)),
-      accountDate.format(new Date(account.lastSignedInAt)),
-      accountLinkToPage(account),
-    ]);
-    const toolbar = element("div", undefined, "toolbar");
+
+    const hasRich = accounts.some((a) => a.plan !== undefined);
+    const rows = accounts.map((account) => {
+      const href = "/accounts/" + encodeURIComponent(account.id);
+      const userCell = element("div", undefined, "user-cell");
+      userCell.append(element("span", initialsOf(account.name, account.email), "avatar"));
+      const meta = element("div", undefined, "user-meta");
+      meta.append(link(account.name ?? account.email ?? "Unnamed account", href, "account-link"));
+      const sub = element("div", undefined, "user-sub");
+      if (account.email) sub.append(element("span", account.email));
+      if (account.email && account.emailVerified) sub.append(pill("Verified", "verified"));
+      meta.append(sub);
+      userCell.append(meta);
+
+      const providers = account.providers.map((name) => name === "google" ? "Google" : name).join(", ") || "—";
+
+      if (!hasRich) {
+        return [
+          userCell,
+          providers,
+          accountDate.format(new Date(account.createdAt)),
+          accountDate.format(new Date(account.lastSignedInAt)),
+          link("Inspect →", href, "inline-link"),
+        ];
+      }
+
+      const chips = element("div", undefined, "count-chips");
+      const addChip = (label, val) => {
+        const chip = element("span", undefined, "count-chip");
+        chip.append(element("strong", integer.format(val)), document.createTextNode(" " + label));
+        chips.append(chip);
+      };
+      addChip("Sites", account.websitesCount);
+      addChip("Profiles", account.brandProfilesCount);
+      addChip("Articles", account.articlesCount);
+      addChip("Social", account.socialPostsCount);
+      addChip("API", account.llmCalls);
+
+      return [
+        userCell,
+        planBadge(account.plan),
+        chips,
+        providers,
+        accountDate.format(new Date(account.lastSignedInAt)),
+        link("Inspect →", href, "inline-link"),
+      ];
+    });
+
+    const columns = hasRich
+      ? ["Account", "Plan", "Workspaces & Output", "Providers", "Last sign-in (PKT)", ""]
+      : ["Account", "Providers", "Registered (PKT)", "Last sign-in (PKT)", ""];
+
+    const summary = totalMatches !== undefined
+      ? element("p", integer.format(totalMatches) + " matching account" + (totalMatches === 1 ? "" : "s"), "result-count")
+      : element("p", "Showing " + integer.format(accounts.length) + " accounts on page " + integer.format(page), "result-count");
+
+    const toolbar = element("div", undefined, "toolbar account-pager");
     toolbar.append(
-      button("Previous", () => loadAccounts(page - 1), page === 1),
+      button("← Previous", () => loadAccounts(page - 1), page === 1),
       element("span", "Page " + integer.format(page)),
-      button("Next", () => loadAccounts(page + 1), !hasMore),
+      button("Next →", () => loadAccounts(page + 1), !hasMore),
     );
-    set("account-list",
-      table(["Name", "Email", "Email status", "Linked sign-in providers", "Registered (PKT)", "Last sign-in (PKT)", "User ID"],
-        rows, "No signed-in accounts on this page."),
-      toolbar);
+    set("account-list", summary, table(columns, rows, "No signed-in accounts match your search."), toolbar);
   } catch {
     if (controller.signal.aborted || accountRequest !== controller) return;
     set("account-list", element("p", "Accounts could not be loaded.", "empty"),
@@ -536,19 +916,21 @@ function showView() {
     set("account-list");
   }
   for (const panel of document.querySelectorAll("[data-demo-only]")) panel.hidden = live;
-  $("live-actions").hidden = !live;
+  $("refresh-metrics").hidden = !live;
   $("live-usage").hidden = !live;
   $("live-billing").hidden = !live;
+  $("live-accounts-toolbar").hidden = !live;
   $("metrics").classList.toggle("metrics-live", live);
   const [title, description] = descriptions[activeView];
   $("page-title").textContent = title;
-  $("page-description").textContent = live && activeView === "accounts" ? "Signed-in accounts, linked providers, and sign-in times." : live ? "Account totals, public tool usage, and recorded Agency activity." : description;
+  $("page-description").textContent = description;
   $("breadcrumb").textContent = title;
-  $("range-control").hidden = !snapshot || live || activeView === "accounts";
-  document.querySelectorAll("[data-nav]").forEach((link) => {
-    link.hidden = live && link.dataset.nav === "tools";
-    if (link.dataset.nav === activeView) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
+  const showRange = Boolean(snapshot) && activeView === "overview" && (!live || Boolean(snapshot.dailySeries?.length));
+  $("range-control").hidden = !showRange;
+  document.querySelectorAll("[data-nav]").forEach((navLink) => {
+    navLink.hidden = live && navLink.dataset.nav === "tools";
+    if (navLink.dataset.nav === activeView) navLink.setAttribute("aria-current", "page");
+    else navLink.removeAttribute("aria-current");
   });
   for (const view of Object.keys(descriptions)) $(view).hidden = !snapshot || view !== activeView;
   if (snapshot) {
@@ -584,11 +966,7 @@ async function loadOverview() {
     $("dataset-label").textContent = live ? "Live data" : "Demo data";
     $("dataset-label").parentElement.classList.toggle("live-label", live);
     $("dataset-footer").textContent = live
-      ? "Last refreshed " + new Intl.DateTimeFormat("en", {
-          dateStyle: "medium",
-          timeStyle: "short",
-          timeZone: "Asia/Karachi",
-        }).format(new Date(snapshot.asOf)) + " PKT"
+      ? "Last refreshed " + accountDate.format(new Date(snapshot.asOf)) + " PKT"
       : "Fictional dataset · Snapshot as of " + formatDate(snapshot.datasetDate, longDate) + " UTC";
     showView();
   } catch {
@@ -600,6 +978,8 @@ async function loadOverview() {
     if (supportReference) status.append(document.createTextNode(" Support reference: " + supportReference));
   }
 }
+
+initTheme();
 
 window.addEventListener("hashchange", () => {
   if (accountPageId) {
@@ -613,8 +993,25 @@ document.querySelector(".skip").addEventListener("click", (event) => {
   event.preventDefault();
   $("main").focus();
 });
-$("days").addEventListener("change", loadOverview);
+$("days").addEventListener("change", () => {
+  if (snapshot?.mode === "live" && snapshot.dailySeries?.length) {
+    renderLiveChartsAndAdoption();
+  } else {
+    void loadOverview();
+  }
+});
 $("refresh-metrics").addEventListener("click", loadOverview);
+
+$("live-account-search")?.addEventListener("input", () => {
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => {
+    if (snapshot?.mode === "live" && activeView === "accounts") void loadAccounts(1);
+  }, 240);
+});
+$("live-account-sort")?.addEventListener("change", () => {
+  if (snapshot?.mode === "live" && activeView === "accounts") void loadAccounts(1);
+});
+
 for (const id of ["account-search", "plan-filter"]) {
   $(id).addEventListener(id === "account-search" ? "input" : "change", () => { if (snapshot?.mode === "demo") renderAccounts(); });
 }
