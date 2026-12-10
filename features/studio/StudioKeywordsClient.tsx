@@ -15,6 +15,7 @@ import {
   Search,
   Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   DEFAULT_STUDIO_PAGE_SIZE,
@@ -57,7 +58,15 @@ import {
 } from "@/lib/studio/article-library";
 import QuotaUpgradeModal from "./QuotaUpgradeModal";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
-import type { SavedKeywordItem, StudioWorkspaceState } from "@/lib/studio/types";
+import type { EditorialPlannerItem, PlannerClusterRole, SavedKeywordItem, StudioWorkspaceState } from "@/lib/studio/types";
+import {
+  getNextRecommendedSlot,
+  getTimeZoneDisplayLabel,
+  localDateTimeToUtcIso,
+  QUARTER_HOUR_OPTIONS,
+  useClientTimeZone,
+} from "@/lib/studio/local-datetime";
+import { calendarDateKey } from "./planner-calendar";
 
 export default function StudioKeywordsClient() {
   const router = useRouter();
@@ -156,6 +165,15 @@ export default function StudioKeywordsClient() {
         : studio.pageOptimizations.filter((p) => p.siteId === "general"),
     [studio.pageOptimizations, activeSite],
   );
+
+  const clientTimeZone = useClientTimeZone();
+  const [selectedKeywordIds, setSelectedKeywordIds] = useState<Set<string>>(() => new Set());
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [bulkStartDate, setBulkStartDate] = useState(() => getNextRecommendedSlot([]).dateKey);
+  const [bulkTimeStr, setBulkTimeStr] = useState("09:00");
+  const [bulkAutoSpace, setBulkAutoSpace] = useState(true);
+  const [bulkMode, setBulkMode] = useState<"plan_only" | "auto_generate">("plan_only");
+  const [bulkSaving, setBulkSaving] = useState(false);
 
   const statusCounts = useMemo(() => {
     let toWrite = 0;
@@ -836,6 +854,28 @@ export default function StudioKeywordsClient() {
               <table className="w-full min-w-[760px] lg:min-w-0 divide-y divide-slate-200/80 text-left text-xs dark:divide-white/[0.06]">
                 <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
                   <tr>
+                    <th className="w-10 px-3 py-2.5">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all keywords on this page"
+                        checked={
+                          paginatedKeywords.items.length > 0 &&
+                          paginatedKeywords.items.every((k) => selectedKeywordIds.has(k.id))
+                        }
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setSelectedKeywordIds((prev) => {
+                            const next = new Set(prev);
+                            for (const k of paginatedKeywords.items) {
+                              if (checked) next.add(k.id);
+                              else next.delete(k.id);
+                            }
+                            return next;
+                          });
+                        }}
+                        className="size-3.5 rounded border-slate-300 text-[#4F6BFF] focus:ring-[#4F6BFF]"
+                      />
+                    </th>
                     <th className="px-4 py-2.5">Keyword &amp; Suggested Article</th>
                     <th className="px-3 py-2.5">Cluster</th>
                     <th className="px-3 py-2.5">Intent</th>
@@ -866,6 +906,23 @@ export default function StudioKeywordsClient() {
                       key={item.id}
                       className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
                     >
+                      <td className="px-3 py-3">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${item.keyword}`}
+                          checked={selectedKeywordIds.has(item.id)}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setSelectedKeywordIds((prev) => {
+                              const next = new Set(prev);
+                              if (checked) next.add(item.id);
+                              else next.delete(item.id);
+                              return next;
+                            });
+                          }}
+                          className="size-3.5 rounded border-slate-300 text-[#4F6BFF] focus:ring-[#4F6BFF]"
+                        />
+                      </td>
                       <td className="max-w-md px-4 py-3">
                         <p className="font-semibold text-slate-900 dark:text-white">
                           {item.keyword}
@@ -1022,6 +1079,235 @@ export default function StudioKeywordsClient() {
             itemLabel="keywords"
             onPageChange={setKeywordPage}
           />
+
+          {selectedKeywordIds.size > 0 && (
+            <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#4F6BFF]/35 bg-white/95 px-4 py-3 shadow-xl backdrop-blur-md dark:border-[#4F6BFF]/40 dark:bg-[#141926]/95">
+              <div className="flex items-center gap-2.5 text-xs">
+                <span className="inline-flex size-6 items-center justify-center rounded-full bg-[#4F6BFF] text-[11px] font-bold text-white">
+                  {selectedKeywordIds.size}
+                </span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {selectedKeywordIds.size} {selectedKeywordIds.size === 1 ? "keyword" : "keywords"} selected
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedKeywordIds(new Set())}
+                  className={STUDIO_TOKENS.secondaryBtn}
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextSlot = getNextRecommendedSlot(
+                      studio.plannerItems
+                        .map((item) => item.scheduledRunAtIso)
+                        .filter((v): v is string => Boolean(v)),
+                    );
+                    setBulkStartDate(nextSlot.dateKey);
+                    setBulkTimeStr(nextSlot.timeStr);
+                    setBulkModalOpen(true);
+                  }}
+                  className={STUDIO_TOKENS.primaryBtn}
+                >
+                  <CalendarPlus size={14} />
+                  <span>Add to Calendar ({selectedKeywordIds.size})</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {bulkModalOpen && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[1px]"
+              onClick={() => !bulkSaving && setBulkModalOpen(false)}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Bulk schedule keywords"
+            >
+              <div
+                className={`${STUDIO_TOKENS.card} w-full max-w-md p-5 shadow-2xl`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Schedule {selectedKeywordIds.size} Keywords to Calendar
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      Local clock: {getTimeZoneDisplayLabel(clientTimeZone)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => !bulkSaving && setBulkModalOpen(false)}
+                    aria-label="Close bulk schedule modal"
+                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+
+                <div className="mt-4 space-y-3 text-xs">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setBulkMode("plan_only")}
+                      className={`rounded-xl border p-2.5 text-left transition ${
+                        bulkMode === "plan_only"
+                          ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-slate-900 dark:text-white"
+                          : "border-slate-200 text-slate-600 dark:border-white/[0.08] dark:text-slate-300"
+                      }`}
+                    >
+                      <p className="font-semibold">Plan Only</p>
+                      <p className="mt-0.5 text-[11px] opacity-80">0 API credits · Editorial slot</p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBulkMode("auto_generate")}
+                      className={`rounded-xl border p-2.5 text-left transition ${
+                        bulkMode === "auto_generate"
+                          ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-slate-900 dark:text-white"
+                          : "border-slate-200 text-slate-600 dark:border-white/[0.08] dark:text-slate-300"
+                      }`}
+                    >
+                      <p className="font-semibold">Schedule Drafts</p>
+                      <p className="mt-0.5 text-[11px] opacity-80">Lands in Pre-Publish QA</p>
+                    </button>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-700 dark:text-slate-300">
+                        Start Date
+                      </label>
+                      <input
+                        type="date"
+                        value={bulkStartDate}
+                        onChange={(e) => setBulkStartDate(e.target.value)}
+                        className={STUDIO_TOKENS.input}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-700 dark:text-slate-300">
+                        Preferred Time
+                      </label>
+                      <select
+                        value={bulkTimeStr}
+                        onChange={(e) => setBulkTimeStr(e.target.value)}
+                        className={STUDIO_TOKENS.select}
+                      >
+                        {QUARTER_HOUR_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <input
+                      type="checkbox"
+                      checked={bulkAutoSpace}
+                      onChange={(e) => setBulkAutoSpace(e.target.checked)}
+                      className="mt-0.5 size-3.5 rounded border-slate-300 text-[#4F6BFF] focus:ring-[#4F6BFF]"
+                    />
+                    <span>
+                      <span className="block font-semibold text-slate-900 dark:text-white">
+                        Smart Authority Auto-Space
+                      </span>
+                      <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                        Schedules Pillar topics first and spaces Spokes every 2 days to protect E-E-A-T quality and avoid scaled-content spikes.
+                      </span>
+                    </span>
+                  </label>
+                </div>
+
+                <div className="mt-5 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={bulkSaving}
+                    onClick={() => setBulkModalOpen(false)}
+                    className={STUDIO_TOKENS.secondaryBtn}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={bulkSaving}
+                    onClick={async () => {
+                      setBulkSaving(true);
+                      try {
+                        const selectedList = siteKeywords.filter((k) =>
+                          selectedKeywordIds.has(k.id),
+                        );
+                        const sorted = [...selectedList].sort((a, b) => {
+                          const aBroad = a.funnelStage === "tofu" || (a.kdEstimate ?? 50) >= 40 ? 0 : 1;
+                          const bBroad = b.funnelStage === "tofu" || (b.kdEstimate ?? 50) >= 40 ? 0 : 1;
+                          return aBroad - bBroad;
+                        });
+                        const [sy, sm, sd] = bulkStartDate.split("-").map(Number);
+                        const baseDate = new Date(sy || 2026, (sm || 1) - 1, sd || 1);
+                        const created: EditorialPlannerItem[] = [];
+
+                        sorted.forEach((kw, idx) => {
+                          const slot = new Date(baseDate);
+                          if (bulkAutoSpace) slot.setDate(baseDate.getDate() + idx * 2);
+                          const dateKey = calendarDateKey(slot);
+                          const role: PlannerClusterRole =
+                            idx === 0 || kw.funnelStage === "tofu" ? "pillar" : "spoke";
+                          created.push({
+                            id: `plan-${Date.now()}-${idx}-${kw.id.slice(0, 6)}`,
+                            siteId: kw.siteId,
+                            title: kw.suggestedTitle || kw.keyword,
+                            targetKeyword: kw.keyword,
+                            dueDate: dateKey,
+                            scheduleMode: bulkMode,
+                            scheduledRunAtIso: localDateTimeToUtcIso(dateKey, bulkTimeStr),
+                            ianaTimeZone: clientTimeZone,
+                            clusterRole: role,
+                            status: bulkMode === "auto_generate" ? "scheduled" : "idea",
+                            checklist: {
+                              keywordLocked: true,
+                              outlineReviewed: false,
+                              eeatAdded: false,
+                              infographicReady: false,
+                              internalLinksChecked: false,
+                              publishedManually: false,
+                            },
+                            notes: `Cluster: ${kw.clusterName} · Intent: ${kw.intent} (${role})`,
+                            updatedAtIso: new Date().toISOString(),
+                          });
+                        });
+
+                        saveStudioStateOptimistic((prev) => ({
+                          ...prev,
+                          plannerItems: [...created, ...prev.plannerItems],
+                          keywords: prev.keywords.map((k) =>
+                            selectedKeywordIds.has(k.id)
+                              ? { ...k, status: "planned" }
+                              : k,
+                          ),
+                        }));
+                        setSelectedKeywordIds(new Set());
+                        setBulkModalOpen(false);
+                        router.push(`/studio/planner?view=calendar&date=${encodeURIComponent(bulkStartDate)}`);
+                      } finally {
+                        setBulkSaving(false);
+                      }
+                    }}
+                    className={STUDIO_TOKENS.primaryBtn}
+                  >
+                    <CalendarPlus size={14} />
+                    <span>{bulkSaving ? "Scheduling..." : "Confirm Schedule"}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           </div>
         )
       ) : (
