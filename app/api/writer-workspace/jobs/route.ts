@@ -148,6 +148,8 @@ export const POST = requireWriterAccount(async (request, owner) => {
     return json({ job: await jobs.change(body.id, body.action) });
   } catch (error) {
     if (error instanceof BodyError) return json({ error: error.message }, error.status);
+    if (error instanceof Error && error.message.includes("is now locked")) return json({ code: "schedule_locked", error: error.message }, 423);
+    if (error instanceof Error && error.message.includes("already booked")) return json({ code: "schedule_slot_conflict", error: error.message }, 409);
     if (error instanceof Error && (error.message.includes("queue three articles") || error.message.includes("scheduled articles"))) return json({ error: error.message }, 409);
     return unavailable(action, "Studio couldn’t confirm this writing request. Try again in a moment.", error);
   }

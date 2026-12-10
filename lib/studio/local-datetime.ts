@@ -427,18 +427,122 @@ export function getEarliestValidSlot(
  * - Earliest date (today, or tomorrow if after 23:40): only slots >= earliest.timeStr
  * - Any later future date: all 96 quarter-hour slots
  */
+/**
+ * Freeze window before a scheduled article starts writing (2 minutes).
+ * Inside this window, rescheduling is locked so the Durable Object alarm cannot race edits.
+ */
+export const SCHEDULE_LOCK_WINDOW_MS = 2 * 60_000;
+
+export function isScheduledRunLocked(
+  scheduledIso: string | undefined | null,
+  nowMs: number,
+): boolean {
+  if (!scheduledIso) return false;
+  const targetMs = Date.parse(scheduledIso);
+  if (!Number.isFinite(targetMs)) return false;
+  const baseMs = Number.isFinite(nowMs) && nowMs > 0 ? nowMs : Date.now();
+  return targetMs - baseMs <= SCHEDULE_LOCK_WINDOW_MS;
+}
+
+export interface ScheduleCountdownInfo {
+  label: string;
+  locked: boolean;
+  startingNow: boolean;
+  remainingMs: number;
+}
+
+export function formatScheduleCountdown(
+  scheduledIso: string | undefined | null,
+  nowMs: number,
+): ScheduleCountdownInfo {
+  if (!scheduledIso) {
+    return { label: "Scheduled", locked: false, startingNow: false, remainingMs: Number.POSITIVE_INFINITY };
+  }
+  const targetMs = Date.parse(scheduledIso);
+  if (!Number.isFinite(targetMs)) {
+    return { label: "Scheduled", locked: false, startingNow: false, remainingMs: Number.POSITIVE_INFINITY };
+  }
+  const baseMs = Number.isFinite(nowMs) && nowMs > 0 ? nowMs : Date.now();
+  const remainingMs = targetMs - baseMs;
+  if (remainingMs <= 0) {
+    return { label: "Starting now…", locked: true, startingNow: true, remainingMs: 0 };
+  }
+  const locked = remainingMs <= SCHEDULE_LOCK_WINDOW_MS;
+  const totalMinutes = Math.ceil(remainingMs / 60_000);
+  if (remainingMs <= 60_000) {
+    return { label: "Starts in <1m", locked: true, startingNow: false, remainingMs };
+  }
+  if (totalMinutes < 60) {
+    return { label: `Starts in ${totalMinutes}m`, locked, startingNow: false, remainingMs };
+  }
+  const totalHours = Math.floor(totalMinutes / 60);
+  const remMins = totalMinutes % 60;
+  if (totalHours < 24) {
+    return {
+      label: remMins > 0 ? `Starts in ${totalHours}h ${remMins}m` : `Starts in ${totalHours}h`,
+      locked: false,
+      startingNow: false,
+      remainingMs,
+    };
+  }
+  const days = Math.floor(totalHours / 24);
+  const remHours = totalHours % 24;
+  return {
+    label: remHours > 0 ? `Starts in ${days}d ${remHours}h` : `Starts in ${days}d`,
+    locked: false,
+    startingNow: false,
+    remainingMs,
+  };
+}
+
+/**
+ * Returns the set of 15-minute local wall-clock slots ("HH:MM") already booked on `dateKey`.
+ * Snaps each ISO downward to its 15-minute bucket so server-side owner jitter (0-4 min)
+ * still maps cleanly back to the user's chosen 15-minute slot.
+ */
+export function getBookedSlotSetForDate(
+  dateKey: string,
+  bookedIsos: ReadonlyArray<string | undefined | null>,
+  timeZone: string,
+): Set<string> {
+  const booked = new Set<string>();
+  if (!dateKey || !bookedIsos.length) return booked;
+  const tz = timeZone || "UTC";
+  for (const iso of bookedIsos) {
+    if (!iso) continue;
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) continue;
+    const parts = getZonedDateTimeParts(ms, tz);
+    if (parts.dateKey !== dateKey) continue;
+    const snappedMin = Math.floor(parts.minute / 15) * 15;
+    booked.add(
+      `${String(parts.hour).padStart(2, "0")}:${String(snappedMin).padStart(2, "0")}`,
+    );
+  }
+  return booked;
+}
+
 export function getValidQuarterHourOptionsForDate(
   dateKey: string,
   nowMs: number,
   timeZone: string,
   minLeadMinutes = 5,
-): Array<{ value: string; label: string }> {
+  bookedIsos?: ReadonlyArray<string | undefined | null>,
+): Array<{ value: string; label: string; booked?: boolean }> {
   const earliest = getEarliestValidSlot(nowMs, timeZone, minLeadMinutes);
   if (!dateKey || dateKey < earliest.dateKey) return [];
-  if (dateKey === earliest.dateKey) {
-    return QUARTER_HOUR_OPTIONS.filter((opt) => opt.value >= earliest.timeStr);
-  }
-  return QUARTER_HOUR_OPTIONS;
+  const base =
+    dateKey === earliest.dateKey
+      ? QUARTER_HOUR_OPTIONS.filter((opt) => opt.value >= earliest.timeStr)
+      : QUARTER_HOUR_OPTIONS;
+  if (!bookedIsos?.length) return base;
+  const bookedSet = getBookedSlotSetForDate(dateKey, bookedIsos, timeZone);
+  if (bookedSet.size === 0) return base;
+  return base.map((opt) =>
+    bookedSet.has(opt.value)
+      ? { value: opt.value, label: `${opt.label} (Booked)`, booked: true }
+      : opt,
+  );
 }
 
 /**
