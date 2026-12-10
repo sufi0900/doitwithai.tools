@@ -538,38 +538,48 @@ export default function StudioKeywordsClient() {
   const bulkScheduleLockRef = useRef(false);
 
   const handleScheduleInPlanner = async (item: SavedKeywordItem) => {
+    if (item.status === "written" || item.status === "published") return;
     const release = tryAcquireStudioActionLock(`kw-plan:${item.siteId}:${item.id}`, 10_000);
     if (!release) return;
     try {
-      if (!await updateSavedKeyword(item, "planned")) return;
-      const due = new Date(Date.now() + 3 * 86_400_000)
-        .toISOString()
-        .slice(0, 10);
-      addPlannerItemOptimistic({
-        id: `plan-${Date.now()}`,
-        siteId: item.siteId,
-        title: item.suggestedTitle,
-        targetKeyword: item.keyword,
-        dueDate: due,
-        status: "idea",
-        checklist: {
-          keywordLocked: true,
-          outlineReviewed: false,
-          eeatAdded: false,
-          infographicReady: false,
-          internalLinksChecked: false,
-          publishedManually: false,
-        },
-        notes: `Cluster: ${item.clusterName} · Intent: ${item.intent}`,
-        sourceKeywordId: item.id,
-        updatedAtIso: new Date().toISOString(),
-      });
-      saveStudioStateOptimistic((prev) => ({
-        ...prev,
-        keywords: prev.keywords.map((k) =>
-          k.id === item.id ? { ...k, status: "planned" } : k,
-        ),
-      }));
+      const normalizedKw = item.keyword.trim().toLowerCase();
+      const existing = studio.plannerItems.find(
+        (p) =>
+          p.siteId === item.siteId &&
+          (p.sourceKeywordId === item.id ||
+            p.targetKeyword.trim().toLowerCase() === normalizedKw),
+      );
+      if (!existing) {
+        if (!await updateSavedKeyword(item, "planned")) return;
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + 3);
+        const due = calendarDateKey(dueDate);
+        addPlannerItemOptimistic({
+          id: `plan-${Date.now()}`,
+          siteId: item.siteId,
+          title: item.suggestedTitle,
+          targetKeyword: item.keyword,
+          dueDate: due,
+          status: "idea",
+          checklist: {
+            keywordLocked: true,
+            outlineReviewed: false,
+            eeatAdded: false,
+            infographicReady: false,
+            internalLinksChecked: false,
+            publishedManually: false,
+          },
+          notes: `Cluster: ${item.clusterName} · Intent: ${item.intent}`,
+          sourceKeywordId: item.id,
+          updatedAtIso: new Date().toISOString(),
+        });
+        saveStudioStateOptimistic((prev) => ({
+          ...prev,
+          keywords: prev.keywords.map((k) =>
+            k.id === item.id ? { ...k, status: "planned" } : k,
+          ),
+        }));
+      }
       router.push("/studio/planner");
     } finally {
       release();
@@ -893,15 +903,23 @@ export default function StudioKeywordsClient() {
                       <input
                         type="checkbox"
                         aria-label="Select all keywords on this page"
+                        disabled={paginatedKeywords.items.every(
+                          (k) => k.status === "written" || k.status === "published",
+                        )}
                         checked={
-                          paginatedKeywords.items.length > 0 &&
-                          paginatedKeywords.items.every((k) => selectedKeywordIds.has(k.id))
+                          paginatedKeywords.items.some(
+                            (k) => k.status !== "written" && k.status !== "published",
+                          ) &&
+                          paginatedKeywords.items
+                            .filter((k) => k.status !== "written" && k.status !== "published")
+                            .every((k) => selectedKeywordIds.has(k.id))
                         }
                         onChange={(e) => {
                           const checked = e.target.checked;
                           setSelectedKeywordIds((prev) => {
                             const next = new Set(prev);
                             for (const k of paginatedKeywords.items) {
+                              if (k.status === "written" || k.status === "published") continue;
                               if (checked) next.add(k.id);
                               else next.delete(k.id);
                             }
@@ -945,8 +963,19 @@ export default function StudioKeywordsClient() {
                         <input
                           type="checkbox"
                           aria-label={`Select ${item.keyword}`}
-                          checked={selectedKeywordIds.has(item.id)}
+                          disabled={item.status === "written" || item.status === "published"}
+                          title={
+                            item.status === "written" || item.status === "published"
+                              ? "Already written — cannot be scheduled"
+                              : "Select to schedule"
+                          }
+                          checked={
+                            item.status !== "written" &&
+                            item.status !== "published" &&
+                            selectedKeywordIds.has(item.id)
+                          }
                           onChange={(e) => {
+                            if (item.status === "written" || item.status === "published") return;
                             const checked = e.target.checked;
                             setSelectedKeywordIds((prev) => {
                               const next = new Set(prev);
@@ -955,7 +984,7 @@ export default function StudioKeywordsClient() {
                               return next;
                             });
                           }}
-                          className="size-3.5 rounded border-slate-300 text-[#4F6BFF] focus:ring-[#4F6BFF]"
+                          className="size-3.5 rounded border-slate-300 text-[#4F6BFF] focus:ring-[#4F6BFF] disabled:cursor-not-allowed disabled:opacity-40"
                         />
                       </td>
                       <td className="max-w-md px-4 py-3">
@@ -1295,9 +1324,13 @@ export default function StudioKeywordsClient() {
                       bulkScheduleLockRef.current = true;
                       setBulkSaving(true);
                       try {
-                        const selectedList = siteKeywords.filter((k) =>
-                          selectedKeywordIds.has(k.id),
+                        const selectedList = siteKeywords.filter(
+                          (k) =>
+                            selectedKeywordIds.has(k.id) &&
+                            k.status !== "written" &&
+                            k.status !== "published",
                         );
+                        if (selectedList.length === 0) return;
                         const sorted = [...selectedList].sort((a, b) => {
                           const aBroad = a.funnelStage === "tofu" || (a.kdEstimate ?? 50) >= 40 ? 0 : 1;
                           const bBroad = b.funnelStage === "tofu" || (b.kdEstimate ?? 50) >= 40 ? 0 : 1;
@@ -1342,7 +1375,9 @@ export default function StudioKeywordsClient() {
                           ...prev,
                           plannerItems: [...created, ...prev.plannerItems],
                           keywords: prev.keywords.map((k) =>
-                            selectedKeywordIds.has(k.id)
+                            selectedKeywordIds.has(k.id) &&
+                            k.status !== "written" &&
+                            k.status !== "published"
                               ? { ...k, status: "planned" }
                               : k,
                           ),
