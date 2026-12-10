@@ -23,6 +23,7 @@ import {
   RotateCcw,
   Search,
   Share2,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -53,7 +54,7 @@ import {
 import { useWorkspace as useAccount } from "@/features/tools-workspace/WorkspaceProvider";
 import writerStyles from "@/features/writer-workspace/workspace.module.css";
 import WriterWorkspace from "@/features/writer-workspace/WriterWorkspace";
-import { studioArticleMatchesSite, studioArticleOwner } from "@/lib/studio/site-scope";
+import { isBrandProfileSite, studioArticleMatchesSite, studioArticleOwner } from "@/lib/studio/site-scope";
 import { useStudioSiteNavigation } from "./site-navigation";
 import {
   resolveArticleOpen,
@@ -1189,16 +1190,26 @@ export default function StudioWriterClient() {
                         className="h-2 w-2 rounded-full"
                         style={{ backgroundColor: activeSite.brandColorHex }}
                       />
-                      <Globe size={12} />
+                      {isBrandProfileSite(activeSite) ? (
+                        <Sparkles size={12} className="text-amber-500" />
+                      ) : (
+                        <Globe size={12} />
+                      )}
                       <span className="font-medium text-slate-700 dark:text-slate-200">
                         {activeSite.name}
                       </span>
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <Link2 size={12} className="text-emerald-500" />
-                      {activeSite.sitemapUrls.length} internal links
-                    </span>
+                    {isBrandProfileSite(activeSite) ? (
+                      <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
+                        Custom Workspace
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Link2 size={12} className="text-emerald-500" />
+                        {activeSite.sitemapUrls.length} internal links
+                      </span>
+                    )}
                   </>
                 ) : (
                   <Link
