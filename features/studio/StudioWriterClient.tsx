@@ -7,7 +7,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  Calendar,
   CalendarClock,
   CalendarPlus,
   Clock,
@@ -18,8 +17,10 @@ import {
   Loader2,
   Lock,
   Mail,
+  AlertTriangle,
   Play,
   Plus,
+  RotateCcw,
   Search,
   Share2,
   Trash2,
@@ -35,15 +36,13 @@ import {
 } from "./ui";
 import { getStudioAccessToken } from "@/lib/studio/cloud-sync-client";
 import { studioApiPost } from "@/lib/studio/studio-api-client";
-import { buildUnifiedCalendarEntries, calendarDateKey, calendarStatuses } from "./planner-calendar";
-import { StudioMiniCalendarPopover } from "./StudioMiniCalendarPopover";
+import { calendarDateKey } from "./planner-calendar";
 import {
   formatCompactDate,
   formatCompactTime,
   formatFullLocalDateTime,
   formatScheduleCountdown,
   getEarliestValidSlot,
-  getNextRecommendedSlot,
   getTimeZoneDisplayLabel,
   getValidQuarterHourOptionsForDate,
   getZonedDateTimeParts,
@@ -71,7 +70,13 @@ import { blankProject, workspace } from "@/features/writer-workspace/model";
 import { standaloneTopic } from "@/features/writer-workspace/standalone";
 import type { Project } from "@/features/writer-workspace/types";
 import progressStyles from "@/features/writer-workspace/writing-progress.module.css";
-import { deleteBlogProject, loadBlogProjectById, saveBlogProject } from "@/lib/blog-writer/project-storage-db";
+import {
+  loadBlogProjectById,
+  permanentlyDeleteBlogProject,
+  restoreBlogProject,
+  saveBlogProject,
+  trashBlogProject,
+} from "@/lib/blog-writer/project-storage-db";
 import {
   ARTICLE_STATUS_LABELS,
   filterArticlesForSite,
@@ -165,8 +170,12 @@ export default function StudioWriterClient() {
   const [activeProjectId, setActiveProjectId] = useState<string>("");
   const [tableSearch, setTableSearch] = useState("");
   const [tableStatusFilter, setTableStatusFilter] = useState<
-    "all" | "scheduled" | "in-progress" | "written" | "published"
+    "all" | "scheduled" | "in-progress" | "written" | "published" | "trash"
   >("all");
+  const [trashedArticles, setTrashedArticles] = useState<StudioArticleEntry[]>([]);
+  const [trashConfirmTarget, setTrashConfirmTarget] = useState<StudioArticleEntry | null>(null);
+  const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<StudioArticleEntry | null>(null);
+  const [trashActionBusy, setTrashActionBusy] = useState(false);
   const clock = useAuthoritativeClock();
   const clientTimeZone = clock.timeZone;
   const [liveNowMs, setLiveNowMs] = useState<number>(() => clock.nowMs || Date.now());
@@ -192,55 +201,11 @@ export default function StudioWriterClient() {
     () => getEarliestValidSlot(clock.nowMs, clientTimeZone, 5),
     [clock.nowMs, clientTimeZone],
   );
-  const [miniCalendarTarget, setMiniCalendarTarget] = useState<{
-    projectId: string;
-    dateIso: string;
-  } | null>(null);
-  const [publishScheduleTarget, setPublishScheduleTarget] = useState<StudioArticleEntry | null>(null);
-  const [publishScheduleDate, setPublishScheduleDate] = useState(() => earliestSlot.dateKey);
-  const [publishScheduleTime, setPublishScheduleTime] = useState(() => earliestSlot.timeStr);
-
   const [rescheduleTarget, setRescheduleTarget] = useState<StudioArticleEntry | null>(null);
   const [rescheduleDate, setRescheduleDate] = useState("");
   const [rescheduleTime, setRescheduleTime] = useState("09:00");
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
   const [rescheduleError, setRescheduleError] = useState("");
-
-  const publishBookedIsos = useMemo(() => {
-    const excludeId = publishScheduleTarget?.projectId;
-    const isos: string[] = [];
-    for (const job of writingJobs) {
-      if (job.status === "scheduled" && job.scheduledFor && job.projectId !== excludeId) {
-        isos.push(job.scheduledFor);
-      }
-    }
-    for (const item of studio.plannerItems) {
-      if (
-        item.status === "scheduled" &&
-        item.scheduledRunAtIso &&
-        item.articleProjectId !== excludeId
-      ) {
-        isos.push(item.scheduledRunAtIso);
-      }
-    }
-    return isos;
-  }, [writingJobs, studio.plannerItems, publishScheduleTarget?.projectId]);
-
-  const validPublishTimeOptions = useMemo(
-    () =>
-      getValidQuarterHourOptionsForDate(
-        publishScheduleDate,
-        clock.nowMs,
-        clientTimeZone,
-        5,
-        publishBookedIsos,
-      ),
-    [publishScheduleDate, clock.nowMs, clientTimeZone, publishBookedIsos],
-  );
-  const availablePublishOptions = useMemo(
-    () => validPublishTimeOptions.filter((opt) => !opt.booked),
-    [validPublishTimeOptions],
-  );
 
   const rescheduleBookedIsos = useMemo(() => {
     const excludeId = rescheduleTarget?.projectId;
@@ -277,26 +242,6 @@ export default function StudioWriterClient() {
     () => validRescheduleTimeOptions.filter((opt) => !opt.booked),
     [validRescheduleTimeOptions],
   );
-
-  useEffect(() => {
-    if (!publishScheduleDate || publishScheduleDate < earliestSlot.dateKey) {
-      setPublishScheduleDate(earliestSlot.dateKey);
-      setPublishScheduleTime(earliestSlot.timeStr);
-      return;
-    }
-    if (
-      availablePublishOptions.length > 0 &&
-      !availablePublishOptions.some((opt) => opt.value === publishScheduleTime)
-    ) {
-      setPublishScheduleTime(availablePublishOptions[0].value);
-    }
-  }, [
-    earliestSlot.dateKey,
-    earliestSlot.timeStr,
-    publishScheduleDate,
-    publishScheduleTime,
-    availablePublishOptions,
-  ]);
 
   useEffect(() => {
     if (!rescheduleTarget || !rescheduleDate) return;
@@ -461,22 +406,27 @@ export default function StudioWriterClient() {
     const refreshLibrary = () => {
       const latest = loadStudioState();
       setActiveProjectId(readActiveWriterProject(activeSite?.id));
-      void loadStudioArticleLibrary(activeSite, latest.sites)
+      void loadStudioArticleLibrary(activeSite, latest.sites, { includeTrashed: true })
         .then((all) => {
           if (cancelled) return;
-          setLocalArticles(all);
+          const activeList = all.filter((a) => !a.deletedAtIso);
+          const trashedList = all
+            .filter((a) => Boolean(a.deletedAtIso))
+            .sort((a, b) => (b.deletedAtIso || "").localeCompare(a.deletedAtIso || ""));
+          setLocalArticles(activeList);
+          setTrashedArticles(trashedList);
           setLocalReady(true);
 
           saveStudioStateOptimistic((prev) => {
             const scoped = prev.keywords.filter((k) => (k.siteId || "general") === (activeSite?.id || "general"));
-            const reconciled = reconcileKeywordStatuses(scoped, all, prev.sites);
+            const reconciled = reconcileKeywordStatuses(scoped, activeList, prev.sites);
             if (!reconciled) return prev;
             const updated = new Map(reconciled.map((k) => [k.id, k]));
             return { ...prev, keywords: prev.keywords.map((k) => updated.get(k.id) || k) };
           });
         })
         .catch(() => {
-          if (!cancelled) { setLocalArticles([]); setLocalReady(true); }
+          if (!cancelled) { setLocalArticles([]); setTrashedArticles([]); setLocalReady(true); }
         });
     };
 
@@ -673,11 +623,21 @@ export default function StudioWriterClient() {
       else if (a.status === "written") written++;
       else inProgress++;
     }
-    return { scheduled, inProgress, written, published, all: articles.length };
-  }, [articles]);
+    return { scheduled, inProgress, written, published, all: articles.length, trash: trashedArticles.length };
+  }, [articles, trashedArticles.length]);
 
   const filteredTableArticles = useMemo(() => {
     const q = tableSearch.trim().toLowerCase();
+    if (tableStatusFilter === "trash") {
+      return trashedArticles.filter((a) => {
+        if (!q) return true;
+        return (
+          a.title.toLowerCase().includes(q) ||
+          a.metaTitle.toLowerCase().includes(q) ||
+          a.primaryKeyword.toLowerCase().includes(q)
+        );
+      });
+    }
     return articles.filter((a) => {
       if (tableStatusFilter === "scheduled" && a.job?.status !== "scheduled") {
         return false;
@@ -702,7 +662,7 @@ export default function StudioWriterClient() {
         a.primaryKeyword.toLowerCase().includes(q)
       );
     });
-  }, [articles, tableSearch, tableStatusFilter]);
+  }, [articles, trashedArticles, tableSearch, tableStatusFilter]);
 
   const limit = PLAN_LIMITS[studio.planTier];
   const overFreePreview =
@@ -761,65 +721,142 @@ export default function StudioWriterClient() {
     }
   };
 
-  const handleDeleteArticle = async (article: StudioArticleEntry) => {
+  const handleMoveToTrash = async (article: StudioArticleEntry) => {
+    if (trashActionBusy) return;
+    setTrashActionBusy(true);
     setLibraryError("");
-    if (article.job) {
-      try {
-        await changeWriterJob(article.projectId, "delete");
-        setWritingJobs((previous) => previous.filter((job) => job.projectId !== article.projectId));
-      } catch (error) {
-        if (error instanceof WriterJobApiError && error.isAuthError) {
-          setLibraryError("Sign in to delete the cloud-synced copy of this article.");
+    try {
+      if (article.job) {
+        try {
+          await changeWriterJob(article.projectId, "delete");
+          setWritingJobs((previous) => previous.filter((job) => job.projectId !== article.projectId));
+        } catch (error) {
+          if (error instanceof WriterJobApiError && error.isAuthError) {
+            setLibraryError("Sign in to remove the cloud-synced copy of this article.");
+            return;
+          }
+          setLibraryError("Could not cancel the scheduled/background job for this article. Try again.");
           return;
         }
-        setLibraryError("Could not delete the server copy. Try again.");
-        return;
       }
-    }
-    const remaining = articles.filter((a) => a.projectId !== article.projectId);
-    if (article.projectId === activeProjectId) {
-      const nextId = remaining[0]?.projectId || "";
-      setActiveWriterProject(nextId, activeSite?.id);
-      setActiveProjectId(nextId);
-    }
-    try {
-      await deleteBlogProject(article.projectId, article.siteId || activeSite?.id);
+      const remaining = articles.filter((a) => a.projectId !== article.projectId);
+      if (article.projectId === activeProjectId) {
+        const nextId = remaining[0]?.projectId || "";
+        setActiveWriterProject(nextId, activeSite?.id);
+        setActiveProjectId(nextId);
+      }
+      const trashed = await trashBlogProject(article.projectId, article.siteId || activeSite?.id);
+      const deletedAtIso = trashed?.trashMeta?.deletedAtIso || new Date().toISOString();
+      const trashExpiresAtIso =
+        trashed?.trashMeta?.trashExpiresAtIso ||
+        new Date(Date.now() + 7 * 86_400_000).toISOString();
+      setLocalArticles((previous) => previous.filter((a) => a.projectId !== article.projectId));
+      setTrashedArticles((previous) => [
+        { ...article, job: undefined, deletedAtIso, trashExpiresAtIso },
+        ...previous.filter((a) => a.projectId !== article.projectId),
+      ]);
+      setTrashConfirmTarget(null);
+      notifyStudioArticlesChanged();
     } catch {
-      setLibraryError("Could not remove this article from browser storage. Try again.");
-      return;
+      setLibraryError("Could not move this article to Trash. Try again.");
+    } finally {
+      setTrashActionBusy(false);
     }
-    setLocalArticles((previous) => previous.filter((a) => a.projectId !== article.projectId));
-    notifyStudioArticlesChanged();
+  };
+
+  const handleRestoreFromTrash = async (article: StudioArticleEntry) => {
+    if (trashActionBusy) return;
+    setTrashActionBusy(true);
+    setLibraryError("");
+    try {
+      await restoreBlogProject(article.projectId);
+      setTrashedArticles((previous) => previous.filter((a) => a.projectId !== article.projectId));
+      const restoredEntry: StudioArticleEntry = {
+        ...article,
+        deletedAtIso: undefined,
+        trashExpiresAtIso: undefined,
+      };
+      setLocalArticles((previous) =>
+        [restoredEntry, ...previous.filter((a) => a.projectId !== article.projectId)].sort((a, b) =>
+          (b.updatedAtIso || "").localeCompare(a.updatedAtIso || ""),
+        ),
+      );
+      notifyStudioArticlesChanged();
+    } catch {
+      setLibraryError("Could not restore this article from Trash. Try again.");
+    } finally {
+      setTrashActionBusy(false);
+    }
+  };
+
+  const handlePermanentDelete = async (article: StudioArticleEntry) => {
+    if (trashActionBusy) return;
+    setTrashActionBusy(true);
+    setLibraryError("");
+    try {
+      await permanentlyDeleteBlogProject(article.projectId, article.siteId || activeSite?.id);
+      setTrashedArticles((previous) => previous.filter((a) => a.projectId !== article.projectId));
+      saveStudioStateOptimistic((prev) => ({
+        ...prev,
+        plannerItems: prev.plannerItems.map((item) =>
+          item.articleProjectId === article.projectId
+            ? { ...item, articleProjectId: undefined }
+            : item,
+        ),
+      }));
+      setPermanentDeleteTarget(null);
+      notifyStudioArticlesChanged();
+    } catch {
+      setLibraryError("Could not permanently delete this article. Try again.");
+    } finally {
+      setTrashActionBusy(false);
+    }
   };
 
   const handleLogToPlanner = () => {
-    const due = new Date();
-    due.setDate(due.getDate() + 2);
-    addPlannerItemOptimistic({
-      id: `plan-${Date.now()}`,
-      siteId: activeSite?.id || "general",
-      title:
-        activeArticle?.title ||
-        `Studio Draft — ${activeSite?.name || "Article Project"}`,
-      targetKeyword:
-        activeArticle?.primaryKeyword ||
-        activeSite?.niche ||
-        "seo content strategy",
-      dueDate: calendarDateKey(due),
-      status: "drafting",
-      checklist: {
-        keywordLocked: true,
-        outlineReviewed: true,
-        eeatAdded: false,
-        infographicReady: false,
-        internalLinksChecked: false,
-        publishedManually: false,
-      },
-      notes: "Created from /studio/writer drafting session.",
-      writerUrl: "/studio/writer",
-      articleProjectId: articleId || activeArticle?.projectId || undefined,
-      updatedAtIso: new Date().toISOString(),
-    });
+    const resolvedProjectId = articleId || activeArticle?.projectId || undefined;
+    const isCompleted =
+      activeArticle?.status === "written" || activeArticle?.status === "published";
+    const resolvedStatus =
+      activeArticle?.status === "published"
+        ? "published"
+        : activeArticle?.status === "written"
+          ? "review"
+          : "drafting";
+    const existing = resolvedProjectId
+      ? studio.plannerItems.find((item) => item.articleProjectId === resolvedProjectId)
+      : undefined;
+    if (!existing) {
+      const due = new Date();
+      if (!isCompleted) due.setDate(due.getDate() + 2);
+      addPlannerItemOptimistic({
+        id: `plan-${Date.now()}`,
+        siteId: activeSite?.id || "general",
+        title:
+          activeArticle?.title ||
+          `Studio Draft — ${activeSite?.name || "Article Project"}`,
+        targetKeyword:
+          activeArticle?.primaryKeyword ||
+          activeSite?.niche ||
+          "seo content strategy",
+        dueDate: calendarDateKey(due),
+        status: resolvedStatus,
+        publishedAtIso:
+          resolvedStatus === "published" ? new Date().toISOString() : undefined,
+        checklist: {
+          keywordLocked: true,
+          outlineReviewed: true,
+          eeatAdded: false,
+          infographicReady: false,
+          internalLinksChecked: false,
+          publishedManually: resolvedStatus === "published",
+        },
+        notes: "Created from /studio/writer session.",
+        writerUrl: "/studio/writer",
+        articleProjectId: resolvedProjectId,
+        updatedAtIso: new Date().toISOString(),
+      });
+    }
     router.push("/studio/planner");
   };
 
@@ -1004,6 +1041,11 @@ export default function StudioWriterClient() {
                 label: "Published",
                 count: statusCounts.published,
               },
+              {
+                id: "trash",
+                label: "Trash",
+                count: statusCounts.trash,
+              },
             ]}
             activeTabId={tableStatusFilter}
             onTabChange={(id) =>
@@ -1026,27 +1068,52 @@ export default function StudioWriterClient() {
             }
           />
 
+          {tableStatusFilter === "trash" && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-400/25 dark:bg-amber-950/30 dark:text-amber-200">
+              <span className="flex items-center gap-2">
+                <Trash2 size={14} className="shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  Deleted articles stay in Trash for <strong>7 days</strong>. Restoring an article returns it to its exact original date, status, and position in Writer, Planner, and Calendar.
+                </span>
+              </span>
+            </div>
+          )}
+
           {filteredTableArticles.length === 0 ? (
             <div className={`p-10 text-center ${STUDIO_TOKENS.card}`}>
-              <FileText size={26} className="mx-auto text-slate-400" />
-              <p className="mt-2.5 text-sm font-semibold text-slate-900 dark:text-white">
-                {articles.length === 0
-                  ? "No articles written yet"
-                  : "No matching articles found"}
-              </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                {articles.length === 0
-                  ? "Start writing a new article or choose a keyword idea to generate your first SEO draft."
-                  : "Try clearing your search query or switching status filter tabs above."}
-              </p>
-              <button
-                type="button"
-                onClick={handleStartNewArticle} disabled={creating}
-                className={`mt-4 ${STUDIO_TOKENS.primaryBtn}`}
-              >
-                <Plus size={13} />
-                <span>Write New Article</span>
-              </button>
+              {tableStatusFilter === "trash" ? (
+                <>
+                  <Trash2 size={26} className="mx-auto text-slate-400" />
+                  <p className="mt-2.5 text-sm font-semibold text-slate-900 dark:text-white">
+                    Trash is empty
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Articles you delete will appear here for 7 days so you can restore them anytime.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <FileText size={26} className="mx-auto text-slate-400" />
+                  <p className="mt-2.5 text-sm font-semibold text-slate-900 dark:text-white">
+                    {articles.length === 0
+                      ? "No articles written yet"
+                      : "No matching articles found"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {articles.length === 0
+                      ? "Start writing a new article or choose a keyword idea to generate your first SEO draft."
+                      : "Try clearing your search query or switching status filter tabs above."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleStartNewArticle} disabled={creating}
+                    className={`mt-4 ${STUDIO_TOKENS.primaryBtn}`}
+                  >
+                    <Plus size={13} />
+                    <span>Write New Article</span>
+                  </button>
+                </>
+              )}
             </div>
           ) : (
             <StudioTableShell>
@@ -1058,8 +1125,10 @@ export default function StudioWriterClient() {
                     <th className="w-[100px] px-2.5 py-3">Length</th>
                     <th className="w-[144px] px-2.5 py-3">Status</th>
                     <th className="w-[76px] px-2.5 py-3">Repurpose</th>
-                    <th className="w-[152px] px-2.5 py-3">Updated</th>
-                    <th className="w-[186px] px-4 py-3 text-right">Actions</th>
+                    <th className="w-[144px] px-2.5 py-3">
+                      {tableStatusFilter === "trash" ? "Deleted / Expires" : "Last Updated"}
+                    </th>
+                    <th className="w-[152px] px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -1069,41 +1138,54 @@ export default function StudioWriterClient() {
                     const scheduleCountdown = isScheduled
                       ? formatScheduleCountdown(article.job?.scheduledFor, liveNowMs)
                       : null;
-                    const canPublishToggle = !running && !isScheduled && (
+                    const isTrashView = tableStatusFilter === "trash";
+                    const canPublishToggle = !isTrashView && !running && !isScheduled && (
                       article.status === "written" || article.status === "published"
                     );
-                    const bestDateIso = article.job?.scheduledFor || article.updatedAtIso;
-                    const compactDate = formatCompactDate(bestDateIso, clientTimeZone);
-                    const compactTime = formatCompactTime(bestDateIso, clientTimeZone);
-                    const fullLocalTitle = formatFullLocalDateTime(bestDateIso, clientTimeZone);
-                    const pillDot =
-                      isScheduled
-                        ? calendarStatuses.scheduled.dot
-                        : article.status === "published"
-                          ? calendarStatuses.published.dot
-                          : running
-                            ? calendarStatuses.drafting.dot
-                            : calendarStatuses.review.dot;
+                    const scheduleFullTitle = article.job?.scheduledFor
+                      ? formatFullLocalDateTime(article.job.scheduledFor, clientTimeZone)
+                      : "";
+                    const lastUpdatedIso = article.updatedAtIso;
+                    const compactDate = formatCompactDate(lastUpdatedIso, clientTimeZone);
+                    const compactTime = formatCompactTime(lastUpdatedIso, clientTimeZone);
+                    const fullLocalTitle = lastUpdatedIso
+                      ? [
+                          article.createdAtIso && article.createdAtIso !== lastUpdatedIso
+                            ? `Started: ${formatFullLocalDateTime(article.createdAtIso, clientTimeZone)}`
+                            : null,
+                          `Last updated: ${formatFullLocalDateTime(lastUpdatedIso, clientTimeZone)}`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : "";
 
                     return (
                       <tr
                         key={article.projectId}
-                        onClick={() => openArticle(article.projectId)}
-                        className="group cursor-pointer transition hover:bg-slate-50/90 dark:hover:bg-white/[0.03]"
+                        onClick={() => {
+                          if (tableStatusFilter !== "trash") openArticle(article.projectId);
+                        }}
+                        className={`group transition hover:bg-slate-50/90 dark:hover:bg-white/[0.03] ${tableStatusFilter === "trash" ? "" : "cursor-pointer"}`}
                       >
                         <td className="min-w-[220px] px-4 py-3.5 align-middle">
-                          <a
-                            href={articleUrl(article.projectId)}
-                            className="block truncate font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] focus-visible:underline dark:text-white dark:group-hover:text-[#4F6BFF]"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                              event.preventDefault();
-                              openArticle(article.projectId);
-                            }}
-                          >
-                            {article.title}
-                          </a>
+                          {isTrashView ? (
+                            <span className="block truncate font-semibold text-slate-700 dark:text-slate-200">
+                              {article.title}
+                            </span>
+                          ) : (
+                            <a
+                              href={articleUrl(article.projectId)}
+                              className="block truncate font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] focus-visible:underline dark:text-white dark:group-hover:text-[#4F6BFF]"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                event.preventDefault();
+                                openArticle(article.projectId);
+                              }}
+                            >
+                              {article.title}
+                            </a>
+                          )}
                           {running && article.job && <div className="mt-1.5 md:hidden"><JobProgress job={article.job} /></div>}
                           {!running && article.job && article.job.status !== "done" && (
                             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 md:hidden">
@@ -1149,7 +1231,7 @@ export default function StudioWriterClient() {
                           ) : isScheduled && scheduleCountdown ? (
                             scheduleCountdown.locked ? (
                               <span
-                                title={`Locked within 2 minutes of launch (${fullLocalTitle})`}
+                                title={`Locked within 2 minutes of launch (${scheduleFullTitle || fullLocalTitle})`}
                                 className="inline-flex flex-col items-start rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-left dark:border-amber-400/30 dark:bg-amber-500/15"
                               >
                                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-200">
@@ -1164,7 +1246,7 @@ export default function StudioWriterClient() {
                               <button
                                 type="button"
                                 onClick={() => openRescheduleModal(article)}
-                                title={`Scheduled for ${fullLocalTitle} — click to reschedule or start now`}
+                                title={`Scheduled for ${scheduleFullTitle || fullLocalTitle} — click to reschedule or start now`}
                                 className="group/sched inline-flex flex-col items-start rounded-lg border border-[#4F6BFF]/35 bg-[#4F6BFF]/10 px-2.5 py-1 text-left transition hover:border-[#4F6BFF]/70 hover:bg-[#4F6BFF]/15 dark:border-[#4F6BFF]/40 dark:bg-[#4F6BFF]/15 dark:hover:bg-[#4F6BFF]/25"
                               >
                                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B5BDB] dark:text-[#9AABFF]">
@@ -1186,13 +1268,28 @@ export default function StudioWriterClient() {
                             <select
                               aria-label={`Article status for ${article.title}`}
                               value={article.status}
-                              onChange={(e) =>
+                              onChange={(e) => {
+                                const isNowPublished = e.target.value === "published";
                                 toggleArticlePublished(
                                   article.projectId,
-                                  e.target.value === "published",
+                                  isNowPublished,
                                   activeSite?.id,
-                                )
-                              }
+                                );
+                                const nowIso = new Date().toISOString();
+                                saveStudioStateOptimistic((prev) => ({
+                                  ...prev,
+                                  plannerItems: prev.plannerItems.map((item) =>
+                                    item.articleProjectId === article.projectId
+                                      ? {
+                                          ...item,
+                                          status: isNowPublished ? "published" : "review",
+                                          publishedAtIso: isNowPublished ? item.publishedAtIso || nowIso : undefined,
+                                          updatedAtIso: nowIso,
+                                        }
+                                      : item,
+                                  ),
+                                }));
+                              }}
                               className={`${STUDIO_TOKENS.select} h-7 cursor-pointer px-2 text-[11px]`}
                             >
                               <option value="written">Written</option>
@@ -1237,67 +1334,37 @@ export default function StudioWriterClient() {
                         </td>
 
                         <td
-                          className="whitespace-nowrap px-2.5 py-3.5"
-                          onClick={(e) => e.stopPropagation()}
+                          className="whitespace-nowrap px-2.5 py-3.5 align-middle"
+                          title={fullLocalTitle || undefined}
                         >
-                          {bestDateIso ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setMiniCalendarTarget({
-                                  projectId: article.projectId,
-                                  dateIso: bestDateIso,
-                                })
-                              }
-                              title={
-                                isScheduled
-                                  ? `Pending scheduled run (${fullLocalTitle}) — click to view on calendar`
-                                  : `View on calendar (${fullLocalTitle})`
-                              }
-                              className="group/cal inline-flex w-[136px] shrink-0 items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50/80 px-2.5 py-1.5 text-left transition hover:border-[#4F6BFF]/45 hover:bg-[#4F6BFF]/10 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-[#4F6BFF]/45 dark:hover:bg-[#4F6BFF]/15"
-                            >
-                              <Calendar
-                                size={12}
-                                className="shrink-0 text-slate-400 transition group-hover/cal:text-[#4F6BFF]"
-                              />
-                              <span className="leading-tight">
-                                {isScheduled ? (
-                                  <>
-                                    <span className="flex items-center gap-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
-                                      <span className={`size-1.5 rounded-full ${pillDot}`} />
-                                      Pending
-                                    </span>
-                                    <span className="block text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
-                                      {compactDate}{compactTime ? ` · ${compactTime}` : ""}
-                                    </span>
-                                  </>
-                                ) : running ? (
-                                  <>
-                                    <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                      <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
-                                      Writing
-                                    </span>
-                                    {compactTime && (
-                                      <span className="block text-[10px] tabular-nums text-slate-400">
-                                        {compactTime}
-                                      </span>
-                                    )}
-                                  </>
-                                ) : (
-                                  <>
-                                    <span className="flex items-center gap-1 text-[11px] font-medium text-slate-700 dark:text-slate-200">
-                                      <span className={`size-1.5 rounded-full ${pillDot}`} />
-                                      {compactDate}
-                                    </span>
-                                    {compactTime && (
-                                      <span className="block text-[10px] tabular-nums text-slate-400 dark:text-slate-400">
-                                        {compactTime}
-                                      </span>
-                                    )}
-                                  </>
-                                )}
+                          {tableStatusFilter === "trash" && article.deletedAtIso ? (
+                            (() => {
+                              const expiresMs = Date.parse(article.trashExpiresAtIso || "");
+                              const daysLeft = Number.isFinite(expiresMs)
+                                ? Math.max(1, Math.ceil((expiresMs - liveNowMs) / 86_400_000))
+                                : 7;
+                              return (
+                                <div className="leading-tight">
+                                  <span className="block text-[11px] font-medium text-slate-700 dark:text-slate-200">
+                                    {formatCompactDate(article.deletedAtIso, clientTimeZone)}
+                                  </span>
+                                  <span className="block text-[10px] font-medium tabular-nums text-amber-600 dark:text-amber-400">
+                                    {daysLeft} {daysLeft === 1 ? "day" : "days"} left
+                                  </span>
+                                </div>
+                              );
+                            })()
+                          ) : lastUpdatedIso ? (
+                            <div className="leading-tight">
+                              <span className="block text-[11px] font-medium text-slate-700 dark:text-slate-200">
+                                {compactDate}
                               </span>
-                            </button>
+                              {compactTime && (
+                                <span className="block text-[10px] tabular-nums text-slate-400">
+                                  {compactTime}
+                                </span>
+                              )}
+                            </div>
                           ) : (
                             <span className="text-[11px] text-slate-400">—</span>
                           )}
@@ -1307,56 +1374,55 @@ export default function StudioWriterClient() {
                           className="whitespace-nowrap px-4 py-3.5 text-right align-middle"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="inline-grid grid-cols-[100px_28px_28px] items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openArticle(article.projectId)
-                              }
-                              className={`${STUDIO_TOKENS.secondaryBtn} h-8 w-full justify-center whitespace-nowrap px-2.5 text-[11px]`}
-                            >
-                              <span>
-                                {running ? "Progress" :
-                                  article.job?.status === "failed" ? "Review" :
-                                  article.status === "in-progress" || article.status === "brief" ? "Resume" : "Open"}
-                              </span>
-                              <ArrowRight size={12} className="shrink-0" />
-                            </button>
-                            {article.status === "written" && !running ? (
+                          {tableStatusFilter === "trash" ? (
+                            <div className="inline-grid grid-cols-[100px_28px] items-center justify-end gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  const nextSlot = getNextRecommendedSlot(
-                                    studio.plannerItems
-                                      .map((p) => p.scheduledRunAtIso)
-                                      .filter((v): v is string => Boolean(v)),
-                                    24,
-                                    clock.nowMs,
-                                    clientTimeZone,
-                                  );
-                                  setPublishScheduleDate(nextSlot.dateKey);
-                                  setPublishScheduleTime(nextSlot.timeStr);
-                                  setPublishScheduleTarget(article);
-                                }}
-                                title="Schedule Publish Date on Calendar"
-                                aria-label={`Schedule publish date for ${article.title}`}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                                disabled={trashActionBusy}
+                                onClick={() => void handleRestoreFromTrash(article)}
+                                className={`${STUDIO_TOKENS.secondaryBtn} h-8 w-full justify-center whitespace-nowrap px-2.5 text-[11px] text-emerald-700 hover:border-emerald-500/50 hover:bg-emerald-500/10 dark:text-emerald-300`}
                               >
-                                <CalendarClock size={14} />
+                                <RotateCcw size={12} className="shrink-0" />
+                                <span>Restore</span>
                               </button>
-                            ) : (
-                              <span className="h-7 w-7" aria-hidden="true" />
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteArticle(article)}
-                              title="Delete article"
-                              aria-label={`Delete ${article.title}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
+                              <button
+                                type="button"
+                                disabled={trashActionBusy}
+                                onClick={() => setPermanentDeleteTarget(article)}
+                                title="Delete permanently"
+                                aria-label={`Permanently delete ${article.title}`}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-rose-500 transition hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="inline-grid grid-cols-[100px_28px] items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openArticle(article.projectId)
+                                }
+                                className={`${STUDIO_TOKENS.secondaryBtn} h-8 w-full justify-center whitespace-nowrap px-2.5 text-[11px]`}
+                              >
+                                <span>
+                                  {running ? "Progress" :
+                                    article.job?.status === "failed" ? "Review" :
+                                    article.status === "in-progress" || article.status === "brief" ? "Resume" : "Open"}
+                                </span>
+                                <ArrowRight size={12} className="shrink-0" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setTrashConfirmTarget(article)}
+                                title="Move article to Trash"
+                                aria-label={`Move ${article.title} to Trash`}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          )}
                         </td>
                       </tr>
                     );
@@ -1366,193 +1432,125 @@ export default function StudioWriterClient() {
             </StudioTableShell>
           )}
 
-          {miniCalendarTarget && (
-            <StudioMiniCalendarPopover
-              anchorDateIso={miniCalendarTarget.dateIso}
-              targetProjectId={miniCalendarTarget.projectId}
-              entries={buildUnifiedCalendarEntries({
-                plannerItems: studio.plannerItems.filter((item) =>
-                  activeSite ? item.siteId === activeSite.id : item.siteId === "general",
-                ),
-                articles,
-                jobs: writingJobs,
-                timeZone: clientTimeZone,
-              })}
-              timeZone={clientTimeZone}
-              onOpenArticle={(projectId) => openArticle(projectId)}
-              onClose={() => setMiniCalendarTarget(null)}
-            />
-          )}
-
-          {publishScheduleTarget && (
+          {trashConfirmTarget && (
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[1px]"
-              onClick={() => setPublishScheduleTarget(null)}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+              onClick={() => !trashActionBusy && setTrashConfirmTarget(null)}
               role="dialog"
               aria-modal="true"
-              aria-label="Schedule publish date"
+              aria-label="Confirm move to Trash"
             >
               <div
                 className={`${STUDIO_TOKENS.card} w-full max-w-md p-5 shadow-2xl`}
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                    <Trash2 size={18} />
+                  </div>
+                  <div className="min-w-0 flex-1">
                     <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                      Schedule Publish Target
+                      Move article to Trash?
                     </h3>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      Place this completed article on your Content Calendar ({getTimeZoneDisplayLabel(clientTimeZone)}).
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      This article will stay in your <strong>Trash</strong> tab for <strong>7 days</strong>. You can restore it anytime with its exact original date, status, and position.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setPublishScheduleTarget(null)}
-                    aria-label="Close publish schedule modal"
-                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
-                  >
-                    <X size={15} />
-                  </button>
                 </div>
 
                 <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.08] dark:bg-white/[0.03]">
                   <p className="font-semibold text-slate-900 dark:text-white">
-                    {publishScheduleTarget.title}
+                    {trashConfirmTarget.title}
                   </p>
                   <p className="mt-0.5 text-slate-500 dark:text-slate-400">
-                    {publishScheduleTarget.wordCount.toLocaleString()} words · Keyword:{" "}
-                    {publishScheduleTarget.primaryKeyword || "—"}
+                    {trashConfirmTarget.wordCount.toLocaleString()} words · Status: {ARTICLE_STATUS_LABELS[trashConfirmTarget.status]}
                   </p>
                 </div>
 
-                {clock.clockDriftDetected && (
-                  <p className="mt-3 text-[11px] text-amber-700 dark:text-amber-300">
-                    Your device clock differs from network time — target slots are anchored to your live location clock.
+                {trashConfirmTarget.job && (
+                  <p className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:border-amber-400/30 dark:text-amber-200">
+                    <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                    <span>
+                      Moving this article to Trash will cancel its active or scheduled background writing job.
+                    </span>
                   </p>
                 )}
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                      Target Date
-                    </label>
-                    <input
-                      type="date"
-                      min={earliestSlot.dateKey}
-                      value={publishScheduleDate}
-                      onChange={(e) => {
-                        const next = e.target.value;
-                        setPublishScheduleDate(!next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next);
-                      }}
-                      className={STUDIO_TOKENS.input}
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                      Target Time
-                    </label>
-                    <select
-                      value={publishScheduleTime}
-                      onChange={(e) => setPublishScheduleTime(e.target.value)}
-                      className={STUDIO_TOKENS.select}
-                    >
-                      {validPublishTimeOptions.map((opt) => (
-                        <option key={opt.value} value={opt.value} disabled={Boolean(opt.booked)}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
 
                 <div className="mt-5 flex items-center justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setPublishScheduleTarget(null)}
+                    disabled={trashActionBusy}
+                    onClick={() => setTrashConfirmTarget(null)}
                     className={STUDIO_TOKENS.secondaryBtn}
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
-                    disabled={availablePublishOptions.length === 0}
-                    onClick={() => {
-                      const release = tryAcquireStudioActionLock(
-                        `writer-publish-schedule:${publishScheduleTarget.projectId}`,
-                        8_000,
-                      );
-                      if (!release) return;
-                      try {
-                      const effectiveDate =
-                        publishScheduleDate < earliestSlot.dateKey
-                          ? earliestSlot.dateKey
-                          : publishScheduleDate;
-                      const effectiveTime = availablePublishOptions.some(
-                        (opt) => opt.value === publishScheduleTime,
-                      )
-                        ? publishScheduleTime
-                        : availablePublishOptions[0]?.value || earliestSlot.timeStr;
-                      const iso = zonedLocalDateTimeToUtcIso(
-                        effectiveDate,
-                        effectiveTime,
-                        clientTimeZone,
-                      );
-                      const existing = studio.plannerItems.find(
-                        (item) => item.articleProjectId === publishScheduleTarget.projectId,
-                      );
-                      if (existing) {
-                        saveStudioStateOptimistic((prev) => ({
-                          ...prev,
-                          plannerItems: prev.plannerItems.map((item) =>
-                            item.id === existing.id
-                              ? {
-                                  ...item,
-                                  dueDate: effectiveDate,
-                                  scheduledRunAtIso: iso,
-                                  ianaTimeZone: clientTimeZone,
-                                  scheduleMode: "publish_target",
-                                  status: "scheduled",
-                                  updatedAtIso: new Date().toISOString(),
-                                }
-                              : item,
-                          ),
-                        }));
-                      } else {
-                        addPlannerItemOptimistic({
-                          id: `plan-${Date.now()}`,
-                          siteId: activeSite?.id || "general",
-                          title: publishScheduleTarget.title,
-                          targetKeyword:
-                            publishScheduleTarget.primaryKeyword ||
-                            publishScheduleTarget.title.toLowerCase(),
-                          dueDate: effectiveDate,
-                          scheduledRunAtIso: iso,
-                          ianaTimeZone: clientTimeZone,
-                          scheduleMode: "publish_target",
-                          status: "scheduled",
-                          checklist: {
-                            keywordLocked: true,
-                            outlineReviewed: true,
-                            eeatAdded: false,
-                            infographicReady: false,
-                            internalLinksChecked: false,
-                            publishedManually: false,
-                          },
-                          notes: "Scheduled from completed Content Writer article.",
-                          writerUrl: `/studio/writer?mode=editor&articleId=${encodeURIComponent(publishScheduleTarget.projectId)}`,
-                          articleProjectId: publishScheduleTarget.projectId,
-                          updatedAtIso: new Date().toISOString(),
-                        });
-                      }
-                      setPublishScheduleTarget(null);
-                      router.push(`/studio/planner?view=calendar&date=${encodeURIComponent(publishScheduleDate)}`);
-                      } finally {
-                        release();
-                      }
-                    }}
-                    className={STUDIO_TOKENS.primaryBtn}
+                    disabled={trashActionBusy}
+                    onClick={() => void handleMoveToTrash(trashConfirmTarget)}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50"
                   >
-                    <CalendarClock size={14} />
-                    <span>Add to Calendar</span>
+                    <Trash2 size={13} />
+                    <span>{trashActionBusy ? "Moving..." : "Move to Trash"}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {permanentDeleteTarget && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]"
+              onClick={() => !trashActionBusy && setPermanentDeleteTarget(null)}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Confirm permanent deletion"
+            >
+              <div
+                className={`${STUDIO_TOKENS.card} w-full max-w-md p-5 shadow-2xl`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400">
+                    <AlertTriangle size={18} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Delete article permanently?
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      This will immediately remove the article from Trash. You will no longer be able to restore it from your workspace.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 rounded-xl border border-rose-500/25 bg-rose-500/5 p-3 text-xs dark:border-rose-400/20">
+                  <p className="font-semibold text-slate-900 dark:text-white">
+                    {permanentDeleteTarget.title}
+                  </p>
+                  <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                    {permanentDeleteTarget.wordCount.toLocaleString()} words · Keyword: {permanentDeleteTarget.primaryKeyword || "—"}
+                  </p>
+                </div>
+
+                <div className="mt-5 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={trashActionBusy}
+                    onClick={() => setPermanentDeleteTarget(null)}
+                    className={STUDIO_TOKENS.secondaryBtn}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={trashActionBusy}
+                    onClick={() => void handlePermanentDelete(permanentDeleteTarget)}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50"
+                  >
+                    <Trash2 size={13} />
+                    <span>{trashActionBusy ? "Deleting..." : "Delete Permanently"}</span>
                   </button>
                 </div>
               </div>
