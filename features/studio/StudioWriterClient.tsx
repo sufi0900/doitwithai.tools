@@ -31,7 +31,6 @@ import {
   StudioFilterBar,
   StudioPageCanvas,
   StudioPageHeader,
-  StudioStatusBadge,
   StudioTableShell,
 } from "./ui";
 import { getStudioAccessToken } from "@/lib/studio/cloud-sync-client";
@@ -86,8 +85,7 @@ import {
   readActiveWriterProject,
   reconcileKeywordStatuses,
   setActiveWriterProject,
-  STUDIO_ARTICLES_CHANGED_EVENT,
-  toggleArticlePublished,
+  subscribeStudioArticlesChanged,
   type StudioArticleEntry,
 } from "@/lib/studio/article-library";
 import {
@@ -105,6 +103,92 @@ const PLAN_LIMITS = {
   pro_creator: 20,
   pro_plus: 50,
 } as const;
+
+type ResizableWriterCol = "keyword" | "length" | "status" | "repurpose" | "updated";
+
+const WRITER_COL_LIMITS: Record<ResizableWriterCol, { default: number; min: number; max: number }> = {
+  keyword: { default: 184, min: 130, max: 320 },
+  length: { default: 112, min: 94, max: 170 },
+  status: { default: 140, min: 118, max: 200 },
+  repurpose: { default: 112, min: 98, max: 156 },
+  updated: { default: 144, min: 120, max: 220 },
+};
+
+const DEFAULT_WRITER_COLS: Record<ResizableWriterCol, number> = {
+  keyword: WRITER_COL_LIMITS.keyword.default,
+  length: WRITER_COL_LIMITS.length.default,
+  status: WRITER_COL_LIMITS.status.default,
+  repurpose: WRITER_COL_LIMITS.repurpose.default,
+  updated: WRITER_COL_LIMITS.updated.default,
+};
+
+const WRITER_COLS_STORAGE_KEY = "doitwithai_studio_writer_cols_v1";
+
+type StatusPillTone = "published" | "written" | "scheduled" | "locked" | "in-progress" | "brief" | "paused" | "failed";
+
+const STATUS_PILL_STYLES: Record<StatusPillTone, { pill: string; dot: string }> = {
+  published: {
+    pill: "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300",
+    dot: "bg-emerald-500",
+  },
+  written: {
+    pill: "border-[#4F6BFF]/35 bg-[#4F6BFF]/12 text-[#3B5BDB] dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#9AABFF]",
+    dot: "bg-[#4F6BFF]",
+  },
+  scheduled: {
+    pill: "border-violet-500/35 bg-violet-500/12 text-violet-700 dark:border-violet-400/30 dark:bg-violet-500/15 dark:text-violet-300",
+    dot: "bg-violet-500",
+  },
+  locked: {
+    pill: "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200",
+    dot: "bg-amber-500",
+  },
+  "in-progress": {
+    pill: "border-sky-500/35 bg-sky-500/12 text-sky-700 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-300",
+    dot: "bg-sky-500",
+  },
+  brief: {
+    pill: "border-slate-300/80 bg-slate-100/90 text-slate-600 dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-slate-300",
+    dot: "bg-slate-400",
+  },
+  paused: {
+    pill: "border-amber-500/35 bg-amber-500/12 text-amber-700 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-300",
+    dot: "bg-amber-500",
+  },
+  failed: {
+    pill: "border-rose-500/35 bg-rose-500/12 text-rose-700 dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-300",
+    dot: "bg-rose-500",
+  },
+};
+
+function ArticleStatusPill({
+  label,
+  tone,
+  sublabel,
+  title,
+}: {
+  label: string;
+  tone: StatusPillTone;
+  sublabel?: string;
+  title?: string;
+}) {
+  const style = STATUS_PILL_STYLES[tone];
+  return (
+    <div className="inline-flex flex-col items-start gap-0.5" title={title}>
+      <span
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none ${style.pill}`}
+      >
+        <span className={`size-1.5 shrink-0 rounded-full ${style.dot}`} aria-hidden="true" />
+        <span>{label}</span>
+      </span>
+      {sublabel && (
+        <span className="pl-1 text-[10px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
+          {sublabel}
+        </span>
+      )}
+    </div>
+  );
+}
 
 function JobProgress({ job }: { job: WriterJobSummary }) {
   return (
@@ -176,6 +260,77 @@ export default function StudioWriterClient() {
   const [trashConfirmTarget, setTrashConfirmTarget] = useState<StudioArticleEntry | null>(null);
   const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<StudioArticleEntry | null>(null);
   const [trashActionBusy, setTrashActionBusy] = useState(false);
+  const [colWidths, setColWidths] = useState<Record<ResizableWriterCol, number>>(DEFAULT_WRITER_COLS);
+
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(WRITER_COLS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<Record<ResizableWriterCol, number>>;
+      setColWidths((prev) => {
+        const next = { ...prev };
+        (Object.keys(WRITER_COL_LIMITS) as ResizableWriterCol[]).forEach((key) => {
+          const val = Number(parsed[key]);
+          if (Number.isFinite(val)) {
+            next[key] = Math.min(WRITER_COL_LIMITS[key].max, Math.max(WRITER_COL_LIMITS[key].min, val));
+          }
+        });
+        return next;
+      });
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const isCustomColWidths = useMemo(
+    () =>
+      (Object.keys(WRITER_COL_LIMITS) as ResizableWriterCol[]).some(
+        (key) => Math.abs(colWidths[key] - DEFAULT_WRITER_COLS[key]) > 2,
+      ),
+    [colWidths],
+  );
+
+  const resetColWidths = () => {
+    setColWidths(DEFAULT_WRITER_COLS);
+    try {
+      window.sessionStorage.removeItem(WRITER_COLS_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const startWriterColResize = (col: ResizableWriterCol, event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startW = colWidths[col];
+    const { min, max } = WRITER_COL_LIMITS[col];
+
+    const onMove = (moveEvent: MouseEvent) => {
+      const nextW = Math.round(Math.min(max, Math.max(min, startW + (moveEvent.clientX - startX))));
+      setColWidths((prev) => {
+        const updated = { ...prev, [col]: nextW };
+        try {
+          window.sessionStorage.setItem(WRITER_COLS_STORAGE_KEY, JSON.stringify(updated));
+        } catch {
+          /* ignore */
+        }
+        return updated;
+      });
+    };
+
+    const onUp = () => {
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
   const clock = useAuthoritativeClock();
   const clientTimeZone = clock.timeZone;
   const [liveNowMs, setLiveNowMs] = useState<number>(() => clock.nowMs || Date.now());
@@ -432,10 +587,21 @@ export default function StudioWriterClient() {
 
     if (!studioReady) return;
     refreshLibrary();
-    window.addEventListener(STUDIO_ARTICLES_CHANGED_EVENT, refreshLibrary);
+    const unsubscribe = subscribeStudioArticlesChanged(refreshLibrary);
+    const localPoll = window.setInterval(() => {
+      if (document.visibilityState === "visible") refreshLibrary();
+    }, 6_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshLibrary();
+    };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
-      window.removeEventListener(STUDIO_ARTICLES_CHANGED_EVENT, refreshLibrary);
+      unsubscribe();
+      window.clearInterval(localPoll);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [activeSite?.id, studioReady]);
 
@@ -536,11 +702,11 @@ export default function StudioWriterClient() {
       }
     };
     void refreshJobs();
-    window.addEventListener(STUDIO_ARTICLES_CHANGED_EVENT, refreshJobs);
+    const unsubscribeJobs = subscribeStudioArticlesChanged(refreshJobs);
     return () => {
       controller.abort();
       clearTimeout(timer);
-      window.removeEventListener(STUDIO_ARTICLES_CHANGED_EVENT, refreshJobs);
+      unsubscribeJobs();
     };
   }, [viewMode]);
 
@@ -1052,18 +1218,31 @@ export default function StudioWriterClient() {
               setTableStatusFilter(id as typeof tableStatusFilter)
             }
             rightControls={
-              <div className="relative w-full sm:w-72">
-                <Search
-                  size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  type="search"
-                  value={tableSearch}
-                  onChange={(e) => setTableSearch(e.target.value)}
-                  placeholder="Search title, meta, or keyword..."
-                  className={`${STUDIO_TOKENS.input} pl-8`}
-                />
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                {isCustomColWidths && (
+                  <button
+                    type="button"
+                    onClick={resetColWidths}
+                    title="Reset table column widths"
+                    className={`${STUDIO_TOKENS.ghostBtn} shrink-0 text-[11px]`}
+                  >
+                    <RotateCcw size={12} />
+                    <span>Reset columns</span>
+                  </button>
+                )}
+                <div className="relative w-full sm:w-72">
+                  <Search
+                    size={14}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    type="search"
+                    value={tableSearch}
+                    onChange={(e) => setTableSearch(e.target.value)}
+                    placeholder="Search title, meta, or keyword..."
+                    className={`${STUDIO_TOKENS.input} pl-8`}
+                  />
+                </div>
               </div>
             }
           />
@@ -1117,18 +1296,53 @@ export default function StudioWriterClient() {
             </div>
           ) : (
             <StudioTableShell>
-              <table className="w-full min-w-[960px] xl:min-w-0 xl:table-fixed divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.08]">
-                <thead className="bg-slate-50/80 text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
+              <table className="w-full min-w-[1040px] table-fixed divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.08]">
+                <colgroup>
+                  <col className="min-w-[260px]" />
+                  <col style={{ width: `${colWidths.keyword}px` }} />
+                  <col style={{ width: `${colWidths.length}px` }} />
+                  <col style={{ width: `${colWidths.status}px` }} />
+                  <col style={{ width: `${colWidths.repurpose}px` }} />
+                  <col style={{ width: `${colWidths.updated}px` }} />
+                  <col style={{ width: "152px" }} />
+                </colgroup>
+                <thead className="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">
                   <tr>
-                    <th className="px-4 py-3">Article &amp; Meta Title</th>
-                    <th className="w-[168px] px-2.5 py-3">Target Keyword</th>
-                    <th className="w-[100px] px-2.5 py-3">Length</th>
-                    <th className="w-[144px] px-2.5 py-3">Status</th>
-                    <th className="w-[76px] px-2.5 py-3">Repurpose</th>
-                    <th className="w-[144px] px-2.5 py-3">
-                      {tableStatusFilter === "trash" ? "Deleted / Expires" : "Last Updated"}
+                    <th className="border-r border-slate-200/75 px-4 py-3 dark:border-white/[0.06]">
+                      Article &amp; Meta Title
                     </th>
-                    <th className="w-[152px] px-4 py-3 text-right">Actions</th>
+                    {(
+                      [
+                        { key: "keyword", label: "Target Keyword", align: "text-left" },
+                        { key: "length", label: "Length", align: "text-left" },
+                        { key: "status", label: "Status", align: "text-left" },
+                        { key: "repurpose", label: "Repurpose", align: "text-center" },
+                        {
+                          key: "updated",
+                          label: tableStatusFilter === "trash" ? "Deleted / Expires" : "Last Updated",
+                          align: "text-left",
+                        },
+                      ] as const
+                    ).map((col) => (
+                      <th
+                        key={col.key}
+                        className={`relative select-none border-r border-slate-200/75 px-3.5 py-3 ${col.align} dark:border-white/[0.06]`}
+                      >
+                        <span className="block truncate">{col.label}</span>
+                        <div
+                          role="separator"
+                          aria-orientation="vertical"
+                          aria-label={`Resize ${col.label} column`}
+                          title="Drag to resize column (double-click to reset)"
+                          onMouseDown={(e) => startWriterColResize(col.key, e)}
+                          onDoubleClick={resetColWidths}
+                          className="group/handle absolute -right-1 top-0 z-10 flex h-full w-2.5 cursor-col-resize items-center justify-center"
+                        >
+                          <span className="h-4 w-0.5 rounded-full bg-transparent transition group-hover/handle:bg-[#4F6BFF]" />
+                        </div>
+                      </th>
+                    ))}
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -1139,9 +1353,6 @@ export default function StudioWriterClient() {
                       ? formatScheduleCountdown(article.job?.scheduledFor, liveNowMs)
                       : null;
                     const isTrashView = tableStatusFilter === "trash";
-                    const canPublishToggle = !isTrashView && !running && !isScheduled && (
-                      article.status === "written" || article.status === "published"
-                    );
                     const scheduleFullTitle = article.job?.scheduledFor
                       ? formatFullLocalDateTime(article.job.scheduledFor, clientTimeZone)
                       : "";
@@ -1163,11 +1374,11 @@ export default function StudioWriterClient() {
                       <tr
                         key={article.projectId}
                         onClick={() => {
-                          if (tableStatusFilter !== "trash") openArticle(article.projectId);
+                          if (!isTrashView) openArticle(article.projectId);
                         }}
-                        className={`group transition hover:bg-slate-50/90 dark:hover:bg-white/[0.03] ${tableStatusFilter === "trash" ? "" : "cursor-pointer"}`}
+                        className={`group transition hover:bg-slate-50/90 dark:hover:bg-white/[0.03] ${isTrashView ? "" : "cursor-pointer"}`}
                       >
-                        <td className="min-w-[220px] px-4 py-3.5 align-middle">
+                        <td className="border-r border-slate-200/60 px-4 py-3.5 align-middle dark:border-white/[0.05]">
                           {isTrashView ? (
                             <span className="block truncate font-semibold text-slate-700 dark:text-slate-200">
                               {article.title}
@@ -1200,11 +1411,11 @@ export default function StudioWriterClient() {
                           )}
                         </td>
 
-                        <td className="px-2.5 py-3.5 align-middle">
+                        <td className="border-r border-slate-200/60 px-3.5 py-3.5 align-middle dark:border-white/[0.05]">
                           {article.primaryKeyword ? (
                             <span
                               title={article.primaryKeyword}
-                              className="inline-block max-w-[148px] truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300"
+                              className="block w-full truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300"
                             >
                               {article.primaryKeyword}
                             </span>
@@ -1213,7 +1424,7 @@ export default function StudioWriterClient() {
                           )}
                         </td>
 
-                        <td className="whitespace-nowrap px-2.5 py-3.5 tabular-nums text-slate-700 dark:text-slate-300">
+                        <td className="whitespace-nowrap border-r border-slate-200/60 px-3.5 py-3.5 align-middle tabular-nums text-slate-700 dark:border-white/[0.05] dark:text-slate-300">
                           <span className="font-medium">
                             {article.wordCount.toLocaleString()} words
                           </span>
@@ -1223,102 +1434,68 @@ export default function StudioWriterClient() {
                         </td>
 
                         <td
-                          className="whitespace-nowrap px-2.5 py-3.5"
+                          className="whitespace-nowrap border-r border-slate-200/60 px-3.5 py-3.5 align-middle dark:border-white/[0.05]"
                           onClick={(e) => e.stopPropagation()}
                         >
                           {running && article.job ? (
                             <JobProgress job={article.job} />
                           ) : isScheduled && scheduleCountdown ? (
                             scheduleCountdown.locked ? (
-                              <span
+                              <ArticleStatusPill
+                                label="Locked"
+                                tone="locked"
+                                sublabel={scheduleCountdown.label}
                                 title={`Locked within 2 minutes of launch (${scheduleFullTitle || fullLocalTitle})`}
-                                className="inline-flex flex-col items-start rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-left dark:border-amber-400/30 dark:bg-amber-500/15"
-                              >
-                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-200">
-                                  <Lock size={11} className="shrink-0" aria-hidden="true" />
-                                  Locked
-                                </span>
-                                <span className="text-[10px] font-medium tabular-nums text-amber-700/90 dark:text-amber-300/90">
-                                  {scheduleCountdown.label}
-                                </span>
-                              </span>
+                              />
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => openRescheduleModal(article)}
                                 title={`Scheduled for ${scheduleFullTitle || fullLocalTitle} — click to reschedule or start now`}
-                                className="group/sched inline-flex flex-col items-start rounded-lg border border-[#4F6BFF]/35 bg-[#4F6BFF]/10 px-2.5 py-1 text-left transition hover:border-[#4F6BFF]/70 hover:bg-[#4F6BFF]/15 dark:border-[#4F6BFF]/40 dark:bg-[#4F6BFF]/15 dark:hover:bg-[#4F6BFF]/25"
+                                className="group/sched inline-flex flex-col items-start gap-0.5 text-left transition hover:opacity-90"
                               >
-                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B5BDB] dark:text-[#9AABFF]">
+                                <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none ${STATUS_PILL_STYLES.scheduled.pill}`}>
                                   <Clock size={11} className="shrink-0" aria-hidden="true" />
-                                  Scheduled
+                                  <span>Scheduled</span>
                                 </span>
-                                <span className="text-[10px] font-medium tabular-nums text-slate-600 group-hover/sched:text-[#3B5BDB] dark:text-slate-300 dark:group-hover/sched:text-white">
+                                <span className="pl-1 text-[10px] font-medium tabular-nums text-slate-500 group-hover/sched:text-violet-600 dark:text-slate-400 dark:group-hover/sched:text-violet-300">
                                   {scheduleCountdown.label}
                                 </span>
                               </button>
                             )
-                          ) : article.job?.status === "paused" || article.job?.status === "failed" || article.checkpointStatus ? (
-                            <StudioStatusBadge
-                              label={`${(article.job?.status || article.checkpointStatus) === "paused" ? "Paused" : "Needs attention"}${article.job ? ` · ${article.job.progress}%` : ""}`}
-                              tone="warning"
+                          ) : article.job?.status === "paused" || article.checkpointStatus === "paused" ? (
+                            <ArticleStatusPill
+                              label="Paused"
+                              tone="paused"
+                              sublabel={article.job ? `${article.job.progress}% saved` : undefined}
                             />
-                          ) : canPublishToggle ? (
-                            <div className="flex items-center gap-1.5">
-                            <select
-                              aria-label={`Article status for ${article.title}`}
-                              value={article.status}
-                              onChange={(e) => {
-                                const isNowPublished = e.target.value === "published";
-                                toggleArticlePublished(
-                                  article.projectId,
-                                  isNowPublished,
-                                  activeSite?.id,
-                                );
-                                const nowIso = new Date().toISOString();
-                                saveStudioStateOptimistic((prev) => ({
-                                  ...prev,
-                                  plannerItems: prev.plannerItems.map((item) =>
-                                    item.articleProjectId === article.projectId
-                                      ? {
-                                          ...item,
-                                          status: isNowPublished ? "published" : "review",
-                                          publishedAtIso: isNowPublished ? item.publishedAtIso || nowIso : undefined,
-                                          updatedAtIso: nowIso,
-                                        }
-                                      : item,
-                                  ),
-                                }));
-                              }}
-                              className={`${STUDIO_TOKENS.select} h-7 cursor-pointer px-2 text-[11px]`}
-                            >
-                              <option value="written">Written</option>
-                              <option value="published">Published</option>
-                            </select>
-                            {article.job?.status === "done" && <small className="tabular-nums text-slate-500 dark:text-slate-400">100%</small>}
-                            </div>
+                          ) : article.job?.status === "failed" || article.checkpointStatus === "failed" ? (
+                            <ArticleStatusPill
+                              label="Needs attention"
+                              tone="failed"
+                              sublabel={article.job ? `${article.job.progress}% saved` : undefined}
+                            />
+                          ) : article.status === "published" ? (
+                            <ArticleStatusPill label="Published" tone="published" />
+                          ) : article.status === "written" ? (
+                            <ArticleStatusPill label="Written" tone="written" />
+                          ) : article.status === "in-progress" ? (
+                            <ArticleStatusPill label="In progress" tone="in-progress" />
                           ) : (
-                            <StudioStatusBadge
-                              label={ARTICLE_STATUS_LABELS[article.status]}
-                              tone={
-                                article.status === "brief"
-                                  ? "neutral"
-                                  : "warning"
-                              }
-                            />
+                            <ArticleStatusPill label={ARTICLE_STATUS_LABELS[article.status]} tone="brief" />
                           )}
                         </td>
 
                         <td
-                          className="whitespace-nowrap px-2.5 py-3.5"
+                          className="whitespace-nowrap border-r border-slate-200/60 px-3.5 py-3.5 align-middle dark:border-white/[0.05]"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center justify-center gap-1.5">
                             <Link
                               href={`/studio/social?articleId=${encodeURIComponent(article.projectId)}&mode=workbench`}
                               title="Repurpose to Social & Video"
                               aria-label={`Repurpose ${article.title} to Social`}
-                              className={STUDIO_TOKENS.ghostBtn}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-slate-500 transition hover:border-slate-200 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:border-white/[0.1] dark:hover:bg-white/[0.06] dark:hover:text-white"
                             >
                               <Share2 size={14} />
                             </Link>
@@ -1326,7 +1503,7 @@ export default function StudioWriterClient() {
                               href={`/studio/email?articleId=${encodeURIComponent(article.projectId)}&mode=workbench`}
                               title="Repurpose to Email Newsletter"
                               aria-label={`Repurpose ${article.title} to Email`}
-                              className={STUDIO_TOKENS.ghostBtn}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-slate-500 transition hover:border-slate-200 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:border-white/[0.1] dark:hover:bg-white/[0.06] dark:hover:text-white"
                             >
                               <Mail size={14} />
                             </Link>
@@ -1334,10 +1511,10 @@ export default function StudioWriterClient() {
                         </td>
 
                         <td
-                          className="whitespace-nowrap px-2.5 py-3.5 align-middle"
+                          className="whitespace-nowrap border-r border-slate-200/60 px-3.5 py-3.5 align-middle dark:border-white/[0.05]"
                           title={fullLocalTitle || undefined}
                         >
-                          {tableStatusFilter === "trash" && article.deletedAtIso ? (
+                          {isTrashView && article.deletedAtIso ? (
                             (() => {
                               const expiresMs = Date.parse(article.trashExpiresAtIso || "");
                               const daysLeft = Number.isFinite(expiresMs)
@@ -1374,8 +1551,8 @@ export default function StudioWriterClient() {
                           className="whitespace-nowrap px-4 py-3.5 text-right align-middle"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {tableStatusFilter === "trash" ? (
-                            <div className="inline-grid grid-cols-[100px_28px] items-center justify-end gap-1.5">
+                          {isTrashView ? (
+                            <div className="inline-grid grid-cols-[96px_28px] items-center justify-end gap-1.5">
                               <button
                                 type="button"
                                 disabled={trashActionBusy}
@@ -1397,7 +1574,7 @@ export default function StudioWriterClient() {
                               </button>
                             </div>
                           ) : (
-                            <div className="inline-grid grid-cols-[100px_28px] items-center justify-end gap-1.5">
+                            <div className="inline-grid grid-cols-[96px_28px] items-center justify-end gap-1.5">
                               <button
                                 type="button"
                                 onClick={() =>
