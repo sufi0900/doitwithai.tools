@@ -91,7 +91,34 @@ export const POST = requireWriterAccount(async (request, owner) => {
     const jobs = writerJobs(owner);
     if (!jobs) return unavailable(action, "Background writing is temporarily unavailable. You can retry this brief.");
 
+    const validateScheduledTimestamp = (iso: string | undefined) => {
+      if (!iso) return null;
+      const ms = Date.parse(iso);
+      const now = Date.now();
+      if (!Number.isFinite(ms) || ms < now + 60_000) {
+        return json(
+          {
+            code: "schedule_in_past",
+            error: "Choose a future date and time at least 5 minutes from now.",
+          },
+          422,
+        );
+      }
+      if (ms > now + 365 * 86_400_000) {
+        return json(
+          {
+            code: "schedule_too_far",
+            error: "Scheduled runs must be within the next 12 months.",
+          },
+          422,
+        );
+      }
+      return null;
+    };
+
     if (body.action === "start") {
+      const scheduleErr = validateScheduledTimestamp(body.scheduledFor);
+      if (scheduleErr) return scheduleErr;
       const project = normalizeBlogProjectState(body.project);
       if (!project.keywordCluster.primaryKeyword.trim() && !project.rawUserBriefOrSourceText.trim() && !project.sections.length) {
         return json({ error: "Add a keyword or brief before starting the article." }, 422);
@@ -113,6 +140,8 @@ export const POST = requireWriterAccount(async (request, owner) => {
     }
 
     if (body.action === "reschedule") {
+      const scheduleErr = validateScheduledTimestamp(body.scheduledFor);
+      if (scheduleErr) return scheduleErr;
       return json({ job: await jobs.change(body.id, "reschedule", { scheduledFor: body.scheduledFor }) });
     }
 

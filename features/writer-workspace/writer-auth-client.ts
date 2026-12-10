@@ -165,28 +165,55 @@ export async function writerAuthorizedFetch(
     }
   }
   if (get?.error) throw sessionUnavailable();
-  const session = get?.data.session;
+  let session = get?.data.session ?? null;
+
+  // Proactively recover or refresh if the in-memory session is missing or near expiry
+  if (client && (!session?.access_token || (typeof session.expires_at === "number" && session.expires_at * 1000 <= Date.now() + 30_000))) {
+    try {
+      if (session?.access_token) {
+        const refreshed = await refreshWriterSession(client, session);
+        if (refreshed?.access_token) session = refreshed;
+      } else {
+        const refreshed = await withTimeout(client.auth.refreshSession(), 6_000, sessionUnavailable);
+        if (!refreshed.error && refreshed.data.session?.access_token) {
+          session = refreshed.data.session;
+        }
+      }
+    } catch {
+      // Fall through and let the server response decide if a retry is needed
+    }
+  }
+
   const headers = new Headers(init.headers);
-  if (session) headers.set("Authorization", `Bearer ${session.access_token}`);
+  if (session?.access_token) headers.set("Authorization", `Bearer ${session.access_token}`);
   init.signal?.throwIfAborted();
 
   const method = (init.method ?? "GET").toUpperCase();
   const timeoutMs = options?.timeoutMs ?? (method === "GET" || method === "HEAD" ? 12_000 : 25_000);
   const response = await boundedFetch(input, { ...init, headers }, timeoutMs);
-  if (!client || !session || response.status !== 401) return response;
+  if (!client || response.status !== 401) return response;
 
   const failure = await response.clone().json().catch(() => null);
-  if (failure?.code !== "writer_session_expired") return response;
+  if (failure?.code !== "writer_session_expired" && failure?.code !== "writer_session_missing") {
+    return response;
+  }
   init.signal?.throwIfAborted();
-  let renewed: Session | null;
+  let renewed: Session | null = null;
   try {
-    renewed = await refreshWriterSession(client, session);
+    if (session?.access_token) {
+      renewed = await refreshWriterSession(client, session);
+    } else {
+      const refreshed = await withTimeout(client.auth.refreshSession(), 8_000, sessionUnavailable);
+      if (!refreshed.error && refreshed.data.session?.access_token) {
+        renewed = refreshed.data.session;
+      }
+    }
   } catch (error) {
     const status = (error as { status?: number } | null)?.status;
     if (status === 400 || status === 401 || status === 403) return response;
     throw sessionUnavailable();
   }
-  if (!renewed) return response;
+  if (!renewed?.access_token) return response;
   init.signal?.throwIfAborted();
   headers.set("Authorization", `Bearer ${renewed.access_token}`);
   // This response is issued by the authorization guard before any article mutation starts.

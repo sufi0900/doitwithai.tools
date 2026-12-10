@@ -197,6 +197,7 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
   const id = store.project.projectId;
   const [job, setJob] = useState<WriterJobView | null>(initialJob ?? null);
   const [pendingId, setPendingId] = useState("");
+  const [schedulingId, setSchedulingId] = useState("");
   const [error, setError] = useState<{ id: string; message: string } | null>(null);
 
   const liveSelected = job?.projectId === id ? job : null;
@@ -208,6 +209,7 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
   const running = isWriterJobActive(selected?.status);
   const { ready, current, update, save } = store;
   const pending = pendingId === id;
+  const scheduling = schedulingId === id;
 
   useEffect(() => {
     if (!enabled || !ready) return;
@@ -252,11 +254,16 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
     void save(update(completed));
   }, [enabled, ready, liveSelected, id, current, update, save]);
 
-  async function start(prepareOutline = true, scheduledFor?: string) {
-    if (pending || running) return;
+  async function start(
+    prepareOutline = true,
+    scheduledFor?: string,
+  ): Promise<{ ok: boolean; job?: WriterJobView | null; error?: string; isAuthError?: boolean }> {
+    if (pending || scheduling || running) return { ok: false };
     const project = current.current;
     setError(null);
-    setPendingId(project.projectId);
+    const isScheduling = Boolean(scheduledFor);
+    if (isScheduling) setSchedulingId(project.projectId);
+    else setPendingId(project.projectId);
     void save(project);
     try {
       const body = JSON.stringify({
@@ -274,10 +281,15 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
       if (result.job) rememberSummary(result.job as WriterJobSummary);
       setJob(result.job);
       notifyStudioArticlesChanged();
+      return { ok: true, job: result.job ?? null };
     } catch (e) {
-      setError({ id: project.projectId, message: e instanceof Error ? e.message : "The article could not be queued." });
+      const msg = e instanceof Error ? e.message : "The article could not be queued.";
+      const isAuthError = e instanceof WriterJobApiError && e.isAuthError;
+      setError({ id: project.projectId, message: msg });
+      return { ok: false, error: msg, isAuthError };
     } finally {
-      setPendingId("");
+      if (isScheduling) setSchedulingId("");
+      else setPendingId("");
     }
   }
 
@@ -300,6 +312,7 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
     job: selected,
     running,
     scheduled: selected?.status === "scheduled",
+    scheduling,
     pending,
     applyingCompleted,
     error: error?.id === id ? error.message : "",
