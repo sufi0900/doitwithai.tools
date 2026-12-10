@@ -41,6 +41,7 @@ import { useGeneration } from "./useGeneration";
 import { WRITER_OPEN_PROJECT_EVENT } from "@/lib/studio/article-library";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { addPlannerItemOptimistic } from "@/lib/studio/store";
+import { tryAcquireStudioActionLock } from "@/lib/studio/action-lock";
 import { formatFullLocalDateTime } from "@/lib/studio/local-datetime";
 import { bindStudioWriterWebsite, mergeStudioInternalLinks, writerProjectConflictsWithSite } from "./studio-website";
 import {
@@ -944,48 +945,58 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     resolvedTimeZone?: string,
   ): Promise<boolean> => {
     if (!requireAccount("schedule your article") || !ensureStudioWebsite()) return false;
-    const rawBrief = current.current.rawUserBriefOrSourceText.trim();
-    const kw = current.current.keywordCluster.primaryKeyword.trim();
-    const effectiveBrief = !rawBrief && kw ? `Topic: ${kw}\nKeyword: ${kw}` : rawBrief;
-    if (!rawBrief && kw) {
-      update((now) => ({ ...now, rawUserBriefOrSourceText: effectiveBrief }));
-    }
     const proj = current.current;
-    if (backgroundEnabled) {
-      const outcome = await background.schedule(scheduledForIso, true);
-      if (!outcome.ok) {
-        if (outcome.isAuthError) {
-          setSignInAction("schedule your article");
-        }
-        return false;
+    const kw = proj.keywordCluster.primaryKeyword.trim();
+    const topicLockId = (kw || proj.projectTitle || proj.projectId).trim().toLowerCase();
+    const release = tryAcquireStudioActionLock(
+      `writer-schedule-run:${studioWorkspaceSite?.id || "general"}:${topicLockId}`,
+      20_000,
+    );
+    if (!release) return false;
+    try {
+      const rawBrief = proj.rawUserBriefOrSourceText.trim();
+      const effectiveBrief = !rawBrief && kw ? `Topic: ${kw}\nKeyword: ${kw}` : rawBrief;
+      if (!rawBrief && kw) {
+        update((now) => ({ ...now, rawUserBriefOrSourceText: effectiveBrief }));
       }
+      if (backgroundEnabled) {
+        const outcome = await background.schedule(scheduledForIso, true);
+        if (!outcome.ok) {
+          if (outcome.isAuthError) {
+            setSignInAction("schedule your article");
+          }
+          return false;
+        }
+      }
+      const tz = resolvedTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      addPlannerItemOptimistic({
+        id: `plan-${Date.now()}`,
+        siteId: studioWorkspaceSite?.id || "general",
+        title: proj.metaPack.h1Title || proj.projectTitle || kw || "Scheduled Article",
+        targetKeyword: kw || "seo article",
+        dueDate: dateKey,
+        scheduleMode: "auto_generate",
+        scheduledRunAtIso: scheduledForIso,
+        ianaTimeZone: tz,
+        status: "scheduled",
+        checklist: {
+          keywordLocked: Boolean(kw),
+          outlineReviewed: false,
+          eeatAdded: false,
+          infographicReady: false,
+          internalLinksChecked: false,
+          publishedManually: false,
+        },
+        notes: "Scheduled from Content Writer onboarding.",
+        writerUrl: `/studio/writer?mode=editor&articleId=${encodeURIComponent(proj.projectId)}`,
+        articleProjectId: proj.projectId,
+        updatedAtIso: new Date().toISOString(),
+      });
+      setMessage(`Scheduled for ${formatFullLocalDateTime(scheduledForIso, tz)}. View it in Studio Planner → Calendar.`);
+      return true;
+    } finally {
+      release();
     }
-    const tz = resolvedTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    addPlannerItemOptimistic({
-      id: `plan-${Date.now()}`,
-      siteId: studioWorkspaceSite?.id || "general",
-      title: proj.metaPack.h1Title || proj.projectTitle || kw || "Scheduled Article",
-      targetKeyword: kw || "seo article",
-      dueDate: dateKey,
-      scheduleMode: "auto_generate",
-      scheduledRunAtIso: scheduledForIso,
-      ianaTimeZone: tz,
-      status: "scheduled",
-      checklist: {
-        keywordLocked: Boolean(kw),
-        outlineReviewed: false,
-        eeatAdded: false,
-        infographicReady: false,
-        internalLinksChecked: false,
-        publishedManually: false,
-      },
-      notes: "Scheduled from Content Writer onboarding.",
-      writerUrl: `/studio/writer?mode=editor&articleId=${encodeURIComponent(proj.projectId)}`,
-      articleProjectId: proj.projectId,
-      updatedAtIso: new Date().toISOString(),
-    });
-    setMessage(`Scheduled for ${formatFullLocalDateTime(scheduledForIso, tz)}. View it in Studio Planner → Calendar.`);
-    return true;
   };
 
   const launchGeneration = async (mode: "all" | "plan") => {
