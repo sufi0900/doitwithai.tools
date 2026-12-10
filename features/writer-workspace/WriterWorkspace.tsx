@@ -40,7 +40,7 @@ import { useWorkspace } from "./useWorkspace";
 import { useGeneration } from "./useGeneration";
 import { WRITER_OPEN_PROJECT_EVENT } from "@/lib/studio/article-library";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
-import { addPlannerItemOptimistic } from "@/lib/studio/store";
+import { addPlannerItemOptimistic, saveStudioStateOptimistic } from "@/lib/studio/store";
 import { tryAcquireStudioActionLock } from "@/lib/studio/action-lock";
 import { formatFullLocalDateTime } from "@/lib/studio/local-datetime";
 import { bindStudioWriterWebsite, mergeStudioInternalLinks, writerProjectConflictsWithSite } from "./studio-website";
@@ -969,34 +969,102 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         }
       }
       const tz = resolvedTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-      addPlannerItemOptimistic({
-        id: `plan-${Date.now()}`,
-        siteId: studioWorkspaceSite?.id || "general",
-        title: proj.metaPack.h1Title || proj.projectTitle || kw || "Scheduled Article",
-        targetKeyword: kw || "seo article",
-        dueDate: dateKey,
-        scheduleMode: "auto_generate",
-        scheduledRunAtIso: scheduledForIso,
-        ianaTimeZone: tz,
-        status: "scheduled",
-        checklist: {
-          keywordLocked: Boolean(kw),
-          outlineReviewed: false,
-          eeatAdded: false,
-          infographicReady: false,
-          internalLinksChecked: false,
-          publishedManually: false,
-        },
-        notes: "Scheduled from Content Writer onboarding.",
-        writerUrl: `/studio/writer?mode=editor&articleId=${encodeURIComponent(proj.projectId)}`,
-        articleProjectId: proj.projectId,
-        updatedAtIso: new Date().toISOString(),
+      const nowIso = new Date().toISOString();
+      const siteId = studioWorkspaceSite?.id || "general";
+      let updatedExisting = false;
+      saveStudioStateOptimistic((prev) => {
+        const idx = prev.plannerItems.findIndex(
+          (item) => item.articleProjectId === proj.projectId,
+        );
+        if (idx === -1) return prev;
+        updatedExisting = true;
+        return {
+          ...prev,
+          plannerItems: prev.plannerItems.map((item, i) =>
+            i === idx
+              ? {
+                  ...item,
+                  title: proj.metaPack.h1Title || proj.projectTitle || kw || item.title,
+                  targetKeyword: kw || item.targetKeyword,
+                  dueDate: dateKey,
+                  scheduleMode: "auto_generate",
+                  scheduledRunAtIso: scheduledForIso,
+                  ianaTimeZone: tz,
+                  status: "scheduled",
+                  updatedAtIso: nowIso,
+                }
+              : item,
+          ),
+        };
       });
+      if (!updatedExisting) {
+        addPlannerItemOptimistic({
+          id: `plan-${Date.now()}`,
+          siteId,
+          title: proj.metaPack.h1Title || proj.projectTitle || kw || "Scheduled Article",
+          targetKeyword: kw || "seo article",
+          dueDate: dateKey,
+          scheduleMode: "auto_generate",
+          scheduledRunAtIso: scheduledForIso,
+          ianaTimeZone: tz,
+          status: "scheduled",
+          checklist: {
+            keywordLocked: Boolean(kw),
+            outlineReviewed: false,
+            eeatAdded: false,
+            infographicReady: false,
+            internalLinksChecked: false,
+            publishedManually: false,
+          },
+          notes: "Scheduled from Content Writer onboarding.",
+          writerUrl: `/studio/writer?mode=editor&articleId=${encodeURIComponent(proj.projectId)}`,
+          articleProjectId: proj.projectId,
+          updatedAtIso: nowIso,
+        });
+      }
       setMessage(`Scheduled for ${formatFullLocalDateTime(scheduledForIso, tz)}. View it in Studio Planner → Calendar.`);
       return true;
     } finally {
       release();
     }
+  };
+
+  const clearScheduledSlotInPlanner = (
+    projId: string,
+    keywordText: string,
+    titleText: string,
+  ) => {
+    const nowIso = new Date().toISOString();
+    const todayKey = nowIso.slice(0, 10);
+    const normKw = keywordText.trim().toLowerCase().replace(/\s+/g, " ");
+    const normTitle = titleText.trim().toLowerCase().replace(/\s+/g, " ");
+    const activeSiteId = studioWorkspaceSite?.id || "general";
+    saveStudioStateOptimistic((prev) => {
+      let changed = false;
+      const nextItems = prev.plannerItems.map((item) => {
+        const idMatch = item.articleProjectId === projId;
+        const siteMatch = item.siteId === activeSiteId;
+        const itemKw = (item.targetKeyword || "").trim().toLowerCase().replace(/\s+/g, " ");
+        const itemTitle = (item.title || "").trim().toLowerCase().replace(/\s+/g, " ");
+        const semanticMatch =
+          siteMatch &&
+          item.status === "scheduled" &&
+          ((normKw && itemKw === normKw) || (normTitle && itemTitle === normTitle));
+        if (!idMatch && !semanticMatch) return item;
+        if (item.status !== "scheduled" && !item.scheduledRunAtIso) return item;
+        changed = true;
+        return {
+          ...item,
+          articleProjectId: item.articleProjectId || projId,
+          status: "drafting" as const,
+          scheduledRunAtIso: undefined,
+          scheduleMode: "plan_only" as const,
+          dueDate: todayKey,
+          updatedAtIso: nowIso,
+        };
+      });
+      return changed ? { ...prev, plannerItems: nextItems } : prev;
+    });
   };
 
   const launchGeneration = async (mode: "all" | "plan") => {
@@ -1024,9 +1092,25 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         },
       }));
     }
+    const projNow = current.current;
     if (mode === "all") {
-      if (backgroundEnabled) await background.start(true);
-      else await gen.generateAll({ prepareOutline: Boolean(standaloneEntry) });
+      if (backgroundEnabled) {
+        const outcome = await background.start(true);
+        if (outcome.ok) {
+          clearScheduledSlotInPlanner(
+            projNow.projectId,
+            projNow.keywordCluster.primaryKeyword || kw,
+            projNow.metaPack.h1Title || projNow.projectTitle,
+          );
+        }
+      } else {
+        clearScheduledSlotInPlanner(
+          projNow.projectId,
+          projNow.keywordCluster.primaryKeyword || kw,
+          projNow.metaPack.h1Title || projNow.projectTitle,
+        );
+        await gen.generateAll({ prepareOutline: Boolean(standaloneEntry) });
+      }
     } else {
       await gen.plan();
       const planned = current.current;
