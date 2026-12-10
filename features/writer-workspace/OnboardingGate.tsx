@@ -20,6 +20,7 @@ import {
 import { patchWorkspace, resolveCompetitorDomains, workspace } from "./model";
 import type { Project } from "./types";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
+import { loadStudioState, subscribeStudioState } from "@/lib/studio/store";
 import { WriterLanguagePicker, WriterRefreshField } from "./WriterBriefFields";
 import {
   getEarliestValidSlot,
@@ -96,9 +97,40 @@ export function OnboardingGate({
   const [scheduleTime, setScheduleTime] = useState(() => earliestSlot.timeStr);
   const [scheduling, setScheduling] = useState(false);
 
+  const [bookedScheduledIsos, setBookedScheduledIsos] = useState<string[]>([]);
+
+  useEffect(() => {
+    const syncBooked = () => {
+      const state = loadStudioState();
+      setBookedScheduledIsos(
+        state.plannerItems
+          .filter(
+            (item) =>
+              item.status === "scheduled" &&
+              Boolean(item.scheduledRunAtIso) &&
+              item.articleProjectId !== project.projectId,
+          )
+          .map((item) => item.scheduledRunAtIso as string),
+      );
+    };
+    syncBooked();
+    return subscribeStudioState(syncBooked);
+  }, [project.projectId]);
+
   const validTimeOptions = useMemo(
-    () => getValidQuarterHourOptionsForDate(scheduleDate, clock.nowMs, clientTimeZone, 5),
-    [scheduleDate, clock.nowMs, clientTimeZone],
+    () =>
+      getValidQuarterHourOptionsForDate(
+        scheduleDate,
+        clock.nowMs,
+        clientTimeZone,
+        5,
+        bookedScheduledIsos,
+      ),
+    [scheduleDate, clock.nowMs, clientTimeZone, bookedScheduledIsos],
+  );
+  const availableTimeOptions = useMemo(
+    () => validTimeOptions.filter((opt) => !opt.booked),
+    [validTimeOptions],
   );
 
   useEffect(() => {
@@ -108,12 +140,12 @@ export function OnboardingGate({
       return;
     }
     if (
-      validTimeOptions.length > 0 &&
-      !validTimeOptions.some((opt) => opt.value === scheduleTime)
+      availableTimeOptions.length > 0 &&
+      !availableTimeOptions.some((opt) => opt.value === scheduleTime)
     ) {
-      setScheduleTime(validTimeOptions[0].value);
+      setScheduleTime(availableTimeOptions[0].value);
     }
-  }, [earliestSlot.dateKey, earliestSlot.timeStr, scheduleDate, scheduleTime, validTimeOptions]);
+  }, [earliestSlot.dateKey, earliestSlot.timeStr, scheduleDate, scheduleTime, availableTimeOptions]);
   const canLaunch =
     !busy && !importing && (!refresh || Boolean(w.refreshSource)) &&
     (project.keywordCluster.primaryKeyword.trim().length >= 2 ||
@@ -715,7 +747,7 @@ export function OnboardingGate({
                 onChange={(e) => setScheduleTime(e.target.value)}
               >
                 {validTimeOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
+                  <option key={opt.value} value={opt.value} disabled={Boolean(opt.booked)}>
                     {opt.label}
                   </option>
                 ))}
@@ -723,7 +755,7 @@ export function OnboardingGate({
               <button
                 type="button"
                 className={`${s.btn} ${s.primary}`}
-                disabled={!canLaunch || scheduling || !scheduleDate || validTimeOptions.length === 0}
+                disabled={!canLaunch || scheduling || !scheduleDate || availableTimeOptions.length === 0}
                 onClick={() => {
                   if (actionInFlightRef.current || scheduling) return;
                   const release = tryAcquireStudioActionLock(`writer-schedule:${project.projectId}`, 20_000);
@@ -734,9 +766,9 @@ export function OnboardingGate({
                     try {
                       const effectiveDate =
                         scheduleDate < earliestSlot.dateKey ? earliestSlot.dateKey : scheduleDate;
-                      const effectiveTime = validTimeOptions.some((o) => o.value === scheduleTime)
+                      const effectiveTime = availableTimeOptions.some((o) => o.value === scheduleTime)
                         ? scheduleTime
-                        : validTimeOptions[0]?.value || earliestSlot.timeStr;
+                        : availableTimeOptions[0]?.value || earliestSlot.timeStr;
                       const iso = zonedLocalDateTimeToUtcIso(
                         effectiveDate,
                         effectiveTime,
