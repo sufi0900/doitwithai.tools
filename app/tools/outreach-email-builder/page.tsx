@@ -1,23 +1,40 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import OutreachClient from "@/features/outreach-email/OutreachClient";
-import ToolFaq from "@/features/tool-ui/ToolFaq";
+
 const pageUrl = "https://doitwithai.tools/tools/outreach-email-builder";
 const title =
   "Personalized Outreach Email Builder | Editable TXT and DOCX Drafts";
 const description =
-  "Build personalized link outreach emails from your page references and reader benefits. Edit subjects, messages, and optional follow-ups. Download TXT or DOCX.";
+  "Build personalized SEO link outreach emails from your checked page references and reader benefits. Edit subjects, messages, and 1-touch follow-ups, then download TXT or DOCX.";
+
 export const metadata: Metadata = {
   title,
   description,
+  keywords: [
+    "personalized outreach email builder",
+    "link building outreach email template",
+    "broken link outreach email generator",
+    "unlinked brand mention email builder",
+    "resource page outreach draft tool",
+    "seo cold outreach email writer",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
     title,
     description,
     url: pageUrl,
     type: "website",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    siteName: "Do It With AI Tools",
+    images: [
+      {
+        url: "https://doitwithai.tools/ogimage.png",
+        width: 1200,
+        height: 630,
+        alt: "Do It With AI Tools Personalized Outreach Email Builder",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
@@ -25,84 +42,115 @@ export const metadata: Metadata = {
     description,
     images: ["https://doitwithai.tools/ogimage.png"],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
+
 const faqs = [
   {
-    question: "What does the outreach email builder create?",
+    question: "What types of outreach emails does this builder create?",
     answer:
-      "It assembles an editable subject and message from your supplied facts. Choose a resource suggestion, broken-link replacement, or unlinked brand-mention request.",
+      "It assembles concise, editable outreach drafts (plus subject options and an optional 1-touch follow-up) for three proven white-hat scenarios: Resource Suggestions, Broken-Link Replacements, and Unlinked Brand Mention requests.",
   },
   {
-    question: "Is this an AI email generator?",
+    question: "Why do short, reference-specific outreach emails get higher reply rates in 2026?",
     answer:
-      "This version is a guided template builder. It uses deterministic drafting rules, rather than an AI provider, and does not claim independent research.",
+      "Editors ignore generic compliments and 300-word pitches. Plain-text emails under 120 words that cite the exact page section, state one concrete reader benefit, and make a single low-friction ask consistently earn far higher reply rates.",
   },
   {
-    question: "What information is required?",
+    question: "Is this an AI email writer or a deterministic browser builder?",
     answer:
-      "Provide the publisher page, a specific reference, your resource URL, its reader benefit, and your name. Some outreach purposes require an additional field.",
+      "This version is a guided deterministic template builder that runs 100% locally in your browser—no AI API key, mailbox connection, or server upload is needed, and it never invents unverified claims about the recipient's page.",
   },
   {
-    question: "Does it read or verify the publisher page?",
+    question: "Does the tool verify the publisher page or send emails automatically?",
     answer:
-      "No. Page URLs are references for the draft. You must check the page, factual details, link status, and suitability of your proposed resource.",
+      "No. It does not crawl the publisher URL, look up private email addresses, connect to your inbox, or send messages. Confirm live page details and broken links first, then copy or export your finished draft.",
   },
   {
-    question: "What makes the draft personalized?",
+    question: "How should I handle follow-ups without annoying editors?",
     answer:
-      "Your exact page reference, source URL, reader benefit, and optional names shape the wording. Accurate details matter more than changing a greeting.",
+      "Wait 5 to 7 days after sending your initial email, then send at most one brief follow-up adding a short helpful note or clarifying the exact section. Always stop immediately if a recipient declines or does not respond after one nudge.",
   },
   {
-    question: "Does the tool send emails or find contact addresses?",
+    question: "Can I edit the generated subject and message before exporting?",
     answer:
-      "No. It does not connect to a mailbox, identify recipients, send outreach, track opens, or schedule follow-ups.",
+      "Yes. Edit the subject line, body text, and optional follow-up directly in the workspace. Copying and TXT/DOCX exports use your live edits, and form changes will not overwrite your manual edits unless you click Rebuild.",
   },
   {
-    question: "Can I edit the generated wording?",
+    question: "What file formats can I download?",
     answer:
-      "Yes. Edit the subject, message, and optional follow-up directly. Downloads and copying use those edits, while rebuilding replaces them from the form.",
+      "Download a clean plain-text (.txt) file ready to paste into Gmail/Outlook without hidden HTML formatting, or an editable Microsoft Word (.docx) document for team or client review.",
   },
   {
-    question: "Can I download a Word document?",
+    question: "What happens when I click Load Example?",
     answer:
-      "Yes. The DOCX export is an editable WordprocessingML document, rather than renamed HTML. TXT is available for a plain-text copy.",
-  },
-  {
-    question: "Does the draft guarantee replies or backlinks?",
-    answer:
-      "No. Recipient interest, editorial context, resource quality, timing, and your relationship affect whether a request is useful. No response probability is calculated.",
-  },
-  {
-    question: "How should I use the optional follow-up?",
-    answer:
-      "Use it only after sending the first message. Review the recipient’s preferences, avoid repetitive messages, and stop after a decline.",
-  },
-  {
-    question: "What happens when I load the example?",
-    answer:
-      "The form receives fictional names and example URLs. Replace them with checked details before using the resulting draft.",
-  },
-  {
-    question: "Where does draft processing happen?",
-    answer:
-      "Draft assembly, editing, copying, and export happen in your browser. This feature does not upload the draft to an AI provider or email service.",
+      "The form fills with fictional names and sample URLs so you can inspect the structure immediately. Always replace example details with verified page references before sending.",
   },
 ];
-const section = "mx-auto max-w-6xl px-4 py-12 sm:px-6";
-const text = "mt-4 text-base leading-8 text-slate-600 dark:text-slate-300";
-export default function Page() {
+
+export default function OutreachEmailBuilderPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "Personalized Outreach Email Builder",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools Personalized Outreach Email Builder",
         url: pageUrl,
         description,
-        applicationCategory: "BusinessApplication",
+        applicationCategory: "SEOApplication",
         operatingSystem: "Any",
+        browserRequirements: "Requires JavaScript",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        featureList: [
+          "Draft personalized outreach emails for Resource Suggestions, Broken Links, and Unlinked Mentions",
+          "Compare concise subject line options and edit body copy inline without accidental overwrites",
+          "Generate an optional 1-touch polite follow-up draft for 5–7 days later",
+          "Export clean plain-text (.txt) or editable Microsoft Word (.docx) files locally in your browser",
+        ],
+        creator: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: "https://doitwithai.tools/author/sufian-mustafa",
+        },
+      },
+      {
+        "@type": "HowTo",
+        name: "How to build a personalized link-building outreach email in three steps",
+        description:
+          "Enter your verified publisher reference and reader benefit, refine subject and message wording, and export plain-text TXT or DOCX.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Choose your outreach purpose and enter verified page facts",
+            text: "Select Resource Suggestion, Broken-Link Replacement, or Unlinked Brand Mention, then enter the exact publisher URL, checked section, and reader benefit.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Compare subject options, edit wording, and toggle 1 follow-up",
+            text: "Keep the message under 120 words, cut generic flattery, and optionally include a single polite follow-up draft.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Copy plain text or export TXT / DOCX and send from your inbox",
+            text: "Download your edited draft, verify all links and recipient details, and send directly to the article's author or section editor.",
+          },
+        ],
       },
       {
         "@type": "BreadcrumbList",
@@ -112,16 +160,26 @@ export default function Page() {
           { name: "Outreach Email Builder", item: pageUrl },
         ].map((item, i) => ({ "@type": "ListItem", position: i + 1, ...item })),
       },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.question,
+          acceptedAnswer: { "@type": "Answer", text: f.answer },
+        })),
+      },
     ],
   };
+
   return (
-    <div className="bg-white text-slate-900 dark:bg-[#0F1523] dark:text-white">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
+
       <ToolLandingHero
         slug="outreach-email-builder"
         title="Personalized Outreach Email Builder with a useful reason to connect"
@@ -134,163 +192,294 @@ export default function Page() {
           <OutreachClient />
         </div>
       </ToolLandingHero>
-      <section className={section}>
-        <h2 className="text-3xl font-extrabold">
-          Write an outreach email with a clear purpose
-        </h2>
-        <p className={text}>
-          A useful link outreach email connects a specific publisher reference
-          with a resource that serves the same reader need. A name alone adds
-          little context.
-        </p>
-        <p className={text}>
-          Start with what you actually checked. Describe the relevant section,
-          explain the benefit, and make one request the recipient can assess.
-        </p>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {[
+
+      <ToolSupportSections
+        slug="outreach-email-builder"
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          eyebrow: "Quick Answer · 2026 Link Outreach Best Practices",
+          heading: "How Do You Write a Cold Outreach Email That Editors Actually Reply To?",
+          body: "Keep link outreach plain-text and under 120 words: email the actual author or section editor (not info@), name the exact section or broken link you checked, state one concrete reader benefit with your URL, skip fake compliments and Domain Rating talk, and limit follow-ups to one polite nudge 5–7 days later.",
+        }}
+        workflow={{
+          eyebrow: "3-Step Outreach Drafting Workflow",
+          heading: "Turn Verified Page Evidence Into a Focused, Editable Draft",
+          intro:
+            "Everything runs privately in your browser—no AI hallucinations, no mailbox permissions, and full control over every word.",
+          steps: [
+            {
+              num: "1",
+              title: "Bring Checked Page Facts",
+              body: "Pick Resource Suggestion, Broken-Link Replacement, or Unlinked Mention and enter the exact publisher URL, section reference, and reader benefit.",
+            },
+            {
+              num: "2",
+              title: "Refine Subject & Body Inline",
+              body: "Compare clear subject options, tighten wording to match your voice, and toggle an optional single follow-up draft.",
+            },
+            {
+              num: "3",
+              title: "Copy Plain Text or Export DOCX",
+              body: "Export clean TXT (zero hidden HTML) or an editable Word (.docx) document for team review before sending from your own inbox.",
+            },
+          ],
+        }}
+        differentiators={{
+          eyebrow: "Specificity Over Mail-Merge Fluff",
+          heading: "Why White-Hat SEOs & Founders Draft Outreach Here",
+          intro:
+            "True personalization isn't inserting {First_Name}—it's naming the exact section you read and why your resource helps their readers.",
+          items: [
+            {
+              title: "3 Proven White-Hat Outreach Playbooks",
+              body: "Purpose-built structures for Resource Suggestions, Broken-Link Replacements, and Unlinked Brand Mentions—each with tailored subject options.",
+              accent: "blue",
+            },
+            {
+              title: "Edit-Safe Workspace With Zero Overwrites",
+              body: "Refine every sentence freely—tweaking a form field never wipes out your custom edits until you explicitly click Rebuild.",
+              accent: "emerald",
+            },
+            {
+              title: "Plain-Text TXT & Editable DOCX Exports",
+              body: "Keeps outreach clean, deliverable plain text (no bloated HTML templates) while supporting Word (.docx) approval packets for agencies.",
+              accent: "orange",
+            },
+          ],
+        }}
+        comparisonTable={{
+          eyebrow: "Outreach Scenario Matrix (2026)",
+          heading: "Comparing the Three Highest-Converting Link Outreach Angles",
+          intro:
+            "Match your angle to the evidence you verified—unlinked mentions and confirmed broken links convert fastest because the editor already sees the gap.",
+          headers: [
+            "Outreach Scenario",
+            "Opening Proof Point",
+            "Ideal Length",
+            "Single Clear Ask",
+          ],
+          rows: [
             [
-              "Resource suggestion",
-              "Suggest an additional reference when your page supplies a useful workflow, explanation, dataset, or tool for that audience.",
+              "Unlinked Brand Mention",
+              "Exact sentence where they already named your brand/tool",
+              "60 – 95 words",
+              "Ask to turn the existing mention into a clickable link for readers",
             ],
             [
-              "Broken-link replacement",
-              "Flag the destination you inspected, then invite the publisher to confirm its availability and consider a suitable replacement.",
+              "Broken-Link Replacement",
+              "Exact dead 404/410 anchor + section on their page",
+              "80 – 120 words",
+              "Flag the dead link first, then offer your matching guide as one fix",
             ],
             [
-              "Unlinked brand mention",
-              "Explain which brand reference you mean and why a direct page link would add helpful context.",
+              "Resource / Roundup Suggestion",
+              "Specific section gap or outdated reference on their list",
+              "90 – 120 words",
+              "Share one concrete task your guide, tool, or worksheet solves",
             ],
-          ].map(([heading, body]) => (
-            <div
-              key={heading}
-              className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700"
-            >
-              <h3 className="text-lg font-bold">{heading}</h3>
-              <p className={text}>{body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className={section}>
-        <h2 className="text-3xl font-extrabold">How to build your draft</h2>
-        <ol className="mt-8 grid gap-5 md:grid-cols-3">
-          {[
-            [
-              "Bring the facts",
-              "Choose a purpose and enter the publisher page. Add a specific reference and the benefit of your proposed resource.",
-            ],
-            [
-              "Build and refine",
-              "Build the draft, compare subject options, and edit the message. Optional settings add names, tone, and one follow-up.",
-            ],
-            [
-              "Download and review",
-              "Save the current text as TXT or editable DOCX. Confirm links, claims, recipient preferences, and relevance before sending separately.",
-            ],
-          ].map(([heading, body], i) => (
-            <li
-              key={heading}
-              className="rounded-2xl bg-slate-50 p-6 dark:bg-slate-900"
-            >
-              <span className="font-black text-[#3452d1] dark:text-blue-200">
-                0{i + 1}
-              </span>
-              <h3 className="mt-3 text-lg font-bold">{heading}</h3>
-              <p className={text}>{body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <section className={`${section} grid gap-7 lg:grid-cols-2`}>
-        <div className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700">
-          <h2 className="text-2xl font-extrabold">
-            Give the recipient something concrete to assess
-          </h2>
-          <p className={text}>
-            A resource list about editorial planning might benefit from an
-            editable update worksheet. A broad product homepage may not meet
-            that same need.
-          </p>
-          <p className={text}>
-            Name the section and describe the task your resource supports.
-            Remove generic praise, unsupported claims, and details unrelated to
-            the recipient’s page.
-          </p>
-          <p className={text}>
-            The builder preserves your supplied information. It cannot decide
-            whether your statement is accurate or your page deserves a
-            reference.
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700">
-          <h2 className="text-2xl font-extrabold">
-            Keep follow-ups considered and separate
-          </h2>
-          <p className={text}>
-            An optional follow-up is a draft for later review. Its wording
-            assumes that you already sent the initial message.
-          </p>
-          <p className={text}>
-            Check the recipient’s preferences and your own sending context. A
-            decline is a reason to stop, rather than send a different version
-            repeatedly.
-          </p>
-          <p className={text}>
-            This tool does not provide legal clearance, assess deliverability,
-            schedule messages, or calculate the best time to contact someone.
-          </p>
-        </div>
-      </section>
-      <section className={section}>
-        <div className="rounded-3xl border border-[#5271ff]/30 bg-[#5271ff]/5 p-7 sm:p-9">
-          <h2 className="text-2xl font-extrabold">
-            Keep control of the final wording
-          </h2>
-          <p className={text}>
-            Subject suggestions and draft text are starting points. Edit them to
-            fit your voice, relationship, and resource, then verify every claim.
-          </p>
-          <p className={text}>
-            Input changes do not silently rewrite your edited draft. Rebuild
-            when you want a new version, or export the wording you already
-            refined.
-          </p>
-          <p className={text}>
-            Draft processing stays in the browser. No AI key, mailbox
-            connection, or contact list is required by this builder.
-          </p>
-        </div>
-      </section>
-      <ToolFaq title="Outreach drafting questions" faqs={faqs} />
-      <aside className={section} aria-label="Related tools">
-        <h2 className="text-2xl font-extrabold">
-          Check the evidence before writing
-        </h2>
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          {[
-            [
-              "broken-link-opportunity-finder",
-              "Broken Link Opportunity Finder",
-              "Inspect supplied resource pages for missing external destinations.",
-            ],
-            [
-              "unlinked-brand-mention-checker",
-              "Unlinked Brand Mention Checker",
-              "Review a brand reference and its surrounding link context.",
-            ],
-          ].map(([slug, name, body]) => (
-            <Link
-              key={slug}
-              href={`/tools/${slug}`}
-              className="rounded-2xl border border-slate-200 p-6 hover:border-[#5271ff] focus-visible:outline-[#5271ff] dark:border-slate-700"
-            >
-              <h3 className="text-lg font-bold">{name}</h3>
-              <p className={text}>{body}</p>
-            </Link>
-          ))}
-        </div>
-      </aside>
-    </div>
+          ],
+        }}
+        guidance={{
+          eyebrow: "2026 Outreach Deliverability & Reply Playbook",
+          heading: "High-Reply Outreach Habits vs. Spam-Folder Triggers",
+          practicesTitle: "How to Earn Replies Respectfully at Any Scale",
+          practices: [
+            {
+              title: "Pitch the Actual Author or Section Editor, Never info@",
+              body: "A specific person who owns the article can make a 30-second CMS edit—generic contact inboxes rarely reach editorial teams.",
+            },
+            {
+              title: "Send Plain Text Under 120 Words With Specific Subject Lines",
+              body: "Plain-text notes land in the Primary inbox and read like a peer-to-peer message; skip 'Quick question' or 'Link exchange?' subjects.",
+            },
+            {
+              title: "Lead With Verified Evidence Before Asking for Anything",
+              body: "Confirm broken links in a browser and read the exact paragraph you reference—editors spot fake mail-merge praise instantly.",
+            },
+            {
+              title: "Cap Follow-Ups at One Polite Nudge After 5–7 Days",
+              body: "One brief follow-up meaningfully lifts replies; three or four automated bumps trigger spam reports and hurt domain reputation.",
+            },
+          ],
+          mistakesTitle: "Outreach Mistakes to Avoid",
+          mistakes: [
+            "Mentioning SEO jargon like 'high DR', 'dofollow link', or 'link juice' to real editors and journalists.",
+            "Pasting generic praise ('Love your awesome blog!') copied from a site's homepage without referencing the actual page.",
+            "Pitching a broad commercial homepage when the article needs a specific template, calculator, or tutorial.",
+            "Sending hundreds of unvetted blasts per day from an unwarmed inbox—keep daily volume low and hyper-relevant.",
+          ],
+          sourceUrl:
+            "https://developers.google.com/search/docs/essentials/spam-policies#link-spam",
+          sourceLabel: "Google Search Central: Link Spam Policies",
+          internalGuideHref: "/ai-seo",
+          internalGuideLabel: "Explore White-Hat Link Outreach Guides",
+        }}
+        useCases={{
+          eyebrow: "Who Uses This Outreach Builder",
+          heading: "Six Practical Link Outreach & Partnership Workflows",
+          items: [
+            {
+              title: "Unlinked Brand Mention Reclamation",
+              body: "Turn verified articles mentioning your product name into clean, 30-second clickable link requests.",
+            },
+            {
+              title: "Broken-Link Fix-First Outreach",
+              body: "Pair confirmed HTTP 404/410 findings from resource lists with concise replacement notes.",
+            },
+            {
+              title: "Tool, Template & Roundup Inclusion Pitches",
+              body: "Pitch free calculators, worksheets, or comparison guides to actively maintained industry roundups.",
+            },
+            {
+              title: "Agency Client Outreach Approval Packets",
+              body: "Export editable Word (.docx) email drafts so clients can approve tone and positioning before campaigns launch.",
+            },
+            {
+              title: "Founder-Led Partnership & Integration Outreach",
+              body: "Write crisp, peer-to-peer plain-text notes without hiring a PR agency or subscribing to cold-email suites.",
+            },
+            {
+              title: "Post-Publish Content Promotion Sprints",
+              body: "Notify experts, cited sources, and relevant newsletter curators whenever you publish a new benchmark or guide.",
+            },
+          ],
+        }}
+        studioPromo={{
+          badge: "MY DIY STUDIO · AI Content Writer & On-Page Studio",
+          headline: "Make Sure the Page You Pitch Deserves the Editorial Link",
+          description:
+            "Even the sharpest outreach email fails if the destination URL is thin. Strengthen your target guides in the AI Content Writer and verify page quality in On-Page Studio before pitching.",
+          primaryHref: "/studio/writer",
+          primaryLabel: "Open AI Content Writer",
+          secondaryHref: "/studio/on-page",
+          secondaryLabel: "Open On-Page Studio",
+          highlights: [
+            "Upgrade target guides with original examples, tables, and clear takeaways",
+            "Confirm your pitched URL loads cleanly with spotless on-page structure",
+            "Keep content quality and off-page outreach working together",
+          ],
+          quickLinks: [
+            { href: "/studio/writer", label: "AI Content Writer" },
+            { href: "/studio/on-page", label: "On-Page Studio" },
+            { href: "/studio/keywords", label: "Keyword Studio" },
+          ],
+        }}
+        relatedTools={{
+          heading: "Gather Verified Evidence First With 6 Related Free Tools",
+          intro:
+            "Find broken links, check unlinked brand mentions, spot competitor link gaps, vet publishers, and verify live links.",
+          tools: [
+            {
+              slug: "broken-link-opportunity-finder",
+              label: "Broken Link Opportunity Finder",
+              why: "Scan resource pages for confirmed HTTP 404/410 links and anchor context before drafting a fix-first email.",
+            },
+            {
+              slug: "unlinked-brand-mention-checker",
+              label: "Unlinked Brand Mention Checker",
+              why: "Verify exact brand mentions and surrounding context before requesting a clickable link.",
+            },
+            {
+              slug: "competitor-backlink-gap-analyzer",
+              label: "Competitor Backlink Gap Analyzer",
+              why: "Build a vetted shortlist of publishers already linking to 2–5 of your direct niche peers.",
+            },
+            {
+              slug: "journalist-pitch-builder",
+              label: "Journalist Pitch Builder",
+              why: "Switch to newsroom-ready quotes and 3 editorial angles when pitching Connectively, HARO, or Qwoted reporters.",
+            },
+            {
+              slug: "link-placement-quality-checker",
+              label: "Link Placement Quality Checker",
+              why: "Confirm a target publication has real editorial standards and topical fit before spending outreach time.",
+            },
+            {
+              slug: "backlink-verification-tool",
+              label: "Backlink Verification Tool",
+              why: "Verify live link placement, anchor text, and rel attributes once an editor accepts your suggestion.",
+            },
+          ],
+        }}
+        promptCards={{
+          eyebrow: "Free AI Prompt Packs",
+          heading: "Prompt Playbooks for Personalization & Follow-Up Polish",
+          intro:
+            "Use structured prompts to sharpen value propositions, tighten cold emails under 100 words, and craft natural follow-ups.",
+          cards: [
+            {
+              badge: "ON-PAGE SEO",
+              title: "On-Page & Resource Pitch Value Prompts",
+              desc: "Distill your guide or tool's single strongest reader benefit into one crisp, verifiable sentence.",
+              image: "/prompts/on-page-seo-content-writing-prompts-hero-v2.webp",
+              snippet:
+                "Summarize the #1 concrete task our resource at [URL] helps readers finish faster—in one plain sentence with zero marketing fluff...",
+              href: "/prompts/on-page-seo-content-writing-prompts",
+              cta: "Open On-Page Prompts",
+            },
+            {
+              badge: "AEO & GEO",
+              title: "AI Search (AEO / GEO) Brand Citation Prompts",
+              desc: "Frame roundup and unlinked-mention pitches so they highlight clear entity positioning and factual utility.",
+              image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+              snippet:
+                "Tighten this outreach draft to under 95 words while keeping the exact article reference, reader benefit, and calm peer tone...",
+              href: "/prompts/ai-search-aeo-geo-visibility-prompts",
+              cta: "Open AEO / GEO Prompts",
+            },
+            {
+              badge: "TOPICAL AUTHORITY",
+              title: "Topic Clustering & Resource Promotion Prompts",
+              desc: "Match each pillar guide or free tool in your cluster to the best outreach angle (resource, broken link, or mention).",
+              image: "/prompts/topic-clustering-topical-authority-prompts-hero-v2.webp",
+              snippet:
+                "For these 6 pillar pages and free tools, recommend the single strongest white-hat outreach angle and target audience for each...",
+              href: "/prompts/topic-clustering-topical-authority-prompts",
+              cta: "Open Clustering Prompts",
+            },
+          ],
+        }}
+        guideCards={{
+          eyebrow: "Editorial Guides & Playbooks",
+          heading: "Build Real Editorial Relationships & Durable Backlinks",
+          intro:
+            "Read practical guides on white-hat link outreach, resource hubs, and tracking organic ranking lifts.",
+          cards: [
+            {
+              category: "AI SEO Hub",
+              title: "What to Do After Keyword Research: White-Hat Link Outreach",
+              summary:
+                "Promote your best guides and tools with evidence-first outreach that earns lasting editorial links.",
+              image: "/images/articles/what-to-do-after-keyword-research.jpg",
+              author: "Sufian Mustafa",
+              href: "/ai-seo",
+              cta: "Read AI SEO Hub",
+            },
+            {
+              category: "SEO Guides",
+              title: "How to Check Google Rankings After Outreach Wins",
+              summary:
+                "Track target-page keyword movement in Search Console to measure which outreach angles actually move rankings.",
+              image: "/images/articles/check-google-keyword-rankings.jpg",
+              author: "Sufian Mustafa",
+              href: "/guides",
+              cta: "Browse SEO Guides",
+            },
+            {
+              category: "AI Tools Workflow",
+              title: "Free Browser White-Hat Outreach & Link QA Stack",
+              summary:
+                "Combine broken-link discovery, outreach drafting, and live backlink verification with zero login.",
+              image: "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
+              author: "Sufian Mustafa",
+              href: "/ai-tools",
+              cta: "Explore AI Tools Hub",
+            },
+          ],
+        }}
+        faqTitle="Personalized Outreach Email Builder FAQ"
+        faqs={faqs}
+      />
+    </>
   );
 }
