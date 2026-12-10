@@ -1,7 +1,8 @@
 "use client";
 
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { tryAcquireStudioActionLock } from "@/lib/studio/action-lock";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -534,36 +535,45 @@ export default function StudioKeywordsClient() {
     }));
   };
 
+  const bulkScheduleLockRef = useRef(false);
+
   const handleScheduleInPlanner = async (item: SavedKeywordItem) => {
-    if (!await updateSavedKeyword(item, "planned")) return;
-    const due = new Date(Date.now() + 3 * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
-    addPlannerItemOptimistic({
-      id: `plan-${Date.now()}`,
-      siteId: item.siteId,
-      title: item.suggestedTitle,
-      targetKeyword: item.keyword,
-      dueDate: due,
-      status: "idea",
-      checklist: {
-        keywordLocked: true,
-        outlineReviewed: false,
-        eeatAdded: false,
-        infographicReady: false,
-        internalLinksChecked: false,
-        publishedManually: false,
-      },
-      notes: `Cluster: ${item.clusterName} · Intent: ${item.intent}`,
-      updatedAtIso: new Date().toISOString(),
-    });
-    saveStudioStateOptimistic((prev) => ({
-      ...prev,
-      keywords: prev.keywords.map((k) =>
-        k.id === item.id ? { ...k, status: "planned" } : k,
-      ),
-    }));
-    router.push("/studio/planner");
+    const release = tryAcquireStudioActionLock(`kw-plan:${item.siteId}:${item.id}`, 10_000);
+    if (!release) return;
+    try {
+      if (!await updateSavedKeyword(item, "planned")) return;
+      const due = new Date(Date.now() + 3 * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      addPlannerItemOptimistic({
+        id: `plan-${Date.now()}`,
+        siteId: item.siteId,
+        title: item.suggestedTitle,
+        targetKeyword: item.keyword,
+        dueDate: due,
+        status: "idea",
+        checklist: {
+          keywordLocked: true,
+          outlineReviewed: false,
+          eeatAdded: false,
+          infographicReady: false,
+          internalLinksChecked: false,
+          publishedManually: false,
+        },
+        notes: `Cluster: ${item.clusterName} · Intent: ${item.intent}`,
+        sourceKeywordId: item.id,
+        updatedAtIso: new Date().toISOString(),
+      });
+      saveStudioStateOptimistic((prev) => ({
+        ...prev,
+        keywords: prev.keywords.map((k) =>
+          k.id === item.id ? { ...k, status: "planned" } : k,
+        ),
+      }));
+      router.push("/studio/planner");
+    } finally {
+      release();
+    }
   };
 
   const handleDeleteKeyword = async (item: SavedKeywordItem) => {
@@ -1276,6 +1286,13 @@ export default function StudioKeywordsClient() {
                     type="button"
                     disabled={bulkSaving}
                     onClick={async () => {
+                      if (bulkScheduleLockRef.current || bulkSaving) return;
+                      const release = tryAcquireStudioActionLock(
+                        `kw-bulk-schedule:${activeSite?.id || "general"}`,
+                        15_000,
+                      );
+                      if (!release) return;
+                      bulkScheduleLockRef.current = true;
                       setBulkSaving(true);
                       try {
                         const selectedList = siteKeywords.filter((k) =>
@@ -1316,6 +1333,7 @@ export default function StudioKeywordsClient() {
                               publishedManually: false,
                             },
                             notes: `Cluster: ${kw.clusterName} · Intent: ${kw.intent} (${role})`,
+                            sourceKeywordId: kw.id,
                             updatedAtIso: new Date().toISOString(),
                           });
                         });
@@ -1333,7 +1351,9 @@ export default function StudioKeywordsClient() {
                         setBulkModalOpen(false);
                         router.push(`/studio/planner?view=calendar&date=${encodeURIComponent(bulkStartDate)}`);
                       } finally {
+                        bulkScheduleLockRef.current = false;
                         setBulkSaving(false);
+                        release();
                       }
                     }}
                     className={STUDIO_TOKENS.primaryBtn}
