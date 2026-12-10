@@ -192,6 +192,13 @@ export interface DeterministicSeoScorecard {
   checks: DeterministicSeoCheckItem[];
 }
 
+export interface ArticleTrashMeta {
+  deletedAtIso: string;
+  trashExpiresAtIso: string;
+  permanentlyDeletedAtIso?: string;
+  dbPurgeAfterIso?: string;
+}
+
 export interface CanonicalBlogProjectState {
   projectId: string;
   projectTitle: string;
@@ -214,6 +221,7 @@ export interface CanonicalBlogProjectState {
   eeatCitations: EeatCitationSlot[];
   distributionPack: OmnichannelDistributionPack;
   scorecard?: DeterministicSeoScorecard;
+  trashMeta?: ArticleTrashMeta;
   signedByArchitect: string;
 }
 

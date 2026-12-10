@@ -38,6 +38,7 @@ export interface StudioArticleEntry {
   primaryKeyword: string;
   siteUrl: string;
   siteId?: string;
+  createdAtIso?: string;
   updatedAtIso: string;
   wordCount: number;
   sectionCount: number;
@@ -46,6 +47,8 @@ export interface StudioArticleEntry {
   job?: WriterJobSummary;
   backgroundCheckpoint?: string;
   checkpointStatus?: "paused" | "failed";
+  deletedAtIso?: string;
+  trashExpiresAtIso?: string;
 }
 
 export const STUDIO_PUBLISHED_ARTICLES_KEY = "doitwithai_studio_published_articles_v1";
@@ -152,8 +155,9 @@ function isMeaningfulProject(title: string, keyword: string): boolean {
 export async function loadStudioArticleLibrary(
   site: ConnectedStudioSite | null,
   sites: readonly ConnectedStudioSite[],
+  options: { includeTrashed?: boolean } = {},
 ): Promise<StudioArticleEntry[]> {
-  const summaries = await listSavedBlogProjects();
+  const summaries = await listSavedBlogProjects({ includeTrashed: options.includeTrashed });
   const publishedIds = getPublishedArticleIds(site?.id);
   // The old publication index is keyed by unique project ID. Read only IDs
   // belonging to this scope and persist them with the scoped publication flags.
@@ -191,6 +195,7 @@ export async function loadStudioArticleLibrary(
           primaryKeyword: keyword,
           siteUrl: project.brandSiteUrl || "",
           siteId: writerState.studioWebsite?.id,
+          createdAtIso: project.createdAtIso || project.updatedAtIso || summary.updatedAtIso,
           updatedAtIso: project.updatedAtIso || summary.updatedAtIso,
           wordCount,
           sectionCount: project.sections?.length || 0,
@@ -198,6 +203,8 @@ export async function loadStudioArticleLibrary(
           status,
           backgroundCheckpoint: writerState.backgroundCheckpoint,
           checkpointStatus: runStatus === "paused" || runStatus === "failed" ? runStatus : undefined,
+          deletedAtIso: project.trashMeta?.deletedAtIso || summary.deletedAtIso,
+          trashExpiresAtIso: project.trashMeta?.trashExpiresAtIso || summary.trashExpiresAtIso,
         };
       } catch {
         return null;
