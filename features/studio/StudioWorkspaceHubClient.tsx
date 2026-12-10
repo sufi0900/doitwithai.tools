@@ -14,8 +14,11 @@ import {
   KeyRound,
   Link2,
   Loader2,
+  Mail,
   Plus,
+  Share2,
   ShieldCheck,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
@@ -35,6 +38,7 @@ import {
   syncKeywordsToCloud,
   syncSiteToCloud,
 } from "@/lib/studio/cloud-sync-client";
+import { isBrandProfileSite } from "@/lib/studio/site-scope";
 import {
   createDefaultStudioState,
   loadStudioState,
@@ -207,23 +211,32 @@ export default function StudioWorkspaceHubClient() {
   return (
     <StudioPageCanvas>
       <StudioPageHeader
-        title="Your Websites & Studios"
-        subtitle="Select a connected website to open its dedicated SEO & Content Writer dashboard."
+        title="Your Workspaces & Studios"
+        subtitle="Select a connected website or Brand Profile to open its dedicated Content Writer & SEO dashboard."
         actions={
-          studio.sites.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => setShowQuickConnect((prev) => !prev)}
-              className={STUDIO_TOKENS.primaryBtn}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/studio/onboarding?mode=brand-profile"
+              className={STUDIO_TOKENS.secondaryBtn}
             >
-              <Plus size={14} />
-              <span>{showQuickConnect ? "Hide Connect Form" : "Connect Website"}</span>
-            </button>
-          ) : undefined
+              <Sparkles size={14} className="text-amber-500" />
+              <span>Create Brand Profile</span>
+            </Link>
+            {studio.sites.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowQuickConnect((prev) => !prev)}
+                className={STUDIO_TOKENS.primaryBtn}
+              >
+                <Plus size={14} />
+                <span>{showQuickConnect ? "Hide Connect Form" : "Connect Website"}</span>
+              </button>
+            )}
+          </div>
         }
       />
 
-      {/* SECTION 1: CONNECTED WEBSITES */}
+      {/* SECTION 1: CONNECTED WORKSPACES */}
       <section aria-labelledby="connected-websites-heading">
         <div className="mb-4 flex items-center justify-between gap-2">
           <div>
@@ -231,15 +244,14 @@ export default function StudioWorkspaceHubClient() {
               id="connected-websites-heading"
               className="text-sm font-semibold text-slate-900 dark:text-white"
             >
-              Connected Websites
+              Connected Websites &amp; Brand Profiles
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Click a website to enter its Content Writer, Keyword, On-Page,
-              Technical &amp; Off-Page SEO workspace.
+              Click a workspace to enter its Content Writer, Keyword, Planner, Social, Email, and SEO tools.
             </p>
           </div>
           <span className="tabular-nums rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-300">
-            {studio.sites.length} {studio.sites.length === 1 ? "site" : "sites"}
+            {studio.sites.length} {studio.sites.length === 1 ? "workspace" : "workspaces"}
           </span>
         </div>
 
@@ -261,12 +273,21 @@ export default function StudioWorkspaceHubClient() {
                     checks in real time.
                   </p>
                 </div>
-                <Link
-                  href="/studio/onboarding"
-                  className="text-xs font-medium text-[#3B5BDB] hover:underline dark:text-[#4F6BFF]"
-                >
-                  Advanced setup options
-                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/studio/onboarding?mode=brand-profile"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:underline dark:text-amber-300"
+                  >
+                    <Sparkles size={12} />
+                    <span>No website yet? Create Brand Profile</span>
+                  </Link>
+                  <Link
+                    href="/studio/onboarding"
+                    className="text-xs font-medium text-[#3B5BDB] hover:underline dark:text-[#4F6BFF]"
+                  >
+                    Advanced setup options
+                  </Link>
+                </div>
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-12">
@@ -366,16 +387,17 @@ export default function StudioWorkspaceHubClient() {
           </div>
         )}
 
-        {/* Connected Website Cards Grid */}
+        {/* Connected Workspace Cards Grid */}
         {studio.sites.length > 0 && (
           <div className="grid gap-4 md:grid-cols-2">
             {studio.sites.map((site) => {
+              const isProfile = isBrandProfileSite(site);
               const siteKeywords = studio.keywords.filter(
                 (k) => k.siteId === site.id,
               );
-              const cleanHost = site.url
-                .replace(/^https?:\/\//, "")
-                .replace(/\/$/, "");
+              const cleanHost = isProfile
+                ? site.niche || "Brand Profile · No website attached"
+                : site.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
               const healthScore = site.auditSnapshot?.overallScore;
 
               return (
@@ -411,17 +433,35 @@ export default function StudioWorkspaceHubClient() {
                       </button>
 
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
-                          Connected Domain
-                        </span>
+                        {isProfile ? (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-200">
+                            <Sparkles size={10} aria-hidden="true" />
+                            Brand Profile
+                          </span>
+                        ) : (
+                          <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
+                            Connected Domain
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={async () => {
+                            const query = site.id
+                              ? `id=${encodeURIComponent(site.id)}`
+                              : `url=${encodeURIComponent(site.url)}`;
                             const response = await authorizedWebsiteFetch(
-                              `/api/studio/cloud/sites?url=${encodeURIComponent(site.url)}`, { method: "DELETE" }
+                              `/api/studio/cloud/sites?${query}`,
+                              { method: "DELETE" },
                             ).catch(() => null);
                             if (response?.ok) removeConnectedSite(site.id);
-                            else setConnectError({ code: "DISCONNECT_FAILED", message: "Could not disconnect this website. Please try again.", status: response?.status ?? 0, retryable: true });
+                            else
+                              setConnectError({
+                                code: "DISCONNECT_FAILED",
+                                message:
+                                  "Could not remove this workspace. Please try again.",
+                                status: response?.status ?? 0,
+                                retryable: true,
+                              });
                           }}
                           title="Remove from hub"
                           className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
@@ -445,24 +485,47 @@ export default function StudioWorkspaceHubClient() {
                           Article Ideas
                         </p>
                       </div>
-                      <div>
-                        <p className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
-                          {site.sitemapUrls.length}
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Sitemap URLs
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
-                          {typeof healthScore === "number"
-                            ? `${healthScore}/100`
-                            : "Ready"}
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          SEO Pulse
-                        </p>
-                      </div>
+                      {isProfile ? (
+                        <>
+                          <div>
+                            <p className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                              {site.socialProfiles?.length || 0}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Social Channels
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+                              Brand Mode
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              No Domain Yet
+                            </p>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div>
+                            <p className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                              {site.sitemapUrls.length}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Sitemap URLs
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                              {typeof healthScore === "number"
+                                ? `${healthScore}/100`
+                                : "Ready"}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              SEO Pulse
+                            </p>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -477,7 +540,9 @@ export default function StudioWorkspaceHubClient() {
                     >
                       <span className="flex items-center gap-2">
                         <FilePenLine size={14} />
-                        Open Content Writer &amp; SEO Dashboard
+                        {isProfile
+                          ? "Open Content Writer & Brand Studio"
+                          : "Open Content Writer & SEO Dashboard"}
                       </span>
                       <ArrowRight size={14} />
                     </button>
@@ -501,33 +566,70 @@ export default function StudioWorkspaceHubClient() {
                       >
                         <KeyRound size={11} /> Keywords
                       </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleOpenSiteDashboard(site.id, "/studio/on-page")
-                        }
-                        className={STUDIO_TOKENS.ghostBtn}
-                      >
-                        <FileSearch size={11} /> On-Page
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleOpenSiteDashboard(site.id, "/studio/technical")
-                        }
-                        className={STUDIO_TOKENS.ghostBtn}
-                      >
-                        <ShieldCheck size={11} /> Technical
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleOpenSiteDashboard(site.id, "/studio/off-page")
-                        }
-                        className={STUDIO_TOKENS.ghostBtn}
-                      >
-                        <Link2 size={11} /> Off-Page
-                      </button>
+                      {isProfile ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleOpenSiteDashboard(site.id, "/studio/social")
+                            }
+                            className={STUDIO_TOKENS.ghostBtn}
+                          >
+                            <Share2 size={11} /> Social
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleOpenSiteDashboard(site.id, "/studio/email")
+                            }
+                            className={STUDIO_TOKENS.ghostBtn}
+                          >
+                            <Mail size={11} /> Email
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleOpenSiteDashboard(
+                                site.id,
+                                "/studio/overview?attachWebsite=1",
+                              )
+                            }
+                            className={`${STUDIO_TOKENS.ghostBtn} text-amber-700 dark:text-amber-300`}
+                          >
+                            <Globe size={11} /> Connect Website
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleOpenSiteDashboard(site.id, "/studio/on-page")
+                            }
+                            className={STUDIO_TOKENS.ghostBtn}
+                          >
+                            <FileSearch size={11} /> On-Page
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleOpenSiteDashboard(site.id, "/studio/technical")
+                            }
+                            className={STUDIO_TOKENS.ghostBtn}
+                          >
+                            <ShieldCheck size={11} /> Technical
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleOpenSiteDashboard(site.id, "/studio/off-page")
+                            }
+                            className={STUDIO_TOKENS.ghostBtn}
+                          >
+                            <Link2 size={11} /> Off-Page
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -535,7 +637,6 @@ export default function StudioWorkspaceHubClient() {
             })}
           </div>
         )}
-
       </section>
     </StudioPageCanvas>
   );
