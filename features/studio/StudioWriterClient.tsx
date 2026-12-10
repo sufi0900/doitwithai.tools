@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { tryAcquireStudioActionLock } from "@/lib/studio/action-lock";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -474,8 +475,13 @@ export default function StudioWriterClient() {
     }
   };
 
+  const creatingRef = useRef(false);
+
   const handleStartNewArticle = async () => {
-    if (creating) return;
+    if (creatingRef.current || creating) return;
+    const release = tryAcquireStudioActionLock(`writer-new-article:${activeSite?.id || "general"}`, 10_000);
+    if (!release) return;
+    creatingRef.current = true;
     setCreating(true);
     setLibraryError("");
     const launchUrl = window.location.href;
@@ -488,7 +494,9 @@ export default function StudioWriterClient() {
     } catch {
       setLibraryError("Couldn’t create an article in browser storage. Try again.");
     } finally {
+      creatingRef.current = false;
       setCreating(false);
+      release();
     }
   };
 
@@ -1134,6 +1142,12 @@ export default function StudioWriterClient() {
                     type="button"
                     disabled={validPublishTimeOptions.length === 0}
                     onClick={() => {
+                      const release = tryAcquireStudioActionLock(
+                        `writer-publish-schedule:${publishScheduleTarget.projectId}`,
+                        8_000,
+                      );
+                      if (!release) return;
+                      try {
                       const effectiveDate =
                         publishScheduleDate < earliestSlot.dateKey
                           ? earliestSlot.dateKey
@@ -1197,6 +1211,9 @@ export default function StudioWriterClient() {
                       }
                       setPublishScheduleTarget(null);
                       router.push(`/studio/planner?view=calendar&date=${encodeURIComponent(publishScheduleDate)}`);
+                      } finally {
+                        release();
+                      }
                     }}
                     className={STUDIO_TOKENS.primaryBtn}
                   >
