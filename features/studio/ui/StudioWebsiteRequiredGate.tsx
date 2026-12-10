@@ -54,7 +54,7 @@ export function StudioWebsiteRequiredGate({
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-200">
                 <Sparkles size={10} aria-hidden="true" />
-                Brand Profile Mode
+                Custom Workspace Mode
               </span>
             </div>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-300">

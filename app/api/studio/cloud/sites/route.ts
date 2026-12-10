@@ -156,7 +156,7 @@ export async function POST(request: Request) {
       if (!body.niche.trim() && !body.name.trim()) {
         return studioErrorResponse(
           "INVALID_INPUT",
-          "Enter a workspace name and niche for your Brand Profile.",
+          "Enter a workspace name and niche for your Custom Workspace.",
           400,
           { retryable: false },
         );

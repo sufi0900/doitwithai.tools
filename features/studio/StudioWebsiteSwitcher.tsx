@@ -22,7 +22,7 @@ function SiteMark({ name, brandColorHex }: { name: string; brandColorHex?: strin
 
 function siteSubtitle(site: ConnectedStudioSite): string {
   if (isBrandProfileSite(site)) {
-    return site.niche ? `Brand Profile · ${site.niche}` : "Brand Profile";
+    return site.niche ? `Custom · ${site.niche}` : "Custom Workspace";
   }
   return studioSiteDomain(site);
 }
@@ -42,7 +42,7 @@ export default function StudioWebsiteSwitcher({ sites, activeSite, compact, onSe
   const [cursor, setCursor] = useState(-1);
   const query = search.trim().toLowerCase();
   const rows = sites.filter((site) =>
-    `${site.name} ${studioSiteDomain(site)} ${site.niche || ""} ${isBrandProfileSite(site) ? "brand profile" : ""}`
+    `${site.name} ${studioSiteDomain(site)} ${site.niche || ""} ${isBrandProfileSite(site) ? "custom workspace brand profile" : ""}`
       .toLowerCase()
       .includes(query),
   );
@@ -153,7 +153,7 @@ export default function StudioWebsiteSwitcher({ sites, activeSite, compact, onSe
               value={search}
               onChange={(event) => { setSearch(event.target.value); setCursor(-1); }}
               onKeyDown={handleSearchKeys}
-              placeholder="Search websites or brand profiles…"
+              placeholder="Search websites or workspaces…"
               className="h-11 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-slate-500 dark:placeholder:text-slate-400"
             />
           </div>
@@ -176,9 +176,9 @@ export default function StudioWebsiteSwitcher({ sites, activeSite, compact, onSe
                     <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">{siteSubtitle(site)}</span>
                   </span>
                   {isProfile ? (
-                    <span title="Brand Profile (no website attached)" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                    <span title="Custom Workspace (no website attached)" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                       <Sparkles size={9} aria-hidden="true" />
-                      Profile
+                      Custom
                     </span>
                   ) : (
                     <span title="Synced URLs" className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] tabular-nums text-slate-600 dark:bg-white/[0.07] dark:text-slate-300">
@@ -193,7 +193,7 @@ export default function StudioWebsiteSwitcher({ sites, activeSite, compact, onSe
           {!rows.length && <p role="status" className="px-3 pb-3 text-xs text-slate-500 dark:text-slate-400">No workspaces match your search.</p>}
           <div className="flex shrink-0 flex-wrap gap-1 border-t border-slate-100 p-1.5 dark:border-white/10">
             <Link href="/studio/onboarding" onClick={() => close()} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/[0.07]"><Plus size={13} /> Connect Website</Link>
-            <Link href="/studio/onboarding?mode=brand-profile" onClick={() => close()} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/[0.07]"><Sparkles size={13} /> Brand Profile</Link>
+            <Link href="/studio/onboarding?mode=brand-profile" onClick={() => close()} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/[0.07]"><Sparkles size={13} /> Custom Workspace</Link>
             <Link href="/studio" onClick={() => close()} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/[0.07]"><LayoutGrid size={13} /> Hub</Link>
           </div>
         </div>,

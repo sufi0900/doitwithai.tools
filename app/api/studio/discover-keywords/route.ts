@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       if (!body.niche.trim() && !body.focusTopic.trim() && !body.siteName.trim()) {
         return studioErrorResponse(
           "INVALID_INPUT",
-          "Enter a core niche or focus topic to discover keywords for your Brand Profile.",
+          "Enter a core niche or focus topic to discover keywords for your Custom Workspace.",
           400,
           { retryable: false },
         );
