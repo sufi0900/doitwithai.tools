@@ -2,7 +2,7 @@
 const path = require("path");
 
 const nextConfig = {
-  webpack(config, { isServer }) {
+  webpack(config, { isServer, webpack }) {
     // Extraction needs DOM parsing, not the optional native canvas adapter.
     // Keep normal imports for CommonJS test runners; bundle the DOM-only build.
     config.resolve.alias = {
@@ -24,6 +24,21 @@ const nextConfig = {
           },
         ],
       });
+    }
+    if (isServer && webpack?.DefinePlugin) {
+      config.plugins.push(
+        new webpack.DefinePlugin({
+          "process.env.__BUILD_SUPABASE_URL__": JSON.stringify(
+            process.env.NEXT_PUBLIC_SUPABASE_URL || "",
+          ),
+          "process.env.__BUILD_SUPABASE_PUBLISHABLE_KEY__": JSON.stringify(
+            process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "",
+          ),
+          "process.env.__BUILD_SUPABASE_ANON_KEY__": JSON.stringify(
+            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "",
+          ),
+        }),
+      );
     }
     return config;
   },

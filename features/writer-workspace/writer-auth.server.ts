@@ -103,6 +103,11 @@ async function writerAuthConfigs(includePreviewFallback: boolean): Promise<AuthC
   collected.push(...configsFrom(process.env));
   collected.push(
     ...configsFrom({
+      NEXT_PUBLIC_SUPABASE_URL: process.env.__BUILD_SUPABASE_URL__,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.__BUILD_SUPABASE_PUBLISHABLE_KEY__,
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.__BUILD_SUPABASE_ANON_KEY__,
+    }),
+    ...configsFrom({
       NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
       NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
