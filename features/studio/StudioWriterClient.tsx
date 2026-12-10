@@ -37,11 +37,12 @@ import {
   formatCompactDate,
   formatCompactTime,
   formatFullLocalDateTime,
+  getEarliestValidSlot,
   getNextRecommendedSlot,
   getTimeZoneDisplayLabel,
-  localDateTimeToUtcIso,
-  QUARTER_HOUR_OPTIONS,
-  useClientTimeZone,
+  getValidQuarterHourOptionsForDate,
+  useAuthoritativeClock,
+  zonedLocalDateTimeToUtcIso,
 } from "@/lib/studio/local-datetime";
 import { useWorkspace as useAccount } from "@/features/tools-workspace/WorkspaceProvider";
 import writerStyles from "@/features/writer-workspace/workspace.module.css";
@@ -134,19 +135,17 @@ export default function StudioWriterClient() {
   const source = from === "keywords" || from === "planner" ? from : undefined;
   const backTarget = source ? studioOrigins[source] : { href: articleListUrl, label: "Articles" };
   const newArticleTopic = mode === "new" ? standaloneTopic(params.get("topic") || undefined) : "";
-  const viewMode: "table" | "editor" =
-    articleId || mode === "new" || mode === "editor" ? "editor" : "table";
-
+  const viewMode = articleId || mode === "new" ? "editor" : "table";
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
-  const [studioReady, setStudioReady] = useState(false);
+  const [unlimitedTesting, setUnlimitedTesting] = useState(true);
   const [localReady, setLocalReady] = useState(false);
-  const [writingJobs, setWritingJobs] = useState<WriterJobSummary[]>([]);
-  const [jobsSyncState, setJobsSyncState] = useState<"syncing" | "ok" | "auth" | "offline">("syncing");
-  const libraryReady = localReady || jobsSyncState === "ok";
+  const [studioReady, setStudioReady] = useState(false);
+  const [jobsSyncState, setJobsSyncState] = useState<"syncing" | "ok" | "offline" | "auth">("syncing");
+  const libraryReady = localReady;
   const [libraryError, setLibraryError] = useState("");
-  const [unlimitedTesting, setUnlimitedTesting] = useState(false);
+  const [writingJobs, setWritingJobs] = useState<WriterJobSummary[]>([]);
   const [creating, setCreating] = useState(false);
   const [opening, setOpening] = useState<ArticleOpening | null>(null);
   const [openingAttempt, setOpeningAttempt] = useState(0);
@@ -161,14 +160,44 @@ export default function StudioWriterClient() {
   const [tableStatusFilter, setTableStatusFilter] = useState<
     "all" | "in-progress" | "written" | "published"
   >("all");
-  const clientTimeZone = useClientTimeZone();
+  const clock = useAuthoritativeClock();
+  const clientTimeZone = clock.timeZone;
+  const earliestSlot = useMemo(
+    () => getEarliestValidSlot(clock.nowMs, clientTimeZone, 5),
+    [clock.nowMs, clientTimeZone],
+  );
   const [miniCalendarTarget, setMiniCalendarTarget] = useState<{
     projectId: string;
     dateIso: string;
   } | null>(null);
   const [publishScheduleTarget, setPublishScheduleTarget] = useState<StudioArticleEntry | null>(null);
-  const [publishScheduleDate, setPublishScheduleDate] = useState(() => getNextRecommendedSlot([]).dateKey);
-  const [publishScheduleTime, setPublishScheduleTime] = useState("09:00");
+  const [publishScheduleDate, setPublishScheduleDate] = useState(() => earliestSlot.dateKey);
+  const [publishScheduleTime, setPublishScheduleTime] = useState(() => earliestSlot.timeStr);
+
+  const validPublishTimeOptions = useMemo(
+    () => getValidQuarterHourOptionsForDate(publishScheduleDate, clock.nowMs, clientTimeZone, 5),
+    [publishScheduleDate, clock.nowMs, clientTimeZone],
+  );
+
+  useEffect(() => {
+    if (!publishScheduleDate || publishScheduleDate < earliestSlot.dateKey) {
+      setPublishScheduleDate(earliestSlot.dateKey);
+      setPublishScheduleTime(earliestSlot.timeStr);
+      return;
+    }
+    if (
+      validPublishTimeOptions.length > 0 &&
+      !validPublishTimeOptions.some((opt) => opt.value === publishScheduleTime)
+    ) {
+      setPublishScheduleTime(validPublishTimeOptions[0].value);
+    }
+  }, [
+    earliestSlot.dateKey,
+    earliestSlot.timeStr,
+    publishScheduleDate,
+    publishScheduleTime,
+    validPublishTimeOptions,
+  ]);
 
   useEffect(() => {
     setStudio(loadStudioState());
@@ -468,11 +497,21 @@ export default function StudioWriterClient() {
     if (article.job) {
       try {
         await changeWriterJob(article.projectId, "delete");
-      } catch {
-        setLibraryError("Could not delete this background writing job. Try again.");
+        setWritingJobs((previous) => previous.filter((job) => job.projectId !== article.projectId));
+      } catch (error) {
+        if (error instanceof WriterJobApiError && error.isAuthError) {
+          setLibraryError("Sign in to delete the cloud-synced copy of this article.");
+          return;
+        }
+        setLibraryError("Could not delete the server copy. Try again.");
         return;
       }
-      setWritingJobs((prev) => prev.filter((item) => item.projectId !== article.projectId));
+    }
+    const remaining = articles.filter((a) => a.projectId !== article.projectId);
+    if (article.projectId === activeProjectId) {
+      const nextId = remaining[0]?.projectId || "";
+      setActiveWriterProject(nextId, activeSite?.id);
+      setActiveProjectId(nextId);
     }
     try {
       await deleteBlogProject(article.projectId, article.siteId);
@@ -675,8 +714,7 @@ export default function StudioWriterClient() {
             }
           />
 
-          {libraryError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{libraryError}</p>}
-
+          {libraryError && <p role="alert" className="mb-3 text-sm text-rose-700 dark:text-rose-300">{libraryError}</p>}
           <StudioFilterBar
             tabs={[
               { id: "all", label: "All", count: statusCounts.all },
@@ -952,6 +990,9 @@ export default function StudioWriterClient() {
                                     studio.plannerItems
                                       .map((p) => p.scheduledRunAtIso)
                                       .filter((v): v is string => Boolean(v)),
+                                    24,
+                                    clock.nowMs,
+                                    clientTimeZone,
                                   );
                                   setPublishScheduleDate(nextSlot.dateKey);
                                   setPublishScheduleTime(nextSlot.timeStr);
@@ -1042,6 +1083,11 @@ export default function StudioWriterClient() {
                   </p>
                 </div>
 
+                {clock.clockDriftDetected && (
+                  <p className="mt-3 text-[11px] text-amber-700 dark:text-amber-300">
+                    Your device clock differs from network time — target slots are anchored to your live location clock.
+                  </p>
+                )}
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -1049,8 +1095,12 @@ export default function StudioWriterClient() {
                     </label>
                     <input
                       type="date"
+                      min={earliestSlot.dateKey}
                       value={publishScheduleDate}
-                      onChange={(e) => setPublishScheduleDate(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setPublishScheduleDate(!next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next);
+                      }}
                       className={STUDIO_TOKENS.input}
                     />
                   </div>
@@ -1063,7 +1113,7 @@ export default function StudioWriterClient() {
                       onChange={(e) => setPublishScheduleTime(e.target.value)}
                       className={STUDIO_TOKENS.select}
                     >
-                      {QUARTER_HOUR_OPTIONS.map((opt) => (
+                      {validPublishTimeOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
                         </option>
@@ -1082,8 +1132,22 @@ export default function StudioWriterClient() {
                   </button>
                   <button
                     type="button"
+                    disabled={validPublishTimeOptions.length === 0}
                     onClick={() => {
-                      const iso = localDateTimeToUtcIso(publishScheduleDate, publishScheduleTime);
+                      const effectiveDate =
+                        publishScheduleDate < earliestSlot.dateKey
+                          ? earliestSlot.dateKey
+                          : publishScheduleDate;
+                      const effectiveTime = validPublishTimeOptions.some(
+                        (opt) => opt.value === publishScheduleTime,
+                      )
+                        ? publishScheduleTime
+                        : validPublishTimeOptions[0]?.value || earliestSlot.timeStr;
+                      const iso = zonedLocalDateTimeToUtcIso(
+                        effectiveDate,
+                        effectiveTime,
+                        clientTimeZone,
+                      );
                       const existing = studio.plannerItems.find(
                         (item) => item.articleProjectId === publishScheduleTarget.projectId,
                       );
@@ -1094,7 +1158,7 @@ export default function StudioWriterClient() {
                             item.id === existing.id
                               ? {
                                   ...item,
-                                  dueDate: publishScheduleDate,
+                                  dueDate: effectiveDate,
                                   scheduledRunAtIso: iso,
                                   ianaTimeZone: clientTimeZone,
                                   scheduleMode: "publish_target",
@@ -1112,7 +1176,7 @@ export default function StudioWriterClient() {
                           targetKeyword:
                             publishScheduleTarget.primaryKeyword ||
                             publishScheduleTarget.title.toLowerCase(),
-                          dueDate: publishScheduleDate,
+                          dueDate: effectiveDate,
                           scheduledRunAtIso: iso,
                           ianaTimeZone: clientTimeZone,
                           scheduleMode: "publish_target",
