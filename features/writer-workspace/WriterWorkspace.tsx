@@ -938,8 +938,12 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       </div>
     );
 
-  const scheduleGeneration = async (scheduledForIso: string, dateKey: string) => {
-    if (!requireAccount("schedule your article") || !ensureStudioWebsite()) return;
+  const scheduleGeneration = async (
+    scheduledForIso: string,
+    dateKey: string,
+    resolvedTimeZone?: string,
+  ): Promise<boolean> => {
+    if (!requireAccount("schedule your article") || !ensureStudioWebsite()) return false;
     const rawBrief = current.current.rawUserBriefOrSourceText.trim();
     const kw = current.current.keywordCluster.primaryKeyword.trim();
     const effectiveBrief = !rawBrief && kw ? `Topic: ${kw}\nKeyword: ${kw}` : rawBrief;
@@ -948,8 +952,15 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
     }
     const proj = current.current;
     if (backgroundEnabled) {
-      await background.schedule(scheduledForIso, true);
+      const outcome = await background.schedule(scheduledForIso, true);
+      if (!outcome.ok) {
+        if (outcome.isAuthError) {
+          setSignInAction("schedule your article");
+        }
+        return false;
+      }
     }
+    const tz = resolvedTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     addPlannerItemOptimistic({
       id: `plan-${Date.now()}`,
       siteId: studioWorkspaceSite?.id || "general",
@@ -958,7 +969,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       dueDate: dateKey,
       scheduleMode: "auto_generate",
       scheduledRunAtIso: scheduledForIso,
-      ianaTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      ianaTimeZone: tz,
       status: "scheduled",
       checklist: {
         keywordLocked: Boolean(kw),
@@ -973,8 +984,8 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       articleProjectId: proj.projectId,
       updatedAtIso: new Date().toISOString(),
     });
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     setMessage(`Scheduled for ${formatFullLocalDateTime(scheduledForIso, tz)}. View it in Studio Planner → Calendar.`);
+    return true;
   };
 
   const launchGeneration = async (mode: "all" | "plan") => {
