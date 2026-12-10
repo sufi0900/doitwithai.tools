@@ -10,12 +10,15 @@ import {
   Calendar,
   CalendarClock,
   CalendarPlus,
+  Clock,
   Crown,
   FileText,
   Globe,
   Link2,
   Loader2,
+  Lock,
   Mail,
+  Play,
   Plus,
   Search,
   Share2,
@@ -38,10 +41,13 @@ import {
   formatCompactDate,
   formatCompactTime,
   formatFullLocalDateTime,
+  formatScheduleCountdown,
   getEarliestValidSlot,
   getNextRecommendedSlot,
   getTimeZoneDisplayLabel,
   getValidQuarterHourOptionsForDate,
+  getZonedDateTimeParts,
+  isScheduledRunLocked,
   useAuthoritativeClock,
   zonedLocalDateTimeToUtcIso,
 } from "@/lib/studio/local-datetime";
@@ -159,10 +165,29 @@ export default function StudioWriterClient() {
   const [activeProjectId, setActiveProjectId] = useState<string>("");
   const [tableSearch, setTableSearch] = useState("");
   const [tableStatusFilter, setTableStatusFilter] = useState<
-    "all" | "in-progress" | "written" | "published"
+    "all" | "scheduled" | "in-progress" | "written" | "published"
   >("all");
   const clock = useAuthoritativeClock();
   const clientTimeZone = clock.timeZone;
+  const [liveNowMs, setLiveNowMs] = useState<number>(() => clock.nowMs || Date.now());
+  useEffect(() => {
+    if (clock.nowMs > 0) setLiveNowMs(clock.nowMs);
+  }, [clock.nowMs]);
+
+  const hasScheduledJobs = useMemo(
+    () => writingJobs.some((j) => j.status === "scheduled"),
+    [writingJobs],
+  );
+
+  useEffect(() => {
+    if (viewMode !== "table" || !hasScheduledJobs) return;
+    setLiveNowMs(Date.now() + clock.clockOffsetMs);
+    const interval = window.setInterval(() => {
+      setLiveNowMs(Date.now() + clock.clockOffsetMs);
+    }, 10_000);
+    return () => window.clearInterval(interval);
+  }, [viewMode, hasScheduledJobs, clock.clockOffsetMs]);
+
   const earliestSlot = useMemo(
     () => getEarliestValidSlot(clock.nowMs, clientTimeZone, 5),
     [clock.nowMs, clientTimeZone],
@@ -175,9 +200,82 @@ export default function StudioWriterClient() {
   const [publishScheduleDate, setPublishScheduleDate] = useState(() => earliestSlot.dateKey);
   const [publishScheduleTime, setPublishScheduleTime] = useState(() => earliestSlot.timeStr);
 
+  const [rescheduleTarget, setRescheduleTarget] = useState<StudioArticleEntry | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleTime, setRescheduleTime] = useState("09:00");
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState("");
+
+  const publishBookedIsos = useMemo(() => {
+    const excludeId = publishScheduleTarget?.projectId;
+    const isos: string[] = [];
+    for (const job of writingJobs) {
+      if (job.status === "scheduled" && job.scheduledFor && job.projectId !== excludeId) {
+        isos.push(job.scheduledFor);
+      }
+    }
+    for (const item of studio.plannerItems) {
+      if (
+        item.status === "scheduled" &&
+        item.scheduledRunAtIso &&
+        item.articleProjectId !== excludeId
+      ) {
+        isos.push(item.scheduledRunAtIso);
+      }
+    }
+    return isos;
+  }, [writingJobs, studio.plannerItems, publishScheduleTarget?.projectId]);
+
   const validPublishTimeOptions = useMemo(
-    () => getValidQuarterHourOptionsForDate(publishScheduleDate, clock.nowMs, clientTimeZone, 5),
-    [publishScheduleDate, clock.nowMs, clientTimeZone],
+    () =>
+      getValidQuarterHourOptionsForDate(
+        publishScheduleDate,
+        clock.nowMs,
+        clientTimeZone,
+        5,
+        publishBookedIsos,
+      ),
+    [publishScheduleDate, clock.nowMs, clientTimeZone, publishBookedIsos],
+  );
+  const availablePublishOptions = useMemo(
+    () => validPublishTimeOptions.filter((opt) => !opt.booked),
+    [validPublishTimeOptions],
+  );
+
+  const rescheduleBookedIsos = useMemo(() => {
+    const excludeId = rescheduleTarget?.projectId;
+    const isos: string[] = [];
+    for (const job of writingJobs) {
+      if (job.status === "scheduled" && job.scheduledFor && job.projectId !== excludeId) {
+        isos.push(job.scheduledFor);
+      }
+    }
+    for (const item of studio.plannerItems) {
+      if (
+        item.status === "scheduled" &&
+        item.scheduledRunAtIso &&
+        item.articleProjectId !== excludeId
+      ) {
+        isos.push(item.scheduledRunAtIso);
+      }
+    }
+    return isos;
+  }, [writingJobs, studio.plannerItems, rescheduleTarget?.projectId]);
+
+  const validRescheduleTimeOptions = useMemo(
+    () =>
+      getValidQuarterHourOptionsForDate(
+        rescheduleDate,
+        clock.nowMs,
+        clientTimeZone,
+        5,
+        rescheduleBookedIsos,
+      ),
+    [rescheduleDate, clock.nowMs, clientTimeZone, rescheduleBookedIsos],
+  );
+  const availableRescheduleOptions = useMemo(
+    () => validRescheduleTimeOptions.filter((opt) => !opt.booked),
+    [validRescheduleTimeOptions],
   );
 
   useEffect(() => {
@@ -187,18 +285,154 @@ export default function StudioWriterClient() {
       return;
     }
     if (
-      validPublishTimeOptions.length > 0 &&
-      !validPublishTimeOptions.some((opt) => opt.value === publishScheduleTime)
+      availablePublishOptions.length > 0 &&
+      !availablePublishOptions.some((opt) => opt.value === publishScheduleTime)
     ) {
-      setPublishScheduleTime(validPublishTimeOptions[0].value);
+      setPublishScheduleTime(availablePublishOptions[0].value);
     }
   }, [
     earliestSlot.dateKey,
     earliestSlot.timeStr,
     publishScheduleDate,
     publishScheduleTime,
-    validPublishTimeOptions,
+    availablePublishOptions,
   ]);
+
+  useEffect(() => {
+    if (!rescheduleTarget || !rescheduleDate) return;
+    if (rescheduleDate < earliestSlot.dateKey) {
+      setRescheduleDate(earliestSlot.dateKey);
+      setRescheduleTime(earliestSlot.timeStr);
+      return;
+    }
+    if (
+      availableRescheduleOptions.length > 0 &&
+      !availableRescheduleOptions.some((opt) => opt.value === rescheduleTime)
+    ) {
+      setRescheduleTime(availableRescheduleOptions[0].value);
+    }
+  }, [
+    rescheduleTarget,
+    earliestSlot.dateKey,
+    earliestSlot.timeStr,
+    rescheduleDate,
+    rescheduleTime,
+    availableRescheduleOptions,
+  ]);
+
+  const openRescheduleModal = (article: StudioArticleEntry) => {
+    if (article.job?.status !== "scheduled") return;
+    if (isScheduledRunLocked(article.job.scheduledFor, liveNowMs)) return;
+    setRescheduleError("");
+    const currentMs = article.job.scheduledFor ? Date.parse(article.job.scheduledFor) : Number.NaN;
+    let initialDate = earliestSlot.dateKey;
+    let initialTime = earliestSlot.timeStr;
+    if (Number.isFinite(currentMs)) {
+      const parts = getZonedDateTimeParts(currentMs, clientTimeZone);
+      const snappedMin = Math.floor(parts.minute / 15) * 15;
+      const snappedTime = `${String(parts.hour).padStart(2, "0")}:${String(snappedMin).padStart(2, "0")}`;
+      if (parts.dateKey >= earliestSlot.dateKey) {
+        initialDate = parts.dateKey;
+        initialTime = snappedTime;
+      }
+    }
+    setRescheduleDate(initialDate);
+    setRescheduleTime(initialTime);
+    setRescheduleTarget(article);
+  };
+
+  const handleSaveReschedule = async () => {
+    if (!rescheduleTarget || rescheduleBusy || availableRescheduleOptions.length === 0) return;
+    if (isScheduledRunLocked(rescheduleTarget.job?.scheduledFor, liveNowMs)) {
+      setRescheduleError("This scheduled run starts in under 2 minutes and is now locked.");
+      return;
+    }
+    const release = tryAcquireStudioActionLock(`writer-reschedule:${rescheduleTarget.projectId}`, 15_000);
+    if (!release) return;
+    setRescheduleBusy(true);
+    setRescheduleError("");
+    try {
+      const effectiveDate =
+        rescheduleDate < earliestSlot.dateKey ? earliestSlot.dateKey : rescheduleDate;
+      const effectiveTime = availableRescheduleOptions.some((o) => o.value === rescheduleTime)
+        ? rescheduleTime
+        : availableRescheduleOptions[0]?.value || earliestSlot.timeStr;
+      const nextIso = zonedLocalDateTimeToUtcIso(effectiveDate, effectiveTime, clientTimeZone);
+      await changeWriterJob(rescheduleTarget.projectId, "reschedule", nextIso);
+      setWritingJobs((prev) =>
+        prev.map((j) =>
+          j.projectId === rescheduleTarget.projectId
+            ? { ...j, scheduledFor: nextIso, status: "scheduled" }
+            : j,
+        ),
+      );
+      saveStudioStateOptimistic((prev) => ({
+        ...prev,
+        plannerItems: prev.plannerItems.map((item) =>
+          item.articleProjectId === rescheduleTarget.projectId
+            ? {
+                ...item,
+                dueDate: effectiveDate,
+                scheduledRunAtIso: nextIso,
+                ianaTimeZone: clientTimeZone,
+                status: "scheduled",
+                updatedAtIso: new Date().toISOString(),
+              }
+            : item,
+        ),
+      }));
+      notifyStudioArticlesChanged();
+      setRescheduleTarget(null);
+    } catch (err) {
+      setRescheduleError(
+        err instanceof Error
+          ? err.message
+          : "Could not reschedule this article. Please choose another available slot.",
+      );
+    } finally {
+      setRescheduleBusy(false);
+      release();
+    }
+  };
+
+  const handleStartScheduledNow = async () => {
+    if (!rescheduleTarget || rescheduleBusy) return;
+    const release = tryAcquireStudioActionLock(`writer-start-now:${rescheduleTarget.projectId}`, 15_000);
+    if (!release) return;
+    setRescheduleBusy(true);
+    setRescheduleError("");
+    try {
+      await changeWriterJob(rescheduleTarget.projectId, "resume");
+      setWritingJobs((prev) =>
+        prev.map((j) =>
+          j.projectId === rescheduleTarget.projectId
+            ? { ...j, status: "queued", scheduledFor: undefined }
+            : j,
+        ),
+      );
+      saveStudioStateOptimistic((prev) => ({
+        ...prev,
+        plannerItems: prev.plannerItems.map((item) =>
+          item.articleProjectId === rescheduleTarget.projectId
+            ? {
+                ...item,
+                status: "drafting",
+                updatedAtIso: new Date().toISOString(),
+              }
+            : item,
+        ),
+      }));
+      notifyStudioArticlesChanged();
+      setRescheduleTarget(null);
+    } catch (err) {
+      setRescheduleError(
+        err instanceof Error ? err.message : "Could not start writing right now. Try again.",
+      );
+    } finally {
+      setRescheduleBusy(false);
+      release();
+    }
+  };
 
   useEffect(() => {
     setStudio(loadStudioState());
@@ -279,10 +513,20 @@ export default function StudioWriterClient() {
         job,
       });
     }
-    return filterArticlesForSite([...merged.values()], activeSite, studio.sites).sort((a, b) =>
-      Number(isWriterJobActive(b.job?.status)) - Number(isWriterJobActive(a.job?.status)) ||
-      b.updatedAtIso.localeCompare(a.updatedAtIso)
-    );
+    return filterArticlesForSite([...merged.values()], activeSite, studio.sites).sort((a, b) => {
+      const aActive = Number(isWriterJobActive(a.job?.status));
+      const bActive = Number(isWriterJobActive(b.job?.status));
+      if (aActive !== bActive) return bActive - aActive;
+      const aSched = Number(a.job?.status === "scheduled");
+      const bSched = Number(b.job?.status === "scheduled");
+      if (aSched !== bSched) return bSched - aSched;
+      if (aSched && bSched) {
+        const aMs = a.job?.scheduledFor ? Date.parse(a.job.scheduledFor) : Number.POSITIVE_INFINITY;
+        const bMs = b.job?.scheduledFor ? Date.parse(b.job.scheduledFor) : Number.POSITIVE_INFINITY;
+        if (aMs !== bMs) return aMs - bMs;
+      }
+      return b.updatedAtIso.localeCompare(a.updatedAtIso);
+    });
   }, [localArticles, writingJobs, activeSite, studio.sites]);
 
   useEffect(() => {
@@ -302,9 +546,21 @@ export default function StudioWriterClient() {
           setWritingJobs(jobs);
           setJobsSyncState("ok");
           if (viewMode === "table") {
-            nextDelayMs = jobs.some((j) => isWriterJobActive(j.status))
-              ? 3_000
-              : 20_000;
+            const hasActive = jobs.some((j) => isWriterJobActive(j.status));
+            const nowRef = Date.now();
+            const hasImminentScheduled = jobs.some(
+              (j) =>
+                j.status === "scheduled" &&
+                j.scheduledFor &&
+                Date.parse(j.scheduledFor) - nowRef <= 3 * 60_000,
+            );
+            const hasAnyScheduled = jobs.some((j) => j.status === "scheduled");
+            nextDelayMs =
+              hasActive || hasImminentScheduled
+                ? 3_000
+                : hasAnyScheduled
+                  ? 15_000
+                  : 20_000;
           }
         }
       } catch (error) {
@@ -407,24 +663,29 @@ export default function StudioWriterClient() {
   );
 
   const statusCounts = useMemo(() => {
+    let scheduled = 0;
     let inProgress = 0;
     let written = 0;
     let published = 0;
     for (const a of articles) {
-      if (a.status === "published") published++;
+      if (a.job?.status === "scheduled") scheduled++;
+      else if (a.status === "published") published++;
       else if (a.status === "written") written++;
       else inProgress++;
     }
-    return { inProgress, written, published, all: articles.length };
+    return { scheduled, inProgress, written, published, all: articles.length };
   }, [articles]);
 
   const filteredTableArticles = useMemo(() => {
     const q = tableSearch.trim().toLowerCase();
     return articles.filter((a) => {
+      if (tableStatusFilter === "scheduled" && a.job?.status !== "scheduled") {
+        return false;
+      }
       if (
         tableStatusFilter === "in-progress" &&
-        a.status !== "in-progress" &&
-        a.status !== "brief"
+        (a.job?.status === "scheduled" ||
+          (a.status !== "in-progress" && a.status !== "brief"))
       ) {
         return false;
       }
@@ -727,6 +988,11 @@ export default function StudioWriterClient() {
             tabs={[
               { id: "all", label: "All", count: statusCounts.all },
               {
+                id: "scheduled",
+                label: "Scheduled",
+                count: statusCounts.scheduled,
+              },
+              {
                 id: "in-progress",
                 label: "In Progress",
                 count: statusCounts.inProgress,
@@ -783,7 +1049,7 @@ export default function StudioWriterClient() {
             </div>
           ) : (
             <StudioTableShell>
-              <table className="w-full min-w-[760px] lg:min-w-0 divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.08]">
+              <table className="w-full min-w-[840px] xl:min-w-0 divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.08]">
                 <thead className="bg-slate-50/80 text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
                   <tr>
                     <th className="px-4 py-3">Article &amp; Meta Title</th>
@@ -798,7 +1064,11 @@ export default function StudioWriterClient() {
                 <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                   {filteredTableArticles.map((article) => {
                     const running = isWriterJobActive(article.job?.status);
-                    const canPublishToggle = !running && (
+                    const isScheduled = article.job?.status === "scheduled";
+                    const scheduleCountdown = isScheduled
+                      ? formatScheduleCountdown(article.job?.scheduledFor, liveNowMs)
+                      : null;
+                    const canPublishToggle = !running && !isScheduled && (
                       article.status === "written" || article.status === "published"
                     );
                     const bestDateIso = article.job?.scheduledFor || article.updatedAtIso;
@@ -806,7 +1076,7 @@ export default function StudioWriterClient() {
                     const compactTime = formatCompactTime(bestDateIso, clientTimeZone);
                     const fullLocalTitle = formatFullLocalDateTime(bestDateIso, clientTimeZone);
                     const pillDot =
-                      article.job?.status === "scheduled"
+                      isScheduled
                         ? calendarStatuses.scheduled.dot
                         : article.status === "published"
                           ? calendarStatuses.published.dot
@@ -820,7 +1090,7 @@ export default function StudioWriterClient() {
                         onClick={() => openArticle(article.projectId)}
                         className="group cursor-pointer transition hover:bg-slate-50/90 dark:hover:bg-white/[0.03]"
                       >
-                        <td className="max-w-[260px] xl:max-w-[320px] px-4 py-3.5">
+                        <td className="max-w-[240px] xl:max-w-[310px] px-4 py-3.5">
                           <a
                             href={articleUrl(article.projectId)}
                             className="block truncate font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] focus-visible:underline dark:text-white dark:group-hover:text-[#4F6BFF]"
@@ -872,8 +1142,36 @@ export default function StudioWriterClient() {
                         >
                           {running && article.job ? (
                             <JobProgress job={article.job} />
-                          ) : article.job?.status === "scheduled" ? (
-                            <StudioStatusBadge label="Scheduled" tone="accent" />
+                          ) : isScheduled && scheduleCountdown ? (
+                            scheduleCountdown.locked ? (
+                              <span
+                                title={`Locked within 2 minutes of launch (${fullLocalTitle})`}
+                                className="inline-flex flex-col items-start rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-left dark:border-amber-400/30 dark:bg-amber-500/15"
+                              >
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-200">
+                                  <Lock size={11} className="shrink-0" aria-hidden="true" />
+                                  Locked
+                                </span>
+                                <span className="text-[10px] font-medium tabular-nums text-amber-700/90 dark:text-amber-300/90">
+                                  {scheduleCountdown.label}
+                                </span>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openRescheduleModal(article)}
+                                title={`Scheduled for ${fullLocalTitle} — click to reschedule or start now`}
+                                className="group/sched inline-flex flex-col items-start rounded-lg border border-[#4F6BFF]/35 bg-[#4F6BFF]/10 px-2.5 py-1 text-left transition hover:border-[#4F6BFF]/70 hover:bg-[#4F6BFF]/15 dark:border-[#4F6BFF]/40 dark:bg-[#4F6BFF]/15 dark:hover:bg-[#4F6BFF]/25"
+                              >
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B5BDB] dark:text-[#9AABFF]">
+                                  <Clock size={11} className="shrink-0" aria-hidden="true" />
+                                  Scheduled
+                                </span>
+                                <span className="text-[10px] font-medium tabular-nums text-slate-600 group-hover/sched:text-[#3B5BDB] dark:text-slate-300 dark:group-hover/sched:text-white">
+                                  {scheduleCountdown.label}
+                                </span>
+                              </button>
+                            )
                           ) : article.job?.status === "paused" || article.job?.status === "failed" || article.checkpointStatus ? (
                             <StudioStatusBadge
                               label={`${(article.job?.status || article.checkpointStatus) === "paused" ? "Paused" : "Needs attention"}${article.job ? ` · ${article.job.progress}%` : ""}`}
@@ -947,22 +1245,52 @@ export default function StudioWriterClient() {
                                   dateIso: bestDateIso,
                                 })
                               }
-                              title={`View on calendar (${fullLocalTitle})`}
-                              className="group/cal inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50/80 px-2 py-1 text-left transition hover:border-[#4F6BFF]/45 hover:bg-[#4F6BFF]/10 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-[#4F6BFF]/45 dark:hover:bg-[#4F6BFF]/15"
+                              title={
+                                isScheduled
+                                  ? `Pending scheduled run (${fullLocalTitle}) — click to view on calendar`
+                                  : `View on calendar (${fullLocalTitle})`
+                              }
+                              className="group/cal inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50/80 px-2 py-1 text-left transition hover:border-[#4F6BFF]/45 hover:bg-[#4F6BFF]/10 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-[#4F6BFF]/45 dark:hover:bg-[#4F6BFF]/15"
                             >
                               <Calendar
                                 size={12}
                                 className="shrink-0 text-slate-400 transition group-hover/cal:text-[#4F6BFF]"
                               />
                               <span className="leading-tight">
-                                <span className="flex items-center gap-1 text-[11px] font-medium text-slate-700 dark:text-slate-200">
-                                  <span className={`size-1.5 rounded-full ${pillDot}`} />
-                                  {compactDate}
-                                </span>
-                                {compactTime && (
-                                  <span className="block text-[10px] tabular-nums text-slate-400 dark:text-slate-400">
-                                    {compactTime}
-                                  </span>
+                                {isScheduled ? (
+                                  <>
+                                    <span className="flex items-center gap-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                                      <span className={`size-1.5 rounded-full ${pillDot}`} />
+                                      Pending
+                                    </span>
+                                    <span className="block text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
+                                      {compactDate}{compactTime ? ` · ${compactTime}` : ""}
+                                    </span>
+                                  </>
+                                ) : running ? (
+                                  <>
+                                    <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                      <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                                      Writing
+                                    </span>
+                                    {compactTime && (
+                                      <span className="block text-[10px] tabular-nums text-slate-400">
+                                        {compactTime}
+                                      </span>
+                                    )}
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="flex items-center gap-1 text-[11px] font-medium text-slate-700 dark:text-slate-200">
+                                      <span className={`size-1.5 rounded-full ${pillDot}`} />
+                                      {compactDate}
+                                    </span>
+                                    {compactTime && (
+                                      <span className="block text-[10px] tabular-nums text-slate-400 dark:text-slate-400">
+                                        {compactTime}
+                                      </span>
+                                    )}
+                                  </>
                                 )}
                               </span>
                             </button>
@@ -975,13 +1303,13 @@ export default function StudioWriterClient() {
                           className="whitespace-nowrap px-4 py-3.5 text-right"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="inline-flex items-center gap-1">
+                          <div className="inline-flex shrink-0 items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() =>
                                 openArticle(article.projectId)
                               }
-                              className={STUDIO_TOKENS.secondaryBtn}
+                              className={`${STUDIO_TOKENS.secondaryBtn} whitespace-nowrap`}
                             >
                               <span>
                                 {running ? "View progress" :
@@ -1122,7 +1450,7 @@ export default function StudioWriterClient() {
                       className={STUDIO_TOKENS.select}
                     >
                       {validPublishTimeOptions.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
+                        <option key={opt.value} value={opt.value} disabled={Boolean(opt.booked)}>
                           {opt.label}
                         </option>
                       ))}
@@ -1140,7 +1468,7 @@ export default function StudioWriterClient() {
                   </button>
                   <button
                     type="button"
-                    disabled={validPublishTimeOptions.length === 0}
+                    disabled={availablePublishOptions.length === 0}
                     onClick={() => {
                       const release = tryAcquireStudioActionLock(
                         `writer-publish-schedule:${publishScheduleTarget.projectId}`,
@@ -1152,11 +1480,11 @@ export default function StudioWriterClient() {
                         publishScheduleDate < earliestSlot.dateKey
                           ? earliestSlot.dateKey
                           : publishScheduleDate;
-                      const effectiveTime = validPublishTimeOptions.some(
+                      const effectiveTime = availablePublishOptions.some(
                         (opt) => opt.value === publishScheduleTime,
                       )
                         ? publishScheduleTime
-                        : validPublishTimeOptions[0]?.value || earliestSlot.timeStr;
+                        : availablePublishOptions[0]?.value || earliestSlot.timeStr;
                       const iso = zonedLocalDateTimeToUtcIso(
                         effectiveDate,
                         effectiveTime,
@@ -1220,6 +1548,155 @@ export default function StudioWriterClient() {
                     <CalendarClock size={14} />
                     <span>Add to Calendar</span>
                   </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {rescheduleTarget && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[1px]"
+              onClick={() => {
+                if (!rescheduleBusy) setRescheduleTarget(null);
+              }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Reschedule article generation"
+            >
+              <div
+                className={`${STUDIO_TOKENS.card} w-full max-w-md p-5 shadow-2xl`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Reschedule Scheduled Article
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      Choose a new open 15-minute slot ({getTimeZoneDisplayLabel(clientTimeZone)}) or start writing right now.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={rescheduleBusy}
+                    onClick={() => setRescheduleTarget(null)}
+                    aria-label="Close reschedule modal"
+                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+
+                <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.08] dark:bg-white/[0.03]">
+                  <p className="font-semibold text-slate-900 dark:text-white">
+                    {rescheduleTarget.title}
+                  </p>
+                  {rescheduleTarget.job?.scheduledFor && (
+                    <p className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                      <Clock size={12} className="shrink-0 text-[#4F6BFF]" />
+                      <span>
+                        Currently scheduled:{" "}
+                        <strong className="font-medium text-slate-700 dark:text-slate-200">
+                          {formatFullLocalDateTime(rescheduleTarget.job.scheduledFor, clientTimeZone)}
+                        </strong>
+                      </span>
+                    </p>
+                  )}
+                </div>
+
+                {isScheduledRunLocked(rescheduleTarget.job?.scheduledFor, liveNowMs) ? (
+                  <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-800 dark:border-amber-400/30 dark:text-amber-200">
+                    <Lock size={14} className="mt-0.5 shrink-0" />
+                    <span>
+                      This article starts in under 2 minutes — rescheduling is now locked so the background writer launches reliably.
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    {clock.clockDriftDetected && (
+                      <p className="mt-3 text-[11px] text-amber-700 dark:text-amber-300">
+                        Your device clock differs from network time — slots are anchored to your live location clock.
+                      </p>
+                    )}
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                          New Date
+                        </label>
+                        <input
+                          type="date"
+                          min={earliestSlot.dateKey}
+                          value={rescheduleDate}
+                          disabled={rescheduleBusy}
+                          onChange={(e) => {
+                            const next = e.target.value;
+                            setRescheduleDate(
+                              !next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next,
+                            );
+                          }}
+                          className={STUDIO_TOKENS.input}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                          New Time
+                        </label>
+                        <select
+                          value={rescheduleTime}
+                          disabled={rescheduleBusy}
+                          onChange={(e) => setRescheduleTime(e.target.value)}
+                          className={STUDIO_TOKENS.select}
+                        >
+                          {validRescheduleTimeOptions.map((opt) => (
+                            <option key={opt.value} value={opt.value} disabled={Boolean(opt.booked)}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {rescheduleError && (
+                  <p role="alert" className="mt-3 text-xs text-rose-600 dark:text-rose-400">
+                    {rescheduleError}
+                  </p>
+                )}
+
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={rescheduleBusy}
+                    onClick={() => void handleStartScheduledNow()}
+                    className={STUDIO_TOKENS.secondaryBtn}
+                  >
+                    <Play size={13} />
+                    <span>Start Now</span>
+                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={rescheduleBusy}
+                      onClick={() => setRescheduleTarget(null)}
+                      className={STUDIO_TOKENS.secondaryBtn}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        rescheduleBusy ||
+                        availableRescheduleOptions.length === 0 ||
+                        isScheduledRunLocked(rescheduleTarget.job?.scheduledFor, liveNowMs)
+                      }
+                      onClick={() => void handleSaveReschedule()}
+                      className={STUDIO_TOKENS.primaryBtn}
+                    >
+                      <CalendarClock size={14} />
+                      <span>{rescheduleBusy ? "Saving..." : "Save New Time"}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
