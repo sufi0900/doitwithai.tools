@@ -282,7 +282,7 @@ export default function StudioPlannerClient() {
       } else if (
         !activeSite ||
         job.siteId === activeSite.id ||
-        job.siteUrl === activeSite.url
+        (Boolean(activeSite.url) && Boolean(job.siteUrl) && job.siteUrl === activeSite.url)
       ) {
         byId.set(job.projectId, {
           projectId: job.projectId,
