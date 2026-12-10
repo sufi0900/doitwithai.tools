@@ -419,6 +419,18 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     return { ...summary, project };
   }
 
+  private normalizeTopicKey(siteUrl: string | undefined, topic: string | undefined): string {
+    const cleanTopic = (topic || "").trim().toLowerCase().replace(/\s+/g, " ");
+    if (!cleanTopic) return "";
+    let host = (siteUrl || "").trim().toLowerCase();
+    try {
+      if (host) host = new URL(host.startsWith("http") ? host : `https://${host}`).hostname.replace(/^www\./, "");
+    } catch {
+      // Keep raw normalized string if URL parsing fails.
+    }
+    return `${host}::${cleanTopic}`;
+  }
+
   async start(
     owner: string,
     project: Project,
@@ -428,16 +440,58 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     const allSummaries = await this.summaries();
     const active = allSummaries.filter((summary) => isWriterJobActive(summary.status));
     const scheduled = allSummaries.filter((summary) => summary.status === "scheduled");
+    const scheduledMs = options?.scheduledFor
+      ? snapScheduledRunMs(options.scheduledFor, owner)
+      : null;
+
     const existing = await this.storage.get<Job>(jobKey(project.projectId));
     if (existing && (existing.status !== "done" ||
         workspace(project).backgroundCheckpoint !== existing.updatedAt)) {
+      if (existing.status === "scheduled" && scheduledMs !== null && scheduledMs !== existing.runAfter) {
+        const updated: Job = {
+          ...existing,
+          runAfter: scheduledMs,
+          scheduledFor: new Date(scheduledMs).toISOString(),
+          attempts: 0,
+          revision: existing.revision + 1,
+        };
+        return this.write(updated, updated.project, scheduledMs);
+      }
       if (isWriterJobPending(existing.status)) await this.wakeAt(existing.runAfter);
       return view(existing);
     }
 
-    const scheduledMs = options?.scheduledFor
-      ? snapScheduledRunMs(options.scheduledFor, owner)
-      : null;
+    // Cross-tab / multi-project duplicate guard: prevent scheduling or queuing the same
+    // article topic twice for the same site even if two browser tabs created distinct projectIds.
+    const incomingTopicKey = this.normalizeTopicKey(
+      project.brandSiteUrl,
+      project.keywordCluster.primaryKeyword || project.projectTitle,
+    );
+    if (incomingTopicKey) {
+      const duplicateSummary = allSummaries.find(
+        (summary) =>
+          summary.projectId !== project.projectId &&
+          isWriterJobPending(summary.status) &&
+          this.normalizeTopicKey(summary.siteUrl, summary.keyword || summary.title) === incomingTopicKey,
+      );
+      if (duplicateSummary) {
+        const dupJob = await this.storage.get<Job>(jobKey(duplicateSummary.projectId));
+        if (dupJob) {
+          if (dupJob.status === "scheduled" && scheduledMs !== null && scheduledMs !== dupJob.runAfter) {
+            const updated: Job = {
+              ...dupJob,
+              runAfter: scheduledMs,
+              scheduledFor: new Date(scheduledMs).toISOString(),
+              attempts: 0,
+              revision: dupJob.revision + 1,
+            };
+            return this.write(updated, updated.project, scheduledMs);
+          }
+          if (isWriterJobPending(dupJob.status)) await this.wakeAt(dupJob.runAfter);
+          return view(dupJob);
+        }
+      }
+    }
 
     if (scheduledMs !== null) {
       if (scheduled.length >= 15) {

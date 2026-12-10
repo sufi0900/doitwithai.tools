@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { tryAcquireStudioActionLock } from "@/lib/studio/action-lock";
 import {
   ArrowRight,
   Award,
@@ -90,6 +91,7 @@ export function OnboardingGate({
     [clock.nowMs, clientTimeZone],
   );
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const actionInFlightRef = useRef(false);
   const [scheduleDate, setScheduleDate] = useState(() => earliestSlot.dateKey);
   const [scheduleTime, setScheduleTime] = useState(() => earliestSlot.timeStr);
   const [scheduling, setScheduling] = useState(false);
@@ -608,8 +610,21 @@ export function OnboardingGate({
           <button
             type="button"
             className={`${s.btn} ${s.primary}`}
-            disabled={!canLaunch}
-            onClick={() => ensureBriefBeforeLaunch(onGenerateAll)}
+            disabled={!canLaunch || scheduling}
+            onClick={() => {
+              if (actionInFlightRef.current) return;
+              const release = tryAcquireStudioActionLock(`writer-launch:${project.projectId}`, 10_000);
+              if (!release) return;
+              actionInFlightRef.current = true;
+              try {
+                ensureBriefBeforeLaunch(onGenerateAll);
+              } finally {
+                window.setTimeout(() => {
+                  actionInFlightRef.current = false;
+                  release();
+                }, 1200);
+              }
+            }}
           >
             <Sparkles className="w-4 h-4" aria-hidden />
             Generate Full Article
@@ -619,8 +634,21 @@ export function OnboardingGate({
           <button
             type="button"
             className={s.btn}
-            disabled={!canLaunch}
-            onClick={() => ensureBriefBeforeLaunch(onPlanFirst)}
+            disabled={!canLaunch || scheduling}
+            onClick={() => {
+              if (actionInFlightRef.current) return;
+              const release = tryAcquireStudioActionLock(`writer-outline:${project.projectId}`, 10_000);
+              if (!release) return;
+              actionInFlightRef.current = true;
+              try {
+                ensureBriefBeforeLaunch(onPlanFirst);
+              } finally {
+                window.setTimeout(() => {
+                  actionInFlightRef.current = false;
+                  release();
+                }, 1200);
+              }
+            }}
           >
             Build Outline First
           </button>
@@ -697,8 +725,12 @@ export function OnboardingGate({
                 className={`${s.btn} ${s.primary}`}
                 disabled={!canLaunch || scheduling || !scheduleDate || validTimeOptions.length === 0}
                 onClick={() => {
+                  if (actionInFlightRef.current || scheduling) return;
+                  const release = tryAcquireStudioActionLock(`writer-schedule:${project.projectId}`, 20_000);
+                  if (!release) return;
+                  actionInFlightRef.current = true;
+                  setScheduling(true);
                   ensureBriefBeforeLaunch(async () => {
-                    setScheduling(true);
                     try {
                       const effectiveDate =
                         scheduleDate < earliestSlot.dateKey ? earliestSlot.dateKey : scheduleDate;
@@ -715,7 +747,9 @@ export function OnboardingGate({
                         setScheduleOpen(false);
                       }
                     } finally {
+                      actionInFlightRef.current = false;
                       setScheduling(false);
+                      release();
                     }
                   });
                 }}
