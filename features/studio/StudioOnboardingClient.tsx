@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { upsertConnectedSite } from "@/lib/studio/store";
+import { StudioPipelineProgressCard, type StudioPipelineStep } from "./ui";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import { syncKeywordsToCloud, syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
 import { studioApiPost } from "@/lib/studio/studio-api-client";
@@ -50,6 +51,47 @@ const BRAND_SWATCHES = [
   "#EC4899",
   "#8B5CF6",
   "#0EA5E9",
+];
+
+const WEBSITE_ONBOARDING_PIPELINE_STEPS: StudioPipelineStep[] = [
+  {
+    id: "crawl",
+    label: "Fetching website & metadata",
+    detail: "Reading homepage HTML, headings, canonicals, and JSON-LD schema",
+  },
+  {
+    id: "sitemap",
+    label: "Crawling XML sitemap & existing pages",
+    detail: "Indexing live URLs to power internal linking and prevent cannibalization",
+  },
+  {
+    id: "dna",
+    label: "Extracting Brand DNA & niche",
+    detail: "Identifying services, target audience, brand colors, and topical pillars",
+  },
+  {
+    id: "keywords",
+    label: "Researching high-intent keywords",
+    detail: "Synthesizing net-new commercial & informational blog topics",
+  },
+];
+
+const CUSTOM_WORKSPACE_PIPELINE_STEPS: StudioPipelineStep[] = [
+  {
+    id: "profile",
+    label: "Saving custom workspace & Brand DNA",
+    detail: "Storing your niche, target audience, and editorial voice",
+  },
+  {
+    id: "channels",
+    label: "Connecting social & creator context",
+    detail: "Linking your channels and goals across Content Writer & Social tools",
+  },
+  {
+    id: "launch",
+    label: "Launching Keyword Research workspace",
+    detail: "Opening Studio and starting niche keyword discovery",
+  },
 ];
 
 function normalizeCompetitorDomainInput(raw: string): string {
@@ -161,6 +203,7 @@ export default function StudioOnboardingClient() {
     }
 
     setRunningSnapshot(true);
+    let didNavigate = false;
     try {
       const res = await studioApiPost<{
         error?: string;
@@ -238,13 +281,14 @@ export default function StudioOnboardingClient() {
       const connectedSite = { ...newSite, id: cloudSiteId };
       await syncKeywordsToCloud(cloudSiteId, payload.seedKeywords || []);
       upsertConnectedSite(connectedSite, payload.seedKeywords || []);
+      didNavigate = true;
       router.push("/studio/keywords");
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "Could not connect website.",
       );
     } finally {
-      setRunningSnapshot(false);
+      if (!didNavigate) setRunningSnapshot(false);
     }
   };
 
@@ -263,6 +307,7 @@ export default function StudioOnboardingClient() {
     }
 
     setRunningSnapshot(true);
+    let didNavigate = false;
     try {
       const pendingSocial: StudioSocialProfile[] = [...socialProfiles];
       if (socialHandleOrUrl.trim() && pendingSocial.length < 8) {
@@ -289,7 +334,7 @@ export default function StudioOnboardingClient() {
         brandColorHex: brandColorHex || "#5271FF",
         sourceType: "brand-profile",
         coreOfferSummary: cleanNiche.slice(0, 240),
-        businessModel: "Brand Profile",
+        businessModel: "Custom Workspace",
         ...(pendingSocial.length > 0 ? { socialProfiles: pendingSocial } : {}),
         ...(authorAuthorityProfile ? { authorAuthorityProfile } : {}),
         sitemapUrls: [],
@@ -300,43 +345,20 @@ export default function StudioOnboardingClient() {
 
       const { cloudSiteId } = await syncSiteToCloud(newProfile);
       if (!cloudSiteId) {
-        setErrorMsg("Could not save this Brand Profile to your account. Please try again.");
+        setErrorMsg("Could not save this Custom Workspace to your account. Please try again.");
         return;
       }
 
       const savedProfile: ConnectedStudioSite = { ...newProfile, id: cloudSiteId };
-
-      // Best-effort seed keyword discovery for the new Brand Profile
-      let seedKeywords: SavedKeywordItem[] = [];
-      try {
-        const kwRes = await studioApiPost<{
-          keywords?: SavedKeywordItem[];
-        }>("/api/studio/discover-keywords", {
-          workspaceType: "brand_profile",
-          siteName: savedProfile.name,
-          niche: savedProfile.niche,
-          audience: savedProfile.audience,
-          primaryGoal: savedProfile.primaryGoal,
-          focusTopic: savedProfile.niche,
-        }, { timeoutMs: 40_000 });
-        if (!("error" in kwRes) && Array.isArray(kwRes.data.keywords)) {
-          seedKeywords = kwRes.data.keywords;
-        }
-      } catch {
-        // Non-blocking: user can still generate keywords inside /studio/keywords
-      }
-
-      if (seedKeywords.length > 0) {
-        await syncKeywordsToCloud(cloudSiteId, seedKeywords);
-      }
-      upsertConnectedSite(savedProfile, seedKeywords);
-      router.push("/studio/keywords");
+      upsertConnectedSite(savedProfile, []);
+      didNavigate = true;
+      router.push("/studio/keywords?autoDiscover=1");
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "Could not create Brand Profile.",
+        err instanceof Error ? err.message : "Could not create Custom Workspace.",
       );
     } finally {
-      setRunningSnapshot(false);
+      if (!didNavigate) setRunningSnapshot(false);
     }
   };
 
@@ -357,12 +379,12 @@ export default function StudioOnboardingClient() {
         <h1 className="mt-1.5 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
           {mode === "website"
             ? "Connect Your Website to Studio"
-            : "Create a Brand Profile Workspace"}
+            : "Create a Custom Workspace"}
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {mode === "website"
             ? "We crawl your homepage HTML, metadata, JSON-LD entities, brand colors, and XML sitemap in real time, then synthesize tailored keyword clusters and ready-to-write article ideas."
-            : "No website yet? Set up a Brand Profile for your creator channel, Facebook page, newsletter, or upcoming business. Unlock Keyword Research, Content Writer, Planner, Social & Email tools immediately — and attach a domain anytime."}
+            : "No website yet? Set up a Custom Workspace for your creator channel, Facebook page, newsletter, or niche brand. Unlock Keyword Research, Content Writer, Planner, Social & Email tools immediately — and attach a domain anytime."}
         </p>
 
         {/* Mode Selector */}
@@ -403,7 +425,7 @@ export default function StudioOnboardingClient() {
             }`}
           >
             <Sparkles size={14} className="text-amber-500" />
-            <span>Start Without a Website (Brand Profile)</span>
+            <span>Start Without a Website (Custom)</span>
           </button>
         </div>
 
@@ -764,6 +786,28 @@ export default function StudioOnboardingClient() {
             )}
           </div>
 
+          {runningSnapshot && (
+            <StudioPipelineProgressCard
+              title={
+                mode === "website"
+                  ? "Connecting your website & extracting Brand DNA"
+                  : "Creating your Custom Workspace"
+              }
+              subtitle={
+                mode === "website"
+                  ? `Analyzing ${siteUrl.trim() || "your domain"} and syncing sitemap signals`
+                  : `Setting up ${brandName.trim() || "your workspace"} and opening Keyword Research`
+              }
+              steps={
+                mode === "website"
+                  ? WEBSITE_ONBOARDING_PIPELINE_STEPS
+                  : CUSTOM_WORKSPACE_PIPELINE_STEPS
+              }
+              skeletonRows={2}
+              testId="onboarding-progress-card"
+            />
+          )}
+
           <button
             type="submit"
             disabled={runningSnapshot}
@@ -775,7 +819,7 @@ export default function StudioOnboardingClient() {
                 <span>
                   {mode === "website"
                     ? "Crawling Site, Sitemap & Generating Niche Ideas..."
-                    : "Creating Brand Profile & Generating Niche Ideas..."}
+                    : "Creating Custom Workspace & Opening Studio..."}
                 </span>
               </>
             ) : (
@@ -783,7 +827,7 @@ export default function StudioOnboardingClient() {
                 <span>
                   {mode === "website"
                     ? "Connect Website & Open Studio"
-                    : "Create Brand Profile & Open Studio"}
+                    : "Create Custom Workspace & Open Studio"}
                 </span>
                 <ArrowRight size={16} />
               </>

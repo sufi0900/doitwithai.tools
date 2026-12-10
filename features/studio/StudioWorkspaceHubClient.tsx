@@ -212,7 +212,7 @@ export default function StudioWorkspaceHubClient() {
     <StudioPageCanvas>
       <StudioPageHeader
         title="Your Workspaces & Studios"
-        subtitle="Select a connected website or Brand Profile to open its dedicated Content Writer & SEO dashboard."
+        subtitle="Select a connected website or Custom Workspace to open its dedicated Content Writer & SEO dashboard."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link
@@ -220,7 +220,7 @@ export default function StudioWorkspaceHubClient() {
               className={STUDIO_TOKENS.secondaryBtn}
             >
               <Sparkles size={14} className="text-amber-500" />
-              <span>Create Brand Profile</span>
+              <span>Create Custom Workspace</span>
             </Link>
             {studio.sites.length > 0 && (
               <button
@@ -244,7 +244,7 @@ export default function StudioWorkspaceHubClient() {
               id="connected-websites-heading"
               className="text-sm font-semibold text-slate-900 dark:text-white"
             >
-              Connected Websites &amp; Brand Profiles
+              Connected Websites &amp; Custom Workspaces
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Click a workspace to enter its Content Writer, Keyword, Planner, Social, Email, and SEO tools.
@@ -279,7 +279,7 @@ export default function StudioWorkspaceHubClient() {
                     className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:underline dark:text-amber-300"
                   >
                     <Sparkles size={12} />
-                    <span>No website yet? Create Brand Profile</span>
+                    <span>No website yet? Create Custom Workspace</span>
                   </Link>
                   <Link
                     href="/studio/onboarding"
@@ -396,7 +396,7 @@ export default function StudioWorkspaceHubClient() {
                 (k) => k.siteId === site.id,
               );
               const cleanHost = isProfile
-                ? site.niche || "Brand Profile · No website attached"
+                ? site.niche || "Custom Workspace · No website attached"
                 : site.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
               const healthScore = site.auditSnapshot?.overallScore;
 
@@ -436,7 +436,7 @@ export default function StudioWorkspaceHubClient() {
                         {isProfile ? (
                           <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-200">
                             <Sparkles size={10} aria-hidden="true" />
-                            Brand Profile
+                            Custom Workspace
                           </span>
                         ) : (
                           <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
@@ -497,7 +497,7 @@ export default function StudioWorkspaceHubClient() {
                           </div>
                           <div>
                             <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
-                              Brand Mode
+                              Custom Mode
                             </p>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">
                               No Domain Yet
@@ -541,7 +541,7 @@ export default function StudioWorkspaceHubClient() {
                       <span className="flex items-center gap-2">
                         <FilePenLine size={14} />
                         {isProfile
-                          ? "Open Content Writer & Brand Studio"
+                          ? "Open Content Writer & Custom Studio"
                           : "Open Content Writer & SEO Dashboard"}
                       </span>
                       <ArrowRight size={14} />
