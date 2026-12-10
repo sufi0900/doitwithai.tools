@@ -1,30 +1,39 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
-import {
-  FileCheck2,
-  GitCompareArrows,
-  Link2,
-  ScanSearch,
-} from "lucide-react";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import BacklinkClient from "@/features/backlink-verifier/BacklinkClient";
-import ToolFaq from "@/features/tool-ui/ToolFaq";
-import ToolResources from "@/features/tool-catalog/ToolResources";
 
 const pageUrl = "https://doitwithai.tools/tools/backlink-verification-tool";
 const title = "Free Backlink Verification Tool | Check Link Status & Anchors";
 const description =
-  "Verify backlinks on supplied pages. Check anchors, link attributes, redirects, and destination responses. Compare saved checks and export clear CSV reports.";
+  "Verify live backlinks on up to 50 supplied pages. Check anchors, rel attributes (nofollow, sponsored, ugc), redirects, and page directives. Compare baselines and export CSV.";
+
 export const metadata: Metadata = {
   title,
   description,
+  keywords: [
+    "backlink verification tool",
+    "live backlink checker",
+    "check if backlink is live",
+    "dofollow nofollow backlink checker",
+    "backlink anchor and rel verifier",
+    "bulk backlink status checker",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
     title,
     description,
     url: pageUrl,
     type: "website",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    siteName: "Do It With AI Tools",
+    images: [
+      {
+        url: "https://doitwithai.tools/ogimage.png",
+        width: 1200,
+        height: 630,
+        alt: "Do It With AI Tools Backlink Verification Tool",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
@@ -32,84 +41,116 @@ export const metadata: Metadata = {
     description,
     images: ["https://doitwithai.tools/ogimage.png"],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
+
 const faqs = [
   {
-    question: "What does this backlink verification tool do?",
+    question: "What does this backlink verification tool check?",
     answer:
-      "It checks pages you supply for links to your domain or exact page. Each result includes the observed anchor, attributes, context, and verification limits.",
+      "It inspects up to 50 supplied source pages (or pasted HTML) for links to your domain or exact target URL. Each result reports the observed anchor text, rel attributes (nofollow, sponsored, ugc), page-level meta directives, canonical tag, surrounding context, and transparent verification limits.",
   },
   {
-    question: "Can this tool discover every backlink to my website?",
+    question: "Can this tool discover every backlink pointing to my website?",
     answer:
-      "Supply source page URLs or import a CSV of known linking pages. This tool does not search a backlink database or discover every incoming link.",
+      "No. Supply known source page URLs or import a CSV of publisher, partner, or directory pages to verify them live. This tool does not query a third-party backlink index to discover unknown links.",
   },
   {
     question: "How do I check whether a backlink is dofollow or nofollow?",
     answer:
-      "Expand a result to inspect its rel values and page-level nofollow directives. Ordinary links need no special follow attribute. This does not predict ranking value.",
+      "Expand any matched result to inspect both link-level rel attributes (nofollow, sponsored, ugc) and page-level robots meta directives. Ordinary editorial links require no special 'dofollow' attribute—absence of nofollow/sponsored/ugc means the link is unqualified.",
   },
   {
-    question: "Why is a visible backlink reported as missing?",
+    question: "Why might a visible backlink be reported as 'Not found in HTML'?",
     answer:
-      "The link may load through JavaScript or an iframe. Check the final source URL and matching settings. You can also inspect supplied page HTML.",
+      "The link may be injected client-side via JavaScript or loaded inside an iframe (this verifier inspects static HTML without executing scripts). Verify your matching mode (Domain vs. Exact Page), check final redirects, or paste rendered HTML directly.",
   },
   {
-    question: "Does an access error mean my backlink was removed?",
+    question: "Does an access error or timeout mean my backlink was removed?",
     answer:
-      "An inaccessible, blocked, or timed-out page leaves link presence unverified. Recheck later or review the publisher’s page before drawing a conclusion.",
+      "No. Blocked requests, WAF challenges, 403/429 responses, or timeouts are labeled 'Unable to verify'—never 'lost'. Recheck later or inspect the publisher's page directly before emailing a webmaster.",
   },
   {
-    question: "Can I check multiple backlinks at once?",
+    question: "Does this tool confirm whether a linking page is indexed by Google?",
     answer:
-      "Add up to 50 unique source pages. Checks run in batches of five. Each source can retain up to 100 matching link placements.",
+      "It reports observed noindex directives, canonical tags, and robots policy from the fetched HTML, which reveal indexability blockers—but no external HTML parser can prove Google's live index status or chosen canonical.",
   },
   {
-    question: "Does this tool confirm that a backlink is indexed by Google?",
+    question: "How do saved baseline comparisons work?",
     answer:
-      "It reports observed noindex directives, canonical tags, and robots policy. These signals do not establish Google’s actual index status or its selected canonical.",
+      "Save a completed live run as a baseline in your browser's local storage, then run a later manual check with matching target settings to compare link presence, anchor changes, and rel attribute shifts—and export the diff as CSV.",
   },
   {
-    question: "Are nofollow, sponsored, or ugc links automatically bad?",
+    question: "What are the exact batch and inspection limits?",
     answer:
-      "These attributes describe link relationships. Review the actual placement and your expectations. An attribute alone does not establish that a link is harmful or worthless.",
-  },
-  {
-    question: "How do saved comparisons work?",
-    answer:
-      "Save a completed live run as a baseline in this browser. Run another check with matching target settings to compare observed presence, anchors, and attributes.",
-  },
-  {
-    question: "Does saving a baseline create automatic monitoring?",
-    answer:
-      "Rechecks are manual. Saved baselines remain on this device until removed. This release does not schedule background checks, send email alerts, or sync reports across devices.",
-  },
-  {
-    question: "Can the tool check redirecting links?",
-    answer:
-      "It follows bounded source redirects and checks up to six matching destinations per batch. It does not follow every unrelated link to discover indirect backlinks.",
-  },
-  {
-    question: "Is pasted HTML fetched from the publisher?",
-    answer:
-      "Pasted HTML is supplied evidence. It is parsed without running scripts. The report does not verify its live HTTP status, robots policy, or destinations.",
+      "Live runs accept up to 50 unique source URLs (processed in batches of 5, max 2 MB HTML per page), retain up to 100 matching placements per source, and verify up to 6 unique matching destination responses per batch.",
   },
 ];
-const prose = "mt-4 text-base leading-8 text-slate-600 dark:text-slate-300";
-const section = "mx-auto max-w-6xl px-4 py-12 sm:px-6";
-export default function Page() {
+
+export default function BacklinkVerificationToolPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "Backlink Verification Tool",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools Backlink Verification Tool",
         url: pageUrl,
         description,
-        applicationCategory: "BusinessApplication",
+        applicationCategory: "SEOApplication",
         operatingSystem: "Any",
+        browserRequirements: "Requires JavaScript",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        featureList: [
+          "Verify up to 50 supplied source pages in batches of 5 or inspect pasted HTML",
+          "Choose Domain, Include Subdomains, or Exact Page matching rules",
+          "Inspect observed anchor text, rel attributes (nofollow/sponsored/ugc), and page-level noindex/canonical tags",
+          "Separate verified absence from blocked or unverified fetches",
+          "Save browser baselines for manual recheck comparisons and export CSV reports",
+        ],
+        creator: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: "https://doitwithai.tools/author/sufian-mustafa",
+        },
+      },
+      {
+        "@type": "HowTo",
+        name: "How to verify live backlinks, anchors, and rel attributes in three steps",
+        description:
+          "Set your target domain or exact URL, supply up to 50 linking source pages, and verify live HTML presence, anchors, rel values, and baseline changes.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Choose your target domain or exact destination URL",
+            text: "Enter your website for domain matching—or an exact page URL—and optionally specify an expected anchor or rel status.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Paste up to 50 source URLs, import a CSV, or supply HTML",
+            text: "Add one known linking page per line from your outreach sheet, partner list, or directory log—or paste rendered HTML directly.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Inspect placements, save a baseline, and export CSV",
+            text: "Expand each source result to check anchors, rel attributes, page directives, and destination responses, then save a baseline or download CSV.",
+          },
+        ],
       },
       {
         "@type": "BreadcrumbList",
@@ -129,14 +170,16 @@ export default function Page() {
       },
     ],
   };
+
   return (
-    <div className="bg-white text-slate-900 dark:bg-[#0F1523] dark:text-white">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
+
       <ToolLandingHero
         slug="backlink-verification-tool"
         title="Verify live backlinks and review every placement"
@@ -149,237 +192,306 @@ export default function Page() {
           <BacklinkClient />
         </div>
       </ToolLandingHero>
-      <section
-        className={`${section} border-t border-slate-200 dark:border-slate-800`}
-      >
-        <p className="text-xs font-bold uppercase tracking-wider text-[#5271ff]">
-          Know what you are checking
-        </p>
-        <h2 className="mt-3 text-3xl font-extrabold">
-          Backlink verification starts with known linking pages
-        </h2>
-        <p className={prose}>
-          A backlink is a link from another website to yours. Verification
-          checks whether an expected placement appears in the available page
-          HTML.
-        </p>
-        <p className={prose}>
-          We inspect the URLs you provide. Bring a publisher’s article,
-          directory listing, partner page, or export of known linking pages.
-        </p>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {[
+
+      <ToolSupportSections
+        slug="backlink-verification-tool"
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          eyebrow: "Quick Answer · 2026 Live Backlink Verification",
+          heading: "How Do You Verify If Earned Backlinks Are Still Live & Properly Tagged?",
+          body: "Backlink verification fetches known linking pages to confirm your <a href> placement still exists in HTML, check its exact anchor text and rel attributes (unqualified vs. nofollow/sponsored/ugc), inspect page-level noindex or canonical tags, and verify destination HTTP responses—while separating blocked fetches from genuinely removed links.",
+        }}
+        workflow={{
+          eyebrow: "3-Step Backlink Verification Workflow",
+          heading: "Verify Up to 50 Known Linking Pages & Track Changes Cleanly",
+          intro:
+            "Built for evidence-first outreach QA: verify live HTML placements, keep blocked errors separate from removed links, and save local baselines.",
+          steps: [
+            {
+              num: "1",
+              title: "Choose Domain or Exact Page Target",
+              body: "Enter your root domain (grouping root + www), optionally include subdomains, or lock to an exact destination URL with expected anchor/rel rules.",
+            },
+            {
+              num: "2",
+              title: "Supply Up to 50 Source Pages or CSV",
+              body: "Paste one publisher, partner, or directory URL per line, import a CSV list, or paste rendered HTML when inspecting JS-rendered evidence.",
+            },
+            {
+              num: "3",
+              title: "Review Evidence, Compare Baselines & Export",
+              body: "Expand each source for anchors, rel values, and page directives; save a local browser baseline for later rechecks and export CSV reports.",
+            },
+          ],
+        }}
+        differentiators={{
+          eyebrow: "Evidence-First Link QA",
+          heading: "Why SEO Teams & Link Builders Trust This Backlink Verifier",
+          intro:
+            "Every status clearly reflects what was actually observed in HTML—no false 'lost link' alarms caused by WAF blocks or timeouts.",
+          items: [
+            {
+              title: "Every Retained Placement + Context",
+              body: "Captures up to 100 matching placements per source page, keeping text links and linked images separate with exact anchors, rel tags, and surrounding copy.",
+              accent: "blue",
+            },
+            {
+              title: "Separates Absence From Access Errors",
+              body: "Blocked requests, timeouts, or 2 MB HTML limits stay clearly labeled 'Unable to verify' so you never accuse a publisher of removing a live link.",
+              accent: "emerald",
+            },
+            {
+              title: "Local Baseline Diffs & CSV Exports",
+              body: "Save completed live runs in your browser to compare later manual rechecks for anchor edits, rel shifts, or removals—and export clean CSVs.",
+              accent: "orange",
+            },
+          ],
+        }}
+        comparisonTable={{
+          eyebrow: "Verification Result Reference",
+          heading: "How to Interpret Each Backlink Verification Status (2026)",
+          intro:
+            "Read link-level attributes alongside page-level robots and canonical signals before following up with a publisher.",
+          headers: [
+            "Observed Status",
+            "What Was Found in HTML",
+            "Key Signal to Check",
+            "Recommended Next Step",
+          ],
+          rows: [
             [
-              ScanSearch,
-              "Find every retained placement",
-              "Inspect multiple matches on the same source page. Text links and image links keep their own anchors, attributes, and surrounding context.",
+              "Link Found (Unqualified)",
+              "Matching <a href> present with no rel restriction",
+              "Check page-level meta robots (noindex/nofollow) & canonical",
+              "Save baseline; confirm destination URL returns HTTP 200",
             ],
             [
-              FileCheck2,
-              "Separate absence from uncertainty",
-              "Blocked requests, source errors, and incomplete fetches remain unverified. A technical access problem does not establish that a publisher removed your link.",
+              "Link Found (Nofollow / Sponsored / UGC)",
+              "Matching link present with explicit rel qualification",
+              "Verify whether placement matches your campaign or editorial agreement",
+              "Review context; nofollow/ugc links can still send referral value",
             ],
             [
-              GitCompareArrows,
-              "Keep a useful review trail",
-              "Save a live baseline on this device. Compare a later manual check and export observed changes for your records.",
-            ],
-          ].map(([Icon, heading, text]) => {
-            const Graphic = Icon as typeof Link2;
-            return (
-              <div
-                key={String(heading)}
-                className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-700 dark:bg-slate-900"
-              >
-                <Graphic aria-hidden className="text-[#5271ff]" size={25} />
-                <h3 className="mt-4 text-lg font-bold">{String(heading)}</h3>
-                <p className={prose}>{String(text)}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-      <section
-        className={`${section} border-t border-slate-200 dark:border-slate-800`}
-      >
-        <h2 className="text-3xl font-extrabold">
-          How to check backlinks in three steps
-        </h2>
-        <ol className="mt-8 grid gap-5 md:grid-cols-3">
-          {[
-            [
-              "Choose your target",
-              "Enter your website for domain matching, or select an exact page URL. Include subdomains only when they belong in your review.",
+              "Different Target Page",
+              "Source links to another URL on your same domain",
+              "Compare observed href vs. your intended landing page",
+              "Confirm if the alternate URL is acceptable or request an update",
             ],
             [
-              "Add the source pages",
-              "Paste one linking-page URL per line or import a source CSV. Use pasted HTML when you already have page evidence to inspect.",
+              "Not Found in HTML",
+              "Complete HTML fetch returned zero matching links",
+              "Check if the publisher renders links via JavaScript or iframes",
+              "Inspect live in browser or test pasted HTML before flagging as lost",
             ],
             [
-              "Review, compare, and export",
-              "Expand each source result. Check individual placements, inspect review notes, and export a CSV before contacting the publisher.",
+              "Unable to Verify",
+              "Access block (403/429), timeout, or fetch limit prevented check",
+              "Check HTTP error code or WAF challenge note",
+              "Retry later or inspect manually—never mark as removed",
             ],
-          ].map(([heading, text], i) => (
-            <li
-              key={heading}
-              className="rounded-2xl border border-[#5271ff]/25 p-6"
-            >
-              <span className="text-sm font-black text-[#5271ff]">
-                0{i + 1}
-              </span>
-              <h3 className="mt-3 text-lg font-bold">{heading}</h3>
-              <p className={prose}>{text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <section className={section}>
-        <h2 className="text-3xl font-extrabold">
-          Understand the result before taking action
-        </h2>
-        <div className="mt-7 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
-          <table className="w-full min-w-[580px] text-left text-sm leading-7">
-            <caption className="sr-only">
-              Backlink result meanings and suggested next steps
-            </caption>
-            <thead className="bg-slate-100 dark:bg-slate-900">
-              <tr>
-                <th scope="col" className="p-4">
-                  Result
-                </th>
-                <th scope="col" className="p-4">
-                  What we observed
-                </th>
-                <th scope="col" className="p-4">
-                  Useful next step
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                [
-                  "Link found",
-                  "At least one matching link appeared in the checked HTML.",
-                  "Review the anchor, relationship, context, and destination response.",
-                ],
-                [
-                  "Not found in HTML",
-                  "A complete HTML check found no matching placement.",
-                  "Check rendering, final source URL, and your matching settings.",
-                ],
-                [
-                  "Different target page",
-                  "Links point to other pages on the selected domain.",
-                  "Confirm whether the publisher linked to the intended page.",
-                ],
-                [
-                  "Unable to verify",
-                  "Access, response, or extraction limits prevented a clear answer.",
-                  "Retry later or review supplied HTML. Do not label the backlink lost.",
-                ],
-              ].map((row) => (
-                <tr
-                  className="border-t border-slate-200 dark:border-slate-700"
-                  key={row[0]}
-                >
-                  {row.map((cell, i) =>
-                    i === 0 ? (
-                      <th scope="row" className="p-4 font-semibold" key={i}>
-                        {cell}
-                      </th>
-                    ) : (
-                      <td
-                        className="p-4 text-slate-600 dark:text-slate-300"
-                        key={i}
-                      >
-                        {cell}
-                      </td>
-                    ),
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section className={`${section} grid gap-8 lg:grid-cols-2`}>
-        <div className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700">
-          <h2 className="text-2xl font-extrabold">
-            Read link evidence in context
-          </h2>
-          <p className={prose}>
-            Inspect link-level attributes alongside page-level instructions. A
-            page can declare nofollow even when an individual link has no rel
-            value.
-          </p>
-          <p className={prose}>
-            Ordinary links require no special follow attribute. Sponsored and
-            user-generated placements have their own relationship labels.
-          </p>
-          <p className={prose}>
-            Image links can use image alt text as their anchor. An empty anchor
-            should prompt a closer review of the actual placement.
-          </p>
-          <p className={prose}>
-            These observations describe the checked markup. They do not measure
-            authority, referral traffic, ranking impact, or whether a link is
-            harmful.
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700">
-          <h2 className="text-2xl font-extrabold">
-            Choose the right matching rule
-          </h2>
-          <p className={prose}>
-            <strong>Domain mode</strong> accepts any direct link to the chosen
-            host. Root and www hosts are grouped together.
-          </p>
-          <p className={prose}>
-            <strong>Include subdomains</strong> also accepts hosts beneath the
-            target. It does not accept unrelated domains containing the same
-            text.
-          </p>
-          <p className={prose}>
-            <strong>Exact page mode</strong> compares the normalized protocol,
-            host, path, and query. Fragments are ignored, while different query
-            strings or trailing slashes remain distinct.
-          </p>
-          <p className={prose}>
-            If a publisher links through a separate tracking service, supply the
-            direct placement for manual review. We do not follow every unrelated
-            outbound URL.
-          </p>
-        </div>
-      </section>
-      <section className={section}>
-        <div className="rounded-3xl border border-[#5271ff]/30 bg-[#5271ff]/5 p-7 sm:p-9">
-          <h2 className="text-2xl font-extrabold">
-            Keep the limits visible in your report
-          </h2>
-          <div className="mt-4 grid gap-x-10 md:grid-cols-2">
-            <p className={prose}>
-              Live runs accept 50 unique sources, processed in batches of five.
-              Each fetched HTML response is limited to 2 MB.
-            </p>
-            <p className={prose}>
-              Each source retains up to 100 matching placements. Up to six
-              unique matching destinations are checked per batch; others stay
-              labelled unchecked.
-            </p>
-            <p className={prose}>
-              JavaScript is not executed, and iframe documents are not opened.
-              Pasted HTML reports are separate from live verification evidence.
-            </p>
-            <p className={prose}>
-              Saved baselines stay in this browser. Rechecks are manual, and an
-              unavailable source cannot establish that a previously observed
-              backlink disappeared.
-            </p>
-          </div>
-        </div>
-      </section>
-      <ToolFaq title="Questions about verifying backlinks" faqs={faqs} />
-      <ToolResources slug="backlink-verification-tool" />
-    </div>
+          ],
+        }}
+        guidance={{
+          eyebrow: "2026 Backlink QA Playbook",
+          heading: "Smart Backlink Monitoring Habits vs. False-Alarm Mistakes",
+          practicesTitle: "How to Run Reliable Backlink Verification Audits",
+          practices: [
+            {
+              title: "Check Page-Level Directives Alongside Individual Rel Tags",
+              body: "A clean <a href> without rel='nofollow' can still be neutralized if the hosting page carries <meta name='robots' content='noindex, nofollow'> or an off-domain canonical.",
+            },
+            {
+              title: "Match Your Target Mode to Your Outreach Goal",
+              body: "Use Domain mode for brand PR mentions and Exact Page mode when verifying specific resource-page, guest-post, or partner deep links.",
+            },
+            {
+              title: "Verify Your Own Destination URL Returns HTTP 200",
+              body: "Earned backlinks lose value if your own site later moves or deletes the target slug—confirm every linked destination resolves cleanly without 404s.",
+            },
+            {
+              title: "Keep Saved Baselines for Quarterly Link-Rot Checks",
+              body: "Save a baseline right after a campaign wraps, then run a manual recheck 60–90 days later to spot silent anchor swaps or accidental removals.",
+            },
+          ],
+          mistakesTitle: "Backlink Verification Mistakes to Avoid",
+          mistakes: [
+            "Emailing publishers over a 'lost link' when the status is actually 'Unable to verify' due to Cloudflare or WAF bot blocking.",
+            "Ignoring JavaScript-rendered resource directories where the link appears visually in a browser but isn't in static HTML.",
+            "Assuming rel='nofollow' or rel='ugc' means a placement is toxic—judge links by editorial context and referral relevance.",
+            "Letting high-authority backlinks point to 404 pages on your own site instead of deploying clean single-hop 301 redirects.",
+          ],
+          sourceUrl:
+            "https://developers.google.com/search/docs/crawling-indexing/links-crawlable",
+          sourceLabel: "Google Search Central: Crawlable Links & Attributes",
+          internalGuideHref: "/ai-seo",
+          internalGuideLabel: "Explore Off-Page & Backlink QA Guides",
+        }}
+        useCases={{
+          eyebrow: "Who Uses This Backlink Verifier",
+          heading: "Six Practical Backlink QA & Link-Maintenance Workflows",
+          items: [
+            {
+              title: "Digital PR & Outreach Campaign Sign-Off",
+              body: "Verify up to 50 newly published partner, press, or resource placements in one batch and export a CSV proof sheet.",
+            },
+            {
+              title: "Quarterly Earned-Link Rot & Anchor Drift Checks",
+              body: "Compare a fresh manual run against your saved browser baseline to catch silent anchor changes, rel flips, or removed links.",
+            },
+            {
+              title: "Agency Client Deliverable Verification",
+              body: "Confirm live URL presence, exact target paths, and page-level indexability directives before sending monthly link reports.",
+            },
+            {
+              title: "Directory, Partner & Integration Badge Audits",
+              body: "Check linked logos and partner listings to confirm alt-text anchors and valid HTTPS target destinations.",
+            },
+            {
+              title: "Post-Migration Backlink Destination Checks",
+              body: "Verify whether high-value referring pages still point to old redirected URLs or updated canonical destinations.",
+            },
+            {
+              title: "JS-Rendered Page Verification via Pasted HTML",
+              body: "Paste rendered DOM HTML from DevTools when a publisher's WAF blocks automated fetches or loads links client-side.",
+            },
+          ],
+        }}
+        studioPromo={{
+          badge: "MY DIY STUDIO · On-Page & AI Content Writer",
+          headline: "Protect Earned Backlink Equity With Healthy Destination Pages",
+          description:
+            "Open On-Page Studio to confirm the pages receiving your best backlinks have clean canonicals, fast structure, and strong internal links—or build new linkable assets in the AI Content Writer.",
+          primaryHref: "/studio/on-page",
+          primaryLabel: "Open On-Page Studio",
+          secondaryHref: "/studio/writer",
+          secondaryLabel: "Open AI Content Writer",
+          highlights: [
+            "Audit destination pages receiving your highest-value external links",
+            "Pass earned backlink equity smoothly via strong internal linking",
+            "Draft original data studies and guides built to earn natural links",
+          ],
+          quickLinks: [
+            { href: "/studio/on-page", label: "On-Page Studio" },
+            { href: "/studio/writer", label: "AI Content Writer" },
+            { href: "/studio/keywords", label: "Keyword Studio" },
+          ],
+        }}
+        relatedTools={{
+          heading: "Pair Backlink Verification With 6 Related Free Off-Page Tools",
+          intro:
+            "Audit anchor ratios, vet publisher quality, reclaim broken links, and handle disavow hygiene in one browser toolkit.",
+          tools: [
+            {
+              slug: "anchor-text-analyzer",
+              label: "Anchor Text Analyzer",
+              why: "Import your verified backlinks CSV to audit exact-match, partial-match, and branded anchor ratios.",
+            },
+            {
+              slug: "link-placement-quality-checker",
+              label: "Link Placement Quality Checker",
+              why: "Evaluate publisher editorial standards and topical fit before pursuing new placements.",
+            },
+            {
+              slug: "broken-link-opportunity-finder",
+              label: "Broken Link Opportunity Finder",
+              why: "Find broken outbound references on relevant industry pages and pitch your working resource.",
+            },
+            {
+              slug: "disavow-file-generator",
+              label: "Google Disavow File Generator",
+              why: "Format a clean domain-level disavow.txt file when cleaning up confirmed spammy backlink footprints.",
+            },
+            {
+              slug: "unlinked-brand-mention-checker",
+              label: "Unlinked Brand Mention Checker",
+              why: "Spot publishers citing your brand name without a hyperlink so you can request an easy link addition.",
+            },
+            {
+              slug: "outbound-link-checker",
+              label: "Outbound Link Checker",
+              why: "Audit the external links on your own pages for rel='sponsored'/'ugc' compliance and anchor safety.",
+            },
+          ],
+        }}
+        promptCards={{
+          eyebrow: "Free AI Prompt Packs",
+          heading: "Prompt Playbooks for Link Reclamation & Publisher Follow-Ups",
+          intro:
+            "Copy polite, high-reply prompts to reclaim lost backlinks, fix wrong target URLs, and pitch linkable resources.",
+          cards: [
+            {
+              badge: "ON-PAGE SEO",
+              title: "On-Page & Destination Page QA Prompts",
+              desc: "Ensure every page earning backlinks has crisp intent alignment, clean canonicals, and helpful internal links.",
+              image: "/prompts/on-page-seo-content-writing-prompts-hero-v2.webp",
+              snippet:
+                "Audit this landing page that recently earned 12 editorial backlinks to maximize topical alignment and internal equity flow...",
+              href: "/prompts/on-page-seo-content-writing-prompts",
+              cta: "Open On-Page Prompts",
+            },
+            {
+              badge: "AEO & GEO",
+              title: "AI Search (AEO / GEO) Citation & Authority Prompts",
+              desc: "Turn verified third-party backlinks and brand citations into stronger visibility across Google and AI answer engines.",
+              image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+              snippet:
+                "Draft a concise, polite publisher follow-up email requesting a broken-link update from our old URL to our new canonical guide...",
+              href: "/prompts/ai-search-aeo-geo-visibility-prompts",
+              cta: "Open AEO / GEO Prompts",
+            },
+            {
+              badge: "TOPICAL AUTHORITY",
+              title: "Topic Clustering & Linkable Asset Prompts",
+              desc: "Plan original checklists, calculators, and benchmark hubs designed to attract natural, lasting editorial links.",
+              image: "/prompts/topic-clustering-topical-authority-prompts-hero-v2.webp",
+              snippet:
+                "Propose 5 linkable asset ideas (benchmarks, templates, calculators) for [Niche] that publishers naturally cite and keep live...",
+              href: "/prompts/topic-clustering-topical-authority-prompts",
+              cta: "Open Clustering Prompts",
+            },
+          ],
+        }}
+        guideCards={{
+          eyebrow: "Editorial Guides & Playbooks",
+          heading: "Protect & Compound Your Backlink Authority Over Time",
+          intro:
+            "Read practical guides on off-page QA, rank tracking, and building durable organic authority.",
+          cards: [
+            {
+              category: "AI SEO Hub",
+              title: "What to Do After Keyword Research: Earning & Keeping Links",
+              summary:
+                "Connect high-authority backlink targets to your core topic clusters so every verified link lifts multiple pages.",
+              image: "/images/articles/what-to-do-after-keyword-research.jpg",
+              author: "Sufian Mustafa",
+              href: "/ai-seo",
+              cta: "Read AI SEO Hub",
+            },
+            {
+              category: "SEO Guides",
+              title: "How to Check Google Rankings After New Backlinks Go Live",
+              summary:
+                "Track impression and position lifts in Search Console as verified referring pages get recrawled.",
+              image: "/images/articles/check-google-keyword-rankings.jpg",
+              author: "Sufian Mustafa",
+              href: "/guides",
+              cta: "Browse SEO Guides",
+            },
+            {
+              category: "AI Tools Workflow",
+              title: "Free Browser Off-Page QA & Backlink Verification Stack",
+              summary:
+                "Verify live placements, audit anchor ratios, and check publisher quality with zero subscriptions.",
+              image: "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
+              author: "Sufian Mustafa",
+              href: "/ai-tools",
+              cta: "Explore AI Tools Hub",
+            },
+          ],
+        }}
+        faqTitle="Backlink Verification Tool FAQ"
+        faqs={faqs}
+      />
+    </>
   );
 }
