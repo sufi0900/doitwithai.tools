@@ -177,11 +177,15 @@ export async function readWriterJob(
   return data.job;
 }
 
-export async function changeWriterJob(id: string, action: "pause" | "resume" | "delete"): Promise<WriterJobView | null> {
+export async function changeWriterJob(
+  id: string,
+  action: "pause" | "resume" | "delete" | "reschedule",
+  scheduledFor?: string,
+): Promise<WriterJobView | null> {
   const data = await writerRequest("", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id, action }),
+    body: JSON.stringify({ id, action, ...(scheduledFor ? { scheduledFor } : {}) }),
   });
   if (action === "delete") recentJobSummaries.delete(id);
   else if (data.job) rememberSummary(data.job as WriterJobSummary);
@@ -248,14 +252,19 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
     void save(update(completed));
   }, [enabled, ready, liveSelected, id, current, update, save]);
 
-  async function start(prepareOutline = true) {
+  async function start(prepareOutline = true, scheduledFor?: string) {
     if (pending || running) return;
     const project = current.current;
     setError(null);
     setPendingId(project.projectId);
     void save(project);
     try {
-      const body = JSON.stringify({ action: "start", project, prepareOutline });
+      const body = JSON.stringify({
+        action: "start",
+        project,
+        prepareOutline,
+        ...(scheduledFor ? { scheduledFor } : {}),
+      });
       const result = await writerRequest("", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -287,5 +296,16 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
 
   const applyingCompleted = liveSelected?.status === "done" &&
     workspace(store.project).backgroundCheckpoint !== liveSelected.updatedAt;
-  return { job: selected, running, pending, applyingCompleted, error: error?.id === id ? error.message : "", dismissError: () => setError(null), start, change };
+  return {
+    job: selected,
+    running,
+    scheduled: selected?.status === "scheduled",
+    pending,
+    applyingCompleted,
+    error: error?.id === id ? error.message : "",
+    dismissError: () => setError(null),
+    start,
+    schedule: (scheduledForIso: string, prepareOutline = true) => start(prepareOutline, scheduledForIso),
+    change,
+  };
 }

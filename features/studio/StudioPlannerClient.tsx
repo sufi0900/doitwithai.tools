@@ -2,23 +2,28 @@
 
 import { accountSessionStorage } from "@/lib/auth/session-isolation";
 import { studioSiteKey } from "@/lib/studio/site-scope";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
+  AlertTriangle,
   BookOpen,
   CalendarCheck2,
+  CalendarClock,
   CheckSquare,
   FilePenLine,
   Plus,
+  Sparkles,
   Square,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   STUDIO_TOKENS,
   StudioFilterBar,
   StudioPageCanvas,
   StudioPageHeader,
+  StudioStatusBadge,
 } from "./ui";
 import {
   addPlannerItemOptimistic,
@@ -27,8 +32,30 @@ import {
   saveStudioStateOptimistic,
   subscribeStudioState,
 } from "@/lib/studio/store";
+import {
+  filterArticlesForSite,
+  loadStudioArticleLibrary,
+  STUDIO_ARTICLES_CHANGED_EVENT,
+  type StudioArticleEntry,
+} from "@/lib/studio/article-library";
+import {
+  changeWriterJob,
+  listWriterJobs,
+} from "@/features/writer-workspace/background-writer-client";
+import type { WriterJobSummary } from "@/features/writer-workspace/background-writer";
+import {
+  formatFullLocalDateTime,
+  localDateTimeToUtcIso,
+  QUARTER_HOUR_OPTIONS,
+  useClientTimeZone,
+} from "@/lib/studio/local-datetime";
 import { StudioPlannerCalendar } from "./StudioPlannerCalendar";
-import { calendarDateKey } from "./planner-calendar";
+import {
+  buildUnifiedCalendarEntries,
+  calendarDateKey,
+  calendarStatuses,
+  type UnifiedCalendarEntry,
+} from "./planner-calendar";
 import { seedKeywordIntoWriterStudio } from "@/lib/studio/writer-bridge";
 import {
   BatchTopicQueuePanel,
@@ -63,9 +90,14 @@ const CHECKLIST_LABELS: Array<{
 
 export default function StudioPlannerClient() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const clientTimeZone = useClientTimeZone();
+
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
+  const [localArticles, setLocalArticles] = useState<StudioArticleEntry[]>([]);
+  const [cloudJobs, setCloudJobs] = useState<WriterJobSummary[]>([]);
 
   const [titleInput, setTitleInput] = useState("");
   const [keywordInput, setKeywordInput] = useState("");
@@ -74,10 +106,23 @@ export default function StudioPlannerClient() {
     date.setDate(date.getDate() + 3);
     return calendarDateKey(date);
   });
-  const [view, setView] = useState<"list" | "calendar">("list");
-  const [activeItem, setActiveItem] = useState<string | null>(null);
+
+  const urlView = searchParams.get("view");
+  const urlDate = searchParams.get("date");
+  const [view, setView] = useState<"list" | "calendar">(() =>
+    urlView === "calendar" ? "calendar" : "list",
+  );
+  const [selectedDateKey, setSelectedDateKey] = useState<string>(() =>
+    urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)
+      ? urlDate
+      : calendarDateKey(new Date()),
+  );
+  const [activeEntryId, setActiveEntryId] = useState<string | null>(null);
   const [openingItem, setOpeningItem] = useState<string | null>(null);
   const [openError, setOpenError] = useState("");
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleTime, setRescheduleTime] = useState("09:00");
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
 
   const activeSite =
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
@@ -87,17 +132,147 @@ export default function StudioPlannerClient() {
 
   useEffect(() => {
     setStudio(loadStudioState());
-    try { if (accountSessionStorage.getItem(plannerViewKey) === "calendar") setView("calendar"); } catch {}
+    if (urlView === "calendar") {
+      setView("calendar");
+    } else {
+      try {
+        if (accountSessionStorage.getItem(plannerViewKey) === "calendar") {
+          setView("calendar");
+        }
+      } catch {}
+    }
+    if (urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
+      setSelectedDateKey(urlDate);
+    }
     return subscribeStudioState(() => setStudio(loadStudioState()));
-  }, [plannerViewKey]);
+  }, [plannerViewKey, urlView, urlDate]);
 
+  useEffect(() => {
+    let active = true;
+    const loadLibrary = async () => {
+      try {
+        const [articles, jobs] = await Promise.all([
+          loadStudioArticleLibrary(activeSite?.id),
+          listWriterJobs().catch(() => [] as WriterJobSummary[]),
+        ]);
+        if (!active) return;
+        setLocalArticles(articles);
+        setCloudJobs(jobs);
+      } catch {}
+    };
+    void loadLibrary();
+    const onChanged = () => void loadLibrary();
+    window.addEventListener(STUDIO_ARTICLES_CHANGED_EVENT, onChanged);
+    return () => {
+      active = false;
+      window.removeEventListener(STUDIO_ARTICLES_CHANGED_EVENT, onChanged);
+    };
+  }, [activeSite?.id]);
 
+  const siteItems = useMemo(
+    () =>
+      activeSite
+        ? studio.plannerItems.filter((i) => i.siteId === activeSite.id)
+        : studio.plannerItems.filter((i) => i.siteId === "general"),
+    [studio.plannerItems, activeSite],
+  );
 
-  const siteItems = activeSite
-    ? studio.plannerItems.filter(
-        (i) => i.siteId === activeSite.id,
-      )
-    : studio.plannerItems.filter((i) => i.siteId === "general");
+  const siteArticles = useMemo(() => {
+    const filtered = filterArticlesForSite(localArticles, activeSite, studio.sites);
+    const byId = new Map<string, StudioArticleEntry>();
+    for (const a of filtered) byId.set(a.projectId, a);
+    for (const job of cloudJobs) {
+      if (byId.has(job.projectId)) {
+        const existing = byId.get(job.projectId)!;
+        byId.set(job.projectId, { ...existing, job });
+      } else if (
+        !activeSite ||
+        job.siteId === activeSite.id ||
+        job.siteUrl === activeSite.url
+      ) {
+        byId.set(job.projectId, {
+          projectId: job.projectId,
+          title: job.title,
+          metaTitle: job.metaTitle,
+          urlSlug: job.slug,
+          primaryKeyword: job.keyword,
+          siteUrl: job.siteUrl,
+          siteId: job.siteId,
+          updatedAtIso: job.updatedAt,
+          wordCount: job.wordCount,
+          sectionCount: job.sectionCount,
+          overallScore: 0,
+          status: job.status === "done" ? "written" : "in-progress",
+          job,
+        });
+      }
+    }
+    return [...byId.values()];
+  }, [localArticles, cloudJobs, activeSite, studio.sites]);
+
+  const unifiedEntries = useMemo(
+    () =>
+      buildUnifiedCalendarEntries({
+        plannerItems: siteItems,
+        articles: siteArticles,
+        jobs: cloudJobs,
+        timeZone: clientTimeZone,
+      }),
+    [siteItems, siteArticles, cloudJobs, clientTimeZone],
+  );
+
+  const activeEntry = useMemo(
+    () => unifiedEntries.find((e) => e.id === activeEntryId) || null,
+    [unifiedEntries, activeEntryId],
+  );
+
+  useEffect(() => {
+    if (!activeEntry) return;
+    setRescheduleDate(activeEntry.dateKey || calendarDateKey(new Date()));
+    setRescheduleTime("09:00");
+  }, [activeEntry]);
+
+  const overloadedDates = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of unifiedEntries) {
+      if (entry.status === "published") continue;
+      counts.set(entry.dateKey, (counts.get(entry.dateKey) || 0) + 1);
+    }
+    return [...counts.entries()].filter(([, count]) => count > 3);
+  }, [unifiedEntries]);
+
+  const handleAutoSpaceOverload = () => {
+    if (overloadedDates.length === 0) return;
+    const overloadedSet = new Set(overloadedDates.map(([dateKey]) => dateKey));
+    const base = new Date();
+    base.setDate(base.getDate() + 1);
+    let offsetDays = 0;
+
+    saveStudioStateOptimistic((prev) => ({
+      ...prev,
+      plannerItems: prev.plannerItems.map((item) => {
+        if (
+          item.status === "published" ||
+          !overloadedSet.has(item.dueDate) ||
+          (activeSite ? item.siteId !== activeSite.id : item.siteId !== "general")
+        ) {
+          return item;
+        }
+        const slot = new Date(base);
+        slot.setDate(base.getDate() + offsetDays);
+        offsetDays += 2;
+        const nextDateKey = calendarDateKey(slot);
+        return {
+          ...item,
+          dueDate: nextDateKey,
+          scheduledRunAtIso: item.scheduledRunAtIso
+            ? localDateTimeToUtcIso(nextDateKey, "09:00")
+            : undefined,
+          updatedAtIso: new Date().toISOString(),
+        };
+      }),
+    }));
+  };
 
   const handleAddPlannerCard = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,6 +283,8 @@ export default function StudioPlannerClient() {
       title: titleInput.trim(),
       targetKeyword: keywordInput.trim() || titleInput.trim().toLowerCase(),
       dueDate: dueDateInput,
+      scheduleMode: "plan_only",
+      ianaTimeZone: clientTimeZone,
       status: "idea",
       checklist: {
         keywordLocked: Boolean(keywordInput.trim()),
@@ -133,6 +310,8 @@ export default function StudioPlannerClient() {
       title: cleanTitle,
       targetKeyword: cleanTitle.toLowerCase(),
       dueDate: dueDateInput,
+      scheduleMode: "plan_only",
+      ianaTimeZone: clientTimeZone,
       status: "idea",
       checklist: {
         keywordLocked: true,
@@ -184,6 +363,7 @@ export default function StudioPlannerClient() {
       ...prev,
       plannerItems: prev.plannerItems.filter((i) => i.id !== id),
     }));
+    if (activeEntryId === id) setActiveEntryId(null);
   };
 
   const handleOpenCardInWriter = async (item: EditorialPlannerItem) => {
@@ -191,24 +371,35 @@ export default function StudioPlannerClient() {
     setOpeningItem(item.id);
     setOpenError("");
     try {
-      const articleId = item.articleProjectId || await seedKeywordIntoWriterStudio({
-        keyword: item.targetKeyword,
-        suggestedTitle: item.title,
-        customBrief: item.notes,
-        site: activeSite,
-      });
+      const articleId =
+        item.articleProjectId ||
+        (await seedKeywordIntoWriterStudio({
+          keyword: item.targetKeyword,
+          suggestedTitle: item.title,
+          customBrief: item.notes,
+          site: activeSite,
+        }));
       if (!item.articleProjectId) {
         saveStudioStateOptimistic((previous) => ({
           ...previous,
-          plannerItems: previous.plannerItems.map((entry) => entry.id !== item.id ? entry : {
-            ...entry,
-            articleProjectId: articleId,
-            status: entry.status === "idea" || entry.status === "outlined" ? "drafting" : entry.status,
-            updatedAtIso: new Date().toISOString(),
-          }),
+          plannerItems: previous.plannerItems.map((entry) =>
+            entry.id !== item.id
+              ? entry
+              : {
+                  ...entry,
+                  articleProjectId: articleId,
+                  status:
+                    entry.status === "idea" || entry.status === "outlined"
+                      ? "drafting"
+                      : entry.status,
+                  updatedAtIso: new Date().toISOString(),
+                },
+          ),
         }));
       }
-      router.push(`/studio/writer?mode=editor&articleId=${encodeURIComponent(articleId)}&from=planner`);
+      router.push(
+        `/studio/writer?mode=editor&articleId=${encodeURIComponent(articleId)}&from=planner`,
+      );
     } catch {
       setOpenError("Couldn’t open the article in Writer. Try again.");
     } finally {
@@ -216,13 +407,85 @@ export default function StudioPlannerClient() {
     }
   };
 
-  const visibleItems = view === "calendar" ? siteItems.filter((item) => item.id === activeItem) : siteItems;
+  const handleOpenUnifiedEntry = (entry: UnifiedCalendarEntry) => {
+    if (entry.articleProjectId) {
+      router.push(
+        `/studio/writer?mode=editor&articleId=${encodeURIComponent(entry.articleProjectId)}&from=planner`,
+      );
+      return;
+    }
+    if (entry.plannerItem) {
+      void handleOpenCardInWriter(entry.plannerItem);
+    }
+  };
+
+  const handleRescheduleEntry = async () => {
+    if (!activeEntry || !rescheduleDate || rescheduleBusy) return;
+    setRescheduleBusy(true);
+    try {
+      const nextIso = localDateTimeToUtcIso(rescheduleDate, rescheduleTime);
+      if (
+        activeEntry.articleProjectId &&
+        activeEntry.article?.job?.status === "scheduled"
+      ) {
+        await changeWriterJob(
+          activeEntry.articleProjectId,
+          "reschedule",
+          nextIso,
+        ).catch(() => null);
+      }
+
+      if (activeEntry.plannerItem) {
+        saveStudioStateOptimistic((prev) => ({
+          ...prev,
+          plannerItems: prev.plannerItems.map((item) =>
+            item.id === activeEntry.plannerItem!.id
+              ? {
+                  ...item,
+                  dueDate: rescheduleDate,
+                  scheduledRunAtIso: nextIso,
+                  ianaTimeZone: clientTimeZone,
+                  updatedAtIso: new Date().toISOString(),
+                }
+              : item,
+          ),
+        }));
+      } else if (activeEntry.articleProjectId) {
+        addPlannerItemOptimistic({
+          id: `plan-${Date.now()}`,
+          siteId: activeSite?.id || "general",
+          title: activeEntry.title,
+          targetKeyword: activeEntry.targetKeyword || activeEntry.title.toLowerCase(),
+          dueDate: rescheduleDate,
+          scheduledRunAtIso: nextIso,
+          ianaTimeZone: clientTimeZone,
+          scheduleMode: "publish_target",
+          status:
+            activeEntry.status === "published" ? "published" : "scheduled",
+          checklist: {
+            keywordLocked: true,
+            outlineReviewed: true,
+            eeatAdded: false,
+            infographicReady: false,
+            internalLinksChecked: false,
+            publishedManually: activeEntry.status === "published",
+          },
+          notes: "Scheduled from Content Calendar.",
+          articleProjectId: activeEntry.articleProjectId,
+          updatedAtIso: new Date().toISOString(),
+        });
+      }
+      setSelectedDateKey(rescheduleDate);
+    } finally {
+      setRescheduleBusy(false);
+    }
+  };
 
   return (
     <StudioPageCanvas>
       <StudioPageHeader
-        title="Editorial Planner & Pre-Publish QA"
-        subtitle="Schedule articles, verify E-E-A-T and internal linking checklists, and launch any planned piece directly in the Content Writer."
+        title="Editorial Planner & Content Calendar"
+        subtitle="Plan Authority topic clusters, track every Content Writer draft and scheduled article on your local clock, and verify E-E-A-T checklists before publishing."
         actions={
           <Link href="/studio/vault" className={STUDIO_TOKENS.secondaryBtn}>
             <BookOpen size={13} />
@@ -272,18 +535,67 @@ export default function StudioPlannerClient() {
         onQueueTopic={handleQueueBatchTopic}
       />
 
+      {overloadedDates.length > 0 && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-950 dark:border-amber-400/30 dark:bg-amber-950/30 dark:text-amber-100"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-500" />
+            <div>
+              <p className="font-semibold">
+                Authority Pacing Advisory: {overloadedDates[0][1]} articles queued for {overloadedDates[0][0]}
+              </p>
+              <p className="mt-0.5 text-[11px] opacity-85">
+                Publishing steady waves with human E-E-A-T review protects domain trust and avoids scaled-content spikes.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleAutoSpaceOverload}
+            className={STUDIO_TOKENS.secondaryBtn}
+          >
+            <Sparkles size={13} />
+            <span>Auto-Space Across 2 Weeks</span>
+          </button>
+        </div>
+      )}
+
       <StudioFilterBar
-        tabs={[{ id: "list", label: "List" }, { id: "calendar", label: "Calendar" }]}
+        tabs={[
+          { id: "list", label: "List", count: siteItems.length },
+          { id: "calendar", label: "Calendar", count: unifiedEntries.length },
+        ]}
         activeTabId={view}
         onTabChange={(id) => {
           const selected = id === "calendar" ? "calendar" : "list";
           setView(selected);
-          setActiveItem(null);
-          try { accountSessionStorage.setItem(plannerViewKey, selected); } catch {}
+          setActiveEntryId(null);
+          try {
+            accountSessionStorage.setItem(plannerViewKey, selected);
+          } catch {}
         }}
       />
-      {openError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{openError}</p>}
-      {view === "calendar" && <StudioPlannerCalendar siteId={activeSite?.id} items={siteItems} activeItem={activeItem} onSelect={setActiveItem} />}
+
+      {openError && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {openError}
+        </p>
+      )}
+
+      {view === "calendar" && (
+        <StudioPlannerCalendar
+          entries={unifiedEntries}
+          timeZone={clientTimeZone}
+          selectedDateKey={selectedDateKey}
+          onSelectDate={setSelectedDateKey}
+          activeEntryId={activeEntryId}
+          onSelectEntry={(entry) => setActiveEntryId(entry?.id || null)}
+          onQuickOpenEntry={handleOpenUnifiedEntry}
+        />
+      )}
+
       {view === "list" && siteItems.length === 0 ? (
         <div className={`${STUDIO_TOKENS.card} p-10 text-center`}>
           <CalendarCheck2
@@ -294,43 +606,239 @@ export default function StudioPlannerClient() {
             Your Editorial Calendar is Ready
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Add an article above or schedule topics directly from Keyword
-            Research.
+            Add an article above, switch to the Calendar tab to view your Content Writer timeline, or schedule topics directly from Keyword Research.
           </p>
         </div>
-      ) : visibleItems.length > 0 && (
-        <div className={`grid gap-4 ${view === "list" ? "md:grid-cols-2" : ""}`}>
-          {visibleItems.map((item) => (
-            <div
-              key={item.id}
-              className={`${STUDIO_TOKENS.card} flex flex-col justify-between p-5`}
-            >
-              <div>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="break-words text-sm font-semibold text-slate-900 dark:text-white">
-                      {item.title}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      Keyword:{" "}
-                      <span className="font-medium text-slate-700 dark:text-slate-300">
-                        {item.targetKeyword}
-                      </span>{" "}
-                      · Target:{" "}
-                      <span className="tabular-nums">{item.dueDate}</span>
-                    </p>
+      ) : (
+        view === "list" && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {siteItems.map((item) => (
+              <div
+                key={item.id}
+                className={`${STUDIO_TOKENS.card} flex flex-col justify-between p-5`}
+              >
+                <div>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h2 className="break-words text-sm font-semibold text-slate-900 dark:text-white">
+                          {item.title}
+                        </h2>
+                        {item.clusterRole && (
+                          <StudioStatusBadge
+                            label={item.clusterRole}
+                            tone={item.clusterRole === "pillar" ? "accent" : "neutral"}
+                          />
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        Keyword:{" "}
+                        <span className="font-medium text-slate-700 dark:text-slate-300">
+                          {item.targetKeyword}
+                        </span>{" "}
+                        · Target:{" "}
+                        <span className="tabular-nums">{item.dueDate}</span>
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <select
+                        aria-label="Editorial status"
+                        value={item.status}
+                        onChange={(e) =>
+                          handleUpdateStatus(
+                            item.id,
+                            e.target.value as EditorialTaskStatus,
+                          )
+                        }
+                        className={STUDIO_TOKENS.select}
+                      >
+                        {STATUS_COLUMNS.map((col) => (
+                          <option key={col.id} value={col.id}>
+                            {col.label}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCard(item.id)}
+                        title="Delete planner item"
+                        className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
+
+                  <div className="mt-4 grid gap-1.5 sm:grid-cols-2">
+                    {CHECKLIST_LABELS.map((c) => {
+                      const checked = item.checklist[c.key];
+                      return (
+                        <button
+                          key={c.key}
+                          type="button"
+                          onClick={() => handleToggleChecklist(item.id, c.key)}
+                          className="flex items-center gap-2 rounded-lg px-2 py-1 text-left text-xs text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.04]"
+                        >
+                          {checked ? (
+                            <CheckSquare
+                              size={14}
+                              className="shrink-0 text-emerald-500"
+                            />
+                          ) : (
+                            <Square
+                              size={14}
+                              className="shrink-0 text-slate-400"
+                            />
+                          )}
+                          <span className={checked ? "line-through opacity-65" : ""}>
+                            {c.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-4 border-t border-slate-200/80 pt-3 dark:border-white/[0.06]">
+                  <button
+                    type="button"
+                    onClick={() => void handleOpenCardInWriter(item)}
+                    disabled={Boolean(openingItem)}
+                    className={STUDIO_TOKENS.secondaryBtn}
+                  >
+                    <FilePenLine size={13} />
+                    <span>Open in Writer →</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+
+      {view === "calendar" && activeEntry && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-slate-950/40 backdrop-blur-[1px]"
+          onClick={() => setActiveEntryId(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Calendar article details"
+        >
+          <aside
+            className="flex h-full w-full max-w-md flex-col justify-between overflow-y-auto border-l border-slate-200 bg-white p-5 shadow-2xl dark:border-white/[0.1] dark:bg-[#111520]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.1] dark:text-slate-200`}
+                    >
+                      <span
+                        className={`size-1.5 rounded-full ${(calendarStatuses[activeEntry.status] || calendarStatuses.idea).dot}`}
+                      />
+                      {(calendarStatuses[activeEntry.status] || calendarStatuses.idea).label}
+                    </span>
+                    {activeEntry.clusterRole && (
+                      <StudioStatusBadge
+                        label={activeEntry.clusterRole}
+                        tone={activeEntry.clusterRole === "pillar" ? "accent" : "neutral"}
+                      />
+                    )}
+                  </div>
+                  <h2 className="mt-2 break-words text-base font-semibold text-slate-900 dark:text-white">
+                    {activeEntry.title}
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {formatFullLocalDateTime(activeEntry.timestampIso, clientTimeZone)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveEntryId(null)}
+                  aria-label="Close drawer"
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <p>
+                  <span className="text-slate-500 dark:text-slate-400">Target Keyword:</span>{" "}
+                  <span className="font-medium text-slate-900 dark:text-white">
+                    {activeEntry.targetKeyword || "—"}
+                  </span>
+                </p>
+                {activeEntry.wordCount !== undefined && activeEntry.wordCount > 0 && (
+                  <p className="mt-1">
+                    <span className="text-slate-500 dark:text-slate-400">Length:</span>{" "}
+                    <span className="font-medium tabular-nums text-slate-900 dark:text-white">
+                      {activeEntry.wordCount.toLocaleString()} words
+                    </span>
+                  </p>
+                )}
+                {activeEntry.urlSlug && (
+                  <p className="mt-1 truncate">
+                    <span className="text-slate-500 dark:text-slate-400">Slug:</span>{" "}
+                    <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                      /blog/{activeEntry.urlSlug}
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-slate-200/80 p-3.5 dark:border-white/[0.08]">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
+                  <CalendarClock size={14} className="text-[#4F6BFF]" />
+                  Reschedule Date &amp; Time
+                </p>
+                <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                  <input
+                    type="date"
+                    value={rescheduleDate}
+                    onChange={(e) => setRescheduleDate(e.target.value)}
+                    className={STUDIO_TOKENS.input}
+                  />
+                  <select
+                    value={rescheduleTime}
+                    onChange={(e) => setRescheduleTime(e.target.value)}
+                    className={STUDIO_TOKENS.select}
+                  >
+                    {QUARTER_HOUR_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  disabled={rescheduleBusy}
+                  onClick={() => void handleRescheduleEntry()}
+                  className={`mt-2.5 w-full justify-center ${STUDIO_TOKENS.secondaryBtn}`}
+                >
+                  {rescheduleBusy ? "Saving..." : "Update Schedule"}
+                </button>
+              </div>
+
+              {activeEntry.plannerItem && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      Pre-Publish E-E-A-T Checklist
+                    </p>
                     <select
                       aria-label="Editorial status"
-                      value={item.status}
+                      value={activeEntry.plannerItem.status}
                       onChange={(e) =>
                         handleUpdateStatus(
-                          item.id,
+                          activeEntry.plannerItem!.id,
                           e.target.value as EditorialTaskStatus,
                         )
                       }
-                      className={STUDIO_TOKENS.select}
+                      className={`${STUDIO_TOKENS.select} h-7 px-2 text-[11px]`}
                     >
                       {STATUS_COLUMNS.map((col) => (
                         <option key={col.id} value={col.id}>
@@ -338,37 +846,22 @@ export default function StudioPlannerClient() {
                         </option>
                       ))}
                     </select>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteCard(item.id)}
-                      title="Delete planner item"
-                      className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
-                    >
-                      <Trash2 size={13} />
-                    </button>
                   </div>
-                </div>
-
-                <div className="mt-4 grid gap-1.5 sm:grid-cols-2">
                   {CHECKLIST_LABELS.map((c) => {
-                    const checked = item.checklist[c.key];
+                    const checked = activeEntry.plannerItem!.checklist[c.key];
                     return (
                       <button
                         key={c.key}
                         type="button"
-                        onClick={() => handleToggleChecklist(item.id, c.key)}
-                        className="flex items-center gap-2 rounded-lg px-2 py-1 text-left text-xs text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.04]"
+                        onClick={() =>
+                          handleToggleChecklist(activeEntry.plannerItem!.id, c.key)
+                        }
+                        className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.04]"
                       >
                         {checked ? (
-                          <CheckSquare
-                            size={14}
-                            className="shrink-0 text-emerald-500"
-                          />
+                          <CheckSquare size={14} className="shrink-0 text-emerald-500" />
                         ) : (
-                          <Square
-                            size={14}
-                            className="shrink-0 text-slate-400"
-                          />
+                          <Square size={14} className="shrink-0 text-slate-400" />
                         )}
                         <span className={checked ? "line-through opacity-65" : ""}>
                           {c.label}
@@ -377,21 +870,33 @@ export default function StudioPlannerClient() {
                     );
                   })}
                 </div>
-              </div>
+              )}
+            </div>
 
-              <div className="mt-4 border-t border-slate-200/80 pt-3 dark:border-white/[0.06]">
+            <div className="mt-6 flex items-center justify-between gap-2 border-t border-slate-200/80 pt-4 dark:border-white/[0.08]">
+              {activeEntry.plannerItem ? (
                 <button
                   type="button"
-                  onClick={() => void handleOpenCardInWriter(item)}
-                  disabled={Boolean(openingItem)}
-                  className={STUDIO_TOKENS.secondaryBtn}
+                  onClick={() => handleDeleteCard(activeEntry.plannerItem!.id)}
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
                 >
-                  <FilePenLine size={13} />
-                  <span>Open in Writer →</span>
+                  <Trash2 size={13} />
+                  <span>Remove</span>
                 </button>
-              </div>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                disabled={Boolean(openingItem)}
+                onClick={() => handleOpenUnifiedEntry(activeEntry)}
+                className={STUDIO_TOKENS.primaryBtn}
+              >
+                <FilePenLine size={14} />
+                <span>Open in Writer →</span>
+              </button>
             </div>
-          ))}
+          </aside>
         </div>
       )}
     </StudioPageCanvas>
