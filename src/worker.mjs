@@ -1,7 +1,13 @@
 import { createAccessVerifier, readAccessConfig } from "./access.mjs";
 import { json, serveDashboard } from "./dashboard-handler.mjs";
 import { fetchLiveOverview, LiveMetricsError } from "./live-data.mjs";
-import { accountIdPattern, fetchLiveAccountActivity, fetchLiveAccountPage, fetchLiveAccounts } from "./live-accounts.mjs";
+import {
+  accountIdPattern,
+  allowedAccountSorts,
+  fetchLiveAccountActivity,
+  fetchLiveAccountPage,
+  fetchLiveAccounts,
+} from "./live-accounts.mjs";
 
 export function createAdminWorker(
   verifyOwner = createAccessVerifier(),
@@ -53,11 +59,21 @@ export function createAdminWorker(
           return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
         }
         const page = url.searchParams.get("page") ?? "1";
-        if (!/^[1-9][0-9]{0,6}$/.test(page) || Number(page) > 1000000) {
-          return json({ error: "Invalid account page." }, 400);
+        const search = url.searchParams.get("search") ?? "";
+        const sort = url.searchParams.get("sort") ?? "last_signed_in";
+        if (
+          !/^[1-9][0-9]{0,6}$/.test(page) || Number(page) > 1000000 ||
+          search.length > 120 ||
+          !allowedAccountSorts.has(sort)
+        ) {
+          return json({ error: "Invalid account query." }, 400);
         }
         try {
-          return json(await loadAccounts(env, Number(page)));
+          const hasFilter = search.trim().length > 0 || sort !== "last_signed_in";
+          const result = hasFilter
+            ? await loadAccounts(env, Number(page), { search: search.trim(), sort })
+            : await loadAccounts(env, Number(page));
+          return json(result);
         } catch {
           return json({ error: "Account directory is temporarily unavailable." }, 503);
         }

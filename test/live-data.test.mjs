@@ -11,6 +11,19 @@ const usage = {
   agency: { tokenEntries: 12, totalTokens: 1234, jobs: { drafting: 1, approved: 1, published: 4, blocked: 1, other: 2 } },
 };
 const billing = { recordedEntitlements: 6, planCounts: { free: 10, proCreator: 3, proPlus: 1 } };
+const dailySeries = [
+  { date: "2026-12-05", signups: 2, signIns: 5 },
+  { date: "2026-12-06", signups: 3, signIns: 2 },
+];
+const studioTotals = {
+  websites: 8,
+  brandProfiles: 4,
+  articles: 25,
+  trashedArticles: 2,
+  socialDrafts: 19,
+  keywords: 110,
+  builderProjects: 3,
+};
 const source = {
   ...totals, asOf, accountActivity: { ...accountActivity, accountId: "private" }, ignored: "never forward upstream fields",
   billing: { ...billing, providerCustomerId: "private", planCounts: { ...billing.planCounts, accountId: "private" } },
@@ -18,6 +31,8 @@ const source = {
     toolBreakdown: [{ ...usage.toolBreakdown[0], userId: "private" }],
     agency: { ...usage.agency, jobs: { ...usage.agency.jobs, content: "private" }, jobRows: ["private"] },
   },
+  dailySeries: dailySeries.map((row) => ({ ...row, secret: "ignore" })),
+  studioTotals: { ...studioTotals, extra: 999 },
 };
 const setup = {
   ADMIN_DATA_MODE: "live",
@@ -30,14 +45,32 @@ const setup = {
   ADMIN_METRICS_READ_KEY: "a".repeat(64),
 };
 
-test("live metrics send only the scoped credential to the expected Supabase endpoint", async () => {
+test("live metrics call v5 snapshot with scoped credentials and allowlist fields", async () => {
   const result = await fetchLiveOverview(setup, async (url, init) => {
-    assert.equal(url, setup.ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v4");
+    assert.equal(url, setup.ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v5");
     assert.equal(init.headers["X-Studio-Admin-Read-Key"], setup.ADMIN_METRICS_READ_KEY);
     assert.equal(init.headers.apikey, setup.ADMIN_SUPABASE_PUBLISHABLE_KEY);
     assert.equal(init.redirect, "manual");
     return Response.json(source);
   });
+  assert.deepEqual(result, { mode: "live", totals, asOf, accountActivity, usage, billing, dailySeries, studioTotals });
+});
+
+test("live metrics gracefully fall back to v4 when v5 RPC is not yet deployed", async () => {
+  const calls = [];
+  const v4Source = { ...source };
+  delete v4Source.dailySeries;
+  delete v4Source.studioTotals;
+  const result = await fetchLiveOverview(setup, async (url) => {
+    calls.push(url);
+    if (url.endsWith("/studio_admin_live_snapshot_v5")) {
+      return new Response("Not Found", { status: 404 });
+    }
+    return Response.json(v4Source);
+  });
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0].endsWith("/studio_admin_live_snapshot_v5"));
+  assert.ok(calls[1].endsWith("/studio_admin_live_snapshot_v4"));
   assert.deepEqual(result, { mode: "live", totals, asOf, accountActivity, usage, billing });
 });
 

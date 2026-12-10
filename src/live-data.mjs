@@ -17,6 +17,48 @@ function isCount(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
 
+const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+function normalizeDailySeries(raw) {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw) || raw.length > 30) throw new LiveMetricsError("invalid_snapshot");
+  return raw.map((entry) => {
+    if (
+      !entry ||
+      typeof entry.date !== "string" || !isoDatePattern.test(entry.date) ||
+      !isCount(entry.signups) || !isCount(entry.signIns)
+    ) throw new LiveMetricsError("invalid_snapshot");
+    return { date: entry.date, signups: entry.signups, signIns: entry.signIns };
+  });
+}
+
+function normalizeStudioTotals(raw) {
+  if (raw === undefined) return undefined;
+  const keys = ["websites", "brandProfiles", "articles", "trashedArticles", "socialDrafts", "keywords", "builderProjects"];
+  if (!raw || typeof raw !== "object") throw new LiveMetricsError("invalid_snapshot");
+  const out = {};
+  for (const key of keys) {
+    if (!isCount(raw[key])) throw new LiveMetricsError("invalid_snapshot");
+    out[key] = raw[key];
+  }
+  return out;
+}
+
+async function callSnapshotRpc(env, rpcName, fetcher, signal) {
+  return fetcher(env.ADMIN_SUPABASE_URL + "/rest/v1/rpc/" + rpcName, {
+    method: "POST",
+    headers: {
+      apikey: env.ADMIN_SUPABASE_PUBLISHABLE_KEY,
+      "Content-Type": "application/json",
+      "X-Studio-Admin-Read-Key": env.ADMIN_METRICS_READ_KEY,
+    },
+    body: "{}",
+    cache: "no-store",
+    redirect: "manual",
+    signal,
+  });
+}
+
 export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
   const { ADMIN_SUPABASE_URL, ADMIN_SUPABASE_PUBLISHABLE_KEY, ADMIN_METRICS_READ_KEY } = env;
   if (
@@ -28,18 +70,10 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
   const signal = AbortSignal.timeout(5000);
   let response;
   try {
-    response = await fetcher(ADMIN_SUPABASE_URL + "/rest/v1/rpc/studio_admin_live_snapshot_v4", {
-      method: "POST",
-      headers: {
-        apikey: ADMIN_SUPABASE_PUBLISHABLE_KEY,
-        "Content-Type": "application/json",
-        "X-Studio-Admin-Read-Key": ADMIN_METRICS_READ_KEY,
-      },
-      body: "{}",
-      cache: "no-store",
-      redirect: "manual",
-      signal,
-    });
+    response = await callSnapshotRpc(env, "studio_admin_live_snapshot_v5", fetcher, signal);
+    if (response.status === 404) {
+      response = await callSnapshotRpc(env, "studio_admin_live_snapshot_v4", fetcher, signal);
+    }
   } catch {
     throw new LiveMetricsError(signal.aborted ? "upstream_timeout" : "upstream_unavailable");
   }
@@ -102,12 +136,21 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
     ids.add(row.id);
     return { id: row.id, runs: row.runs };
   });
-  if (tools.reduce((sum, tool) => sum + tool.runs, 0) > totals.toolRuns
-  ) throw new LiveMetricsError("invalid_snapshot");
+  if (tools.reduce((sum, tool) => sum + tool.runs, 0) > totals.toolRuns) {
+    throw new LiveMetricsError("invalid_snapshot");
+  }
+
+  const dailySeries = normalizeDailySeries(data?.dailySeries);
+  const studioTotals = normalizeStudioTotals(data?.studioTotals);
 
   return {
-    mode: "live", asOf, totals, accountActivity,
+    mode: "live",
+    asOf,
+    totals,
+    accountActivity,
     billing: { recordedEntitlements, planCounts },
     usage: { toolBreakdown: tools, agency: { tokenEntries: agency.tokenEntries, totalTokens: agency.totalTokens, jobs } },
+    ...(dailySeries ? { dailySeries } : {}),
+    ...(studioTotals ? { studioTotals } : {}),
   };
 }
