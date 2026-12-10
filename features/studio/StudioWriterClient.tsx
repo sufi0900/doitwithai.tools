@@ -7,9 +7,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   CalendarClock,
   CalendarPlus,
   Clock,
+  Copy,
   Crown,
   FileText,
   Globe,
@@ -17,6 +19,7 @@ import {
   Loader2,
   Lock,
   Mail,
+  MoreHorizontal,
   AlertTriangle,
   Play,
   Plus,
@@ -106,25 +109,25 @@ const PLAN_LIMITS = {
   pro_plus: 50,
 } as const;
 
-type ResizableWriterCol = "keyword" | "length" | "status" | "repurpose" | "updated";
+type ResizableWriterCol = "title" | "keyword" | "length" | "status" | "updated";
 
 const WRITER_COL_LIMITS: Record<ResizableWriterCol, { default: number; min: number; max: number }> = {
-  keyword: { default: 184, min: 130, max: 320 },
-  length: { default: 112, min: 94, max: 170 },
-  status: { default: 140, min: 118, max: 200 },
-  repurpose: { default: 112, min: 98, max: 156 },
-  updated: { default: 144, min: 120, max: 220 },
+  title: { default: 420, min: 240, max: 760 },
+  keyword: { default: 210, min: 140, max: 360 },
+  length: { default: 110, min: 94, max: 170 },
+  status: { default: 138, min: 118, max: 200 },
+  updated: { default: 124, min: 110, max: 210 },
 };
 
 const DEFAULT_WRITER_COLS: Record<ResizableWriterCol, number> = {
+  title: WRITER_COL_LIMITS.title.default,
   keyword: WRITER_COL_LIMITS.keyword.default,
   length: WRITER_COL_LIMITS.length.default,
   status: WRITER_COL_LIMITS.status.default,
-  repurpose: WRITER_COL_LIMITS.repurpose.default,
   updated: WRITER_COL_LIMITS.updated.default,
 };
 
-const WRITER_COLS_STORAGE_KEY = "doitwithai_studio_writer_cols_v1";
+const WRITER_COLS_STORAGE_KEY = "doitwithai_studio_writer_cols_v2";
 
 type StatusPillTone = "published" | "written" | "scheduled" | "locked" | "in-progress" | "brief" | "paused" | "failed";
 
@@ -263,6 +266,38 @@ export default function StudioWriterClient() {
   const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<StudioArticleEntry | null>(null);
   const [trashActionBusy, setTrashActionBusy] = useState(false);
   const [colWidths, setColWidths] = useState<Record<ResizableWriterCol, number>>(DEFAULT_WRITER_COLS);
+  const [openActionMenu, setOpenActionMenu] = useState<{
+    article: StudioArticleEntry;
+    top: number;
+    left: number;
+    openUp: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!openActionMenu) return;
+    const close = () => setOpenActionMenu(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("click", close);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [openActionMenu]);
+
+  const totalTableWidth =
+    colWidths.title +
+    colWidths.keyword +
+    colWidths.length +
+    colWidths.status +
+    colWidths.updated +
+    56;
 
   useEffect(() => {
     try {
@@ -1359,37 +1394,36 @@ export default function StudioWriterClient() {
             </div>
           ) : (
             <StudioTableShell>
-              <table className="w-full min-w-[1040px] table-fixed divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.08]">
+              <table
+                style={{ width: `${totalTableWidth}px` }}
+                className="min-w-full table-fixed divide-y divide-slate-200/80 text-left text-xs dark:divide-white/[0.08]"
+              >
                 <colgroup>
-                  <col className="min-w-[260px]" />
+                  <col style={{ width: `${colWidths.title}px` }} />
                   <col style={{ width: `${colWidths.keyword}px` }} />
                   <col style={{ width: `${colWidths.length}px` }} />
                   <col style={{ width: `${colWidths.status}px` }} />
-                  <col style={{ width: `${colWidths.repurpose}px` }} />
                   <col style={{ width: `${colWidths.updated}px` }} />
-                  <col style={{ width: "152px" }} />
+                  <col style={{ width: "56px" }} />
                 </colgroup>
-                <thead className="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">
+                <thead className="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/[0.025] dark:text-slate-400">
                   <tr>
-                    <th className="border-r border-slate-200/75 px-4 py-3 dark:border-white/[0.06]">
-                      Article &amp; Meta Title
-                    </th>
                     {(
                       [
-                        { key: "keyword", label: "Target Keyword", align: "text-left" },
-                        { key: "length", label: "Length", align: "text-left" },
-                        { key: "status", label: "Status", align: "text-left" },
-                        { key: "repurpose", label: "Repurpose", align: "text-center" },
+                        { key: "title", label: "Article & Meta", pad: "px-4" },
+                        { key: "keyword", label: "Target Keyword", pad: "px-3.5" },
+                        { key: "length", label: "Length", pad: "px-3.5" },
+                        { key: "status", label: "Status", pad: "px-3.5" },
                         {
                           key: "updated",
                           label: tableStatusFilter === "trash" ? "Deleted / Expires" : "Last Updated",
-                          align: "text-left",
+                          pad: "px-3.5",
                         },
                       ] as const
                     ).map((col) => (
                       <th
                         key={col.key}
-                        className={`relative select-none border-r border-slate-200/75 px-3.5 py-3 ${col.align} dark:border-white/[0.06]`}
+                        className={`relative select-none border-r border-slate-200/60 ${col.pad} py-3 text-left dark:border-white/[0.05]`}
                       >
                         <span className="block truncate">{col.label}</span>
                         <div
@@ -1405,7 +1439,9 @@ export default function StudioWriterClient() {
                         </div>
                       </th>
                     ))}
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-3 py-3 text-right">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -1416,6 +1452,7 @@ export default function StudioWriterClient() {
                       ? formatScheduleCountdown(article.job?.scheduledFor, liveNowMs)
                       : null;
                     const isTrashView = tableStatusFilter === "trash";
+                    const isMenuOpen = openActionMenu?.article.projectId === article.projectId;
                     const scheduleFullTitle = article.job?.scheduledFor
                       ? formatFullLocalDateTime(article.job.scheduledFor, clientTimeZone)
                       : "";
@@ -1439,17 +1476,17 @@ export default function StudioWriterClient() {
                         onClick={() => {
                           if (!isTrashView) openArticle(article.projectId);
                         }}
-                        className={`group transition hover:bg-slate-50/90 dark:hover:bg-white/[0.03] ${isTrashView ? "" : "cursor-pointer"}`}
+                        className={`group transition hover:bg-slate-50/80 dark:hover:bg-white/[0.03] ${isTrashView ? "" : "cursor-pointer"}`}
                       >
-                        <td className="border-r border-slate-200/60 px-4 py-3.5 align-middle dark:border-white/[0.05]">
+                        <td className="px-4 py-3.5 align-middle">
                           {isTrashView ? (
-                            <span className="block truncate font-semibold text-slate-700 dark:text-slate-200">
+                            <span className="block truncate text-[13px] font-semibold text-slate-700 dark:text-slate-200">
                               {article.title}
                             </span>
                           ) : (
                             <a
                               href={articleUrl(article.projectId)}
-                              className="block truncate font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] focus-visible:underline dark:text-white dark:group-hover:text-[#4F6BFF]"
+                              className="block truncate text-[13px] font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] focus-visible:underline dark:text-white dark:group-hover:text-[#8DA2FF]"
                               onClick={(event) => {
                                 event.stopPropagation();
                                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -1468,17 +1505,17 @@ export default function StudioWriterClient() {
                           )}
                           {(article.metaTitle || article.urlSlug) && (
                             <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-                              {article.metaTitle && <><span className="font-medium">Meta:</span>{" "}{article.metaTitle}</>}
-                              {article.urlSlug && <span className={article.metaTitle ? "ml-2" : undefined}>/blog/{article.urlSlug}</span>}
+                              {article.metaTitle && <><span className="font-medium text-slate-600 dark:text-slate-300">Meta:</span>{" "}{article.metaTitle}</>}
+                              {article.urlSlug && <span className={article.metaTitle ? "ml-2 text-slate-400 dark:text-slate-500" : "text-slate-400 dark:text-slate-500"}>/blog/{article.urlSlug}</span>}
                             </p>
                           )}
                         </td>
 
-                        <td className="border-r border-slate-200/60 px-3.5 py-3.5 align-middle dark:border-white/[0.05]">
+                        <td className="px-3.5 py-3.5 align-middle">
                           {article.primaryKeyword ? (
                             <span
                               title={article.primaryKeyword}
-                              className="block w-full truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300"
+                              className="block w-full truncate rounded-md bg-slate-100/85 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:bg-white/[0.06] dark:text-slate-300"
                             >
                               {article.primaryKeyword}
                             </span>
@@ -1487,7 +1524,7 @@ export default function StudioWriterClient() {
                           )}
                         </td>
 
-                        <td className="whitespace-nowrap border-r border-slate-200/60 px-3.5 py-3.5 align-middle tabular-nums text-slate-700 dark:border-white/[0.05] dark:text-slate-300">
+                        <td className="whitespace-nowrap px-3.5 py-3.5 align-middle tabular-nums text-slate-700 dark:text-slate-300">
                           <span className="font-medium">
                             {article.wordCount.toLocaleString()} words
                           </span>
@@ -1497,7 +1534,7 @@ export default function StudioWriterClient() {
                         </td>
 
                         <td
-                          className="whitespace-nowrap border-r border-slate-200/60 px-3.5 py-3.5 align-middle dark:border-white/[0.05]"
+                          className="whitespace-nowrap px-3.5 py-3.5 align-middle"
                           onClick={(e) => e.stopPropagation()}
                         >
                           {running && article.job ? (
@@ -1550,31 +1587,7 @@ export default function StudioWriterClient() {
                         </td>
 
                         <td
-                          className="whitespace-nowrap border-r border-slate-200/60 px-3.5 py-3.5 align-middle dark:border-white/[0.05]"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <div className="flex items-center justify-center gap-1.5">
-                            <Link
-                              href={`/studio/social?articleId=${encodeURIComponent(article.projectId)}&mode=workbench`}
-                              title="Repurpose to Social & Video"
-                              aria-label={`Repurpose ${article.title} to Social`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-slate-500 transition hover:border-slate-200 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:border-white/[0.1] dark:hover:bg-white/[0.06] dark:hover:text-white"
-                            >
-                              <Share2 size={14} />
-                            </Link>
-                            <Link
-                              href={`/studio/email?articleId=${encodeURIComponent(article.projectId)}&mode=workbench`}
-                              title="Repurpose to Email Newsletter"
-                              aria-label={`Repurpose ${article.title} to Email`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-slate-500 transition hover:border-slate-200 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:border-white/[0.1] dark:hover:bg-white/[0.06] dark:hover:text-white"
-                            >
-                              <Mail size={14} />
-                            </Link>
-                          </div>
-                        </td>
-
-                        <td
-                          className="whitespace-nowrap border-r border-slate-200/60 px-3.5 py-3.5 align-middle dark:border-white/[0.05]"
+                          className="whitespace-nowrap px-3.5 py-3.5 align-middle"
                           title={fullLocalTitle || undefined}
                         >
                           {isTrashView && article.deletedAtIso ? (
@@ -1611,58 +1624,41 @@ export default function StudioWriterClient() {
                         </td>
 
                         <td
-                          className="whitespace-nowrap px-4 py-3.5 text-right align-middle"
+                          className="whitespace-nowrap px-3 py-3.5 text-right align-middle"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {isTrashView ? (
-                            <div className="inline-grid grid-cols-[96px_28px] items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                disabled={trashActionBusy}
-                                onClick={() => void handleRestoreFromTrash(article)}
-                                className={`${STUDIO_TOKENS.secondaryBtn} h-8 w-full justify-center whitespace-nowrap px-2.5 text-[11px] text-emerald-700 hover:border-emerald-500/50 hover:bg-emerald-500/10 dark:text-emerald-300`}
-                              >
-                                <RotateCcw size={12} className="shrink-0" />
-                                <span>Restore</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled={trashActionBusy}
-                                onClick={() => setPermanentDeleteTarget(article)}
-                                title="Delete permanently"
-                                aria-label={`Permanently delete ${article.title}`}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-rose-500 transition hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="inline-grid grid-cols-[96px_28px] items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openArticle(article.projectId)
-                                }
-                                className={`${STUDIO_TOKENS.secondaryBtn} h-8 w-full justify-center whitespace-nowrap px-2.5 text-[11px]`}
-                              >
-                                <span>
-                                  {running ? "Progress" :
-                                    article.job?.status === "failed" ? "Review" :
-                                    article.status === "in-progress" || article.status === "brief" ? "Resume" : "Open"}
-                                </span>
-                                <ArrowRight size={12} className="shrink-0" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setTrashConfirmTarget(article)}
-                                title="Move article to Trash"
-                                aria-label={`Move ${article.title} to Trash`}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          )}
+                          <button
+                            type="button"
+                            aria-haspopup="menu"
+                            aria-expanded={isMenuOpen}
+                            aria-label={`More actions for ${article.title}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (isMenuOpen) {
+                                setOpenActionMenu(null);
+                                return;
+                              }
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const menuWidth = 224;
+                              const estimatedHeight = isTrashView ? 104 : 264;
+                              const openUp =
+                                window.innerHeight - rect.bottom < estimatedHeight &&
+                                rect.top > estimatedHeight;
+                              const left = Math.max(
+                                12,
+                                Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth),
+                              );
+                              const top = openUp ? rect.top - 6 : rect.bottom + 6;
+                              setOpenActionMenu({ article, top, left, openUp });
+                            }}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                              isMenuOpen
+                                ? "bg-slate-200/80 text-slate-900 dark:bg-white/[0.12] dark:text-white"
+                                : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                            }`}
+                          >
+                            <MoreHorizontal size={16} />
+                          </button>
                         </td>
                       </tr>
                     );
@@ -1670,6 +1666,158 @@ export default function StudioWriterClient() {
                 </tbody>
               </table>
             </StudioTableShell>
+
+          )}
+
+          {openActionMenu && (
+            <div
+              role="menu"
+              aria-label={`Actions for ${openActionMenu.article.title}`}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: "fixed",
+                top: `${openActionMenu.top}px`,
+                left: `${openActionMenu.left}px`,
+                transform: openActionMenu.openUp ? "translateY(-100%)" : undefined,
+              }}
+              className="z-50 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-950/10 dark:border-white/[0.1] dark:bg-[#131926] dark:shadow-black/50"
+            >
+              {tableStatusFilter === "trash" ? (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={trashActionBusy}
+                    onClick={() => {
+                      const target = openActionMenu.article;
+                      setOpenActionMenu(null);
+                      void handleRestoreFromTrash(target);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-emerald-700 transition hover:bg-emerald-500/10 disabled:opacity-50 dark:text-emerald-300"
+                  >
+                    <RotateCcw size={14} className="shrink-0" />
+                    <span>Restore Article</span>
+                  </button>
+                  <div className="my-1 h-px bg-slate-100 dark:bg-white/[0.07]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={trashActionBusy}
+                    onClick={() => {
+                      const target = openActionMenu.article;
+                      setOpenActionMenu(null);
+                      setPermanentDeleteTarget(target);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                  >
+                    <Trash2 size={14} className="shrink-0" />
+                    <span>Delete Permanently</span>
+                  </button>
+                </>
+              ) : (
+                (() => {
+                  const target = openActionMenu.article;
+                  const targetRunning = isWriterJobActive(target.job?.status);
+                  const targetScheduled = target.job?.status === "scheduled";
+                  const targetLocked = isScheduledRunLocked(target.job?.scheduledFor, liveNowMs);
+                  const primaryLabel = targetRunning
+                    ? "View Progress"
+                    : target.job?.status === "failed"
+                      ? "Review Article"
+                      : target.status === "in-progress" || target.status === "brief"
+                        ? "Resume Draft"
+                        : "Open in Editor";
+
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpenActionMenu(null);
+                          openArticle(target.projectId);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-800 transition hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-white/[0.07]"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <ArrowUpRight size={14} className="shrink-0 text-[#4F6BFF]" />
+                          <span>{primaryLabel}</span>
+                        </span>
+                      </button>
+
+                      {targetScheduled && !targetLocked && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenActionMenu(null);
+                            openRescheduleModal(target);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.07]"
+                        >
+                          <CalendarClock size={14} className="shrink-0 text-violet-500" />
+                          <span>Reschedule / Start Now</span>
+                        </button>
+                      )}
+
+                      <div className="my-1 h-px bg-slate-100 dark:bg-white/[0.07]" />
+
+                      <Link
+                        role="menuitem"
+                        href={`/studio/social?articleId=${encodeURIComponent(target.projectId)}&mode=workbench`}
+                        onClick={() => setOpenActionMenu(null)}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.07]"
+                      >
+                        <Share2 size={14} className="shrink-0 text-slate-400" />
+                        <span>Repurpose to Social &amp; Video</span>
+                      </Link>
+
+                      <Link
+                        role="menuitem"
+                        href={`/studio/email?articleId=${encodeURIComponent(target.projectId)}&mode=workbench`}
+                        onClick={() => setOpenActionMenu(null)}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.07]"
+                      >
+                        <Mail size={14} className="shrink-0 text-slate-400" />
+                        <span>Repurpose to Email Newsletter</span>
+                      </Link>
+
+                      {target.primaryKeyword && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            if (typeof navigator !== "undefined" && navigator.clipboard) {
+                              void navigator.clipboard.writeText(target.primaryKeyword);
+                            }
+                            setOpenActionMenu(null);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.07]"
+                        >
+                          <Copy size={14} className="shrink-0 text-slate-400" />
+                          <span>Copy Target Keyword</span>
+                        </button>
+                      )}
+
+                      <div className="my-1 h-px bg-slate-100 dark:bg-white/[0.07]" />
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpenActionMenu(null);
+                          setTrashConfirmTarget(target);
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                      >
+                        <Trash2 size={14} className="shrink-0" />
+                        <span>Move to Trash</span>
+                      </button>
+                    </>
+                  );
+                })()
+              )}
+            </div>
           )}
 
           {trashConfirmTarget && (
