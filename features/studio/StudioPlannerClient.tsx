@@ -13,6 +13,7 @@ import {
   CalendarClock,
   CheckSquare,
   FilePenLine,
+  Lock,
   Plus,
   Sparkles,
   Square,
@@ -49,6 +50,7 @@ import {
   getEarliestValidSlot,
   getTimeZoneDisplayLabel,
   getValidQuarterHourOptionsForDate,
+  isScheduledRunLocked,
   useAuthoritativeClock,
   zonedLocalDateTimeToUtcIso,
 } from "@/lib/studio/local-datetime";
@@ -133,10 +135,7 @@ export default function StudioPlannerClient() {
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
   const [rescheduleError, setRescheduleError] = useState("");
 
-  const validRescheduleTimeOptions = useMemo(
-    () => getValidQuarterHourOptionsForDate(rescheduleDate, clock.nowMs, clientTimeZone, 5),
-    [rescheduleDate, clock.nowMs, clientTimeZone],
-  );
+
 
   const activeSite =
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
@@ -240,6 +239,47 @@ export default function StudioPlannerClient() {
     [unifiedEntries, activeEntryId],
   );
 
+  const rescheduleBookedIsos = useMemo(() => {
+    const excludeProjectId = activeEntry?.articleProjectId;
+    const excludePlannerId = activeEntry?.plannerItem?.id;
+    const isos: string[] = [];
+    for (const job of cloudJobs) {
+      if (job.status === "scheduled" && job.scheduledFor && job.projectId !== excludeProjectId) {
+        isos.push(job.scheduledFor);
+      }
+    }
+    for (const item of studio.plannerItems) {
+      if (
+        item.status === "scheduled" &&
+        item.scheduledRunAtIso &&
+        item.id !== excludePlannerId &&
+        (!excludeProjectId || item.articleProjectId !== excludeProjectId)
+      ) {
+        isos.push(item.scheduledRunAtIso);
+      }
+    }
+    return isos;
+  }, [cloudJobs, studio.plannerItems, activeEntry?.articleProjectId, activeEntry?.plannerItem?.id]);
+
+  const validRescheduleTimeOptions = useMemo(
+    () =>
+      getValidQuarterHourOptionsForDate(
+        rescheduleDate,
+        clock.nowMs,
+        clientTimeZone,
+        5,
+        rescheduleBookedIsos,
+      ),
+    [rescheduleDate, clock.nowMs, clientTimeZone, rescheduleBookedIsos],
+  );
+  const availableRescheduleOptions = useMemo(
+    () => validRescheduleTimeOptions.filter((opt) => !opt.booked),
+    [validRescheduleTimeOptions],
+  );
+  const isActiveEntryLocked =
+    activeEntry?.article?.job?.status === "scheduled" &&
+    isScheduledRunLocked(activeEntry.article.job.scheduledFor, clock.nowMs);
+
   useEffect(() => {
     if (!activeEntry) return;
     setRescheduleError("");
@@ -253,13 +293,14 @@ export default function StudioPlannerClient() {
       clock.nowMs,
       clientTimeZone,
       5,
-    );
+      rescheduleBookedIsos,
+    ).filter((opt) => !opt.booked);
     setRescheduleTime(
       validOpts.some((opt) => opt.value === "09:00")
         ? "09:00"
         : validOpts[0]?.value || earliestSlot.timeStr,
     );
-  }, [activeEntry, earliestSlot.dateKey, earliestSlot.timeStr, clock.nowMs, clientTimeZone]);
+  }, [activeEntry, earliestSlot.dateKey, earliestSlot.timeStr, clock.nowMs, clientTimeZone, rescheduleBookedIsos]);
 
   useEffect(() => {
     if (!rescheduleDate) return;
@@ -269,17 +310,17 @@ export default function StudioPlannerClient() {
       return;
     }
     if (
-      validRescheduleTimeOptions.length > 0 &&
-      !validRescheduleTimeOptions.some((opt) => opt.value === rescheduleTime)
+      availableRescheduleOptions.length > 0 &&
+      !availableRescheduleOptions.some((opt) => opt.value === rescheduleTime)
     ) {
-      setRescheduleTime(validRescheduleTimeOptions[0].value);
+      setRescheduleTime(availableRescheduleOptions[0].value);
     }
   }, [
     earliestSlot.dateKey,
     earliestSlot.timeStr,
     rescheduleDate,
     rescheduleTime,
-    validRescheduleTimeOptions,
+    availableRescheduleOptions,
   ]);
 
   const overloadedDates = useMemo(() => {
@@ -503,7 +544,16 @@ export default function StudioPlannerClient() {
   };
 
   const handleRescheduleEntry = async () => {
-    if (!activeEntry || !rescheduleDate || rescheduleBusy || plannerActionLockRef.current || validRescheduleTimeOptions.length === 0) return;
+    if (
+      !activeEntry ||
+      !rescheduleDate ||
+      rescheduleBusy ||
+      plannerActionLockRef.current ||
+      isActiveEntryLocked ||
+      availableRescheduleOptions.length === 0
+    ) {
+      return;
+    }
     const release = tryAcquireStudioActionLock(`planner-reschedule:${activeEntry.id}`, 15_000);
     if (!release) return;
     plannerActionLockRef.current = true;
@@ -512,9 +562,9 @@ export default function StudioPlannerClient() {
     try {
       const effectiveDate =
         rescheduleDate < earliestSlot.dateKey ? earliestSlot.dateKey : rescheduleDate;
-      const effectiveTime = validRescheduleTimeOptions.some((o) => o.value === rescheduleTime)
+      const effectiveTime = availableRescheduleOptions.some((o) => o.value === rescheduleTime)
         ? rescheduleTime
-        : validRescheduleTimeOptions[0]?.value || earliestSlot.timeStr;
+        : availableRescheduleOptions[0]?.value || earliestSlot.timeStr;
       const nextIso = zonedLocalDateTimeToUtcIso(effectiveDate, effectiveTime, clientTimeZone);
       if (
         activeEntry.articleProjectId &&
@@ -904,42 +954,53 @@ export default function StudioPlannerClient() {
                     Your device clock differs from network time — slots use your live location clock.
                   </p>
                 )}
-                <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-                  <input
-                    type="date"
-                    min={earliestSlot.dateKey}
-                    value={rescheduleDate}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setRescheduleDate(!next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next);
-                    }}
-                    className={STUDIO_TOKENS.input}
-                  />
-                  <select
-                    value={rescheduleTime}
-                    onChange={(e) => setRescheduleTime(e.target.value)}
-                    className={STUDIO_TOKENS.select}
-                  >
-                    {validRescheduleTimeOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {rescheduleError && (
-                  <p role="alert" className="mt-2 text-[11px] text-rose-600 dark:text-rose-400">
-                    {rescheduleError}
+                {isActiveEntryLocked ? (
+                  <p className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:border-amber-400/30 dark:text-amber-200">
+                    <Lock size={13} className="mt-0.5 shrink-0" />
+                    <span>
+                      This scheduled article starts in under 2 minutes — rescheduling is locked so writing starts reliably.
+                    </span>
                   </p>
+                ) : (
+                  <>
+                    <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                      <input
+                        type="date"
+                        min={earliestSlot.dateKey}
+                        value={rescheduleDate}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setRescheduleDate(!next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next);
+                        }}
+                        className={STUDIO_TOKENS.input}
+                      />
+                      <select
+                        value={rescheduleTime}
+                        onChange={(e) => setRescheduleTime(e.target.value)}
+                        className={STUDIO_TOKENS.select}
+                      >
+                        {validRescheduleTimeOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value} disabled={Boolean(opt.booked)}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {rescheduleError && (
+                      <p role="alert" className="mt-2 text-[11px] text-rose-600 dark:text-rose-400">
+                        {rescheduleError}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      disabled={rescheduleBusy || availableRescheduleOptions.length === 0}
+                      onClick={() => void handleRescheduleEntry()}
+                      className={`mt-2.5 w-full justify-center ${STUDIO_TOKENS.secondaryBtn}`}
+                    >
+                      {rescheduleBusy ? "Saving..." : "Update Schedule"}
+                    </button>
+                  </>
                 )}
-                <button
-                  type="button"
-                  disabled={rescheduleBusy || validRescheduleTimeOptions.length === 0}
-                  onClick={() => void handleRescheduleEntry()}
-                  className={`mt-2.5 w-full justify-center ${STUDIO_TOKENS.secondaryBtn}`}
-                >
-                  {rescheduleBusy ? "Saving..." : "Update Schedule"}
-                </button>
               </div>
 
               {activeEntry.plannerItem && (
