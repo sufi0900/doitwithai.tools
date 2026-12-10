@@ -171,6 +171,9 @@ function hashOwnerJitterMs(owner: string): number {
   return (Math.abs(hash) % 240) * 1000; // 0 to 4 minutes deterministic spread
 }
 
+const SCHEDULE_LOCK_WINDOW_MS = 2 * 60_000;
+const SCHEDULE_SLOT_MIN_GAP_MS = 14 * 60_000;
+
 function snapScheduledRunMs(scheduledForIso: string, owner: string): number | null {
   const parsed = new Date(scheduledForIso).getTime();
   if (!Number.isFinite(parsed)) return null;
@@ -178,6 +181,24 @@ function snapScheduledRunMs(scheduledForIso: string, owner: string): number | nu
   const snapped = Math.round(parsed / fifteenMinMs) * fifteenMinMs;
   const withJitter = snapped + hashOwnerJitterMs(owner);
   return withJitter > Date.now() + 30_000 ? withJitter : null;
+}
+
+function assertSlotAvailable(
+  allSummaries: StoredSummary[],
+  scheduledMs: number,
+  excludeProjectId?: string,
+) {
+  const conflict = allSummaries.find(
+    (summary) =>
+      summary.status === "scheduled" &&
+      summary.projectId !== excludeProjectId &&
+      Math.abs(summary.runAfter - scheduledMs) < SCHEDULE_SLOT_MIN_GAP_MS,
+  );
+  if (conflict) {
+    throw new Error(
+      `That time slot is already booked by "${conflict.title || "another scheduled article"}". Choose a different 15-minute slot.`,
+    );
+  }
 }
 type StoredSummary = WriterJobSummary & { runAfter: number };
 type Store = {
@@ -448,6 +469,10 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     if (existing && (existing.status !== "done" ||
         workspace(project).backgroundCheckpoint !== existing.updatedAt)) {
       if (existing.status === "scheduled" && scheduledMs !== null && scheduledMs !== existing.runAfter) {
+        if (existing.runAfter - Date.now() <= SCHEDULE_LOCK_WINDOW_MS) {
+          throw new Error("This scheduled article starts in under 2 minutes and is now locked.");
+        }
+        assertSlotAvailable(allSummaries, scheduledMs, existing.projectId);
         const updated: Job = {
           ...existing,
           runAfter: scheduledMs,
@@ -478,6 +503,10 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         const dupJob = await this.storage.get<Job>(jobKey(duplicateSummary.projectId));
         if (dupJob) {
           if (dupJob.status === "scheduled" && scheduledMs !== null && scheduledMs !== dupJob.runAfter) {
+            if (dupJob.runAfter - Date.now() <= SCHEDULE_LOCK_WINDOW_MS) {
+              throw new Error("This scheduled article starts in under 2 minutes and is now locked.");
+            }
+            assertSlotAvailable(allSummaries, scheduledMs, dupJob.projectId);
             const updated: Job = {
               ...dupJob,
               runAfter: scheduledMs,
@@ -497,6 +526,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       if (scheduled.length >= 15) {
         throw new Error("You can keep up to 15 scheduled articles queued at once.");
       }
+      assertSlotAvailable(allSummaries, scheduledMs, project.projectId);
     } else if (active.length >= 3) {
       throw new Error("You can queue three articles at a time.");
     }
@@ -527,8 +557,12 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     operation: "pause" | "resume" | "delete" | "reschedule",
     options?: { scheduledFor?: string },
   ) {
+    const allSummaries =
+      operation === "resume" || operation === "reschedule"
+        ? await this.summaries()
+        : [];
     const atCapacity = operation === "resume" &&
-      (await this.summaries()).filter((summary) => isWriterJobActive(summary.status)).length >= 3;
+      allSummaries.filter((summary) => isWriterJobActive(summary.status)).length >= 3;
     const existing = await this.storage.get<Job>(jobKey(id));
     if (!existing) return null;
     if (operation === "delete") {
@@ -538,8 +572,12 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     }
     const job = { ...existing };
     if (operation === "reschedule" && options?.scheduledFor && (job.status === "scheduled" || job.status === "paused" || job.status === "failed")) {
+      if (job.status === "scheduled" && job.runAfter - Date.now() <= SCHEDULE_LOCK_WINDOW_MS) {
+        throw new Error("This scheduled article starts in under 2 minutes and is now locked.");
+      }
       const snapped = snapScheduledRunMs(options.scheduledFor, job.owner);
       if (!snapped) throw new Error("Choose a future date and time to reschedule.");
+      assertSlotAvailable(allSummaries, snapped, id);
       job.status = "scheduled";
       job.runAfter = snapped;
       job.scheduledFor = new Date(snapped).toISOString();
