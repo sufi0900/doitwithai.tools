@@ -2,7 +2,8 @@
 
 import { accountSessionStorage } from "@/lib/auth/session-isolation";
 import { studioSiteKey } from "@/lib/studio/site-scope";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { tryAcquireStudioActionLock } from "@/lib/studio/action-lock";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -290,8 +291,13 @@ export default function StudioPlannerClient() {
     return [...counts.entries()].filter(([, count]) => count > 3);
   }, [unifiedEntries]);
 
+  const plannerActionLockRef = useRef(false);
+
   const handleAutoSpaceOverload = () => {
     if (overloadedDates.length === 0) return;
+    const release = tryAcquireStudioActionLock(`planner-autospace:${activeSite?.id || "general"}`, 5_000);
+    if (!release) return;
+    try {
     const overloadedSet = new Set(overloadedDates.map(([dateKey]) => dateKey));
     const base = new Date();
     base.setDate(base.getDate() + 1);
@@ -321,11 +327,22 @@ export default function StudioPlannerClient() {
         };
       }),
     }));
+    } finally {
+      release();
+    }
   };
 
   const handleAddPlannerCard = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!titleInput.trim()) return;
+    const cleanTitle = titleInput.trim();
+    if (!cleanTitle) return;
+    const cleanKeyword = keywordInput.trim() || cleanTitle.toLowerCase();
+    const release = tryAcquireStudioActionLock(
+      `planner-add:${activeSite?.id || "general"}:${cleanKeyword.toLowerCase()}`,
+      4_000,
+    );
+    if (!release) return;
+    try {
     addPlannerItemOptimistic({
       id: `plan-${Date.now()}`,
       siteId: activeSite?.id || "general",
@@ -348,11 +365,20 @@ export default function StudioPlannerClient() {
     });
     setTitleInput("");
     setKeywordInput("");
+    } finally {
+      release();
+    }
   };
 
   const handleQueueBatchTopic = async (item: BatchTopicQueueItem) => {
     const cleanTitle = item.keyword.trim();
     if (!cleanTitle) return;
+    const release = tryAcquireStudioActionLock(
+      `planner-batch:${activeSite?.id || "general"}:${cleanTitle.toLowerCase()}`,
+      4_000,
+    );
+    if (!release) return;
+    try {
     addPlannerItemOptimistic({
       id: `plan-${Date.now()}-${item.id}`,
       siteId: activeSite?.id || "general",
@@ -373,6 +399,9 @@ export default function StudioPlannerClient() {
       notes: `Queued via Batch Topic Queue (${item.language} · ${item.intent})`,
       updatedAtIso: new Date().toISOString(),
     });
+    } finally {
+      release();
+    }
   };
 
   const handleUpdateStatus = (id: string, status: EditorialTaskStatus) => {
@@ -416,7 +445,10 @@ export default function StudioPlannerClient() {
   };
 
   const handleOpenCardInWriter = async (item: EditorialPlannerItem) => {
-    if (openingItem) return;
+    if (plannerActionLockRef.current || openingItem) return;
+    const release = tryAcquireStudioActionLock(`planner-open:${item.id}`, 12_000);
+    if (!release) return;
+    plannerActionLockRef.current = true;
     setOpeningItem(item.id);
     setOpenError("");
     try {
@@ -452,7 +484,9 @@ export default function StudioPlannerClient() {
     } catch {
       setOpenError("Couldn’t open the article in Writer. Try again.");
     } finally {
+      plannerActionLockRef.current = false;
       setOpeningItem(null);
+      release();
     }
   };
 
@@ -469,7 +503,10 @@ export default function StudioPlannerClient() {
   };
 
   const handleRescheduleEntry = async () => {
-    if (!activeEntry || !rescheduleDate || rescheduleBusy || validRescheduleTimeOptions.length === 0) return;
+    if (!activeEntry || !rescheduleDate || rescheduleBusy || plannerActionLockRef.current || validRescheduleTimeOptions.length === 0) return;
+    const release = tryAcquireStudioActionLock(`planner-reschedule:${activeEntry.id}`, 15_000);
+    if (!release) return;
+    plannerActionLockRef.current = true;
     setRescheduleBusy(true);
     setRescheduleError("");
     try {
@@ -539,7 +576,9 @@ export default function StudioPlannerClient() {
       }
       setSelectedDateKey(effectiveDate);
     } finally {
+      plannerActionLockRef.current = false;
       setRescheduleBusy(false);
+      release();
     }
   };
 
