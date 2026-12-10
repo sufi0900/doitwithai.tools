@@ -113,7 +113,7 @@ export default function StudioOverviewClient() {
             No Workspace Connected Yet
           </h1>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600 dark:text-slate-400">
-            Connect your website or create a Brand Profile in the Workspace Hub to start researching keywords and writing content.
+            Connect your website or create a Custom Workspace in the Workspace Hub to start researching keywords and writing content.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             <Link href="/studio" className={STUDIO_TOKENS.primaryBtn}>
@@ -125,7 +125,7 @@ export default function StudioOverviewClient() {
               className={STUDIO_TOKENS.secondaryBtn}
             >
               <Sparkles size={14} className="text-amber-500" />
-              <span>Create Brand Profile</span>
+              <span>Create Custom Workspace</span>
             </Link>
           </div>
         </div>
@@ -344,7 +344,7 @@ export default function StudioOverviewClient() {
         meta={
           isProfile ? (
             <>
-              <StudioStatusBadge label="Brand Profile" tone="warning" />
+              <StudioStatusBadge label="Custom Workspace" tone="warning" />
               <span className="text-xs text-slate-500 dark:text-slate-400">
                 No website attached · On-Page, Technical &amp; Off-Page SEO unlock when you connect a domain
               </span>
@@ -480,7 +480,7 @@ export default function StudioOverviewClient() {
             ? [
                 {
                   label: "Workspace Mode",
-                  value: "Brand Profile",
+                  value: "Custom Workspace",
                   detail: "Attach a domain anytime to unlock SEO audits",
                   tone: "warning",
                 },

@@ -72,6 +72,11 @@ export function OnboardingGate({
 }) {
   const w = workspace(project);
   const managedStudioWriter = studioWorkspaceSite !== undefined;
+  const isCustomWorkspace = Boolean(
+    studioWorkspaceSite &&
+      (studioWorkspaceSite.sourceType === "brand-profile" ||
+        !studioWorkspaceSite.url?.trim()),
+  );
   let activeDomain = studioWorkspaceSite?.url || "";
   try { activeDomain = new URL(activeDomain).hostname.replace(/^www\./, ""); } catch {}
   const savedCompetitorDomains = resolveCompetitorDomains(
@@ -354,12 +359,25 @@ export function OnboardingGate({
         <div className={s.onboardingCompactRow}>
           {studioWorkspaceSite ? (
             <div className="min-w-0">
-              <span className={s.label}>Active Website</span>
-              <div className={`${s.input} ${s.activeWebsitePill} h-11`} title={`${studioWorkspaceSite.name} · ${activeDomain}`}>
+              <span className={s.label}>
+                {isCustomWorkspace ? "Active Workspace" : "Active Website"}
+              </span>
+              <div
+                className={`${s.input} ${s.activeWebsitePill} h-11`}
+                title={`${studioWorkspaceSite.name} · ${isCustomWorkspace ? "Custom Workspace" : activeDomain}`}
+              >
                 <LockKeyhole size={14} aria-hidden="true" />
                 <span className={s.activeWebsiteDetails}>
-                  <span>{studioWorkspaceSite.name} · {activeDomain}</span>
-                  <small data-connected={Boolean(studioWorkspaceSite.sitemapUrls?.length)}>{studioWorkspaceSite.sitemapUrls?.length ? "Brand DNA & Sitemap Connected" : "Brand DNA connected · Sitemap not synced"}</small>
+                  <span>
+                    {studioWorkspaceSite.name} · {isCustomWorkspace ? "Custom Workspace" : activeDomain}
+                  </span>
+                  <small data-connected={isCustomWorkspace || Boolean(studioWorkspaceSite.sitemapUrls?.length)}>
+                    {isCustomWorkspace
+                      ? "Brand DNA connected · Custom niche mode"
+                      : studioWorkspaceSite.sitemapUrls?.length
+                        ? "Brand DNA & Sitemap Connected"
+                        : "Brand DNA connected · Sitemap not synced"}
+                  </small>
                 </span>
               </div>
             </div>
