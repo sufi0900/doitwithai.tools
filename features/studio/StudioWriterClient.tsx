@@ -783,11 +783,12 @@ export default function StudioWriterClient() {
       setActiveProjectId(nextId);
     }
     try {
-      await deleteBlogProject(article.projectId, article.siteId);
+      await deleteBlogProject(article.projectId, article.siteId || activeSite?.id);
     } catch {
       setLibraryError("Could not remove this article from browser storage. Try again.");
       return;
     }
+    setLocalArticles((previous) => previous.filter((a) => a.projectId !== article.projectId));
     notifyStudioArticlesChanged();
   };
 
@@ -1049,16 +1050,16 @@ export default function StudioWriterClient() {
             </div>
           ) : (
             <StudioTableShell>
-              <table className="w-full min-w-[840px] xl:min-w-0 divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.08]">
+              <table className="w-full min-w-[960px] xl:min-w-0 xl:table-fixed divide-y divide-slate-200 text-left text-xs dark:divide-white/[0.08]">
                 <thead className="bg-slate-50/80 text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
                   <tr>
                     <th className="px-4 py-3">Article &amp; Meta Title</th>
-                    <th className="px-2.5 py-3">Target Keyword</th>
-                    <th className="px-2.5 py-3">Length</th>
-                    <th className="px-2.5 py-3">Status</th>
-                    <th className="px-2.5 py-3">Repurpose</th>
-                    <th className="px-2.5 py-3">Updated</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="w-[168px] px-2.5 py-3">Target Keyword</th>
+                    <th className="w-[100px] px-2.5 py-3">Length</th>
+                    <th className="w-[144px] px-2.5 py-3">Status</th>
+                    <th className="w-[76px] px-2.5 py-3">Repurpose</th>
+                    <th className="w-[152px] px-2.5 py-3">Updated</th>
+                    <th className="w-[186px] px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -1090,7 +1091,7 @@ export default function StudioWriterClient() {
                         onClick={() => openArticle(article.projectId)}
                         className="group cursor-pointer transition hover:bg-slate-50/90 dark:hover:bg-white/[0.03]"
                       >
-                        <td className="max-w-[240px] xl:max-w-[310px] px-4 py-3.5">
+                        <td className="min-w-[220px] px-4 py-3.5 align-middle">
                           <a
                             href={articleUrl(article.projectId)}
                             className="block truncate font-semibold text-slate-900 transition group-hover:text-[#3B5BDB] focus-visible:underline dark:text-white dark:group-hover:text-[#4F6BFF]"
@@ -1117,9 +1118,12 @@ export default function StudioWriterClient() {
                           )}
                         </td>
 
-                        <td className="px-2.5 py-3.5">
+                        <td className="px-2.5 py-3.5 align-middle">
                           {article.primaryKeyword ? (
-                            <span className="inline-block max-w-[150px] truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
+                            <span
+                              title={article.primaryKeyword}
+                              className="inline-block max-w-[148px] truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300"
+                            >
                               {article.primaryKeyword}
                             </span>
                           ) : (
@@ -1250,7 +1254,7 @@ export default function StudioWriterClient() {
                                   ? `Pending scheduled run (${fullLocalTitle}) — click to view on calendar`
                                   : `View on calendar (${fullLocalTitle})`
                               }
-                              className="group/cal inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50/80 px-2 py-1 text-left transition hover:border-[#4F6BFF]/45 hover:bg-[#4F6BFF]/10 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-[#4F6BFF]/45 dark:hover:bg-[#4F6BFF]/15"
+                              className="group/cal inline-flex w-[136px] shrink-0 items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50/80 px-2.5 py-1.5 text-left transition hover:border-[#4F6BFF]/45 hover:bg-[#4F6BFF]/10 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-[#4F6BFF]/45 dark:hover:bg-[#4F6BFF]/15"
                             >
                               <Calendar
                                 size={12}
@@ -1300,25 +1304,25 @@ export default function StudioWriterClient() {
                         </td>
 
                         <td
-                          className="whitespace-nowrap px-4 py-3.5 text-right"
+                          className="whitespace-nowrap px-4 py-3.5 text-right align-middle"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="inline-flex shrink-0 items-center justify-end gap-1.5">
+                          <div className="inline-grid grid-cols-[100px_28px_28px] items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() =>
                                 openArticle(article.projectId)
                               }
-                              className={`${STUDIO_TOKENS.secondaryBtn} whitespace-nowrap`}
+                              className={`${STUDIO_TOKENS.secondaryBtn} h-8 w-full justify-center whitespace-nowrap px-2.5 text-[11px]`}
                             >
                               <span>
-                                {running ? "View progress" :
-                                  article.job?.status === "failed" ? "View checkpoint" :
+                                {running ? "Progress" :
+                                  article.job?.status === "failed" ? "Review" :
                                   article.status === "in-progress" || article.status === "brief" ? "Resume" : "Open"}
                               </span>
-                              <ArrowRight size={12} />
+                              <ArrowRight size={12} className="shrink-0" />
                             </button>
-                            {article.status === "written" && !running && (
+                            {article.status === "written" && !running ? (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1336,17 +1340,19 @@ export default function StudioWriterClient() {
                                 }}
                                 title="Schedule Publish Date on Calendar"
                                 aria-label={`Schedule publish date for ${article.title}`}
-                                className={STUDIO_TOKENS.ghostBtn}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
                               >
                                 <CalendarClock size={14} />
                               </button>
+                            ) : (
+                              <span className="h-7 w-7" aria-hidden="true" />
                             )}
                             <button
                               type="button"
                               onClick={() => void handleDeleteArticle(article)}
                               title="Delete article"
                               aria-label={`Delete ${article.title}`}
-                              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                             >
                               <Trash2 size={14} />
                             </button>
