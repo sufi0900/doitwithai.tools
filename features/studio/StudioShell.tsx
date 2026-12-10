@@ -47,7 +47,7 @@ import type {
   StudioRuntimeStatus,
   StudioWorkspaceState,
 } from "@/lib/studio/types";
-import { studioSwitchDestination } from "@/lib/studio/site-scope";
+import { hasConnectedWebsite, isBrandProfileSite, studioSwitchDestination } from "@/lib/studio/site-scope";
 import { StudioSiteNavigation } from "./site-navigation";
 import StudioWebsiteSwitcher from "./StudioWebsiteSwitcher";
 import StudioGlobalDrawer from "./StudioGlobalDrawer";
@@ -65,6 +65,7 @@ interface SidebarNavItem {
   icon: LucideIcon;
   group: "brand" | "primary" | "distribution" | "seo" | "resources";
   badge?: string;
+  requiresWebsite?: boolean;
 }
 
 const SOCIAL_PLATFORM_SUBLINKS: Array<{ channel: string; label: string }> = [
@@ -116,18 +117,21 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
     label: "On-Page SEO",
     icon: FileSearch,
     group: "seo",
+    requiresWebsite: true,
   },
   {
     href: "/studio/technical",
     label: "Technical SEO",
     icon: ShieldCheck,
     group: "seo",
+    requiresWebsite: true,
   },
   {
     href: "/studio/off-page",
     label: "Off-Page SEO",
     icon: Link2,
     group: "seo",
+    requiresWebsite: true,
   },
   {
     href: "/studio/planner",
@@ -528,8 +532,12 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
           <span className={styles.divider} aria-hidden="true">/</span>
           <span className={styles.moduleName} title={moduleTitle}>{moduleTitle}</span>
         </>}
-        {showNavigation && activeSite && activeSite.sitemapUrls.length > 0 && (
-          <span className={styles.syncCount}>{activeSite.sitemapUrls.length} URLs synced</span>
+        {showNavigation && activeSite && (
+          isBrandProfileSite(activeSite) ? (
+            <span className={styles.syncCount}>Brand Profile</span>
+          ) : activeSite.sitemapUrls.length > 0 ? (
+            <span className={styles.syncCount}>{activeSite.sitemapUrls.length} URLs synced</span>
+          ) : null
         )}
       </div>
     </StudioTopBar>
@@ -809,19 +817,30 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
               const Icon = item.icon;
               const active =
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const lockedForProfile = Boolean(
+                item.requiresWebsite && activeSite && !hasConnectedWebsite(activeSite),
+              );
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   prefetch={false}
                   onClick={() => setInlineWorkspaceItem(null)}
-                  title={compact ? item.label : undefined}
+                  title={
+                    lockedForProfile
+                      ? `${item.label} — Requires a connected website`
+                      : compact
+                        ? item.label
+                        : undefined
+                  }
                   className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
                     compact ? "justify-center px-2" : ""
                   } ${
                     active
                       ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
+                      : lockedForProfile
+                        ? "text-slate-400 hover:bg-slate-100/80 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800/40 dark:hover:text-slate-300"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
                   }`}
                 >
                   <Icon
@@ -831,6 +850,13 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                     }`}
                   />
                   {!compact && <span className="truncate">{item.label}</span>}
+                  {!compact && lockedForProfile && (
+                    <Lock
+                      size={11}
+                      className="ml-auto shrink-0 text-amber-500/85 dark:text-amber-400/85"
+                      aria-label="Requires a website"
+                    />
+                  )}
                 </Link>
               );
             })}
