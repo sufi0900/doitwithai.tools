@@ -12,7 +12,7 @@ export type WriterSubStep =
   | "featured_image"
   | "draft_section"
   | "editorial_review";
-export type WriterJobStatus = "queued" | "running" | "paused" | "failed" | "done";
+export type WriterJobStatus = "scheduled" | "queued" | "running" | "paused" | "failed" | "done";
 
 export type WriterJobLogEntry = {
   ts: string;
@@ -49,6 +49,7 @@ export type WriterJobSummary = {
   wordCount: number;
   sectionCount: number;
   updatedAt: string;
+  scheduledFor?: string;
   retrying: boolean;
   error?: string;
 };
@@ -93,6 +94,7 @@ export function resolveWriterJobsBinding<TService>(
 }
 
 export const isWriterJobActive = (status?: WriterJobStatus) => status === "queued" || status === "running";
+export const isWriterJobPending = (status?: WriterJobStatus) => status === "scheduled" || status === "queued" || status === "running";
 
 export const writerStepLabels: Record<WriterStep, string> = {
   research: "Research",
@@ -145,6 +147,7 @@ export function summarizeWriterJob(
   retrying = false,
   subStep?: WriterSubStep,
   stepMeta?: WriterStepTelemetry,
+  scheduledFor?: string,
 ): WriterJobSummary {
   return {
     projectId: project.projectId,
@@ -153,6 +156,7 @@ export function summarizeWriterJob(
     ...(subStep ? { subStep } : {}),
     ...(stepMeta ? { stepMeta } : {}),
     updatedAt,
+    ...(scheduledFor ? { scheduledFor } : {}),
     retrying,
     progress: writerProgress(project, step, status === "done", subStep),
     title: writerProjectTitle(project),

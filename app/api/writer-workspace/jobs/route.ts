@@ -30,7 +30,17 @@ const startProject = z.object({
 }).passthrough();
 
 const actionRequest = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("start"), project: startProject, prepareOutline: z.boolean().optional() }),
+  z.object({
+    action: z.literal("start"),
+    project: startProject,
+    prepareOutline: z.boolean().optional(),
+    scheduledFor: z.string().datetime().optional(),
+  }),
+  z.object({
+    action: z.literal("reschedule"),
+    id: projectId,
+    scheduledFor: z.string().datetime(),
+  }),
   z.object({ action: z.literal("pause"), id: projectId }),
   z.object({ action: z.literal("resume"), id: projectId }),
   z.object({ action: z.literal("delete"), id: projectId }),
@@ -92,13 +102,24 @@ export const POST = requireWriterAccount(async (request, owner) => {
         const limit = await checkStudioRateLimit(userRequest, "writer-job-start", { dailyLimit: 25, burstLimit: 5 });
         if (!limit.allowed) return json({ error: "You reached the background article limit. Try again later." }, 429);
       }
-      return json({ job: await jobs.start(owner, project, body.prepareOutline === true) }, 202);
+      return json({
+        job: await jobs.start(
+          owner,
+          project,
+          body.prepareOutline === true,
+          body.scheduledFor ? { scheduledFor: body.scheduledFor } : undefined,
+        ),
+      }, 202);
+    }
+
+    if (body.action === "reschedule") {
+      return json({ job: await jobs.change(body.id, "reschedule", { scheduledFor: body.scheduledFor }) });
     }
 
     return json({ job: await jobs.change(body.id, body.action) });
   } catch (error) {
     if (error instanceof BodyError) return json({ error: error.message }, error.status);
-    if (error instanceof Error && error.message.includes("queue three articles")) return json({ error: error.message }, 409);
+    if (error instanceof Error && (error.message.includes("queue three articles") || error.message.includes("scheduled articles"))) return json({ error: error.message }, 409);
     return unavailable(action, "Studio couldn’t confirm this writing request. Try again in a moment.", error);
   }
 });

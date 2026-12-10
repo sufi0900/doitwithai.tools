@@ -158,13 +158,22 @@ export type EditorialTaskStatus =
   | "scheduled"
   | "published";
 
+export type PlannerScheduleMode = "plan_only" | "auto_generate" | "publish_target";
+export type PlannerClusterRole = "pillar" | "spoke" | "refresh";
+
 export interface EditorialPlannerItem {
   id: string;
   siteId: string;
   title: string;
   targetKeyword: string;
-  dueDate: string; // YYYY-MM-DD
+  dueDate: string; // YYYY-MM-DD (local calendar date)
   status: EditorialTaskStatus;
+  scheduleMode?: PlannerScheduleMode;
+  scheduledRunAtIso?: string; // UTC ISO instant for scheduled auto_generate or target time
+  ianaTimeZone?: string; // User's IANA time zone (e.g. Asia/Karachi)
+  clusterRole?: PlannerClusterRole;
+  jobStatus?: string;
+  publishedAtIso?: string;
   checklist: {
     keywordLocked: boolean;
     outlineReviewed: boolean;
