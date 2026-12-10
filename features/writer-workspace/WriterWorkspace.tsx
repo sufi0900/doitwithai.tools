@@ -40,6 +40,8 @@ import { useWorkspace } from "./useWorkspace";
 import { useGeneration } from "./useGeneration";
 import { WRITER_OPEN_PROJECT_EVENT } from "@/lib/studio/article-library";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
+import { addPlannerItemOptimistic } from "@/lib/studio/store";
+import { formatFullLocalDateTime } from "@/lib/studio/local-datetime";
 import { bindStudioWriterWebsite, mergeStudioInternalLinks, writerProjectConflictsWithSite } from "./studio-website";
 import {
   articleMarkdown,
@@ -936,6 +938,45 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
       </div>
     );
 
+  const scheduleGeneration = async (scheduledForIso: string, dateKey: string) => {
+    if (!requireAccount("schedule your article") || !ensureStudioWebsite()) return;
+    const rawBrief = current.current.rawUserBriefOrSourceText.trim();
+    const kw = current.current.keywordCluster.primaryKeyword.trim();
+    const effectiveBrief = !rawBrief && kw ? `Topic: ${kw}\nKeyword: ${kw}` : rawBrief;
+    if (!rawBrief && kw) {
+      update((now) => ({ ...now, rawUserBriefOrSourceText: effectiveBrief }));
+    }
+    const proj = current.current;
+    if (backgroundEnabled) {
+      await background.schedule(scheduledForIso, true);
+    }
+    addPlannerItemOptimistic({
+      id: `plan-${Date.now()}`,
+      siteId: studioWorkspaceSite?.id || "general",
+      title: proj.metaPack.h1Title || proj.projectTitle || kw || "Scheduled Article",
+      targetKeyword: kw || "seo article",
+      dueDate: dateKey,
+      scheduleMode: "auto_generate",
+      scheduledRunAtIso: scheduledForIso,
+      ianaTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      status: "scheduled",
+      checklist: {
+        keywordLocked: Boolean(kw),
+        outlineReviewed: false,
+        eeatAdded: false,
+        infographicReady: false,
+        internalLinksChecked: false,
+        publishedManually: false,
+      },
+      notes: "Scheduled from Content Writer onboarding.",
+      writerUrl: `/studio/writer?mode=editor&articleId=${encodeURIComponent(proj.projectId)}`,
+      articleProjectId: proj.projectId,
+      updatedAtIso: new Date().toISOString(),
+    });
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    setMessage(`Scheduled for ${formatFullLocalDateTime(scheduledForIso, tz)}. View it in Studio Planner → Calendar.`);
+  };
+
   const launchGeneration = async (mode: "all" | "plan") => {
     if (!requireAccount(mode === "all" ? "generate your article" : "build your outline") || !ensureStudioWebsite()) return;
     const rawBrief = current.current.rawUserBriefOrSourceText.trim();
@@ -1552,6 +1593,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
           onPatchWorkspace={(patch) => update((now) => patchWorkspace(now, patch))}
           onGenerateAll={() => void launchGeneration("all")}
           onPlanFirst={() => void launchGeneration("plan")}
+          onSchedule={backgroundEnabled ? scheduleGeneration : undefined}
           onOpenStudioManually={() => {
             setStudioUnlocked(true);
             update((now) => patchWorkspace(now, { studioUnlocked: true }));
