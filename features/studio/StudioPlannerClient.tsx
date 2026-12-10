@@ -38,6 +38,7 @@ import {
   filterArticlesForSite,
   loadStudioArticleLibrary,
   STUDIO_ARTICLES_CHANGED_EVENT,
+  toggleArticlePublished,
   type StudioArticleEntry,
 } from "@/lib/studio/article-library";
 import {
@@ -59,6 +60,8 @@ import {
   buildUnifiedCalendarEntries,
   calendarDateKey,
   calendarStatuses,
+  normalizeEditorialKey,
+  resolvePlannerItemStatus,
   type UnifiedCalendarEntry,
 } from "./planner-calendar";
 import { seedKeywordIntoWriterStudio } from "@/lib/studio/writer-bridge";
@@ -73,11 +76,16 @@ import type {
 } from "@/lib/studio/types";
 
 const STATUS_COLUMNS: Array<{ id: EditorialTaskStatus; label: string }> = [
-  { id: "idea", label: "Idea" },
+  { id: "idea", label: "Planned" },
   { id: "outlined", label: "Outlined" },
-  { id: "drafting", label: "Drafting" },
-  { id: "review", label: "Pre-Publish QA" },
+  { id: "drafting", label: "In Progress" },
+  { id: "review", label: "Written" },
   { id: "scheduled", label: "Scheduled" },
+  { id: "published", label: "Published" },
+];
+
+const COMPLETED_STATUS_COLUMNS: Array<{ id: EditorialTaskStatus; label: string }> = [
+  { id: "review", label: "Written" },
   { id: "published", label: "Published" },
 ];
 
@@ -233,6 +241,29 @@ export default function StudioPlannerClient() {
       }),
     [siteItems, siteArticles, cloudJobs, clientTimeZone],
   );
+
+  const articleLookup = useMemo(() => {
+    const byId = new Map<string, StudioArticleEntry>();
+    const byKey = new Map<string, StudioArticleEntry>();
+    const rank = (a: StudioArticleEntry) =>
+      a.status === "published" ? 4 : a.status === "written" ? 3 : a.status === "in-progress" ? 2 : 1;
+    for (const a of siteArticles) {
+      byId.set(a.projectId, a);
+      for (const k of [normalizeEditorialKey(a.primaryKeyword), normalizeEditorialKey(a.title)]) {
+        if (!k) continue;
+        const prev = byKey.get(k);
+        if (!prev || rank(a) > rank(prev) || (rank(a) === rank(prev) && (a.updatedAtIso || "") > (prev.updatedAtIso || ""))) {
+          byKey.set(k, a);
+        }
+      }
+    }
+    return { byId, byKey };
+  }, [siteArticles]);
+
+  const linkedArticleForPlannerItem = (item: EditorialPlannerItem): StudioArticleEntry | undefined =>
+    (item.articleProjectId ? articleLookup.byId.get(item.articleProjectId) : undefined) ||
+    articleLookup.byKey.get(normalizeEditorialKey(item.targetKeyword)) ||
+    articleLookup.byKey.get(normalizeEditorialKey(item.title));
 
   const activeEntry = useMemo(
     () => unifiedEntries.find((e) => e.id === activeEntryId) || null,
@@ -445,12 +476,34 @@ export default function StudioPlannerClient() {
     }
   };
 
-  const handleUpdateStatus = (id: string, status: EditorialTaskStatus) => {
+  const handleUpdateStatus = (
+    id: string,
+    status: EditorialTaskStatus,
+    linkedArticle?: StudioArticleEntry,
+  ) => {
+    const isCompleted =
+      linkedArticle?.status === "written" || linkedArticle?.status === "published";
+    const nextStatus: EditorialTaskStatus =
+      isCompleted && status !== "published" ? "review" : status;
+    if (linkedArticle && isCompleted) {
+      toggleArticlePublished(
+        linkedArticle.projectId,
+        nextStatus === "published",
+        activeSite?.id,
+      );
+    }
+    const nowIso = new Date().toISOString();
     saveStudioStateOptimistic((prev) => ({
       ...prev,
       plannerItems: prev.plannerItems.map((item) =>
         item.id === id
-          ? { ...item, status, updatedAtIso: new Date().toISOString() }
+          ? {
+              ...item,
+              status: nextStatus,
+              publishedAtIso:
+                nextStatus === "published" ? item.publishedAtIso || nowIso : undefined,
+              updatedAtIso: nowIso,
+            }
           : item,
       ),
     }));
@@ -546,6 +599,7 @@ export default function StudioPlannerClient() {
   const handleRescheduleEntry = async () => {
     if (
       !activeEntry ||
+      !activeEntry.canReschedule ||
       !rescheduleDate ||
       rescheduleBusy ||
       plannerActionLockRef.current ||
@@ -767,7 +821,32 @@ export default function StudioPlannerClient() {
       ) : (
         view === "list" && (
           <div className="grid gap-4 md:grid-cols-2">
-            {siteItems.map((item) => (
+            {siteItems.map((item) => {
+              const linkedArticle = linkedArticleForPlannerItem(item);
+              const effectiveStatus = resolvePlannerItemStatus(item, linkedArticle, linkedArticle?.job);
+              const isCompleted =
+                effectiveStatus === "published" ||
+                effectiveStatus === "review" ||
+                linkedArticle?.status === "written" ||
+                linkedArticle?.status === "published";
+              const statusOptions = isCompleted ? COMPLETED_STATUS_COLUMNS : STATUS_COLUMNS;
+              const dateMetaLabel =
+                effectiveStatus === "published"
+                  ? "Published"
+                  : isCompleted
+                    ? "Written"
+                    : effectiveStatus === "scheduled"
+                      ? "Scheduled"
+                      : "Target";
+              const dateMetaValue =
+                isCompleted && linkedArticle?.updatedAtIso
+                  ? formatFullLocalDateTime(
+                      (effectiveStatus === "published" && item.publishedAtIso) || linkedArticle.updatedAtIso,
+                      clientTimeZone,
+                    )
+                  : item.dueDate;
+
+              return (
               <div
                 key={item.id}
                 className={`${STUDIO_TOKENS.card} flex flex-col justify-between p-5`}
@@ -777,7 +856,7 @@ export default function StudioPlannerClient() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <h2 className="break-words text-sm font-semibold text-slate-900 dark:text-white">
-                          {item.title}
+                          {linkedArticle?.title || item.title}
                         </h2>
                         {item.clusterRole && (
                           <StudioStatusBadge
@@ -789,25 +868,34 @@ export default function StudioPlannerClient() {
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                         Keyword:{" "}
                         <span className="font-medium text-slate-700 dark:text-slate-300">
-                          {item.targetKeyword}
+                          {linkedArticle?.primaryKeyword || item.targetKeyword}
                         </span>{" "}
-                        · Target:{" "}
-                        <span className="tabular-nums">{item.dueDate}</span>
+                        · {dateMetaLabel}:{" "}
+                        <span className="tabular-nums">{dateMetaValue}</span>
+                        {linkedArticle && linkedArticle.wordCount > 0 && (
+                          <>
+                            {" "}·{" "}
+                            <span className="tabular-nums font-medium text-slate-700 dark:text-slate-300">
+                              {linkedArticle.wordCount.toLocaleString()} words
+                            </span>
+                          </>
+                        )}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <select
                         aria-label="Editorial status"
-                        value={item.status}
+                        value={effectiveStatus}
                         onChange={(e) =>
                           handleUpdateStatus(
                             item.id,
                             e.target.value as EditorialTaskStatus,
+                            linkedArticle,
                           )
                         }
                         className={STUDIO_TOKENS.select}
                       >
-                        {STATUS_COLUMNS.map((col) => (
+                        {statusOptions.map((col) => (
                           <option key={col.id} value={col.id}>
                             {col.label}
                           </option>
@@ -866,7 +954,8 @@ export default function StudioPlannerClient() {
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )
       )}
@@ -906,6 +995,7 @@ export default function StudioPlannerClient() {
                     {activeEntry.title}
                   </h2>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-medium text-slate-600 dark:text-slate-300">{activeEntry.dateLabel}:</span>{" "}
                     {formatFullLocalDateTime(activeEntry.timestampIso, clientTimeZone)}
                   </p>
                 </div>
@@ -944,64 +1034,92 @@ export default function StudioPlannerClient() {
                 )}
               </div>
 
-              <div className="rounded-xl border border-slate-200/80 p-3.5 dark:border-white/[0.08]">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-                  <CalendarClock size={14} className="text-[#4F6BFF]" />
-                  Reschedule Date &amp; Time ({getTimeZoneDisplayLabel(clientTimeZone)})
-                </p>
-                {clock.clockDriftDetected && (
-                  <p className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300">
-                    Your device clock differs from network time — slots use your live location clock.
+              {activeEntry.canReschedule ? (
+                <div className="rounded-xl border border-slate-200/80 p-3.5 dark:border-white/[0.08]">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
+                    <CalendarClock size={14} className="text-[#4F6BFF]" />
+                    Reschedule Date &amp; Time ({getTimeZoneDisplayLabel(clientTimeZone)})
                   </p>
-                )}
-                {isActiveEntryLocked ? (
-                  <p className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:border-amber-400/30 dark:text-amber-200">
-                    <Lock size={13} className="mt-0.5 shrink-0" />
-                    <span>
-                      This scheduled article starts in under 2 minutes — rescheduling is locked so writing starts reliably.
-                    </span>
-                  </p>
-                ) : (
-                  <>
-                    <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-                      <input
-                        type="date"
-                        min={earliestSlot.dateKey}
-                        value={rescheduleDate}
-                        onChange={(e) => {
-                          const next = e.target.value;
-                          setRescheduleDate(!next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next);
-                        }}
-                        className={STUDIO_TOKENS.input}
-                      />
-                      <select
-                        value={rescheduleTime}
-                        onChange={(e) => setRescheduleTime(e.target.value)}
-                        className={STUDIO_TOKENS.select}
+                  {clock.clockDriftDetected && (
+                    <p className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                      Your device clock differs from network time — slots use your live location clock.
+                    </p>
+                  )}
+                  {isActiveEntryLocked ? (
+                    <p className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:border-amber-400/30 dark:text-amber-200">
+                      <Lock size={13} className="mt-0.5 shrink-0" />
+                      <span>
+                        This scheduled article starts in under 2 minutes — rescheduling is locked so writing starts reliably.
+                      </span>
+                    </p>
+                  ) : (
+                    <>
+                      <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                        <input
+                          type="date"
+                          min={earliestSlot.dateKey}
+                          value={rescheduleDate}
+                          onChange={(e) => {
+                            const next = e.target.value;
+                            setRescheduleDate(!next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next);
+                          }}
+                          className={STUDIO_TOKENS.input}
+                        />
+                        <select
+                          value={rescheduleTime}
+                          onChange={(e) => setRescheduleTime(e.target.value)}
+                          className={STUDIO_TOKENS.select}
+                        >
+                          {validRescheduleTimeOptions.map((opt) => (
+                            <option key={opt.value} value={opt.value} disabled={Boolean(opt.booked)}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {rescheduleError && (
+                        <p role="alert" className="mt-2 text-[11px] text-rose-600 dark:text-rose-400">
+                          {rescheduleError}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        disabled={rescheduleBusy || availableRescheduleOptions.length === 0}
+                        onClick={() => void handleRescheduleEntry()}
+                        className={`mt-2.5 w-full justify-center ${STUDIO_TOKENS.secondaryBtn}`}
                       >
-                        {validRescheduleTimeOptions.map((opt) => (
-                          <option key={opt.value} value={opt.value} disabled={Boolean(opt.booked)}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    {rescheduleError && (
-                      <p role="alert" className="mt-2 text-[11px] text-rose-600 dark:text-rose-400">
-                        {rescheduleError}
+                        {rescheduleBusy ? "Saving..." : "Update Schedule"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs dark:border-white/[0.08] dark:bg-white/[0.03]">
+                  <p className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
+                    <CalendarCheck2 size={14} className="text-emerald-500" />
+                    Article Timeline ({getTimeZoneDisplayLabel(clientTimeZone)})
+                  </p>
+                  <div className="mt-2 space-y-1 text-[11px] text-slate-600 dark:text-slate-300">
+                    {activeEntry.createdAtIso && (
+                      <p>
+                        <span className="text-slate-500 dark:text-slate-400">Started:</span>{" "}
+                        {formatFullLocalDateTime(activeEntry.createdAtIso, clientTimeZone)}
                       </p>
                     )}
-                    <button
-                      type="button"
-                      disabled={rescheduleBusy || availableRescheduleOptions.length === 0}
-                      onClick={() => void handleRescheduleEntry()}
-                      className={`mt-2.5 w-full justify-center ${STUDIO_TOKENS.secondaryBtn}`}
-                    >
-                      {rescheduleBusy ? "Saving..." : "Update Schedule"}
-                    </button>
-                  </>
-                )}
-              </div>
+                    {activeEntry.updatedAtIso && (
+                      <p>
+                        <span className="text-slate-500 dark:text-slate-400">Last Updated:</span>{" "}
+                        {formatFullLocalDateTime(activeEntry.updatedAtIso, clientTimeZone)}
+                      </p>
+                    )}
+                  </div>
+                  <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    {activeEntry.status === "published"
+                      ? "This article is already published and cannot be rescheduled."
+                      : "This article is already written — scheduling only applies to unwritten planned or queued articles."}
+                  </p>
+                </div>
+              )}
 
               {activeEntry.plannerItem && (
                 <div className="space-y-1.5">
@@ -1011,16 +1129,17 @@ export default function StudioPlannerClient() {
                     </p>
                     <select
                       aria-label="Editorial status"
-                      value={activeEntry.plannerItem.status}
+                      value={activeEntry.status}
                       onChange={(e) =>
                         handleUpdateStatus(
                           activeEntry.plannerItem!.id,
                           e.target.value as EditorialTaskStatus,
+                          activeEntry.article,
                         )
                       }
                       className={`${STUDIO_TOKENS.select} h-7 px-2 text-[11px]`}
                     >
-                      {STATUS_COLUMNS.map((col) => (
+                      {(activeEntry.isCompletedArticle ? COMPLETED_STATUS_COLUMNS : STATUS_COLUMNS).map((col) => (
                         <option key={col.id} value={col.id}>
                           {col.label}
                         </option>
