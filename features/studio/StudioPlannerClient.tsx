@@ -37,7 +37,7 @@ import {
 import {
   filterArticlesForSite,
   loadStudioArticleLibrary,
-  STUDIO_ARTICLES_CHANGED_EVENT,
+  subscribeStudioArticlesChanged,
   toggleArticlePublished,
   type StudioArticleEntry,
 } from "@/lib/studio/article-library";
@@ -170,23 +170,79 @@ export default function StudioPlannerClient() {
 
   useEffect(() => {
     let active = true;
-    const loadLibrary = async () => {
+    let lastJobsFetchMs = 0;
+    let jobsInFlight = false;
+    let jobsTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const loadLocalOnly = async () => {
       try {
-        const [articles, jobs] = await Promise.all([
-          loadStudioArticleLibrary(activeSite ?? null, studio.sites),
-          listWriterJobs().catch(() => [] as WriterJobSummary[]),
-        ]);
+        const latest = loadStudioState();
+        const articles = await loadStudioArticleLibrary(activeSite ?? null, latest.sites);
         if (!active) return;
+        setStudio(latest);
         setLocalArticles(articles);
-        setCloudJobs(jobs);
       } catch {}
     };
-    void loadLibrary();
-    const onChanged = () => void loadLibrary();
-    window.addEventListener(STUDIO_ARTICLES_CHANGED_EVENT, onChanged);
+
+    const refreshJobs = async (force = false) => {
+      if (!active || jobsInFlight) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const now = Date.now();
+      if (!force && now - lastJobsFetchMs < 15_000) return;
+      jobsInFlight = true;
+      lastJobsFetchMs = now;
+      try {
+        const jobs = await listWriterJobs().catch(() => null);
+        if (!active) return;
+        if (jobs) {
+          setCloudJobs(jobs);
+          const hasActiveOrImminent = jobs.some(
+            (j) =>
+              j.status === "queued" ||
+              j.status === "running" ||
+              (j.status === "scheduled" &&
+                j.scheduledFor &&
+                Date.parse(j.scheduledFor) - Date.now() <= 3 * 60_000),
+          );
+          clearTimeout(jobsTimer);
+          jobsTimer = setTimeout(() => void refreshJobs(true), hasActiveOrImminent ? 10_000 : 30_000);
+        }
+      } finally {
+        jobsInFlight = false;
+      }
+    };
+
+    void loadLocalOnly();
+    void refreshJobs(true);
+
+    // Zero-server-load local refresh every 6s while tab is visible (IndexedDB + localStorage only).
+    const localPoll = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void loadLocalOnly();
+      }
+    }, 6_000);
+
+    const unsubscribeArticles = subscribeStudioArticlesChanged(() => {
+      void loadLocalOnly();
+      void refreshJobs(false);
+    });
+
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        void loadLocalOnly();
+        void refreshJobs(false);
+      }
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+
     return () => {
       active = false;
-      window.removeEventListener(STUDIO_ARTICLES_CHANGED_EVENT, onChanged);
+      clearTimeout(jobsTimer);
+      window.clearInterval(localPoll);
+      unsubscribeArticles();
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
     };
   }, [activeSite?.id]);
 
@@ -205,7 +261,24 @@ export default function StudioPlannerClient() {
     for (const job of cloudJobs) {
       if (byId.has(job.projectId)) {
         const existing = byId.get(job.projectId)!;
-        byId.set(job.projectId, { ...existing, job });
+        const jobDone = job.status === "done";
+        const upgradedStatus =
+          existing.status === "published"
+            ? "published"
+            : jobDone || existing.status === "written"
+              ? "written"
+              : existing.status;
+        byId.set(job.projectId, {
+          ...existing,
+          status: upgradedStatus,
+          wordCount: Math.max(existing.wordCount, job.wordCount || 0),
+          sectionCount: Math.max(existing.sectionCount, job.sectionCount || 0),
+          updatedAtIso:
+            jobDone && job.updatedAt && job.updatedAt > existing.updatedAtIso
+              ? job.updatedAt
+              : existing.updatedAtIso,
+          job,
+        });
       } else if (
         !activeSite ||
         job.siteId === activeSite.id ||
