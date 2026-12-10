@@ -262,19 +262,23 @@ export default function StudioPlannerClient() {
       if (byId.has(job.projectId)) {
         const existing = byId.get(job.projectId)!;
         const jobDone = job.status === "done";
+        const jobInFlight =
+          job.status === "queued" || job.status === "running" || job.status === "paused";
         const upgradedStatus =
           existing.status === "published"
             ? "published"
             : jobDone || existing.status === "written"
               ? "written"
-              : existing.status;
+              : jobInFlight
+                ? "in-progress"
+                : existing.status;
         byId.set(job.projectId, {
           ...existing,
           status: upgradedStatus,
           wordCount: Math.max(existing.wordCount, job.wordCount || 0),
           sectionCount: Math.max(existing.sectionCount, job.sectionCount || 0),
           updatedAtIso:
-            jobDone && job.updatedAt && job.updatedAt > existing.updatedAtIso
+            (jobDone || jobInFlight) && job.updatedAt && job.updatedAt > existing.updatedAtIso
               ? job.updatedAt
               : existing.updatedAtIso,
           job,
@@ -346,9 +350,18 @@ export default function StudioPlannerClient() {
   const rescheduleBookedIsos = useMemo(() => {
     const excludeProjectId = activeEntry?.articleProjectId;
     const excludePlannerId = activeEntry?.plannerItem?.id;
+    const nowRef = clock.nowMs || Date.now();
+    const nonScheduledJobIds = new Set(
+      cloudJobs.filter((j) => j.status !== "scheduled").map((j) => j.projectId),
+    );
     const isos: string[] = [];
     for (const job of cloudJobs) {
-      if (job.status === "scheduled" && job.scheduledFor && job.projectId !== excludeProjectId) {
+      if (
+        job.status === "scheduled" &&
+        job.scheduledFor &&
+        job.projectId !== excludeProjectId &&
+        Date.parse(job.scheduledFor) > nowRef
+      ) {
         isos.push(job.scheduledFor);
       }
     }
@@ -357,13 +370,15 @@ export default function StudioPlannerClient() {
         item.status === "scheduled" &&
         item.scheduledRunAtIso &&
         item.id !== excludePlannerId &&
-        (!excludeProjectId || item.articleProjectId !== excludeProjectId)
+        (!excludeProjectId || item.articleProjectId !== excludeProjectId) &&
+        !(item.articleProjectId && nonScheduledJobIds.has(item.articleProjectId)) &&
+        Date.parse(item.scheduledRunAtIso) > nowRef
       ) {
         isos.push(item.scheduledRunAtIso);
       }
     }
     return isos;
-  }, [cloudJobs, studio.plannerItems, activeEntry?.articleProjectId, activeEntry?.plannerItem?.id]);
+  }, [cloudJobs, studio.plannerItems, activeEntry?.articleProjectId, activeEntry?.plannerItem?.id, clock.nowMs]);
 
   const validRescheduleTimeOptions = useMemo(
     () =>
@@ -604,6 +619,16 @@ export default function StudioPlannerClient() {
   };
 
   const handleDeleteCard = (id: string) => {
+    const target = studio.plannerItems.find((i) => i.id === id);
+    if (target?.articleProjectId) {
+      const scheduledJob = cloudJobs.find(
+        (j) => j.projectId === target.articleProjectId && j.status === "scheduled",
+      );
+      if (scheduledJob) {
+        void changeWriterJob(target.articleProjectId, "delete").catch(() => undefined);
+        setCloudJobs((prev) => prev.filter((j) => j.projectId !== target.articleProjectId));
+      }
+    }
     saveStudioStateOptimistic((prev) => ({
       ...prev,
       plannerItems: prev.plannerItems.filter((i) => i.id !== id),
@@ -1150,6 +1175,11 @@ export default function StudioPlannerClient() {
                           ))}
                         </select>
                       </div>
+                      {availableRescheduleOptions.length === 0 && (
+                        <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">
+                          All remaining 15-minute slots on this date are booked. Choose another date.
+                        </p>
+                      )}
                       {rescheduleError && (
                         <p role="alert" className="mt-2 text-[11px] text-rose-600 dark:text-rose-400">
                           {rescheduleError}

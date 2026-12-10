@@ -21,6 +21,8 @@ import { patchWorkspace, resolveCompetitorDomains, workspace } from "./model";
 import type { Project } from "./types";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { loadStudioState, subscribeStudioState } from "@/lib/studio/store";
+import { subscribeStudioArticlesChanged } from "@/lib/studio/article-library";
+import { listWriterJobs } from "./background-writer-client";
 import { WriterLanguagePicker, WriterRefreshField } from "./WriterBriefFields";
 import {
   getEarliestValidSlot,
@@ -100,21 +102,66 @@ export function OnboardingGate({
   const [bookedScheduledIsos, setBookedScheduledIsos] = useState<string[]>([]);
 
   useEffect(() => {
-    const syncBooked = () => {
-      const state = loadStudioState();
-      setBookedScheduledIsos(
-        state.plannerItems
-          .filter(
-            (item) =>
-              item.status === "scheduled" &&
-              Boolean(item.scheduledRunAtIso) &&
-              item.articleProjectId !== project.projectId,
-          )
-          .map((item) => item.scheduledRunAtIso as string),
+    let active = true;
+    let cloudJobsCache: Array<{ projectId: string; status: string; scheduledFor?: string }> = [];
+
+    const recompute = () => {
+      if (!active) return;
+      const nowMs = Date.now();
+      const nonScheduledJobIds = new Set(
+        cloudJobsCache
+          .filter((j) => j.status !== "scheduled")
+          .map((j) => j.projectId),
       );
+      const isos: string[] = [];
+      for (const job of cloudJobsCache) {
+        if (
+          job.status === "scheduled" &&
+          job.scheduledFor &&
+          job.projectId !== project.projectId &&
+          Date.parse(job.scheduledFor) > nowMs
+        ) {
+          isos.push(job.scheduledFor);
+        }
+      }
+      const state = loadStudioState();
+      for (const item of state.plannerItems) {
+        if (
+          item.status === "scheduled" &&
+          item.scheduledRunAtIso &&
+          item.articleProjectId !== project.projectId &&
+          !(item.articleProjectId && nonScheduledJobIds.has(item.articleProjectId)) &&
+          Date.parse(item.scheduledRunAtIso) > nowMs
+        ) {
+          isos.push(item.scheduledRunAtIso);
+        }
+      }
+      setBookedScheduledIsos(isos);
     };
-    syncBooked();
-    return subscribeStudioState(syncBooked);
+
+    const refreshCloud = async () => {
+      try {
+        const jobs = await listWriterJobs();
+        if (!active) return;
+        cloudJobsCache = jobs;
+        recompute();
+      } catch {
+        recompute();
+      }
+    };
+
+    recompute();
+    void refreshCloud();
+    const unsubStore = subscribeStudioState(recompute);
+    const unsubArticles = subscribeStudioArticlesChanged(() => {
+      recompute();
+      void refreshCloud();
+    });
+    return () => {
+      active = false;
+      unsubStore();
+      unsubArticles();
+    };
   }, [project.projectId]);
 
   const validTimeOptions = useMemo(
@@ -746,11 +793,17 @@ export function OnboardingGate({
                 value={scheduleTime}
                 onChange={(e) => setScheduleTime(e.target.value)}
               >
-                {validTimeOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value} disabled={Boolean(opt.booked)}>
-                    {opt.label}
+                {validTimeOptions.length === 0 ? (
+                  <option value="" disabled>
+                    No available slots on this date
                   </option>
-                ))}
+                ) : (
+                  validTimeOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value} disabled={Boolean(opt.booked)}>
+                      {opt.label}
+                    </option>
+                  ))
+                )}
               </select>
               <button
                 type="button"
@@ -790,6 +843,11 @@ export function OnboardingGate({
                 {scheduling ? "Scheduling..." : "Confirm Schedule"}
               </button>
             </div>
+            {availableTimeOptions.length === 0 && (
+              <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">
+                All remaining 15-minute slots on this date are booked. Choose another date.
+              </p>
+            )}
           </div>
         )}
       </div>
