@@ -83,8 +83,8 @@ function loadGenerationRuntime(kv?: StudioKvBinding | null) {
         const resilientGenerate = wrapResilientGatewayClient(
           gwMod.getStudioGeminiClient,
           kv ?? null,
-          44_000,
-          28_000,
+          56_000,
+          34_000,
         );
         return {
           generate: genMod.createGenerationHandler({
@@ -734,11 +734,12 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     job.attempts++;
     job.status = "running";
     job.subStep = activeSubStep;
-    job.runAfter = startedAt + 65_000;
+    const hardDeadlineMs = activeSubStep === "draft_section" ? 62_000 : 48_000;
+    job.runAfter = startedAt + (activeSubStep === "draft_section" ? 80_000 : 65_000);
     const hardStepTimer = setTimeout(() => {
       timedOutByWatchdog = true;
-      abort.abort(new Error("Step exceeded 48s hard deadline"));
-    }, 48_000);
+      abort.abort(new Error(`Step exceeded ${Math.round(hardDeadlineMs / 1000)}s hard deadline`));
+    }, hardDeadlineMs);
     try {
       await this.write(job, job.project, job.runAfter);
 
@@ -945,7 +946,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       }
 
       if (timedOutByWatchdog) {
-        throw new Error("Step exceeded 48s hard deadline");
+        throw new Error(`Step exceeded ${Math.round(hardDeadlineMs / 1000)}s hard deadline`);
       }
 
       if (await stillCurrent()) {
