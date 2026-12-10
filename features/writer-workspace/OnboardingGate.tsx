@@ -484,7 +484,7 @@ export function OnboardingGate({
               <input
                 id="onboarding-must-terms"
                 className={s.input}
-                value={project.keywordCluster.mustIncludeTerms.join(", ")}
+                value={(project.keywordCluster.mustIncludeTerms ?? []).join(", ")}
                 onChange={(e) =>
                   onPatchProject({
                     keywordCluster: {

@@ -140,6 +140,7 @@ export interface KeywordClusterPack {
   secondaryKeywords: string[];
   lsiEntities: string[];
   questionKeywords: string[];
+  mustIncludeTerms?: string[];
   searchIntent: "Informational" | "Commercial Investigation" | "Transactional" | "Navigational";
   targetAudience: string;
   toneOfVoice: "Authoritative & Human" | "Conversational First-Person" | "Technical & Data-Driven" | "Executive B2B";

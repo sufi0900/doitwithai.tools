@@ -204,7 +204,7 @@ export function StudioKpiStrip({ items }: { items: StudioKpiItem[] }) {
   );
 }
 
-export type StudioStatusTone = "success" | "info" | "warning" | "neutral";
+export type StudioStatusTone = "success" | "info" | "warning" | "neutral" | "accent";
 
 export function StudioStatusBadge({
   label,
@@ -218,7 +218,9 @@ export function StudioStatusBadge({
       ? "bg-emerald-500"
       : tone === "info"
         ? "bg-[#4F6BFF]"
-        : tone === "warning"
+        : tone === "accent"
+          ? "bg-violet-500"
+          : tone === "warning"
           ? "bg-amber-500"
           : "bg-slate-400";
 

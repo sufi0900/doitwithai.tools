@@ -152,7 +152,7 @@ export default function StudioPlannerClient() {
     const loadLibrary = async () => {
       try {
         const [articles, jobs] = await Promise.all([
-          loadStudioArticleLibrary(activeSite?.id),
+          loadStudioArticleLibrary(activeSite ?? null, studio.sites),
           listWriterJobs().catch(() => [] as WriterJobSummary[]),
         ]);
         if (!active) return;
