@@ -60,11 +60,12 @@ import QuotaUpgradeModal from "./QuotaUpgradeModal";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import type { EditorialPlannerItem, PlannerClusterRole, SavedKeywordItem, StudioWorkspaceState } from "@/lib/studio/types";
 import {
+  getEarliestValidSlot,
   getNextRecommendedSlot,
   getTimeZoneDisplayLabel,
-  localDateTimeToUtcIso,
-  QUARTER_HOUR_OPTIONS,
-  useClientTimeZone,
+  getValidQuarterHourOptionsForDate,
+  useAuthoritativeClock,
+  zonedLocalDateTimeToUtcIso,
 } from "@/lib/studio/local-datetime";
 import { calendarDateKey } from "./planner-calendar";
 
@@ -166,14 +167,38 @@ export default function StudioKeywordsClient() {
     [studio.pageOptimizations, activeSite],
   );
 
-  const clientTimeZone = useClientTimeZone();
+  const clock = useAuthoritativeClock();
+  const clientTimeZone = clock.timeZone;
+  const earliestSlot = useMemo(
+    () => getEarliestValidSlot(clock.nowMs, clientTimeZone, 5),
+    [clock.nowMs, clientTimeZone],
+  );
   const [selectedKeywordIds, setSelectedKeywordIds] = useState<Set<string>>(() => new Set());
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
-  const [bulkStartDate, setBulkStartDate] = useState(() => getNextRecommendedSlot([]).dateKey);
-  const [bulkTimeStr, setBulkTimeStr] = useState("09:00");
+  const [bulkStartDate, setBulkStartDate] = useState(() => earliestSlot.dateKey);
+  const [bulkTimeStr, setBulkTimeStr] = useState(() => earliestSlot.timeStr);
   const [bulkAutoSpace, setBulkAutoSpace] = useState(true);
   const [bulkMode, setBulkMode] = useState<"plan_only" | "auto_generate">("plan_only");
   const [bulkSaving, setBulkSaving] = useState(false);
+
+  const validBulkTimeOptions = useMemo(
+    () => getValidQuarterHourOptionsForDate(bulkStartDate, clock.nowMs, clientTimeZone, 5),
+    [bulkStartDate, clock.nowMs, clientTimeZone],
+  );
+
+  useEffect(() => {
+    if (!bulkStartDate || bulkStartDate < earliestSlot.dateKey) {
+      setBulkStartDate(earliestSlot.dateKey);
+      setBulkTimeStr(earliestSlot.timeStr);
+      return;
+    }
+    if (
+      validBulkTimeOptions.length > 0 &&
+      !validBulkTimeOptions.some((opt) => opt.value === bulkTimeStr)
+    ) {
+      setBulkTimeStr(validBulkTimeOptions[0].value);
+    }
+  }, [earliestSlot.dateKey, earliestSlot.timeStr, bulkStartDate, bulkTimeStr, validBulkTimeOptions]);
 
   const statusCounts = useMemo(() => {
     let toWrite = 0;
@@ -1105,6 +1130,9 @@ export default function StudioKeywordsClient() {
                       studio.plannerItems
                         .map((item) => item.scheduledRunAtIso)
                         .filter((v): v is string => Boolean(v)),
+                      24,
+                      clock.nowMs,
+                      clientTimeZone,
                     );
                     setBulkStartDate(nextSlot.dateKey);
                     setBulkTimeStr(nextSlot.timeStr);
@@ -1178,6 +1206,11 @@ export default function StudioKeywordsClient() {
                     </button>
                   </div>
 
+                  {clock.clockDriftDetected && (
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                      Your device clock differs from network time — dates and times are anchored to your live location clock.
+                    </p>
+                  )}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <label className="mb-1 block font-medium text-slate-700 dark:text-slate-300">
@@ -1185,8 +1218,12 @@ export default function StudioKeywordsClient() {
                       </label>
                       <input
                         type="date"
+                        min={earliestSlot.dateKey}
                         value={bulkStartDate}
-                        onChange={(e) => setBulkStartDate(e.target.value)}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setBulkStartDate(!next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next);
+                        }}
                         className={STUDIO_TOKENS.input}
                       />
                     </div>
@@ -1199,7 +1236,7 @@ export default function StudioKeywordsClient() {
                         onChange={(e) => setBulkTimeStr(e.target.value)}
                         className={STUDIO_TOKENS.select}
                       >
-                        {QUARTER_HOUR_OPTIONS.map((opt) => (
+                        {validBulkTimeOptions.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
@@ -1266,7 +1303,7 @@ export default function StudioKeywordsClient() {
                             targetKeyword: kw.keyword,
                             dueDate: dateKey,
                             scheduleMode: bulkMode,
-                            scheduledRunAtIso: localDateTimeToUtcIso(dateKey, bulkTimeStr),
+                            scheduledRunAtIso: zonedLocalDateTimeToUtcIso(dateKey, bulkTimeStr, clientTimeZone),
                             ianaTimeZone: clientTimeZone,
                             clusterRole: role,
                             status: bulkMode === "auto_generate" ? "scheduled" : "idea",
