@@ -1,112 +1,93 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import ReadabilityClient from "@/features/readability/ReadabilityClient";
-import { issueStyles } from "@/features/readability/components/styles";
-import type { IssueType } from "@/features/readability/engine";
-import ToolResources from "@/features/tool-catalog/ToolResources";
 
 const pageUrl = "https://doitwithai.tools/tools/readability-checker";
 const description =
-  "Free readability checker with live highlights, an estimated grade, and one-click fixes. Optional AI rewrites for selected text. Your draft stays in your browser.";
-const image = `https://doitwithai.tools/api/og?${new URLSearchParams({ title: "Readability Checker and Improver", category: "AI SEO · Content Writing", ctaText: "Highlight. Fix. Refine.", features: "Live Highlights,Estimated Grade,Optional AI Rewrite" })}`;
+  "Free readability checker with live sentence highlights, ARI grade level, reading time, one-click fixes, and optional AI passage revisions with meaning guardrails. Stays in your browser.";
+const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  title: "Readability Checker and Improver",
+  category: "AI SEO · Content Writing",
+  ctaText: "Highlight. Fix. Refine.",
+  features: "Live Highlights,Estimated Grade,Optional AI Rewrite",
+})}`;
 
 export const metadata: Metadata = {
-  title: "Readability Checker and AI Improver",
+  title: "Readability Checker & AI Sentence Improver | Free Editing Tool",
   description,
+  keywords: [
+    "readability checker",
+    "free readability score checker",
+    "grade level checker",
+    "hard sentence highlighter",
+    "plain english editor",
+    "seo readability analyzer",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
-    title: "Readability Checker and AI Improver",
+    title: "Readability Checker & AI Sentence Improver",
     description,
     url: pageUrl,
     type: "website",
+    siteName: "Do It With AI Tools",
     images: [{ url: image, width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Readability Checker and AI Improver",
+    title: "Readability Checker & AI Sentence Improver",
     description,
     images: [image],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
-
-const colorGuide: Array<[IssueType, string]> = [
-  [
-    "veryHard",
-    "A long, dense sentence. It has at least 14 words and an estimated level five grades above your reader target. Consider splitting its ideas.",
-  ],
-  [
-    "hard",
-    "A sentence with at least 14 words and an estimated level above your reader target. Review its wording and structure.",
-  ],
-  [
-    "passive",
-    "A form of be followed by a past participle, such as was written. Name who does the action when that helps.",
-  ],
-  [
-    "adverb",
-    "Words ending in ly, minus common exceptions such as family. A stronger verb often works better.",
-  ],
-  [
-    "weakener",
-    "Hedges and filler such as really or I think. Some hedges protect accuracy, so cut only the empty ones.",
-  ],
-  [
-    "simpler",
-    "A complex word or wordy phrase from a small list. One click swaps in the plainer option.",
-  ],
-];
 
 const faqs = [
   {
-    question: "Can I paste a formatted article?",
+    question: "How is the estimated grade level calculated?",
     answer:
-      "Yes. Paste headings, paragraphs, lists, quotations, bold text, italic text, and links. Supported formatting stays visible while you edit. Images and embedded media are omitted.",
+      "The checker uses the Automated Readability Index (ARI): 4.71 × (letters ÷ words) + 0.5 × (words ÷ sentences) − 21.43, rounded to a whole grade. Letters and digits count as characters, punctuation and spaces do not, fenced code blocks are skipped, and headings count toward stats without being flagged.",
   },
   {
-    question: "How is the grade calculated?",
+    question: "What is the best readability grade level for web content and SEO in 2026?",
     answer:
-      "It uses the ARI formula: 4.71 times letters per word, plus 0.5 times words per sentence, minus 21.43. The result is an estimate for editing, not a verdict on comprehension.",
+      "Readability is not a direct Google ranking factor, but clear prose improves scannability, dwell time, accessibility, and featured snippet / AI Overview extraction. For general web audiences, aiming around Grade 6 to 9 (with average sentences under 20 words and short 2–4 line paragraphs) works best, while specialist technical or B2B docs can comfortably sit higher when precise terminology is required.",
   },
   {
-    question: "Is this the same score as Hemingway Editor?",
+    question: "Why are some sentences highlighted red and others amber?",
     answer:
-      "Not necessarily. We follow a publicly documented analysis of how Hemingway-style tools work. This is an independent tool, and results can differ from Hemingway's own.",
+      "Sentences under 14 words are never flagged for length. Longer sentences (14+ words) are highlighted amber when their estimated level exceeds your chosen reader target, and red when they sit five or more grades above your target. Adjusting your target grade updates every highlight live.",
   },
   {
-    question: "Why are some sentences red and others amber?",
+    question: "Should I remove every highlight in my draft?",
     answer:
-      "Sentences under 14 words are not flagged. Longer sentences are amber above your target grade and red five grades above it. Changing the reader target adjusts these cues.",
+      "No. Highlights are editorial prompts, not rigid rules. Technical terms, exact quotations, and careful hedging words (like 'may' or 'typically') often protect factual accuracy—keep wording that preserves exact meaning and cut only unnecessary friction.",
   },
   {
-    question: "Should I remove every highlight?",
+    question: "Does the optional AI revision check whether numbers or required terms changed?",
     answer:
-      "No. Highlights are prompts. Technical text, quotations, and careful hedging can be correct as written. Keep wording that protects accuracy and meaning.",
+      "Yes—literal guardrails flag altered numbers, missing required terms you specify, and dropped caution words after an AI rewrite. Because automated checks can still miss subtle nuance, always compare the revised passage side by side against your original.",
   },
   {
-    question: "Does a lower grade help my rankings?",
+    question: "Can I paste formatted articles, and where is my draft stored?",
     answer:
-      "This tool does not predict rankings or traffic. Clear writing helps readers, and that is the goal. Choose wording that fits your audience and keeps details accurate.",
+      "Yes—you can paste headings, paragraphs, lists, quotes, bold/italic text, and links up to 30,000 characters. Your draft autosaves locally inside your browser only (click Clear text to wipe it). Optional AI revisions send only the 40-to-4,500 character passage you explicitly select.",
   },
   {
-    question: "Does the tool verify that AI kept the meaning?",
+    question: "How does this compare to Hemingway Editor?",
     answer:
-      "No. Literal checks flag changed numbers, missing required terms, and dropped caution words. They can miss meaningful changes, so always read the revision against the original.",
-  },
-  {
-    question: "Where is my draft stored?",
-    answer:
-      "Your draft autosaves in this browser only. Use Clear text to remove it. Avoid confidential information, and note that AI revisions send just the passage you choose.",
-  },
-  {
-    question: "How much text can I check?",
-    answer:
-      "The editor accepts up to 30,000 characters. AI revisions work on a selected passage of 40 to 4,500 characters, so long articles can be improved section by section.",
-  },
-  {
-    question: "Can it fix grammar and spelling?",
-    answer:
-      "No. This tool focuses on clarity and style. Your browser's spellcheck still underlines misspellings, but there is no dedicated grammar checker.",
+      "We are an independent tool inspired by plain-language editing standards. Like Hemingway, we offer live sentence/word highlights, grade level, and reading time—and we include free one-click simpler-word swaps, optional passage-level AI rewrites (Light edit, Plain language, Easy to scan), and literal number/term verification checks.",
   },
 ];
 
@@ -115,21 +96,54 @@ export default function Page() {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "Readability Checker and Improver",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools Readability Checker & Sentence Improver",
         url: pageUrl,
         description,
-        applicationCategory: "BusinessApplication",
+        applicationCategory: "SEOApplication",
         operatingSystem: "Any",
         browserRequirements: "Requires JavaScript",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         featureList: [
-          "Live highlights for hard sentences, passive voice, adverbs, weakeners, and simpler words",
-          "Estimated grade, reading time, and document stats",
-          "One-click fixes with undo",
-          "Optional AI revisions for a selected passage",
-          "Draft autosave in the browser",
+          "Live highlights for very hard and hard sentences, passive voice, adverbs, weakeners, and simpler word swaps",
+          "Transparent Automated Readability Index (ARI) grade level, reading time (238 wpm), and speaking time (150 wpm)",
+          "One-click plain-language word replacements with undo",
+          "Optional AI passage revisions across Light edit, Plain language, and Easy to scan modes",
+          "Literal guardrail checks for changed numbers, required terms, and dropped hedges",
+          "Rich-text paste support and local browser autosave up to 30,000 characters",
+        ],
+        creator: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: "https://doitwithai.tools/author/sufian-mustafa",
+        },
+      },
+      {
+        "@type": "HowTo",
+        name: "How to check and improve article readability without losing accuracy",
+        description:
+          "Highlight dense sentences, simplify wordy phrasing, and refine selected passages in three steps.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Paste your formatted draft and pick a reader target",
+            text: "Paste up to 30,000 characters of formatted text and set your target reading grade level to match your audience.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Review live highlights and apply one-click swaps",
+            text: "Click any highlighted sentence or phrase to inspect why it was flagged—split red/amber sentences, swap wordy phrases in one click, and trim empty filler.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Optionally refine dense passages with AI guardrails",
+            text: "Select a 40-to-4,500 character passage, list any required terms to preserve, run Light edit, Plain language, or Easy to scan, and verify meaning before copying.",
+          },
         ],
       },
       {
@@ -150,6 +164,7 @@ export default function Page() {
       },
     ],
   };
+
   return (
     <>
       <script
@@ -158,6 +173,7 @@ export default function Page() {
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
+
       <ToolLandingHero
         slug="readability-checker"
         title="Readability Checker & AI Sentence Improver"
@@ -171,328 +187,304 @@ export default function Page() {
         </div>
       </ToolLandingHero>
 
-      <div className="mx-auto max-w-6xl space-y-20 px-4 py-20 sm:px-6 lg:px-8">
-        <section className="grid gap-8 lg:grid-cols-2">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#4662df] dark:text-blue-300">
-              Clarity depends on context
-            </p>
-            <h2 className="mt-3 text-3xl font-black sm:text-4xl">
-              Write for a reader, rather than a number
-            </h2>
-            <p className="mt-5 text-sm leading-8 text-slate-600 dark:text-slate-300">
-              Readability depends on wording, structure, background knowledge,
-              and the task a reader wants to complete. Shortening every sentence
-              cannot address all those needs.
-            </p>
-            <p className="mt-4 text-sm leading-8 text-slate-600 dark:text-slate-300">
-              A technical term may be essential for specialists. Beginners may
-              need an explanation, an example, or a smaller step first.
-            </p>
-            <p className="mt-4 text-sm leading-8 text-slate-600 dark:text-slate-300">
-              This checker shows an estimated grade and editing cues. They guide
-              your edits. They do not measure comprehension, certify
-              accessibility, or predict search performance.
-            </p>
-          </div>
-          <aside className="rounded-3xl bg-slate-950 p-8 text-white">
-            <h3 className="text-xl font-extrabold">
-              Keep the detail that makes the text accurate
-            </h3>
-            <p className="mt-4 text-sm leading-7 text-slate-300">
-              A shorter version can lose a condition, change a number, or make a
-              cautious statement sound certain. Check meaning before accepting
-              an edit.
-            </p>
-            <p className="mt-4 text-sm leading-7 text-slate-300">
-              Use the required-terms field for names and product terms that
-              must stay. Add the audience to guide the level of explanation.
-            </p>
-            <p className="mt-4 text-sm leading-7 text-slate-300">
-              Compare claims, quantities, units, and qualifications against the
-              original. Literal checks are prompts for review, not fact
-              verification.
-            </p>
-          </aside>
-        </section>
-
-        <section>
-          <h2 className="text-3xl font-black">What each highlight means</h2>
-          <p className="mt-3 max-w-3xl text-sm leading-8 text-slate-600 dark:text-slate-300">
-            Every category has its own color and underline style, so the meaning
-            never depends on color alone. Click a highlight in the editor to see
-            why it is marked.
-          </p>
-          <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {colorGuide.map(([type, text]) => (
-              <article
-                key={type}
-                className="rounded-2xl border border-slate-200 p-6 dark:border-slate-800"
-              >
-                <h3 className="flex items-center gap-3 font-extrabold">
-                  <span
-                    aria-hidden
-                    className={`h-3.5 w-3.5 rounded-sm ${issueStyles[type].swatch}`}
-                  />
-                  {issueStyles[type].label}
-                </h3>
-                <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">
-                  {text}
-                </p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="grid gap-8 lg:grid-cols-2">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#4662df] dark:text-blue-300">
-              Open about the math
-            </p>
-            <h2 className="mt-3 text-3xl font-black">
-              How the estimated grade works
-            </h2>
-            <p className="mt-5 text-sm leading-8 text-slate-600 dark:text-slate-300">
-              The grade uses the Automated Readability Index. It looks at word
-              length and sentence length, then rounds to a whole grade.
-            </p>
-            <pre className="mt-5 overflow-x-auto rounded-2xl bg-slate-950 p-5 text-xs leading-7 text-blue-100">
-              <code>
-                {"grade = 4.71 × (letters ÷ words)\n      + 0.5 × (words ÷ sentences)\n      − 21.43"}
-              </code>
-            </pre>
-            <p className="mt-5 text-sm leading-8 text-slate-600 dark:text-slate-300">
-              Sentence colors use the same formula on one sentence at a time.
-              The method follows a publicly documented analysis of Hemingway-style
-              editors. It is an independent estimate, not the vendor&apos;s own
-              calculation.
-            </p>
-          </div>
-          <ul className="space-y-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-            {[
-              "Letters and digits count as characters. Punctuation and spaces do not.",
-              "Fenced code blocks are skipped. Headings count but are never flagged.",
-              "Reading time assumes 238 words per minute. Speaking time assumes 150.",
-              "Flesch scores use an approximate syllable counter, so treat them as estimates.",
-              "Adverb, passive, and hedge lists are small editorial lists. They cannot catch everything.",
-            ].map((item) => (
-              <li
-                key={item}
-                className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800"
-              >
-                {item}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-3xl font-black">
-            How this tool compares with Hemingway Editor
-          </h2>
-          <p className="mt-3 max-w-3xl text-sm leading-8 text-slate-600 dark:text-slate-300">
-            Hemingway Editor is a well-known standard for plain writing. We are
-            an independent tool with a similar goal and a smaller scope. Here is
-            an honest side-by-side.
-          </p>
-          <div className="mt-7 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <caption className="sr-only">
-                Feature comparison between this readability checker and Hemingway Editor
-              </caption>
-              <thead className="bg-slate-50 text-xs uppercase tracking-wider dark:bg-slate-900">
-                <tr>
-                  <th scope="col" className="p-4">Feature</th>
-                  <th scope="col" className="p-4">This tool</th>
-                  <th scope="col" className="p-4">Hemingway Editor</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-slate-600 dark:divide-slate-800 dark:text-slate-300">
-                {[
-                  ["Live highlights in the text", "Yes", "Yes"],
-                  ["Estimated grade level", "Yes", "Yes"],
-                  ["Reading time and stats", "Yes", "Yes"],
-                  ["One-click word and phrase fixes", "Yes, free", "Part of a paid plan"],
-                  ["AI rewrite", "Optional, on a selected passage", "Part of a paid plan"],
-                  ["Literal meaning and number checks on revisions", "Yes", "No"],
-                  ["Grammar and spelling checker", "No", "Part of a paid plan"],
-                ].map(([feature, ours, theirs]) => (
-                  <tr key={feature}>
-                    <th scope="row" className="p-4 font-bold text-slate-900 dark:text-white">
-                      {feature}
-                    </th>
-                    <td className="p-4">{ours}</td>
-                    <td className="p-4">{theirs}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-4 text-xs leading-7 text-slate-500">
-            Hemingway details come from its public site and may change. We are
-            not affiliated with Hemingway Editor or its owners.
-          </p>
-        </section>
-
-        <section>
-          <p className="text-xs font-bold uppercase tracking-widest text-[#4662df] dark:text-blue-300">
-            An editorial example
-          </p>
-          <h2 className="mt-3 text-3xl font-black">
-            Simplify the wording without strengthening the claim
-          </h2>
-          <div className="mt-7 grid gap-5 lg:grid-cols-2">
-            <div className="rounded-3xl bg-slate-50 p-7 dark:bg-slate-900">
-              <h3 className="text-sm font-bold">Before</h3>
-              <p className="mt-4 text-sm leading-8 text-slate-600 dark:text-slate-300">
-                Due to the fact that AI can miss important context, a human
-                editor should check every claim before making the decision to
-                publish.
-              </p>
-            </div>
-            <div className="rounded-3xl border border-blue-200 bg-blue-50 p-7 dark:border-blue-900 dark:bg-blue-950/30">
-              <h3 className="text-sm font-bold">After</h3>
-              <p className="mt-4 text-sm leading-8 text-slate-600 dark:text-slate-300">
-                Because AI can miss important context, a human editor should
-                check every claim before publishing.
-              </p>
-            </div>
-          </div>
-          <p className="mt-5 text-sm leading-7 text-slate-600 dark:text-slate-400">
-            The revision simplifies the lead-in while keeping the reason and
-            action connected. It preserves the uncertainty and the strength of
-            the original advice.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-3xl font-black">
-            Three AI editing directions, three useful trade-offs
-          </h2>
-          <div className="mt-7 grid gap-5 md:grid-cols-3">
-            {[
-              [
-                "Light edit",
-                "Preserve the original voice and structure while reducing friction. Use this when the draft already fits its reader and needs focused cleanup.",
-              ],
-              [
-                "Plain language",
-                "Use familiar words with varied sentence lengths and connected ideas. Keep precise terms, useful emphasis, and qualifications.",
-              ],
-              [
-                "Easy to scan",
-                "Split dense prose where the idea changes. Use real lists only when appropriate. Preserve transitions, conditions, and the relationship between ideas.",
-              ],
-            ].map(([title, text], i) => (
-              <article
-                key={title}
-                className="rounded-3xl border border-slate-200 p-6 dark:border-slate-800"
-              >
-                <p className="text-3xl font-black text-blue-200 dark:text-blue-800">
-                  0{i + 1}
-                </p>
-                <h3 className="mt-4 text-lg font-bold">{title}</h3>
-                <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">
-                  {text}
-                </p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="rich-reading-title">
-          <h2 id="rich-reading-title" className="text-3xl font-black">Review the article as readers see it</h2>
-          <p className="mt-4 text-sm leading-8 text-slate-600 dark:text-slate-300">Paste your article with its headings, lists, quotes, bold text, and links. The editor keeps these supported formats while you review readability.</p>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {[
-              ["Lists stay separate", "Four short list items remain four reading units. Missing punctuation does not combine them into one long sentence."],
-              ["Paragraphs keep their place", "Paragraph breaks and quotations remain visible. Headings and code blocks are excluded from the article grade."],
-              ["Revisions need your approval", "Choose Light edit, Plain language, or Easy to scan. Click Apply selected revision to replace the original passage. Undo restores its previous content."],
-            ].map(([title, body]) => <article key={title} className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700"><h3 className="font-bold">{title}</h3><p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">{body}</p></article>)}
-          </div>
-          <p className="mt-5 text-sm leading-7 text-slate-600 dark:text-slate-300">Use Expand editor for more writing space. Download the formatted article to keep supported formatting. Images, embeds, and complex page layouts are omitted.</p>
-          <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">For precise editing, rewrite one paragraph or list item at a time. Revisions that change several block boundaries require separate edits before applying.</p>
-        </section>
-
-        <section aria-labelledby="reader-workflow-title">
-          <h2 id="reader-workflow-title" className="text-3xl font-black">Match readability to the reader and the task</h2>
-          <p className="mt-4 text-sm leading-8 text-slate-600 dark:text-slate-300">
-            A useful readability review starts with the audience. Keep necessary technical terms, then simplify the explanation around them.
-            Changing the target adjusts editing cues and rewrite guidance. Your measured grade changes only when the text changes.
-          </p>
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <caption className="sr-only">Suggested editing targets for different readers</caption>
-              <thead className="bg-blue-50 dark:bg-blue-950"><tr>{["Target reader", "Editing target", "What to preserve"].map((heading) => <th key={heading} scope="col" className="p-4">{heading}</th>)}</tr></thead>
-              <tbody>{[
-                ["General web readers", "Grade 9", "Familiar wording, clear actions, and brief explanations of unfamiliar terms."],
-                ["Professional readers", "Grade 11", "Industry terminology, precise conditions, and evidence supporting each recommendation."],
-                ["Technical readers", "Grade 13", "Exact definitions, units, constraints, and relationships between ideas."],
-              ].map((row) => <tr key={row[0]} className="border-t border-slate-200 dark:border-slate-700">{row.map((cell, i) => i === 0 ? <th key={i} scope="row" className="p-4">{cell}</th> : <td key={i} className="p-4 leading-7">{cell}</td>)}</tr>)}</tbody>
-            </table>
-          </div>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {[
-              ["Inspect a highlight", "Click a marked sentence to see its explanation. Right-click it for nearby rewrite and correction actions."],
-              ["Compare in place", "Review three alternatives without losing your editing position. Check names, numbers, and qualifications before replacing a passage."],
-              ["Read the full paragraph", "After a sentence changes, review its surrounding paragraph. A clear sentence still needs a logical transition and accurate context."],
-            ].map(([title, body]) => <article key={title} className="rounded-2xl bg-slate-50 p-6 dark:bg-slate-900"><h3 className="font-bold">{title}</h3><p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">{body}</p></article>)}
-          </div>
-          <p className="mt-5 text-sm leading-7 text-slate-600 dark:text-slate-300">Review the page structure with the <Link href="/tools/heading-structure-analyzer" className="text-[#5271ff] underline">Heading Structure Analyzer</Link> after editing long articles. Clear sections help readers find the information they need.</p>
-        </section>
-
-        <section className="max-w-4xl">
-          <h2 className="text-3xl font-black">Readability questions</h2>
-          <div className="mt-7 space-y-4">
-            {faqs.map((f) => (
-              <details
-                key={f.question}
-                className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800"
-              >
-                <summary className="cursor-pointer text-sm font-bold">
-                  {f.question}
-                </summary>
-                <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-400">
-                  {f.answer}
-                </p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <p className="text-sm leading-7 text-slate-500">
-          Review{" "}
-          <a
-            href="https://www.w3.org/WAI/tips/writing/"
-            className="text-[#4662df] underline dark:text-blue-300"
-          >
-            W3C writing guidance
-          </a>
-          ,{" "}
-          <a
-            href="https://prowritingaid.com/art/346/How-to-use...-The-Sentence-Length-Report.aspx"
-            className="text-[#4662df] underline dark:text-blue-300"
-          >
-            ProWritingAid sentence variety guidance
-          </a>
-          , and{" "}
-          <a
-            href="https://www.stylemanual.gov.au/structuring-content/paragraphs"
-            className="text-[#4662df] underline dark:text-blue-300"
-          >
-            paragraph structure guidance
-          </a>
-          . For your wider workflow, use the{" "}
-          <Link
-            href="/tools/article-outline-generator"
-            className="text-[#4662df] underline dark:text-blue-300"
-          >
-            Article Outline Generator
-          </Link>{" "}
-          to review structure before editing individual sections.
-        </p>
-      </div>
-      <ToolResources slug="readability-checker" />
+      <ToolSupportSections
+        slug="readability-checker"
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          eyebrow: "Quick Answer · 2026 Plain-Language & UX SEO",
+          heading: "Why Does Content Readability Matter for Web Readers and SEO?",
+          body: "Readability measures how easily a reader can scan and understand your sentences, vocabulary, and paragraph flow. While Google does not rank pages directly by a grade number, clear web prose (typically Grade 6–9, sentences averaging under 20 words, active voice, and 2–4 line paragraphs) reduces pogo-sticking, improves accessibility, and makes passages far easier for featured snippets and AI Overviews to extract.",
+        }}
+        workflow={{
+          eyebrow: "3-Step Plain-Language Editing Workflow",
+          heading: "Turn Dense Drafts Into Crisp, Scannable Copy in Minutes",
+          intro:
+            "Edit for a real human reader—not an arbitrary grade score—while keeping technical precision, numbers, and cautious qualifiers intact.",
+          steps: [
+            {
+              num: "1",
+              title: "Paste Draft & Set Audience",
+              body: "Paste up to 30,000 characters (preserving headings, lists, bold text, and links) and choose a reader grade target suited to beginners, general web readers, or specialists.",
+            },
+            {
+              num: "2",
+              title: "Fix Friction With Live Highlights",
+              body: "Split red and amber multi-clause sentences, click one-click simpler-word swaps (like replacing 'due to the fact that' with 'because'), and tighten passive voice where naming the actor adds clarity.",
+            },
+            {
+              num: "3",
+              title: "Polish Passages With Guardrails",
+              body: "Use optional AI revisions (Light edit, Plain language, or Easy to scan) on dense paragraphs, add required terms to lock in terminology, and verify literal number/hedge checks.",
+            },
+          ],
+        }}
+        differentiators={{
+          eyebrow: "Transparent Math & Meaning Protection",
+          heading: "What Makes This Readability Editor Different",
+          intro:
+            "Blindly shortening sentences can accidentally distort statistics, drop legal qualifiers, or strip away expert nuance.",
+          items: [
+            {
+              title: "Color + Underline Accessible Cues",
+              body: "Every highlight category uses both a distinct color and underline style so feedback never relies on color alone—and clicking any highlight explains exactly why it fired.",
+              accent: "blue",
+            },
+            {
+              title: "Literal Number & Term Guardrails",
+              body: "When you run an optional AI passage rewrite, built-in checks flag altered figures, dropped caution words, or missing required terms so edits stay factually faithful.",
+              accent: "emerald",
+            },
+            {
+              title: "Private Local Autosave + 3 Edit Modes",
+              body: "Your full draft stays inside your browser with local autosave; switch between Light edit, Plain language, and Easy to scan only on the passages you select.",
+              accent: "orange",
+            },
+          ],
+        }}
+        comparisonTable={{
+          eyebrow: "Highlight & Benchmark Reference",
+          heading: "What Each Readability Highlight Measures & How to Edit It",
+          intro:
+            "Use this quick reference to decide when to tighten a flagged phrase versus when to keep it intentionally.",
+          headers: [
+            "Highlight / Metric",
+            "How It Triggers",
+            "Recommended Edit",
+            "When to Keep As-Is",
+          ],
+          rows: [
+            [
+              "Very Hard Sentence (Red)",
+              "14+ words and ≥ 5 grades above your reader target",
+              "Split into two clear sentences or convert stacked clauses into a tight list",
+              "Rarely—except verbatim legal or academic quotations",
+            ],
+            [
+              "Hard Sentence (Amber)",
+              "14+ words and above your target ARI grade",
+              "Cut filler lead-ins and place the main verb closer to the subject",
+              "Keep when a slightly longer sentence adds natural rhythm between short ones",
+            ],
+            [
+              "Passive Voice",
+              "Form of 'be' + past participle (e.g., 'was approved')",
+              "Name who performs the action ('The team approved the plan')",
+              "Keep when the actor is unknown or the recipient is the true focus",
+            ],
+            [
+              "Adverbs & Weakeners",
+              "-ly adverbs and hedges ('really', 'very', 'I think')",
+              "Swap for a stronger verb or delete empty intensifiers",
+              "Keep careful hedges ('may', 'typically') that protect factual accuracy",
+            ],
+            [
+              "Simpler Word / Phrase",
+              "Wordy boilerplate from our plain-English dictionary",
+              "Click once to swap in the plainer equivalent (with instant undo)",
+              "Keep if a domain-specific term carries exact legal or technical meaning",
+            ],
+          ],
+        }}
+        guidance={{
+          eyebrow: "2026 Web Writing Playbook",
+          heading: "Smart Readability Editing vs. Over-Simplification Traps",
+          practicesTitle: "What Makes Web Copy Easy to Scan & Trust",
+          practices: [
+            {
+              title: "Lead With the Conclusion (Inverted Pyramid)",
+              body: "Eye-tracking research shows most web visitors scan in F-shaped or layer-cake patterns. Put your direct answer in the opening sentence, then unpack supporting details.",
+            },
+            {
+              title: "Vary Sentence Length for Natural Rhythm",
+              body: "Aim for an average under 20 words, mixing crisp 8-word points with clear 18-word explanations so your prose feels human rather than choppy.",
+            },
+            {
+              title: "Keep Paragraphs to 2–4 Lines on Mobile",
+              body: "Break dense 120-word blocks whenever the idea shifts, and pair descriptive H2/H3 subheadings every 250–300 words.",
+            },
+            {
+              title: "Protect Technical Precision With Required Terms",
+              body: "Enter product names, formulas, or clinical terms in the required-terms field before using AI rewrites so clarity never comes at the cost of accuracy.",
+            },
+          ],
+          mistakesTitle: "Common Readability Mistakes to Avoid",
+          mistakes: [
+            "Dumbing down specialist B2B or engineering documentation to Grade 5 by stripping out essential domain terminology.",
+            "Turning a cautious, evidence-based statement ('may reduce load time') into an overconfident claim ('always reduces load time') just to delete a hedge word.",
+            "Breaking every sentence down to six words, creating robotic, monotonous prose that hurts reader trust.",
+            "Assuming a low grade score replaces accurate facts, clear structure, and genuine search intent alignment.",
+          ],
+          sourceUrl: "https://www.nngroup.com/articles/how-users-read-on-the-web/",
+          sourceLabel: "Nielsen Norman Group: How Users Read on the Web",
+          internalGuideHref: "/ai-seo",
+          internalGuideLabel: "Explore Content Clarity & AI SEO Guides",
+        }}
+        useCases={{
+          eyebrow: "Who Uses This Editor",
+          heading: "Six High-Value Readability Workflows",
+          items: [
+            {
+              title: "Polishing AI-Assisted Blog Drafts",
+              body: "Spot and simplify the bloated clauses, passive voice, and filler transitions that LLMs often generate.",
+            },
+            {
+              title: "SaaS Landing Pages & Product Copy",
+              body: "Tighten hero subheads, feature blurbs, and onboarding text so visitors grasp your value proposition in seconds.",
+            },
+            {
+              title: "Featured Snippet & AI Overview Tuning",
+              body: "Edit 40–60 word definition blocks to Grade 6–9 clarity so search engines extract clean, direct answers.",
+            },
+            {
+              title: "Help Docs & Customer Support Guides",
+              body: "Turn dense troubleshooting steps into active-voice instructions that reduce support ticket volume.",
+            },
+            {
+              title: "Executive Briefs & Client Proposals",
+              body: "Use reading-time and speaking-time estimates (238 wpm / 150 wpm) to tighten stakeholder memos and scripts.",
+            },
+            {
+              title: "Accessible Public & Educational Content",
+              body: "Ensure policies, FAQs, and public guides remain clear and inclusive for global and non-native English readers.",
+            },
+          ],
+        }}
+        studioPromo={{
+          badge: "MY DIY STUDIO · AI Content Writer & On-Page Studio",
+          headline: "Draft, Edit & Audit Full SEO Articles in One Connected Workspace",
+          description:
+            "Take your polished passages straight into the AI Content Writer to build complete guides, or open On-Page Studio to check headings, schema, and links.",
+          primaryHref: "/studio/writer",
+          primaryLabel: "Open AI Content Writer",
+          secondaryHref: "/studio/on-page",
+          secondaryLabel: "Open On-Page Studio",
+          highlights: [
+            "Write natural, scannable drafts tailored to your target audience",
+            "Combine readability polish with full on-page SEO diagnostics",
+            "Keep your writing, editing, and publishing flow in one place",
+          ],
+          quickLinks: [
+            { href: "/studio/writer", label: "AI Content Writer" },
+            { href: "/studio/on-page", label: "On-Page Studio" },
+            { href: "/studio/keywords", label: "Keyword Studio" },
+          ],
+        }}
+        relatedTools={{
+          heading: "Complete Your Editorial QA With 6 Related Free Tools",
+          intro:
+            "Combine readability editing with phrase coverage, heading flow, E-E-A-T trust checks, and snippet formatting.",
+          tools: [
+            {
+              slug: "keyword-density-checker",
+              label: "Keyword Density Checker",
+              why: "Check 1-to-4 word phrase frequency and in-context repetition so readability edits keep target terms balanced.",
+            },
+            {
+              slug: "on-page-ai-seo-analyzer",
+              label: "On-Page AI SEO Analyzer",
+              why: "Inspect your finished page's metadata, headings, links, schema, and AI citation readiness together.",
+            },
+            {
+              slug: "heading-structure-analyzer",
+              label: "Heading Structure Analyzer",
+              why: "Verify your H1–H6 outline breaks up long copy cleanly with zero skipped levels.",
+            },
+            {
+              slug: "featured-snippet-optimizer",
+              label: "Featured Snippet Optimizer",
+              why: "Shape crisp, plain-language 40–60 word answers directly beneath question-based H2 headings.",
+            },
+            {
+              slug: "eeat-content-auditor",
+              label: "E-E-A-T Content Auditor",
+              why: "Pair clear writing with verifiable authorship, first-hand proof, and primary citations.",
+            },
+            {
+              slug: "information-gain-auditor",
+              label: "Information Gain Auditor",
+              why: "Ensure your simplified draft still delivers original insights, concrete metrics, and unique value.",
+            },
+          ],
+        }}
+        promptCards={{
+          eyebrow: "Free AI Prompt Packs",
+          heading: "Prompt Playbooks for Crisp, Human-Sounding Web Copy",
+          intro:
+            "Use tested editorial prompts to cut AI fluff, sharpen sentence rhythm, and format scannable answers.",
+          cards: [
+            {
+              badge: "ON-PAGE WRITING",
+              title: "On-Page SEO & Content Writing Prompts",
+              desc: "Edit wordy paragraphs into direct, active-voice prose while keeping all technical facts and entities intact.",
+              image: "/prompts/on-page-seo-content-writing-prompts-hero-v2.webp",
+              snippet:
+                "Tighten this 200-word section to Grade 8 clarity: cut passive voice and filler transitions without altering any statistics or qualifiers...",
+              href: "/prompts/on-page-seo-content-writing-prompts",
+              cta: "Open On-Page Prompts",
+            },
+            {
+              badge: "AEO & GEO",
+              title: "AI Search (AEO / GEO) Visibility Prompts",
+              desc: "Format plain-English definitions, bullet steps, and summary takeaways that both readers and AI Overviews love.",
+              image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+              snippet:
+                "Rewrite this dense explanation into a 50-word inverted-pyramid answer followed by three concise, scannable bullet points...",
+              href: "/prompts/ai-search-aeo-geo-visibility-prompts",
+              cta: "Open AEO / GEO Prompts",
+            },
+            {
+              badge: "B2B VOICE",
+              title: "LinkedIn & B2B Editorial Clarity Prompts",
+              desc: "Strip corporate jargon out of thought-leadership posts, case studies, and executive summaries.",
+              image: "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
+              snippet:
+                "Replace corporate buzzwords in this draft with concrete verbs and plain-English examples while preserving executive credibility...",
+              href: "/prompts/linkedin-personal-branding-b2b-prompts",
+              cta: "Open B2B Writing Prompts",
+            },
+          ],
+        }}
+        guideCards={{
+          eyebrow: "Editorial Guides & Playbooks",
+          heading: "Write Clearer Content That Holds Attention & Ranks",
+          intro:
+            "Explore practical frameworks for structuring readable articles, auditing on-page quality, and measuring engagement.",
+          cards: [
+            {
+              category: "AI SEO Hub",
+              title: "What to Do After Keyword Research: Drafting People-First Copy",
+              summary:
+                "Turn keyword briefs into crisp, scannable articles that satisfy search intent from the very first paragraph.",
+              image: "/images/articles/what-to-do-after-keyword-research.jpg",
+              author: "Sufian Mustafa",
+              href: "/ai-seo",
+              cta: "Read AI SEO Hub",
+            },
+            {
+              category: "SEO Guides",
+              title: "How to Check Google Keyword Rankings After Editorial Refreshes",
+              summary:
+                "Track whether simplifying dense sections and improving scannability lifts clicks and average position.",
+              image: "/images/articles/check-google-keyword-rankings.jpg",
+              author: "Sufian Mustafa",
+              href: "/guides",
+              cta: "Browse SEO Guides",
+            },
+            {
+              category: "AI Tools Workflow",
+              title: "Free Browser Editing & SEO Tools for Solo Writers",
+              summary:
+                "Pair readability checks with heading, density, and E-E-A-T audits for fast, publication-ready QA.",
+              image: "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
+              author: "Sufian Mustafa",
+              href: "/ai-tools",
+              cta: "Explore AI Tools Hub",
+            },
+          ],
+        }}
+        faqTitle="Readability Checker & Sentence Improver FAQ"
+        faqs={faqs}
+      />
     </>
   );
 }
