@@ -174,7 +174,11 @@ export async function writerAuthorizedFetch(
         const refreshed = await refreshWriterSession(client, session);
         if (refreshed?.access_token) session = refreshed;
       } else {
-        const refreshed = await withTimeout(client.auth.refreshSession(), 6_000, sessionUnavailable);
+        const refreshed = (await withTimeout(
+          client.auth.refreshSession(),
+          6_000,
+          sessionUnavailable,
+        )) as Awaited<ReturnType<typeof client.auth.refreshSession>>;
         if (!refreshed.error && refreshed.data.session?.access_token) {
           session = refreshed.data.session;
         }
@@ -203,7 +207,11 @@ export async function writerAuthorizedFetch(
     if (session?.access_token) {
       renewed = await refreshWriterSession(client, session);
     } else {
-      const refreshed = await withTimeout(client.auth.refreshSession(), 8_000, sessionUnavailable);
+      const refreshed = (await withTimeout(
+        client.auth.refreshSession(),
+        8_000,
+        sessionUnavailable,
+      )) as Awaited<ReturnType<typeof client.auth.refreshSession>>;
       if (!refreshed.error && refreshed.data.session?.access_token) {
         renewed = refreshed.data.session;
       }
