@@ -28,10 +28,12 @@ export interface CloudSiteRecord {
   primary_goal: string;
   brand_color_hex: string;
   content_pillars?: string[];
-  audit_snapshot?: (NonNullable<ConnectedStudioSite["auditSnapshot"]> & {
+  audit_snapshot?: (Partial<NonNullable<ConnectedStudioSite["auditSnapshot"]>> & {
     studioBuilderProjectId?: string;
     declaredCompetitorDomains?: string[];
     authorAuthorityProfile?: AuthorAuthorityProfile;
+    workspaceType?: "website" | "brand_profile";
+    socialProfiles?: ConnectedStudioSite["socialProfiles"];
   }) | null;
   plan_tier?: string;
   storage_bytes_used?: number;
@@ -102,26 +104,37 @@ export async function syncSiteToCloud(
   const token = await getStudioAccessToken();
   if (!token) return { synced: false };
 
+  const isBrandProfile = site.sourceType === "brand-profile" || !site.url?.trim();
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(site.id);
   const res = await studioApiPost<{
     ok: boolean;
     site?: { id: string };
   }>(
     "/api/studio/cloud/sites",
     {
+      ...(isUuid ? { id: site.id } : {}),
+      workspaceType: isBrandProfile ? "brand_profile" : "website",
       name: site.name,
-      url: site.url,
+      url: isBrandProfile ? "" : site.url,
       niche: site.niche,
       audience: site.audience,
       coreOfferSummary: site.coreOfferSummary,
       primaryGoal: site.primaryGoal,
       brandColorHex: site.brandColorHex || "#4F6BFF",
       contentPillars: site.detectedContentPillars || [],
+      socialProfiles: (site.socialProfiles || []).slice(0, 10),
       auditSnapshot:
         site.builderProjectId ||
         site.declaredCompetitorDomains?.length ||
-        site.authorAuthorityProfile
+        site.authorAuthorityProfile ||
+        isBrandProfile ||
+        site.socialProfiles?.length
           ? {
               ...(site.auditSnapshot || {}),
+              workspaceType: isBrandProfile ? "brand_profile" : "website",
+              ...(site.socialProfiles?.length
+                ? { socialProfiles: site.socialProfiles.slice(0, 10) }
+                : {}),
               ...(site.builderProjectId ? { studioBuilderProjectId: site.builderProjectId } : {}),
               ...(site.declaredCompetitorDomains?.length
                 ? { declaredCompetitorDomains: site.declaredCompetitorDomains.slice(0, 10) }
@@ -131,7 +144,7 @@ export async function syncSiteToCloud(
                 : {}),
             }
           : site.auditSnapshot || null,
-      sitemapUrls: (site.sitemapUrls || []).slice(0, 500),
+      sitemapUrls: isBrandProfile ? [] : (site.sitemapUrls || []).slice(0, 500),
     },
     {
       headers: { Authorization: `Bearer ${token}` },

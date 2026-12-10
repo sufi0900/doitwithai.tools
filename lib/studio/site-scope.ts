@@ -14,7 +14,28 @@ function websiteUrl(raw: string): URL | null {
   }
 }
 
-export function studioSiteDomain(site: Pick<ConnectedStudioSite, "url">) {
+export function isBrandProfileSite(
+  site: Pick<ConnectedStudioSite, "url" | "sourceType"> | null | undefined,
+): boolean {
+  if (!site) return false;
+  if (site.sourceType === "brand-profile") return true;
+  const raw = (site.url || "").trim();
+  return !raw || raw.startsWith("profile://");
+}
+
+export function hasConnectedWebsite(
+  site: Pick<ConnectedStudioSite, "url" | "sourceType"> | null | undefined,
+): boolean {
+  if (!site || isBrandProfileSite(site)) return false;
+  return Boolean(websiteUrl(site.url));
+}
+
+export function studioSiteDomain(
+  site: Pick<ConnectedStudioSite, "url"> & { sourceType?: ConnectedStudioSite["sourceType"] },
+) {
+  if (site.sourceType === "brand-profile" || !site.url?.trim() || site.url.startsWith("profile://")) {
+    return "";
+  }
   return websiteUrl(site.url)?.hostname.toLowerCase().replace(/^www\./, "") || site.url;
 }
 
@@ -41,6 +62,7 @@ export function studioArticleOwner(
   let match: string | undefined;
   let matchLength = -1;
   for (const site of sites) {
+    if (!hasConnectedWebsite(site)) continue;
     if (host !== studioSiteDomain(site)) continue;
     const url = websiteUrl(site.url);
     if (!url) continue;

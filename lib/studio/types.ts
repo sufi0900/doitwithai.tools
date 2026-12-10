@@ -13,6 +13,12 @@ export interface AuthorAuthorityProfile {
   voiceStance?: AuthorVoiceStance;
 }
 
+export interface StudioSocialProfile {
+  platform: string;
+  handleOrUrl: string;
+  bio?: string;
+}
+
 export interface ConnectedStudioSite {
   id: string;
   name: string;
@@ -21,7 +27,8 @@ export interface ConnectedStudioSite {
   audience: string;
   primaryGoal: string;
   brandColorHex: string;
-  sourceType: "external-url" | "website-builder";
+  sourceType: "external-url" | "website-builder" | "brand-profile";
+  socialProfiles?: StudioSocialProfile[];
   isolatedSubdomain?: string;
   customCname?: string | null;
   builderProjectId?: string;

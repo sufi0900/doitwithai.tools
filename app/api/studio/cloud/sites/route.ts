@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -13,9 +13,17 @@ import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.serve
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
+const socialProfileSchema = z.object({
+  platform: z.string().min(1).max(40),
+  handleOrUrl: z.string().min(1).max(260),
+  bio: z.string().max(300).optional(),
+});
+
 const upsertSiteSchema = z.object({
+  id: z.string().uuid().optional(),
+  workspaceType: z.enum(["website", "brand_profile"]).default("website"),
   name: z.string().min(1).max(160),
-  url: z.string().min(3).max(500),
+  url: z.string().max(500).default(""),
   niche: z.string().max(240).default(""),
   audience: z.string().max(240).default(""),
   coreOfferSummary: z.string().max(600).optional(),
@@ -25,6 +33,7 @@ const upsertSiteSchema = z.object({
     .regex(/^#[0-9a-fA-F]{6}$/)
     .default("#4F6BFF"),
   contentPillars: z.array(z.string().max(80)).max(12).default([]),
+  socialProfiles: z.array(socialProfileSchema).max(10).optional(),
   auditSnapshot: z.record(z.string(), z.unknown()).nullable().optional(),
   sitemapUrls: z
     .array(
@@ -36,6 +45,23 @@ const upsertSiteSchema = z.object({
     .max(500)
     .optional(),
 });
+
+function sanitizeSocialProfiles(
+  profiles: Array<{ platform: string; handleOrUrl: string; bio?: string }> | undefined,
+): Array<{ platform: string; handleOrUrl: string; bio?: string }> {
+  if (!profiles?.length) return [];
+  return profiles
+    .map((item) => {
+      const platform = item.platform.trim().slice(0, 40);
+      const raw = item.handleOrUrl.trim().slice(0, 260);
+      const bio = item.bio?.trim().slice(0, 300);
+      if (!platform || !raw) return null;
+      if (/^(?:javascript|data|vbscript|file):/i.test(raw)) return null;
+      return bio ? { platform, handleOrUrl: raw, bio } : { platform, handleOrUrl: raw };
+    })
+    .filter((entry): entry is { platform: string; handleOrUrl: string; bio?: string } => Boolean(entry))
+    .slice(0, 10);
+}
 
 function hashSitemapPath(rawUrl: string): string {
   return createHash("sha256").update(rawUrl.trim().toLowerCase()).digest("hex");
@@ -119,43 +145,97 @@ export async function POST(request: Request) {
     const raw = await request.json();
     const body = upsertSiteSchema.parse(raw);
 
-    let safeUrl: URL;
-    try {
-      safeUrl = assertSafePublicUrl(body.url);
-    } catch (ssrfErr) {
-      return studioErrorResponse(
-        "SSRF_BLOCKED",
-        ssrfErr instanceof Error
-          ? ssrfErr.message
-          : "Enter a valid public website URL.",
-        400,
-        { retryable: false },
-      );
+    const isBrandProfile = body.workspaceType === "brand_profile" || !body.url.trim();
+    const safeSocialProfiles = sanitizeSocialProfiles(body.socialProfiles);
+    let normalizedUrl: string;
+
+    if (isBrandProfile) {
+      if (!body.niche.trim() && !body.name.trim()) {
+        return studioErrorResponse(
+          "INVALID_INPUT",
+          "Enter a workspace name and niche for your Brand Profile.",
+          400,
+          { retryable: false },
+        );
+      }
+      normalizedUrl = `profile://${body.id || randomUUID()}`;
+    } else {
+      let safeUrl: URL;
+      try {
+        safeUrl = assertSafePublicUrl(body.url);
+      } catch (ssrfErr) {
+        return studioErrorResponse(
+          "SSRF_BLOCKED",
+          ssrfErr instanceof Error
+            ? ssrfErr.message
+            : "Enter a valid public website URL.",
+          400,
+          { retryable: false },
+        );
+      }
+      normalizedUrl = safeUrl.origin;
     }
 
-    const normalizedUrl = safeUrl.origin;
+    const mergedSnapshot =
+      body.auditSnapshot !== undefined || isBrandProfile || safeSocialProfiles.length > 0
+        ? {
+            ...(body.auditSnapshot && typeof body.auditSnapshot === "object" ? body.auditSnapshot : {}),
+            workspaceType: isBrandProfile ? "brand_profile" : "website",
+            ...(safeSocialProfiles.length > 0 ? { socialProfiles: safeSocialProfiles } : {}),
+          }
+        : undefined;
 
-    const { data: siteRow, error: siteError } = await auth.supabase
-      .from("studio_sites")
-      .upsert(
-        {
-          user_id: auth.userId,
-          name: body.name.trim(),
-          url: normalizedUrl,
-          niche: sanitizeSiteNiche(body.niche, false) || "Unclassified online business",
-          audience: body.audience.trim(),
-          core_offer_summary: body.coreOfferSummary?.trim() || null,
-          primary_goal: body.primaryGoal.trim(),
-          brand_color_hex: body.brandColorHex,
-          content_pillars: body.contentPillars,
-          ...(body.auditSnapshot !== undefined
-            ? { audit_snapshot: body.auditSnapshot }
-            : {}),
-        },
-        { onConflict: "user_id,url" },
-      )
-      .select("id, name, url, updated_at")
-      .single();
+    const rowPayload = {
+      user_id: auth.userId,
+      name: body.name.trim(),
+      url: normalizedUrl,
+      niche: sanitizeSiteNiche(body.niche, false) || (isBrandProfile ? body.niche.trim() : "Unclassified online business") || "General content niche",
+      audience: body.audience.trim(),
+      core_offer_summary: body.coreOfferSummary?.trim() || null,
+      primary_goal: body.primaryGoal.trim(),
+      brand_color_hex: body.brandColorHex,
+      content_pillars: body.contentPillars,
+      ...(mergedSnapshot !== undefined ? { audit_snapshot: mergedSnapshot } : {}),
+    };
+
+    let siteRow: { id: string; name: string; url: string; updated_at: string } | null = null;
+    let siteError: unknown = null;
+
+    if (body.id) {
+      // In-place update (also supports upgrading a Brand Profile to a Website while preserving site_id!)
+      const { data: updatedRow, error: updateErr } = await auth.supabase
+        .from("studio_sites")
+        .update(rowPayload)
+        .eq("id", body.id)
+        .eq("user_id", auth.userId)
+        .select("id, name, url, updated_at")
+        .maybeSingle();
+      if (updatedRow && !updateErr) {
+        siteRow = updatedRow;
+      } else if (updateErr) {
+        siteError = updateErr;
+      }
+    }
+
+    if (!siteRow && !siteError) {
+      if (isBrandProfile) {
+        const { data: insertedRow, error: insertErr } = await auth.supabase
+          .from("studio_sites")
+          .insert(rowPayload)
+          .select("id, name, url, updated_at")
+          .single();
+        siteRow = insertedRow;
+        siteError = insertErr;
+      } else {
+        const { data: upsertedRow, error: upsertErr } = await auth.supabase
+          .from("studio_sites")
+          .upsert(rowPayload, { onConflict: "user_id,url" })
+          .select("id, name, url, updated_at")
+          .single();
+        siteRow = upsertedRow;
+        siteError = upsertErr;
+      }
+    }
 
     if (siteError || !siteRow) {
       return studioErrorResponse(
@@ -217,8 +297,27 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const auth = await getAuthenticatedStudioSupabase(request);
   if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
-  const url = new URL(request.url).searchParams.get("url");
-  if (!url) return studioErrorResponse("INVALID_INPUT", "Select a website to disconnect.", 400);
+  const searchParams = new URL(request.url).searchParams;
+  const id = searchParams.get("id")?.trim();
+  const url = searchParams.get("url")?.trim();
+
+  if (id) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return studioErrorResponse("INVALID_INPUT", "Invalid workspace identifier.", 400);
+    }
+    const { data, error } = await auth.supabase
+      .from("studio_sites")
+      .delete()
+      .eq("user_id", auth.userId)
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+    if (error) return studioErrorResponse("UPSTREAM_UNAVAILABLE", "Could not remove this workspace.", 502);
+    if (!data) return studioErrorResponse("FORBIDDEN", "This workspace is unavailable.", 403);
+    return NextResponse.json({ ok: true }, { headers: STUDIO_SECURITY_HEADERS });
+  }
+
+  if (!url) return studioErrorResponse("INVALID_INPUT", "Select a workspace to remove.", 400);
 
   let origin: string;
   try { origin = assertSafePublicUrl(url).origin; }

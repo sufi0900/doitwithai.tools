@@ -317,8 +317,13 @@ export function upsertConnectedSite(
   options: { activate?: boolean; refreshBrandDna?: boolean } = {},
 ): StudioWorkspaceState {
   return saveStudioStateOptimistic((prev) => {
+    const normalizedIncomingUrl = (site.url || "").trim().toLowerCase();
     const existingIdx = prev.sites.findIndex(
-      (s) => s.id === site.id || s.url.toLowerCase() === site.url.toLowerCase(),
+      (s) =>
+        s.id === site.id ||
+        (Boolean(normalizedIncomingUrl) &&
+          Boolean(s.url?.trim()) &&
+          s.url.trim().toLowerCase() === normalizedIncomingUrl),
     );
     const nextSites = [...prev.sites];
     const effectiveSite = {

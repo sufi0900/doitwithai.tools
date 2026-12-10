@@ -12,22 +12,36 @@ export async function hydrateOwnedStudioSites(): Promise<void> {
   if (!rows || !keywords) throw new Error("Could not load your synced Studio workspace.");
 
   const previous = loadStudioState();
-  const oldSites = new Map(previous.sites.map((site) => [site.url, site]));
+  const oldSitesById = new Map(previous.sites.map((site) => [site.id, site]));
+  const oldSitesByUrl = new Map(
+    previous.sites.filter((site) => Boolean(site.url?.trim())).map((site) => [site.url, site]),
+  );
   const siteIds = new Map<string, string>();
   const sites: ConnectedStudioSite[] = rows.map((row) => {
-    const sameSite = oldSites.get(row.url);
-    const id = sameSite?.id ?? row.id;
+    const isBrandProfile =
+      row.url.startsWith("profile://") ||
+      !row.url.trim() ||
+      row.audit_snapshot?.workspaceType === "brand_profile";
+    const sameSite = oldSitesById.get(row.id) ?? (!isBrandProfile ? oldSitesByUrl.get(row.url) : undefined);
+    const id = row.id;
     siteIds.set(row.id, id);
     return {
       ...sameSite,
       id,
       name: row.name,
-      url: row.url,
+      url: isBrandProfile ? "" : row.url,
       niche: row.niche,
       audience: row.audience,
       primaryGoal: row.primary_goal,
       brandColorHex: row.brand_color_hex,
-      sourceType: row.audit_snapshot?.studioBuilderProjectId ? "website-builder" : sameSite?.sourceType ?? "external-url",
+      sourceType: isBrandProfile
+        ? "brand-profile"
+        : row.audit_snapshot?.studioBuilderProjectId
+          ? "website-builder"
+          : sameSite?.sourceType && sameSite.sourceType !== "brand-profile"
+            ? sameSite.sourceType
+            : "external-url",
+      socialProfiles: row.audit_snapshot?.socialProfiles ?? sameSite?.socialProfiles,
       builderProjectId: row.audit_snapshot?.studioBuilderProjectId ?? sameSite?.builderProjectId,
       coreOfferSummary: row.core_offer_summary ?? undefined,
       businessModel: row.audit_snapshot?.businessModel ?? sameSite?.businessModel,
@@ -36,8 +50,11 @@ export async function hydrateOwnedStudioSites(): Promise<void> {
         row.audit_snapshot?.declaredCompetitorDomains ?? sameSite?.declaredCompetitorDomains,
       authorAuthorityProfile:
         row.audit_snapshot?.authorAuthorityProfile ?? sameSite?.authorAuthorityProfile,
-      sitemapUrls: row.studio_sitemap_urls ?? [],
-      auditSnapshot: row.audit_snapshot?.auditedUrl ? row.audit_snapshot : null,
+      sitemapUrls: isBrandProfile ? [] : (row.studio_sitemap_urls ?? []),
+      auditSnapshot:
+        !isBrandProfile && row.audit_snapshot?.auditedUrl
+          ? (row.audit_snapshot as NonNullable<ConnectedStudioSite["auditSnapshot"]>)
+          : null,
       createdAtIso: row.created_at,
       updatedAtIso: row.updated_at,
     };

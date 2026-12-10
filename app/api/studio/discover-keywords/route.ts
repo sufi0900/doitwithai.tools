@@ -21,7 +21,8 @@ export const maxDuration = 35;
 
 const requestSchema = z.object({
   siteId: z.string().min(1).max(120).default("studio-site"),
-  siteUrl: z.string().min(3).max(500),
+  workspaceType: z.enum(["website", "brand_profile"]).default("website"),
+  siteUrl: z.string().max(500).default(""),
   siteName: z.string().max(160).default(""),
   niche: z.string().max(240).default(""),
   businessModel: z.string().max(80).optional(),
@@ -76,18 +77,30 @@ export async function POST(request: Request) {
     const raw = await request.json();
     const body = requestSchema.parse(raw);
 
-    let safeSiteUrl: URL;
-    try {
-      safeSiteUrl = assertSafePublicUrl(body.siteUrl);
-    } catch (ssrfErr) {
-      return studioErrorResponse(
-        "SSRF_BLOCKED",
-        ssrfErr instanceof Error
-          ? ssrfErr.message
-          : "A valid public website URL is required.",
-        400,
-        { retryable: false },
-      );
+    const isBrandProfile = body.workspaceType === "brand_profile" || !body.siteUrl.trim();
+    let safeSiteUrl: URL | null = null;
+    if (isBrandProfile) {
+      if (!body.niche.trim() && !body.focusTopic.trim() && !body.siteName.trim()) {
+        return studioErrorResponse(
+          "INVALID_INPUT",
+          "Enter a core niche or focus topic to discover keywords for your Brand Profile.",
+          400,
+          { retryable: false },
+        );
+      }
+    } else {
+      try {
+        safeSiteUrl = assertSafePublicUrl(body.siteUrl);
+      } catch (ssrfErr) {
+        return studioErrorResponse(
+          "SSRF_BLOCKED",
+          ssrfErr instanceof Error
+            ? ssrfErr.message
+            : "A valid public website URL is required.",
+          400,
+          { retryable: false },
+        );
+      }
     }
 
     const idempotencyKey = getIdempotencyKey(request);
@@ -108,8 +121,8 @@ export async function POST(request: Request) {
       async () => {
         const synthesis = await synthesizeAiSiteKeywordsAndIdeas({
           siteId: body.siteId,
-          siteUrl: safeSiteUrl.href,
-          siteName: body.siteName || safeSiteUrl.hostname,
+          siteUrl: safeSiteUrl ? safeSiteUrl.href : "",
+          siteName: body.siteName || safeSiteUrl?.hostname || body.niche || "Brand Profile",
           title: body.siteName,
           metaDescription: body.niche,
           homepage: { headings: [], bodyExcerpt: "", organizations: [] },
