@@ -84,7 +84,11 @@ export function buildUnifiedCalendarEntries({
     jobById.set(job.projectId, job);
   }
 
+  const normalizeEntryKey = (keyword?: string, title?: string) =>
+    (keyword || title || "").trim().toLowerCase().replace(/\s+/g, " ");
+
   const seenProjectIds = new Set<string>();
+  const seenSemanticKeys = new Set<string>();
 
   for (const item of plannerItems) {
     const linkedArticle = item.articleProjectId
@@ -94,8 +98,18 @@ export function buildUnifiedCalendarEntries({
       ? jobById.get(item.articleProjectId)
       : undefined;
 
+    const resolvedKeyword = linkedArticle?.primaryKeyword || item.targetKeyword;
+    const resolvedTitle = linkedArticle?.title || item.title;
+    const semanticKey = normalizeEntryKey(resolvedKeyword, resolvedTitle);
+
+    if (item.articleProjectId && seenProjectIds.has(item.articleProjectId)) continue;
+    if (semanticKey && seenSemanticKeys.has(semanticKey)) continue;
+
     if (item.articleProjectId) {
       seenProjectIds.add(item.articleProjectId);
+    }
+    if (semanticKey) {
+      seenSemanticKeys.add(semanticKey);
     }
 
     const bestIso =
@@ -141,8 +155,11 @@ export function buildUnifiedCalendarEntries({
   }
 
   for (const article of articles) {
+    const articleSemanticKey = normalizeEntryKey(article.primaryKeyword, article.title);
     if (seenProjectIds.has(article.projectId)) continue;
+    if (articleSemanticKey && seenSemanticKeys.has(articleSemanticKey)) continue;
     seenProjectIds.add(article.projectId);
+    if (articleSemanticKey) seenSemanticKeys.add(articleSemanticKey);
     const bestIso = article.job?.scheduledFor || article.updatedAtIso;
     const dateKey = localDateKeyFromIso(bestIso, timeZone) || calendarDateKey(new Date());
     entries.push({

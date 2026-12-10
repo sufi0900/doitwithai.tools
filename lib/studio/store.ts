@@ -84,6 +84,107 @@ export function rememberActiveStudioSite(siteId: string | null): void {
   } catch {}
 }
 
+const PLANNER_STATUS_RANK: Record<EditorialPlannerItem["status"], number> = {
+  idea: 0,
+  outlined: 1,
+  drafting: 2,
+  review: 3,
+  scheduled: 4,
+  published: 5,
+};
+
+function normalizePlannerIdentity(value: string | undefined): string {
+  return (value || "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function mergePlannerItems(
+  existing: EditorialPlannerItem,
+  incoming: EditorialPlannerItem,
+): EditorialPlannerItem {
+  const incomingNewer = (incoming.updatedAtIso || "") >= (existing.updatedAtIso || "");
+  const primary = incomingNewer ? incoming : existing;
+  const secondary = incomingNewer ? existing : incoming;
+  const status =
+    PLANNER_STATUS_RANK[primary.status] >= PLANNER_STATUS_RANK[secondary.status]
+      ? primary.status
+      : secondary.status;
+
+  return {
+    ...secondary,
+    ...primary,
+    id: existing.id,
+    title: primary.title || secondary.title,
+    targetKeyword: primary.targetKeyword || secondary.targetKeyword,
+    dueDate: primary.dueDate || secondary.dueDate,
+    status,
+    scheduleMode: primary.scheduleMode || secondary.scheduleMode,
+    scheduledRunAtIso: primary.scheduledRunAtIso || secondary.scheduledRunAtIso,
+    ianaTimeZone: primary.ianaTimeZone || secondary.ianaTimeZone,
+    clusterRole: primary.clusterRole || secondary.clusterRole,
+    jobStatus: primary.jobStatus || secondary.jobStatus,
+    publishedAtIso: primary.publishedAtIso || secondary.publishedAtIso,
+    writerUrl: primary.writerUrl || secondary.writerUrl,
+    articleProjectId: primary.articleProjectId || secondary.articleProjectId,
+    sourceKeywordId: primary.sourceKeywordId || secondary.sourceKeywordId,
+    notes: primary.notes || secondary.notes,
+    checklist: {
+      keywordLocked: Boolean(existing.checklist?.keywordLocked || incoming.checklist?.keywordLocked),
+      outlineReviewed: Boolean(existing.checklist?.outlineReviewed || incoming.checklist?.outlineReviewed),
+      eeatAdded: Boolean(existing.checklist?.eeatAdded || incoming.checklist?.eeatAdded),
+      infographicReady: Boolean(existing.checklist?.infographicReady || incoming.checklist?.infographicReady),
+      internalLinksChecked: Boolean(existing.checklist?.internalLinksChecked || incoming.checklist?.internalLinksChecked),
+      publishedManually: Boolean(existing.checklist?.publishedManually || incoming.checklist?.publishedManually),
+    },
+    updatedAtIso: incomingNewer ? incoming.updatedAtIso : existing.updatedAtIso,
+  };
+}
+
+/**
+ * Guarantees that each article/keyword appears at most once per site in the Editorial Planner.
+ * Deduplicates by:
+ * 1) `articleProjectId`
+ * 2) `sourceKeywordId`
+ * 3) normalized `(siteId, targetKeyword || title)`
+ */
+export function dedupePlannerItems(
+  items: EditorialPlannerItem[],
+): EditorialPlannerItem[] {
+  const result: EditorialPlannerItem[] = [];
+  const byProject = new Map<string, number>();
+  const byKeywordId = new Map<string, number>();
+  const byTopic = new Map<string, number>();
+
+  for (const item of items) {
+    if (!item || typeof item !== "object") continue;
+    const siteKey = item.siteId || "general";
+    const projectKey = item.articleProjectId ? `${siteKey}::proj::${item.articleProjectId}` : "";
+    const keywordIdKey = item.sourceKeywordId ? `${siteKey}::kwid::${item.sourceKeywordId}` : "";
+    const normalizedTopic = normalizePlannerIdentity(item.targetKeyword || item.title);
+    const topicKey = normalizedTopic ? `${siteKey}::topic::${normalizedTopic}` : "";
+
+    let matchIndex: number | undefined;
+    if (projectKey && byProject.has(projectKey)) matchIndex = byProject.get(projectKey);
+    else if (keywordIdKey && byKeywordId.has(keywordIdKey)) matchIndex = byKeywordId.get(keywordIdKey);
+    else if (topicKey && byTopic.has(topicKey)) matchIndex = byTopic.get(topicKey);
+
+    if (matchIndex !== undefined) {
+      const merged = mergePlannerItems(result[matchIndex]!, item);
+      result[matchIndex] = merged;
+      if (merged.articleProjectId) byProject.set(`${siteKey}::proj::${merged.articleProjectId}`, matchIndex);
+      if (merged.sourceKeywordId) byKeywordId.set(`${siteKey}::kwid::${merged.sourceKeywordId}`, matchIndex);
+      const mergedTopic = normalizePlannerIdentity(merged.targetKeyword || merged.title);
+      if (mergedTopic) byTopic.set(`${siteKey}::topic::${mergedTopic}`, matchIndex);
+    } else {
+      const idx = result.length;
+      result.push(item);
+      if (projectKey) byProject.set(projectKey, idx);
+      if (keywordIdKey) byKeywordId.set(keywordIdKey, idx);
+      if (topicKey) byTopic.set(topicKey, idx);
+    }
+  }
+  return result;
+}
+
 export function loadStudioState(): StudioWorkspaceState {
   if (typeof window === "undefined") return createDefaultStudioState();
   try {
@@ -118,7 +219,7 @@ export function loadStudioState(): StudioWorkspaceState {
       ...parsed,
       sites: Array.isArray(parsed.sites) ? parsed.sites : [],
       keywords: Array.isArray(parsed.keywords) ? parsed.keywords : [],
-      plannerItems: Array.isArray(parsed.plannerItems) ? parsed.plannerItems : [],
+      plannerItems: Array.isArray(parsed.plannerItems) ? dedupePlannerItems(parsed.plannerItems) : [],
       savedPromptIds: Array.isArray(parsed.savedPromptIds)
         ? parsed.savedPromptIds
         : [],
@@ -149,8 +250,14 @@ export function saveStudioStateOptimistic(
     | ((prev: StudioWorkspaceState) => StudioWorkspaceState),
 ): StudioWorkspaceState {
   const prev = loadStudioState();
-  const next = typeof updater === "function" ? updater(prev) : updater;
-  if (next === prev) return prev;
+  const rawNext = typeof updater === "function" ? updater(prev) : updater;
+  if (rawNext === prev) return prev;
+  const dedupedPlanner = dedupePlannerItems(rawNext.plannerItems);
+  const next =
+    dedupedPlanner.length === rawNext.plannerItems.length &&
+    dedupedPlanner.every((item, idx) => item === rawNext.plannerItems[idx])
+      ? rawNext
+      : { ...rawNext, plannerItems: dedupedPlanner };
   if (typeof window !== "undefined") {
     if (next.activeSiteId !== prev.activeSiteId) rememberActiveStudioSite(next.activeSiteId);
     try {
@@ -305,7 +412,7 @@ export function addPlannerItemOptimistic(
 ): StudioWorkspaceState {
   return saveStudioStateOptimistic((prev) => ({
     ...prev,
-    plannerItems: [item, ...prev.plannerItems],
+    plannerItems: dedupePlannerItems([item, ...prev.plannerItems]),
   }));
 }
 

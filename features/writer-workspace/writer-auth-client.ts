@@ -1,6 +1,6 @@
 "use client";
 
-import { browserAccounts } from "@/features/tools-workspace/supabase";
+import { browserAccounts, browserAuthStorageKey } from "@/features/tools-workspace/supabase";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 
 export class WriterAuthClientError extends Error {
@@ -21,6 +21,29 @@ export class WriterAuthClientError extends Error {
 }
 
 const refreshing = new Map<string, Promise<Session | null>>();
+
+function readStoredAccessTokenFallback(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const key = browserAuthStorageKey();
+    if (!key) return null;
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      access_token?: unknown;
+      currentSession?: { access_token?: unknown };
+    };
+    const token =
+      typeof parsed.access_token === "string"
+        ? parsed.access_token
+        : typeof parsed.currentSession?.access_token === "string"
+          ? parsed.currentSession.access_token
+          : null;
+    return token && token.length > 20 ? token : null;
+  } catch {
+    return null;
+  }
+}
 
 function withTimeout<T>(
   promise: Promise<T>,
@@ -101,9 +124,23 @@ function refreshWriterSession(client: SupabaseClient, original: Session): Promis
         if (!current || current.user.id !== original.user.id) return null;
         if (current.access_token !== original.access_token) return current;
         const result = await client.auth.refreshSession();
-        if (result.error) throw result.error;
-        const session = result.data.session;
-        return session?.user.id === original.user.id ? session : null;
+        if (!result.error) {
+          const session = result.data.session;
+          return session?.user.id === original.user.id ? session : null;
+        }
+        // Another tab or WorkspaceProvider may have just rotated the refresh token.
+        // Wait briefly and re-read local session storage before treating it as failed.
+        await new Promise((resolve) => setTimeout(resolve, 180));
+        const retryRead = await client.auth.getSession().catch(() => null);
+        const latest = retryRead?.data.session;
+        if (
+          latest &&
+          latest.user.id === original.user.id &&
+          latest.access_token !== original.access_token
+        ) {
+          return latest;
+        }
+        throw result.error;
       })(),
       8_000,
       sessionUnavailable,
@@ -174,11 +211,7 @@ export async function writerAuthorizedFetch(
         const refreshed = await refreshWriterSession(client, session);
         if (refreshed?.access_token) session = refreshed;
       } else {
-        const refreshed = (await withTimeout(
-          client.auth.refreshSession(),
-          6_000,
-          sessionUnavailable,
-        )) as Awaited<ReturnType<typeof client.auth.refreshSession>>;
+        const refreshed = await withTimeout(client.auth.refreshSession(), 6_000, sessionUnavailable);
         if (!refreshed.error && refreshed.data.session?.access_token) {
           session = refreshed.data.session;
         }
@@ -188,8 +221,9 @@ export async function writerAuthorizedFetch(
     }
   }
 
+  const accessToken = session?.access_token || readStoredAccessTokenFallback();
   const headers = new Headers(init.headers);
-  if (session?.access_token) headers.set("Authorization", `Bearer ${session.access_token}`);
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   init.signal?.throwIfAborted();
 
   const method = (init.method ?? "GET").toUpperCase();
@@ -207,11 +241,7 @@ export async function writerAuthorizedFetch(
     if (session?.access_token) {
       renewed = await refreshWriterSession(client, session);
     } else {
-      const refreshed = (await withTimeout(
-        client.auth.refreshSession(),
-        8_000,
-        sessionUnavailable,
-      )) as Awaited<ReturnType<typeof client.auth.refreshSession>>;
+      const refreshed = await withTimeout(client.auth.refreshSession(), 8_000, sessionUnavailable);
       if (!refreshed.error && refreshed.data.session?.access_token) {
         renewed = refreshed.data.session;
       }

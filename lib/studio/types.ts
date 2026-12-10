@@ -185,6 +185,7 @@ export interface EditorialPlannerItem {
   notes: string;
   writerUrl?: string;
   articleProjectId?: string;
+  sourceKeywordId?: string;
   updatedAtIso: string;
 }
 

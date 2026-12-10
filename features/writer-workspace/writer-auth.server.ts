@@ -6,30 +6,85 @@ import type { NextRequest } from "next/server";
 type AuthConfig = { url: string; key: string };
 type AuthResult = { userId: string } | { failure: "expired" | "anonymous" | "unavailable" };
 
-function configFrom(env: Record<string, unknown> | undefined): AuthConfig | undefined {
-  if (!env) return;
-  for (const [url, key] of [
-    [env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY],
-    [env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY],
-  ]) {
-    if (typeof url === "string" && url.trim() && typeof key === "string" && key.trim()) {
-      return { url: url.trim(), key: key.trim() };
-    }
+function normalizeOrigin(url: string): string {
+  try {
+    return new URL(url.trim()).origin.toLowerCase();
+  } catch {
+    return "";
   }
 }
 
-async function writerAuthConfig(): Promise<AuthConfig | undefined> {
-  // Preview variables are runtime bindings. Next can inline NEXT_PUBLIC variables at build time.
-  try {
-    const runtime = configFrom(getCloudflareContext().env as Record<string, unknown>);
-    if (runtime) return runtime;
-  } catch {
-    // Node development and tests can supply the same settings via process.env.
+function configsFrom(env: Record<string, unknown> | undefined): AuthConfig[] {
+  if (!env) return [];
+  const results: AuthConfig[] = [];
+  const pairs: Array<[unknown, unknown]> = [
+    [env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY],
+    [env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY],
+    [env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY],
+    [env.SUPABASE_URL, env.SUPABASE_ANON_KEY],
+  ];
+  for (const [url, key] of pairs) {
+    if (typeof url === "string" && url.trim() && typeof key === "string" && key.trim()) {
+      results.push({ url: url.trim(), key: key.trim() });
+    }
   }
-  return configFrom(process.env) ?? configFrom({
-    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-  });
+  return results;
+}
+
+function dedupeConfigs(configs: AuthConfig[]): AuthConfig[] {
+  const seen = new Set<string>();
+  const out: AuthConfig[] = [];
+  for (const cfg of configs) {
+    const k = `${normalizeOrigin(cfg.url)}|${cfg.key}`;
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(cfg);
+    }
+  }
+  return out;
+}
+
+/**
+ * Reads the unverified JWT `iss` origin strictly to pick which of our OWN
+ * trusted configured Supabase environments (preview vs. production) issued the token.
+ * Never trusts an arbitrary unconfigured URL.
+ */
+function extractJwtIssuerOrigin(token: string): string {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return "";
+    const base64 = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const decoded =
+      typeof atob === "function"
+        ? atob(padded)
+        : Buffer.from(padded, "base64").toString("utf8");
+    const payload = JSON.parse(decoded) as { iss?: unknown };
+    return typeof payload.iss === "string" ? normalizeOrigin(payload.iss) : "";
+  } catch {
+    return "";
+  }
+}
+
+async function writerAuthConfigs(): Promise<AuthConfig[]> {
+  // Collect all trusted configs: Cloudflare runtime bindings first, then process.env,
+  // then Next.js build-inlined NEXT_PUBLIC_* values (crucial when preview builds and
+  // Worker dashboard vars differ between staging and production Supabase projects).
+  const collected: AuthConfig[] = [];
+  try {
+    collected.push(...configsFrom(getCloudflareContext().env as Record<string, unknown>));
+  } catch {
+    // Node development and tests supply the same settings via process.env.
+  }
+  collected.push(...configsFrom(process.env));
+  collected.push(
+    ...configsFrom({
+      NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    }),
+  );
+  return dedupeConfigs(collected);
 }
 
 const verifying = new Map<string, Promise<AuthResult>>();
@@ -42,8 +97,15 @@ async function verifyToken(config: AuthConfig, token: string): Promise<AuthResul
   const client = createClient(config.url, config.key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
       fetch: async (input, init) => {
-        const response = await fetch(input, { ...init, signal: AbortSignal.timeout(8_000) });
+        const response = await fetch(input, {
+          ...init,
+          cache: "no-store",
+          signal: AbortSignal.timeout(8_000),
+        });
         gatewayCode = response.headers.get("x-sb-error-code");
         return response;
       },
@@ -51,7 +113,9 @@ async function verifyToken(config: AuthConfig, token: string): Promise<AuthResul
   });
   const { data: { user }, error } = await client.auth.getUser(token);
   if (error) {
-    if (expiredCodes.has(error.code) || expiredCodes.has(gatewayCode)) return { failure: "expired" };
+    if ((error.code && expiredCodes.has(error.code)) || (gatewayCode && expiredCodes.has(gatewayCode))) {
+      return { failure: "expired" };
+    }
     return { failure: "unavailable" };
   }
   if (user?.is_anonymous === true) return { failure: "anonymous" };
@@ -78,24 +142,50 @@ const unavailable = () =>
 
 export function requireWriterAccount(
   handler: (request: NextRequest, userId: string) => Promise<Response>,
-  getConfig = writerAuthConfig,
+  getConfig?: () => Promise<AuthConfig | undefined>,
 ) {
   return async (request: NextRequest) => {
-    const token = request.headers.get("authorization")?.match(/^Bearer ([\w.-]{1,8192})$/i)?.[1];
+    const token = request.headers.get("authorization")?.match(/^Bearer\s+([\w.-]{1,8192})$/i)?.[1];
     if (!token) return authError(401, "writer_session_missing", "Sign in with Google to continue writing.");
-    const config = await getConfig().catch(() => undefined);
-    if (!config) return unavailable();
 
-    const result = await verifyOnce(config, token);
-    if ("userId" in result) {
-      const response = await handler(request, result.userId);
-      for (const [header, value] of Object.entries(privateResponseHeaders)) response.headers.set(header, value);
-      return response;
+    let candidates: AuthConfig[];
+    if (getConfig) {
+      const custom = await getConfig().catch(() => undefined);
+      candidates = custom ? [custom] : [];
+    } else {
+      candidates = await writerAuthConfigs().catch(() => []);
     }
-    if (result.failure === "anonymous") {
+    if (!candidates.length) return unavailable();
+
+    // Order trusted configs so any config matching the JWT's issuer origin is verified first.
+    const jwtOrigin = extractJwtIssuerOrigin(token);
+    const ordered = jwtOrigin
+      ? [
+          ...candidates.filter((c) => normalizeOrigin(c.url) === jwtOrigin),
+          ...candidates.filter((c) => normalizeOrigin(c.url) !== jwtOrigin),
+        ]
+      : candidates;
+
+    let lastResult: AuthResult = { failure: "unavailable" };
+    for (const config of ordered) {
+      const result = await verifyOnce(config, token);
+      if ("userId" in result) {
+        const response = await handler(request, result.userId);
+        for (const [header, value] of Object.entries(privateResponseHeaders)) {
+          response.headers.set(header, value);
+        }
+        return response;
+      }
+      lastResult = result;
+      if (result.failure === "anonymous") break;
+      // Only continue to another trusted config if the first config's origin didn't match the JWT issuer.
+      if (jwtOrigin && normalizeOrigin(config.url) === jwtOrigin) break;
+    }
+
+    if (lastResult.failure === "anonymous") {
       return authError(401, "writer_session_missing", "Sign in with Google to continue writing.");
     }
-    if (result.failure === "expired") {
+    if (lastResult.failure === "expired") {
       return authError(401, "writer_session_expired", "Your writing session expired. Sign in again to continue.");
     }
     return unavailable();
