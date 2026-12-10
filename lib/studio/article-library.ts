@@ -54,6 +54,8 @@ export interface StudioArticleEntry {
 export const STUDIO_PUBLISHED_ARTICLES_KEY = "doitwithai_studio_published_articles_v1";
 export const WRITER_OPEN_PROJECT_EVENT = "doitwithai-writer-open-project";
 export const STUDIO_ARTICLES_CHANGED_EVENT = "doitwithai-studio-articles-changed";
+const STUDIO_ARTICLES_BROADCAST_CHANNEL = "doitwithai_studio_articles_live_sync_v1";
+const STUDIO_ARTICLES_STORAGE_PING_KEY = "doitwithai_studio_articles_ping_v1";
 
 /** Words required before a draft counts as "written" rather than "in progress". */
 const WRITTEN_MIN_WORDS = 300;
@@ -83,6 +85,52 @@ export function notifyStudioArticlesChanged(): void {
   } catch {
     /* ignore */
   }
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel(STUDIO_ARTICLES_BROADCAST_CHANNEL);
+      channel.postMessage({ type: "articles-changed", ts: Date.now() });
+      channel.close();
+    }
+  } catch {
+    /* ignore */
+  }
+  try {
+    window.localStorage.setItem(STUDIO_ARTICLES_STORAGE_PING_KEY, String(Date.now()));
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Subscribes to article changes across both the current tab and any other open
+ * Studio tabs (via BroadcastChannel + localStorage storage event) with zero API calls.
+ */
+export function subscribeStudioArticlesChanged(listener: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onEvent = () => listener();
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STUDIO_ARTICLES_STORAGE_PING_KEY) listener();
+  };
+  window.addEventListener(STUDIO_ARTICLES_CHANGED_EVENT, onEvent);
+  window.addEventListener("storage", onStorage);
+  let channel: BroadcastChannel | null = null;
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      channel = new BroadcastChannel(STUDIO_ARTICLES_BROADCAST_CHANNEL);
+      channel.onmessage = () => listener();
+    }
+  } catch {
+    channel = null;
+  }
+  return () => {
+    window.removeEventListener(STUDIO_ARTICLES_CHANGED_EVENT, onEvent);
+    window.removeEventListener("storage", onStorage);
+    try {
+      channel?.close();
+    } catch {
+      /* ignore */
+    }
+  };
 }
 
 /** Called by the writer publish bar after a successful live publish. */
