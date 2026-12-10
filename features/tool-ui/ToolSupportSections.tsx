@@ -117,16 +117,25 @@ export interface ToolSupportSectionsProps {
   };
   studioPromo: ToolSupportStudioPromo;
   relatedTools: {
+    eyebrow?: string;
     heading: string;
-    items: ToolSupportRelatedTool[];
+    intro?: string;
+    items?: ToolSupportRelatedTool[];
+    tools?: ToolSupportRelatedTool[];
   };
   promptCards: {
+    eyebrow?: string;
     heading: string;
-    items: ToolSupportPromptCard[];
+    intro?: string;
+    items?: ToolSupportPromptCard[];
+    cards?: ToolSupportPromptCard[];
   };
   guideCards: {
+    eyebrow?: string;
     heading: string;
-    items: ToolSupportGuideCard[];
+    intro?: string;
+    items?: ToolSupportGuideCard[];
+    cards?: ToolSupportGuideCard[];
   };
   faqTitle: string;
   faqs: Array<{ question: string; answer: string }>;
@@ -516,8 +525,13 @@ export default function ToolSupportSections({
         <h2 className="text-2xl font-black tracking-tight text-slate-950 dark:text-white sm:text-3xl">
           {relatedTools.heading}
         </h2>
+        {relatedTools.intro && (
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">
+            {relatedTools.intro}
+          </p>
+        )}
         <div className="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {relatedTools.items.map((r) => (
+          {(relatedTools.tools ?? relatedTools.items ?? []).map((r) => (
             <Link
               key={r.slug}
               href={`/tools/${r.slug}`}
@@ -552,6 +566,11 @@ export default function ToolSupportSections({
             <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-950 dark:text-white sm:text-3xl">
               {promptCards.heading}
             </h2>
+            {promptCards.intro && (
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">
+                {promptCards.intro}
+              </p>
+            )}
           </div>
           <Link
             href="/prompts"
@@ -561,7 +580,7 @@ export default function ToolSupportSections({
           </Link>
         </div>
         <div className="mt-7 grid gap-6 md:grid-cols-3">
-          {promptCards.items.map((card) => (
+          {(promptCards.cards ?? promptCards.items ?? []).map((card) => (
             <article
               key={card.href}
               className={`flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-purple-500/25 bg-slate-950 text-white shadow-xl hover:border-purple-400/60 ${cardHover}`}
@@ -617,6 +636,11 @@ export default function ToolSupportSections({
             <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-950 dark:text-white sm:text-3xl">
               {guideCards.heading}
             </h2>
+            {guideCards.intro && (
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">
+                {guideCards.intro}
+              </p>
+            )}
           </div>
           <Link
             href="/guides"
@@ -627,7 +651,7 @@ export default function ToolSupportSections({
           </Link>
         </div>
         <div className="mt-7 grid gap-6 md:grid-cols-3">
-          {guideCards.items.map((post) => (
+          {(guideCards.cards ?? guideCards.items ?? []).map((post) => (
             <article
               key={post.title}
               className={`flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 ${cardHover}`}
