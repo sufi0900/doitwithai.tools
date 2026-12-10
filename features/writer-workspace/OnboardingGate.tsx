@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import {
   ArrowRight,
   Award,
+  CalendarClock,
   LockKeyhole,
   PenLine,
   SlidersHorizontal,
@@ -19,6 +20,13 @@ import { patchWorkspace, resolveCompetitorDomains, workspace } from "./model";
 import type { Project } from "./types";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { WriterLanguagePicker, WriterRefreshField } from "./WriterBriefFields";
+import {
+  getNextRecommendedSlot,
+  getTimeZoneDisplayLabel,
+  localDateTimeToUtcIso,
+  QUARTER_HOUR_OPTIONS,
+  useClientTimeZone,
+} from "@/lib/studio/local-datetime";
 import s from "./workspace.module.css";
 import f1 from "./writer-brief.module.css";
 
@@ -44,6 +52,7 @@ export function OnboardingGate({
   onPatchWorkspace,
   onGenerateAll,
   onPlanFirst,
+  onSchedule,
   onOpenStudioManually,
 }: {
   project: Project;
@@ -54,6 +63,7 @@ export function OnboardingGate({
   onPatchWorkspace: (patch: Partial<ReturnType<typeof workspace>>) => void;
   onGenerateAll: () => void;
   onPlanFirst: () => void;
+  onSchedule?: (scheduledForIso: string, dateKey: string) => void | Promise<void>;
   onOpenStudioManually: () => void;
 }) {
   const w = workspace(project);
@@ -73,6 +83,11 @@ export function OnboardingGate({
   }, [project.projectId, studioWorkspaceSite?.id]);
   const refresh = w.briefMode === "refresh";
   const [importing, setImporting] = useState(false);
+  const clientTimeZone = useClientTimeZone();
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleDate, setScheduleDate] = useState(() => getNextRecommendedSlot([]).dateKey);
+  const [scheduleTime, setScheduleTime] = useState("09:00");
+  const [scheduling, setScheduling] = useState(false);
   const canLaunch =
     !busy && !importing && (!refresh || Boolean(w.refreshSource)) &&
     (project.keywordCluster.primaryKeyword.trim().length >= 2 ||
@@ -463,20 +478,20 @@ export function OnboardingGate({
             </div>
 
             <div>
-              <label className={s.label} htmlFor="onboarding-secondary">
-                Secondary Keywords (comma separated)
+              <label className={s.label} htmlFor="onboarding-must-terms">
+                Must-Include Terms (comma separated)
               </label>
               <input
-                id="onboarding-secondary"
+                id="onboarding-must-terms"
                 className={s.input}
-                value={project.keywordCluster.secondaryKeywords.join(", ")}
+                value={project.keywordCluster.mustIncludeTerms.join(", ")}
                 onChange={(e) =>
                   onPatchProject({
                     keywordCluster: {
                       ...project.keywordCluster,
-                      secondaryKeywords: e.target.value
+                      mustIncludeTerms: e.target.value
                         .split(",")
-                        .map((item) => item.trim())
+                        .map((t) => t.trim())
                         .filter(Boolean),
                     },
                   })
@@ -586,6 +601,19 @@ export function OnboardingGate({
             Build Outline First
           </button>
 
+          {onSchedule && (
+            <button
+              type="button"
+              className={s.btn}
+              disabled={!canLaunch || scheduling}
+              aria-expanded={scheduleOpen}
+              onClick={() => setScheduleOpen((open) => !open)}
+            >
+              <CalendarClock className="w-3.5 h-3.5" aria-hidden />
+              Schedule
+            </button>
+          )}
+
           <button
             type="button"
             className={s.onboardingSkipBtn}
@@ -600,6 +628,60 @@ export function OnboardingGate({
             <PenLine className="w-3.5 h-3.5" aria-hidden /> Open Blank Editor
           </button>
         </div>
+
+        {onSchedule && scheduleOpen && (
+          <div className="mt-3 rounded-xl border border-slate-200/90 bg-slate-50/80 p-3.5 text-xs dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-slate-900 dark:text-white">
+                Schedule Background Generation ({getTimeZoneDisplayLabel(clientTimeZone)})
+              </p>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Lands in Pre-Publish QA for review
+              </span>
+            </div>
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+              <input
+                type="date"
+                aria-label="Scheduled date"
+                className={s.input}
+                value={scheduleDate}
+                onChange={(e) => setScheduleDate(e.target.value)}
+              />
+              <select
+                aria-label="Scheduled time"
+                className={s.input}
+                value={scheduleTime}
+                onChange={(e) => setScheduleTime(e.target.value)}
+              >
+                {QUARTER_HOUR_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={`${s.btn} ${s.primary}`}
+                disabled={!canLaunch || scheduling || !scheduleDate}
+                onClick={() => {
+                  ensureBriefBeforeLaunch(async () => {
+                    setScheduling(true);
+                    try {
+                      const iso = localDateTimeToUtcIso(scheduleDate, scheduleTime);
+                      await onSchedule(iso, scheduleDate);
+                      setScheduleOpen(false);
+                    } finally {
+                      setScheduling(false);
+                    }
+                  });
+                }}
+              >
+                <CalendarClock className="w-3.5 h-3.5" aria-hidden />
+                {scheduling ? "Scheduling..." : "Confirm Schedule"}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
