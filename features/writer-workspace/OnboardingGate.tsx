@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Award,
@@ -21,11 +21,11 @@ import type { Project } from "./types";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { WriterLanguagePicker, WriterRefreshField } from "./WriterBriefFields";
 import {
-  getNextRecommendedSlot,
+  getEarliestValidSlot,
   getTimeZoneDisplayLabel,
-  localDateTimeToUtcIso,
-  QUARTER_HOUR_OPTIONS,
-  useClientTimeZone,
+  getValidQuarterHourOptionsForDate,
+  useAuthoritativeClock,
+  zonedLocalDateTimeToUtcIso,
 } from "@/lib/studio/local-datetime";
 import s from "./workspace.module.css";
 import f1 from "./writer-brief.module.css";
@@ -63,7 +63,7 @@ export function OnboardingGate({
   onPatchWorkspace: (patch: Partial<ReturnType<typeof workspace>>) => void;
   onGenerateAll: () => void;
   onPlanFirst: () => void;
-  onSchedule?: (scheduledForIso: string, dateKey: string) => void | Promise<void>;
+  onSchedule?: (scheduledForIso: string, dateKey: string, timeZone?: string) => boolean | void | Promise<boolean | void>;
   onOpenStudioManually: () => void;
 }) {
   const w = workspace(project);
@@ -83,11 +83,35 @@ export function OnboardingGate({
   }, [project.projectId, studioWorkspaceSite?.id]);
   const refresh = w.briefMode === "refresh";
   const [importing, setImporting] = useState(false);
-  const clientTimeZone = useClientTimeZone();
+  const clock = useAuthoritativeClock();
+  const clientTimeZone = clock.timeZone;
+  const earliestSlot = useMemo(
+    () => getEarliestValidSlot(clock.nowMs, clientTimeZone, 5),
+    [clock.nowMs, clientTimeZone],
+  );
   const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [scheduleDate, setScheduleDate] = useState(() => getNextRecommendedSlot([]).dateKey);
-  const [scheduleTime, setScheduleTime] = useState("09:00");
+  const [scheduleDate, setScheduleDate] = useState(() => earliestSlot.dateKey);
+  const [scheduleTime, setScheduleTime] = useState(() => earliestSlot.timeStr);
   const [scheduling, setScheduling] = useState(false);
+
+  const validTimeOptions = useMemo(
+    () => getValidQuarterHourOptionsForDate(scheduleDate, clock.nowMs, clientTimeZone, 5),
+    [scheduleDate, clock.nowMs, clientTimeZone],
+  );
+
+  useEffect(() => {
+    if (!scheduleDate || scheduleDate < earliestSlot.dateKey) {
+      setScheduleDate(earliestSlot.dateKey);
+      setScheduleTime(earliestSlot.timeStr);
+      return;
+    }
+    if (
+      validTimeOptions.length > 0 &&
+      !validTimeOptions.some((opt) => opt.value === scheduleTime)
+    ) {
+      setScheduleTime(validTimeOptions[0].value);
+    }
+  }, [earliestSlot.dateKey, earliestSlot.timeStr, scheduleDate, scheduleTime, validTimeOptions]);
   const canLaunch =
     !busy && !importing && (!refresh || Boolean(w.refreshSource)) &&
     (project.keywordCluster.primaryKeyword.trim().length >= 2 ||
@@ -639,13 +663,22 @@ export function OnboardingGate({
                 Lands in Pre-Publish QA for review
               </span>
             </div>
+            {clock.clockDriftDetected && (
+              <p className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                Your device clock differs from network time — slots are anchored to your live location clock.
+              </p>
+            )}
             <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
               <input
                 type="date"
                 aria-label="Scheduled date"
+                min={earliestSlot.dateKey}
                 className={s.input}
                 value={scheduleDate}
-                onChange={(e) => setScheduleDate(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setScheduleDate(!next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next);
+                }}
               />
               <select
                 aria-label="Scheduled time"
@@ -653,7 +686,7 @@ export function OnboardingGate({
                 value={scheduleTime}
                 onChange={(e) => setScheduleTime(e.target.value)}
               >
-                {QUARTER_HOUR_OPTIONS.map((opt) => (
+                {validTimeOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
@@ -662,14 +695,25 @@ export function OnboardingGate({
               <button
                 type="button"
                 className={`${s.btn} ${s.primary}`}
-                disabled={!canLaunch || scheduling || !scheduleDate}
+                disabled={!canLaunch || scheduling || !scheduleDate || validTimeOptions.length === 0}
                 onClick={() => {
                   ensureBriefBeforeLaunch(async () => {
                     setScheduling(true);
                     try {
-                      const iso = localDateTimeToUtcIso(scheduleDate, scheduleTime);
-                      await onSchedule(iso, scheduleDate);
-                      setScheduleOpen(false);
+                      const effectiveDate =
+                        scheduleDate < earliestSlot.dateKey ? earliestSlot.dateKey : scheduleDate;
+                      const effectiveTime = validTimeOptions.some((o) => o.value === scheduleTime)
+                        ? scheduleTime
+                        : validTimeOptions[0]?.value || earliestSlot.timeStr;
+                      const iso = zonedLocalDateTimeToUtcIso(
+                        effectiveDate,
+                        effectiveTime,
+                        clientTimeZone,
+                      );
+                      const result = await onSchedule(iso, effectiveDate, clientTimeZone);
+                      if (result !== false) {
+                        setScheduleOpen(false);
+                      }
                     } finally {
                       setScheduling(false);
                     }

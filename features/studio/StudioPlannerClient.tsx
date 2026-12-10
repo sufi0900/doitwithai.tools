@@ -45,9 +45,11 @@ import {
 import type { WriterJobSummary } from "@/features/writer-workspace/background-writer";
 import {
   formatFullLocalDateTime,
-  localDateTimeToUtcIso,
-  QUARTER_HOUR_OPTIONS,
-  useClientTimeZone,
+  getEarliestValidSlot,
+  getTimeZoneDisplayLabel,
+  getValidQuarterHourOptionsForDate,
+  useAuthoritativeClock,
+  zonedLocalDateTimeToUtcIso,
 } from "@/lib/studio/local-datetime";
 import { StudioPlannerCalendar } from "./StudioPlannerCalendar";
 import {
@@ -91,7 +93,12 @@ const CHECKLIST_LABELS: Array<{
 export default function StudioPlannerClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const clientTimeZone = useClientTimeZone();
+  const clock = useAuthoritativeClock();
+  const clientTimeZone = clock.timeZone;
+  const earliestSlot = useMemo(
+    () => getEarliestValidSlot(clock.nowMs, clientTimeZone, 5),
+    [clock.nowMs, clientTimeZone],
+  );
 
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
@@ -123,6 +130,12 @@ export default function StudioPlannerClient() {
   const [rescheduleDate, setRescheduleDate] = useState("");
   const [rescheduleTime, setRescheduleTime] = useState("09:00");
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState("");
+
+  const validRescheduleTimeOptions = useMemo(
+    () => getValidQuarterHourOptionsForDate(rescheduleDate, clock.nowMs, clientTimeZone, 5),
+    [rescheduleDate, clock.nowMs, clientTimeZone],
+  );
 
   const activeSite =
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
@@ -228,9 +241,45 @@ export default function StudioPlannerClient() {
 
   useEffect(() => {
     if (!activeEntry) return;
-    setRescheduleDate(activeEntry.dateKey || calendarDateKey(new Date()));
-    setRescheduleTime("09:00");
-  }, [activeEntry]);
+    setRescheduleError("");
+    const candidateDate =
+      activeEntry.dateKey && activeEntry.dateKey >= earliestSlot.dateKey
+        ? activeEntry.dateKey
+        : earliestSlot.dateKey;
+    setRescheduleDate(candidateDate);
+    const validOpts = getValidQuarterHourOptionsForDate(
+      candidateDate,
+      clock.nowMs,
+      clientTimeZone,
+      5,
+    );
+    setRescheduleTime(
+      validOpts.some((opt) => opt.value === "09:00")
+        ? "09:00"
+        : validOpts[0]?.value || earliestSlot.timeStr,
+    );
+  }, [activeEntry, earliestSlot.dateKey, earliestSlot.timeStr, clock.nowMs, clientTimeZone]);
+
+  useEffect(() => {
+    if (!rescheduleDate) return;
+    if (rescheduleDate < earliestSlot.dateKey) {
+      setRescheduleDate(earliestSlot.dateKey);
+      setRescheduleTime(earliestSlot.timeStr);
+      return;
+    }
+    if (
+      validRescheduleTimeOptions.length > 0 &&
+      !validRescheduleTimeOptions.some((opt) => opt.value === rescheduleTime)
+    ) {
+      setRescheduleTime(validRescheduleTimeOptions[0].value);
+    }
+  }, [
+    earliestSlot.dateKey,
+    earliestSlot.timeStr,
+    rescheduleDate,
+    rescheduleTime,
+    validRescheduleTimeOptions,
+  ]);
 
   const overloadedDates = useMemo(() => {
     const counts = new Map<string, number>();
@@ -266,7 +315,7 @@ export default function StudioPlannerClient() {
           ...item,
           dueDate: nextDateKey,
           scheduledRunAtIso: item.scheduledRunAtIso
-            ? localDateTimeToUtcIso(nextDateKey, "09:00")
+            ? zonedLocalDateTimeToUtcIso(nextDateKey, "09:00", clientTimeZone)
             : undefined,
           updatedAtIso: new Date().toISOString(),
         };
@@ -420,19 +469,32 @@ export default function StudioPlannerClient() {
   };
 
   const handleRescheduleEntry = async () => {
-    if (!activeEntry || !rescheduleDate || rescheduleBusy) return;
+    if (!activeEntry || !rescheduleDate || rescheduleBusy || validRescheduleTimeOptions.length === 0) return;
     setRescheduleBusy(true);
+    setRescheduleError("");
     try {
-      const nextIso = localDateTimeToUtcIso(rescheduleDate, rescheduleTime);
+      const effectiveDate =
+        rescheduleDate < earliestSlot.dateKey ? earliestSlot.dateKey : rescheduleDate;
+      const effectiveTime = validRescheduleTimeOptions.some((o) => o.value === rescheduleTime)
+        ? rescheduleTime
+        : validRescheduleTimeOptions[0]?.value || earliestSlot.timeStr;
+      const nextIso = zonedLocalDateTimeToUtcIso(effectiveDate, effectiveTime, clientTimeZone);
       if (
         activeEntry.articleProjectId &&
         activeEntry.article?.job?.status === "scheduled"
       ) {
-        await changeWriterJob(
-          activeEntry.articleProjectId,
-          "reschedule",
-          nextIso,
-        ).catch(() => null);
+        try {
+          await changeWriterJob(
+            activeEntry.articleProjectId,
+            "reschedule",
+            nextIso,
+          );
+        } catch (err) {
+          setRescheduleError(
+            err instanceof Error ? err.message : "Could not reschedule this job. Please pick a future time.",
+          );
+          return;
+        }
       }
 
       if (activeEntry.plannerItem) {
@@ -442,7 +504,7 @@ export default function StudioPlannerClient() {
             item.id === activeEntry.plannerItem!.id
               ? {
                   ...item,
-                  dueDate: rescheduleDate,
+                  dueDate: effectiveDate,
                   scheduledRunAtIso: nextIso,
                   ianaTimeZone: clientTimeZone,
                   updatedAtIso: new Date().toISOString(),
@@ -456,7 +518,7 @@ export default function StudioPlannerClient() {
           siteId: activeSite?.id || "general",
           title: activeEntry.title,
           targetKeyword: activeEntry.targetKeyword || activeEntry.title.toLowerCase(),
-          dueDate: rescheduleDate,
+          dueDate: effectiveDate,
           scheduledRunAtIso: nextIso,
           ianaTimeZone: clientTimeZone,
           scheduleMode: "publish_target",
@@ -475,7 +537,7 @@ export default function StudioPlannerClient() {
           updatedAtIso: new Date().toISOString(),
         });
       }
-      setSelectedDateKey(rescheduleDate);
+      setSelectedDateKey(effectiveDate);
     } finally {
       setRescheduleBusy(false);
     }
@@ -516,8 +578,12 @@ export default function StudioPlannerClient() {
           <input
             type="date"
             aria-label="Due date"
+            min={earliestSlot.dateKey}
             value={dueDateInput}
-            onChange={(e) => setDueDateInput(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setDueDateInput(!next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next);
+            }}
             className={`${STUDIO_TOKENS.input} sm:col-span-2`}
           />
           <button
@@ -792,13 +858,22 @@ export default function StudioPlannerClient() {
               <div className="rounded-xl border border-slate-200/80 p-3.5 dark:border-white/[0.08]">
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
                   <CalendarClock size={14} className="text-[#4F6BFF]" />
-                  Reschedule Date &amp; Time
+                  Reschedule Date &amp; Time ({getTimeZoneDisplayLabel(clientTimeZone)})
                 </p>
+                {clock.clockDriftDetected && (
+                  <p className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                    Your device clock differs from network time — slots use your live location clock.
+                  </p>
+                )}
                 <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
                   <input
                     type="date"
+                    min={earliestSlot.dateKey}
                     value={rescheduleDate}
-                    onChange={(e) => setRescheduleDate(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setRescheduleDate(!next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next);
+                    }}
                     className={STUDIO_TOKENS.input}
                   />
                   <select
@@ -806,16 +881,21 @@ export default function StudioPlannerClient() {
                     onChange={(e) => setRescheduleTime(e.target.value)}
                     className={STUDIO_TOKENS.select}
                   >
-                    {QUARTER_HOUR_OPTIONS.map((opt) => (
+                    {validRescheduleTimeOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
                       </option>
                     ))}
                   </select>
                 </div>
+                {rescheduleError && (
+                  <p role="alert" className="mt-2 text-[11px] text-rose-600 dark:text-rose-400">
+                    {rescheduleError}
+                  </p>
+                )}
                 <button
                   type="button"
-                  disabled={rescheduleBusy}
+                  disabled={rescheduleBusy || validRescheduleTimeOptions.length === 0}
                   onClick={() => void handleRescheduleEntry()}
                   className={`mt-2.5 w-full justify-center ${STUDIO_TOKENS.secondaryBtn}`}
                 >
