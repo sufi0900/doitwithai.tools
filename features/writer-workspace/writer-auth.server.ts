@@ -167,8 +167,16 @@ function verifyOnce(config: AuthConfig, token: string): Promise<AuthResult> {
   return pending;
 }
 
-const authError = (status: number, code: string, error: string) =>
-  Response.json({ code, error }, { status, headers: privateResponseHeaders });
+const authError = (
+  status: number,
+  code: string,
+  error: string,
+  meta?: Record<string, unknown>,
+) =>
+  Response.json(meta ? { code, error, ...meta } : { code, error }, {
+    status,
+    headers: privateResponseHeaders,
+  });
 const unavailable = () =>
   authError(503, "writer_auth_unavailable", "Studio couldn’t verify your session right now. Try again in a moment.");
 
@@ -177,8 +185,13 @@ export function requireWriterAccount(
   getConfig?: () => Promise<AuthConfig | undefined>,
 ) {
   return async (request: NextRequest) => {
-    const token = request.headers.get("authorization")?.match(/^Bearer\s+([\w.-]{1,8192})$/i)?.[1];
-    if (!token) return authError(401, "writer_session_missing", "Sign in with Google to continue writing.");
+    const rawAuth = (request.headers.get("authorization") || "").trim();
+    const token = rawAuth.match(/^Bearer\s+([^\s]{1,16384})$/i)?.[1];
+    if (!token) {
+      return authError(401, "writer_session_missing", "Sign in with Google to continue writing.", {
+        reason: rawAuth ? "malformed_authorization_header" : "missing_authorization_header",
+      });
+    }
 
     let candidates: AuthConfig[];
     if (getConfig) {
@@ -221,11 +234,20 @@ export function requireWriterAccount(
       }
     }
 
+    const checkedOrigins = ordered.map((c) => normalizeOrigin(c.url));
     if (lastResult.failure === "anonymous") {
-      return authError(401, "writer_session_missing", "Sign in with Google to continue writing.");
+      return authError(401, "writer_session_missing", "Sign in with Google to continue writing.", {
+        reason: "anonymous_supabase_user",
+        jwtOrigin,
+        checkedOrigins,
+      });
     }
     if (lastResult.failure === "expired") {
-      return authError(401, "writer_session_expired", "Your writing session expired. Sign in again to continue.");
+      return authError(401, "writer_session_expired", "Your writing session expired. Sign in again to continue.", {
+        reason: "token_rejected_by_supabase",
+        jwtOrigin,
+        checkedOrigins,
+      });
     }
     return unavailable();
   };
