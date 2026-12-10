@@ -31,7 +31,7 @@ const MIN_ROW_HEIGHT = 112;
 const MAX_ROW_HEIGHT = 360;
 const CALENDAR_LAYOUT_STORAGE_KEY = "doitwithai_studio_calendar_layout_v1";
 
-type CalendarFilterMode = "all" | "written-scheduled" | "written" | "scheduled" | "in-progress";
+type CalendarFilterMode = "active" | "in-progress" | "scheduled" | "written" | "all";
 
 function clamp(val: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, val));
@@ -124,7 +124,7 @@ export function StudioPlannerCalendar({
   onSelectEntry: (entry: UnifiedCalendarEntry | null) => void;
   onQuickOpenEntry?: (entry: UnifiedCalendarEntry) => void;
 }) {
-  const [filterMode, setFilterMode] = useState<CalendarFilterMode>("all");
+  const [filterMode, setFilterMode] = useState<CalendarFilterMode>("active");
   const [expandedDateKey, setExpandedDateKey] = useState<string | null>(null);
   const [colWeights, setColWeights] = useState<number[]>(DEFAULT_COL_WEIGHTS);
   const [rowHeights, setRowHeights] = useState<Record<number, number>>({});
@@ -259,18 +259,22 @@ export function StudioPlannerCalendar({
 
   const filteredEntries = useMemo(() => {
     if (filterMode === "all") return entries;
-    if (filterMode === "written-scheduled") {
+    if (filterMode === "active") {
       return entries.filter(
-        (e) => e.status === "review" || e.status === "published" || e.status === "scheduled",
+        (e) =>
+          e.status === "drafting" ||
+          e.status === "scheduled" ||
+          e.status === "review" ||
+          e.status === "published",
       );
+    }
+    if (filterMode === "in-progress") {
+      return entries.filter((e) => e.status === "drafting");
     }
     if (filterMode === "written") {
       return entries.filter((e) => e.status === "review" || e.status === "published");
     }
-    if (filterMode === "scheduled") {
-      return entries.filter((e) => e.status === "scheduled");
-    }
-    return entries.filter((e) => e.status === "drafting" || e.status === "idea" || e.status === "outlined");
+    return entries.filter((e) => e.status === "scheduled");
   }, [entries, filterMode]);
 
   const byDate = useMemo(() => {
@@ -323,10 +327,11 @@ export function StudioPlannerCalendar({
           <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50/80 p-0.5 text-[11px] dark:border-white/[0.08] dark:bg-white/[0.03]">
             {(
               [
-                { id: "all", label: "All" },
-                { id: "written-scheduled", label: "Written & Scheduled" },
-                { id: "written", label: "Written" },
+                { id: "active", label: "Active & Written" },
+                { id: "in-progress", label: "In Progress" },
                 { id: "scheduled", label: "Scheduled" },
+                { id: "written", label: "Written" },
+                { id: "all", label: "All" },
               ] as const
             ).map((opt) => (
               <button

@@ -465,9 +465,56 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       ? snapScheduledRunMs(options.scheduledFor, owner)
       : null;
 
+    const promoteScheduledNow = async (target: Job, latestProject: Project) => {
+      if (active.length >= 3) {
+        throw new Error("You can queue three articles at a time.");
+      }
+      const forceOutlineNow =
+        prepareOutline &&
+        !latestProject.metaPack.metaDescription &&
+        pendingSections(latestProject).length === latestProject.sections.length;
+      const nextStep: WriterStep =
+        forceOutlineNow || !workspace(latestProject).research
+          ? "research"
+          : latestProject.sections.length
+            ? "draft"
+            : "outline";
+      const nextSubStep = defaultSubStepFor(nextStep);
+      const now = Date.now();
+      const queuedProject = patchWorkspace(latestProject, {
+        run: { ...workspace(latestProject).run, status: "planning", error: undefined },
+      });
+      const promoted: Job = {
+        ...target,
+        ...summarizeWriterJob(
+          queuedProject,
+          "queued",
+          nextStep,
+          new Date(now).toISOString(),
+          false,
+          nextSubStep,
+          undefined,
+          undefined,
+        ),
+        project: queuedProject,
+        status: "queued",
+        step: nextStep,
+        subStep: nextSubStep,
+        forceOutline: forceOutlineNow,
+        runAfter: now,
+        scheduledFor: undefined,
+        attempts: 0,
+        revision: target.revision + 1,
+      };
+      return this.write(promoted, queuedProject, now + 100);
+    };
+
     const existing = await this.storage.get<Job>(jobKey(project.projectId));
     if (existing && (existing.status !== "done" ||
         workspace(project).backgroundCheckpoint !== existing.updatedAt)) {
+      if (existing.status === "scheduled" && scheduledMs === null) {
+        return promoteScheduledNow(existing, project);
+      }
       if (existing.status === "scheduled" && scheduledMs !== null && scheduledMs !== existing.runAfter) {
         if (existing.runAfter - Date.now() <= SCHEDULE_LOCK_WINDOW_MS) {
           throw new Error("This scheduled article starts in under 2 minutes and is now locked.");
@@ -475,12 +522,13 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         assertSlotAvailable(allSummaries, scheduledMs, existing.projectId);
         const updated: Job = {
           ...existing,
+          project,
           runAfter: scheduledMs,
           scheduledFor: new Date(scheduledMs).toISOString(),
           attempts: 0,
           revision: existing.revision + 1,
         };
-        return this.write(updated, updated.project, scheduledMs);
+        return this.write(updated, project, scheduledMs);
       }
       if (isWriterJobPending(existing.status)) await this.wakeAt(existing.runAfter);
       return view(existing);
@@ -502,6 +550,9 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       if (duplicateSummary) {
         const dupJob = await this.storage.get<Job>(jobKey(duplicateSummary.projectId));
         if (dupJob) {
+          if (dupJob.status === "scheduled" && scheduledMs === null) {
+            return promoteScheduledNow(dupJob, { ...project, projectId: dupJob.projectId });
+          }
           if (dupJob.status === "scheduled" && scheduledMs !== null && scheduledMs !== dupJob.runAfter) {
             if (dupJob.runAfter - Date.now() <= SCHEDULE_LOCK_WINDOW_MS) {
               throw new Error("This scheduled article starts in under 2 minutes and is now locked.");

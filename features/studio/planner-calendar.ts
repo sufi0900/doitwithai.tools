@@ -68,7 +68,12 @@ function mapArticleToCalendarStatus(
   if (article.status === "published") return "published";
   if (article.status === "written") return "review";
   if (article.job?.status === "scheduled") return "scheduled";
-  if (article.status === "in-progress") return "drafting";
+  if (
+    article.status === "in-progress" ||
+    (article.job && ["queued", "running", "paused"].includes(article.job.status))
+  ) {
+    return "drafting";
+  }
   return "idea";
 }
 
@@ -82,7 +87,7 @@ export function resolvePlannerItemStatus(
   if (linkedJob?.status === "scheduled") return "scheduled";
   if (
     linkedArticle?.status === "in-progress" ||
-    (linkedJob && ["queued", "running", "planning", "drafting"].includes(linkedJob.status))
+    (linkedJob && ["queued", "running", "paused", "planning", "drafting"].includes(linkedJob.status))
   ) {
     return "drafting";
   }
@@ -191,13 +196,17 @@ export function buildUnifiedCalendarEntries({
       dateLabel = "Scheduled for";
       showTime = Boolean(linkedJob?.scheduledFor || item.scheduledRunAtIso);
     } else if (status === "drafting") {
-      bestIso = linkedArticle?.updatedAtIso || item.updatedAtIso;
+      const liveDraftIso =
+        linkedJob?.updatedAt && (!linkedArticle?.updatedAtIso || linkedJob.updatedAt > linkedArticle.updatedAtIso)
+          ? linkedJob.updatedAt
+          : linkedArticle?.updatedAtIso || item.updatedAtIso;
+      bestIso = liveDraftIso;
       dateKey =
-        (linkedArticle?.updatedAtIso && localDateKeyFromIso(linkedArticle.updatedAtIso, timeZone)) ||
+        (liveDraftIso && localDateKeyFromIso(liveDraftIso, timeZone)) ||
         item.dueDate ||
         localDateKeyFromIso(bestIso, timeZone);
-      dateLabel = "Last edited";
-      showTime = Boolean(linkedArticle?.updatedAtIso);
+      dateLabel = linkedJob && ["queued", "running"].includes(linkedJob.status) ? "Writing now" : "Last edited";
+      showTime = Boolean(liveDraftIso);
     } else {
       bestIso = item.scheduledRunAtIso || item.updatedAtIso;
       dateKey =
@@ -250,7 +259,11 @@ export function buildUnifiedCalendarEntries({
     const bestIso =
       status === "scheduled" && article.job?.scheduledFor
         ? article.job.scheduledFor
-        : article.updatedAtIso;
+        : status === "drafting" &&
+            article.job?.updatedAt &&
+            (!article.updatedAtIso || article.job.updatedAt > article.updatedAtIso)
+          ? article.job.updatedAt
+          : article.updatedAtIso;
     const dateKey = localDateKeyFromIso(bestIso, timeZone) || calendarDateKey(new Date());
     const dateLabel =
       status === "published"
@@ -259,7 +272,9 @@ export function buildUnifiedCalendarEntries({
           ? "Written"
           : status === "scheduled"
             ? "Scheduled for"
-            : "Last edited";
+            : status === "drafting" && article.job && ["queued", "running"].includes(article.job.status)
+              ? "Writing now"
+              : "Last edited";
 
     entries.push({
       id: `writer-${article.projectId}`,

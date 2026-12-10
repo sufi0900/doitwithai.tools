@@ -57,9 +57,12 @@ function sanitizeSocialProfiles(
       const bio = item.bio?.trim().slice(0, 300);
       if (!platform || !raw) return null;
       if (/^(?:javascript|data|vbscript|file):/i.test(raw)) return null;
-      return bio ? { platform, handleOrUrl: raw, bio } : { platform, handleOrUrl: raw };
+      const sanitized: { platform: string; handleOrUrl: string; bio?: string } = bio
+        ? { platform, handleOrUrl: raw, bio }
+        : { platform, handleOrUrl: raw };
+      return sanitized;
     })
-    .filter((entry): entry is { platform: string; handleOrUrl: string; bio?: string } => Boolean(entry))
+    .filter((entry): entry is { platform: string; handleOrUrl: string; bio?: string } => entry !== null)
     .slice(0, 10);
 }
 
