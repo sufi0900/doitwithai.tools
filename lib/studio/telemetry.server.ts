@@ -24,6 +24,16 @@ export type TelemetryCategory =
 
 export type TelemetryEventType = "http" | "llm" | "image";
 
+export interface LlmTurnAccumulator {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  usdMicros: number;
+  llmCalls: number;
+  lastModel: string;
+  lastProvider: string;
+}
+
 export interface TelemetryRequestContext {
   userId: string;
   routeGroup: string;
@@ -33,6 +43,7 @@ export interface TelemetryRequestContext {
   siteId: string;
   resourceId: string;
   telemetry?: StudioAnalyticsEngineBinding;
+  llmTurnAccum?: LlmTurnAccumulator;
 }
 
 const telemetryAls = new AsyncLocalStorage<TelemetryRequestContext>();
@@ -581,6 +592,27 @@ export function recordLlmTelemetry(input: LlmTelemetryInput): void {
     const ok = input.ok !== false;
     const usdMicros = estimateLlmUsdMicros(provider, model, promptTokens, completionTokens);
     const eventType: TelemetryEventType = input.eventType || "llm";
+
+    if (store) {
+      if (!store.llmTurnAccum) {
+        store.llmTurnAccum = {
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          usdMicros: 0,
+          llmCalls: 0,
+          lastModel: "",
+          lastProvider: "",
+        };
+      }
+      store.llmTurnAccum.inputTokens += promptTokens;
+      store.llmTurnAccum.outputTokens += completionTokens;
+      store.llmTurnAccum.totalTokens += promptTokens + completionTokens;
+      store.llmTurnAccum.usdMicros += usdMicros;
+      store.llmTurnAccum.llmCalls += 1;
+      if (model && model !== "unknown") store.llmTurnAccum.lastModel = model;
+      if (provider && provider !== "unknown") store.llmTurnAccum.lastProvider = provider;
+    }
     const scope: TelemetryScope = input.scope || store?.scope || "studio";
     const category: TelemetryCategory =
       sanitizeCategory(input.category) || store?.category || "other";

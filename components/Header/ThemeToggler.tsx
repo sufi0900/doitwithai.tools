@@ -14,7 +14,7 @@ const GlobalSearchModal = dynamic(() => import("./GlobalSearchModal"), {
 const ThemeToggler = () => {
   const { resolvedTheme, setTheme } = useTheme();
   const pathname = usePathname();
-  const isAgentActive = pathname?.startsWith("/studio/do-it-ai");
+  const isAgentActive = pathname === "/do-it-ai" || pathname?.startsWith("/do-it-ai/");
   const [searchOpen, setSearchOpen] = useState(false);
 
   // Global Cmd+K / Ctrl+K shortcut to open the Command Palette
@@ -43,9 +43,9 @@ const ThemeToggler = () => {
         </button>
 
         <Link
-          href="/studio/do-it-ai"
-          aria-label="Open Brand Strategist AI Agent"
-          title="Brand Strategist AI Agent"
+          href="/do-it-ai"
+          aria-label="Open Do It AI Assistant"
+          title="Do It AI Assistant"
           className={`relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#5271FF]/40 sm:h-11 sm:w-11 ${
             isAgentActive
               ? "border-[#5271FF] bg-[#5271FF]/12 text-[#5271FF] dark:border-[#5271FF]/80 dark:bg-[#5271FF]/25 dark:text-[#9aabff]"

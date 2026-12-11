@@ -170,6 +170,11 @@ export interface LogAiAgentTurnInput {
   errorCode?: string | null;
   extraFlags?: string[];
   contextMeta?: Record<string, unknown>;
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  estCostUsd?: number;
+  llmCalls?: number;
 }
 
 function normalizeUuid(raw: unknown): string | null {
@@ -239,12 +244,23 @@ async function callSupabaseEvalRpc(
   });
 }
 
+interface ResolvedLlmMetrics {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estCostUsd: number;
+  llmCalls: number;
+  model: string | null;
+  provider: string | null;
+}
+
 async function persistAiAgentTurn(
   evalLogId: string,
   input: LogAiAgentTurnInput,
   resolvedUserId: string | null,
   resolvedSiteId: string | null,
   resolvedProjectId: string | null,
+  metrics: ResolvedLlmMetrics,
   cfEnv?: Record<string, unknown>,
 ): Promise<void> {
   try {
@@ -282,12 +298,17 @@ async function persistAiAgentTurn(
         p_user_query_scrubbed: queryScrub.text,
         p_ai_reply_scrubbed: replyScrub.text,
         p_context_meta: safeMeta,
-        p_model: input.model ? input.model.slice(0, 80) : null,
-        p_provider: input.provider ? input.provider.slice(0, 32) : null,
+        p_model: metrics.model ? metrics.model.slice(0, 80) : null,
+        p_provider: metrics.provider ? metrics.provider.slice(0, 32) : null,
         p_latency_ms: latencyMs,
         p_status: status,
         p_error_code: input.errorCode ? input.errorCode.slice(0, 64) : null,
         p_watchdog_flags: watchdogFlags,
+        p_input_tokens: metrics.inputTokens,
+        p_output_tokens: metrics.outputTokens,
+        p_total_tokens: metrics.totalTokens,
+        p_est_cost_usd: metrics.estCostUsd,
+        p_llm_calls: metrics.llmCalls,
       },
       cfEnv,
     );
@@ -352,12 +373,40 @@ export function logAiAgentTurn(input: LogAiAgentTurnInput): string {
       // Outside synchronous Cloudflare context; handled below
     }
 
+    const accum = store?.llmTurnAccum;
+    const inputTokens = Math.max(0, Math.round(Number(input.inputTokens ?? accum?.inputTokens ?? 0) || 0));
+    const outputTokens = Math.max(0, Math.round(Number(input.outputTokens ?? accum?.outputTokens ?? 0) || 0));
+    const totalTokens = Math.max(
+      inputTokens + outputTokens,
+      Math.round(Number(input.totalTokens ?? accum?.totalTokens ?? 0) || 0),
+    );
+    const estCostUsd =
+      typeof input.estCostUsd === "number" && Number.isFinite(input.estCostUsd)
+        ? Math.max(0, Number(input.estCostUsd.toFixed(6)))
+        : accum && accum.usdMicros > 0
+          ? Number((accum.usdMicros / 1_000_000).toFixed(6))
+          : 0;
+    const llmCalls = Math.max(
+      0,
+      Math.round(Number(input.llmCalls ?? accum?.llmCalls ?? 1) || 0),
+    );
+    const metrics: ResolvedLlmMetrics = {
+      inputTokens,
+      outputTokens,
+      totalTokens,
+      estCostUsd,
+      llmCalls,
+      model: input.model || accum?.lastModel || null,
+      provider: input.provider || accum?.lastProvider || null,
+    };
+
     const task = persistAiAgentTurn(
       evalLogId,
       input,
       resolvedUserId,
       resolvedSiteId,
       resolvedProjectId,
+      metrics,
       cfEnv,
     );
 

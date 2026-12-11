@@ -1,13 +1,18 @@
 import { publicToolError } from "@/lib/ai-tools/client-response";
+import { getWebsiteAccessToken } from "@/lib/supabase/browser";
 import type { SiteAssistantRequest, SiteAssistantResponse } from "./types";
 
 export async function askSiteAssistant(
   input: SiteAssistantRequest,
   signal?: AbortSignal,
 ) {
+  const token = await getWebsiteAccessToken().catch(() => null);
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   const response = await fetch("/api/ai-assistant/chat", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(input),
     signal,
   });
