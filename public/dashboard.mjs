@@ -202,6 +202,15 @@ function renderMetrics() {
     ["LLM API calls (30d)", t?.llmCalls30d ?? 0, integer.format(t?.llmCalls24h ?? 0) + " in 24h · " + integer.format(t?.imageCalls30d ?? 0) + " AI images →", "paying-mark", "/#api-llm"],
     ["Tracked HTTP (30d)", t?.httpRequests30d ?? 0, integer.format(t?.httpRequests24h ?? 0) + " in 24h" + (t?.edgeRequests30d ? " · " + integer.format(t.edgeRequests30d) + " Edge" : "") + " →", "activity-mark", "/#api-llm"],
     ["LLM Tokens (30d)", t?.llmTokens30d ?? 0, formatUsdMicros(t?.llmUsdMicros30d ?? 0) + " est. · " + integer.format(t?.llmTokens24h ?? 0) + " in 24h →", "paying-mark", "/#api-llm"],
+    [
+      "AI Agent Queries (30d)",
+      snapshot.aiEvalsSummary?.totalTurns ?? 0,
+      snapshot.aiEvalsSummary
+        ? `${integer.format(snapshot.aiEvalsSummary.totalTokens ?? 0)} tokens · ${dollars.format(Number(snapshot.aiEvalsSummary.estCostUsd) || 0)} · Inspect →`
+        : "Public · Studio · Article AI →",
+      "activity-mark",
+      "/#ai-agents",
+    ],
     ["Public tool runs", totals.toolRuns, "All-time completions · View Public Tools →", "runs-mark", "/#tools"],
   ] : [
     ["Sign-ins today", totals.signInsToday, integer.format(totals.signInsInRange) + " in the last " + days + " days", "activity-mark"],
@@ -736,6 +745,13 @@ function openEvalDetailModal(item, onUpdated) {
     pill("Review: " + (item.reviewStatus || "unreviewed"), reviewTone[item.reviewStatus] || "neutral"),
   );
   if (item.model) meta.append(pill(item.model, "neutral"));
+  if (item.siteName) meta.append(pill("Site: " + item.siteName, "website"));
+  if (item.articleTitle) meta.append(pill("Article: " + item.articleTitle, "neutral"));
+  const tokTotal = Number(item.totalTokens) || 0;
+  const costVal = Number(item.estCostUsd) || 0;
+  if (tokTotal > 0 || costVal > 0) {
+    meta.append(pill(`${integer.format(tokTotal)} tok (${integer.format(Number(item.inputTokens) || 0)} in / ${integer.format(Number(item.outputTokens) || 0)} out) · ${dollars.format(costVal)}`, "published"));
+  }
   if (item.userFeedback === 1) meta.append(pill("👍 Helpful", "published"));
   if (item.userFeedback === -1) meta.append(pill("👎 Thumbs Down", "trashed"));
   if (item.errorCode) meta.append(pill(item.errorCode, "trashed"));
@@ -825,13 +841,34 @@ function openEvalDetailModal(item, onUpdated) {
   dialog.showModal();
 }
 
+function formatEvalTokensCell(item) {
+  const tok = Number(item.totalTokens) || 0;
+  const cost = Number(item.estCostUsd) || 0;
+  const calls = Number(item.llmCalls) || 0;
+  if (tok === 0 && cost === 0) {
+    return item.model ? element("span", item.model, "muted") : element("span", "—", "muted");
+  }
+  const box = element("div", undefined, "title-cell");
+  box.append(element("strong", integer.format(tok) + " tok"));
+  const sub = [cost > 0 ? dollars.format(cost) : "$0.00", calls > 0 ? calls + " call" + (calls === 1 ? "" : "s") : ""].filter(Boolean).join(" · ");
+  if (sub) box.append(element("small", sub));
+  return box;
+}
+
 function renderAiEvalsTable(items, emptyMessage, onUpdated) {
   return table(
-    ["Time (PKT)", "Agent", "User", "Query (PII-scrubbed)", "Watchdog", "Feedback", "Review", "Action"],
+    ["Time (PKT)", "Agent & Context", "User", "Query (PII-scrubbed)", "API / Tokens", "Watchdog", "Feedback", "Review", "Action"],
     (items ?? []).map((item) => {
       const inspectBtn = button("Inspect", () => openEvalDetailModal(item, onUpdated));
       const queryEl = element("div", item.userQuery || "—", "eval-query-preview");
       queryEl.title = item.userQuery || "";
+      const agentBox = element("div", undefined, "title-cell");
+      agentBox.append(pill(agentLabels[item.agentType] || item.agentType, "neutral"));
+      if (item.articleTitle) {
+        agentBox.append(element("small", "Article: " + item.articleTitle));
+      } else if (item.siteName) {
+        agentBox.append(element("small", "Site: " + item.siteName));
+      }
       const userCell = item.userId
         ? link(item.userName || item.userEmail || item.userId.slice(0, 8), "/accounts/" + encodeURIComponent(item.userId))
         : element("span", "Anonymous", "muted");
@@ -842,9 +879,10 @@ function renderAiEvalsTable(items, emptyMessage, onUpdated) {
           : element("span", "—", "muted");
       return [
         item.createdAt ? accountDate.format(new Date(item.createdAt)) : "—",
-        pill(agentLabels[item.agentType] || item.agentType, "neutral"),
+        agentBox,
         userCell,
         queryEl,
+        formatEvalTokensCell(item),
         renderWatchdogFlags(item.watchdogFlags),
         fbCell,
         pill(item.reviewStatus || "unreviewed", reviewTone[item.reviewStatus] || "neutral"),
@@ -881,6 +919,7 @@ async function loadAiEvals(page = 1) {
 
     const cards = [
       ["Total AI Turns (30d)", s.totalTurns ?? 0, `Public ${integer.format(pub.total ?? 0)} · Studio ${integer.format(stu.total ?? 0)} · Article ${integer.format(art.total ?? 0)}`, "activity-mark"],
+      ["AI Agent LLM Tokens (30d)", s.totalTokens ?? 0, `${dollars.format(Number(s.estCostUsd) || 0)} est. · ${integer.format(s.llmCalls ?? 0)} LLM calls`, "paying-mark"],
       ["Watchdog Flagged", s.flaggedTurns ?? 0, `${integer.format(s.errorTurns ?? 0)} provider errors`, "paying-mark"],
       ["User Thumbs Down", s.thumbsDownTurns ?? 0, "Auto-escalated for review", "paying-mark"],
       ["Confirmed Mistakes", s.mistakeTurns ?? 0, `${integer.format(s.reviewedTurns ?? 0)} turns reviewed`, "accounts-mark"],
@@ -903,38 +942,142 @@ async function loadAiEvals(page = 1) {
   }
 }
 
+let activeScopedArticleFilter = null;
+
 function buildAccountAiChatsSection(userId, siteId = null) {
   const container = element("div");
-  const refreshBtn = button("Refresh AI Chats", () => void loadScoped());
-  const head = element("div", undefined, "eval-filter-bar");
-  head.append(refreshBtn);
+  let scopedAgent = "all";
+  let scopedFilter = "all";
+  let scopedProjectId = activeScopedArticleFilter?.projectId || null;
+  let scopedArticleTitle = activeScopedArticleFilter?.title || "";
+
+  const metricsHost = element("div", undefined, "metrics metrics-live");
+  const agentTabs = element("div", undefined, "eval-filter-bar");
+  const statusBar = element("div", undefined, "eval-filter-bar");
+  const articleBanner = element("div", undefined, "eval-filter-bar");
   const host = element("div");
   host.append(element("p", "Loading privacy-safe AI chat logs…", "empty"));
-  container.append(head, host);
+  container.append(metricsHost, agentTabs, statusBar, articleBanner, host);
+
+  const agentOptions = [
+    ["all", "All AI Agents"],
+    ["public_ai", "Public AI"],
+    ["studio_ai", "Studio AI"],
+    ["article_ai", "Article AI"],
+  ];
+  const filterOptions = [
+    ["all", "All"],
+    ["flagged", "Watchdog Flagged"],
+    ["thumbs_down", "Thumbs Down"],
+    ["errors", "Errors"],
+    ["mistakes", "Mistakes"],
+  ];
+
+  function renderControls() {
+    agentTabs.replaceChildren();
+    for (const [val, label] of agentOptions) {
+      const btn = button(label, () => {
+        scopedAgent = val;
+        if (val !== "article_ai" && val !== "all") {
+          scopedProjectId = null;
+          scopedArticleTitle = "";
+          activeScopedArticleFilter = null;
+        }
+        renderControls();
+        void loadScoped();
+      });
+      if (scopedAgent === val) btn.setAttribute("aria-current", "location");
+      agentTabs.append(btn);
+    }
+    agentTabs.append(button("Refresh", () => void loadScoped()));
+
+    statusBar.replaceChildren();
+    for (const [val, label] of filterOptions) {
+      const btn = button(label, () => {
+        scopedFilter = val;
+        renderControls();
+        void loadScoped();
+      });
+      if (scopedFilter === val) btn.setAttribute("aria-current", "location");
+      statusBar.append(btn);
+    }
+
+    articleBanner.replaceChildren();
+    if (scopedProjectId) {
+      articleBanner.hidden = false;
+      articleBanner.append(
+        pill("Filtered by article: " + (scopedArticleTitle || scopedProjectId), "website"),
+        button("Clear article filter", () => {
+          scopedProjectId = null;
+          scopedArticleTitle = "";
+          activeScopedArticleFilter = null;
+          renderControls();
+          void loadScoped();
+        }),
+      );
+    } else {
+      articleBanner.hidden = true;
+    }
+  }
 
   async function loadScoped() {
     host.replaceChildren(element("p", "Loading privacy-safe AI chat logs…", "empty"));
     try {
-      const q = new URLSearchParams({ userId, page: "1" });
+      const q = new URLSearchParams({
+        userId,
+        agent: scopedAgent,
+        filter: scopedFilter,
+        page: "1",
+      });
       if (siteId) q.set("siteId", siteId);
+      if (scopedProjectId) q.set("projectId", scopedProjectId);
       const res = await fetch("/api/ai-evals?" + q);
       if (!res.ok) throw new Error("Failed");
       const data = await res.json();
+
+      const s = data.summary || {};
+      const byAgent = new Map((s.byAgent || []).map((a) => [a.agentType, a]));
+      const pub = byAgent.get("public_ai") || {};
+      const stu = byAgent.get("studio_ai") || {};
+      const art = byAgent.get("article_ai") || {};
+      const cards = [
+        ["AI Turns (30d)", s.totalTurns ?? 0, `Public ${integer.format(pub.total ?? 0)} · Studio ${integer.format(stu.total ?? 0)} · Article ${integer.format(art.total ?? 0)}`, "activity-mark"],
+        ["AI Chat Tokens (30d)", s.totalTokens ?? 0, `${dollars.format(Number(s.estCostUsd) || 0)} est. · ${integer.format(s.llmCalls ?? 0)} LLM calls`, "paying-mark"],
+        ["Watchdog Flagged", s.flaggedTurns ?? 0, `${integer.format(s.errorTurns ?? 0)} errors`, "paying-mark"],
+        ["Thumbs Down", s.thumbsDownTurns ?? 0, `${integer.format(s.mistakeTurns ?? 0)} confirmed mistakes`, "accounts-mark"],
+      ];
+      metricsHost.replaceChildren(...cards.map(buildMetricCard));
+
       const emptyMsg = data.migrationRequired
-        ? "Run Supabase migration 20261211020000_ai_agent_eval_logs.sql to view AI chats here."
-        : "No AI chat turns recorded for this " + (siteId ? "website" : "account") + " in the last 30 days.";
+        ? "Run Supabase AI eval migrations to view AI chats here."
+        : scopedProjectId
+          ? "No Article AI chat turns recorded for this specific article yet."
+          : "No AI chat turns recorded for this " + (siteId ? "website" : "account") + " matching this filter in the last 30 days.";
       host.replaceChildren(renderAiEvalsTable(data.items, emptyMsg, () => void loadScoped()));
     } catch {
       host.replaceChildren(element("p", "Could not load AI chat logs.", "empty"));
     }
   }
+
+  container.__applyArticleFilter = (projectId, title) => {
+    scopedProjectId = projectId;
+    scopedArticleTitle = title || projectId;
+    scopedAgent = "article_ai";
+    activeScopedArticleFilter = { projectId, title: scopedArticleTitle };
+    renderControls();
+    void loadScoped();
+  };
+
+  renderControls();
   void loadScoped();
-  return detailSection(
+  const sec = detailSection(
     siteId ? "site-ai-chats" : "account-ai-chats",
     siteId ? "Website AI Agent Chats (30 days)" : "User AI Agent Chats (30 days)",
     container,
-    "PII-scrubbed Public, Studio, and Article AI turns · Click Inspect to review & triage",
+    "Organized by Public AI, Studio AI, and Article AI · Shows per-turn tokens, est. cost, and article context",
   );
+  sec.__applyArticleFilter = container.__applyArticleFilter;
+  return sec;
 }
 
 function selectWorkspace() {
@@ -1094,7 +1237,23 @@ function renderArticlesTable(articles, emptyMessage, resourceMap = null) {
         item.wordCount ? integer.format(item.wordCount) : "—",
         wsCell,
       ];
-      if (resourceMap) cols.push(formatResourceBadge(lookup(item)));
+      if (resourceMap) {
+        const badgeWrap = element("div", undefined, "count-chips");
+        badgeWrap.append(formatResourceBadge(lookup(item)));
+        const projId = item.id ?? item.projectId ?? "";
+        if (projId) {
+          badgeWrap.append(button("AI Chats", () => {
+            activeScopedArticleFilter = { projectId: String(projId), title: item.title || String(projId) };
+            const aiSec = document.querySelector('[data-workspace-panel="ai-chats"] section');
+            if (aiSec && typeof aiSec.__applyArticleFilter === "function") {
+              aiSec.__applyArticleFilter(String(projId), item.title || String(projId));
+            }
+            location.hash = "#ai-chats";
+            selectWorkspace();
+          }));
+        }
+        cols.push(badgeWrap);
+      }
       cols.push(accountDate.format(new Date(item.at)));
       return cols;
     }),
