@@ -351,7 +351,7 @@ export default function SeoOriginalityPlagiarismClient() {
 
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#4361EE] dark:text-[#8ea2ff]">
             Test with Real Content Scenarios (Writer.com & Originality Benchmark Presets)
           </span>
           <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -368,13 +368,13 @@ export default function SeoOriginalityPlagiarismClient() {
                 onClick={() => handleSelectPreset(preset)}
                 className={`text-left rounded-xl border p-3 transition ${
                   active
-                    ? "border-indigo-500 bg-indigo-950/50 text-white shadow-sm"
-                    : "border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700"
+                    ? "border-[#5271FF] bg-[#5271FF]/10 text-slate-900 dark:bg-[#5271FF]/20 dark:text-white shadow-sm"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-[#5271FF]/50 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:border-slate-700"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-xs font-semibold">{preset.label}</span>
-                  <span className="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] font-medium text-indigo-300">
+                  <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-medium text-[#4361EE] dark:bg-[#5271FF]/25 dark:text-[#9aabff]">
                     {preset.badge}
                   </span>
                 </div>
@@ -409,7 +409,7 @@ export default function SeoOriginalityPlagiarismClient() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1.5">
               Your First-Hand Proof / Benchmark Data (Injected by Humanizer)
             </label>
             <textarea
@@ -438,7 +438,7 @@ export default function SeoOriginalityPlagiarismClient() {
             type="button"
             onClick={handleRunDeepAiHumanizer}
             disabled={isAiLoading}
-            className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-950/50 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60 transition flex items-center justify-center gap-2"
+            className="w-full rounded-xl bg-[#5271FF] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#4361EE] disabled:opacity-60 transition flex items-center justify-center gap-2"
           >
             {isAiLoading
               ? "Running 4-Tier AI Human-Like Polisher..."
