@@ -11,6 +11,7 @@ export default function Dashboard() {
         <nav aria-label="Dashboard">
           <a href="/#overview" data-nav="overview"><span className="nav-icon overview-icon" aria-hidden="true"></span>Overview</a>
           <a href="/#api-llm" data-nav="api-llm"><span className="nav-icon api-icon" aria-hidden="true"></span>API &amp; LLM</a>
+          <a href="/#ai-agents" data-nav="ai-agents"><span className="nav-icon ai-agents-icon" aria-hidden="true"></span>AI Agents</a>
           <a href="/#tools" data-nav="tools"><span className="nav-icon tools-icon" aria-hidden="true"></span>Public Tools</a>
           <a href="/#accounts" data-nav="accounts"><span className="nav-icon accounts-icon" aria-hidden="true"></span>Accounts</a>
         </nav>
@@ -206,6 +207,40 @@ export default function Dashboard() {
             </div>
           </section>
 
+          <section id="ai-agents" className="view" aria-labelledby="page-title" hidden>
+            <div id="ai-agents-metrics" className="metrics metrics-live"></div>
+
+            <nav className="workspace-tabs api-subtabs" aria-label="AI Agent streams">
+              <button type="button" className="workspace-tab" data-eval-agent="all" aria-current="location">All Agents</button>
+              <button type="button" className="workspace-tab" data-eval-agent="public_ai">Public AI Agent</button>
+              <button type="button" className="workspace-tab" data-eval-agent="studio_ai">Studio AI Agent</button>
+              <button type="button" className="workspace-tab" data-eval-agent="article_ai">Article AI Agent</button>
+            </nav>
+
+            <section className="panel">
+              <div className="panel-heading">
+                <div>
+                  <h2 id="ai-agents-table-title">AI Chat Evaluation &amp; Mistake Log (30-day retention)</h2>
+                  <p id="ai-agents-table-subtitle">PII-scrubbed excerpts · Automatic Watchdog flags · Click any row to inspect &amp; triage</p>
+                </div>
+                <div className="panel-actions">
+                  <button type="button" id="refresh-ai-evals" className="top-btn">Refresh logs</button>
+                </div>
+              </div>
+              <div className="eval-filter-bar" role="group" aria-label="Filter evaluation logs">
+                <button type="button" className="eval-pill active" data-eval-filter="all">All</button>
+                <button type="button" className="eval-pill" data-eval-filter="flagged">Watchdog Flagged</button>
+                <button type="button" className="eval-pill" data-eval-filter="thumbs_down">Thumbs Down</button>
+                <button type="button" className="eval-pill" data-eval-filter="errors">Errors</button>
+                <button type="button" className="eval-pill" data-eval-filter="mistakes">Confirmed Mistakes</button>
+                <button type="button" className="eval-pill" data-eval-filter="unreviewed">Unreviewed</button>
+                <button type="button" className="eval-pill" data-eval-filter="fixed">Fixed</button>
+              </div>
+              <div id="ai-agents-list" aria-live="polite"></div>
+              <div id="ai-agents-pager"></div>
+            </section>
+          </section>
+
           <section id="accounts" className="view" aria-labelledby="page-title" hidden>
             <div className="panel">
               <div className="toolbar" id="live-accounts-toolbar" hidden>
@@ -270,6 +305,16 @@ export default function Dashboard() {
       <dialog id="account-detail" aria-labelledby="detail-title">
         <div className="dialog-head"><div><h2 id="detail-title"></h2><p id="detail-subtitle"></p></div><form method="dialog"><button aria-label="Close account details">Close</button></form></div>
         <dl id="detail-fields"></dl>
+      </dialog>
+      <dialog id="eval-detail" className="eval-dialog" aria-labelledby="eval-detail-title">
+        <div className="dialog-head">
+          <div>
+            <h2 id="eval-detail-title">AI Chat Turn</h2>
+            <p id="eval-detail-subtitle"></p>
+          </div>
+          <form method="dialog"><button aria-label="Close chat inspection">Close</button></form>
+        </div>
+        <div id="eval-detail-body" className="eval-detail-body"></div>
       </dialog>
     </>
   );
