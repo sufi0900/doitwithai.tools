@@ -39,7 +39,7 @@ const requestSchema = z.object({
         title: z.string().max(240).default(""),
       }),
     )
-    .max(400)
+    .max(1000)
     .default([]),
 });
 
@@ -140,11 +140,21 @@ export async function POST(request: Request) {
         return {
           ok: true,
           usedAi: synthesis.usedAi,
+          aiError: synthesis.aiError,
           contentPillars: synthesis.contentPillars || [],
           keywords: synthesis.keywords,
         };
       },
     );
+
+    if (!payload.usedAi && payload.keywords.length === 0) {
+      return studioErrorResponse(
+        "AI_UNAVAILABLE",
+        "AI keyword discovery timed out or was temporarily unavailable. Please click Generate AI Ideas again.",
+        503,
+        { retryable: true, retryAfterSec: 5 },
+      );
+    }
 
     if (kvCacheKey) {
       await writeStudioKvJson(kvCacheKey, payload, 180);

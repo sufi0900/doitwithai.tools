@@ -221,43 +221,6 @@ export function detectSitemapCannibalization(
   return bestOverlap ?? { status: "clear" };
 }
 
-function buildSitemapFallbackKeywords(params: {
-  siteId: string;
-  businessModel: SiteBusinessModel;
-  pages: ReturnType<typeof sampleSitemapTopics>;
-  existingKeywords?: string[];
-  limit: number;
-}): SavedKeywordItem[] {
-  const createdAtIso = new Date().toISOString();
-  const candidates = params.pages.map((page): SavedKeywordItem => {
-    const topic = params.businessModel === "saas_tools" && page.kind === "tools"
-      ? page.topic.replace(/\s+(?:tool|checker|generator|calculator|analyzer|grader)$/i, "")
-      : page.topic;
-    const keyword = (topic.split(/\s+/).length >= 2 ? topic : page.topic).toLowerCase();
-    const isService = params.businessModel === "local_service" && page.kind === "services";
-    return {
-      id: crypto.randomUUID(),
-      siteId: params.siteId,
-      keyword,
-      clusterName: page.kind === "tools" ? "Tools" : page.kind === "services" ? "Services" : page.kind === "products" ? "Products" : "Published topics",
-      intent: isService || page.kind === "products" ? "commercial" : "informational",
-      suggestedTitle: page.title || page.topic,
-      suggestedSlug: slugifyTopic(page.topic),
-      articleAngle: "Review the existing page for this search topic.",
-      internalLinkTargets: [{ url: page.url, title: page.title || page.topic }],
-      cannibalizationStatus: "optimize-existing",
-      existingOverlapUrl: page.url,
-      status: "backlog",
-      createdAtIso,
-    };
-  });
-  // These are existing-page opportunities. Keep their URL attached even when the keyword matches it exactly.
-  return deduplicateKeywordBatch(
-    candidates.filter(({ keyword }) => keyword.split(/\s+/).length >= 2),
-    params.existingKeywords,
-  ).slice(0, params.limit);
-}
-
 export async function fetchGoogleAutocompleteSuggestions(
   seeds: string[],
 ): Promise<string[]> {
@@ -352,24 +315,18 @@ export async function synthesizeAiSiteKeywordsAndIdeas(params: {
   const pages = sampleSitemapTopics(params.sitemapUrls);
   const profile = deriveSiteProfile({ ...params, pages });
   const limit = params.onboarding ? 10 : 14;
-  const fallbackKeywords = () => buildSitemapFallbackKeywords({
-    siteId: params.siteId,
-    businessModel: profile.businessModel,
-    existingKeywords: params.existingKeywords,
-    pages,
-    limit,
-  });
-  const fallback = () => ({
+  const fallback = (aiError?: string) => ({
     coreOfferSummary: params.coreOfferSummary || profile.coreOfferSummary,
     businessModel: profile.businessModel,
     detectedNiche: profile.niche,
     detectedAudience: profile.audience,
     contentPillars: profile.contentPillars,
-    keywords: fallbackKeywords(),
+    keywords: [] as SavedKeywordItem[],
     usedAi: false,
+    aiError,
   });
 
-  if (!isStudioAiConfigured()) return fallback();
+  if (!isStudioAiConfigured()) return fallback("Studio AI is not configured.");
 
   const focusTopic = sanitizeTopicLabel(params.focusTopic || "");
   const effectiveNiche = sanitizeSiteNiche(params.explicitNiche || "") ||
@@ -492,23 +449,20 @@ STRICT ANTI-CANNIBALIZATION & DIVERSITY RULES:
 
     const keywords = deduplicateKeywordBatch(rawKeywords, params.existingKeywords, params.sitemapUrls).slice(0, limit);
     const contentPillars = [...new Set(data.contentPillars.map(sanitizeTopicLabel).filter(Boolean))];
-    const reviewTopics = params.onboarding && keywords.length < 6
-      ? deduplicateKeywordBatch(
-          fallbackKeywords(),
-          [...(params.existingKeywords || []), ...keywords.map(({ keyword }) => keyword)],
-        ).slice(0, 6 - keywords.length)
-      : [];
     return {
       coreOfferSummary: sanitizeTopicLabel(data.coreOfferSummary) ? data.coreOfferSummary : profile.coreOfferSummary,
       businessModel: data.businessModel === "other" ? profile.businessModel : data.businessModel,
       detectedNiche: sanitizeSiteNiche(params.explicitNiche || "") || sanitizeSiteNiche(data.detectedNiche) || profile.niche,
       detectedAudience: profile.audience || (isJunkTopicLabel(data.detectedAudience) ? undefined : data.detectedAudience),
       contentPillars: contentPillars.length ? contentPillars : profile.contentPillars,
-      keywords: [...keywords, ...reviewTopics],
-      usedAi: keywords.length > 0,
+      keywords,
+      usedAi: true,
+      aiError: undefined,
     };
-  } catch {
-    return fallback();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "AI keyword discovery failed.";
+    console.warn("[studio-keywords] AI discovery failed:", msg);
+    return fallback(msg);
   }
 }
 

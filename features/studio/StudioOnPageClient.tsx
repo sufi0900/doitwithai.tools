@@ -28,8 +28,17 @@ const ONPAGE_DRAWER_TOOLS = [
 export default function StudioOnPageClient() {
   const router = useRouter();
   const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
+  const [initialAuditUrl, setInitialAuditUrl] = useState<string>("");
+  const [initialTargetKeyword, setInitialTargetKeyword] = useState<string>("");
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const urlParam = (params.get("url") || "").trim();
+      const kwParam = (params.get("keyword") || "").trim();
+      if (urlParam) setInitialAuditUrl(urlParam);
+      if (kwParam) setInitialTargetKeyword(kwParam);
+    }
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 
@@ -75,6 +84,8 @@ export default function StudioOnPageClient() {
           niche={activeSite?.coreOfferSummary || activeSite?.niche}
           audience={activeSite?.audience}
           sitemapUrls={activeSite?.sitemapUrls || []}
+          initialAuditUrl={initialAuditUrl}
+          initialTargetKeyword={initialTargetKeyword}
           onOpenInWriter={(keyword, subtopics) => {
             const params = new URLSearchParams({
               keyword,
