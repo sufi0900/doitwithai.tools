@@ -219,242 +219,284 @@ export default function TiktokScriptCaptionGeneratorPage() {
 
       <ToolSupportSections
         slug="tiktok-script-caption-generator"
-        toolName="TikTok Script & Search SEO Studio"
-        quickAnswerHeading="What is a TikTok Script, Hook & Search SEO Studio?"
-        quickAnswer="A TikTok Script & Search SEO Studio converts any blog URL, YouTube link, or topic into a timestamped 15s, 30s, or 60s script engineered for both For You Page retention and TikTok Search rankings. It synchronizes spoken opening keywords, 0.5-second on-screen text overlays, Green-Screen backdrop cards, and keyword-rich captions."
-        workflowHeading="How to create search-ranking TikTok scripts in 3 steps"
-        workflowIntro="Stop guessing what to say on camera or dumping random trending tags. Pair a 0.0-second visual hook with synchronized 3-layer TikTok Search SEO."
-        workflowSteps={[
-          {
-            title: "Extract a URL or enter your topic",
-            description:
-              "Paste any public article URL to pull individual H2 sub-topics and images, or type your niche idea and select a 15s, 30s, or 60s runtime.",
-          },
-          {
-            title: "Pick a 3s hook & review visual beats",
-            description:
-              "Compare pattern-interrupt, curiosity-gap, and proof-first openers, and inspect every 5–7 second beat's spoken line, camera cue, and on-screen text.",
-          },
-          {
-            title: "Export script, SEO caption & backdrop",
-            description:
-              "Copy your aligned TikTok Search SEO caption, grab your downloadable Green-Screen graphic card, and record directly from the teleprompter flow.",
-          },
-        ]}
-        whyHeading="Why 3-layer TikTok SEO + beat-by-beat hooks win in 2026"
-        whyIntro="TikTok doubles as both a discovery feed and a Gen-Z/Millennial search engine. Videos that hold attention past 3 seconds and reinforce the target query across audio, text, and captions earn compounding search traffic for months."
-        whyCards={[
-          {
-            badge: "0.0s Hard Cut",
-            title: "3-Second Pattern-Interrupt Hooks",
-            description:
-              "Eliminate dead frames with Proof-First, Speed-Run Tutorial, and Contrarian openers paired with immediate visual motion and a 0.5s headline.",
-          },
-          {
-            badge: "Beat Teleprompter",
-            title: "Spoken + Camera + Overlay Sync",
-            description:
-              "Every timecode tells you what to say, what to show (including Green-Screen backdrops), and what 5–8 word overlay to place inside the safe zone.",
-          },
-          {
-            badge: "3-Layer TikTok SEO",
-            title: "Audio + On-Screen + Caption Match",
-            description:
-              "Aligns your spoken opening phrase, native TikTok text sticker, and opening caption sentence so TikTok's search parser indexes your exact topic.",
-          },
-        ]}
-        tableHeading="2026 TikTok Search SEO, Retention & Safe-Zone Spec Matrix"
-        tableIntro="Use these 2026 TikTok technical and ranking signals to protect watch time and earn evergreen search impressions."
-        tableHeaders={[
-          "Optimization Layer",
-          "2026 Platform Spec",
-          "Best-Performing Target",
-          "Primary Ranking Impact",
-        ]}
-        tableRows={[
-          [
-            "Spoken Audio Hook",
-            "0.0s–3.0s window",
-            "Say exact topic phrase within first 5 seconds",
-            "Stops scroll-aways & feeds TikTok's automatic speech-to-text index",
-          ],
-          [
-            "On-Screen Text Overlay",
-            "1080×1920 (9:16) center",
-            "5–8 bold words by 0.5s; avoid top 15% & bottom 30%",
-            "Hooks muted viewers & acts as a high-weight OCR search signal",
-          ],
-          [
-            "Search SEO Caption",
-            "Up to 4,000 chars max",
-            "Primary keyword in first 80–100c + 3–5 niche tags",
-            "Matches long-tail TikTok Search queries & suggests blue search links",
-          ],
-          [
-            "Educational Runtime",
-            "5s min · 60s+ standard",
-            "15–30s (quick tip) or 35–60s (step breakdown)",
-            "Balances completion rate with saves and DM shares",
-          ],
-        ]}
-        bestPracticesHeading="2026 TikTok scripting best practices vs. reach-killing mistakes"
-        bestPractices={[
-          "Hard cut at 0.0 seconds with zero dead frames and flash your core 5–8 word promise on screen by 0.5 seconds before finishing sentence one.",
-          "Speak your target search keyword naturally in the opening sentence, mirror it in your native TikTok text overlay, and reinforce it in line 1 of your caption.",
-          "Show receipts early—use Green-Screen screenshots, analytics, or before/after visuals in the first 3 seconds to prove credibility immediately.",
-          "Keep captions and text overlays inside the protected center of the 1080×1920 frame so right-side icons and bottom captions never obscure your message.",
-        ]}
-        mistakes={[
-          "Opening with slow fade-ins, 'Wait until the end!' filler, or 3-second greetings that trigger instant swipes.",
-          "Stuffing 15 unrelated trending hashtags like #fyp #viral instead of 3–5 intent-specific keywords that tell TikTok who should see the video.",
-          "Putting subtitles in the bottom 25–35% of the screen where TikTok's username, description, and sound ticker cover every word.",
-          "Reading a flat script with zero visual changes for 45 seconds—educational TikToks need a fresh B-roll cut, zoom, or Green-Screen swap every 5–7 seconds.",
-        ]}
-        useCasesHeading="6 high-leverage ways creators and brands use this TikTok studio"
-        useCases={[
-          {
-            title: "Green-Screen News & Blog Explainers",
-            body: "Paste a blog URL, download the generated backdrop card, and deliver a sharp 30-second breakdown over the visual.",
-          },
-          {
-            title: "E-Commerce & TikTok Shop Brands",
-            body: "Script authentic 20–45 second Speed-Run demos and Proof-First product reviews that rank when shoppers search TikTok before buying.",
-          },
-          {
-            title: "SaaS & AI Tool Founders",
-            body: "Turn how-to help docs and feature releases into searchable 30-second tutorials that capture high-intent software buyers.",
-          },
-          {
-            title: "Local Businesses & Service Pros",
-            body: "Pair city-specific spoken keywords and caption phrasing with quick educational tips to show up in local TikTok searches.",
-          },
-          {
-            title: "UGC Creators & Agencies",
-            body: "Deliver beat-by-beat shot lists, 3 hook variants, and safe-zone overlay instructions for client approval before filming.",
-          },
-          {
-            title: "Educators & Niche Experts",
-            body: "Convert multi-section guides into a 5-part TikTok mini-series using H2 Sub-Topic Pills from the URL extractor.",
-          },
-        ]}
-        studioPromo={{
-          badge: "MY DIY STUDIO · KEYWORD-TO-VIDEO PIPELINE",
-          title: "Find high-intent topics before you script your next TikTok series",
-          description:
-            "Uncover real buyer questions in the DoItWithAI Keyword Research Studio, draft the full guide in Content Writer Studio, and spin each section into search-ranked TikToks.",
-          ctaLabel: "Open Keyword Research Studio",
-          ctaHref: "/studio/keywords",
-          secondaryLabel: "Open Content Writer Studio",
-          secondaryHref: "/studio/writer",
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          "eyebrow": "50-Word AEO Quick Answer",
+          "heading": "What is a TikTok Script, Hook & Search SEO Studio?",
+          "body": "A TikTok Script & Search SEO Studio converts any blog URL, YouTube link, or topic into a timestamped 15s, 30s, or 60s script engineered for both For You Page retention and TikTok Search rankings. It synchronizes spoken opening keywords, 0.5-second on-screen text overlays, Green-Screen backdrop cards, and keyword-rich captions."
         }}
-        relatedToolsHeading="6 Related Free Short-Form & Social Video Tools"
-        relatedTools={[
-          {
-            title: "Short-Form Video Script Builder",
-            description:
-              "Build timed 30s/45s/60s scripts with 150 WPM pacing for Shorts, Reels, and TikTok.",
-            href: "/tools/short-form-video-script-generator",
-            tag: "Shorts & Reels",
-          },
-          {
-            title: "UGC Video Prompt Generator",
-            description:
-              "Generate authentic creator ad hooks, problem-agitate-solve beats, and CTA scripts.",
-            href: "/tools/ugc-video-prompt-generator",
-            tag: "UGC Briefs",
-          },
-          {
-            title: "Blog to Video Script",
-            description:
-              "Turn long-form articles into structured YouTube explainers with two-column DOCX export.",
-            href: "/tools/blog-to-video-script",
-            tag: "Long-Form",
-          },
-          {
-            title: "Instagram Caption Studio",
-            description:
-              "Repurpose your TikTok topic into 125-char SEO captions and 5-slide vector carousels.",
-            href: "/tools/instagram-caption-generator",
-            tag: "IG + Slides",
-          },
-          {
-            title: "YouTube Title & Thumbnail Optimizer",
-            description:
-              "Package long-form YouTube companions with 58-char mobile-safe titles and badges.",
-            href: "/tools/youtube-title-thumbnail-optimizer",
-            tag: "YouTube CTR",
-          },
-          {
-            title: "Video Transcript to Blog",
-            description:
-              "Turn your winning TikTok or YouTube transcripts back into ranking SEO blog articles.",
-            href: "/tools/video-transcript-to-blog",
-            tag: "Reverse Flow",
-          },
-        ]}
-        promptPacks={[
-          {
-            badge: "VIDEO & SHORTS PROMPTS",
-            title: "TikTok, Shorts & Reels Viral Script Prompt Library",
-            desc: "Proven 3-second visual hooks, Speed-Run Tutorial templates, Green-Screen breakdowns, and TikTok Search SEO caption prompts.",
-            image: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
-            snippet:
-              "Write a 30-second TikTok Speed-Run Tutorial targeting the search query '[Keyword]' with spoken keyword at 0:02 and 6-word 0.5s overlay...",
-            href: "/prompts/youtube-shorts-video-script-prompts",
-            cta: "Open Video Script Prompts",
-          },
-          {
-            badge: "87 REPURPOSING PROMPTS",
-            title: "Blog-to-TikTok & Multi-Channel Repurposing Prompts",
-            desc: "Turn one long-form guide or podcast into a week of TikTok scripts, Reels, carousels, and social threads without losing voice.",
-            image: "/prompts/content-repurposing-prompts-hero-v2.webp",
-            snippet:
-              "Split [Article] into 4 standalone 30-second TikTok Green-Screen scripts, each starting with a surprising stat or mistake callout...",
-            href: "/prompts/content-repurposing-prompts",
-            cta: "Open Repurposing Prompts",
-          },
-          {
-            badge: "94 AI SEO & SEARCH PROMPTS",
-            title: "Search Intent, Question Mining & Social SEO Prompts",
-            desc: "Discover exact phrases audiences type into search bars across Google, AI Overviews, and TikTok Search.",
-            image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
-            snippet:
-              "List 10 high-intent 'how to' and 'best way to' search queries for [Niche] and pair each with a 3-second TikTok spoken hook...",
-            href: "/prompts/ai-search-aeo-geo-prompts",
-            cta: "Open Search SEO Prompts",
-          },
-        ]}
-        blogGuides={[
-          {
-            category: "Search & Social SEO · 7 Min Read",
-            title: "What to Do After Keyword Research: Capturing Both Google & Social Search",
-            summary:
-              "How mapping one keyword cluster to both a blog guide and search-optimized TikToks doubles organic discovery.",
-            image: "/images/articles/what-to-do-after-keyword-research.jpg",
-            href: "/ai-seo",
-            cta: "Explore AI SEO Playbooks",
-          },
-          {
-            category: "Editorial Playbook · 8 Min Read",
-            title: "How to Find Your Best-Performing Articles & Film Them for TikTok",
-            summary:
-              "Use Search Console query data to pick proven questions and turn your highest-converting sections into Green-Screen TikToks.",
-            image: "/images/articles/check-google-keyword-rankings.jpg",
-            href: "/guides",
-            cta: "Read Editorial Guides",
-          },
-          {
-            category: "Creator Stack · 6 Min Read",
-            title: "Best Free AI Video Script & Social SEO Tools for Creators in 2026",
-            summary:
-              "Compare zero-subscription browser studios for scripting TikToks, Reels, Shorts, and carousels faster.",
-            image: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
-            href: "/ai-tools",
-            cta: "Browse AI Tool Reviews",
-          },
-        ]}
+        workflow={{
+          "eyebrow": "3-Step Workflow",
+          "heading": "How to create search-ranking TikTok scripts in 3 steps",
+          "intro": "Stop guessing what to say on camera or dumping random trending tags. Pair a 0.0-second visual hook with synchronized 3-layer TikTok Search SEO.",
+          "steps": [
+            {
+              "num": "01",
+              "title": "Extract a URL or enter your topic",
+              "body": "Paste any public article URL to pull individual H2 sub-topics and images, or type your niche idea and select a 15s, 30s, or 60s runtime."
+            },
+            {
+              "num": "02",
+              "title": "Pick a 3s hook & review visual beats",
+              "body": "Compare pattern-interrupt, curiosity-gap, and proof-first openers, and inspect every 5–7 second beat's spoken line, camera cue, and on-screen text."
+            },
+            {
+              "num": "03",
+              "title": "Export script, SEO caption & backdrop",
+              "body": "Copy your aligned TikTok Search SEO caption, grab your downloadable Green-Screen graphic card, and record directly from the teleprompter flow."
+            }
+          ]
+        }}
+        differentiators={{
+          "eyebrow": "Key Capabilities",
+          "heading": "Why 3-layer TikTok SEO + beat-by-beat hooks win in 2026",
+          "intro": "TikTok doubles as both a discovery feed and a Gen-Z/Millennial search engine. Videos that hold attention past 3 seconds and reinforce the target query across audio, text, and captions earn compounding search traffic for months.",
+          "items": [
+            {
+              "title": "3-Second Pattern-Interrupt Hooks",
+              "body": "Eliminate dead frames with Proof-First, Speed-Run Tutorial, and Contrarian openers paired with immediate visual motion and a 0.5s headline.",
+              "accent": "blue"
+            },
+            {
+              "title": "Spoken + Camera + Overlay Sync",
+              "body": "Every timecode tells you what to say, what to show (including Green-Screen backdrops), and what 5–8 word overlay to place inside the safe zone.",
+              "accent": "orange"
+            },
+            {
+              "title": "Audio + On-Screen + Caption Match",
+              "body": "Aligns your spoken opening phrase, native TikTok text sticker, and opening caption sentence so TikTok's search parser indexes your exact topic.",
+              "accent": "emerald"
+            }
+          ]
+        }}
+        comparisonTable={{
+          "eyebrow": "2026 Format & Strategy Matrix",
+          "heading": "2026 TikTok Search SEO, Retention & Safe-Zone Spec Matrix",
+          "intro": "Use these 2026 TikTok technical and ranking signals to protect watch time and earn evergreen search impressions.",
+          "headers": [
+            "Optimization Layer",
+            "2026 Platform Spec",
+            "Best-Performing Target",
+            "Primary Ranking Impact"
+          ],
+          "rows": [
+            [
+              "Spoken Audio Hook",
+              "0.0s–3.0s window",
+              "Say exact topic phrase within first 5 seconds",
+              "Stops scroll-aways & feeds TikTok's automatic speech-to-text index"
+            ],
+            [
+              "On-Screen Text Overlay",
+              "1080×1920 (9:16) center",
+              "5–8 bold words by 0.5s; avoid top 15% & bottom 30%",
+              "Hooks muted viewers & acts as a high-weight OCR search signal"
+            ],
+            [
+              "Search SEO Caption",
+              "Up to 4,000 chars max",
+              "Primary keyword in first 80–100c + 3–5 niche tags",
+              "Matches long-tail TikTok Search queries & suggests blue search links"
+            ],
+            [
+              "Educational Runtime",
+              "5s min · 60s+ standard",
+              "15–30s (quick tip) or 35–60s (step breakdown)",
+              "Balances completion rate with saves and DM shares"
+            ]
+          ]
+        }}
+        guidance={{
+          "eyebrow": "2026 Playbook",
+          "heading": "2026 TikTok scripting best practices vs. reach-killing mistakes",
+          "practicesTitle": "Best Practices",
+          "practices": [
+            {
+              "title": "Best Practice #1",
+              "body": "Hard cut at 0.0 seconds with zero dead frames and flash your core 5–8 word promise on screen by 0.5 seconds before finishing sentence one."
+            },
+            {
+              "title": "Best Practice #2",
+              "body": "Speak your target search keyword naturally in the opening sentence, mirror it in your native TikTok text overlay, and reinforce it in line 1 of your caption."
+            },
+            {
+              "title": "Show receipts early",
+              "body": "use Green-Screen screenshots, analytics, or before/after visuals in the first 3 seconds to prove credibility immediately."
+            },
+            {
+              "title": "Best Practice #4",
+              "body": "Keep captions and text overlays inside the protected center of the 1080×1920 frame so right-side icons and bottom captions never obscure your message."
+            }
+          ],
+          "mistakesTitle": "Common Mistakes to Avoid",
+          "mistakes": [
+            "Opening with slow fade-ins, 'Wait until the end!' filler, or 3-second greetings that trigger instant swipes.",
+            "Stuffing 15 unrelated trending hashtags like #fyp #viral instead of 3–5 intent-specific keywords that tell TikTok who should see the video.",
+            "Putting subtitles in the bottom 25–35% of the screen where TikTok's username, description, and sound ticker cover every word.",
+            "Reading a flat script with zero visual changes for 45 seconds—educational TikToks need a fresh B-roll cut, zoom, or Green-Screen swap every 5–7 seconds."
+          ],
+          "internalGuideHref": "/guides",
+          "internalGuideLabel": "Browse Editorial Guides"
+        }}
+        useCases={{
+          "eyebrow": "Use Cases",
+          "heading": "6 high-leverage ways creators and brands use this TikTok studio",
+          "items": [
+            {
+              "title": "Green-Screen News & Blog Explainers",
+              "body": "Paste a blog URL, download the generated backdrop card, and deliver a sharp 30-second breakdown over the visual."
+            },
+            {
+              "title": "E-Commerce & TikTok Shop Brands",
+              "body": "Script authentic 20–45 second Speed-Run demos and Proof-First product reviews that rank when shoppers search TikTok before buying."
+            },
+            {
+              "title": "SaaS & AI Tool Founders",
+              "body": "Turn how-to help docs and feature releases into searchable 30-second tutorials that capture high-intent software buyers."
+            },
+            {
+              "title": "Local Businesses & Service Pros",
+              "body": "Pair city-specific spoken keywords and caption phrasing with quick educational tips to show up in local TikTok searches."
+            },
+            {
+              "title": "UGC Creators & Agencies",
+              "body": "Deliver beat-by-beat shot lists, 3 hook variants, and safe-zone overlay instructions for client approval before filming."
+            },
+            {
+              "title": "Educators & Niche Experts",
+              "body": "Convert multi-section guides into a 5-part TikTok mini-series using H2 Sub-Topic Pills from the URL extractor."
+            }
+          ]
+        }}
+        studioPromo={{
+          "badge": "MY DIY STUDIO · KEYWORD-TO-VIDEO PIPELINE",
+          "headline": "Find high-intent topics before you script your next TikTok series",
+          "description": "Uncover real buyer questions in the DoItWithAI Keyword Research Studio, draft the full guide in Content Writer Studio, and spin each section into search-ranked TikToks.",
+          "primaryHref": "/studio/keywords",
+          "primaryLabel": "Open Keyword Research Studio",
+          "secondaryHref": "/studio/writer",
+          "secondaryLabel": "Open Content Writer Studio",
+          "highlights": [
+            "Draft SEO-optimized, humanized articles inside AI Content Writer",
+            "Audit on-page structure and AEO readiness in On-Page Studio",
+            "Repurpose winning pages across social, email, and video workflows"
+          ],
+          "quickLinks": [
+            {
+              "href": "/studio/writer",
+              "label": "AI Content Writer"
+            },
+            {
+              "href": "/studio/on-page",
+              "label": "On-Page Studio"
+            },
+            {
+              "href": "/studio/keywords",
+              "label": "Keyword Studio"
+            }
+          ]
+        }}
+        relatedTools={{
+          "heading": "6 Related Free Short-Form & Social Video Tools",
+          "items": [
+            {
+              "slug": "short-form-video-script-generator",
+              "label": "Short-Form Video Script Builder",
+              "why": "Build timed 30s/45s/60s scripts with 150 WPM pacing for Shorts, Reels, and TikTok."
+            },
+            {
+              "slug": "ugc-video-prompt-generator",
+              "label": "UGC Video Prompt Generator",
+              "why": "Generate authentic creator ad hooks, problem-agitate-solve beats, and CTA scripts."
+            },
+            {
+              "slug": "blog-to-video-script",
+              "label": "Blog to Video Script",
+              "why": "Turn long-form articles into structured YouTube explainers with two-column DOCX export."
+            },
+            {
+              "slug": "instagram-caption-generator",
+              "label": "Instagram Caption Studio",
+              "why": "Repurpose your TikTok topic into 125-char SEO captions and 5-slide vector carousels."
+            },
+            {
+              "slug": "youtube-title-thumbnail-optimizer",
+              "label": "YouTube Title & Thumbnail Optimizer",
+              "why": "Package long-form YouTube companions with 58-char mobile-safe titles and badges."
+            },
+            {
+              "slug": "video-transcript-to-blog",
+              "label": "Video Transcript to Blog",
+              "why": "Turn your winning TikTok or YouTube transcripts back into ranking SEO blog articles."
+            }
+          ]
+        }}
+        promptCards={{
+          "heading": "Ready-Made AI Prompt Packs",
+          "items": [
+            {
+              "badge": "VIDEO & SHORTS PROMPTS",
+              "title": "TikTok, Shorts & Reels Viral Script Prompt Library",
+              "desc": "Proven 3-second visual hooks, Speed-Run Tutorial templates, Green-Screen breakdowns, and TikTok Search SEO caption prompts.",
+              "image": "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
+              "snippet": "Write a 30-second TikTok Speed-Run Tutorial targeting the search query '[Keyword]' with spoken keyword at 0:02 and 6-word 0.5s overlay...",
+              "href": "/prompts/youtube-shorts-video-script-prompts",
+              "cta": "Open Video Script Prompts"
+            },
+            {
+              "badge": "87 REPURPOSING PROMPTS",
+              "title": "Blog-to-TikTok & Multi-Channel Repurposing Prompts",
+              "desc": "Turn one long-form guide or podcast into a week of TikTok scripts, Reels, carousels, and social threads without losing voice.",
+              "image": "/prompts/content-repurposing-prompts-hero-v2.webp",
+              "snippet": "Split [Article] into 4 standalone 30-second TikTok Green-Screen scripts, each starting with a surprising stat or mistake callout...",
+              "href": "/prompts/content-repurposing-prompts",
+              "cta": "Open Repurposing Prompts"
+            },
+            {
+              "badge": "94 AI SEO & SEARCH PROMPTS",
+              "title": "Search Intent, Question Mining & Social SEO Prompts",
+              "desc": "Discover exact phrases audiences type into search bars across Google, AI Overviews, and TikTok Search.",
+              "image": "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+              "snippet": "List 10 high-intent 'how to' and 'best way to' search queries for [Niche] and pair each with a 3-second TikTok spoken hook...",
+              "href": "/prompts/ai-search-aeo-geo-prompts",
+              "cta": "Open Search SEO Prompts"
+            }
+          ]
+        }}
+        guideCards={{
+          "heading": "Editorial Guides & Playbooks",
+          "items": [
+            {
+              "category": "Search & Social SEO · 7 Min Read",
+              "title": "What to Do After Keyword Research: Capturing Both Google & Social Search",
+              "summary": "How mapping one keyword cluster to both a blog guide and search-optimized TikToks doubles organic discovery.",
+              "image": "/images/articles/what-to-do-after-keyword-research.jpg",
+              "href": "/ai-seo",
+              "cta": "Explore AI SEO Playbooks",
+              "author": "Sufian Mustafa"
+            },
+            {
+              "category": "Editorial Playbook · 8 Min Read",
+              "title": "How to Find Your Best-Performing Articles & Film Them for TikTok",
+              "summary": "Use Search Console query data to pick proven questions and turn your highest-converting sections into Green-Screen TikToks.",
+              "image": "/images/articles/check-google-keyword-rankings.jpg",
+              "href": "/guides",
+              "cta": "Read Editorial Guides",
+              "author": "Sufian Mustafa"
+            },
+            {
+              "category": "Creator Stack · 6 Min Read",
+              "title": "Best Free AI Video Script & Social SEO Tools for Creators in 2026",
+              "summary": "Compare zero-subscription browser studios for scripting TikToks, Reels, Shorts, and carousels faster.",
+              "image": "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
+              "href": "/ai-tools",
+              "cta": "Browse AI Tool Reviews",
+              "author": "Sufian Mustafa"
+            }
+          ]
+        }}
+        faqTitle={"TikTok Script & SEO Caption Generator FAQs"}
         faqs={faqs}
-        faqTitle="TikTok Script & SEO Caption Generator FAQs"
       />
     </div>
   );

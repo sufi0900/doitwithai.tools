@@ -220,242 +220,284 @@ export default function YoutubeTitleThumbnailOptimizerPage() {
 
       <ToolSupportSections
         slug="youtube-title-thumbnail-optimizer"
-        toolName="YouTube Title & Thumbnail Optimizer"
-        quickAnswerHeading="What is a YouTube Title & Thumbnail Text Optimizer?"
-        quickAnswer="A YouTube Title & Thumbnail Text Optimizer scores video titles against YouTube's 58-character mobile truncation cutoff and pairs each title with a complementary 2–4 word thumbnail badge. It generates 5 proven CTR packaging variations so creators can run high-retention YouTube Studio Test & Compare A/B experiments."
-        workflowHeading="How to package clickable YouTube titles & thumbnails in 3 steps"
-        workflowIntro="Great YouTube packaging works as a two-part system: the thumbnail stops the eye in 0.5 seconds, and the title closes the curiosity loop without getting cut off on mobile."
-        workflowSteps={[
-          {
-            title: "Paste a topic, URL, or draft title",
-            description:
-              "Drop in your working video title, topic idea, or source article URL to inspect exact mobile feed truncation and baseline CTR signals.",
-          },
-          {
-            title: "Pair titles with 2–4 word badges",
-            description:
-              "Compare 5 CTR frameworks (Case Study, Mistake Warning, Blueprint, Curiosity, Challenge) with non-duplicate thumbnail badges that amplify curiosity.",
-          },
-          {
-            title: "Pick 3 Test & Compare variants",
-            description:
-              "Select your strongest 3 Title + Thumbnail pairs (all crisp under 58 characters) to run inside YouTube Studio's native Test & Compare A/B test.",
-          },
-        ]}
-        whyHeading="Why packaging titles and thumbnails together multiplies watch time"
-        whyIntro="In 2026, YouTube's native Test & Compare decides winners by watch time per impression—meaning clickbait fails while honest, high-contrast Title + Thumbnail synergy wins."
-        whyCards={[
-          {
-            badge: "58-Char Guard",
-            title: "Mobile & Suggested Rail Preview",
-            description:
-              "Shows the exact character cutoff where smartphones and Suggested sidebars add an ellipsis so your payoff word never disappears.",
-          },
-          {
-            badge: "Zero Duplication",
-            title: "Title + Thumbnail Text Synergy",
-            description:
-              "Enforces a 2–4 word visual proof badge on the thumbnail while reserving the title for the clear outcome or search keyword.",
-          },
-          {
-            badge: "5 CTR Angles",
-            title: "Built for YouTube Test & Compare",
-            description:
-              "Generates 5 distinct psychological angles in one click so you always have 3 genuinely different variants ready for YouTube Studio A/B testing.",
-          },
-        ]}
-        tableHeading="2026 YouTube Packaging, Truncation & Test & Compare Spec Matrix"
-        tableIntro="Use these 2026 YouTube Studio limits and packaging benchmarks to maximize both click-through rate and watch time per impression."
-        tableHeaders={[
-          "Packaging Element",
-          "YouTube Limit",
-          "2026 High-CTR Sweet Spot",
-          "Critical Rule for Watch Time",
-        ]}
-        tableRows={[
-          [
-            "Video Title Length",
-            "100 characters max",
-            "45–58 characters (mobile-safe)",
-            "Front-load hook & core keyword before mobile ellipsis cutoff",
-          ],
-          [
-            "Thumbnail Text Overlay",
-            "1280×720 (16:9) PNG/JPG",
-            "2–4 bold words (5 words max)",
-            "Complement the title (proof metric or contrast)—never repeat it",
-          ],
-          [
-            "Test & Compare Variants",
-            "Up to 3 packages / video",
-            "3 genuinely distinct angles",
-            "Winner is chosen by watch time per impression, not raw CTR",
-          ],
-          [
-            "First 15s Alignment",
-            "0:00–0:15 retention check",
-            "Immediate visual + verbal payoff",
-            "Confirm the exact promise of your title/thumbnail in sentence 1",
-          ],
-        ]}
-        bestPracticesHeading="2026 YouTube packaging best practices vs. CTR-killing mistakes"
-        bestPractices={[
-          "Design your Title + Thumbnail package before writing the script so your opening 15 seconds confirm the exact promise that earned the click.",
-          "Keep titles inside 45–58 characters so both mobile Home feeds and desktop Suggested rails display every word cleanly.",
-          "Give the thumbnail and title two different jobs: thumbnail shows the visual tension or stat ('310 SITES TESTED'), while title explains the outcome.",
-          "Use YouTube Studio's Test & Compare on high-retention videos with low CTR, testing 3 meaningfully different angles rather than tiny word swaps.",
-        ]}
-        mistakes={[
-          "Repeating the exact title verbatim across the thumbnail image, wasting half your click-through real estate and cluttering small screens.",
-          "Leading titles with 'Episode #14 | Brand Name:' so mobile viewers only see metadata before the ellipsis cuts off the actual topic.",
-          "Writing clickbait titles that spike CTR but disappoint viewers in the first 30 seconds—YouTube's watch-time-per-impression metric penalizes misleading hooks.",
-          "Cramming 8–12 small words onto a thumbnail where viewers on 6-inch phones cannot read a single word in 0.5 seconds.",
-        ]}
-        useCasesHeading="6 high-leverage ways YouTube teams use this optimizer"
-        useCases={[
-          {
-            title: "Solo YouTube Creators",
-            body: "Lock a mobile-safe title and 3-word thumbnail hook before filming so every upload starts with a clear click-and-confirm angle.",
-          },
-          {
-            title: "B2B SaaS & Marketing Channels",
-            body: "Turn dry product tutorials into curiosity-driven, search-friendly packaging that wins both YouTube Search and Browse impressions.",
-          },
-          {
-            title: "YouTube Strategists & Agencies",
-            body: "Generate 3 genuinely distinct packaging concepts per client video for YouTube Studio Test & Compare A/B experiments.",
-          },
-          {
-            title: "Back-Catalog Refresh Teams",
-            body: "Identify older videos with strong average view duration but sub-4% CTR and repackage their titles and thumbnails to revive views.",
-          },
-          {
-            title: "Podcast & Interview Channels",
-            body: "Replace low-CTR 'Guest Name — Episode 82' titles with the single sharpest insight or contrarian claim from the conversation.",
-          },
-          {
-            title: "Course & Tutorial Educators",
-            body: "Pair clean search keywords inside the first 58 characters with high-contrast result badges ('BEFORE vs AFTER', '0 TO 10K').",
-          },
-        ]}
-        studioPromo={{
-          badge: "MY DIY STUDIO · SEARCH & TOPIC RESEARCH",
-          title: "Validate search demand before you film your next YouTube video",
-          description:
-            "Discover high-intent keywords in the DoItWithAI Keyword Research Studio, write your companion SEO guide in Content Writer Studio, and package your YouTube video for maximum CTR.",
-          ctaLabel: "Open Keyword Research Studio",
-          ctaHref: "/studio/keywords",
-          secondaryLabel: "Open Content Writer Studio",
-          secondaryHref: "/studio/writer",
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          "eyebrow": "50-Word AEO Quick Answer",
+          "heading": "What is a YouTube Title & Thumbnail Text Optimizer?",
+          "body": "A YouTube Title & Thumbnail Text Optimizer scores video titles against YouTube's 58-character mobile truncation cutoff and pairs each title with a complementary 2–4 word thumbnail badge. It generates 5 proven CTR packaging variations so creators can run high-retention YouTube Studio Test & Compare A/B experiments."
         }}
-        relatedToolsHeading="6 Related Free YouTube & Video SEO Tools"
-        relatedTools={[
-          {
-            title: "Social Video Thumbnail Grabber",
-            description:
-              "Inspect and download HD 1280×720 competitor YouTube thumbnails for visual benchmarking.",
-            href: "/tools/social-media-video-thumbnail-grabber",
-            tag: "Benchmark",
-          },
-          {
-            title: "Blog to Video Script",
-            description:
-              "Turn your winning title and article into a paced 8–12 minute YouTube script.",
-            href: "/tools/blog-to-video-script",
-            tag: "YouTube Script",
-          },
-          {
-            title: "Short-Form Video Script Builder",
-            description:
-              "Cut 30s–60s YouTube Shorts teasers that funnel viewers into your main upload.",
-            href: "/tools/short-form-video-script-generator",
-            tag: "Shorts",
-          },
-          {
-            title: "YouTube Transcript Generator",
-            description:
-              "Extract timestamped transcripts to audit competitor hooks and video chapters.",
-            href: "/tools/youtube-transcript-generator",
-            tag: "Transcripts",
-          },
-          {
-            title: "Video Transcript to Blog",
-            description:
-              "Repurpose your published YouTube video into an SEO-structured blog post.",
-            href: "/tools/video-transcript-to-blog",
-            tag: "Video to Blog",
-          },
-          {
-            title: "OG & Social Preview Generator",
-            description:
-              "Verify how your companion blog post preview renders across X, LinkedIn, and Facebook.",
-            href: "/tools/og-twitter-preview-generator",
-            tag: "Social Cards",
-          },
-        ]}
-        promptPacks={[
-          {
-            badge: "VIDEO & YOUTUBE PROMPTS",
-            title: "YouTube Titles, Thumbnails & Retention Script Prompts",
-            desc: "Copy-paste frameworks for 58-char high-CTR titles, 3-variant Test & Compare packages, and 0–15s click-confirmation intros.",
-            image: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
-            snippet:
-              "Generate 3 distinct YouTube Test & Compare Title + Thumbnail pairs (titles under 56 chars, thumbnail badges 2–4 non-duplicate words) for [Topic]...",
-            href: "/prompts/youtube-shorts-video-script-prompts",
-            cta: "Open Video Prompt Pack",
-          },
-          {
-            badge: "77 VISUAL & DESIGN PROMPTS",
-            title: "Visual Contrast, Stat Badges & Thumbnail Concept Prompts",
-            desc: "Brainstorm before/after splits, proof callouts, and high-contrast visual compositions that read cleanly on mobile feeds.",
-            image: "/prompts/infographic-data-visualization-prompts-hero-v2.webp",
-            snippet:
-              "Design 3 high-contrast 16:9 thumbnail concepts for [Video Topic] using max 3 bold words and one clear focal subject...",
-            href: "/prompts/infographic-data-visualization-prompts",
-            cta: "Open Visual Prompt Pack",
-          },
-          {
-            badge: "87 REPURPOSING PROMPTS",
-            title: "YouTube-to-Blog & Multi-Channel Repurposing Prompts",
-            desc: "Turn every published YouTube upload into Shorts, X threads, LinkedIn carousels, and companion newsletter digests.",
-            image: "/prompts/content-repurposing-prompts-hero-v2.webp",
-            snippet:
-              "Convert this YouTube video hook and 5 chapters into a companion LinkedIn post, X thread, and 3 Shorts openers...",
-            href: "/prompts/content-repurposing-prompts",
-            cta: "Open Repurposing Prompts",
-          },
-        ]}
-        blogGuides={[
-          {
-            category: "Video & Search SEO · 7 Min Read",
-            title: "What to Do After Keyword Research: Pairing Blog Guides With YouTube Packaging",
-            summary:
-              "How embedding high-CTR YouTube explainers inside your SEO articles lifts dwell time and earns video carousel impressions.",
-            image: "/images/articles/what-to-do-after-keyword-research.jpg",
-            href: "/ai-seo",
-            cta: "Explore AI SEO Playbooks",
-          },
-          {
-            category: "Editorial Playbook · 8 Min Read",
-            title: "How to Audit Underperforming Pages & Titles to Double Organic CTR",
-            summary:
-              "Apply the same curiosity-plus-clarity headline discipline across Google SERP titles and YouTube Test & Compare experiments.",
-            image: "/images/articles/check-google-keyword-rankings.jpg",
-            href: "/guides",
-            cta: "Read Editorial Guides",
-          },
-          {
-            category: "Creator Stack · 6 Min Read",
-            title: "Best Free AI YouTube SEO, Script & Thumbnail Tools in 2026",
-            summary:
-              "Compare browser-based title testers, transcript extractors, and script builders that help channels grow without monthly fees.",
-            image: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
-            href: "/ai-tools",
-            cta: "Browse AI Tool Reviews",
-          },
-        ]}
+        workflow={{
+          "eyebrow": "3-Step Workflow",
+          "heading": "How to package clickable YouTube titles & thumbnails in 3 steps",
+          "intro": "Great YouTube packaging works as a two-part system: the thumbnail stops the eye in 0.5 seconds, and the title closes the curiosity loop without getting cut off on mobile.",
+          "steps": [
+            {
+              "num": "01",
+              "title": "Paste a topic, URL, or draft title",
+              "body": "Drop in your working video title, topic idea, or source article URL to inspect exact mobile feed truncation and baseline CTR signals."
+            },
+            {
+              "num": "02",
+              "title": "Pair titles with 2–4 word badges",
+              "body": "Compare 5 CTR frameworks (Case Study, Mistake Warning, Blueprint, Curiosity, Challenge) with non-duplicate thumbnail badges that amplify curiosity."
+            },
+            {
+              "num": "03",
+              "title": "Pick 3 Test & Compare variants",
+              "body": "Select your strongest 3 Title + Thumbnail pairs (all crisp under 58 characters) to run inside YouTube Studio's native Test & Compare A/B test."
+            }
+          ]
+        }}
+        differentiators={{
+          "eyebrow": "Key Capabilities",
+          "heading": "Why packaging titles and thumbnails together multiplies watch time",
+          "intro": "In 2026, YouTube's native Test & Compare decides winners by watch time per impression—meaning clickbait fails while honest, high-contrast Title + Thumbnail synergy wins.",
+          "items": [
+            {
+              "title": "Mobile & Suggested Rail Preview",
+              "body": "Shows the exact character cutoff where smartphones and Suggested sidebars add an ellipsis so your payoff word never disappears.",
+              "accent": "blue"
+            },
+            {
+              "title": "Title + Thumbnail Text Synergy",
+              "body": "Enforces a 2–4 word visual proof badge on the thumbnail while reserving the title for the clear outcome or search keyword.",
+              "accent": "orange"
+            },
+            {
+              "title": "Built for YouTube Test & Compare",
+              "body": "Generates 5 distinct psychological angles in one click so you always have 3 genuinely different variants ready for YouTube Studio A/B testing.",
+              "accent": "emerald"
+            }
+          ]
+        }}
+        comparisonTable={{
+          "eyebrow": "2026 Format & Strategy Matrix",
+          "heading": "2026 YouTube Packaging, Truncation & Test & Compare Spec Matrix",
+          "intro": "Use these 2026 YouTube Studio limits and packaging benchmarks to maximize both click-through rate and watch time per impression.",
+          "headers": [
+            "Packaging Element",
+            "YouTube Limit",
+            "2026 High-CTR Sweet Spot",
+            "Critical Rule for Watch Time"
+          ],
+          "rows": [
+            [
+              "Video Title Length",
+              "100 characters max",
+              "45–58 characters (mobile-safe)",
+              "Front-load hook & core keyword before mobile ellipsis cutoff"
+            ],
+            [
+              "Thumbnail Text Overlay",
+              "1280×720 (16:9) PNG/JPG",
+              "2–4 bold words (5 words max)",
+              "Complement the title (proof metric or contrast)—never repeat it"
+            ],
+            [
+              "Test & Compare Variants",
+              "Up to 3 packages / video",
+              "3 genuinely distinct angles",
+              "Winner is chosen by watch time per impression, not raw CTR"
+            ],
+            [
+              "First 15s Alignment",
+              "0:00–0:15 retention check",
+              "Immediate visual + verbal payoff",
+              "Confirm the exact promise of your title/thumbnail in sentence 1"
+            ]
+          ]
+        }}
+        guidance={{
+          "eyebrow": "2026 Playbook",
+          "heading": "2026 YouTube packaging best practices vs. CTR-killing mistakes",
+          "practicesTitle": "Best Practices",
+          "practices": [
+            {
+              "title": "Best Practice #1",
+              "body": "Design your Title + Thumbnail package before writing the script so your opening 15 seconds confirm the exact promise that earned the click."
+            },
+            {
+              "title": "Best Practice #2",
+              "body": "Keep titles inside 45–58 characters so both mobile Home feeds and desktop Suggested rails display every word cleanly."
+            },
+            {
+              "title": "Give the thumbnail and title two different jobs",
+              "body": "thumbnail shows the visual tension or stat ('310 SITES TESTED'), while title explains the outcome."
+            },
+            {
+              "title": "Best Practice #4",
+              "body": "Use YouTube Studio's Test & Compare on high-retention videos with low CTR, testing 3 meaningfully different angles rather than tiny word swaps."
+            }
+          ],
+          "mistakesTitle": "Common Mistakes to Avoid",
+          "mistakes": [
+            "Repeating the exact title verbatim across the thumbnail image, wasting half your click-through real estate and cluttering small screens.",
+            "Leading titles with 'Episode #14 | Brand Name:' so mobile viewers only see metadata before the ellipsis cuts off the actual topic.",
+            "Writing clickbait titles that spike CTR but disappoint viewers in the first 30 seconds—YouTube's watch-time-per-impression metric penalizes misleading hooks.",
+            "Cramming 8–12 small words onto a thumbnail where viewers on 6-inch phones cannot read a single word in 0.5 seconds."
+          ],
+          "internalGuideHref": "/guides",
+          "internalGuideLabel": "Browse Editorial Guides"
+        }}
+        useCases={{
+          "eyebrow": "Use Cases",
+          "heading": "6 high-leverage ways YouTube teams use this optimizer",
+          "items": [
+            {
+              "title": "Solo YouTube Creators",
+              "body": "Lock a mobile-safe title and 3-word thumbnail hook before filming so every upload starts with a clear click-and-confirm angle."
+            },
+            {
+              "title": "B2B SaaS & Marketing Channels",
+              "body": "Turn dry product tutorials into curiosity-driven, search-friendly packaging that wins both YouTube Search and Browse impressions."
+            },
+            {
+              "title": "YouTube Strategists & Agencies",
+              "body": "Generate 3 genuinely distinct packaging concepts per client video for YouTube Studio Test & Compare A/B experiments."
+            },
+            {
+              "title": "Back-Catalog Refresh Teams",
+              "body": "Identify older videos with strong average view duration but sub-4% CTR and repackage their titles and thumbnails to revive views."
+            },
+            {
+              "title": "Podcast & Interview Channels",
+              "body": "Replace low-CTR 'Guest Name — Episode 82' titles with the single sharpest insight or contrarian claim from the conversation."
+            },
+            {
+              "title": "Course & Tutorial Educators",
+              "body": "Pair clean search keywords inside the first 58 characters with high-contrast result badges ('BEFORE vs AFTER', '0 TO 10K')."
+            }
+          ]
+        }}
+        studioPromo={{
+          "badge": "MY DIY STUDIO · SEARCH & TOPIC RESEARCH",
+          "headline": "Validate search demand before you film your next YouTube video",
+          "description": "Discover high-intent keywords in the DoItWithAI Keyword Research Studio, write your companion SEO guide in Content Writer Studio, and package your YouTube video for maximum CTR.",
+          "primaryHref": "/studio/keywords",
+          "primaryLabel": "Open Keyword Research Studio",
+          "secondaryHref": "/studio/writer",
+          "secondaryLabel": "Open Content Writer Studio",
+          "highlights": [
+            "Draft SEO-optimized, humanized articles inside AI Content Writer",
+            "Audit on-page structure and AEO readiness in On-Page Studio",
+            "Repurpose winning pages across social, email, and video workflows"
+          ],
+          "quickLinks": [
+            {
+              "href": "/studio/writer",
+              "label": "AI Content Writer"
+            },
+            {
+              "href": "/studio/on-page",
+              "label": "On-Page Studio"
+            },
+            {
+              "href": "/studio/keywords",
+              "label": "Keyword Studio"
+            }
+          ]
+        }}
+        relatedTools={{
+          "heading": "6 Related Free YouTube & Video SEO Tools",
+          "items": [
+            {
+              "slug": "social-media-video-thumbnail-grabber",
+              "label": "Social Video Thumbnail Grabber",
+              "why": "Inspect and download HD 1280×720 competitor YouTube thumbnails for visual benchmarking."
+            },
+            {
+              "slug": "blog-to-video-script",
+              "label": "Blog to Video Script",
+              "why": "Turn your winning title and article into a paced 8–12 minute YouTube script."
+            },
+            {
+              "slug": "short-form-video-script-generator",
+              "label": "Short-Form Video Script Builder",
+              "why": "Cut 30s–60s YouTube Shorts teasers that funnel viewers into your main upload."
+            },
+            {
+              "slug": "youtube-transcript-generator",
+              "label": "YouTube Transcript Generator",
+              "why": "Extract timestamped transcripts to audit competitor hooks and video chapters."
+            },
+            {
+              "slug": "video-transcript-to-blog",
+              "label": "Video Transcript to Blog",
+              "why": "Repurpose your published YouTube video into an SEO-structured blog post."
+            },
+            {
+              "slug": "og-twitter-preview-generator",
+              "label": "OG & Social Preview Generator",
+              "why": "Verify how your companion blog post preview renders across X, LinkedIn, and Facebook."
+            }
+          ]
+        }}
+        promptCards={{
+          "heading": "Ready-Made AI Prompt Packs",
+          "items": [
+            {
+              "badge": "VIDEO & YOUTUBE PROMPTS",
+              "title": "YouTube Titles, Thumbnails & Retention Script Prompts",
+              "desc": "Copy-paste frameworks for 58-char high-CTR titles, 3-variant Test & Compare packages, and 0–15s click-confirmation intros.",
+              "image": "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
+              "snippet": "Generate 3 distinct YouTube Test & Compare Title + Thumbnail pairs (titles under 56 chars, thumbnail badges 2–4 non-duplicate words) for [Topic]...",
+              "href": "/prompts/youtube-shorts-video-script-prompts",
+              "cta": "Open Video Prompt Pack"
+            },
+            {
+              "badge": "77 VISUAL & DESIGN PROMPTS",
+              "title": "Visual Contrast, Stat Badges & Thumbnail Concept Prompts",
+              "desc": "Brainstorm before/after splits, proof callouts, and high-contrast visual compositions that read cleanly on mobile feeds.",
+              "image": "/prompts/infographic-data-visualization-prompts-hero-v2.webp",
+              "snippet": "Design 3 high-contrast 16:9 thumbnail concepts for [Video Topic] using max 3 bold words and one clear focal subject...",
+              "href": "/prompts/infographic-data-visualization-prompts",
+              "cta": "Open Visual Prompt Pack"
+            },
+            {
+              "badge": "87 REPURPOSING PROMPTS",
+              "title": "YouTube-to-Blog & Multi-Channel Repurposing Prompts",
+              "desc": "Turn every published YouTube upload into Shorts, X threads, LinkedIn carousels, and companion newsletter digests.",
+              "image": "/prompts/content-repurposing-prompts-hero-v2.webp",
+              "snippet": "Convert this YouTube video hook and 5 chapters into a companion LinkedIn post, X thread, and 3 Shorts openers...",
+              "href": "/prompts/content-repurposing-prompts",
+              "cta": "Open Repurposing Prompts"
+            }
+          ]
+        }}
+        guideCards={{
+          "heading": "Editorial Guides & Playbooks",
+          "items": [
+            {
+              "category": "Video & Search SEO · 7 Min Read",
+              "title": "What to Do After Keyword Research: Pairing Blog Guides With YouTube Packaging",
+              "summary": "How embedding high-CTR YouTube explainers inside your SEO articles lifts dwell time and earns video carousel impressions.",
+              "image": "/images/articles/what-to-do-after-keyword-research.jpg",
+              "href": "/ai-seo",
+              "cta": "Explore AI SEO Playbooks",
+              "author": "Sufian Mustafa"
+            },
+            {
+              "category": "Editorial Playbook · 8 Min Read",
+              "title": "How to Audit Underperforming Pages & Titles to Double Organic CTR",
+              "summary": "Apply the same curiosity-plus-clarity headline discipline across Google SERP titles and YouTube Test & Compare experiments.",
+              "image": "/images/articles/check-google-keyword-rankings.jpg",
+              "href": "/guides",
+              "cta": "Read Editorial Guides",
+              "author": "Sufian Mustafa"
+            },
+            {
+              "category": "Creator Stack · 6 Min Read",
+              "title": "Best Free AI YouTube SEO, Script & Thumbnail Tools in 2026",
+              "summary": "Compare browser-based title testers, transcript extractors, and script builders that help channels grow without monthly fees.",
+              "image": "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
+              "href": "/ai-tools",
+              "cta": "Browse AI Tool Reviews",
+              "author": "Sufian Mustafa"
+            }
+          ]
+        }}
+        faqTitle={"YouTube Title & Thumbnail Optimizer FAQs"}
         faqs={faqs}
-        faqTitle="YouTube Title & Thumbnail Optimizer FAQs"
       />
     </div>
   );
