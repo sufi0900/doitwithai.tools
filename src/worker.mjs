@@ -47,7 +47,7 @@ export function createAdminWorker(
         try {
           const [result, telemetry] = await Promise.all([
             loadPage(env, id, site, Number(page)),
-            loadAccountTelemetry(env, id).catch(() => null),
+            loadAccountTelemetry(env, id, site).catch(() => null),
           ]);
           if (!result) return json({ error: "Account or site unavailable." }, 404);
           return json(telemetry?.configured ? { ...result, telemetry } : result);

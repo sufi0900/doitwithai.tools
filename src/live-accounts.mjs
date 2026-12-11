@@ -201,6 +201,12 @@ function itemAt(row, key, max) {
 
 function normalizeArticleRow(row) {
   const base = itemAt(row, "title", 320);
+  if (typeof row.id === "string" && row.id.trim().length > 0 && row.id.length <= 80) {
+    base.id = row.id.trim();
+  }
+  if (typeof row.projectId === "string" && row.projectId.trim().length > 0 && row.projectId.length <= 80) {
+    base.projectId = row.projectId.trim();
+  }
   if (row.status !== undefined) {
     if (!allowedArticleStatuses.has(row.status)) throw invalid();
     base.status = row.status;
