@@ -19,6 +19,7 @@ import {
   allowedReviewStatuses,
   evalIdPattern,
   fetchLiveAiEvals,
+  fetchLiveAiEvalsSummary,
   triageLiveAiEval,
 } from "./live-ai-evals.mjs";
 
@@ -34,6 +35,7 @@ export function createAdminWorker(
   loadAccountTelemetry = fetchAccountTelemetry,
   loadAiEvals = fetchLiveAiEvals,
   saveAiEvalTriage = triageLiveAiEval,
+  loadAiEvalsSummary = fetchLiveAiEvalsSummary,
 ) {
   return {
     async fetch(request, env) {
@@ -54,13 +56,15 @@ export function createAdminWorker(
         const page = url.searchParams.get("page") ?? "1";
         const userId = url.searchParams.get("userId") ?? "";
         const siteId = url.searchParams.get("siteId") ?? "";
+        const projectId = url.searchParams.get("projectId") ?? "";
         if (
           !allowedAgentTypes.has(agentType) ||
           !allowedEvalFilters.has(filter) ||
           !/^[1-9][0-9]{0,4}$/.test(page) ||
           Number(page) > 10000 ||
           (userId && !evalIdPattern.test(userId)) ||
-          siteId.length > 64
+          siteId.length > 64 ||
+          projectId.length > 64
         ) {
           return json({ error: "Invalid AI evaluation query." }, 400);
         }
@@ -71,6 +75,7 @@ export function createAdminWorker(
             page: Number(page),
             userId: userId || null,
             siteId: siteId || null,
+            projectId: projectId || null,
           });
           return json(result);
         } catch {
@@ -191,13 +196,15 @@ export function createAdminWorker(
         });
         let snapshot;
         let telemetry = null;
+        let aiEvalsSummary = null;
         try {
-          [snapshot, telemetry] = await Promise.all([
+          [snapshot, telemetry, aiEvalsSummary] = await Promise.all([
             loadLive(env),
             (fresh
               ? loadOverviewTelemetry(env, fetch, { fresh: true })
               : loadOverviewTelemetry(env)
             ).catch(() => null),
+            loadAiEvalsSummary(env).catch(() => null),
           ]);
         } catch (error) {
           report(error instanceof LiveMetricsError ? error.code : "internal_error");
@@ -206,7 +213,10 @@ export function createAdminWorker(
           });
         }
         report("ok");
-        return json(telemetry?.configured ? { ...snapshot, telemetry } : snapshot);
+        const payload = { ...snapshot };
+        if (telemetry?.configured) payload.telemetry = telemetry;
+        if (aiEvalsSummary) payload.aiEvalsSummary = aiEvalsSummary;
+        return json(payload);
       }
       return serveDashboard(request, env);
     },

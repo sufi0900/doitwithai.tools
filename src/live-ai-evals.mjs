@@ -35,6 +35,35 @@ async function callEvalRpc(env, rpc, parameters, fetcher = globalThis.fetch) {
   });
 }
 
+export async function fetchLiveAiEvalsSummary(env, options = {}, fetcher = globalThis.fetch) {
+  const userId =
+    typeof options.userId === "string" && evalIdPattern.test(options.userId)
+      ? options.userId.toLowerCase()
+      : null;
+  const siteId =
+    typeof options.siteId === "string" && options.siteId.trim().length > 0 && options.siteId.length <= 64
+      ? options.siteId.trim()
+      : null;
+  const projectId =
+    typeof options.projectId === "string" && options.projectId.trim().length > 0 && options.projectId.length <= 64
+      ? options.projectId.trim()
+      : null;
+
+  const res = await callEvalRpc(
+    env,
+    "studio_admin_ai_eval_summary_v1",
+    {
+      p_days: 30,
+      p_user_id: userId,
+      p_site_id: siteId,
+      p_project_id: projectId,
+    },
+    fetcher,
+  );
+  if (!res.ok) return null;
+  return res.json();
+}
+
 export async function fetchLiveAiEvals(env, options = {}, fetcher = globalThis.fetch) {
   const agentType = allowedAgentTypes.has(options.agentType) ? options.agentType : "all";
   const filter = allowedEvalFilters.has(options.filter) ? options.filter : "all";
@@ -47,9 +76,23 @@ export async function fetchLiveAiEvals(env, options = {}, fetcher = globalThis.f
     typeof options.siteId === "string" && options.siteId.trim().length > 0 && options.siteId.length <= 64
       ? options.siteId.trim()
       : null;
+  const projectId =
+    typeof options.projectId === "string" && options.projectId.trim().length > 0 && options.projectId.length <= 64
+      ? options.projectId.trim()
+      : null;
 
   const [summaryRes, listRes] = await Promise.all([
-    callEvalRpc(env, "studio_admin_ai_eval_summary_v1", { p_days: 30 }, fetcher),
+    callEvalRpc(
+      env,
+      "studio_admin_ai_eval_summary_v1",
+      {
+        p_days: 30,
+        p_user_id: userId,
+        p_site_id: siteId,
+        p_project_id: projectId,
+      },
+      fetcher,
+    ),
     callEvalRpc(
       env,
       "studio_admin_ai_eval_list_v1",
@@ -59,6 +102,7 @@ export async function fetchLiveAiEvals(env, options = {}, fetcher = globalThis.f
         p_user_id: userId,
         p_site_id: siteId,
         p_page: page,
+        p_project_id: projectId,
       },
       fetcher,
     ),
@@ -76,10 +120,15 @@ export async function fetchLiveAiEvals(env, options = {}, fetcher = globalThis.f
         errorTurns: 0,
         mistakeTurns: 0,
         reviewedTurns: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        estCostUsd: 0,
+        llmCalls: 0,
         byAgent: [
-          { agentType: "public_ai", total: 0, flagged: 0, thumbsDown: 0, errors: 0, mistakes: 0, avgLatencyMs: 0 },
-          { agentType: "studio_ai", total: 0, flagged: 0, thumbsDown: 0, errors: 0, mistakes: 0, avgLatencyMs: 0 },
-          { agentType: "article_ai", total: 0, flagged: 0, thumbsDown: 0, errors: 0, mistakes: 0, avgLatencyMs: 0 },
+          { agentType: "public_ai", total: 0, flagged: 0, thumbsDown: 0, errors: 0, mistakes: 0, avgLatencyMs: 0, totalTokens: 0, estCostUsd: 0, llmCalls: 0 },
+          { agentType: "studio_ai", total: 0, flagged: 0, thumbsDown: 0, errors: 0, mistakes: 0, avgLatencyMs: 0, totalTokens: 0, estCostUsd: 0, llmCalls: 0 },
+          { agentType: "article_ai", total: 0, flagged: 0, thumbsDown: 0, errors: 0, mistakes: 0, avgLatencyMs: 0, totalTokens: 0, estCostUsd: 0, llmCalls: 0 },
         ],
       },
       page,
