@@ -155,13 +155,19 @@ export default function StudioKeywordsClient() {
     };
   }, [activeSite?.id]);
 
-  const siteKeywords = useMemo(
-    () =>
-      activeSite
-        ? studio.keywords.filter((k) => k.siteId === activeSite.id)
-        : studio.keywords.filter((k) => k.siteId === "general"),
-    [studio.keywords, activeSite],
-  );
+  const siteKeywords = useMemo(() => {
+    const scoped = activeSite
+      ? studio.keywords.filter((k) => k.siteId === activeSite.id)
+      : studio.keywords.filter((k) => k.siteId === "general");
+    // Exclude legacy sitemap-fallback rows ("Published topics" / existing-page placeholders) from New Ideas
+    return scoped.filter(
+      (k) =>
+        !(
+          k.articleAngle === "Review the existing page for this search topic." &&
+          k.cannibalizationStatus === "optimize-existing"
+        ),
+    );
+  }, [studio.keywords, activeSite]);
 
   const sitePagePlans = useMemo(
     () =>
@@ -304,7 +310,7 @@ export default function StudioKeywordsClient() {
         audience: activeSite.audience,
         primaryGoal: activeSite.primaryGoal,
         focusTopic: focusTopic.trim(),
-        sitemapUrls: activeSite.sitemapUrls,
+        sitemapUrls: activeSite.sitemapUrls.slice(0, 400),
         existingKeywords: siteKeywords.slice(0, 250).map((k) => k.keyword),
       });
 
@@ -360,10 +366,8 @@ export default function StudioKeywordsClient() {
       }
       setDiscoveryNote(
         freshKeywords.length
-          ? payload.usedAi
-            ? `Added ${freshKeywords.length} keyword and article ideas for ${activeSite.name}.`
-            : `Added ${freshKeywords.length} topics from your sitemap for existing-page review.`
-          : "No new topics were found in the available site data.",
+          ? `Added ${freshKeywords.length} net-new AI keyword and article ideas for ${activeSite.name}.`
+          : "All generated ideas overlapped existing pages or saved keywords. Try entering a Seed Angle to explore a fresh sub-topic.",
       );
       setFocusTopic("");
     } finally {
@@ -1106,7 +1110,7 @@ export default function StudioKeywordsClient() {
                             <Link
                               href={`/studio/on-page?url=${encodeURIComponent(
                                 item.existingOverlapUrl || activeSite?.url || "",
-                              )}`}
+                              )}&keyword=${encodeURIComponent(item.keyword)}`}
                               className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 hover:underline dark:text-amber-400"
                             >
                               <AlertCircle size={12} /> Review URL
@@ -1118,7 +1122,7 @@ export default function StudioKeywordsClient() {
                         <div className="inline-flex items-center gap-1.5">
                           {item.status === "backlog" && overlap === "optimize-existing" ? (
                             <Link
-                              href={`/studio/on-page?url=${encodeURIComponent(item.existingOverlapUrl || "")}`}
+                              href={`/studio/on-page?url=${encodeURIComponent(item.existingOverlapUrl || "")}&keyword=${encodeURIComponent(item.keyword)}`}
                               className={STUDIO_TOKENS.secondaryBtn}
                             >
                               Review page →
