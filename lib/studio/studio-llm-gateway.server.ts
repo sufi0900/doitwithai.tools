@@ -1,3 +1,4 @@
+import { recordLlmTelemetry } from "@/lib/studio/telemetry.server";
 /**
  * Isolated Server-Side LLM Gateway & Rate-Limit Controller for DoItWithAI Studio V2
  * File: lib/studio/studio-llm-gateway.server.ts
@@ -497,6 +498,7 @@ async function executeStudioGeneration<T>(
   model: string;
   provider: "gemini" | "groq" | "openrouter";
 }> {
+  const startedAt = Date.now();
   const geminiKeys = getStudioGeminiKeys();
   const groqKeys = getStudioGroqKeys();
   const openRouterKeys = getStudioOpenRouterKeys();
@@ -709,6 +711,15 @@ async function executeStudioGeneration<T>(
           try {
             const parsedJson = JSON.parse(extractJsonText(text));
             const validated = params.text.format.parse(parsedJson);
+            const usage = (payload as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number } }).usageMetadata;
+            recordLlmTelemetry({
+              provider: "gemini",
+              model: targetModel,
+              promptTokens: usage?.promptTokenCount,
+              completionTokens: usage?.candidatesTokenCount,
+              durationMs: Date.now() - startedAt,
+              ok: true,
+            });
             return {
               output_parsed: validated,
               model: targetModel,
@@ -808,6 +819,7 @@ async function executeStudioGeneration<T>(
       }
       const payload = (await response.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
       const raw = payload.choices?.[0]?.message?.content?.trim() || "";
       if (!raw) {
@@ -818,6 +830,14 @@ async function executeStudioGeneration<T>(
       const validated = params.text.format.parse(
         JSON.parse(extractJsonText(raw)),
       );
+      recordLlmTelemetry({
+        provider: cfg.provider,
+        model: cfg.model,
+        promptTokens: payload.usage?.prompt_tokens,
+        completionTokens: payload.usage?.completion_tokens,
+        durationMs: Date.now() - startedAt,
+        ok: true,
+      });
       return {
         output_parsed: validated,
         model: cfg.model,
@@ -1394,6 +1414,7 @@ export async function runStudioModelFailover<T>(
             candidates?: Array<{
               content?: { parts?: Array<{ text?: string; thought?: boolean }> };
             }>;
+            usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
           };
           const rawText =
             payload.candidates?.[0]?.content?.parts
@@ -1403,11 +1424,20 @@ export async function runStudioModelFailover<T>(
               .trim() || "";
 
           if (rawText) {
+            const latencyMs = Date.now() - startedAt;
+            recordLlmTelemetry({
+              provider: "gemini",
+              model: targetModel,
+              promptTokens: payload.usageMetadata?.promptTokenCount,
+              completionTokens: payload.usageMetadata?.candidatesTokenCount,
+              durationMs: latencyMs,
+              ok: true,
+            });
             return {
               data: parseFn(rawText),
               providerUsed: `Studio Gemini (${targetModel}, Dedicated Key #${i + 1})`,
               tierUsed: 1,
-              latencyMs: Date.now() - startedAt,
+              latencyMs,
             };
           }
         }
@@ -1453,14 +1483,24 @@ export async function runStudioModelFailover<T>(
       if (response.ok) {
         const payload = (await response.json()) as {
           choices?: Array<{ message?: { content?: string } }>;
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
         };
         const rawText = payload.choices?.[0]?.message?.content?.trim() || "";
         if (rawText) {
+          const latencyMs = Date.now() - startedAt;
+          recordLlmTelemetry({
+            provider: "groq",
+            model: STUDIO_GROQ_DEFAULT_MODEL,
+            promptTokens: payload.usage?.prompt_tokens,
+            completionTokens: payload.usage?.completion_tokens,
+            durationMs: latencyMs,
+            ok: true,
+          });
           return {
             data: parseFn(rawText),
             providerUsed: `Studio Groq (${STUDIO_GROQ_DEFAULT_MODEL}, Key #${i + 1})`,
             tierUsed: 2,
-            latencyMs: Date.now() - startedAt,
+            latencyMs,
           };
         }
       }
