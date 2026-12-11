@@ -317,7 +317,7 @@ export default function SeoContentPricingCalculatorClient() {
       {/* Presets Bar */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#4361EE] dark:text-[#8ea2ff]">
             Load Verified 2025–2026 Content Production Benchmarks
           </span>
           <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -334,13 +334,13 @@ export default function SeoContentPricingCalculatorClient() {
                 onClick={() => handleSelectPreset(preset)}
                 className={`text-left rounded-xl border p-3 transition ${
                   active
-                    ? "border-indigo-500 bg-indigo-950/50 text-white"
-                    : "border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700"
+                    ? "border-[#5271FF] bg-[#5271FF]/10 text-slate-900 dark:bg-[#5271FF]/20 dark:text-white shadow-sm"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-[#5271FF]/50 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:border-slate-700"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold">{preset.label}</span>
-                  <span className="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] font-medium text-indigo-300">
+                  <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-medium text-[#4361EE] dark:bg-[#5271FF]/25 dark:text-[#9aabff]">
                     {preset.badge}
                   </span>
                 </div>
@@ -408,8 +408,8 @@ export default function SeoContentPricingCalculatorClient() {
                   onClick={() => setComplexity(item.id as ComplexityTier)}
                   className={`rounded-xl border p-2.5 text-left transition ${
                     complexity === item.id
-                      ? "border-indigo-500 bg-indigo-950/60 text-white"
-                      : "border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700"
+                      ? "border-[#5271FF] bg-[#5271FF]/10 text-slate-900 dark:bg-[#5271FF]/20 dark:text-white"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-[#5271FF]/50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:border-slate-700"
                   }`}
                 >
                   <div className="text-xs font-bold">{item.label}</div>
@@ -480,7 +480,7 @@ export default function SeoContentPricingCalculatorClient() {
             type="button"
             onClick={handleGenerateAiBudgetMemo}
             disabled={isAiLoading}
-            className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:from-indigo-500 hover:to-emerald-500 disabled:opacity-60 transition"
+            className="w-full rounded-xl bg-[#5271FF] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#4361EE] disabled:opacity-60 transition"
           >
             {isAiLoading
               ? "Generating Custom CFO & Editorial Budget Memo..."
@@ -512,22 +512,22 @@ export default function SeoContentPricingCalculatorClient() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-emerald-500/40 bg-emerald-950/20 p-4">
-              <div className="text-[11px] font-semibold uppercase text-emerald-300">AI + SME Studio</div>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-500/40 dark:bg-emerald-950/20">
+              <div className="text-[11px] font-semibold uppercase text-emerald-700 dark:text-emerald-300">AI + SME Studio</div>
               <div className="mt-1 text-2xl font-extrabold text-emerald-400">
                 ${calc.providers[3].perArticleCostUsd.toLocaleString()}
               </div>
-              <div className="mt-1 text-[11px] text-emerald-300/80">
+              <div className="mt-1 text-[11px] text-emerald-700/80 dark:text-emerald-300/80">
                 ${calc.providers[3].perWordRateUsd}/word + SME check
               </div>
             </div>
 
-            <div className="rounded-2xl border border-indigo-500/40 bg-indigo-950/30 p-4">
-              <div className="text-[11px] font-semibold uppercase text-indigo-300">Annual Savings</div>
-              <div className="mt-1 text-2xl font-extrabold text-indigo-300">
+            <div className="rounded-2xl border border-[#5271FF]/30 bg-[#5271FF]/10 p-4 dark:border-[#5271FF]/40 dark:bg-[#5271FF]/15">
+              <div className="text-[11px] font-semibold uppercase text-[#4361EE] dark:text-[#9aabff]">Annual Savings</div>
+              <div className="mt-1 text-2xl font-extrabold text-[#4361EE] dark:text-[#9aabff]">
                 ${calc.annualSavingsVsAgency.toLocaleString()}
               </div>
-              <div className="mt-1 text-[11px] text-indigo-300/80">
+              <div className="mt-1 text-[11px] text-[#4361EE]/80 dark:text-[#9aabff]/80">
                 {calc.savingsPctVsAgency}% saved vs. Agency
               </div>
             </div>
@@ -542,8 +542,8 @@ export default function SeoContentPricingCalculatorClient() {
                   onClick={() => setActiveTab("matrix")}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     activeTab === "matrix"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                      ? "bg-[#5271FF] text-white"
+                      : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                   }`}
                 >
                   1. 4-Tier Per-Article Pricing Matrix
@@ -553,8 +553,8 @@ export default function SeoContentPricingCalculatorClient() {
                   onClick={() => setActiveTab("roi")}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     activeTab === "roi"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                      ? "bg-[#5271FF] text-white"
+                      : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                   }`}
                 >
                   2. 12-Month Traffic & Pipeline ROI Forecast
@@ -564,8 +564,8 @@ export default function SeoContentPricingCalculatorClient() {
                   onClick={() => setActiveTab("proposal")}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     activeTab === "proposal"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                      ? "bg-[#5271FF] text-white"
+                      : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                   }`}
                 >
                   3. Executive Proposal & CSV Export
@@ -589,8 +589,8 @@ export default function SeoContentPricingCalculatorClient() {
                       key={p.id}
                       className={`rounded-xl border p-4 space-y-3 ${
                         isHybrid
-                          ? "border-emerald-500/50 bg-emerald-950/15"
-                          : "border-slate-800 bg-slate-950/70"
+                          ? "border-emerald-300 bg-emerald-50/50 dark:border-emerald-500/50 dark:bg-emerald-950/15"
+                          : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950/70"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -599,7 +599,7 @@ export default function SeoContentPricingCalculatorClient() {
                           <p className="text-[11px] text-slate-500 dark:text-slate-400">{p.subtitle}</p>
                         </div>
                         {isHybrid && (
-                          <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
                             Best ROI
                           </span>
                         )}
@@ -662,7 +662,7 @@ export default function SeoContentPricingCalculatorClient() {
                         <th className="p-3 text-indigo-300">Est. Monthly Pipeline</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800 bg-white dark:bg-slate-950/50">
+                    <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-800 dark:bg-slate-950/50">
                       {calc.forecastRows.map((row) => (
                         <tr key={row.month}>
                           <td className="p-3 font-bold text-slate-900 dark:text-white">Month {row.month}</td>
