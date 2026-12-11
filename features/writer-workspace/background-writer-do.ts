@@ -1,7 +1,7 @@
 import { runWithTelemetryScope } from "@/lib/studio/telemetry.server";
 // @ts-ignore Cloudflare provides this module at runtime.
 import { DurableObject } from "cloudflare:workers";
-import type { StudioKvBinding } from "@/lib/studio/cloudflare-bindings.server";
+import type { StudioAnalyticsEngineBinding, StudioKvBinding } from "@/lib/studio/cloudflare-bindings.server";
 import {
   EVERGREEN_LOWEST_GEMINI_ALIAS,
   markModelCooldown,
@@ -377,6 +377,11 @@ export class WriterJobs extends DurableObject implements WriterJobService {
   private get kvBinding(): StudioKvBinding | null {
     const kv = this.runtimeEnv.STUDIO_CACHE_KV as StudioKvBinding | undefined;
     return kv && typeof kv.get === "function" ? kv : null;
+  }
+
+  private get telemetryBinding(): StudioAnalyticsEngineBinding | undefined {
+    const binding = this.runtimeEnv.STUDIO_TELEMETRY as StudioAnalyticsEngineBinding | undefined;
+    return binding && typeof binding.writeDataPoint === "function" ? binding : undefined;
   }
 
   private async summaries() {
@@ -844,6 +849,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
             resourceId: job.projectId,
             routeGroup: "writer-api",
             pathname: path,
+            telemetry: this.telemetryBinding,
           },
           async () => {
             if (path.endsWith("/research-atomic") && atomicRuntime) {

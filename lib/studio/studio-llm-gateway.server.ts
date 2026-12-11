@@ -1185,6 +1185,7 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
       const controller = new AbortController();
       const attemptTimeout = Math.min(perAttemptTimeoutMs, remainingMs);
       const timer = setTimeout(() => controller.abort(), attemptTimeout);
+      const attemptStartedAt = Date.now();
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -1215,6 +1216,10 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
           continue;
         }
         const payload = (await readBoundedJson(res, 600_000)) as {
+          usageMetadata?: {
+            promptTokenCount?: number;
+            candidatesTokenCount?: number;
+          };
           candidates?: Array<{
             content?: { parts?: Array<{ text?: string; thought?: boolean }> };
             groundingMetadata?: {
@@ -1227,6 +1232,16 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
             };
           }>;
         };
+        recordLlmTelemetry({
+          provider: "gemini",
+          model: targetModel,
+          promptTokens:
+            payload.usageMetadata?.promptTokenCount ?? Math.ceil(promptText.length / 4),
+          completionTokens: payload.usageMetadata?.candidatesTokenCount ?? 0,
+          durationMs: Date.now() - attemptStartedAt,
+          ok: true,
+          action: "grounded-search",
+        });
         const candidate = payload.candidates?.[0];
         const summary =
           candidate?.content?.parts
