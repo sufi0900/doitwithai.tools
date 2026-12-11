@@ -60,7 +60,7 @@ export default function AiAutomationRoiCalculatorClient() {
         <div>
           <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
             <span>Team Members Performing Task</span>
-            <span className="text-indigo-600 dark:text-indigo-400">{teamMembers} people</span>
+            <span className="text-[#4361EE] dark:text-[#8ea2ff]">{teamMembers} people</span>
           </div>
           <input
             type="range"
@@ -68,13 +68,13 @@ export default function AiAutomationRoiCalculatorClient() {
             max={50}
             value={teamMembers}
             onChange={(e) => setTeamMembers(Number(e.target.value))}
-            className="w-full accent-indigo-600 dark:accent-indigo-500"
+            className="w-full accent-[#5271FF]"
           />
         </div>
         <div>
           <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
             <span>Manual Hours / Week per Person</span>
-            <span className="text-indigo-600 dark:text-indigo-400">{hoursPerWeekPerPerson} hrs/wk</span>
+            <span className="text-[#4361EE] dark:text-[#8ea2ff]">{hoursPerWeekPerPerson} hrs/wk</span>
           </div>
           <input
             type="range"
@@ -82,7 +82,7 @@ export default function AiAutomationRoiCalculatorClient() {
             max={35}
             value={hoursPerWeekPerPerson}
             onChange={(e) => setHoursPerWeekPerPerson(Number(e.target.value))}
-            className="w-full accent-indigo-600 dark:accent-indigo-500"
+            className="w-full accent-[#5271FF]"
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -140,15 +140,15 @@ export default function AiAutomationRoiCalculatorClient() {
             <div className="text-[11px] font-semibold uppercase text-emerald-800 dark:text-emerald-300">Net Annual Saved</div>
             <div className="mt-1 text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">${metrics.netAnnualSavingsUsd.toLocaleString()}</div>
           </div>
-          <div className="rounded-2xl border border-indigo-300 bg-indigo-50 p-4 dark:border-indigo-500/40 dark:bg-indigo-950/30">
-            <div className="text-[11px] font-semibold uppercase text-indigo-800 dark:text-indigo-300">ROI Multiple</div>
-            <div className="mt-1 text-2xl font-extrabold text-indigo-700 dark:text-indigo-300">{metrics.roiMultiple}x</div>
+          <div className="rounded-2xl border border-[#5271FF]/35 bg-[#5271FF]/10 p-4 dark:border-[#5271FF]/40 dark:bg-[#5271FF]/15">
+            <div className="text-[11px] font-semibold uppercase text-[#4361EE] dark:text-[#9aabff]">ROI Multiple</div>
+            <div className="mt-1 text-2xl font-extrabold text-[#4361EE] dark:text-[#9aabff]">{metrics.roiMultiple}x</div>
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-3 dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase text-indigo-700 dark:text-indigo-300">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase text-[#4361EE] dark:text-[#9aabff]">
               Executive AI Automation ROI Summary Memo
             </span>
             <button
@@ -159,7 +159,7 @@ export default function AiAutomationRoiCalculatorClient() {
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
               }}
-              className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white"
+              className="rounded-lg bg-[#5271FF] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4361EE]"
             >
               {copied ? "✓ Copied Memo" : "Copy ROI Memo"}
             </button>
