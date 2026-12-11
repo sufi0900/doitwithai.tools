@@ -19,6 +19,7 @@ const TRACKED_PREFIXES = [
   "/api/writer-workspace/",
   "/api/website-builder/",
   "/api/projects",
+  "/api/do-it-ai",
 ];
 
 let currentContext: ClientStudioTelemetryContext = {
@@ -33,6 +34,7 @@ export function inferStudioCategoryFromPath(pathname: string): string {
   if (pathname.startsWith("/studio/writer") || pathname.startsWith("/ai-content-writer")) {
     return "articles";
   }
+  if (pathname.startsWith("/studio/do-it-ai")) return "studio-ai-chat";
   if (pathname.startsWith("/studio/social")) return "social";
   if (pathname.startsWith("/studio/email")) return "email";
   if (pathname.startsWith("/studio/news")) return "news";

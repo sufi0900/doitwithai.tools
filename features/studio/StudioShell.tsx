@@ -437,11 +437,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const siteId = activeSite
-      ? isBrandProfileSite(activeSite)
-        ? "brand-free"
-        : activeSite.id
-      : "";
+    const siteId = activeSite?.id || "";
     const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
     const resourceId = params?.get("articleId") || params?.get("article") || params?.get("projectId") || params?.get("project") || "";
     setStudioTelemetryContext({

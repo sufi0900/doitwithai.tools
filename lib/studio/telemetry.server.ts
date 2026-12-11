@@ -139,7 +139,7 @@ function extractUserIdFromSupabaseSessionBlob(rawValue: string): string | null {
     if (Array.isArray(parsed) && typeof parsed[0] === "string") {
       return extractSubFromJwt(parsed[0]);
     }
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+    if (parsed && typeof parsed === "object") {
       if (typeof parsed.user?.id === "string" && UUID_RE.test(parsed.user.id)) {
         return parsed.user.id.toLowerCase();
       }
@@ -232,8 +232,12 @@ export function classifyRouteGroup(pathname: string): string {
 export function classifyScopeAndCategory(
   pathname: string,
   headerCategory?: TelemetryCategory | null,
+  siteId?: string,
 ): { scope: TelemetryScope; category: TelemetryCategory; defaultResourceId: string } {
-  // 1. Public AI Agents (Site Assistant & Do It AI public agent)
+  // 1. AI Agents: attribute Studio DoIt AI chat (with siteId or studio-ai-chat header) to Studio; otherwise Public Pool
+  if (pathname.startsWith("/api/do-it-ai") && (headerCategory === "studio-ai-chat" || Boolean(siteId))) {
+    return { scope: "studio", category: "studio-ai-chat", defaultResourceId: "studio-do-it-ai" };
+  }
   if (pathname.startsWith("/api/ai-assistant/") || pathname.startsWith("/api/do-it-ai")) {
     const slug = pathname.startsWith("/api/do-it-ai") ? "do-it-ai" : "site-assistant";
     return { scope: "public", category: "public-ai-agent", defaultResourceId: slug };
@@ -431,12 +435,13 @@ export async function runWithTelemetryContext<T>(
   const userId = trackHttp ? extractUserIdFromRequest(request) : "anonymous";
   const routeGroup = classifyRouteGroup(pathname);
   const headerCategory = sanitizeCategory(request.headers.get("x-studio-category"));
+  const siteId = sanitizeSiteId(
+    request.headers.get("x-studio-site-id") || url.searchParams.get("siteId"),
+  );
   const { scope, category, defaultResourceId } = classifyScopeAndCategory(
     pathname,
     headerCategory,
-  );
-  const siteId = sanitizeSiteId(
-    request.headers.get("x-studio-site-id") || url.searchParams.get("siteId"),
+    siteId,
   );
   const resourceId =
     sanitizeResourceId(
