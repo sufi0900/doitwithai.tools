@@ -16,6 +16,8 @@ import { browserAccounts } from "@/features/tools-workspace/supabase";
 import { WorkspaceMasterHub } from "./WorkspaceMasterHub";
 import { DoItAiThinkingCard } from "./DoItAiThinkingCard";
 import type { RichToolExecutionResult } from "@/app/api/do-it-ai/route";
+import { getWebsiteAccessToken } from "@/lib/supabase/browser";
+import AiFeedbackBar from "@/features/studio/AiFeedbackBar";
 
 type VisualCard = {
   id: string;
@@ -59,6 +61,7 @@ type ChatMessage = {
   role: "user" | "assistant";
   content: string;
   timestamp: string;
+  evalLogId?: string;
   followUpQuestions?: string[];
   visuals?: VisualCard[];
   prompts?: PromptCard[];
@@ -1008,9 +1011,12 @@ export default function DoItAiDashboardClient() {
     setIsLoading(true);
 
     try {
+      const accessToken = await getWebsiteAccessToken().catch(() => null);
+      const reqHeaders: Record<string, string> = { "Content-Type": "application/json" };
+      if (accessToken) reqHeaders.Authorization = `Bearer ${accessToken}`;
       const response = await fetch("/api/do-it-ai", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: reqHeaders,
         body: JSON.stringify({
           action: "chat",
           messages: updatedHistory.map((m) => ({
@@ -1021,6 +1027,7 @@ export default function DoItAiDashboardClient() {
       });
 
       const data = (await response.json()) as {
+        evalLogId?: string;
         reply?: string;
         followUpQuestions?: string[];
         visuals?: VisualCard[];
@@ -1046,6 +1053,7 @@ export default function DoItAiDashboardClient() {
           hour: "2-digit",
           minute: "2-digit",
         }),
+        evalLogId: data.evalLogId,
         followUpQuestions: data.followUpQuestions || [],
         visuals: data.visuals || [],
         prompts: data.prompts || [],
@@ -1859,6 +1867,8 @@ export default function DoItAiDashboardClient() {
                               </div>
                             </div>
                           )}
+
+                          <AiFeedbackBar evalLogId={msg.evalLogId} compact />
 
                           {/* 7. Clickable Follow-Up Question Chips */}
                           {msg.followUpQuestions &&
