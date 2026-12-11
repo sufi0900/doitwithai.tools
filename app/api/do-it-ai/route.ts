@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { logAiAgentTurn } from "@/lib/studio/ai-eval-logger.server";
 import { z } from "zod";
 import {
   getGeminiClient,
@@ -1096,6 +1097,12 @@ export async function OPTIONS() {
 }
 
 export async function POST(request: NextRequest) {
+  const startedAt = Date.now();
+  const isStudioMode =
+    Boolean(request.headers.get("x-studio-site-id")) ||
+    request.headers.get("x-studio-category") === "studio-ai-chat";
+  const resolvedAgentType = isStudioMode ? "studio_ai" : "public_ai";
+  let capturedUserQuery = "";
   try {
     const body = (await request.json()) as {
       action?: "chat" | "execute_tool";
@@ -1133,6 +1140,7 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    capturedUserQuery = lastUserMessage;
 
     // INTENT A: Greeting / "Where to start?"
     if (isGreetingOrStarterQuery(lastUserMessage)) {
@@ -1371,9 +1379,34 @@ Write a comprehensive, high-value, hyperlinked response answering "${lastUserMes
       });
     }
 
+    const responseMode = wantsPrompts
+      ? "prompts"
+      : wantsImages
+        ? "visuals"
+        : wantsToolExecution
+          ? "tool_execution"
+          : "learning_dashboard";
+    const evalLogId = logAiAgentTurn({
+      agentType: resolvedAgentType,
+      routePath: "/api/do-it-ai",
+      request,
+      userQuery: lastUserMessage,
+      aiReply: replyText,
+      model: getGeminiModel("DO_IT_AI"),
+      provider: "gemini",
+      latencyMs: Date.now() - startedAt,
+      status: "ok",
+      contextMeta: {
+        mode: responseMode,
+        historyLength: memoryWindow.length,
+        mountedToolSlug: primaryTool?.slug || null,
+      },
+    });
+
     return NextResponse.json(
       {
         ok: true,
+        evalLogId,
         mode: wantsPrompts
           ? "prompts"
           : wantsImages
@@ -1398,13 +1431,24 @@ Write a comprehensive, high-value, hyperlinked response answering "${lastUserMes
       { headers: CORS_HEADERS },
     );
   } catch (err) {
+    const errMsg =
+      err instanceof Error
+        ? err.message
+        : "Could not process Do It AI request.";
+    if (capturedUserQuery) {
+      logAiAgentTurn({
+        agentType: resolvedAgentType,
+        routePath: "/api/do-it-ai",
+        request,
+        userQuery: capturedUserQuery,
+        aiReply: errMsg,
+        latencyMs: Date.now() - startedAt,
+        status: "error",
+        errorCode: "DO_IT_AI_ERROR",
+      });
+    }
     return NextResponse.json(
-      {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Could not process Do It AI request.",
-      },
+      { error: errMsg },
       { status: 500, headers: CORS_HEADERS },
     );
   }
