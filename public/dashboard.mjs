@@ -6,6 +6,7 @@ const formatDate = (value, formatter = shortDate) => formatter.format(new Date(v
 const descriptions = {
   overview: ["Overview", "Executive summary of accounts, workspaces, content output, and global API & LLM activity."],
   "api-llm": ["API & LLM Telemetry", "Global HTTP, LLM, and AI image activity, minute-by-minute live history, models, and top routes."],
+  "ai-agents": ["AI Agents Evaluation", "Privacy-safe AI chat logs (30-day retention), automatic Watchdog mistake flags, and owner triage across Public, Studio, and Article AI."],
   tools: ["Public Tools", "Public Pool free tools usage, recorded runs, and Public AI Agent activity."],
   accounts: ["Accounts", "Search users, compare workspace activity, and inspect websites, brand profiles, articles, and social posts."],
 };
@@ -17,6 +18,10 @@ let snapshot;
 let pendingRequest;
 let activeView = "overview";
 let activeApiTab = "live";
+let activeEvalAgent = "all";
+let activeEvalFilter = "all";
+let activeEvalPage = 1;
+let evalRequest;
 let accountRequest;
 let searchDebounce;
 const accountPageId = /^\/accounts\/([a-f0-9-]+)$/.exec(location.pathname)?.[1];
@@ -636,6 +641,14 @@ function link(label, href, className = "inline-link") {
   return anchor;
 }
 
+function button(label, handler, disabled = false) {
+  const item = element("button", label, "inline-link");
+  item.type = "button";
+  item.disabled = disabled;
+  item.addEventListener("click", handler);
+  return item;
+}
+
 function detailSection(id, title, content, subtitle) {
   const section = element("section", undefined, "panel account-section");
   section.id = id;
@@ -661,7 +674,7 @@ function detailPager(base, site, page, total, tab = "overview") {
 const workspaceLabels = {
   overview: "Overview", writer: "Articles", social: "Social Posts", email: "Email", news: "News",
   keywords: "Keywords", "on-page": "On-Page", technical: "Technical", "off-page": "Off-Page",
-  builder: "Website Builder", usage: "API & Credits",
+  builder: "Website Builder", "ai-chats": "AI Chats", usage: "API & Credits",
 };
 
 function workspaces(content) {
@@ -678,6 +691,250 @@ function workspaces(content) {
     panels.append(panel);
   }
   return [nav, panels];
+}
+
+
+const agentLabels = {
+  public_ai: "Public AI",
+  studio_ai: "Studio AI",
+  article_ai: "Article AI",
+};
+
+const reviewTone = {
+  unreviewed: "neutral",
+  good: "published",
+  mistake: "trashed",
+  fixed: "written",
+};
+
+function renderWatchdogFlags(flags) {
+  const list = Array.isArray(flags) ? flags : [];
+  if (!list.length) return element("span", "Clean", "muted");
+  const wrap = element("div", undefined, "eval-flags-cell");
+  for (const flag of list) {
+    wrap.append(pill(String(flag).replace(/_/g, " "), flag === "user_thumbs_down" || flag === "provider_error" ? "trashed" : "in-progress"));
+  }
+  return wrap;
+}
+
+function openEvalDetailModal(item, onUpdated) {
+  const dialog = $("eval-detail");
+  if (!dialog) return;
+  $("eval-detail-title").textContent = (agentLabels[item.agentType] || item.agentType) + " · " + (item.routePath || "AI Turn");
+  $("eval-detail-subtitle").textContent = [
+    item.userEmail || (item.userId ? "User " + item.userId.slice(0, 8) : "Anonymous visitor"),
+    item.createdAt ? accountDate.format(new Date(item.createdAt)) + " PKT" : "",
+    item.latencyMs ? integer.format(item.latencyMs) + " ms" : "",
+  ].filter(Boolean).join(" · ");
+
+  const body = $("eval-detail-body");
+  body.replaceChildren();
+
+  const meta = element("div", undefined, "eval-meta-strip");
+  meta.append(
+    pill(item.status === "error" ? "Error" : "OK", item.status === "error" ? "trashed" : "published"),
+    pill("Review: " + (item.reviewStatus || "unreviewed"), reviewTone[item.reviewStatus] || "neutral"),
+  );
+  if (item.model) meta.append(pill(item.model, "neutral"));
+  if (item.userFeedback === 1) meta.append(pill("👍 Helpful", "published"));
+  if (item.userFeedback === -1) meta.append(pill("👎 Thumbs Down", "trashed"));
+  if (item.errorCode) meta.append(pill(item.errorCode, "trashed"));
+  body.append(meta);
+
+  if (Array.isArray(item.watchdogFlags) && item.watchdogFlags.length) {
+    const flagBox = element("div", undefined, "eval-box");
+    flagBox.append(element("div", "Watchdog Flags", "eval-box-label"), renderWatchdogFlags(item.watchdogFlags));
+    body.append(flagBox);
+  }
+
+  const qBox = element("div", undefined, "eval-box");
+  qBox.append(element("div", "User Query (PII-Scrubbed)", "eval-box-label"), element("pre", item.userQuery || "(empty)"));
+  body.append(qBox);
+
+  const rBox = element("div", undefined, "eval-box");
+  rBox.append(element("div", "AI Reply (PII-Scrubbed Excerpt)", "eval-box-label"), element("pre", item.aiReply || "(empty)"));
+  body.append(rBox);
+
+  if (item.userFeedbackNote) {
+    const fbBox = element("div", undefined, "eval-box");
+    fbBox.append(element("div", "User Feedback Note", "eval-box-label"), element("pre", item.userFeedbackNote));
+    body.append(fbBox);
+  }
+
+  if (item.contextMeta && Object.keys(item.contextMeta).length) {
+    const ctxBox = element("div", undefined, "eval-box");
+    ctxBox.append(element("div", "Context Metadata", "eval-box-label"), element("pre", JSON.stringify(item.contextMeta, null, 2)));
+    body.append(ctxBox);
+  }
+
+  const form = element("form", undefined, "eval-triage-form");
+  const statusSelect = document.createElement("select");
+  for (const [val, label] of [
+    ["unreviewed", "Unreviewed"],
+    ["good", "Good Response"],
+    ["mistake", "Confirmed Mistake"],
+    ["fixed", "Fixed in Prompt / Code"],
+  ]) {
+    const opt = document.createElement("option");
+    opt.value = val;
+    opt.textContent = label;
+    if ((item.reviewStatus || "unreviewed") === val) opt.selected = true;
+    statusSelect.append(opt);
+  }
+  const noteInput = document.createElement("textarea");
+  noteInput.rows = 3;
+  noteInput.maxLength = 1000;
+  noteInput.placeholder = "Owner note (e.g., prompt fix needed, missing grounding, hallucinated link)…";
+  noteInput.value = item.reviewNote || "";
+
+  const saveBtn = element("button", "Save Triage", "top-btn");
+  saveBtn.type = "submit";
+  const feedbackMsg = element("span", "", "muted");
+  const row = element("div", undefined, "eval-triage-row");
+  row.append(statusSelect, saveBtn, feedbackMsg);
+  form.append(element("div", "Owner Triage", "eval-box-label"), noteInput, row);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    saveBtn.disabled = true;
+    feedbackMsg.textContent = "Saving…";
+    try {
+      const res = await fetch("/api/ai-evals/triage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: item.id,
+          reviewStatus: statusSelect.value,
+          reviewNote: noteInput.value,
+        }),
+      });
+      if (!res.ok) throw new Error("Save failed");
+      const updated = await res.json();
+      item.reviewStatus = updated.reviewStatus;
+      item.reviewNote = updated.reviewNote;
+      feedbackMsg.textContent = "Saved!";
+      if (typeof onUpdated === "function") onUpdated();
+    } catch {
+      feedbackMsg.textContent = "Could not save triage.";
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  body.append(form);
+  dialog.showModal();
+}
+
+function renderAiEvalsTable(items, emptyMessage, onUpdated) {
+  return table(
+    ["Time (PKT)", "Agent", "User", "Query (PII-scrubbed)", "Watchdog", "Feedback", "Review", "Action"],
+    (items ?? []).map((item) => {
+      const inspectBtn = button("Inspect", () => openEvalDetailModal(item, onUpdated));
+      const queryEl = element("div", item.userQuery || "—", "eval-query-preview");
+      queryEl.title = item.userQuery || "";
+      const userCell = item.userId
+        ? link(item.userName || item.userEmail || item.userId.slice(0, 8), "/accounts/" + encodeURIComponent(item.userId))
+        : element("span", "Anonymous", "muted");
+      const fbCell = item.userFeedback === 1
+        ? pill("👍", "published")
+        : item.userFeedback === -1
+          ? pill("👎", "trashed")
+          : element("span", "—", "muted");
+      return [
+        item.createdAt ? accountDate.format(new Date(item.createdAt)) : "—",
+        pill(agentLabels[item.agentType] || item.agentType, "neutral"),
+        userCell,
+        queryEl,
+        renderWatchdogFlags(item.watchdogFlags),
+        fbCell,
+        pill(item.reviewStatus || "unreviewed", reviewTone[item.reviewStatus] || "neutral"),
+        inspectBtn,
+      ];
+    }),
+    emptyMessage,
+  );
+}
+
+async function loadAiEvals(page = 1) {
+  activeEvalPage = page;
+  evalRequest?.abort();
+  const controller = new AbortController();
+  evalRequest = controller;
+  set("ai-agents-list", element("p", "Loading AI evaluation logs…", "empty"));
+  set("ai-agents-pager");
+  try {
+    const params = new URLSearchParams({
+      agent: activeEvalAgent,
+      filter: activeEvalFilter,
+      page: String(page),
+    });
+    const res = await fetch("/api/ai-evals?" + params, { signal: controller.signal });
+    if (!res.ok) throw new Error("Unavailable");
+    const data = await res.json();
+    if (evalRequest !== controller) return;
+
+    const s = data.summary || {};
+    const byAgent = new Map((s.byAgent || []).map((a) => [a.agentType, a]));
+    const pub = byAgent.get("public_ai") || {};
+    const stu = byAgent.get("studio_ai") || {};
+    const art = byAgent.get("article_ai") || {};
+
+    const cards = [
+      ["Total AI Turns (30d)", s.totalTurns ?? 0, `Public ${integer.format(pub.total ?? 0)} · Studio ${integer.format(stu.total ?? 0)} · Article ${integer.format(art.total ?? 0)}`, "activity-mark"],
+      ["Watchdog Flagged", s.flaggedTurns ?? 0, `${integer.format(s.errorTurns ?? 0)} provider errors`, "paying-mark"],
+      ["User Thumbs Down", s.thumbsDownTurns ?? 0, "Auto-escalated for review", "paying-mark"],
+      ["Confirmed Mistakes", s.mistakeTurns ?? 0, `${integer.format(s.reviewedTurns ?? 0)} turns reviewed`, "accounts-mark"],
+    ];
+    set("ai-agents-metrics", ...cards.map(buildMetricCard));
+
+    const emptyMsg = data.migrationRequired
+      ? "Run Supabase migration 20261211020000_ai_agent_eval_logs.sql to activate privacy-safe AI evaluation logging."
+      : "No AI chat turns match this agent and filter yet.";
+    set("ai-agents-list", renderAiEvalsTable(data.items, emptyMsg, () => void loadAiEvals(activeEvalPage)));
+
+    const pager = element("div", undefined, "pager");
+    if (page > 1) pager.append(button("← Previous", () => void loadAiEvals(page - 1)));
+    pager.append(element("span", "Page " + integer.format(page)));
+    if (data.hasMore) pager.append(button("Next →", () => void loadAiEvals(page + 1)));
+    set("ai-agents-pager", pager);
+  } catch {
+    if (evalRequest !== controller || controller.signal.aborted) return;
+    set("ai-agents-list", element("p", "Could not load AI evaluation logs. ", "empty"), button("Retry", () => void loadAiEvals(page)));
+  }
+}
+
+function buildAccountAiChatsSection(userId, siteId = null) {
+  const container = element("div");
+  const refreshBtn = button("Refresh AI Chats", () => void loadScoped());
+  const head = element("div", undefined, "eval-filter-bar");
+  head.append(refreshBtn);
+  const host = element("div");
+  host.append(element("p", "Loading privacy-safe AI chat logs…", "empty"));
+  container.append(head, host);
+
+  async function loadScoped() {
+    host.replaceChildren(element("p", "Loading privacy-safe AI chat logs…", "empty"));
+    try {
+      const q = new URLSearchParams({ userId, page: "1" });
+      if (siteId) q.set("siteId", siteId);
+      const res = await fetch("/api/ai-evals?" + q);
+      if (!res.ok) throw new Error("Failed");
+      const data = await res.json();
+      const emptyMsg = data.migrationRequired
+        ? "Run Supabase migration 20261211020000_ai_agent_eval_logs.sql to view AI chats here."
+        : "No AI chat turns recorded for this " + (siteId ? "website" : "account") + " in the last 30 days.";
+      host.replaceChildren(renderAiEvalsTable(data.items, emptyMsg, () => void loadScoped()));
+    } catch {
+      host.replaceChildren(element("p", "Could not load AI chat logs.", "empty"));
+    }
+  }
+  void loadScoped();
+  return detailSection(
+    siteId ? "site-ai-chats" : "account-ai-chats",
+    siteId ? "Website AI Agent Chats (30 days)" : "User AI Agent Chats (30 days)",
+    container,
+    "PII-scrubbed Public, Studio, and Article AI turns · Click Inspect to review & triage",
+  );
 }
 
 function selectWorkspace() {
@@ -999,6 +1256,7 @@ function renderSitePage(data, base, page) {
     "on-page": [seoSection(data, ["on-page"], "On-page activity", [["Saved audits", siteActivity.onPageAudits]])],
     technical: [seoSection(data, ["technical"], "Technical activity", [["Saved audits", siteActivity.technicalAudits]])],
     "off-page": [seoSection(data, ["off-page", "outreach"], "Off-page activity", [["Backlink records", siteActivity.backlinks], ["Outreach records", siteActivity.outreach]])],
+    "ai-chats": [buildAccountAiChatsSection(accountPageId, website.id)],
     usage: [
       workspaceCards([
         ["Site HTTP reqs (30d)", siteTel?.httpRequests30d ?? 0],
@@ -1176,6 +1434,7 @@ function renderAccountPage(data, base, page) {
       ]), "No Builder projects on this page.")),
       detailPager(base, null, page, data.builderTotal, "builder"),
     ],
+    "ai-chats": [buildAccountAiChatsSection(accountPageId, null)],
     usage: [
       workspaceCards(usageCards),
       detailSection(
@@ -1394,7 +1653,7 @@ async function loadAccounts(page) {
 function showView() {
   const hash = location.hash.slice(1);
   const live = snapshot?.mode === "live";
-  activeView = Object.hasOwn(descriptions, hash) && (live || hash !== "api-llm") ? hash : "overview";
+  activeView = Object.hasOwn(descriptions, hash) && (live || (hash !== "api-llm" && hash !== "ai-agents")) ? hash : "overview";
   if (live && activeView !== "accounts") {
     accountRequest?.abort();
     set("account-list");
@@ -1412,7 +1671,7 @@ function showView() {
   const showRange = Boolean(snapshot) && activeView === "overview" && (!live || Boolean(snapshot.dailySeries?.length));
   $("range-control").hidden = !showRange;
   document.querySelectorAll("[data-nav]").forEach((navLink) => {
-    navLink.hidden = !live && navLink.dataset.nav === "api-llm";
+    navLink.hidden = !live && (navLink.dataset.nav === "api-llm" || navLink.dataset.nav === "ai-agents");
     if (navLink.dataset.nav === activeView) navLink.setAttribute("aria-current", "page");
     else navLink.removeAttribute("aria-current");
   });
@@ -1420,6 +1679,7 @@ function showView() {
   if (snapshot) {
     if (activeView === "overview") renderOverview();
     if (activeView === "api-llm" && live) renderApiLlm();
+    if (activeView === "ai-agents" && live) void loadAiEvals(1);
     if (activeView === "accounts") {
       if (live) void loadAccounts(1);
       else renderAccounts();
@@ -1497,6 +1757,26 @@ $("refresh-metrics").addEventListener("click", () => {
 $("refresh-live-timeline")?.addEventListener("click", () => void loadOverview(true));
 document.querySelectorAll("[data-api-tab]").forEach((btn) => {
   btn.addEventListener("click", () => selectApiSubtab(btn.dataset.apiTab));
+});
+$("refresh-ai-evals")?.addEventListener("click", () => void loadAiEvals(activeEvalPage));
+document.querySelectorAll("[data-eval-agent]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeEvalAgent = btn.dataset.evalAgent || "all";
+    document.querySelectorAll("[data-eval-agent]").forEach((b) => {
+      if (b.dataset.evalAgent === activeEvalAgent) b.setAttribute("aria-current", "location");
+      else b.removeAttribute("aria-current");
+    });
+    void loadAiEvals(1);
+  });
+});
+document.querySelectorAll("[data-eval-filter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeEvalFilter = btn.dataset.evalFilter || "all";
+    document.querySelectorAll("[data-eval-filter]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.evalFilter === activeEvalFilter);
+    });
+    void loadAiEvals(1);
+  });
 });
 
 $("live-account-search")?.addEventListener("input", () => {
