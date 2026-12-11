@@ -251,6 +251,112 @@ function renderPlanMixBar(containerId, planEntries, footerEntry) {
   set(containerId, mix);
 }
 
+const TELEMETRY_SCOPE_LABELS = {
+  public: "Public Pool (Public AI Agent & Free Tools)",
+  studio: "Studio (Studio AI Agent & Workbenches)",
+  system: "System / Auth / Platform",
+};
+
+const TELEMETRY_CATEGORY_LABELS = {
+  articles: "Articles (Writer)",
+  social: "Social Media",
+  "studio-ai-chat": "Studio AI Agent Chat",
+  "public-ai-agent": "Public AI Agent Chat",
+  "public-tools": "Public Free Tools",
+  keywords: "Keyword Research",
+  "on-page": "On-Page SEO",
+  technical: "Technical SEO",
+  "off-page": "Off-Page & Backlinks",
+  email: "Email Marketing",
+  news: "News / Blog",
+  "website-builder": "Website Builder",
+  "image-gen": "AI Image Generation",
+  other: "Other / General",
+};
+
+function formatUsdMicros(micros) {
+  const n = Number(micros) || 0;
+  return n > 0 ? dollars.format(n / 1000000) : "$0.00";
+}
+
+function formatScopeLabel(scope) {
+  return TELEMETRY_SCOPE_LABELS[scope] ?? scope;
+}
+
+function formatCategoryLabel(category) {
+  return TELEMETRY_CATEGORY_LABELS[category] ?? category;
+}
+
+function renderScopeTable(byScope, emptyMessage) {
+  return table(
+    ["Pool / Scope", "HTTP reqs", "LLM calls", "Image calls", "Tokens", "Est. cost"],
+    (byScope ?? []).map((row) => [
+      element("strong", formatScopeLabel(row.scope)),
+      integer.format(row.httpRequests),
+      integer.format(row.llmCalls),
+      integer.format(row.imageCalls ?? 0),
+      integer.format(row.tokens),
+      formatUsdMicros(row.usdMicros),
+    ]),
+    emptyMessage,
+  );
+}
+
+function renderCategoryTable(byCategory, emptyMessage) {
+  return table(
+    ["Category", "HTTP reqs", "LLM calls", "Image calls", "Tokens", "Est. cost"],
+    (byCategory ?? []).map((row) => [
+      element("strong", formatCategoryLabel(row.category)),
+      integer.format(row.httpRequests),
+      integer.format(row.llmCalls),
+      integer.format(row.imageCalls ?? 0),
+      integer.format(row.tokens),
+      formatUsdMicros(row.usdMicros),
+    ]),
+    emptyMessage,
+  );
+}
+
+function renderResourceUsageTable(byResource, emptyMessage) {
+  return table(
+    ["Article / Resource ID", "Category", "HTTP reqs", "LLM calls", "Image calls", "Tokens", "Est. cost"],
+    (byResource ?? []).map((row) => [
+      element("strong", row.resourceId),
+      pill(formatCategoryLabel(row.category), "neutral"),
+      integer.format(row.httpRequests ?? 0),
+      integer.format(row.llmCalls ?? 0),
+      integer.format(row.imageCalls ?? 0),
+      integer.format(row.tokens ?? 0),
+      formatUsdMicros(row.usdMicros ?? 0),
+    ]),
+    emptyMessage,
+  );
+}
+
+function indexBySite(bySite) {
+  const map = new Map();
+  for (const item of bySite ?? []) {
+    map.set(String(item.siteId || "").toLowerCase(), item);
+  }
+  return map;
+}
+
+function indexByResource(byResource) {
+  const map = new Map();
+  for (const item of byResource ?? []) {
+    const key = String(item.resourceId || "");
+    if (!key) continue;
+    const prev = map.get(key) || { httpRequests: 0, llmCalls: 0, imageCalls: 0, tokens: 0, usdMicros: 0 };
+    prev.httpRequests += Number(item.httpRequests) || 0;
+    prev.llmCalls += Number(item.llmCalls) || 0;
+    prev.imageCalls += Number(item.imageCalls) || 0;
+    prev.tokens += Number(item.tokens) || 0;
+    prev.usdMicros += Number(item.usdMicros) || 0;
+    map.set(key, prev);
+  }
+  return map;
+}
+
 function renderLiveUsage() {
   const { toolBreakdown, agency } = snapshot.usage;
   set("live-tools", table(["Tool", "Runs"], toolBreakdown.map(({ id, runs }) => [
@@ -261,12 +367,17 @@ function renderLiveUsage() {
   const t = snapshot.telemetry;
   const rows = [
     ...(t && t.configured ? [
-      ["Cloudflare HTTP requests (24h)", integer.format(t.httpRequests24h)],
-      ["Cloudflare HTTP requests (30d)", integer.format(t.httpRequests30d)],
+      ...(t.edgeRequests30d > 0 ? [
+        ["Website total Edge HTTP (24h)", integer.format(t.edgeRequests24h)],
+        ["Website total Edge HTTP (30d)", integer.format(t.edgeRequests30d)],
+      ] : []),
+      ["Tracked API & Studio HTTP (24h)", integer.format(t.httpRequests24h)],
+      ["Tracked API & Studio HTTP (30d)", integer.format(t.httpRequests30d)],
       ["LLM API calls (24h)", integer.format(t.llmCalls24h)],
       ["LLM API calls (30d)", integer.format(t.llmCalls30d)],
+      ["AI Image calls (30d)", integer.format(t.imageCalls30d ?? 0)],
       ["LLM tokens (30d)", integer.format(t.llmTokens30d)],
-      ["Est. LLM cost (30d)", t.llmUsdMicros30d > 0 ? dollars.format(t.llmUsdMicros30d / 1000000) : "$0.00"],
+      ["Est. AI cost (30d)", formatUsdMicros(t.llmUsdMicros30d)],
     ] : []),
     ["Token ledger entries", integer.format(agency.tokenEntries)],
     ["Recorded tokens", integer.format(agency.totalTokens)],
@@ -282,12 +393,37 @@ function renderLiveUsage() {
     row.append(element("span", label), element("strong", formatted, "summary-value"));
     list.append(row);
   }
-  if (!t || !t.configured) {
+  if (t && !t.configured) {
     const note = element("li");
     note.append(element("span", "Analytics Engine Telemetry"), element("strong", "Add CF_ANALYTICS_API_TOKEN secret", "summary-value"));
     list.append(note);
   }
   set("live-agency", list);
+
+  const liveUsageGrid = $("live-usage");
+  if (liveUsageGrid && t && t.configured) {
+    let telHost = $("live-telemetry-grid");
+    if (!telHost) {
+      telHost = element("div", undefined, "overview-grid summary-grid");
+      telHost.id = "live-telemetry-grid";
+      liveUsageGrid.insertAdjacentElement("afterend", telHost);
+    }
+    telHost.hidden = false;
+    telHost.replaceChildren(
+      detailSection(
+        "live-telemetry-scope",
+        "Public Pool vs. Studio API & LLM usage (30 days)",
+        renderScopeTable(t.byScope, "No scope-attributed telemetry recorded in the last 30 days yet."),
+        "Separates Public AI Agent & Free Tools from Studio AI Agent & Workbenches",
+      ),
+      detailSection(
+        "live-telemetry-category",
+        "Global API, LLM & Image usage by category (30 days)",
+        renderCategoryTable(t.byCategory, "No category-attributed telemetry recorded in the last 30 days yet."),
+        "Aggregated from Cloudflare Workers Analytics Engine (zero Supabase write overhead)",
+      ),
+    );
+  }
 }
 
 function renderLiveBilling() {
@@ -525,20 +661,39 @@ function renderSocialPostsSection(data, emailOnly = false) {
   return sections;
 }
 
-function renderArticlesTable(articles, emptyMessage) {
+function formatResourceBadge(usage) {
+  if (!usage) return "—";
+  const parts = [];
+  if (usage.llmCalls > 0) parts.push(integer.format(usage.llmCalls) + " LLM");
+  if (usage.imageCalls > 0) parts.push(integer.format(usage.imageCalls) + " Img");
+  if (usage.tokens > 0) parts.push(integer.format(usage.tokens) + " tok");
+  if (!parts.length && usage.httpRequests > 0) parts.push(integer.format(usage.httpRequests) + " req");
+  return parts.length ? parts.join(" · ") : "—";
+}
+
+function renderArticlesTable(articles, emptyMessage, resourceMap = null) {
   const hasRich = articles.some((a) => a.status !== undefined || a.wordCount !== undefined || a.keyword !== undefined);
+  const lookup = (item) => {
+    if (!resourceMap) return null;
+    const key = item.id ?? item.projectId ?? "";
+    return key ? resourceMap.get(String(key)) ?? null : null;
+  };
   if (!hasRich) {
     return table(
-      ["Article title", "Last saved (PKT)"],
-      articles.map((item) => [
-        element("strong", item.title ?? "Untitled Writer project"),
-        accountDate.format(new Date(item.at ?? item.savedAt)),
-      ]),
+      resourceMap ? ["Article title", "API / LLM (30d)", "Last saved (PKT)"] : ["Article title", "Last saved (PKT)"],
+      articles.map((item) => {
+        const cols = [element("strong", item.title ?? "Untitled Writer project")];
+        if (resourceMap) cols.push(formatResourceBadge(lookup(item)));
+        cols.push(accountDate.format(new Date(item.at ?? item.savedAt)));
+        return cols;
+      }),
       emptyMessage,
     );
   }
   return table(
-    ["Article & keyword", "Status", "Words", "Workspace", "Last saved (PKT)"],
+    resourceMap
+      ? ["Article & keyword", "Status", "Words", "Workspace", "API / LLM (30d)", "Last saved (PKT)"]
+      : ["Article & keyword", "Status", "Words", "Workspace", "Last saved (PKT)"],
     articles.map((item) => {
       const titleBox = element("div", undefined, "title-cell");
       titleBox.append(element("strong", item.title ?? "Untitled Writer project"));
@@ -546,13 +701,15 @@ function renderArticlesTable(articles, emptyMessage) {
       const wsCell = element("div", undefined, "count-chips");
       wsCell.append(workspaceBadge(item.workspaceType));
       if (item.workspaceName) wsCell.append(element("span", item.workspaceName, "user-sub"));
-      return [
+      const cols = [
         titleBox,
         statusPill(item.status),
         item.wordCount ? integer.format(item.wordCount) : "—",
         wsCell,
-        accountDate.format(new Date(item.at)),
       ];
+      if (resourceMap) cols.push(formatResourceBadge(lookup(item)));
+      cols.push(accountDate.format(new Date(item.at)));
+      return cols;
     }),
     emptyMessage,
   );
@@ -630,12 +787,31 @@ function renderSitePage(data, base, page) {
   const scope = (tab) => base + "?" + new URLSearchParams({ site: website.id, page }) + "#" + tab;
   const pager = (tab, total) => detailPager(base, website.id, page, total, tab);
   const socialCount = (data.socialPosts?.length ?? 0) || data.channels.reduce((s, c) => s + c.studioDrafts + c.writerCopies, 0);
+  const siteTel = data.telemetry?.siteTelemetry ?? null;
+  const siteResources = siteTel?.byResource ?? [];
+  const siteArticleResources = siteResources.filter((r) => r.category === "articles");
+  const siteArticleCat = (siteTel?.byCategory ?? []).find((c) => c.category === "articles");
+  const resourceMap = indexByResource(siteResources);
 
   return workspaces({
     overview: [
       workspaceCards(isProfile
-        ? [["Workspace type", "Brand Profile"], ["Articles", website.articles], ["Social posts", socialCount], ["Saved keywords", website.keywords]]
-        : [["Sitemap URLs", website.urls], ["Articles", website.articles], ["Social posts", socialCount], ["Saved keywords", website.keywords]]),
+        ? [
+            ["Workspace type", "Brand Profile"],
+            ["Articles", website.articles],
+            ["Social posts", socialCount],
+            ["Site LLM calls (30d)", siteTel?.llmCalls30d ?? 0],
+            ["Site HTTP reqs (30d)", siteTel?.httpRequests30d ?? 0],
+            ["Site Tokens (30d)", siteTel?.llmTokens30d ?? 0],
+          ]
+        : [
+            ["Sitemap URLs", website.urls],
+            ["Articles", website.articles],
+            ["Social posts", socialCount],
+            ["Site LLM calls (30d)", siteTel?.llmCalls30d ?? 0],
+            ["Site HTTP reqs (30d)", siteTel?.httpRequests30d ?? 0],
+            ["Site Tokens (30d)", siteTel?.llmTokens30d ?? 0],
+          ]),
       detailSection("site-overview", "Workspace breakdown", table(["Workspace area", "Saved records"], [
         [link("Articles (Writer)", scope("writer")), integer.format(website.articles)],
         [link("Social Posts", scope("social")), integer.format(socialCount)],
@@ -646,9 +822,40 @@ function renderSitePage(data, base, page) {
           [link("Off-Page & Outreach", scope("off-page")), integer.format(siteActivity.backlinks + siteActivity.outreach)],
         ] : []),
       ], "")),
+      detailSection(
+        "site-telemetry-categories",
+        "Website API, LLM & Image usage by category (30 days)",
+        renderCategoryTable(
+          siteTel?.byCategory,
+          !data.telemetry?.configured
+            ? "Add read-only CF_ANALYTICS_API_TOKEN secret to Studio Admin Worker to load per-website telemetry."
+            : "No category-level API or LLM calls recorded for this website in the last 30 days yet.",
+        ),
+        "Breaks down Articles, Social, Studio AI Chat, SEO, Email, News, Website Builder, and Image Gen for this workspace",
+      ),
     ],
     writer: [
-      detailSection("site-articles", "Articles for this workspace", renderArticlesTable(articles, "No linked articles on this page.")),
+      workspaceCards([
+        ["Saved articles", website.articles],
+        ["Articles LLM calls (30d)", siteArticleCat?.llmCalls ?? 0],
+        ["Articles Image calls (30d)", siteArticleCat?.imageCalls ?? 0],
+        ["Articles Tokens (30d)", siteArticleCat?.tokens ?? 0],
+        ["Articles Est. cost (30d)", formatUsdMicros(siteArticleCat?.usdMicros ?? 0)],
+      ]),
+      detailSection(
+        "site-articles",
+        "Articles for this workspace",
+        renderArticlesTable(articles, "No linked articles on this page.", resourceMap),
+      ),
+      detailSection(
+        "site-article-telemetry",
+        "Per-article API & LLM usage (30 days)",
+        renderResourceUsageTable(
+          siteArticleResources,
+          "No per-article LLM or image calls recorded for this website in the last 30 days yet.",
+        ),
+        "Individual article-level LLM calls, image calls, tokens, and estimated cost",
+      ),
       pager("writer", website.articles),
     ],
     social: renderSocialPostsSection(data, false),
@@ -660,7 +867,27 @@ function renderSitePage(data, base, page) {
     "on-page": [seoSection(data, ["on-page"], "On-page activity", [["Saved audits", siteActivity.onPageAudits]])],
     technical: [seoSection(data, ["technical"], "Technical activity", [["Saved audits", siteActivity.technicalAudits]])],
     "off-page": [seoSection(data, ["off-page", "outreach"], "Off-page activity", [["Backlink records", siteActivity.backlinks], ["Outreach records", siteActivity.outreach]])],
-    usage: [workspaceCards([["Recorded LLM entries for this workspace", siteActivity.modelEntries]])],
+    usage: [
+      workspaceCards([
+        ["Site HTTP reqs (30d)", siteTel?.httpRequests30d ?? 0],
+        ["Site HTTP reqs (24h)", siteTel?.httpRequests24h ?? 0],
+        ["Site LLM calls (30d)", siteTel?.llmCalls30d ?? 0],
+        ["Site Image calls (30d)", siteTel?.imageCalls30d ?? 0],
+        ["Site Tokens (30d)", siteTel?.llmTokens30d ?? 0],
+        ["Site Est. cost (30d)", formatUsdMicros(siteTel?.llmUsdMicros30d ?? 0)],
+        ["Supabase ledger entries", siteActivity.modelEntries],
+      ]),
+      detailSection(
+        "site-usage-categories",
+        "Website usage by category (30 days)",
+        renderCategoryTable(siteTel?.byCategory, "No category-level telemetry recorded for this website yet."),
+      ),
+      detailSection(
+        "site-usage-resources",
+        "Per-article & resource usage (30 days)",
+        renderResourceUsageTable(siteResources, "No resource-level telemetry recorded for this website yet."),
+      ),
+    ],
   });
 }
 
@@ -675,7 +902,13 @@ function renderAccountPage(data, base, page) {
   const accountArticles = data.articles ?? data.titles;
 
   const acctTel = data.telemetry;
+  const siteTelMap = indexBySite(acctTel?.bySite);
+  const allResources = acctTel?.byResource ?? [];
+  const articleResources = allResources.filter((r) => r.category === "articles");
+  const articleCat = (acctTel?.byCategory ?? []).find((c) => c.category === "articles");
+  const resourceMap = indexByResource(allResources);
   const effectiveLlmCalls = Math.max(Number(data.modelEntries) || 0, Number(acctTel?.llmCalls30d) || 0);
+
   const overviewSections = [
     workspaceCards([
       ["Connected websites", totalWebsites],
@@ -683,30 +916,41 @@ function renderAccountPage(data, base, page) {
       ["Active articles", totalArticles],
       ["Social drafts", totalSocial],
       ["LLM API calls (30d)", effectiveLlmCalls],
+      ["AI Image calls (30d)", acctTel?.imageCalls30d ?? 0],
       ["HTTP requests (30d)", acctTel?.httpRequests30d ?? 0],
+      ["LLM tokens (30d)", acctTel?.llmTokens30d ?? 0],
     ]),
     detailSection(
       "websites",
       "Connected websites",
       table(
-        ["Website", "Domain", "Sitemap URLs", "Articles", "Keywords"],
-        websitesOnly.map((site) => [
-          link(site.name ?? site.domain ?? "Unnamed site", base + "?" + new URLSearchParams({ site: site.id })),
-          site.domain ?? "—",
-          integer.format(site.urls),
-          integer.format(site.articles),
-          integer.format(site.keywords),
-        ]),
+        ["Website", "Domain", "Sitemap URLs", "Articles", "Keywords", "HTTP (30d)", "LLM / Img (30d)", "Tokens (30d)"],
+        websitesOnly.map((site) => {
+          const st = siteTelMap.get(String(site.id || "").toLowerCase());
+          const aiCalls = (st?.llmCalls ?? 0) + (st?.imageCalls ?? 0);
+          return [
+            link(site.name ?? site.domain ?? "Unnamed site", base + "?" + new URLSearchParams({ site: site.id })),
+            site.domain ?? "—",
+            integer.format(site.urls),
+            integer.format(site.articles),
+            integer.format(site.keywords),
+            st ? integer.format(st.httpRequests) : "0",
+            st ? integer.format(aiCalls) : "0",
+            st ? integer.format(st.tokens) : "0",
+          ];
+        }),
         "No connected websites on this page.",
       ),
-      integer.format(totalWebsites) + " website workspace" + (totalWebsites === 1 ? "" : "s"),
+      integer.format(totalWebsites) + " website workspace" + (totalWebsites === 1 ? "" : "s") + " · Click a website for per-category & per-article API analytics",
     ),
     detailSection(
       "brand-profiles",
       "Custom brand profiles (Website-free)",
       table(
-        ["Brand profile", "Niche", "Linked social accounts", "Articles", "Keywords"],
+        ["Brand profile", "Niche", "Linked social accounts", "Articles", "HTTP (30d)", "LLM / Img (30d)", "Tokens (30d)"],
         brandProfilesOnly.map((profile) => {
+          const st = siteTelMap.get(String(profile.id || "").toLowerCase());
+          const aiCalls = (st?.llmCalls ?? 0) + (st?.imageCalls ?? 0);
           const handles = profile.socialProfiles?.length
             ? profile.socialProfiles.map((sp) => sp.platform).join(", ")
             : "None added";
@@ -715,7 +959,9 @@ function renderAccountPage(data, base, page) {
             profile.niche ?? "General",
             handles,
             integer.format(profile.articles),
-            integer.format(profile.keywords),
+            st ? integer.format(st.httpRequests) : "0",
+            st ? integer.format(aiCalls) : "0",
+            st ? integer.format(st.tokens) : "0",
           ];
         }),
         "No website-free custom brand profiles created yet.",
@@ -731,10 +977,11 @@ function renderAccountPage(data, base, page) {
   const usageCards = [
     ...(data.plan ? [["Effective plan", data.plan]] : []),
     ["LLM API calls (30d)", effectiveLlmCalls],
+    ["AI Image calls (30d)", acctTel?.imageCalls30d ?? 0],
     ["HTTP requests (30d)", acctTel?.httpRequests30d ?? 0],
     ["HTTP requests (24h)", acctTel?.httpRequests24h ?? 0],
     ["LLM tokens (30d)", acctTel?.llmTokens30d ?? 0],
-    ["Est. LLM cost (30d)", acctTel?.llmUsdMicros30d ? dollars.format(acctTel.llmUsdMicros30d / 1000000) : "$0.00"],
+    ["Est. AI cost (30d)", formatUsdMicros(acctTel?.llmUsdMicros30d ?? 0)],
     ["Avg HTTP latency", acctTel?.avgHttpMs ? acctTel.avgHttpMs + " ms" : "—"],
   ];
   if (data.builderCredits) {
@@ -749,8 +996,25 @@ function renderAccountPage(data, base, page) {
         ["Active articles", totalArticles],
         ["Saved today", data.activity.writerCloudCopies.today],
         ...(wsSummary ? [["In Trash (7-day)", wsSummary.trashedArticles]] : []),
+        ["Articles LLM calls (30d)", articleCat?.llmCalls ?? 0],
+        ["Articles Image calls (30d)", articleCat?.imageCalls ?? 0],
+        ["Articles Tokens (30d)", articleCat?.tokens ?? 0],
+        ["Articles Est. cost (30d)", formatUsdMicros(articleCat?.usdMicros ?? 0)],
       ]),
-      detailSection("articles", "Writer articles", renderArticlesTable(accountArticles, "No articles saved yet.")),
+      detailSection(
+        "articles",
+        "Writer articles",
+        renderArticlesTable(accountArticles, "No articles saved yet.", resourceMap),
+      ),
+      detailSection(
+        "account-article-telemetry",
+        "Per-article API & LLM usage (30 days)",
+        renderResourceUsageTable(
+          articleResources,
+          "No per-article LLM or image calls recorded in the last 30 days yet.",
+        ),
+        "Individual article-level LLM calls, image calls, tokens, and estimated cost across all workspaces",
+      ),
       detailPager(base, null, page, data.activity.writerCloudCopies.total, "writer"),
     ],
     social: renderSocialPostsSection(data, false),
@@ -781,8 +1045,30 @@ function renderAccountPage(data, base, page) {
     usage: [
       workspaceCards(usageCards),
       detailSection(
+        "telemetry-scope",
+        "Public Pool vs. Studio usage (30 days)",
+        renderScopeTable(
+          acctTel?.byScope,
+          !acctTel || !acctTel.configured
+            ? "Add read-only CF_ANALYTICS_API_TOKEN secret to Studio Admin Worker to load scope telemetry."
+            : "No scope-attributed usage recorded in the last 30 days yet.",
+        ),
+        "Separates this user's Public AI Agent & Free Tools usage from Studio AI Agent & Workbenches",
+      ),
+      detailSection(
+        "telemetry-category",
+        "Usage by category across all workspaces (30 days)",
+        renderCategoryTable(
+          acctTel?.byCategory,
+          !acctTel || !acctTel.configured
+            ? "Add read-only CF_ANALYTICS_API_TOKEN secret to Studio Admin Worker to load category telemetry."
+            : "No category-attributed usage recorded in the last 30 days yet.",
+        ),
+        "Articles, Social Media, Studio AI Agent Chat, Public AI Agent Chat, SEO, Email, Website Builder, and AI Images",
+      ),
+      detailSection(
         "telemetry-models",
-        "Live LLM API usage by provider & model (30 days)",
+        "Live LLM & Image AI usage by provider & model (30 days)",
         table(
           ["Provider", "Model", "24h", "30d calls", "Prompt tokens", "Completion tokens", "Est. cost"],
           (acctTel?.models ?? []).map((m) => [
@@ -792,11 +1078,11 @@ function renderAccountPage(data, base, page) {
             integer.format(m.calls),
             integer.format(m.promptTokens),
             integer.format(m.completionTokens),
-            m.usdMicros > 0 ? dollars.format(m.usdMicros / 1000000) : "$0.00",
+            formatUsdMicros(m.usdMicros),
           ]),
           !acctTel || !acctTel.configured
             ? "Add read-only CF_ANALYTICS_API_TOKEN secret to Studio Admin Worker to load Cloudflare Analytics Engine telemetry."
-            : "No live LLM API calls recorded in the last 30 days yet.",
+            : "No live LLM or Image AI calls recorded in the last 30 days yet.",
         ),
         "Streamed from Cloudflare Workers Analytics Engine (zero Supabase write overhead)",
       ),
