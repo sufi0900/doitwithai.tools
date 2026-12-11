@@ -1,3 +1,4 @@
+import { runWithTelemetryScope } from "@/lib/studio/telemetry.server";
 // @ts-ignore Cloudflare provides this module at runtime.
 import { DurableObject } from "cloudflare:workers";
 import type { StudioKvBinding } from "@/lib/studio/cloudflare-bindings.server";
@@ -833,13 +834,27 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           body = compactGeneratePayload(body, job.step === "draft" && job.attempts > 1);
         }
         const request = new Request(`https://writer.internal${path}`, { ...init, body, headers });
-        if (path.endsWith("/research-atomic") && atomicRuntime) {
-          return atomicRuntime.atomicResearch(request);
-        }
-        if (generationRuntime) {
-          return generationRuntime.generate(request);
-        }
-        return Response.json({ error: `Unsupported DO writer route: ${path}` }, { status: 404 });
+        const siteId = job.project.writerWorkspace?.studioWebsite?.id || "";
+        return runWithTelemetryScope(
+          {
+            userId: job.owner,
+            scope: "studio",
+            category: "articles",
+            siteId,
+            resourceId: job.projectId,
+            routeGroup: "writer-api",
+            pathname: path,
+          },
+          async () => {
+            if (path.endsWith("/research-atomic") && atomicRuntime) {
+              return atomicRuntime.atomicResearch(request);
+            }
+            if (generationRuntime) {
+              return generationRuntime.generate(request);
+            }
+            return Response.json({ error: `Unsupported DO writer route: ${path}` }, { status: 404 });
+          },
+        );
       };
 
       const atomic = atomicRuntime
