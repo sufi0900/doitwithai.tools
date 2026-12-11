@@ -277,8 +277,12 @@ export default function StudioSocialClient() {
 
   const selectedDraft = useMemo(() => {
     if (!selectedSource) return null;
-    const drafts = socialDrafts(selectedSource.project);
-    return drafts.find((d) => d.channel === channel) || null;
+    try {
+      const drafts = socialDrafts(selectedSource.project);
+      return drafts.find((d) => d.channel === channel) || null;
+    } catch {
+      return null;
+    }
   }, [selectedSource, channel]);
 
   useEffect(() => {
@@ -422,8 +426,8 @@ export default function StudioSocialClient() {
       }
       if (!q) return true;
       return (
-        src.title.toLowerCase().includes(q) ||
-        src.primaryKeyword.toLowerCase().includes(q)
+        (src.title || "").toLowerCase().includes(q) ||
+        (src.primaryKeyword || "").toLowerCase().includes(q)
       );
     });
   }, [sources, statusMap, channel, listingStatusFilter, listingSearch]);
@@ -1453,8 +1457,8 @@ export default function StudioSocialClient() {
                     <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
                       {buildChannelCarouselSlides(
                         visualHeadline || selectedSource.title,
-                        selectedSource.project.sections.map(
-                          (sec) => `${sec.h2Text}: ${bodyOf(sec)}`,
+                        (selectedSource.project.sections || []).map(
+                          (sec) => `${sec.h2Text || ""}: ${bodyOf(sec)}`,
                         ),
                         4,
                       ).map((slide) => (

@@ -64,35 +64,37 @@ export const sizes: Record<Channel, [number, number]> = {
   YouTube: [SOCIAL_VISUAL_REGISTRY.YouTube.width, SOCIAL_VISUAL_REGISTRY.YouTube.height],
   TikTok: [SOCIAL_VISUAL_REGISTRY.TikTok.width, SOCIAL_VISUAL_REGISTRY.TikTok.height],
 };
-const plain = (s: string) =>
-  s
+const plain = (s: string | null | undefined) =>
+  String(s || "")
     .replace(/\*\*|__|`|#{1,6}\s*/g, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
-export const short = (s: string, n: number) =>
-  s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…";
+export const short = (s: string | null | undefined, n: number) => {
+  const v = String(s || "");
+  return v.length <= n ? v : v.slice(0, n - 1).replace(/\s+\S*$/, "") + "…";
+};
 /** Source-derived excerpts, with no canned claims about teams, rankings or results. */
 export function storyExcerpts(p: Project) {
   const a = articleModel(p),
-    prose = a.blocks
+    prose = (a.blocks || [])
       .filter(
         (b) =>
           b.kind === "paragraph" || b.kind === "quote" || b.kind === "list",
       )
       .map((b) => plain(b.text))
       .filter(Boolean);
-  const lead = plain(p.metaPack.aeoDirectAnswer50Words) || prose[0] || a.title;
-  const points = p.sections
+  const lead = plain(p.metaPack?.aeoDirectAnswer50Words) || prose[0] || a.title;
+  const points = (p.sections || [])
     .filter(
       (s) =>
-        s.bodyMarkdown.trim() ||
-        s.subHeadings.some((h) => h.bodyMarkdown.trim()),
+        (s.bodyMarkdown || "").trim() ||
+        (s.subHeadings || []).some((h) => (h.bodyMarkdown || "").trim()),
     )
     .map((s) => ({
-      heading: s.h2Text,
+      heading: s.h2Text || "",
       text: plain(
-        s.subHeadings.find((h) => h.bodyMarkdown.trim())?.bodyMarkdown ||
+        (s.subHeadings || []).find((h) => (h.bodyMarkdown || "").trim())?.bodyMarkdown ||
           s.bodyMarkdown,
       ),
     }))
@@ -190,6 +192,7 @@ export function ensureValidConversionArticle(
 }
 export function socialDrafts(p: Project) {
   const { a, lead, points } = storyExcerpts(p),
+    safeA = ensureValidConversionArticle(a, p),
     revision = articleRevision(p);
   if (!a.blocks.some((b) => b.kind !== "heading" && b.text.trim())) return [];
   const link = a.source ? `\n\nRead the full article: ${a.source}` : "";
@@ -217,19 +220,24 @@ export function socialDrafts(p: Project) {
   return CHANNELS.map((channel) => {
     const w = workspace(p);
     const selected = w.social[channel] || {},
-      video = (mode: "shorts" | "youtube") =>
-        videoScriptTxt(
-          a,
-          buildVideoScript(
-            a,
-            mode,
-            140,
-            1,
-            a.source
-              ? `Read the full article: ${a.source}`
-              : "Thanks for watching.",
-          ),
-        );
+      video = (mode: "shorts" | "youtube") => {
+        try {
+          return videoScriptTxt(
+            safeA,
+            buildVideoScript(
+              safeA,
+              mode,
+              140,
+              1,
+              safeA.source
+                ? `Read the full article: ${safeA.source}`
+                : "Thanks for watching.",
+            ),
+          );
+        } catch {
+          return summary;
+        }
+      };
     const variants =
       channel === "YouTube"
         ? [
@@ -655,7 +663,7 @@ export async function docxBytes(p: Project) {
 }
 /** Extend the shared EPUB package with the same section images and anchor IDs as the editor model. */
 export async function epubBytes(p: Project) {
-  const a = articleModel(p),
+  const a = ensureValidConversionArticle(articleModel(p), p),
     base = articleToEpub(a),
     zip = await JSZip.loadAsync(base.epubBytes),
     images: string[] = [],
