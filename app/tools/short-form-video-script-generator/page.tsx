@@ -1,89 +1,192 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
-import {
-  Clock,
-  Film,
-  Sparkles,
-} from "lucide-react";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import ShortFormVideoScriptGeneratorClient from "@/features/short-form-video-script-generator/ShortFormVideoScriptGeneratorClient";
-import ToolFaq from "@/features/tool-ui/ToolFaq";
-import ToolResources from "@/features/tool-catalog/ToolResources";
-import { PlatformBrandIcon } from "@/features/tool-ui/PlatformBrandIcon";
 
 const pageUrl =
   "https://doitwithai.tools/tools/short-form-video-script-generator";
 const title =
   "Free Short-Form Video Script & Hook Generator (Shorts, Reels & TikTok)";
 const description =
-  "Generate high-retention 30s, 45s, and 60s vertical video scripts for YouTube Shorts, Instagram Reels, and TikTok with 3-second scroll-stopper hooks and B-roll cues.";
+  "Generate high-retention 30s, 45s, and 60s vertical video scripts for YouTube Shorts, Instagram Reels, and TikTok with 3-second scroll-stopper hooks, 150 WPM pacing, and B-roll cues.";
+const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  title: "Short-Form Video Script Builder",
+  category: "Video Studio · Shorts, Reels & TikTok",
+  ctaText: "3s Hooks. 150 WPM. B-Roll Cues.",
+  features: "3 Scroll-Stopper Hooks,7s Pattern Interrupts,Seamless Loop Endings",
+})}`;
 
 export const metadata: Metadata = {
   title,
   description,
+  keywords: [
+    "free short form video script generator",
+    "youtube shorts script generator",
+    "instagram reels script writer",
+    "3 second video hook generator",
+    "vertical video retention script builder",
+    "150 wpm short video script calculator",
+    "b-roll and caption cue script maker",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
+    type: "website",
+    url: pageUrl,
     title,
     description,
-    url: pageUrl,
-    type: "website",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    siteName: "Do It With AI Tools",
+    images: [{ url: image, width: 1200, height: 630, alt: title }],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [image],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
 
 const faqs = [
   {
-    question: "How many words should a 45-second or 60-second vertical video script be?",
+    question:
+      "How many words should a 30s, 45s, or 60s vertical video script be?",
     answer:
-      "At an energetic speaking pace of 150 words per minute (2.5 words per second), a 30-second Short is ~75 words, a 45-second Short is ~110 words, and a 60-second Short is ~150 words.",
+      "At an energetic conversational speaking pace of 150 words per minute (2.5 words per second), a 30-second Short is ~75 words, a 45-second video is ~110 words, and a 60-second vertical script is ~150 words. Tighter scripts leave room for natural emphasis and visual pauses.",
   },
   {
-    question: "What is a 'Pattern Interrupt' in YouTube Shorts and Reels?",
+    question: "Why do the first 3 seconds decide whether a Short or Reel goes viral?",
     answer:
-      "A pattern interrupt is a visual or auditory change every 6 to 8 seconds—such as a camera zoom cut, a B-roll screen recording, or a bold on-screen text badge—that resets viewer attention and prevents swipe-aways.",
+      "Roughly 71% of vertical video viewers decide whether to keep watching or swipe away within the first 3 seconds. Starting at 0.0s with a direct claim, proof visual, or mistake callout—never a slow greeting or logo bumper—protects your Viewed-vs-Swiped-Away ratio.",
   },
   {
-    question: "Why should I record 3 opening hooks for the same Short?",
+    question: "What is a 'Pattern Interrupt' in YouTube Shorts, Reels, and TikTok?",
     answer:
-      "The first 3 seconds determine your Viewed-vs-Swiped-Away ratio. Recording 3 opening lines takes only 20 extra seconds during filming and gives you a backup version if the first hook underperforms.",
+      "A pattern interrupt is a deliberate visual or auditory shift every 5 to 8 seconds—such as a punch-in zoom, B-roll screen recording, prop reveal, or bold on-screen text badge—that resets viewer attention and prevents mid-video drop-off.",
   },
   {
-    question: "How does a 'Seamless Loop' ending work?",
+    question: "Why should I film 3 opening hooks for the same short-form script?",
     answer:
-      "By ending your final sentence with a conjunction ('...and that is why') that grammatically flows straight into the first word of your 0:00 hook, viewers often watch the first 3 seconds a second time, pushing average percentage viewed above 100%.",
+      "Recording 3 opening lines (Contrarian, Proof/Number, and Mistake Callout) adds less than 20 seconds to your shoot while giving you ready-to-test backup intros if your first upload stalls below a 70% viewed rate.",
+  },
+  {
+    question: "How does a 'Seamless Loop' ending boost average percentage viewed?",
+    answer:
+      "By ending your closing line with a phrase that grammatically connects straight back into the first word of your 0:00 hook, viewers often watch the opening 3 seconds a second time before realizing the video looped—pushing average percentage viewed past 100%.",
+  },
+  {
+    question: "Where should I place on-screen captions inside a 9:16 vertical frame?",
+    answer:
+      "Keep burned-in captions and key visuals inside the central safe zone of a 1080×1920 canvas: avoid the top ~15%, right ~10–15% (like/share/comment icons), and bottom ~25–35% (handle, description, and audio bar).",
+  },
+  {
+    question: "Can I repurpose one blog article into multiple short-form video scripts?",
+    answer:
+      "Yes. Paste a public blog URL into the extractor bar to split multi-section guides into H2 sub-topic pills, then generate a focused 30s, 45s, or 60s script for each standalone takeaway.",
+  },
+  {
+    question: "Is this Short-Form Video Script Builder free without an account?",
+    answer:
+      "Yes. Generate timed vertical scripts, 3-hook variations, B-roll cues, and teleprompter-ready exports completely free in your browser with no signup required.",
   },
 ];
-
-const section = "mx-auto max-w-6xl px-4 py-12 sm:px-6";
-const prose = "mt-4 text-base leading-8 text-slate-600 dark:text-slate-300";
 
 export default function ShortFormVideoScriptGeneratorPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "Short-Form Video Hook & Retention Script Builder",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools Short-Form Video Hook & Retention Script Builder",
+        alternateName: [
+          "YouTube Shorts Script Generator",
+          "Instagram Reels Script Builder",
+          "Vertical Video Hook & Pacing Studio",
+        ],
         url: pageUrl,
         description,
         applicationCategory: "BusinessApplication",
         operatingSystem: "Any",
+        browserRequirements: "Requires JavaScript",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        featureList: [
+          "Timed 30s, 45s, and 60s vertical scripts calibrated to a 150 WPM speaking pace",
+          "3 interchangeable 0–3s scroll-stopper hooks (Contrarian, Proof/Number, Mistake Callout)",
+          "Beat-by-beat B-roll visual cues, 6–8 second pattern interrupts, and uppercase caption overlays",
+          "Seamless loop ending option, blog URL sub-topic extraction, and 1-click teleprompter export",
+        ],
+        creator: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: "https://doitwithai.tools/author/sufian-mustafa",
+        },
+      },
+      {
+        "@type": "HowTo",
+        name: "How to Write a High-Retention 30s–60s Short-Form Video Script",
+        description:
+          "Import a blog URL or core takeaway, pick your 0–3s hook and target runtime, review timed B-roll beats, and export a teleprompter-ready script.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Enter a topic or extract a blog URL",
+            text: "Paste a public article URL to pull standalone H2 sub-topics automatically, or enter your key tip and select 30s, 45s, or 60s runtime.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Pick your 0–3s hook & check 150 WPM pacing",
+            text: "Compare 3 scroll-stopper opening lines, edit spoken beats inline, and verify word count stays cleanly within your target seconds.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Follow B-roll cues & film with safe-zone captions",
+            text: "Use the paired visual cues and 6–8 second pattern interrupts during editing, keep captions inside the central 9:16 safe area, and copy or export your script.",
+          },
+        ],
       },
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { name: "Home", item: "https://doitwithai.tools" },
-          { name: "Tools", item: "https://doitwithai.tools/tools" },
-          { name: "Short-Form Video Script Builder", item: pageUrl },
-        ].map((item, i) => ({ "@type": "ListItem", position: i + 1, ...item })),
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: "https://doitwithai.tools",
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Tools",
+            item: "https://doitwithai.tools/tools",
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Social Media Studio",
+            item: "https://doitwithai.tools/tools",
+          },
+          {
+            "@type": "ListItem",
+            position: 4,
+            name: "Short-Form Video Script Builder",
+            item: pageUrl,
+          },
+        ],
       },
       {
         "@type": "FAQPage",
@@ -113,60 +216,248 @@ export default function ShortFormVideoScriptGeneratorPage() {
         categoryHref="/tools"
         workspaceId="tool-studio-workspace"
       >
-        <div className="p-4 sm:p-6">
-          <ShortFormVideoScriptGeneratorClient />
-        </div>
+        <ShortFormVideoScriptGeneratorClient />
       </ToolLandingHero>
 
-      <section
-        className={`${section} border-t border-slate-200 dark:border-slate-800`}
-      >
-        <h2 className="text-3xl font-extrabold">
-          Beat the 3-second swipe-away threshold on Shorts, Reels, and TikTok
-        </h2>
-        <p className={prose}>
-          Short-form algorithms reward two metrics above all else: the
-          Viewed-vs-Swiped-Away rate in the first 3 seconds and the average
-          percentage viewed across the full video.
-        </p>
-
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {[
-            [
-              Sparkles,
-              "0–3s Hook Trio",
-              "Compare Contrarian, Proof/Number, and Mistake Callout hooks before stepping in front of the camera.",
-            ],
-            [
-              Clock,
-              "150 WPM Pacing Guard",
-              "Calculates exact spoken word count and speaking duration so your script never feels rushed or cut off.",
-            ],
-            [
-              Film,
-              "Visual & Caption Cues",
-              "Pairs every spoken beat with a specific B-roll cut and uppercase on-screen caption for silent scrollers.",
-            ],
-          ].map(([Icon, heading, body]) => {
-            const I = Icon as typeof Sparkles;
-            return (
-              <div
-                key={String(heading)}
-                className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700"
-              >
-                <I aria-hidden className="text-[#5271ff]" size={22} />
-                <h3 className="mt-4 text-lg font-bold">{String(heading)}</h3>
-                <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                  {String(body)}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <ToolResources slug="short-form-video-script-generator" />
-      <ToolFaq title="Short-Form Video Script Builder FAQs" faqs={faqs} />
+      <ToolSupportSections
+        slug="short-form-video-script-generator"
+        toolName="Short-Form Video Script Builder"
+        quickAnswerHeading="What is a Short-Form Video Hook & Retention Script Builder?"
+        quickAnswer="A Short-Form Video Script Builder turns a blog takeaway, product tip, or case study into a timed 30s, 45s, or 60s vertical script for YouTube Shorts, Instagram Reels, and TikTok. It pairs 3 scroll-stopper 0–3s hooks with 150 WPM word-count pacing, 6–8 second B-roll pattern interrupts, and seamless loop endings."
+        workflowHeading="How to script high-retention Shorts, Reels & TikToks in 3 steps"
+        workflowIntro="Scripted vertical videos consistently earn 40–60% retention versus 25–35% for improvised takes. Lock your hook, word budget, and visual cuts before hitting record."
+        workflowSteps={[
+          {
+            title: "Paste a blog URL or core insight",
+            description:
+              "Extract individual H2 sub-topics from any published article URL, or enter one sharp idea and choose a 30s (~75w), 45s (~110w), or 60s (~150w) runtime.",
+          },
+          {
+            title: "Test 3 hooks & check 150 WPM pacing",
+            description:
+              "Compare Contrarian, Proof/Number, and Mistake Callout opening lines, refine each beat inline, and confirm your spoken word count fits without rushing.",
+          },
+          {
+            title: "Film with B-roll cues & loop endings",
+            description:
+              "Follow the built-in 6–8 second visual pattern interrupts and uppercase overlay cues, keep captions in the 9:16 safe zone, and export for your teleprompter.",
+          },
+        ]}
+        whyHeading="Why structured vertical scripts beat winging it on camera"
+        whyIntro="Short-form feeds rank every upload on two ruthless signals: 3-second stay rate and average percentage viewed. Removing dead air and scripting visual resets protects both."
+        whyCards={[
+          {
+            badge: "0–3s Hook Trio",
+            title: "Beat the 71% Swipe-Away Window",
+            description:
+              "Compare 3 distinct opening angles side by side so you start at 0.0s with tension, proof, or a concrete number instead of slow greetings.",
+          },
+          {
+            badge: "150 WPM Guard",
+            title: "Exact Word-to-Second Calibration",
+            description:
+              "Measures spoken word count against a natural 2.5 words/sec delivery so your 30s, 45s, or 60s video finishes crisply before viewers lose interest.",
+          },
+          {
+            badge: "Visual Pacing",
+            title: "Pattern Interrupts & Loop Endings",
+            description:
+              "Pairs every spoken beat with a B-roll cut, on-screen caption cue, and optional seamless loop line designed to push completion rates past 100%.",
+          },
+        ]}
+        tableHeading="2026 Short-Form Video Runtime, Word Count & Safe-Zone Matrix"
+        tableIntro="Use these 2026 pacing and 1080×1920 framing benchmarks to match script length and visual resets across Shorts, Reels, and TikTok."
+        tableHeaders={[
+          "Target Format",
+          "Word Budget (~150 WPM)",
+          "Visual Reset Cadence",
+          "2026 Best Fit & Safe-Zone Tip",
+        ]}
+        tableRows={[
+          [
+            "15–20s Punchy Reel / Hook",
+            "35–50 spoken words",
+            "Every 2–4 seconds",
+            "Single tip or myth-buster; fastest path to >100% loop replays",
+          ],
+          [
+            "30s Speed-Run Tutorial",
+            "~75 spoken words",
+            "Every 4–6 seconds",
+            "1 problem → 1 fast demo; place headline overlay by 0.5s",
+          ],
+          [
+            "45s–60s Educational Sweet Spot",
+            "110–150 spoken words",
+            "Every 6–8 seconds",
+            "3-step playbook or case study; balances depth with ~50%+ completion",
+          ],
+          [
+            "9:16 Caption Safe Area",
+            "1080×1920 canvas",
+            "Center 55% frame",
+            "Avoid top ~15%, right 10–15%, and bottom 25–35% app UI chrome",
+          ],
+        ]}
+        bestPracticesHeading="2026 short-form scripting best practices vs. retention killers"
+        bestPractices={[
+          "Start at 0.0 seconds mid-claim with immediate motion or a bold 5–8 word on-screen headline—cut every 'Hey guys, welcome back' intro.",
+          "Script one clear idea per video and stop the moment the promised payoff is delivered; padding a 35-second tip to 60 seconds wrecks completion rate.",
+          "Trigger a purposeful visual change (screen recording, zoom-in, before/after split, or graphic card) every 5–8 seconds whenever the idea shifts.",
+          "Adapt exports cleanly per platform: strip TikTok watermarks before uploading to Instagram Reels and tweak the closing CTA for each app.",
+        ]}
+        mistakes={[
+          "Opening with a 3-second animated logo bumper or slow greeting that causes 70%+ of viewers to swipe away before sentence two.",
+          "Placing burned-in subtitles in the bottom 30% of the frame where TikTok, Reels, and Shorts captions and action buttons cover the text.",
+          "Reading a dense 240-word blog paragraph at breakneck speed with zero pauses or visual proof.",
+          "Ending with a long 10-second 'Like, comment, subscribe, follow' sign-off that signals viewers to swipe early and drags down watch-time percentage.",
+        ]}
+        useCasesHeading="6 high-leverage ways creators and brands use this script builder"
+        useCases={[
+          {
+            title: "YouTube Shorts Creators",
+            body: "Turn long-form video takeaways into 45-second Shorts with seamless loop endings that trigger YouTube's multi-week Shorts discovery waves.",
+          },
+          {
+            title: "Instagram Reels Educators",
+            body: "Script crisp 30s–45s tutorials with saveable steps and clean central captions designed for non-follower Trial Reels testing.",
+          },
+          {
+            title: "SaaS & Product Marketers",
+            body: "Convert feature launches and customer ROI wins into authentic 30-second founder walkthroughs paired with screen-recording B-roll cues.",
+          },
+          {
+            title: "SEO & Blog Publishers",
+            body: "Extract 3 to 5 standalone vertical video scripts from every pillar blog article to capture video discovery alongside Google Search.",
+          },
+          {
+            title: "UGC Creators & Paid Social Teams",
+            body: "Draft 3 testable 0–3s hook variations for the same body script to split-test thumb-stop rates across paid Reels and TikTok ads.",
+          },
+          {
+            title: "Coaches & Solo Consultants",
+            body: "Batch-film a full week of 60-second authority tips in one sitting using consistent 150 WPM teleprompter-ready scripts.",
+          },
+        ]}
+        studioPromo={{
+          badge: "MY DIY STUDIO · SOURCE ARTICLE ENGINE",
+          title: "Draft the pillar article first, then spin off 5 vertical video scripts",
+          description:
+            "Build research-backed guides inside the DoItWithAI Content Writer Studio, then turn every H2 section into Shorts, Reels, TikToks, and social threads.",
+          ctaLabel: "Open Content Writer Studio",
+          ctaHref: "/studio/writer",
+          secondaryLabel: "Explore Keyword Research Studio",
+          secondaryHref: "/studio/keywords",
+        }}
+        relatedToolsHeading="6 Related Free Video & Creator Studio Tools"
+        relatedTools={[
+          {
+            title: "TikTok Script & SEO Caption Studio",
+            description:
+              "Build timestamped TikTok scripts aligned with spoken, overlay, and caption SEO keywords.",
+            href: "/tools/tiktok-script-caption-generator",
+            tag: "TikTok SEO",
+          },
+          {
+            title: "YouTube Title & Thumbnail Optimizer",
+            description:
+              "Score titles against the 58-char mobile cutoff and pair 2–4 word thumbnail badges.",
+            href: "/tools/youtube-title-thumbnail-optimizer",
+            tag: "YouTube CTR",
+          },
+          {
+            title: "Blog to Video Script",
+            description:
+              "Convert full blog posts into long-form YouTube scripts with two-column DOCX export.",
+            href: "/tools/blog-to-video-script",
+            tag: "Long-Form",
+          },
+          {
+            title: "UGC Video Prompt Generator",
+            description:
+              "Create authentic creator briefs and UGC ad hooks for Reels and TikTok campaigns.",
+            href: "/tools/ugc-video-prompt-generator",
+            tag: "UGC Ads",
+          },
+          {
+            title: "Instagram Caption Studio",
+            description:
+              "Write 125-char keyword-first Reels/carousel captions and 5-slide vector decks.",
+            href: "/tools/instagram-caption-generator",
+            tag: "IG + Slides",
+          },
+          {
+            title: "YouTube Transcript Generator",
+            description:
+              "Extract timestamped YouTube transcripts to mine top hooks and repurpose clips.",
+            href: "/tools/youtube-transcript-generator",
+            tag: "Transcripts",
+          },
+        ]}
+        promptPacks={[
+          {
+            badge: "VIDEO & SHORTS PROMPTS",
+            title: "YouTube Shorts, Reels & Viral Video Script Prompt Library",
+            desc: "Copy-paste frameworks for 3-second pattern-interrupt hooks, 45-second retention arcs, B-roll shot lists, and seamless loop endings.",
+            image: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
+            snippet:
+              "Turn [Takeaway] into a 45-second vertical script (~110 words) with 3 contrarian 0–3s hooks, B-roll cuts every 6 seconds, and a loop ending...",
+            href: "/prompts/youtube-shorts-video-script-prompts",
+            cta: "Open Video Script Prompts",
+          },
+          {
+            badge: "87 REPURPOSING PROMPTS",
+            title: "Blog-to-Short-Form Content Repurposing Prompts",
+            desc: "Atomize long-form articles, podcasts, and webinars into a full week of vertical video scripts, carousels, and social threads.",
+            image: "/prompts/content-repurposing-prompts-hero-v2.webp",
+            snippet:
+              "Extract the 4 highest-tension insights from [Blog URL] and outline one 30-second Speed-Run Tutorial script for each...",
+            href: "/prompts/content-repurposing-prompts",
+            cta: "Open Repurposing Prompts",
+          },
+          {
+            badge: "83 B2B & CREATOR PROMPTS",
+            title: "Founder Authority & Proof-First Storytelling Prompts",
+            desc: "Turn customer wins, case-study numbers, and behind-the-scenes lessons into authentic talking-head scripts that convert.",
+            image: "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
+            snippet:
+              "Rewrite this customer ROI win as a 35-second Proof-First script that shows the metric in frame 1 before explaining the 3-step fix...",
+            href: "/prompts/linkedin-personal-branding-b2b-prompts",
+            cta: "Open Creator Prompt Pack",
+          },
+        ]}
+        blogGuides={[
+          {
+            category: "Video & Distribution · 7 Min Read",
+            title: "What to Do After Keyword Research: Turning Topics Into Search + Short Video",
+            summary:
+              "Pair ranking blog guides with 45-second vertical explainers to capture attention across Google, YouTube Shorts, Reels, and TikTok.",
+            image: "/images/articles/what-to-do-after-keyword-research.jpg",
+            href: "/ai-seo",
+            cta: "Explore AI SEO Playbooks",
+          },
+          {
+            category: "Editorial Playbook · 8 Min Read",
+            title: "How to Spot Winning Blog Topics & Film Them as High-Retention Shorts",
+            summary:
+              "Use Search Console impressions to pick proven questions your audience already searches for before you script a single frame.",
+            image: "/images/articles/check-google-keyword-rankings.jpg",
+            href: "/guides",
+            cta: "Read Editorial Guides",
+          },
+          {
+            category: "Creator Tool Stack · 6 Min Read",
+            title: "Best Free AI Video Script, Hook & Repurposing Tools in 2026",
+            summary:
+              "Compare browser-based script builders, transcript extractors, and title optimizers that keep your production cost at $0.",
+            image: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
+            href: "/ai-tools",
+            cta: "Browse AI Tool Reviews",
+          },
+        ]}
+        faqs={faqs}
+        faqTitle="Short-Form Video Script Builder FAQs"
+      />
     </div>
   );
 }
