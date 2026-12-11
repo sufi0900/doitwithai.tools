@@ -12,6 +12,8 @@ import { SerpAndAiOverviewShowcase } from "@/features/writer-landing/v2/SerpAndA
 import { KeywordCalendarSection } from "@/features/writer-landing/v2/KeywordCalendarSection";
 import { DistributionAndDoItAiSection } from "@/features/writer-landing/v2/DistributionAndDoItAiSection";
 import { GlobalLanguagesShowcase } from "@/features/writer-landing/v2/GlobalLanguagesShowcase";
+import { PromptVaultShowcaseSection } from "@/features/writer-landing/v2/PromptVaultShowcaseSection";
+import { getPromptShowcaseSummary } from "@/features/prompts/prompt-showcase-data";
 import {
   PortableExportsSection,
   WorkflowConsolidationSection,
@@ -155,6 +157,8 @@ function WriterSchema() {
 }
 
 export default function AiContentWriterPage() {
+  const promptSummary = getPromptShowcaseSummary("writer");
+
   return (
     <div className={s.page}>
       <WriterSchema />
@@ -222,14 +226,17 @@ export default function AiContentWriterPage() {
           {/* 13. Global Languages Showcase */}
           <GlobalLanguagesShowcase />
 
-          {/* 14. (3rd-to-Last) Portable Exports — Upgraded Design */}
+          {/* 14. Dynamic Customizable Prompt Vault */}
+          <PromptVaultShowcaseSection summary={promptSummary} />
+
+          {/* 15. (3rd-to-Last) Portable Exports — Upgraded Design */}
           <PortableExportsSection />
 
-          {/* 15. (2nd-to-Last) Built for Teams & Creators */}
+          {/* 16. (2nd-to-Last) Built for Teams & Creators */}
           <AudiencePersonaCardsSection />
         </div>
 
-        {/* 16. (Last) Balanced Row-Synced Smooth FAQ Accordion */}
+        {/* 17. (Last) Balanced Row-Synced Smooth FAQ Accordion */}
         <WriterFaqSection faqs={faqs} />
 
         <section className={s.closing} aria-labelledby="writer-start">
