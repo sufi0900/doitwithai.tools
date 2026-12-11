@@ -22,6 +22,9 @@ const TRACKED_PREFIXES = [
   "/api/do-it-ai",
 ];
 
+const SITE_PREFIX_RE = /^\/studio\/site\/[^/]+(?=\/|$)/i;
+const WRITER_EDITOR_PATH_RE = /\/writer\/editor\/([a-zA-Z0-9._:-]{1,64})(?:\/|$)/i;
+
 let currentContext: ClientStudioTelemetryContext = {
   siteId: "",
   resourceId: "",
@@ -31,19 +34,40 @@ let currentContext: ClientStudioTelemetryContext = {
 let fetchPatched = false;
 
 export function inferStudioCategoryFromPath(pathname: string): string {
-  if (pathname.startsWith("/studio/writer") || pathname.startsWith("/ai-content-writer")) {
+  const normalized = pathname.replace(SITE_PREFIX_RE, "/studio");
+  if (normalized.startsWith("/studio/writer") || normalized.startsWith("/ai-content-writer")) {
     return "articles";
   }
-  if (pathname.startsWith("/studio/do-it-ai")) return "studio-ai-chat";
-  if (pathname.startsWith("/studio/social")) return "social";
-  if (pathname.startsWith("/studio/email")) return "email";
-  if (pathname.startsWith("/studio/news")) return "news";
-  if (pathname.startsWith("/studio/keywords")) return "keywords";
-  if (pathname.startsWith("/studio/on-page")) return "on-page";
-  if (pathname.startsWith("/studio/technical")) return "technical";
-  if (pathname.startsWith("/studio/off-page")) return "off-page";
-  if (pathname.startsWith("/studio/website-builder") || pathname.startsWith("/ai-website-builder")) {
+  if (normalized.startsWith("/studio/do-it-ai")) return "studio-ai-chat";
+  if (normalized.startsWith("/studio/social")) return "social";
+  if (normalized.startsWith("/studio/email")) return "email";
+  if (normalized.startsWith("/studio/news")) return "news";
+  if (normalized.startsWith("/studio/keywords")) return "keywords";
+  if (normalized.startsWith("/studio/on-page")) return "on-page";
+  if (normalized.startsWith("/studio/technical")) return "technical";
+  if (normalized.startsWith("/studio/off-page")) return "off-page";
+  if (normalized.startsWith("/studio/website-builder") || normalized.startsWith("/ai-website-builder")) {
     return "website-builder";
+  }
+  return "";
+}
+
+export function inferStudioResourceIdFromPath(pathname: string, search = ""): string {
+  const pathMatch = WRITER_EDITOR_PATH_RE.exec(pathname || "");
+  if (pathMatch?.[1]) return decodeURIComponent(pathMatch[1]).trim();
+  if (search) {
+    try {
+      const sp = new URLSearchParams(search);
+      const fromQuery =
+        sp.get("articleId") ||
+        sp.get("article") ||
+        sp.get("projectId") ||
+        sp.get("project") ||
+        "";
+      if (fromQuery.trim()) return fromQuery.trim();
+    } catch {
+      /* ignore malformed query string */
+    }
   }
   return "";
 }
@@ -100,15 +124,20 @@ export function installStudioTelemetryFetch(): void {
           headers.set("x-studio-site-id", currentContext.siteId);
         }
         if (!headers.has("x-studio-resource-id")) {
-          let rid = currentContext.resourceId;
-          if (!rid && typeof window !== "undefined") {
-            const sp = new URLSearchParams(window.location.search);
-            rid = sp.get("articleId") || sp.get("article") || sp.get("projectId") || sp.get("project") || "";
-          }
+          const rid =
+            currentContext.resourceId ||
+            (typeof window !== "undefined"
+              ? inferStudioResourceIdFromPath(window.location.pathname, window.location.search)
+              : "");
           if (rid) headers.set("x-studio-resource-id", rid);
         }
-        if (currentContext.category && !headers.has("x-studio-category")) {
-          headers.set("x-studio-category", currentContext.category);
+        if (!headers.has("x-studio-category")) {
+          const cat =
+            currentContext.category ||
+            (typeof window !== "undefined"
+              ? inferStudioCategoryFromPath(window.location.pathname)
+              : "");
+          if (cat) headers.set("x-studio-category", cat);
         }
         return originalFetch(input, { ...init, headers });
       }
