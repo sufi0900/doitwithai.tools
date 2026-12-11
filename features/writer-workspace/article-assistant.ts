@@ -78,6 +78,7 @@ export type AssistantReply = {
   focusSectionId?: string;
   turnContext?: { topic: string; linkScope: "none" | "internal" | "external" | "both"; referent?: "continue" | "switch" };
   sources?: Array<{ title: string; url: string }>;
+  evalLogId?: string;
 };
 
 export type Passage = { from: number; to: number; text: string; revision: string };

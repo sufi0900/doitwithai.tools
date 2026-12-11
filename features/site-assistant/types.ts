@@ -5,6 +5,7 @@ export type SiteAssistantMessage = {
   role: SiteAssistantRole;
   content: string;
   sources?: SiteAssistantSource[];
+  evalLogId?: string;
   createdAt: string;
 };
 
@@ -27,6 +28,7 @@ export type SiteAssistantResponse = {
   answer: string;
   sources: SiteAssistantSource[];
   requestId: string;
+  evalLogId?: string;
 };
 
 export type KnowledgeDocument = {

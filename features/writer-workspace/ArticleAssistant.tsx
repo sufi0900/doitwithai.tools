@@ -6,6 +6,8 @@ import { ArrowUp, ChevronDown, Database, Globe2, Loader2, Maximize2, Minimize2, 
 import { RichPreview } from "./ArticleEditor";
 import { safeUrl } from "./model";
 import { studioSiteKey } from "@/lib/studio/site-scope";
+import { getWebsiteAccessToken } from "@/lib/supabase/browser";
+import AiFeedbackBar from "@/features/studio/AiFeedbackBar";
 import { assistantContinuity, assistantLinkIntent, relevantAssistantActions, requestsResearch, type AssistantThread as Thread, type AssistantTurn as Turn, type AssistantReply, type Passage, type ResearchMode, type SavedProposal } from "./article-assistant";
 import s from "./article-assistant.module.css";
 import { mergeAssistantHistory, openAssistantHistory, readLocalAssistantThreadsSync } from "./assistant-history";
@@ -262,9 +264,12 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
       let answer = direct;
       if (!answer) {
         const previous = retry ? target.turns.slice(0, target.turns.findIndex((item) => item.id === retry.id)) : target.turns;
+        const accessToken = await getWebsiteAccessToken().catch(() => null);
+        const reqHeaders: Record<string, string> = { "Content-Type": "application/json", Accept: "application/x-ndjson" };
+        if (accessToken) reqHeaders.Authorization = `Bearer ${accessToken}`;
         const res = await fetch("/api/writer-workspace/assistant", {
           method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
+          headers: reqHeaders,
           signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(57000)]),
           body: JSON.stringify({
             ...context, question, mode, passage: turn.passage?.text.slice(0, 12000) || "",
@@ -400,6 +405,7 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
               {!!turn.answer.sources?.length && <details className={s.sources}><summary>{turn.answer.turnContext?.linkScope === "external" ? "External sources" : turn.answer.turnContext?.linkScope === "internal" ? "Internal site sources" : "Web sources"}</summary>
                 {turn.answer.sources.map((source, j) => safeUrl(source.url) && <a href={safeUrl(source.url)} key={j} target="_blank" rel="noreferrer">{source.title || source.url}</a>)}
               </details>}
+              <AiFeedbackBar evalLogId={turn.answer.evalLogId} compact />
             </div>}
             {turn.error && <div className={s.error}><span role="alert">{turn.error}</span> <button type="button" disabled={Boolean(stage)} onClick={() => void ask(turn.question, thread, turn)}>Retry</button></div>}
           </div>;

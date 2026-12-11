@@ -153,6 +153,7 @@ export default function SiteAssistant() {
           role: "assistant",
           content: result.answer,
           sources: result.sources,
+          evalLogId: result.evalLogId,
           createdAt: new Date().toISOString(),
         },
       ]);
