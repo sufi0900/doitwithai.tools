@@ -13,6 +13,14 @@ import {
   fetchLiveAccountPage,
   fetchLiveAccounts,
 } from "./live-accounts.mjs";
+import {
+  allowedAgentTypes,
+  allowedEvalFilters,
+  allowedReviewStatuses,
+  evalIdPattern,
+  fetchLiveAiEvals,
+  triageLiveAiEval,
+} from "./live-ai-evals.mjs";
 
 export function createAdminWorker(
   verifyOwner = createAccessVerifier(),
@@ -24,6 +32,8 @@ export function createAdminWorker(
   loadOverviewTelemetry = fetchOverviewTelemetry,
   loadAccountsTelemetry = fetchAccountsTelemetryMap,
   loadAccountTelemetry = fetchAccountTelemetry,
+  loadAiEvals = fetchLiveAiEvals,
+  saveAiEvalTriage = triageLiveAiEval,
 ) {
   return {
     async fetch(request, env) {
@@ -35,6 +45,62 @@ export function createAdminWorker(
         return json({ error: "Owner access required." }, 403);
       }
       const url = new URL(request.url);
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/ai-evals") {
+        if (request.method !== "GET") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        }
+        const agentType = url.searchParams.get("agent") ?? "all";
+        const filter = url.searchParams.get("filter") ?? "all";
+        const page = url.searchParams.get("page") ?? "1";
+        const userId = url.searchParams.get("userId") ?? "";
+        const siteId = url.searchParams.get("siteId") ?? "";
+        if (
+          !allowedAgentTypes.has(agentType) ||
+          !allowedEvalFilters.has(filter) ||
+          !/^[1-9][0-9]{0,4}$/.test(page) ||
+          Number(page) > 10000 ||
+          (userId && !evalIdPattern.test(userId)) ||
+          siteId.length > 64
+        ) {
+          return json({ error: "Invalid AI evaluation query." }, 400);
+        }
+        try {
+          const result = await loadAiEvals(env, {
+            agentType,
+            filter,
+            page: Number(page),
+            userId: userId || null,
+            siteId: siteId || null,
+          });
+          return json(result);
+        } catch {
+          return json({ error: "AI evaluation logs are temporarily unavailable." }, 503);
+        }
+      }
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/ai-evals/triage") {
+        if (request.method !== "POST") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: "Invalid JSON payload." }, 400);
+        }
+        const id = typeof body?.id === "string" ? body.id.trim().toLowerCase() : "";
+        const reviewStatus = typeof body?.reviewStatus === "string" ? body.reviewStatus.trim() : "";
+        const reviewNote = typeof body?.reviewNote === "string" ? body.reviewNote.trim() : "";
+        if (!evalIdPattern.test(id) || !allowedReviewStatuses.has(reviewStatus) || reviewNote.length > 1000) {
+          return json({ error: "Invalid triage payload." }, 400);
+        }
+        try {
+          const updated = await saveAiEvalTriage(env, { id, reviewStatus, reviewNote });
+          if (!updated) return json({ error: "Evaluation log not found." }, 404);
+          return json(updated);
+        } catch {
+          return json({ error: "Could not save triage update." }, 503);
+        }
+      }
       if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/account-page") {
         if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
         const id = url.searchParams.get("id") ?? "";
