@@ -175,11 +175,11 @@ export default function AiArticleSummarizerClient() {
       {/* Presets */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#4361EE] dark:text-[#9aabff]">
             Test with High-Citation Editorial Presets
           </span>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            Calibrated for the 45–55 word Google AI Overview & Perplexity citation window
+          <span className="text-xs text-slate-600 dark:text-slate-400">
+            Calibrated for the 45–55 word Google AI Overview &amp; Perplexity citation window
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -192,13 +192,13 @@ export default function AiArticleSummarizerClient() {
                 onClick={() => handleSelectPreset(preset)}
                 className={`text-left rounded-xl border p-3 transition ${
                   active
-                    ? "border-indigo-500 bg-indigo-950/50 text-white"
-                    : "border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700"
+                    ? "border-[#5271FF] bg-[#5271FF]/10 text-slate-900 dark:bg-[#5271FF]/20 dark:text-white"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-[#5271FF]/50 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:border-slate-700"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold">{preset.label}</span>
-                  <span className="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] font-medium text-indigo-300">
+                  <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-semibold text-[#4361EE] dark:text-[#9aabff]">
                     {preset.badge}
                   </span>
                 </div>
@@ -212,7 +212,7 @@ export default function AiArticleSummarizerClient() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Inputs */}
         <div className="lg:col-span-5 space-y-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/85 p-5">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">1. Article Text & Summary Box Target</h2>
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">1. Article Text &amp; Summary Box Target</h2>
 
           <div>
             <label className="block text-xs font-semibold uppercase text-slate-700 dark:text-slate-300 mb-1">
@@ -227,7 +227,7 @@ export default function AiArticleSummarizerClient() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-indigo-300 mb-1">
+            <label className="block text-xs font-semibold uppercase text-[#4361EE] dark:text-[#9aabff] mb-1">
               Primary Entity / Target Keyword
             </label>
             <input
@@ -256,7 +256,7 @@ export default function AiArticleSummarizerClient() {
           <div>
             <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               <span>Target Summary Box Length</span>
-              <span className="text-emerald-400">{targetWordCount} words (AEO Sweet Spot: 45–55w)</span>
+              <span className="text-emerald-700 dark:text-emerald-400">{targetWordCount} words (AEO Sweet Spot: 45–55w)</span>
             </div>
             <input
               type="range"
@@ -267,7 +267,7 @@ export default function AiArticleSummarizerClient() {
                 setTargetWordCount(Number(e.target.value));
                 setAiBoxOverride(null);
               }}
-              className="w-full accent-indigo-500"
+              className="w-full accent-[#5271FF]"
             />
           </div>
 
@@ -275,7 +275,7 @@ export default function AiArticleSummarizerClient() {
             type="button"
             onClick={handleRunAiSummarizer}
             disabled={isAiLoading}
-            className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:from-indigo-500 hover:to-emerald-500 disabled:opacity-60 transition"
+            className="w-full rounded-xl bg-[#5271FF] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#4361EE] disabled:opacity-60 transition"
           >
             {isAiLoading
               ? "Synthesizing 50-Word AEO Box via 4-Tier AI..."
@@ -293,8 +293,8 @@ export default function AiArticleSummarizerClient() {
                   onClick={() => setActiveTab("box")}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     activeTab === "box"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                      ? "bg-[#5271FF] text-white"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                   }`}
                 >
                   1. 50-Word AI Overview Box ({displayedWordCount}w)
@@ -304,8 +304,8 @@ export default function AiArticleSummarizerClient() {
                   onClick={() => setActiveTab("tldr")}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     activeTab === "tldr"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                      ? "bg-[#5271FF] text-white"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                   }`}
                 >
                   2. Executive TL;DR Bullets
@@ -315,8 +315,8 @@ export default function AiArticleSummarizerClient() {
                   onClick={() => setActiveTab("claims")}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     activeTab === "claims"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                      ? "bg-[#5271FF] text-white"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                   }`}
                 >
                   3. Extracted Metrics ({summaryData.metricsFound.length})
@@ -326,27 +326,27 @@ export default function AiArticleSummarizerClient() {
                   onClick={() => setActiveTab("html")}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     activeTab === "html"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                      ? "bg-[#5271FF] text-white"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                   }`}
                 >
                   4. HTML / Tailwind Callout Box
                 </button>
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">{aiSourceTier}</span>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">{aiSourceTier}</span>
             </div>
 
             {activeTab === "box" && (
               <div className="space-y-4">
-                <div className="rounded-2xl border border-indigo-500/40 bg-indigo-950/25 p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">
+                <div className="rounded-2xl border border-[#5271FF]/35 bg-[#5271FF]/5 dark:bg-[#5271FF]/15 p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#4361EE] dark:text-[#9aabff]">
                       ⚡ Answer-First 50-Word Summary Box ({displayedWordCount} words)
                     </span>
                     <button
                       type="button"
                       onClick={() => handleCopy("box", displayedFiftyWordBox)}
-                      className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-500"
+                      className="rounded-lg bg-[#5271FF] px-3 py-1 text-xs font-semibold text-white hover:bg-[#4361EE] transition"
                     >
                       {copiedKey === "box" ? "✓ Copied Summary Box" : "Copy 50-Word Box"}
                     </button>
@@ -372,14 +372,14 @@ export default function AiArticleSummarizerClient() {
 
             {activeTab === "claims" && (
               <div className="space-y-3">
-                <div className="text-xs font-bold uppercase text-emerald-400">
-                  Quantitative Proof & Benchmarks Detected in Draft
+                <div className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
+                  Quantitative Proof &amp; Benchmarks Detected in Draft
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {summaryData.metricsFound.map((m, i) => (
                     <span
                       key={i}
-                      className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-3 py-1.5 text-xs font-bold text-emerald-300"
+                      className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300"
                     >
                       {m}
                     </span>
@@ -390,14 +390,14 @@ export default function AiArticleSummarizerClient() {
 
             {activeTab === "html" && (
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-indigo-300">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase text-[#4361EE] dark:text-[#9aabff]">
                     Ready-to-Paste HTML / Tailwind Key Takeaways Box
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopy("html", summaryData.htmlCalloutSnippet)}
-                    className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-500"
+                    className="rounded-lg bg-[#5271FF] px-3 py-1 text-xs font-semibold text-white hover:bg-[#4361EE] transition"
                   >
                     {copiedKey === "html" ? "✓ Copied HTML" : "Copy HTML Box"}
                   </button>

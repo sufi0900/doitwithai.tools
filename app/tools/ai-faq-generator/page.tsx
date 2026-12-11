@@ -1,87 +1,159 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import { Suspense } from "react";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import FaqGeneratorClient from "@/features/faq-generator/Client";
-import ToolResources from "@/features/tool-catalog/ToolResources";
+
 const pageUrl = "https://doitwithai.tools/tools/ai-faq-generator";
+const title = "Free AI FAQ Generator from Text | Source-Backed Answer Drafts";
 const description =
-  "Generate FAQs from your article or product notes. Compare answers with matched source quotes, identify research gaps, and export reviewed FAQs as Markdown or HTML.";
-const image = `https://doitwithai.tools/api/og?${new URLSearchParams({ title: "AI FAQ Generator", category: "AI SEO · Content Writing", ctaText: "Source. Review. Publish.", features: "Source Quotes,Research Gaps,Editable FAQs" })}`;
+  "Generate FAQs from your article or product notes. Compare answers with matched source quotes, identify research gaps, and export reviewed FAQs as Markdown, HTML, or JSON-LD.";
+const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  title: "AI FAQ Generator",
+  category: "AI SEO · Source-Backed FAQ & AEO Studio",
+  ctaText: "Source. Review. Publish.",
+  features: "Source Quotes,Research Gaps,Editable FAQ Exports",
+})}`;
+
 export const metadata: Metadata = {
-  title: "Free AI FAQ Generator from Text | Source-Backed Answer Drafts",
+  title,
   description,
+  keywords: [
+    "ai faq generator",
+    "faq generator from text",
+    "source backed faq generator",
+    "faqpage json-ld generator",
+    "faq section seo 2026",
+    "ai overview faq optimization",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
-    title: "AI FAQ Generator",
+    title,
     description,
     url: pageUrl,
     type: "website",
-    images: [{ url: image, width: 1200, height: 630 }],
+    siteName: "Do It With AI Tools",
+    images: [{ url: image, width: 1200, height: 630, alt: title }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI FAQ Generator",
+    title,
     description,
     images: [image],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
-const prose = "mt-4 text-base leading-8 text-slate-600 dark:text-slate-300";
+
 const faqs = [
-  [
-    "How does this FAQ generator use my source?",
-    "It selects supplied text passages and asks AI to draft questions and answers from them. Answer drafts must include quotes that match selected passages.",
-  ],
-  [
-    "Does a matched quote prove the answer is correct?",
-    "No. A quote match confirms text exists in your source. You must check whether it supports every claim and whether the source remains accurate.",
-  ],
-  [
-    "Can I analyze a long article?",
-    "Yes. Paste up to 60,000 characters. The AI receives at most 14,000 normalized source characters, with partial coverage clearly shown before generation.",
-  ],
-  [
-    "Why did a question become a research task?",
-    "The selected material did not support an answer, or returned evidence failed matching. Add relevant information or check omitted passages before answering.",
-  ],
-  [
-    "Does this pull Google People Also Ask questions?",
-    "No. Questions are supplied by you or suggested by AI. They are not live search data, verified audience questions, or measured keyword opportunities.",
-  ],
-  [
-    "Will FAQ markup create a Google rich result?",
-    "Google discontinued FAQ rich results in May 2026. This tool focuses on helpful content and reviewed exports, without rich-result or AI citation guarantees.",
-  ],
-  [
-    "Why can the result contain fewer FAQs than requested?",
-    "Your selected count is a maximum. A short source may support only a few distinct, useful answers. The tool avoids padding the result.",
-  ],
-  [
-    "What if FAQ generation fails?",
-    "Your source and previous results stay available. Try again later, or use a shorter, more focused source section.",
-  ],
-  [
-    "Can I edit and export answers?",
-    "Yes. Edit each answer, compare its quotes, and select reviewed items. Download Markdown, an HTML accordion, or separate editorial review notes.",
-  ],
-  [
-    "Can I keep my sources and results?",
-    "Copy your source and download results you want to keep. Drafts are not saved between visits.",
-  ],
+  {
+    question: "How does this AI FAQ generator ground answers in my source text?",
+    answer:
+      "It selects passages from the article or product notes you supply and drafts concise questions and answers tied directly to matched source quotes, letting you inspect the full supporting passage before approving any item for export.",
+  },
+  {
+    question: "Does a matched quote guarantee an answer is 100% accurate?",
+    answer:
+      "No. A quote match confirms the quoted text appears in your supplied passage, not that your source is up to date or covers every nuance. Always review each answer against its limits, dates, exceptions, and current product facts.",
+  },
+  {
+    question: "Why do FAQ sections still matter in 2026 after Google retired FAQ rich results?",
+    answer:
+      "Google retired expandable FAQ rich result dropdowns in May 2026, yet clear question-and-answer blocks remain one of the most effective formats for human pre-sales clarity and AI search extraction—Google AI Overviews, ChatGPT, and Perplexity routinely lift self-contained Q&As into generated answers.",
+  },
+  {
+    question: "How does the tool handle long articles up to 60,000 characters?",
+    answer:
+      "You can paste up to 60,000 characters. The generator analyzes up to 14,000 normalized source characters—sampling the beginning, middle, end, and passages matching your topic and custom questions—and displays partial coverage clearly before you run.",
+  },
+  {
+    question: "Why did one of my questions turn into a 'needs-information' research task?",
+    answer:
+      "When your supplied text does not contain evidence to support a question, the tool flags it as a research task instead of hallucinating a plausible-sounding guess. Add the missing facts or pricing details to your source and regenerate.",
+  },
+  {
+    question: "Does this tool pull live Google People Also Ask questions?",
+    answer:
+      "No. Questions are supplied by you or drafted from your pasted text—they are not live search volume or People Also Ask scrapes. Pair your real customer support questions with our Search Intent Checker to validate reader demand.",
+  },
+  {
+    question: "What export formats are available after reviewing my FAQs?",
+    answer:
+      "You can export reviewed items as clean Markdown for your CMS draft, accessible HTML <details>/<summary> accordion markup, validated FAQPage JSON-LD script tags, or separate editorial review notes containing quotes and research gaps.",
+  },
+  {
+    question: "Are my pasted drafts or generated FAQs saved on the server?",
+    answer:
+      "No. Drafts are not stored between visits, so copy or download your reviewed Markdown, HTML, JSON-LD, or editorial review notes before closing the tab.",
+  },
 ];
-export default function Page() {
+
+export default function AiFaqGeneratorPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "AI FAQ Generator",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools AI FAQ Generator With Source Quotes & JSON-LD",
+        alternateName: [
+          "AI FAQ Generator",
+          "Source-Backed FAQ Generator",
+          "FAQPage JSON-LD & Accordion Builder",
+        ],
         url: pageUrl,
         description,
-        applicationCategory: "BusinessApplication",
+        applicationCategory: "SEOApplication",
         operatingSystem: "Any",
         browserRequirements: "Requires JavaScript",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        featureList: [
+          "Generate concise FAQ drafts traced directly to matched quotes from your supplied article or product notes",
+          "Flag unsupported questions as research tasks instead of inventing unverified claims or pricing",
+          "Analyze up to 60,000-character drafts with transparent 14,000-character passage coverage previews",
+          "Export reviewed FAQs as Markdown, accessible HTML accordions, FAQPage JSON-LD, or editorial review notes",
+        ],
+        creator: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: "https://doitwithai.tools/author/sufian-mustafa",
+        },
+      },
+      {
+        "@type": "HowTo",
+        name: "How to create source-backed FAQs from an article or product page",
+        description:
+          "Draft, verify against source quotes, and export reader-focused FAQs as Markdown, HTML, or FAQPage JSON-LD in three steps.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Paste your source article or product notes and target questions",
+            text: "Supply your topic, intended reader, optional custom questions from customer conversations, and up to 60,000 characters of source text.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Compare each drafted answer with its matched source quote",
+            text: "Inspect the supporting passage, keep limits and dates intact, and separate any 'needs-information' research tasks from publishable FAQs.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Approve reviewed items and export Markdown, HTML, or JSON-LD",
+            text: "Edit any wording inline, select reviewed answers, and export clean Markdown, an HTML accordion, FAQPage JSON-LD, or editorial review notes.",
+          },
+        ],
       },
       {
         "@type": "BreadcrumbList",
@@ -89,10 +161,19 @@ export default function Page() {
           { name: "Home", item: "https://doitwithai.tools" },
           { name: "Tools", item: "https://doitwithai.tools/tools" },
           { name: "AI FAQ Generator", item: pageUrl },
-        ].map((v, i) => ({ "@type": "ListItem", position: i + 1, ...v })),
+        ].map((item, i) => ({ "@type": "ListItem", position: i + 1, ...item })),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.question,
+          acceptedAnswer: { "@type": "Answer", text: f.answer },
+        })),
       },
     ],
   };
+
   return (
     <>
       <script
@@ -101,6 +182,7 @@ export default function Page() {
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
+
       <ToolLandingHero
         slug="ai-faq-generator"
         title="AI FAQ Generator With Source Quotes & JSON-LD"
@@ -113,303 +195,300 @@ export default function Page() {
           <FaqGeneratorClient />
         </div>
       </ToolLandingHero>
-      <div className="mx-auto max-w-6xl space-y-16 px-4 py-16 sm:px-6">
-        <section>
-          <h2 className="text-3xl font-black">
-            How to create FAQs from an article
-          </h2>
-          <ol className="mt-6 grid gap-5 sm:grid-cols-3">
-            {[
-              [
-                "1. Supply useful source material",
-                "Paste the article or product notes. Add the intended reader and any questions you already need to answer.",
-              ],
-              [
-                "2. Compare answers with evidence",
-                "Read each supporting passage. Check that the proposed answer preserves its limits, exceptions, dates, and meaning.",
-              ],
-              [
-                "3. Review and export",
-                "Edit the drafts, select reviewed answers, and export your chosen format. Keep research tasks separate from publishable FAQs.",
-              ],
-            ].map(([h, t]) => (
-              <li
-                key={h}
-                className="rounded-2xl border border-slate-200 p-5 dark:border-slate-700"
-              >
-                <h3 className="font-bold">{h}</h3>
-                <p className={prose}>{t}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            An FAQ generator with a visible evidence trail
-          </h2>
-          <p className={prose}>
-            A fluent answer can still introduce a feature, price, or promise
-            your page never supported. Checking the wording alone may miss that
-            problem.
-          </p>
-          <p className={prose}>
-            This tool keeps the answer beside matching source quotes. Open the
-            full selected passage to check context, then decide whether the
-            answer is suitable.
-          </p>
-          <p className={prose}>
-            The match checks whether quoted text appears in the supplied
-            passage. It does not prove truth, accuracy, completeness, or logical
-            support for every statement.
-          </p>
-          <p className={prose}>
-            Use the source wording button when you prefer an extract over a
-            paraphrase. Review the resulting wording before including it in your
-            FAQ section.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            Turn missing answers into a research plan
-          </h2>
-          <p className={prose}>
-            Some useful questions need details your article does not contain.
-            Shipping a confident guess can mislead readers and create extra
-            editing work.
-          </p>
-          <p className={prose}>
-            Unsupported answers become research tasks. Add the missing product
-            details, first-hand observations, or reliable references to your
-            source, then generate again.
-          </p>
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
-            <table className="w-full text-left text-sm">
-              <caption className="p-4 text-left text-xs text-slate-500">
-                Illustrative editorial decisions, not generated search data
-              </caption>
-              <thead className="bg-slate-100 dark:bg-slate-800">
-                <tr>
-                  {[
-                    "Reader question",
-                    "Source situation",
-                    "Useful next step",
-                  ].map((h) => (
-                    <th key={h} scope="col" className="p-4">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  [
-                    "Does this tool have a free plan?",
-                    "The notes describe features but omit pricing.",
-                    "Check the current pricing source before answering.",
-                  ],
-                  [
-                    "Can title length guarantee full display?",
-                    "The article explains that display space varies.",
-                    "Draft an answer that preserves this limitation.",
-                  ],
-                  [
-                    "Does this process guarantee a ranking?",
-                    "No ranking evidence is supplied.",
-                    "Avoid the guarantee and research the claim.",
-                  ],
-                ].map((row) => (
-                  <tr
-                    key={row[0]}
-                    className="border-t border-slate-200 dark:border-slate-700"
-                  >
-                    {row.map((cell, i) => (
-                      <td key={i} className="p-4 leading-7">
-                        {cell}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            Review long articles with clear coverage
-          </h2>
-          <p className={prose}>
-            You can paste up to 60,000 characters. The review covers up to
-            14,000 characters of selected source passages.
-          </p>
-          <p className={prose}>
-            For longer sources, passage selection samples the beginning, middle,
-            and end. It then prioritizes passages matching your topic and custom
-            questions.
-          </p>
-          <p className={prose}>
-            The coverage preview shows the selected passages before you
-            generate. Partial coverage means the tool has not analyzed every
-            paragraph.
-          </p>
-          <p className={prose}>
-            A missing answer may exist in an omitted passage. For important
-            questions, paste a focused source section or add the relevant
-            evidence and try again.
-          </p>
-          <p className={prose}>
-            Paste relevant article or product text. You can edit the results and
-            compare source wording before selecting answers for export.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            Write questions your readers actually need
-          </h2>
-          <p className={prose}>
-            Our{" "}
-            <Link
-              href="/ai-seo/chatgpt-target-audience-research"
-              className="text-primary underline dark:text-blue-300"
-            >
-              audience research guide
-            </Link>{" "}
-            explores needs, experience, and pain points. Use that context to
-            choose helpful questions, rather than repeating headings as filler.
-          </p>
-          <p className={prose}>
-            Bring real questions from customer conversations, support messages,
-            or your own research when available. AI suggestions alone do not
-            establish audience demand.
-          </p>
-          <p className={prose}>
-            Check a topic with the{" "}
-            <Link
-              href="/tools/search-intent-checker"
-              className="text-primary underline dark:text-blue-300"
-            >
-              Search Intent Checker
-            </Link>{" "}
-            when the reader task is unclear. Keep generated question ideas
-            separate from measured search volume.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            Choose an export that fits your workflow
-          </h2>
-          <dl className="mt-6 grid gap-4 sm:grid-cols-3">
-            {[
-              [
-                "Markdown",
-                "Move reviewed questions and answers into your article draft.",
-              ],
-              [
-                "HTML accordion",
-                "Use escaped details and summary markup without generated scripts or external dependencies.",
-              ],
-              [
-                "Editorial review notes",
-                "Keep source quotes, draft answers, and research tasks together for a writer or reviewer.",
-              ],
-            ].map(([h, t]) => (
-              <div
-                key={h}
-                className="rounded-2xl border border-slate-200 p-5 dark:border-slate-700"
-              >
-                <dt className="font-bold">{h}</dt>
-                <dd className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                  {t}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className={prose}>
-            Only selected answer drafts enter FAQ exports. Editing a question or
-            answer clears its review selection so you can check the revised
-            version.
-          </p>
-        </section>
-        <section className="rounded-2xl border border-amber-300/50 bg-amber-50 p-6 dark:bg-amber-400/5">
-          <h2 className="text-2xl font-black">
-            Helpful content comes before search promises
-          </h2>
-          <p className={prose}>
-            Google discontinued FAQ rich results in May 2026, as recorded in its{" "}
-            <a
-              href="https://developers.google.com/search/updates"
-              className="text-primary underline dark:text-blue-300"
-              rel="noopener noreferrer"
-            >
-              documentation updates
-            </a>
-            . FAQ content can still help readers navigate practical questions.
-          </p>
-          <p className={prose}>
-            This generator does not promise rankings, rich results, AI
-            citations, or People Also Ask inclusion. It supports an editorial
-            workflow with human review.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">
-            Connect FAQs with your wider content plan
-          </h2>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {[
-              [
-                "/tools/seo-content-brief-generator",
-                "Prepare a writer handoff",
-                "Plan the purpose, scope, and evidence requirements before drafting.",
-              ],
-              [
-                "/tools/article-outline-generator",
-                "Organize the article",
-                "Place useful answers within a clear heading structure.",
-              ],
-              [
-                "/tools/readability-checker",
-                "Review the wording",
-                "Check long sentences and edit answers without losing their meaning.",
-              ],
-              [
-                "/tools/internal-link-opportunity-finder",
-                "Find relevant next steps",
-                "Review links to useful supporting pages after the article is ready.",
-              ],
-            ].map(([href, h, t]) => (
-              <Link
-                key={href}
-                href={href}
-                className="rounded-2xl border border-slate-200 p-5 hover:border-[#5271FF] dark:border-slate-700"
-              >
-                <h3 className="flex items-center gap-2 font-bold">
-                  {h}
-                  <ArrowRight className="h-4 w-4" aria-hidden />
-                </h3>
-                <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                  {t}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </section>
-        <section>
-          <h2 className="text-3xl font-black">AI FAQ generator questions</h2>
-          <div className="mt-6 divide-y divide-slate-200 rounded-2xl border border-slate-200 px-5 dark:divide-slate-700 dark:border-slate-700">
-            {faqs.map(([q, a]) => (
-              <details key={q} className="py-5">
-                <summary className="cursor-pointer font-bold leading-7">
-                  {q}
-                </summary>
-                <p className={prose}>{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      </div>
-      <Suspense fallback={null}>
-        <ToolResources slug="ai-faq-generator" />
-      </Suspense>
+
+      <ToolSupportSections
+        slug="ai-faq-generator"
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          eyebrow: "Quick Answer · 2026 Source-Backed FAQ Strategy",
+          heading: "How Do You Write FAQ Sections That Readers & AI Search Actually Trust?",
+          body: "Even after Google retired visual FAQ rich results in May 2026, well-structured FAQ sections remain high-leverage pre-sales and AI search assets. Ground every answer in verified text from your page, lead sentence one with a self-contained answer that survives without surrounding context, flag unsupported questions for human research, and export clean Markdown, HTML, and FAQPage JSON-LD.",
+        }}
+        workflow={{
+          eyebrow: "3-Step Evidence-First FAQ Workflow",
+          heading: "Draft, Verify & Export Source-Backed FAQs Without Hallucinations",
+          intro:
+            "Keep a visible evidence trail from every generated answer back to your original passage so no unverified promise slips onto your site.",
+          steps: [
+            {
+              num: "1",
+              title: "Supply Source Text & Reader Questions",
+              body: "Paste up to 60,000 characters of article or product notes, add your audience, and include real questions from sales or support.",
+            },
+            {
+              num: "2",
+              title: "Verify Answers Against Source Quotes",
+              body: "Compare each draft beside its matched source passage, preserve caveats and dates, and turn missing facts into separate research tasks.",
+            },
+            {
+              num: "3",
+              title: "Review & Export Clean Formats",
+              body: "Approve edited items and export ready-to-publish Markdown, accessible HTML accordions, FAQPage JSON-LD, or editorial review notes.",
+            },
+          ],
+        }}
+        differentiators={{
+          eyebrow: "Zero-Hallucination Editorial Guardrails",
+          heading: "Why Content Teams Choose a Source-Backed FAQ Generator",
+          intro:
+            "A fluent AI answer can still invent a feature, warranty, or price your page never promised—visible source quotes catch errors before publish.",
+          items: [
+            {
+              title: "Side-by-Side Matched Source Quotes",
+              body: "Displays the exact supporting passage next to every drafted answer, with a one-click option to use source wording directly.",
+              accent: "blue",
+            },
+            {
+              title: "Automatic Research-Gap Detection",
+              body: "Converts unsupported questions into explicit 'needs-information' tasks instead of fabricating confident-sounding guesses.",
+              accent: "emerald",
+            },
+            {
+              title: "4 Clean Editorial & Developer Exports",
+              body: "Exports only reviewed items into Markdown, zero-JS HTML <details> accordions, FAQPage JSON-LD, or reviewer handoff notes.",
+              accent: "orange",
+            },
+          ],
+        }}
+        comparisonTable={{
+          eyebrow: "2026 FAQ Editorial Decision Matrix",
+          heading: "How to Handle Common Source Situations & Export Formats",
+          intro:
+            "Good FAQ sections answer real buyer objections accurately—never pad a page with vague filler or unsupported guarantees.",
+          headers: [
+            "Editorial Situation",
+            "What Happens in This Tool",
+            "Recommended Human Check",
+            "Best Export Format",
+          ],
+          rows: [
+            [
+              "Source directly answers buyer question",
+              "Drafts concise Q&A paired with matched source quote",
+              "Confirm limits, dates & scope match current product truth",
+              "Markdown or HTML Accordion",
+            ],
+            [
+              "Question asks about omitted pricing/SLA",
+              "Flags item as 'needs-information' research task",
+              "Verify live pricing/policy source, add to text & regenerate",
+              "Editorial Review Notes",
+            ],
+            [
+              "Long 40,000+ character pillar guide",
+              "Samples up to 14,000 chars with coverage preview",
+              "Paste a focused section if a specific detail was omitted",
+              "Markdown + FAQPage JSON-LD",
+            ],
+            [
+              "Post-May 2026 AI Search / AEO Page",
+              "Builds self-contained Q&As + clean FAQPage schema",
+              "Test each answer standalone—it should read clearly with zero context",
+              "HTML Accordion + JSON-LD",
+            ],
+          ],
+        }}
+        guidance={{
+          eyebrow: "2026 FAQ & AEO Playbook",
+          heading: "High-Trust FAQ Habits vs. Outdated SEO Tactics",
+          practicesTitle: "How to Write FAQs That Win Readers & AI Citations",
+          practices: [
+            {
+              title: "Pass the Zero-Context Standalone Test",
+              body: "Copy one FAQ answer into a blank document without the surrounding page—if it still reads as a complete, specific answer, LLMs can cite it cleanly.",
+            },
+            {
+              title: "Mine Real Questions From Support & Sales Calls",
+              body: "Bring actual customer objections, billing questions, and onboarding blockers rather than repeating your existing H2 headings as filler.",
+            },
+            {
+              title: "Place FAQs on Relevant Service & Pillar Pages",
+              body: "Strategic page-level FAQs tied to the topic outperform bloated, catch-all '/faq' mega-pages that create governance and UX clutter.",
+            },
+            {
+              title: "Keep Visible Q&As 100% Matched to FAQPage JSON-LD",
+              body: "Even without Google's old SERP dropdown, structured FAQPage markup helps search engines and AI systems parse your visible Q&A pairs cleanly.",
+            },
+          ],
+          mistakesTitle: "FAQ Section Mistakes to Avoid",
+          mistakes: [
+            "Publishing unreviewed AI FAQ drafts that invent pricing tiers, guarantees, or product capabilities not in your source.",
+            "Expecting FAQPage schema alone to trigger Google rich result dropdowns (Google retired FAQ rich results in May 2026).",
+            "Writing vague one-line answers like 'Yes, it depends on your needs' that fail both buyers and AI answer extraction.",
+            "Padding a short article with 15 repetitive questions when 4–6 sharp, high-intent answers serve readers far better.",
+          ],
+          sourceUrl: "https://developers.google.com/search/updates",
+          sourceLabel:
+            "Google Search Central: Search Documentation & Feature Updates",
+          internalGuideHref: "/ai-seo",
+          internalGuideLabel: "Explore On-Page & AEO Content Guides",
+        }}
+        useCases={{
+          eyebrow: "Who Uses This Source-Backed AI FAQ Generator",
+          heading: "Six Practical Content, Product & AEO Workflows",
+          items: [
+            {
+              title: "SaaS Product Marketers & Pricing Pages",
+              body: "Turn release notes and plan docs into objection-handling FAQs without risking inaccurate billing or SLA claims.",
+            },
+            {
+              title: "SEO Content Editors Upgrading Pillar Articles",
+              body: "Extract 5–8 high-intent Q&As from existing guides to improve scannability and AI Overview extractability.",
+            },
+            {
+              title: "Healthcare, Legal & Financial Compliance Teams",
+              body: "Maintain a strict quote-to-answer evidence trail and hand off unsupported questions as documented research tasks.",
+            },
+            {
+              title: "E-Commerce Category & Product Page Managers",
+              body: "Convert sizing guides, shipping policies, and spec sheets into clean HTML <details> accordions.",
+            },
+            {
+              title: "Customer Support & Knowledge Base Leads",
+              body: "Standardize concise help-center answers directly from approved internal SOP documentation.",
+            },
+            {
+              title: "Technical SEOs & Web Developers",
+              body: "Export reviewed Q&A pairs directly into accessible HTML accordions and validated FAQPage JSON-LD.",
+            },
+          ],
+        }}
+        studioPromo={{
+          badge: "MY DIY STUDIO · AI Content Writer & On-Page Studio",
+          headline: "Turn Research Gaps & Reader Questions Into Full Ranking Guides",
+          description:
+            "Found recurring customer questions that deserve more than a 3-sentence FAQ? Expand them into complete articles in AI Content Writer and audit page clarity inside On-Page Studio.",
+          primaryHref: "/studio/writer",
+          primaryLabel: "Open AI Content Writer",
+          secondaryHref: "/studio/on-page",
+          secondaryLabel: "Open On-Page Studio",
+          highlights: [
+            "Turn complex FAQ research tasks into dedicated, source-grounded guides",
+            "Verify heading hierarchy, readability, and on-page intent alignment",
+            "Discover new question-based keywords inside Keyword Studio",
+          ],
+          quickLinks: [
+            { href: "/studio/writer", label: "AI Content Writer" },
+            { href: "/studio/on-page", label: "On-Page Studio" },
+            { href: "/studio/keywords", label: "Keyword Studio" },
+          ],
+        }}
+        relatedTools={{
+          heading: "Connect Your FAQs to Your Content Plan With 6 Free Tools",
+          intro:
+            "Validate FAQPage JSON-LD, check search intent, tighten readability, and build companion 50-word summary boxes.",
+          tools: [
+            {
+              slug: "faq-schema-validator",
+              label: "FAQ Schema Validator",
+              why: "Validate your exported FAQPage JSON-LD markup for clean syntax and parity with your visible Q&As.",
+            },
+            {
+              slug: "ai-article-summarizer",
+              label: "AI Article Summarizer",
+              why: "Pair your bottom-of-page FAQs with a 50-word Google AI Overview summary box right below the H1.",
+            },
+            {
+              slug: "search-intent-checker",
+              label: "Search Intent Checker",
+              why: "Verify what readers are actually trying to accomplish before choosing which FAQ questions to prioritize.",
+            },
+            {
+              slug: "seo-content-brief-generator",
+              label: "SEO Content Brief Generator",
+              why: "Plan scope, audience questions, and evidence requirements before drafting your article and FAQs.",
+            },
+            {
+              slug: "readability-checker",
+              label: "Readability Checker",
+              why: "Trim long sentences in your drafted answers so every FAQ reads clearly on mobile and desktop.",
+            },
+            {
+              slug: "internal-link-opportunity-finder",
+              label: "Internal Link Opportunity Finder",
+              why: "Connect your FAQ answers naturally to deeper supporting guides and conversion pages on your site.",
+            },
+          ],
+        }}
+        promptCards={{
+          eyebrow: "Free AI Prompt Packs",
+          heading: "Prompt Playbooks for High-Trust FAQs & AEO Visibility",
+          intro:
+            "Use structured prompts to surface real audience objections, refine direct answers, and build topical clusters.",
+          cards: [
+            {
+              badge: "AEO & GEO",
+              title: "AI Search (AEO / GEO) Question-Answer Prompts",
+              desc: "Craft standalone, evidence-backed FAQ answers that ChatGPT, Perplexity, and AI Overviews can quote cleanly.",
+              image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+              snippet:
+                "Review these 6 FAQ answers for [Topic] and rewrite any sentence that relies on surrounding context so each answer stands completely on its own...",
+              href: "/prompts/ai-search-aeo-geo-visibility-prompts",
+              cta: "Open AEO / GEO Prompts",
+            },
+            {
+              badge: "ON-PAGE SEO",
+              title: "On-Page & Pre-Sales Content Prompts",
+              desc: "Turn sales objections and support tickets into structured, conversion-friendly page sections.",
+              image: "/prompts/on-page-seo-content-writing-prompts-hero-v2.webp",
+              snippet:
+                "Group these 12 customer support questions into 5 concise, non-repetitive FAQs for our [Product/Service] landing page...",
+              href: "/prompts/on-page-seo-content-writing-prompts",
+              cta: "Open On-Page Prompts",
+            },
+            {
+              badge: "TOPICAL AUTHORITY",
+              title: "Topic Clustering & Supporting Guide Prompts",
+              desc: "Identify which complex FAQ questions should become standalone supporting cluster articles.",
+              image: "/prompts/topic-clustering-topical-authority-prompts-hero-v2.webp",
+              snippet:
+                "Identify which of these buyer questions warrant a dedicated 1,200-word cluster guide versus a 50-word FAQ entry on our pillar page...",
+              href: "/prompts/topic-clustering-topical-authority-prompts",
+              cta: "Open Clustering Prompts",
+            },
+          ],
+        }}
+        guideCards={{
+          eyebrow: "Editorial Guides & Playbooks",
+          heading: "Go Deeper on Reader-First FAQs & Modern AI SEO",
+          intro:
+            "Learn how audience research, structured Q&A content, and ranking tracking work together across organic and AI search.",
+          cards: [
+            {
+              category: "AI SEO Hub",
+              title: "What to Do After Keyword Research: Question-Led Content",
+              summary:
+                "Turn real audience questions into high-trust articles, FAQs, and internal-linking hubs that convert.",
+              image: "/images/articles/what-to-do-after-keyword-research.jpg",
+              author: "Sufian Mustafa",
+              href: "/ai-seo",
+              cta: "Read AI SEO Hub",
+            },
+            {
+              category: "SEO Guides",
+              title: "How to Track Rankings & Impressions After FAQ Updates",
+              summary:
+                "Monitor query impressions and long-tail visibility after adding reviewed, source-backed FAQ blocks.",
+              image: "/images/articles/check-google-keyword-rankings.jpg",
+              author: "Sufian Mustafa",
+              href: "/guides",
+              cta: "Browse SEO Guides",
+            },
+            {
+              category: "AI Tools Workflow",
+              title: "Free Browser On-Page & AEO Content Toolkit",
+              summary:
+                "Generate source-backed FAQs, 50-word summary boxes, schema validators, and content briefs free.",
+              image: "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
+              author: "Sufian Mustafa",
+              href: "/ai-tools",
+              cta: "Explore AI Tools Hub",
+            },
+          ],
+        }}
+        faqTitle="AI FAQ Generator FAQs"
+        faqs={faqs}
+      />
     </>
   );
 }
