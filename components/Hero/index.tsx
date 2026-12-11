@@ -71,19 +71,108 @@ export default function Hero() {
       id="home"
       aria-labelledby="hero-heading"
       aria-describedby="hero-description"
-      className="relative z-10 overflow-hidden border-b border-slate-200/90 bg-slate-50/75 pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-24 dark:border-slate-800/80 dark:bg-[#0B1221]"
+      className="hero-section hero-animations-active relative z-10 overflow-hidden border-b border-slate-200/90 bg-slate-50/75 pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-24 dark:border-slate-800/80 dark:bg-[#0B1221]"
     >
-      {/* Subtle architectural background wash compatible with both Light & Dark themes */}
+      {/* Subtle architectural radial glow compatible with both Light & Dark themes */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(82,113,255,0.12),transparent_58%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(82,113,255,0.16),transparent_58%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(82,113,255,0.12),transparent_58%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(82,113,255,0.18),transparent_58%)]"
       />
+
+      {/* Restored subtle animated neural/data-flow background lines (low-opacity, edge-framed so text & video stay crisp) */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 620"
+        fill="none"
+        preserveAspectRatio="xMidYMid slice"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.32] dark:opacity-[0.42] motion-reduce:opacity-20"
+      >
+        <defs>
+          <linearGradient id="heroLineGradA" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#5271FF" stopOpacity="0" />
+            <stop offset="45%" stopColor="#5271FF" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#818CF8" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="heroLineGradB" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#5271FF" stopOpacity="0" />
+            <stop offset="50%" stopColor="#5271FF" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {/* Faint static architectural guide curves */}
+        <path
+          d="M -60 115 C 240 40, 520 190, 860 95 S 1260 35, 1500 130"
+          stroke="url(#heroLineGradA)"
+          strokeWidth="1"
+          opacity="0.35"
+        />
+        <path
+          d="M -40 495 C 280 415, 580 560, 940 470 S 1280 390, 1500 475"
+          stroke="url(#heroLineGradB)"
+          strokeWidth="1"
+          opacity="0.3"
+        />
+        <path
+          d="M 160 -20 C 260 190, 140 390, 290 640"
+          stroke="url(#heroLineGradB)"
+          strokeWidth="1"
+          opacity="0.22"
+        />
+        <path
+          d="M 1180 -20 C 1080 180, 1260 390, 1140 640"
+          stroke="url(#heroLineGradA)"
+          strokeWidth="1"
+          opacity="0.22"
+        />
+
+        {/* Subtle flowing data-stream lines using existing critical-hero.css keyframes */}
+        <path
+          d="M -60 115 C 240 40, 520 190, 860 95 S 1260 35, 1500 130"
+          stroke="#5271FF"
+          strokeWidth="1.5"
+          strokeDasharray="14 26"
+          style={{
+            animation: motionAllowed
+              ? "svgDataFlowSlow 14s linear infinite"
+              : "none",
+          }}
+        />
+        <path
+          d="M -40 495 C 280 415, 580 560, 940 470 S 1280 390, 1500 475"
+          stroke="#5271FF"
+          strokeWidth="1.5"
+          strokeDasharray="12 28"
+          style={{
+            animation: motionAllowed
+              ? "neuralFlowReverse 16s linear infinite"
+              : "none",
+          }}
+        />
+        <path
+          d="M 760 -15 C 880 140, 1080 110, 1480 265"
+          stroke="#637EFF"
+          strokeWidth="1.25"
+          strokeDasharray="10 24"
+          style={{
+            animation: motionAllowed
+              ? "neuralFlow 18s linear infinite"
+              : "none",
+          }}
+        />
+
+        {/* Delicate glowing accent nodes along the perimeter curves */}
+        <circle cx="520" cy="142" r="2.5" fill="#5271FF" opacity="0.55" />
+        <circle cx="860" cy="95" r="3" fill="#5271FF" opacity="0.5" />
+        <circle cx="940" cy="470" r="2.5" fill="#5271FF" opacity="0.45" />
+        <circle cx="280" cy="455" r="2.5" fill="#637EFF" opacity="0.4" />
+      </svg>
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left 6 Columns: Editorial Value Proposition & Locked-In CTAs */}
+          {/* Left 6 Columns: Editorial Value Proposition & Restored Production CTAs */}
           <div className="lg:col-span-6">
-            <div className="inline-flex items-center rounded-full border border-blue-200/90 bg-blue-50/90 px-3.5 py-1.5 text-[11px] font-bold tracking-[0.08em] text-blue-700 uppercase dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
+            <div className="inline-flex items-center rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-1.5 text-[11px] font-bold tracking-[0.08em] text-[#3B5BDB] uppercase dark:border-[#5271FF]/35 dark:bg-[#5271FF]/15 dark:text-[#8CA3FF]">
               {homepage.eyebrow}
             </div>
 
@@ -93,9 +182,7 @@ export default function Hero() {
               style={{ textWrap: "balance" }}
             >
               Write, optimize, and rank{" "}
-              <span className="bg-gradient-to-r from-[#2E5CE0] via-[#5271FF] to-[#4361EE] bg-clip-text text-transparent dark:from-[#6B8AFF] dark:via-[#8BA3FF] dark:to-[#60A5FA]">
-                high-authority content
-              </span>{" "}
+              <span className="text-[#5271FF]">high-authority content</span>{" "}
               for Google and AI search.
             </h1>
 
@@ -106,10 +193,11 @@ export default function Hero() {
               {homepage.heroDescription}
             </p>
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3.5">
+            {/* Restored production Primary (.press-button) and Secondary (.press-button-secondary) buttons */}
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
               <Link
                 href="/studio"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#3B6EF5] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2E5CE0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B6EF5]"
+                className="press-button inline-flex min-h-[48px] items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white"
               >
                 <span>Open Studio Free</span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -117,9 +205,9 @@ export default function Hero() {
 
               <Link
                 href="/tools"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 shadow-xs transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-[#162038]"
+                className="press-button-secondary inline-flex min-h-[48px] items-center justify-center px-6 py-3 text-sm font-semibold text-slate-800 dark:text-white"
               >
-                Explore 100+ Free Tools
+                <span>Explore 100+ Free Tools</span>
               </Link>
             </div>
           </div>
