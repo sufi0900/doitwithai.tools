@@ -139,7 +139,7 @@ function extractUserIdFromSupabaseSessionBlob(rawValue: string): string | null {
     if (Array.isArray(parsed) && typeof parsed[0] === "string") {
       return extractSubFromJwt(parsed[0]);
     }
-    if (parsed && typeof parsed === "object") {
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       if (typeof parsed.user?.id === "string" && UUID_RE.test(parsed.user.id)) {
         return parsed.user.id.toLowerCase();
       }
