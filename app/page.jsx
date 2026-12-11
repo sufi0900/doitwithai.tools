@@ -124,21 +124,31 @@ export default function Dashboard() {
           <section id="api-llm" className="view" aria-labelledby="page-title" hidden>
             <div id="api-llm-metrics" className="metrics metrics-live"></div>
 
-            <section className="panel" id="api-llm-timeline-panel">
-              <div className="panel-heading">
-                <div>
-                  <h2>Minute-by-minute live activity (last 60 minutes)</h2>
-                  <p id="api-llm-timeline-summary">Zero-cost on-demand Cloudflare Analytics Engine timeline · Click Refresh for instant updates</p>
-                </div>
-                <div className="panel-actions">
-                  <button type="button" id="refresh-live-timeline" className="top-btn">Refresh live timeline</button>
-                </div>
-              </div>
-              <div id="api-llm-minute-chart" className="minute-strip"></div>
-              <div id="api-llm-minute-table"></div>
-            </section>
+            <nav className="workspace-tabs api-subtabs" aria-label="API &amp; LLM telemetry views">
+              <button type="button" className="workspace-tab" data-api-tab="live" aria-current="location">Live Activity (60m)</button>
+              <button type="button" className="workspace-tab" data-api-tab="breakdown">Pools &amp; Categories</button>
+              <button type="button" className="workspace-tab" data-api-tab="models">Models &amp; Providers</button>
+              <button type="button" className="workspace-tab" data-api-tab="routes">HTTP Routes</button>
+              <button type="button" className="workspace-tab" data-api-tab="agency">Agency Ledger</button>
+            </nav>
 
-            <div className="overview-grid summary-grid">
+            <div className="api-subpanel stacked-panels" data-api-panel="live">
+              <section className="panel" id="api-llm-timeline-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Minute-by-minute live activity (last 60 minutes)</h2>
+                    <p id="api-llm-timeline-summary">Zero-cost on-demand Cloudflare Analytics Engine timeline · Click Refresh for instant updates</p>
+                  </div>
+                  <div className="panel-actions">
+                    <button type="button" id="refresh-live-timeline" className="top-btn">Refresh live timeline</button>
+                  </div>
+                </div>
+                <div id="api-llm-minute-chart" className="minute-strip"></div>
+                <div id="api-llm-minute-table"></div>
+              </section>
+            </div>
+
+            <div className="api-subpanel stacked-panels" data-api-panel="breakdown" hidden>
               <section className="panel">
                 <div className="panel-heading">
                   <div>
@@ -159,7 +169,7 @@ export default function Dashboard() {
               </section>
             </div>
 
-            <div className="overview-grid summary-grid">
+            <div className="api-subpanel stacked-panels" data-api-panel="models" hidden>
               <section className="panel">
                 <div className="panel-heading">
                   <div>
@@ -169,6 +179,9 @@ export default function Dashboard() {
                 </div>
                 <div id="api-llm-models"></div>
               </section>
+            </div>
+
+            <div className="api-subpanel stacked-panels" data-api-panel="routes" hidden>
               <section className="panel">
                 <div className="panel-heading">
                   <div>
@@ -180,15 +193,17 @@ export default function Dashboard() {
               </section>
             </div>
 
-            <section className="panel">
-              <div className="panel-heading">
-                <div>
-                  <h2>Recorded Agency job activity</h2>
-                  <p>Rolling 30 days · Latest stored job state</p>
+            <div className="api-subpanel stacked-panels" data-api-panel="agency" hidden>
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Recorded Agency job activity</h2>
+                    <p>Rolling 30 days · Latest stored job state</p>
+                  </div>
                 </div>
-              </div>
-              <div id="api-llm-agency"></div>
-            </section>
+                <div id="api-llm-agency"></div>
+              </section>
+            </div>
           </section>
 
           <section id="accounts" className="view" aria-labelledby="page-title" hidden>
@@ -218,7 +233,7 @@ export default function Dashboard() {
           <section id="tools" className="view" aria-labelledby="page-title" hidden>
             <div id="live-tools-view" hidden>
               <div id="live-tools-metrics" className="metrics metrics-live"></div>
-              <div className="overview-grid summary-grid">
+              <div className="stacked-panels">
                 <section className="panel">
                   <div className="panel-heading">
                     <div>

@@ -896,3 +896,25 @@ dd { margin: 0; font-weight: 600; color: var(--ink-strong); overflow-wrap: anywh
   color: var(--muted);
   font-size: 0.84rem;
 }
+
+/* Full-Width Stacked Panels & API Sub-Tabs */
+.stacked-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.api-subtabs {
+  margin-bottom: 16px;
+}
+.api-subtabs button.workspace-tab {
+  border: 0;
+  background: transparent;
+}
+.api-subtabs button.workspace-tab[aria-current="location"] {
+  background: var(--brand);
+  color: #ffffff;
+}
+.api-subpanel .panel {
+  margin-bottom: 0;
+}

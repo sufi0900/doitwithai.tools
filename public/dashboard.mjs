@@ -16,6 +16,7 @@ const minuteTime = new Intl.DateTimeFormat("en", {
 let snapshot;
 let pendingRequest;
 let activeView = "overview";
+let activeApiTab = "live";
 let accountRequest;
 let searchDebounce;
 const accountPageId = /^\/accounts\/([a-f0-9-]+)$/.exec(location.pathname)?.[1];
@@ -325,18 +326,34 @@ function renderCategoryTable(byCategory, emptyMessage) {
   );
 }
 
-function renderResourceUsageTable(byResource, emptyMessage) {
+function indexArticleTitles(articles) {
+  const map = new Map();
+  for (const item of articles ?? []) {
+    const id = item.id ?? item.projectId ?? "";
+    if (id && item.title) map.set(String(id), String(item.title));
+  }
+  return map;
+}
+
+function renderResourceUsageTable(byResource, emptyMessage, titleMap = null) {
   return table(
-    ["Article / Resource ID", "Category", "HTTP reqs", "LLM calls", "Image calls", "Tokens", "Est. cost"],
-    (byResource ?? []).map((row) => [
-      element("strong", row.resourceId),
-      pill(formatCategoryLabel(row.category), "neutral"),
-      integer.format(row.httpRequests ?? 0),
-      integer.format(row.llmCalls ?? 0),
-      integer.format(row.imageCalls ?? 0),
-      integer.format(row.tokens ?? 0),
-      formatUsdMicros(row.usdMicros ?? 0),
-    ]),
+    ["Article / Resource", "Category", "HTTP reqs", "LLM calls", "Image calls", "Tokens", "Est. cost"],
+    (byResource ?? []).map((row) => {
+      const matchedTitle = titleMap?.get(String(row.resourceId));
+      const labelCell = matchedTitle ? element("div", undefined, "title-cell") : element("strong", row.resourceId);
+      if (matchedTitle) {
+        labelCell.append(element("strong", matchedTitle), element("small", row.resourceId, "mono-id"));
+      }
+      return [
+        labelCell,
+        pill(formatCategoryLabel(row.category), "neutral"),
+        integer.format(row.httpRequests ?? 0),
+        integer.format(row.llmCalls ?? 0),
+        integer.format(row.imageCalls ?? 0),
+        integer.format(row.tokens ?? 0),
+        formatUsdMicros(row.usdMicros ?? 0),
+      ];
+    }),
     emptyMessage,
   );
 }
@@ -371,7 +388,19 @@ function formatMinuteBucket(raw) {
   return Number.isNaN(date.getTime()) ? String(raw || "") : minuteTime.format(date) + " PKT";
 }
 
+function selectApiSubtab(tab = activeApiTab) {
+  activeApiTab = tab;
+  document.querySelectorAll("[data-api-tab]").forEach((btn) => {
+    if (btn.dataset.apiTab === activeApiTab) btn.setAttribute("aria-current", "location");
+    else btn.removeAttribute("aria-current");
+  });
+  document.querySelectorAll("[data-api-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.apiPanel !== activeApiTab;
+  });
+}
+
 function renderApiLlm() {
+  selectApiSubtab(activeApiTab);
   const t = snapshot.telemetry;
   const { agency } = snapshot.usage;
   const configured = Boolean(t && t.configured);
@@ -756,12 +785,20 @@ function renderSocialPostsSection(data, emailOnly = false) {
 
 function formatResourceBadge(usage) {
   if (!usage) return "—";
-  const parts = [];
-  if (usage.llmCalls > 0) parts.push(integer.format(usage.llmCalls) + " LLM");
-  if (usage.imageCalls > 0) parts.push(integer.format(usage.imageCalls) + " Img");
-  if (usage.tokens > 0) parts.push(integer.format(usage.tokens) + " tok");
-  if (!parts.length && usage.httpRequests > 0) parts.push(integer.format(usage.httpRequests) + " req");
-  return parts.length ? parts.join(" · ") : "—";
+  const wrap = element("div", undefined, "count-chips");
+  if (usage.llmCalls > 0) wrap.append(pill(integer.format(usage.llmCalls) + " LLM", "written"));
+  if (usage.imageCalls > 0) wrap.append(pill(integer.format(usage.imageCalls) + " Img", "profile"));
+  if (usage.tokens > 0) {
+    const chip = element("span", undefined, "count-chip");
+    chip.append(element("strong", integer.format(usage.tokens)), document.createTextNode(" tok"));
+    wrap.append(chip);
+  }
+  if (!wrap.childNodes.length && usage.httpRequests > 0) {
+    const chip = element("span", undefined, "count-chip");
+    chip.append(element("strong", integer.format(usage.httpRequests)), document.createTextNode(" req"));
+    wrap.append(chip);
+  }
+  return wrap.childNodes.length ? wrap : "—";
 }
 
 function renderArticlesTable(articles, emptyMessage, resourceMap = null) {
@@ -885,6 +922,7 @@ function renderSitePage(data, base, page) {
   const siteArticleResources = siteResources.filter((r) => r.category === "articles");
   const siteArticleCat = (siteTel?.byCategory ?? []).find((c) => c.category === "articles");
   const resourceMap = indexByResource(siteResources);
+  const articleTitleMap = indexArticleTitles(articles);
 
   return workspaces({
     overview: [
@@ -946,6 +984,7 @@ function renderSitePage(data, base, page) {
         renderResourceUsageTable(
           siteArticleResources,
           "No per-article LLM or image calls recorded for this website in the last 30 days yet.",
+          articleTitleMap,
         ),
         "Individual article-level LLM calls, image calls, tokens, and estimated cost",
       ),
@@ -978,7 +1017,7 @@ function renderSitePage(data, base, page) {
       detailSection(
         "site-usage-resources",
         "Per-article & resource usage (30 days)",
-        renderResourceUsageTable(siteResources, "No resource-level telemetry recorded for this website yet."),
+        renderResourceUsageTable(siteResources, "No resource-level telemetry recorded for this website yet.", articleTitleMap),
       ),
     ],
   });
@@ -1000,6 +1039,7 @@ function renderAccountPage(data, base, page) {
   const articleResources = allResources.filter((r) => r.category === "articles");
   const articleCat = (acctTel?.byCategory ?? []).find((c) => c.category === "articles");
   const resourceMap = indexByResource(allResources);
+  const articleTitleMap = indexArticleTitles(accountArticles);
   const effectiveLlmCalls = Math.max(Number(data.modelEntries) || 0, Number(acctTel?.llmCalls30d) || 0);
 
   const overviewSections = [
@@ -1105,6 +1145,7 @@ function renderAccountPage(data, base, page) {
         renderResourceUsageTable(
           articleResources,
           "No per-article LLM or image calls recorded in the last 30 days yet.",
+          articleTitleMap,
         ),
         "Individual article-level LLM calls, image calls, tokens, and estimated cost across all workspaces",
       ),
@@ -1208,7 +1249,7 @@ function renderAccountPage(data, base, page) {
   });
 }
 
-async function loadAccountPage() {
+async function loadAccountPage(fresh = false) {
   const params = new URLSearchParams(location.search);
   const site = params.get("site");
   const page = Number(params.get("page") ?? "1");
@@ -1218,6 +1259,7 @@ async function loadAccountPage() {
   $("page-description").textContent = "";
   $("breadcrumb").textContent = "Accounts";
   $("range-control").hidden = true;
+  $("refresh-metrics").hidden = false;
   $("dataset-label").textContent = "Live data";
   $("dataset-label").parentElement.classList.add("live-label");
   document.querySelector('[data-nav="tools"]').hidden = false;
@@ -1227,9 +1269,11 @@ async function loadAccountPage() {
   trail.append(link("← " + (site ? "Back to account" : "Back to accounts"), site ? base : "/#accounts"));
   if (site) trail.append(link("All accounts", "/#accounts"));
   const status = $("status");
+  status.hidden = false;
   status.textContent = "Loading account activity…";
   const search = new URLSearchParams({ id: accountPageId, page: params.get("page") ?? "1" });
   if (site !== null) search.set("site", site);
+  if (fresh === true) search.set("fresh", "1");
   try {
     const response = await fetch("/api/account-page?" + search);
     if (!response.ok) throw new Error("Unavailable");
@@ -1446,8 +1490,14 @@ $("days").addEventListener("change", () => {
     void loadOverview();
   }
 });
-$("refresh-metrics").addEventListener("click", () => void loadOverview(true));
+$("refresh-metrics").addEventListener("click", () => {
+  if (accountPageId) void loadAccountPage(true);
+  else void loadOverview(true);
+});
 $("refresh-live-timeline")?.addEventListener("click", () => void loadOverview(true));
+document.querySelectorAll("[data-api-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => selectApiSubtab(btn.dataset.apiTab));
+});
 
 $("live-account-search")?.addEventListener("input", () => {
   clearTimeout(searchDebounce);
