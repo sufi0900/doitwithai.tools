@@ -1,4 +1,4 @@
-import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import {
   extractUserIdFromRequest,
   getTelemetryContext,
@@ -23,6 +23,13 @@ const CARD_RE = /\b(?:\d[ -]*?){13,19}\b/g;
 const PHONE_RE =
   /(?<!\w)(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{2,4})[\s.-]\d{3,4}[\s.-]\d{3,4}(?!\w)/g;
 const IPV4_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+
+// Matches lib/studio/supabase-auth.server.ts preview fallback so Cloudflare Preview
+// Workers without SUPABASE_SECRET_KEY still log via the write-only SECURITY DEFINER RPC.
+const PREVIEW_SUPABASE_FALLBACK = {
+  url: "https://xsxrriejjnxjkbffwdxh.supabase.co",
+  key: "sb_publishable_pamlxeiKiGNjXxIk3KHt5Q__LbiT1l6",
+};
 
 /**
  * $0 Deterministic PII & Secret Scrubber.
@@ -171,23 +178,65 @@ function normalizeUuid(raw: unknown): string | null {
   return UUID_RE.test(trimmed) ? trimmed : null;
 }
 
-async function isAiQualityLoggingAllowed(
-  userId: string | null,
-): Promise<boolean> {
-  if (!userId) return true;
-  const supabase = createSupabaseServiceClient();
-  if (!supabase) return true;
-  try {
-    const { data, error } = await supabase
-      .from("user_privacy_preferences")
-      .select("ai_quality_logging_enabled")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (error || !data) return true;
-    return data.ai_quality_logging_enabled !== false;
-  } catch {
-    return true;
+function pickString(
+  sources: Array<Record<string, unknown> | undefined>,
+  keys: string[],
+): string {
+  for (const src of sources) {
+    if (!src) continue;
+    for (const k of keys) {
+      const val = src[k];
+      if (typeof val === "string" && val.trim()) {
+        return val.trim();
+      }
+    }
   }
+  return "";
+}
+
+function resolveSupabaseRpcConfig(
+  cfEnv?: Record<string, unknown>,
+): { url: string; key: string } {
+  const sources: Array<Record<string, unknown> | undefined> = [
+    cfEnv,
+    process.env as Record<string, unknown>,
+  ];
+  const url =
+    pickString(sources, ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL"]) ||
+    PREVIEW_SUPABASE_FALLBACK.url;
+  const key =
+    pickString(sources, [
+      "SUPABASE_SECRET_KEY",
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+      "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      "SUPABASE_PUBLISHABLE_KEY",
+      "SUPABASE_ANON_KEY",
+    ]) || PREVIEW_SUPABASE_FALLBACK.key;
+  return { url: url.replace(/\/+$/, ""), key };
+}
+
+async function callSupabaseEvalRpc(
+  rpcName: string,
+  payload: Record<string, unknown>,
+  cfEnv?: Record<string, unknown>,
+): Promise<Response> {
+  const { url, key } = resolveSupabaseRpcConfig(cfEnv);
+  const headers: Record<string, string> = {
+    apikey: key,
+    "Content-Type": "application/json",
+  };
+  // Legacy JWT keys require Authorization Bearer; sb_publishable_/sb_secret_ keys work with apikey header.
+  if (key.startsWith("eyJ")) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return fetch(`${url}/rest/v1/rpc/${rpcName}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+    cache: "no-store",
+    signal: AbortSignal.timeout(5_000),
+  });
 }
 
 async function persistAiAgentTurn(
@@ -196,14 +245,9 @@ async function persistAiAgentTurn(
   resolvedUserId: string | null,
   resolvedSiteId: string | null,
   resolvedProjectId: string | null,
+  cfEnv?: Record<string, unknown>,
 ): Promise<void> {
   try {
-    const supabase = createSupabaseServiceClient();
-    if (!supabase) return;
-
-    const allowed = await isAiQualityLoggingAllowed(resolvedUserId);
-    if (!allowed) return;
-
     const queryScrub = scrubPii(input.userQuery, 1000);
     const replyScrub = scrubPii(input.aiReply, 1500);
     const latencyMs = Math.max(0, Math.round(Number(input.latencyMs) || 0));
@@ -226,33 +270,46 @@ async function persistAiAgentTurn(
       ...(piiRedactedCount > 0 ? { piiRedactedCount } : {}),
     };
 
-    await supabase.from("ai_agent_eval_logs").insert({
-      id: evalLogId,
-      agent_type: input.agentType,
-      route_path: input.routePath.slice(0, 120),
-      user_id: resolvedUserId,
-      site_id: resolvedSiteId,
-      project_id: resolvedProjectId,
-      user_query_scrubbed: queryScrub.text,
-      ai_reply_scrubbed: replyScrub.text,
-      context_meta: safeMeta,
-      model: input.model ? input.model.slice(0, 80) : null,
-      provider: input.provider ? input.provider.slice(0, 32) : null,
-      latency_ms: latencyMs,
-      status,
-      error_code: input.errorCode ? input.errorCode.slice(0, 64) : null,
-      watchdog_flags: watchdogFlags,
-      review_status: "unreviewed",
-    });
-  } catch {
+    const res = await callSupabaseEvalRpc(
+      "log_ai_agent_eval_turn_v1",
+      {
+        p_id: evalLogId,
+        p_agent_type: input.agentType,
+        p_route_path: input.routePath.slice(0, 120),
+        p_user_id: resolvedUserId,
+        p_site_id: resolvedSiteId,
+        p_project_id: resolvedProjectId,
+        p_user_query_scrubbed: queryScrub.text,
+        p_ai_reply_scrubbed: replyScrub.text,
+        p_context_meta: safeMeta,
+        p_model: input.model ? input.model.slice(0, 80) : null,
+        p_provider: input.provider ? input.provider.slice(0, 32) : null,
+        p_latency_ms: latencyMs,
+        p_status: status,
+        p_error_code: input.errorCode ? input.errorCode.slice(0, 64) : null,
+        p_watchdog_flags: watchdogFlags,
+      },
+      cfEnv,
+    );
+
+    if (!res.ok) {
+      // Fail open, but log status for Cloudflare Observability debugging
+      console.warn(
+        `[ai-eval-logger] log_ai_agent_eval_turn_v1 returned ${res.status}`,
+      );
+    }
+  } catch (err) {
     // Strictly fail-open: never break user chat flows
+    console.warn("[ai-eval-logger] persistAiAgentTurn failed:", err);
   }
 }
 
 /**
  * Fail-open, zero-latency AI chat turn logger.
  * Synchronously returns an `evalLogId` UUID so API routes can include it in the
- * JSON response immediately (enabling 👍/👎 feedback) while DB persistence runs asynchronously.
+ * JSON response immediately (enabling 👍/👎 feedback) while DB persistence is
+ * registered with Cloudflare Workers `ctx.waitUntil(...)` so it completes reliably
+ * after the HTTP response is sent.
  */
 export function logAiAgentTurn(input: LogAiAgentTurnInput): string {
   const evalLogId = crypto.randomUUID();
@@ -283,13 +340,41 @@ export function logAiAgentTurn(input: LogAiAgentTurnInput): string {
       "";
     const resolvedProjectId = rawProjectId || null;
 
-    void persistAiAgentTurn(
+    let cfEnv: Record<string, unknown> | undefined;
+    let waitUntilFn: ((promise: Promise<unknown>) => void) | null = null;
+    try {
+      const cf = getCloudflareContext();
+      cfEnv = cf?.env as Record<string, unknown> | undefined;
+      if (cf?.ctx && typeof cf.ctx.waitUntil === "function") {
+        waitUntilFn = cf.ctx.waitUntil.bind(cf.ctx);
+      }
+    } catch {
+      // Outside synchronous Cloudflare context; handled below
+    }
+
+    const task = persistAiAgentTurn(
       evalLogId,
       input,
       resolvedUserId,
       resolvedSiteId,
       resolvedProjectId,
+      cfEnv,
     );
+
+    if (waitUntilFn) {
+      waitUntilFn(task);
+    } else {
+      // Async Cloudflare context fallback (or local Node dev where process stays alive)
+      void getCloudflareContext({ async: true })
+        .then((cf) => {
+          if (cf?.ctx && typeof cf.ctx.waitUntil === "function") {
+            cf.ctx.waitUntil(task);
+          }
+        })
+        .catch(() => {
+          void task;
+        });
+    }
   } catch {
     // Fail open
   }
@@ -306,52 +391,37 @@ export async function recordAiAgentFeedback(params: {
   if (!id) {
     return { ok: false, error: "Invalid evaluation log ID." };
   }
-  const supabase = createSupabaseServiceClient();
-  if (!supabase) {
-    return { ok: false, error: "Feedback storage is unavailable." };
-  }
+
+  let cfEnv: Record<string, unknown> | undefined;
   try {
-    const { data: existing, error: readErr } = await supabase
-      .from("ai_agent_eval_logs")
-      .select("id, user_id, watchdog_flags")
-      .eq("id", id)
-      .maybeSingle();
+    const cf = await getCloudflareContext({ async: true });
+    cfEnv = cf?.env as Record<string, unknown> | undefined;
+  } catch {
+    // Local Node dev uses process.env
+  }
 
-    if (readErr || !existing) {
-      return { ok: false, error: "Chat turn not found." };
-    }
-
-    // If the logged turn belongs to a specific signed-in user, verify ownership when caller is authenticated
+  try {
     const callerUserId = normalizeUuid(params.userId);
-    if (existing.user_id && callerUserId && existing.user_id !== callerUserId) {
-      return { ok: false, error: "Not authorized to rate this response." };
-    }
-
-    const currentFlags = Array.isArray(existing.watchdog_flags)
-      ? existing.watchdog_flags.filter(
-          (f): f is string => typeof f === "string",
-        )
-      : [];
-    const flagSet = new Set<string>(currentFlags);
-    if (params.feedback === -1) {
-      flagSet.add("user_thumbs_down");
-    } else {
-      flagSet.delete("user_thumbs_down");
-    }
-
     const scrubbedNote = params.note ? scrubPii(params.note, 400).text : null;
 
-    const { error: updateErr } = await supabase
-      .from("ai_agent_eval_logs")
-      .update({
-        user_feedback: params.feedback,
-        user_feedback_note: scrubbedNote,
-        watchdog_flags: Array.from(flagSet).slice(0, 12),
-      })
-      .eq("id", id);
+    const res = await callSupabaseEvalRpc(
+      "record_ai_agent_eval_feedback_v1",
+      {
+        p_id: id,
+        p_feedback: params.feedback,
+        p_note: scrubbedNote,
+        p_user_id: callerUserId,
+      },
+      cfEnv,
+    );
 
-    if (updateErr) {
+    if (!res.ok) {
       return { ok: false, error: "Could not save feedback." };
+    }
+
+    const data = (await res.json()) as { ok?: boolean; error?: string } | null;
+    if (!data || data.ok !== true) {
+      return { ok: false, error: data?.error || "Could not save feedback." };
     }
     return { ok: true };
   } catch {
