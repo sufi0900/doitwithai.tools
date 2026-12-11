@@ -3,14 +3,15 @@ import { accountIdPattern } from "./live-accounts.mjs";
 const DATASET_PATTERN = /^[a-zA-Z0-9_]{1,64}$/;
 const ACCOUNT_ID_HEX_PATTERN = /^[a-f0-9]{32}$/i;
 const CACHE_TTL_MS = 60_000;
-const MAX_CACHE_ENTRIES = 120;
+const MINUTE_CACHE_TTL_MS = 15_000;
+const MAX_CACHE_ENTRIES = 160;
 
 const queryCache = new Map();
 
-function readCache(key, now = Date.now()) {
+function readCache(key, ttlMs = CACHE_TTL_MS, now = Date.now()) {
   const entry = queryCache.get(key);
   if (!entry) return null;
-  if (now - entry.at > CACHE_TTL_MS) {
+  if (now - entry.at > ttlMs) {
     queryCache.delete(key);
     return null;
   }
@@ -116,13 +117,84 @@ function aggregateResources(rows) {
   );
 }
 
-export async function runAnalyticsSql(env, sql, fetchImpl = fetch) {
+function aggregateRoutes(rows) {
+  const map = new Map();
+  for (const row of rows || []) {
+    const route = String(row.route || "/");
+    const routeGroup = String(row.route_group || "web");
+    const key = `${route}::${routeGroup}`;
+    const entry = map.get(key) || {
+      route,
+      routeGroup,
+      requests: 0,
+      errors: 0,
+      totalMs: 0,
+    };
+    const reqs = Math.round(toNum(row.requests));
+    const totalMs = toNum(row.total_ms);
+    entry.requests += reqs;
+    entry.totalMs += totalMs;
+    if (row.status_bucket && row.status_bucket !== "ok") {
+      entry.errors += reqs;
+    }
+    map.set(key, entry);
+  }
+  return [...map.values()]
+    .map((entry) => ({
+      route: entry.route,
+      routeGroup: entry.routeGroup,
+      requests: entry.requests,
+      errors: entry.errors,
+      avgMs: entry.requests > 0 ? Math.round(entry.totalMs / entry.requests) : 0,
+    }))
+    .sort((a, b) => b.requests - a.requests)
+    .slice(0, 20);
+}
+
+function aggregateMinuteTimeline(rows) {
+  const map = new Map();
+  for (const row of rows || []) {
+    const rawMinute = String(row.minute_bucket || "").trim();
+    if (!rawMinute) continue;
+    const entry = map.get(rawMinute) || {
+      minute: rawMinute,
+      httpRequests: 0,
+      llmCalls: 0,
+      imageCalls: 0,
+      tokens: 0,
+      usdMicros: 0,
+    };
+    const count = Math.round(toNum(row.total));
+    const tokens = Math.round(toNum(row.tokens));
+    const usdMicros = Math.round(toNum(row.usd_micros));
+    if (row.event_type === "http") {
+      entry.httpRequests += count;
+    } else if (row.event_type === "llm") {
+      entry.llmCalls += count;
+      entry.tokens += tokens;
+      entry.usdMicros += usdMicros;
+    } else if (row.event_type === "image") {
+      entry.imageCalls += count;
+      entry.usdMicros += usdMicros;
+    }
+    map.set(rawMinute, entry);
+  }
+  return [...map.values()]
+    .sort((a, b) => b.minute.localeCompare(a.minute))
+    .slice(0, 60);
+}
+
+export async function runAnalyticsSql(env, sql, fetchImpl = fetch, options = {}) {
   const cfg = readTelemetryConfig(env);
   if (!cfg) return { configured: false, available: false, rows: [] };
 
+  const ttlMs = typeof options?.ttlMs === "number" ? options.ttlMs : CACHE_TTL_MS;
+  const fresh = Boolean(options?.fresh);
   const cacheKey = `${cfg.accountId}:${cfg.dataset}:${sql}`;
-  const cached = readCache(cacheKey);
-  if (cached) return cached;
+  if (!fresh) {
+    const cached = readCache(cacheKey, ttlMs);
+    if (cached) return cached;
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6_000);
@@ -154,10 +226,12 @@ export async function runAnalyticsSql(env, sql, fetchImpl = fetch) {
   }
 }
 
-async function fetchEdgeWorkerRequests(cfg, fetchImpl = fetch) {
+async function fetchEdgeWorkerRequests(cfg, fetchImpl = fetch, fresh = false) {
   const cacheKey = `cf-graphql-edge:${cfg.accountId}`;
-  const cached = readCache(cacheKey);
-  if (cached !== null) return cached;
+  if (!fresh) {
+    const cached = readCache(cacheKey, CACHE_TTL_MS);
+    if (cached !== null) return cached;
+  }
 
   const now = new Date();
   const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
@@ -210,7 +284,7 @@ async function fetchEdgeWorkerRequests(cfg, fetchImpl = fetch) {
   }
 }
 
-export async function fetchOverviewTelemetry(env, fetchImpl = fetch) {
+export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {}) {
   const cfg = readTelemetryConfig(env);
   if (!cfg) {
     return {
@@ -225,30 +299,55 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch) {
       llmCalls30d: 0,
       imageCalls24h: 0,
       imageCalls30d: 0,
+      llmTokens24h: 0,
       llmTokens30d: 0,
       llmUsdMicros30d: 0,
       byScope: [],
       byCategory: [],
       byProvider: [],
       topRoutes: [],
+      recentMinutes: [],
     };
   }
   const ds = cfg.dataset;
-  const [summaryRes, providersRes, routesRes, scopeRes, categoryRes, edgeRes] = await Promise.all([
+  const fresh = Boolean(options?.fresh);
+  const [
+    summary30dRes,
+    summary24hRes,
+    providersRes,
+    routesRes,
+    scopeRes,
+    categoryRes,
+    recentMinutesRes,
+    edgeRes,
+  ] = await Promise.all([
     runAnalyticsSql(
       env,
       `SELECT
         blob1 AS event_type,
+        blob7 AS status_bucket,
         SUM(double1 * _sample_interval) AS total_30d,
-        SUM(IF(timestamp >= NOW() - INTERVAL '1' DAY, double1 * _sample_interval, 0)) AS total_24h,
-        SUM(IF(blob7 != 'ok', double1 * _sample_interval, 0)) AS errors_30d,
         SUM((double4 + double5) * _sample_interval) AS tokens_30d,
         SUM(double6 * _sample_interval) AS usd_micros_30d
       FROM ${ds}
       WHERE timestamp >= NOW() - INTERVAL '30' DAY
+      GROUP BY event_type, status_bucket
+      LIMIT 30`,
+      fetchImpl,
+      { fresh },
+    ),
+    runAnalyticsSql(
+      env,
+      `SELECT
+        blob1 AS event_type,
+        SUM(double1 * _sample_interval) AS total_24h,
+        SUM((double4 + double5) * _sample_interval) AS tokens_24h
+      FROM ${ds}
+      WHERE timestamp >= NOW() - INTERVAL '1' DAY
       GROUP BY event_type
       LIMIT 10`,
       fetchImpl,
+      { fresh, ttlMs: MINUTE_CACHE_TTL_MS },
     ),
     runAnalyticsSql(
       env,
@@ -265,21 +364,23 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch) {
       ORDER BY calls DESC
       LIMIT 20`,
       fetchImpl,
+      { fresh },
     ),
     runAnalyticsSql(
       env,
       `SELECT
         blob4 AS route,
         blob3 AS route_group,
+        blob7 AS status_bucket,
         SUM(double1 * _sample_interval) AS requests,
-        SUM(IF(blob7 != 'ok', double1 * _sample_interval, 0)) AS errors,
-        SUM(double3 * _sample_interval) / GREATEST(SUM(double1 * _sample_interval), 1) AS avg_ms
+        SUM(double3 * _sample_interval) AS total_ms
       FROM ${ds}
       WHERE timestamp >= NOW() - INTERVAL '30' DAY AND blob1 = 'http'
-      GROUP BY route, route_group
+      GROUP BY route, route_group, status_bucket
       ORDER BY requests DESC
-      LIMIT 12`,
+      LIMIT 60`,
       fetchImpl,
+      { fresh },
     ),
     runAnalyticsSql(
       env,
@@ -294,6 +395,7 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch) {
       GROUP BY scope, event_type
       LIMIT 30`,
       fetchImpl,
+      { fresh },
     ),
     runAnalyticsSql(
       env,
@@ -308,8 +410,25 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch) {
       GROUP BY category, event_type
       LIMIT 60`,
       fetchImpl,
+      { fresh },
     ),
-    fetchEdgeWorkerRequests(cfg, fetchImpl),
+    runAnalyticsSql(
+      env,
+      `SELECT
+        toStartOfMinute(timestamp) AS minute_bucket,
+        blob1 AS event_type,
+        SUM(double1 * _sample_interval) AS total,
+        SUM((double4 + double5) * _sample_interval) AS tokens,
+        SUM(double6 * _sample_interval) AS usd_micros
+      FROM ${ds}
+      WHERE timestamp >= NOW() - INTERVAL '60' MINUTE
+      GROUP BY minute_bucket, event_type
+      ORDER BY minute_bucket DESC
+      LIMIT 180`,
+      fetchImpl,
+      { fresh, ttlMs: MINUTE_CACHE_TTL_MS },
+    ),
+    fetchEdgeWorkerRequests(cfg, fetchImpl, fresh),
   ]);
 
   let httpRequests24h = 0;
@@ -319,29 +438,41 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch) {
   let llmCalls30d = 0;
   let imageCalls24h = 0;
   let imageCalls30d = 0;
+  let llmTokens24h = 0;
   let llmTokens30d = 0;
   let llmUsdMicros30d = 0;
 
-  for (const row of summaryRes.rows) {
+  for (const row of summary30dRes.rows) {
+    const count = Math.round(toNum(row.total_30d));
+    const isErr = row.status_bucket && row.status_bucket !== "ok";
     if (row.event_type === "http") {
-      httpRequests30d = Math.round(toNum(row.total_30d));
-      httpRequests24h = Math.round(toNum(row.total_24h));
-      httpErrors30d = Math.round(toNum(row.errors_30d));
+      httpRequests30d += count;
+      if (isErr) httpErrors30d += count;
     } else if (row.event_type === "llm") {
-      llmCalls30d = Math.round(toNum(row.total_30d));
-      llmCalls24h = Math.round(toNum(row.total_24h));
-      llmTokens30d = Math.round(toNum(row.tokens_30d));
+      llmCalls30d += count;
+      llmTokens30d += Math.round(toNum(row.tokens_30d));
       llmUsdMicros30d += Math.round(toNum(row.usd_micros_30d));
     } else if (row.event_type === "image") {
-      imageCalls30d = Math.round(toNum(row.total_30d));
-      imageCalls24h = Math.round(toNum(row.total_24h));
+      imageCalls30d += count;
       llmUsdMicros30d += Math.round(toNum(row.usd_micros_30d));
+    }
+  }
+
+  for (const row of summary24hRes.rows) {
+    const count = Math.round(toNum(row.total_24h));
+    if (row.event_type === "http") {
+      httpRequests24h += count;
+    } else if (row.event_type === "llm") {
+      llmCalls24h += count;
+      llmTokens24h += Math.round(toNum(row.tokens_24h));
+    } else if (row.event_type === "image") {
+      imageCalls24h += count;
     }
   }
 
   return {
     configured: true,
-    available: summaryRes.available,
+    available: summary30dRes.available,
     edgeRequests24h: edgeRes?.requests24h ?? 0,
     edgeRequests30d: edgeRes?.requests30d ?? 0,
     httpRequests24h,
@@ -351,6 +482,7 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch) {
     llmCalls30d,
     imageCalls24h,
     imageCalls30d,
+    llmTokens24h,
     llmTokens30d,
     llmUsdMicros30d,
     byScope: aggregateByKey(scopeRes.rows, "scope", "studio").map((entry) => ({
@@ -377,13 +509,8 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch) {
       completionTokens: Math.round(toNum(r.completion_tokens)),
       usdMicros: Math.round(toNum(r.usd_micros)),
     })),
-    topRoutes: routesRes.rows.map((r) => ({
-      route: String(r.route || "/"),
-      routeGroup: String(r.route_group || "web"),
-      requests: Math.round(toNum(r.requests)),
-      errors: Math.round(toNum(r.errors)),
-      avgMs: Math.round(toNum(r.avg_ms)),
-    })),
+    topRoutes: aggregateRoutes(routesRes.rows).slice(0, 15),
+    recentMinutes: aggregateMinuteTimeline(recentMinutesRes.rows),
   };
 }
 
@@ -467,17 +594,28 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
       env,
       `SELECT
         blob1 AS event_type,
+        blob7 AS status_bucket,
         SUM(double1 * _sample_interval) AS total_30d,
-        SUM(IF(timestamp >= NOW() - INTERVAL '1' DAY, double1 * _sample_interval, 0)) AS total_24h,
-        SUM(IF(blob7 != 'ok', double1 * _sample_interval, 0)) AS errors_30d,
-        SUM(double3 * _sample_interval) / GREATEST(SUM(double1 * _sample_interval), 1) AS avg_ms,
+        SUM(double3 * _sample_interval) AS total_ms_30d,
         SUM((double4 + double5) * _sample_interval) AS tokens_30d,
         SUM(double6 * _sample_interval) AS usd_micros_30d
       FROM ${ds}
       WHERE timestamp >= NOW() - INTERVAL '30' DAY AND index1 = '${safeId}'
+      GROUP BY event_type, status_bucket
+      LIMIT 30`,
+      fetchImpl,
+    ),
+    runAnalyticsSql(
+      env,
+      `SELECT
+        blob1 AS event_type,
+        SUM(double1 * _sample_interval) AS total_24h
+      FROM ${ds}
+      WHERE timestamp >= NOW() - INTERVAL '1' DAY AND index1 = '${safeId}'
       GROUP BY event_type
       LIMIT 10`,
       fetchImpl,
+      { ttlMs: MINUTE_CACHE_TTL_MS },
     ),
     runAnalyticsSql(
       env,
@@ -485,7 +623,6 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
         blob5 AS provider,
         blob6 AS model,
         SUM(double1 * _sample_interval) AS calls,
-        SUM(IF(timestamp >= NOW() - INTERVAL '1' DAY, double1 * _sample_interval, 0)) AS calls_24h,
         SUM(double4 * _sample_interval) AS prompt_tokens,
         SUM(double5 * _sample_interval) AS completion_tokens,
         SUM(double6 * _sample_interval) AS usd_micros
@@ -501,14 +638,14 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
       `SELECT
         blob4 AS route,
         blob3 AS route_group,
+        blob7 AS status_bucket,
         SUM(double1 * _sample_interval) AS requests,
-        SUM(IF(blob7 != 'ok', double1 * _sample_interval, 0)) AS errors,
-        SUM(double3 * _sample_interval) / GREATEST(SUM(double1 * _sample_interval), 1) AS avg_ms
+        SUM(double3 * _sample_interval) AS total_ms
       FROM ${ds}
       WHERE timestamp >= NOW() - INTERVAL '30' DAY AND index1 = '${safeId}' AND blob1 = 'http'
-      GROUP BY route, route_group
+      GROUP BY route, route_group, status_bucket
       ORDER BY requests DESC
-      LIMIT 20`,
+      LIMIT 60`,
       fetchImpl,
     ),
     runAnalyticsSql(
@@ -579,7 +716,6 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
           blob10 AS category,
           blob1 AS event_type,
           SUM(double1 * _sample_interval) AS total_30d,
-          SUM(IF(timestamp >= NOW() - INTERVAL '1' DAY, double1 * _sample_interval, 0)) AS total_24h,
           SUM((double4 + double5) * _sample_interval) AS tokens_30d,
           SUM(double6 * _sample_interval) AS usd_micros_30d
         FROM ${ds}
@@ -588,11 +724,24 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
         LIMIT 60`,
         fetchImpl,
       ),
+      runAnalyticsSql(
+        env,
+        `SELECT
+          blob1 AS event_type,
+          SUM(double1 * _sample_interval) AS total_24h
+        FROM ${ds}
+        WHERE timestamp >= NOW() - INTERVAL '1' DAY AND index1 = '${safeId}' AND blob11 = '${safeSiteId}'
+        GROUP BY event_type
+        LIMIT 10`,
+        fetchImpl,
+        { ttlMs: MINUTE_CACHE_TTL_MS },
+      ),
     );
   }
 
   const [
-    summaryRes,
+    summary30dRes,
+    summary24hRes,
     modelsRes,
     routesRes,
     scopeRes,
@@ -600,12 +749,13 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
     siteRes,
     resourceRes,
     siteCategoryRes,
+    site24hRes,
   ] = await Promise.all(queries);
 
   let httpRequests24h = 0;
   let httpRequests30d = 0;
   let httpErrors30d = 0;
-  let avgHttpMs = 0;
+  let httpTotalMs = 0;
   let llmCalls24h = 0;
   let llmCalls30d = 0;
   let imageCalls24h = 0;
@@ -613,23 +763,31 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
   let llmTokens30d = 0;
   let llmUsdMicros30d = 0;
 
-  for (const row of summaryRes.rows) {
+  for (const row of summary30dRes.rows) {
+    const count = Math.round(toNum(row.total_30d));
+    const isErr = row.status_bucket && row.status_bucket !== "ok";
     if (row.event_type === "http") {
-      httpRequests30d = Math.round(toNum(row.total_30d));
-      httpRequests24h = Math.round(toNum(row.total_24h));
-      httpErrors30d = Math.round(toNum(row.errors_30d));
-      avgHttpMs = Math.round(toNum(row.avg_ms));
+      httpRequests30d += count;
+      httpTotalMs += toNum(row.total_ms_30d);
+      if (isErr) httpErrors30d += count;
     } else if (row.event_type === "llm") {
-      llmCalls30d = Math.round(toNum(row.total_30d));
-      llmCalls24h = Math.round(toNum(row.total_24h));
-      llmTokens30d = Math.round(toNum(row.tokens_30d));
+      llmCalls30d += count;
+      llmTokens30d += Math.round(toNum(row.tokens_30d));
       llmUsdMicros30d += Math.round(toNum(row.usd_micros_30d));
     } else if (row.event_type === "image") {
-      imageCalls30d = Math.round(toNum(row.total_30d));
-      imageCalls24h = Math.round(toNum(row.total_24h));
+      imageCalls30d += count;
       llmUsdMicros30d += Math.round(toNum(row.usd_micros_30d));
     }
   }
+
+  for (const row of summary24hRes.rows) {
+    const count = Math.round(toNum(row.total_24h));
+    if (row.event_type === "http") httpRequests24h += count;
+    else if (row.event_type === "llm") llmCalls24h += count;
+    else if (row.event_type === "image") imageCalls24h += count;
+  }
+
+  const avgHttpMs = httpRequests30d > 0 ? Math.round(httpTotalMs / httpRequests30d) : 0;
 
   const byScope = aggregateByKey(scopeRes.rows, "scope", "studio").map((entry) => ({
     scope: entry.key,
@@ -673,17 +831,20 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
     for (const row of siteCategoryRes.rows) {
       if (row.event_type === "http") {
         sHttp30d += Math.round(toNum(row.total_30d));
-        sHttp24h += Math.round(toNum(row.total_24h));
       } else if (row.event_type === "llm") {
         sLlm30d += Math.round(toNum(row.total_30d));
-        sLlm24h += Math.round(toNum(row.total_24h));
         sTokens30d += Math.round(toNum(row.tokens_30d));
         sUsdMicros30d += Math.round(toNum(row.usd_micros_30d));
       } else if (row.event_type === "image") {
         sImage30d += Math.round(toNum(row.total_30d));
-        sImage24h += Math.round(toNum(row.total_24h));
         sUsdMicros30d += Math.round(toNum(row.usd_micros_30d));
       }
+    }
+    for (const row of site24hRes?.rows || []) {
+      const count = Math.round(toNum(row.total_24h));
+      if (row.event_type === "http") sHttp24h += count;
+      else if (row.event_type === "llm") sLlm24h += count;
+      else if (row.event_type === "image") sImage24h += count;
     }
     siteTelemetry = {
       siteId: safeSiteId,
@@ -709,7 +870,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
 
   return {
     configured: true,
-    available: summaryRes.available,
+    available: summary30dRes.available,
     httpRequests24h,
     httpRequests30d,
     httpErrors30d,
@@ -729,17 +890,10 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
       provider: String(r.provider || "unknown"),
       model: String(r.model || "unknown"),
       calls: Math.round(toNum(r.calls)),
-      calls24h: Math.round(toNum(r.calls_24h)),
       promptTokens: Math.round(toNum(r.prompt_tokens)),
       completionTokens: Math.round(toNum(r.completion_tokens)),
       usdMicros: Math.round(toNum(r.usd_micros)),
     })),
-    routes: routesRes.rows.map((r) => ({
-      route: String(r.route || "/"),
-      routeGroup: String(r.route_group || "web"),
-      requests: Math.round(toNum(r.requests)),
-      errors: Math.round(toNum(r.errors)),
-      avgMs: Math.round(toNum(r.avg_ms)),
-    })),
+    routes: aggregateRoutes(routesRes.rows),
   };
 }

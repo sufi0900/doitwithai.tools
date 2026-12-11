@@ -24,7 +24,7 @@ test("readTelemetryConfig returns null when token or account ID is missing or in
   });
 });
 
-test("fetchOverviewTelemetry aggregates HTTP, LLM, Image, Scope, Category, and Edge rows and caches queries", async () => {
+test("fetchOverviewTelemetry aggregates pure WAE SQL (30d, 24h, models, routes, scope, category, recentMinutes, Edge) and caches queries", async () => {
   clearTelemetryCache();
   let calls = 0;
   const mockFetch = async (url, opts) => {
@@ -42,12 +42,25 @@ test("fetchOverviewTelemetry aggregates HTTP, LLM, Image, Scope, Category, and E
       }));
     }
     const sql = String(opts.body);
-    if (sql.includes("GROUP BY event_type")) {
+    assert.equal(sql.includes("IF("), false, "Must never use unsupported IF() in WAE SQL");
+    assert.equal(sql.includes("GREATEST("), false, "Must never use unsupported GREATEST() in WAE SQL");
+
+    if (sql.includes("GROUP BY event_type, status_bucket")) {
       return new Response(JSON.stringify({
         data: [
-          { event_type: "http", total_30d: 420, total_24h: 35, errors_30d: 4, tokens_30d: 0, usd_micros_30d: 0 },
-          { event_type: "llm", total_30d: 88, total_24h: 12, errors_30d: 1, tokens_30d: 145000, usd_micros_30d: 52000 },
-          { event_type: "image", total_30d: 14, total_24h: 3, errors_30d: 0, tokens_30d: 0, usd_micros_30d: 0 },
+          { event_type: "http", status_bucket: "ok", total_30d: 416, tokens_30d: 0, usd_micros_30d: 0 },
+          { event_type: "http", status_bucket: "5xx", total_30d: 4, tokens_30d: 0, usd_micros_30d: 0 },
+          { event_type: "llm", status_bucket: "ok", total_30d: 88, tokens_30d: 145000, usd_micros_30d: 52000 },
+          { event_type: "image", status_bucket: "ok", total_30d: 14, tokens_30d: 0, usd_micros_30d: 0 },
+        ],
+      }));
+    }
+    if (sql.includes("AS total_24h")) {
+      return new Response(JSON.stringify({
+        data: [
+          { event_type: "http", total_24h: 35, tokens_24h: 0 },
+          { event_type: "llm", total_24h: 12, tokens_24h: 18500 },
+          { event_type: "image", total_24h: 3, tokens_24h: 0 },
         ],
       }));
     }
@@ -72,8 +85,20 @@ test("fetchOverviewTelemetry aggregates HTTP, LLM, Image, Scope, Category, and E
         ],
       }));
     }
+    if (sql.includes("toStartOfMinute(timestamp)")) {
+      return new Response(JSON.stringify({
+        data: [
+          { minute_bucket: "2026-12-11 15:20:00", event_type: "http", total: 14, tokens: 0, usd_micros: 0 },
+          { minute_bucket: "2026-12-11 15:20:00", event_type: "llm", total: 4, tokens: 8200, usd_micros: 3100 },
+          { minute_bucket: "2026-12-11 15:19:00", event_type: "image", total: 2, tokens: 0, usd_micros: 0 },
+        ],
+      }));
+    }
     return new Response(JSON.stringify({
-      data: [{ route: "/api/studio/social-generate", route_group: "studio-api", requests: 120, errors: 1, avg_ms: 412 }],
+      data: [
+        { route: "/api/studio/social-generate", route_group: "studio-api", status_bucket: "ok", requests: 119, total_ms: 48790 },
+        { route: "/api/studio/social-generate", route_group: "studio-api", status_bucket: "5xx", requests: 1, total_ms: 650 },
+      ],
     }));
   };
 
@@ -83,20 +108,37 @@ test("fetchOverviewTelemetry aggregates HTTP, LLM, Image, Scope, Category, and E
   assert.equal(first.edgeRequests30d, 25000);
   assert.equal(first.edgeRequests24h, 1200);
   assert.equal(first.httpRequests30d, 420);
+  assert.equal(first.httpRequests24h, 35);
+  assert.equal(first.httpErrors30d, 4);
   assert.equal(first.llmCalls30d, 88);
+  assert.equal(first.llmCalls24h, 12);
   assert.equal(first.imageCalls30d, 14);
+  assert.equal(first.imageCalls24h, 3);
   assert.equal(first.llmTokens30d, 145000);
+  assert.equal(first.llmTokens24h, 18500);
   assert.equal(first.byScope.length, 2);
   assert.equal(first.byCategory.length, 2);
   assert.equal(first.byProvider.length, 1);
   assert.equal(first.topRoutes.length, 1);
-  assert.equal(calls, 6);
+  assert.equal(first.topRoutes[0].requests, 120);
+  assert.equal(first.topRoutes[0].errors, 1);
+  assert.equal(first.topRoutes[0].avgMs, 412);
+  assert.equal(first.recentMinutes.length, 2);
+  assert.equal(first.recentMinutes[0].minute, "2026-12-11 15:20:00");
+  assert.equal(first.recentMinutes[0].httpRequests, 14);
+  assert.equal(first.recentMinutes[0].llmCalls, 4);
+  assert.equal(first.recentMinutes[0].tokens, 8200);
+  assert.equal(calls, 8);
 
-  // Second call hits 60s cache
+  // Second call hits cache
   const second = await fetchOverviewTelemetry(validEnv, mockFetch);
   assert.equal(second.httpRequests30d, 420);
   assert.equal(second.edgeRequests30d, 25000);
-  assert.equal(calls, 6);
+  assert.equal(calls, 8);
+
+  // fresh: true bypasses cache
+  await fetchOverviewTelemetry(validEnv, mockFetch, { fresh: true });
+  assert.equal(calls, 16);
 });
 
 test("fetchAccountTelemetry rejects invalid UUIDs and fails open on upstream error", async () => {
@@ -122,12 +164,32 @@ test("fetchAccountTelemetry returns siteTelemetry, byScope, byCategory, bySite, 
   const sid = "a1111111-f42d-4b8f-a100-873a5a26cd90";
   const mockFetch = async (_url, opts) => {
     const sql = String(opts.body);
-    if (sql.includes("GROUP BY event_type")) {
+    assert.equal(sql.includes("IF("), false, "Must never use unsupported IF() in WAE SQL");
+    assert.equal(sql.includes("GREATEST("), false, "Must never use unsupported GREATEST() in WAE SQL");
+
+    if (sql.includes("GROUP BY event_type, status_bucket")) {
       return new Response(JSON.stringify({
         data: [
-          { event_type: "http", total_30d: 140, total_24h: 22, errors_30d: 0, avg_ms: 210, tokens_30d: 0, usd_micros_30d: 0 },
-          { event_type: "llm", total_30d: 26, total_24h: 5, errors_30d: 0, avg_ms: 0, tokens_30d: 64000, usd_micros_30d: 21000 },
-          { event_type: "image", total_30d: 4, total_24h: 1, errors_30d: 0, avg_ms: 0, tokens_30d: 0, usd_micros_30d: 0 },
+          { event_type: "http", status_bucket: "ok", total_30d: 140, total_ms_30d: 29400, tokens_30d: 0, usd_micros_30d: 0 },
+          { event_type: "llm", status_bucket: "ok", total_30d: 26, total_ms_30d: 0, tokens_30d: 64000, usd_micros_30d: 21000 },
+          { event_type: "image", status_bucket: "ok", total_30d: 4, total_ms_30d: 0, tokens_30d: 0, usd_micros_30d: 0 },
+        ],
+      }));
+    }
+    if (sql.includes("blob11 = '" + sid + "'") && sql.includes("AS total_24h")) {
+      return new Response(JSON.stringify({
+        data: [
+          { event_type: "http", total_24h: 12 },
+          { event_type: "llm", total_24h: 5 },
+        ],
+      }));
+    }
+    if (sql.includes("AS total_24h")) {
+      return new Response(JSON.stringify({
+        data: [
+          { event_type: "http", total_24h: 22 },
+          { event_type: "llm", total_24h: 5 },
+          { event_type: "image", total_24h: 1 },
         ],
       }));
     }
@@ -142,8 +204,8 @@ test("fetchAccountTelemetry returns siteTelemetry, byScope, byCategory, bySite, 
     if (sql.includes("blob11 = '" + sid + "'")) {
       return new Response(JSON.stringify({
         data: [
-          { category: "articles", event_type: "llm", total_30d: 15, total_24h: 3, tokens_30d: 42000, usd_micros_30d: 14000 },
-          { category: "social", event_type: "llm", total_30d: 7, total_24h: 2, tokens_30d: 16000, usd_micros_30d: 5000 },
+          { category: "articles", event_type: "llm", total_30d: 15, tokens_30d: 42000, usd_micros_30d: 14000 },
+          { category: "social", event_type: "llm", total_30d: 7, tokens_30d: 16000, usd_micros_30d: 5000 },
         ],
       }));
     }
@@ -162,7 +224,10 @@ test("fetchAccountTelemetry returns siteTelemetry, byScope, byCategory, bySite, 
 
   const res = await fetchAccountTelemetry(validEnv, uid, sid, mockFetch);
   assert.equal(res.available, true);
+  assert.equal(res.httpRequests30d, 140);
+  assert.equal(res.avgHttpMs, 210);
   assert.equal(res.llmCalls30d, 26);
+  assert.equal(res.llmCalls24h, 5);
   assert.equal(res.imageCalls30d, 4);
   assert.equal(res.byScope.length, 2);
   assert.equal(res.bySite.length, 1);
@@ -171,6 +236,7 @@ test("fetchAccountTelemetry returns siteTelemetry, byScope, byCategory, bySite, 
   assert.equal(res.byResource[0].resourceId, "proj_art_42");
   assert.ok(res.siteTelemetry);
   assert.equal(res.siteTelemetry.llmCalls30d, 22);
+  assert.equal(res.siteTelemetry.httpRequests24h, 12);
   assert.equal(res.siteTelemetry.byCategory.length, 2);
   assert.equal(res.siteTelemetry.byResource.length, 1);
 });

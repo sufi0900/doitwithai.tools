@@ -4,10 +4,14 @@ const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric"
 const longDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const formatDate = (value, formatter = shortDate) => formatter.format(new Date(value + "T00:00:00Z"));
 const descriptions = {
-  overview: ["Overview", "Account activity, connected workspaces, content output, and API usage."],
+  overview: ["Overview", "Executive summary of accounts, workspaces, content output, and global API & LLM activity."],
+  "api-llm": ["API & LLM Telemetry", "Global HTTP, LLM, and AI image activity, minute-by-minute live history, models, and top routes."],
+  tools: ["Public Tools", "Public Pool free tools usage, recorded runs, and Public AI Agent activity."],
   accounts: ["Accounts", "Search users, compare workspace activity, and inspect websites, brand profiles, articles, and social posts."],
-  tools: ["Tools", "Compare completed runs and likes across the demo catalog."],
 };
+const minuteTime = new Intl.DateTimeFormat("en", {
+  hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Karachi",
+});
 
 let snapshot;
 let pendingRequest;
@@ -172,30 +176,34 @@ function renderBarChart(series, chartId, dataId, summaryId, tzLabel) {
   ]), "", true));
 }
 
+function buildMetricCard([label, value, note, icon, href]) {
+  const card = href ? element("a", undefined, "metric metric-link") : element("article", undefined, "metric");
+  if (href) card.href = href;
+  const heading = element("div", undefined, "metric-label");
+  const mark = element("span", undefined, "metric-mark " + icon);
+  mark.setAttribute("aria-hidden", "true");
+  heading.append(element("h2", label), mark);
+  const display = typeof value === "string" ? value : integer.format(value);
+  card.append(heading, element("strong", display), element("p", note));
+  return card;
+}
+
 function renderMetrics() {
-  const { totals, days, accountActivity } = snapshot;
+  const { totals, days, accountActivity, telemetry: t } = snapshot;
   const metrics = snapshot.mode === "live" ? [
-    ["Registered accounts", totals.accounts, "Permanent accounts", "activity-mark"],
-    ["New accounts today", totals.signupsToday, "Since midnight PKT", "new-mark"],
-    ["Signed in today", accountActivity.signedInToday, "Unique accounts today (PKT)", "activity-mark"],
-    ["Active over 7 days", accountActivity.signedInLastSevenDays, "Rolling 7-day sign-ins", "activity-mark"],
-    ["Ever signed in", accountActivity.signedInEver, "Accounts with recorded login", "activity-mark"],
-    ["Public tool runs", totals.toolRuns, "All-time recorded completions", "runs-mark"],
+    ["Registered accounts", totals.accounts, integer.format(totals.signupsToday) + " new today · " + integer.format(accountActivity.signedInEver) + " ever signed in", "activity-mark", "/#accounts"],
+    ["Active over 7 days", accountActivity.signedInLastSevenDays, integer.format(accountActivity.signedInToday) + " signed in today (PKT)", "new-mark", "/#accounts"],
+    ["LLM API calls (30d)", t?.llmCalls30d ?? 0, integer.format(t?.llmCalls24h ?? 0) + " in 24h · " + integer.format(t?.imageCalls30d ?? 0) + " AI images →", "paying-mark", "/#api-llm"],
+    ["Tracked HTTP (30d)", t?.httpRequests30d ?? 0, integer.format(t?.httpRequests24h ?? 0) + " in 24h" + (t?.edgeRequests30d ? " · " + integer.format(t.edgeRequests30d) + " Edge" : "") + " →", "activity-mark", "/#api-llm"],
+    ["LLM Tokens (30d)", t?.llmTokens30d ?? 0, formatUsdMicros(t?.llmUsdMicros30d ?? 0) + " est. · " + integer.format(t?.llmTokens24h ?? 0) + " in 24h →", "paying-mark", "/#api-llm"],
+    ["Public tool runs", totals.toolRuns, "All-time completions · View Public Tools →", "runs-mark", "/#tools"],
   ] : [
     ["Sign-ins today", totals.signInsToday, integer.format(totals.signInsInRange) + " in the last " + days + " days", "activity-mark"],
     ["New accounts today", totals.signupsToday, integer.format(totals.signupsInRange) + " in the last " + days + " days", "new-mark"],
     ["Paying accounts", totals.paidAccounts, integer.format(snapshot.accounts.length) + " accounts total", "paying-mark"],
     ["Tool runs", totals.toolRuns, "Last " + days + " days · all visitors", "runs-mark"],
   ];
-  set("metrics", ...metrics.map(([label, value, note, icon]) => {
-    const card = element("article", undefined, "metric");
-    const heading = element("div", undefined, "metric-label");
-    const mark = element("span", undefined, "metric-mark " + icon);
-    mark.setAttribute("aria-hidden", "true");
-    heading.append(element("h2", label), mark);
-    card.append(heading, element("strong", integer.format(value)), element("p", note));
-    return card;
-  }));
+  set("metrics", ...metrics.map(buildMetricCard));
 }
 
 function renderLiveChartsAndAdoption() {
@@ -357,28 +365,119 @@ function indexByResource(byResource) {
   return map;
 }
 
-function renderLiveUsage() {
-  const { toolBreakdown, agency } = snapshot.usage;
-  set("live-tools", table(["Tool", "Runs"], toolBreakdown.map(({ id, runs }) => [
-    id.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" "),
-    integer.format(runs),
-  ]), "No public tool runs recorded.", true));
+function formatMinuteBucket(raw) {
+  const iso = String(raw || "").includes("T") ? String(raw) : String(raw || "").replace(" ", "T") + "Z";
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? String(raw || "") : minuteTime.format(date) + " PKT";
+}
 
+function renderApiLlm() {
   const t = snapshot.telemetry;
-  const rows = [
-    ...(t && t.configured ? [
-      ...(t.edgeRequests30d > 0 ? [
-        ["Website total Edge HTTP (24h)", integer.format(t.edgeRequests24h)],
-        ["Website total Edge HTTP (30d)", integer.format(t.edgeRequests30d)],
-      ] : []),
-      ["Tracked API & Studio HTTP (24h)", integer.format(t.httpRequests24h)],
-      ["Tracked API & Studio HTTP (30d)", integer.format(t.httpRequests30d)],
-      ["LLM API calls (24h)", integer.format(t.llmCalls24h)],
-      ["LLM API calls (30d)", integer.format(t.llmCalls30d)],
-      ["AI Image calls (30d)", integer.format(t.imageCalls30d ?? 0)],
-      ["LLM tokens (30d)", integer.format(t.llmTokens30d)],
-      ["Est. AI cost (30d)", formatUsdMicros(t.llmUsdMicros30d)],
+  const { agency } = snapshot.usage;
+  const configured = Boolean(t && t.configured);
+
+  const cards = [
+    ...(t?.edgeRequests30d > 0 ? [
+      ["Total Edge HTTP (30d)", t.edgeRequests30d, integer.format(t.edgeRequests24h) + " in last 24h", "activity-mark"],
     ] : []),
+    ["Tracked API HTTP (30d)", t?.httpRequests30d ?? 0, integer.format(t?.httpRequests24h ?? 0) + " in 24h · " + integer.format(t?.httpErrors30d ?? 0) + " errors", "activity-mark"],
+    ["LLM API calls (30d)", t?.llmCalls30d ?? 0, integer.format(t?.llmCalls24h ?? 0) + " in last 24h", "paying-mark"],
+    ["AI Image calls (30d)", t?.imageCalls30d ?? 0, integer.format(t?.imageCalls24h ?? 0) + " in last 24h", "new-mark"],
+    ["LLM Tokens (30d)", t?.llmTokens30d ?? 0, integer.format(t?.llmTokens24h ?? 0) + " in last 24h", "runs-mark"],
+    ["Est. AI cost (30d)", formatUsdMicros(t?.llmUsdMicros30d ?? 0), "Tracked Gemini, OpenRouter & Image APIs", "paying-mark"],
+  ];
+  set("api-llm-metrics", ...cards.map(buildMetricCard));
+
+  // Minute-by-minute live timeline (last 60 minutes, zero-cost on-demand)
+  const minutes = Array.isArray(t?.recentMinutes) ? t.recentMinutes : [];
+  const totalMinReqs = minutes.reduce((s, m) => s + m.httpRequests, 0);
+  const totalMinAi = minutes.reduce((s, m) => s + m.llmCalls + m.imageCalls, 0);
+  $("api-llm-timeline-summary").textContent = configured
+    ? (minutes.length
+      ? minutes.length + " active minute" + (minutes.length === 1 ? "" : "s") + " in the last hour · " + integer.format(totalMinReqs) + " HTTP reqs · " + integer.format(totalMinAi) + " LLM/Image calls (on-demand, zero polling)"
+      : "No API or LLM events recorded in the last 60 minutes. Run a tool or generate an article, then click Refresh live timeline.")
+    : "Add read-only CF_ANALYTICS_API_TOKEN secret to Studio Admin Worker to enable live telemetry.";
+
+  const chartHost = $("api-llm-minute-chart");
+  if (!minutes.length) {
+    chartHost.hidden = true;
+    chartHost.replaceChildren();
+  } else {
+    chartHost.hidden = false;
+    const chronological = [...minutes].reverse();
+    const maxTotal = Math.max(1, ...chronological.map((m) => m.httpRequests + m.llmCalls + m.imageCalls));
+    chartHost.replaceChildren(...chronological.map((m) => {
+      const col = element("div", undefined, "minute-bar-col");
+      const stack = element("div", undefined, "minute-bar-stack");
+      const aiCount = m.llmCalls + m.imageCalls;
+      if (m.httpRequests > 0) {
+        const bar = element("span", undefined, "minute-bar minute-bar-http");
+        bar.style.height = Math.max(6, Math.round((m.httpRequests / maxTotal) * 100)) + "%";
+        stack.append(bar);
+      }
+      if (aiCount > 0) {
+        const bar = element("span", undefined, "minute-bar minute-bar-ai");
+        bar.style.height = Math.max(8, Math.round((aiCount / maxTotal) * 100)) + "%";
+        stack.append(bar);
+      }
+      col.title = formatMinuteBucket(m.minute) + " · " + integer.format(m.httpRequests) + " HTTP · " + integer.format(m.llmCalls) + " LLM · " + integer.format(m.imageCalls) + " Img · " + integer.format(m.tokens) + " tok";
+      col.append(stack);
+      return col;
+    }));
+  }
+
+  set("api-llm-minute-table", table(
+    ["Minute (PKT)", "HTTP reqs", "LLM calls", "Image calls", "Tokens", "Est. cost"],
+    minutes.slice(0, 25).map((m) => [
+      element("strong", formatMinuteBucket(m.minute)),
+      integer.format(m.httpRequests),
+      m.llmCalls > 0 ? pill(integer.format(m.llmCalls) + " LLM", "written") : "0",
+      m.imageCalls > 0 ? pill(integer.format(m.imageCalls) + " Img", "profile") : "0",
+      integer.format(m.tokens),
+      formatUsdMicros(m.usdMicros),
+    ]),
+    configured ? "No activity recorded in the last 60 minutes." : "Cloudflare Analytics Engine token not configured.",
+    true,
+  ));
+
+  set("api-llm-scope", renderScopeTable(
+    t?.byScope,
+    configured ? "No scope-attributed telemetry recorded in the last 30 days yet." : "Add CF_ANALYTICS_API_TOKEN secret to load scope telemetry.",
+  ));
+
+  set("api-llm-category", renderCategoryTable(
+    t?.byCategory,
+    configured ? "No category-attributed telemetry recorded in the last 30 days yet." : "Add CF_ANALYTICS_API_TOKEN secret to load category telemetry.",
+  ));
+
+  set("api-llm-models", table(
+    ["Provider", "Model", "Calls (30d)", "Prompt tokens", "Completion tokens", "Est. cost"],
+    (t?.byProvider ?? []).map((m) => [
+      pill(m.provider, "website"),
+      element("strong", m.model),
+      integer.format(m.calls),
+      integer.format(m.promptTokens),
+      integer.format(m.completionTokens),
+      formatUsdMicros(m.usdMicros),
+    ]),
+    configured ? "No LLM or Image AI calls recorded in the last 30 days yet." : "Add CF_ANALYTICS_API_TOKEN secret to load model telemetry.",
+    true,
+  ));
+
+  set("api-llm-routes", table(
+    ["Route", "Group", "Requests", "Errors", "Avg latency"],
+    (t?.topRoutes ?? []).map((r) => [
+      element("strong", r.route),
+      pill(r.routeGroup, "neutral"),
+      integer.format(r.requests),
+      r.errors > 0 ? pill(integer.format(r.errors), "trashed") : "0",
+      r.avgMs + " ms",
+    ]),
+    configured ? "No tracked /api/* or /studio/* HTTP routes recorded yet." : "Add CF_ANALYTICS_API_TOKEN secret to load route telemetry.",
+    true,
+  ));
+
+  const agencyRows = [
     ["Token ledger entries", integer.format(agency.tokenEntries)],
     ["Recorded tokens", integer.format(agency.totalTokens)],
     ["Drafting", integer.format(agency.jobs.drafting)],
@@ -387,43 +486,38 @@ function renderLiveUsage() {
     ["Blocked", integer.format(agency.jobs.blocked)],
     ["Other job states", integer.format(agency.jobs.other)],
   ];
-  const list = element("ul", undefined, "summary-list");
-  for (const [label, formatted] of rows) {
+  const agencyList = element("ul", undefined, "summary-list");
+  for (const [label, formatted] of agencyRows) {
     const row = element("li");
     row.append(element("span", label), element("strong", formatted, "summary-value"));
-    list.append(row);
+    agencyList.append(row);
   }
-  if (t && !t.configured) {
-    const note = element("li");
-    note.append(element("span", "Analytics Engine Telemetry"), element("strong", "Add CF_ANALYTICS_API_TOKEN secret", "summary-value"));
-    list.append(note);
-  }
-  set("live-agency", list);
+  set("api-llm-agency", agencyList);
+}
 
-  const liveUsageGrid = $("live-usage");
-  if (liveUsageGrid && t && t.configured) {
-    let telHost = $("live-telemetry-grid");
-    if (!telHost) {
-      telHost = element("div", undefined, "overview-grid summary-grid");
-      telHost.id = "live-telemetry-grid";
-      liveUsageGrid.insertAdjacentElement("afterend", telHost);
-    }
-    telHost.hidden = false;
-    telHost.replaceChildren(
-      detailSection(
-        "live-telemetry-scope",
-        "Public Pool vs. Studio API & LLM usage (30 days)",
-        renderScopeTable(t.byScope, "No scope-attributed telemetry recorded in the last 30 days yet."),
-        "Separates Public AI Agent & Free Tools from Studio AI Agent & Workbenches",
-      ),
-      detailSection(
-        "live-telemetry-category",
-        "Global API, LLM & Image usage by category (30 days)",
-        renderCategoryTable(t.byCategory, "No category-attributed telemetry recorded in the last 30 days yet."),
-        "Aggregated from Cloudflare Workers Analytics Engine (zero Supabase write overhead)",
-      ),
-    );
-  }
+function renderLiveTools() {
+  const { toolBreakdown } = snapshot.usage;
+  const t = snapshot.telemetry;
+  const pubScope = (t?.byScope ?? []).find((s) => s.scope === "public");
+  const pubCategories = (t?.byCategory ?? []).filter((c) => c.category === "public-tools" || c.category === "public-ai-agent");
+
+  const cards = [
+    ["Public tool runs", snapshot.totals.toolRuns, "All-time recorded completions", "runs-mark"],
+    ["Public Pool HTTP (30d)", pubScope?.httpRequests ?? 0, "Free tools & Public AI Agent", "activity-mark"],
+    ["Public Pool LLM (30d)", pubScope?.llmCalls ?? 0, "Public AI Agent & tool LLM calls", "paying-mark"],
+    ["Public Pool Tokens (30d)", pubScope?.tokens ?? 0, formatUsdMicros(pubScope?.usdMicros ?? 0) + " est. cost", "new-mark"],
+  ];
+  set("live-tools-metrics", ...cards.map(buildMetricCard));
+
+  set("live-tools", table(["Tool", "Recorded runs"], toolBreakdown.map(({ id, runs }) => [
+    element("strong", id.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ")),
+    integer.format(runs),
+  ]), "No public tool runs recorded.", true));
+
+  set("live-public-telemetry", renderCategoryTable(
+    pubCategories,
+    t?.configured ? "No Public Pool API or AI Agent calls recorded in the last 30 days yet." : "Add CF_ANALYTICS_API_TOKEN secret to load Public Pool telemetry.",
+  ));
 }
 
 function renderLiveBilling() {
@@ -450,7 +544,6 @@ function renderOverview() {
   renderMetrics();
   if (snapshot.mode === "live") {
     renderLiveChartsAndAdoption();
-    renderLiveUsage();
     renderLiveBilling();
     return;
   }
@@ -1070,11 +1163,10 @@ function renderAccountPage(data, base, page) {
         "telemetry-models",
         "Live LLM & Image AI usage by provider & model (30 days)",
         table(
-          ["Provider", "Model", "24h", "30d calls", "Prompt tokens", "Completion tokens", "Est. cost"],
+          ["Provider", "Model", "Calls (30d)", "Prompt tokens", "Completion tokens", "Est. cost"],
           (acctTel?.models ?? []).map((m) => [
             pill(m.provider, "website"),
             element("strong", m.model),
-            integer.format(m.calls24h),
             integer.format(m.calls),
             integer.format(m.promptTokens),
             integer.format(m.completionTokens),
@@ -1128,7 +1220,7 @@ async function loadAccountPage() {
   $("range-control").hidden = true;
   $("dataset-label").textContent = "Live data";
   $("dataset-label").parentElement.classList.add("live-label");
-  document.querySelector('[data-nav="tools"]').hidden = true;
+  document.querySelector('[data-nav="tools"]').hidden = false;
   document.querySelector('[data-nav="accounts"]').setAttribute("aria-current", "true");
   const base = "/accounts/" + encodeURIComponent(accountPageId);
   const trail = element("div", undefined, "workspace-trail");
@@ -1258,16 +1350,16 @@ async function loadAccounts(page) {
 function showView() {
   const hash = location.hash.slice(1);
   const live = snapshot?.mode === "live";
-  activeView = Object.hasOwn(descriptions, hash) && (!live || hash !== "tools") ? hash : "overview";
+  activeView = Object.hasOwn(descriptions, hash) && (live || hash !== "api-llm") ? hash : "overview";
   if (live && activeView !== "accounts") {
     accountRequest?.abort();
     set("account-list");
   }
   for (const panel of document.querySelectorAll("[data-demo-only]")) panel.hidden = live;
   $("refresh-metrics").hidden = !live;
-  $("live-usage").hidden = !live;
   $("live-billing").hidden = !live;
   $("live-accounts-toolbar").hidden = !live;
+  if ($("live-tools-view")) $("live-tools-view").hidden = !live;
   $("metrics").classList.toggle("metrics-live", live);
   const [title, description] = descriptions[activeView];
   $("page-title").textContent = title;
@@ -1276,22 +1368,26 @@ function showView() {
   const showRange = Boolean(snapshot) && activeView === "overview" && (!live || Boolean(snapshot.dailySeries?.length));
   $("range-control").hidden = !showRange;
   document.querySelectorAll("[data-nav]").forEach((navLink) => {
-    navLink.hidden = live && navLink.dataset.nav === "tools";
+    navLink.hidden = !live && navLink.dataset.nav === "api-llm";
     if (navLink.dataset.nav === activeView) navLink.setAttribute("aria-current", "page");
     else navLink.removeAttribute("aria-current");
   });
   for (const view of Object.keys(descriptions)) $(view).hidden = !snapshot || view !== activeView;
   if (snapshot) {
     if (activeView === "overview") renderOverview();
+    if (activeView === "api-llm" && live) renderApiLlm();
     if (activeView === "accounts") {
       if (live) void loadAccounts(1);
       else renderAccounts();
     }
-    if (activeView === "tools") renderTools();
+    if (activeView === "tools") {
+      if (live) renderLiveTools();
+      else renderTools();
+    }
   }
 }
 
-async function loadOverview() {
+async function loadOverview(fresh = false) {
   pendingRequest?.abort();
   const controller = new AbortController();
   pendingRequest = controller;
@@ -1300,7 +1396,9 @@ async function loadOverview() {
   status.textContent = snapshot ? "Refreshing dashboard…" : "Loading dashboard…";
   let supportReference;
   try {
-    const response = await fetch("/api/overview?days=" + encodeURIComponent($("days").value), { signal: controller.signal });
+    const query = new URLSearchParams({ days: $("days").value });
+    if (fresh === true) query.set("fresh", "1");
+    const response = await fetch("/api/overview?" + query, { signal: controller.signal });
     if (!response.ok) {
       const reference = response.headers.get("X-Studio-Admin-Reference");
       if (response.status === 503 && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(reference ?? "")) supportReference = reference;
@@ -1348,7 +1446,8 @@ $("days").addEventListener("change", () => {
     void loadOverview();
   }
 });
-$("refresh-metrics").addEventListener("click", loadOverview);
+$("refresh-metrics").addEventListener("click", () => void loadOverview(true));
+$("refresh-live-timeline")?.addEventListener("click", () => void loadOverview(true));
 
 $("live-account-search")?.addEventListener("input", () => {
   clearTimeout(searchDebounce);

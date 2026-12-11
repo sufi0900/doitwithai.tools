@@ -819,3 +819,80 @@ dd { margin: 0; font-weight: 600; color: var(--ink-strong); overflow-wrap: anywh
   .workspace-tabs { flex-wrap: nowrap; overflow-x: auto; }
   .adoption-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Dedicated API & LLM Sidebar Icon & Minute Timeline */
+.api-icon {
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.api-icon::before {
+  content: "";
+  position: absolute;
+  left: 4.5px;
+  top: 2px;
+  width: 3px;
+  height: 7px;
+  border-left: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: skewX(-18deg);
+}
+.metric-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+.metric-link:hover {
+  border-color: var(--brand);
+  transform: translateY(-1px);
+}
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.minute-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 92px;
+  padding: 12px 20px 10px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+.minute-bar-col {
+  flex: 1 0 10px;
+  max-width: 24px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+}
+.minute-bar-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 1px;
+  height: 100%;
+}
+.minute-bar {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  min-height: 2px;
+}
+.minute-bar-http {
+  background: var(--brand);
+  opacity: 0.72;
+}
+.minute-bar-ai {
+  background: var(--emerald);
+}
+.minute-empty {
+  padding: 14px 20px;
+  color: var(--muted);
+  font-size: 0.84rem;
+}

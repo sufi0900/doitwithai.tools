@@ -10,8 +10,9 @@ export default function Dashboard() {
         <div className="rail-section-label">Workspace</div>
         <nav aria-label="Dashboard">
           <a href="/#overview" data-nav="overview"><span className="nav-icon overview-icon" aria-hidden="true"></span>Overview</a>
+          <a href="/#api-llm" data-nav="api-llm"><span className="nav-icon api-icon" aria-hidden="true"></span>API &amp; LLM</a>
+          <a href="/#tools" data-nav="tools"><span className="nav-icon tools-icon" aria-hidden="true"></span>Public Tools</a>
           <a href="/#accounts" data-nav="accounts"><span className="nav-icon accounts-icon" aria-hidden="true"></span>Accounts</a>
-          <a href="/#tools" data-nav="tools"><span className="nav-icon tools-icon" aria-hidden="true"></span>Tools</a>
         </nav>
         <div className="rail-footer">
           <span className="owner-mark" aria-hidden="true">SM</span>
@@ -80,18 +81,6 @@ export default function Dashboard() {
               </section>
             </div>
 
-            <div className="overview-grid summary-grid" id="live-usage" hidden>
-              <section className="panel">
-                <div className="panel-heading"><div><h2>Most-used public tools</h2><p>Top 10 by recorded runs · All time</p></div></div>
-                <div id="live-tools"></div>
-              </section>
-              <section className="panel">
-                <div className="panel-heading"><div><h2>Recorded Agency activity</h2><p>Rolling 30 days</p></div></div>
-                <div id="live-agency"></div>
-                <p className="panel-footnote">Job counts reflect the latest stored state of runs started during this period.</p>
-              </section>
-            </div>
-
             <div className="overview-grid summary-grid" id="live-billing" hidden>
               <section className="panel">
                 <div className="panel-heading"><div><h2>Studio plan distribution</h2><p id="live-entitlements-note"></p></div></div>
@@ -132,6 +121,76 @@ export default function Dashboard() {
             </div>
           </section>
 
+          <section id="api-llm" className="view" aria-labelledby="page-title" hidden>
+            <div id="api-llm-metrics" className="metrics metrics-live"></div>
+
+            <section className="panel" id="api-llm-timeline-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Minute-by-minute live activity (last 60 minutes)</h2>
+                  <p id="api-llm-timeline-summary">Zero-cost on-demand Cloudflare Analytics Engine timeline · Click Refresh for instant updates</p>
+                </div>
+                <div className="panel-actions">
+                  <button type="button" id="refresh-live-timeline" className="top-btn">Refresh live timeline</button>
+                </div>
+              </div>
+              <div id="api-llm-minute-chart" className="minute-strip"></div>
+              <div id="api-llm-minute-table"></div>
+            </section>
+
+            <div className="overview-grid summary-grid">
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Public Pool vs. Studio API &amp; LLM (30 days)</h2>
+                    <p>Separates Public AI Agent &amp; Free Tools from Studio AI Agent &amp; Workbenches</p>
+                  </div>
+                </div>
+                <div id="api-llm-scope"></div>
+              </section>
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Global API, LLM &amp; Image usage by category (30 days)</h2>
+                    <p>Articles, Social, AI Chat, SEO, Email, News, Builder &amp; Images</p>
+                  </div>
+                </div>
+                <div id="api-llm-category"></div>
+              </section>
+            </div>
+
+            <div className="overview-grid summary-grid">
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>LLM &amp; Image AI by provider &amp; model (30 days)</h2>
+                    <p>Streamed from Cloudflare Workers Analytics Engine</p>
+                  </div>
+                </div>
+                <div id="api-llm-models"></div>
+              </section>
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Top tracked HTTP &amp; API routes (30 days)</h2>
+                    <p>Tracks /api/* and /studio/* routes (static assets &amp; bots excluded)</p>
+                  </div>
+                </div>
+                <div id="api-llm-routes"></div>
+              </section>
+            </div>
+
+            <section className="panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Recorded Agency job activity</h2>
+                  <p>Rolling 30 days · Latest stored job state</p>
+                </div>
+              </div>
+              <div id="api-llm-agency"></div>
+            </section>
+          </section>
+
           <section id="accounts" className="view" aria-labelledby="page-title" hidden>
             <div className="panel">
               <div className="toolbar" id="live-accounts-toolbar" hidden>
@@ -157,7 +216,30 @@ export default function Dashboard() {
           </section>
 
           <section id="tools" className="view" aria-labelledby="page-title" hidden>
-            <div className="panel">
+            <div id="live-tools-view" hidden>
+              <div id="live-tools-metrics" className="metrics metrics-live"></div>
+              <div className="overview-grid summary-grid">
+                <section className="panel">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>Most-used public tools</h2>
+                      <p>Top recorded completions · All time</p>
+                    </div>
+                  </div>
+                  <div id="live-tools"></div>
+                </section>
+                <section className="panel">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>Public Pool API &amp; AI breakdown (30 days)</h2>
+                      <p>Public AI Agent Chat &amp; Free Tools telemetry</p>
+                    </div>
+                  </div>
+                  <div id="live-public-telemetry"></div>
+                </section>
+              </div>
+            </div>
+            <div className="panel" data-demo-only>
               <div className="toolbar">
                 <label><span>Search tools</span><input id="tool-search" type="search" placeholder="Name or category" /></label>
                 <label><span>Sort by</span><select id="tool-sort"><option value="runs">Most runs</option><option value="likes">Most likes</option><option value="name">Tool name</option></select></label>

@@ -110,6 +110,7 @@ export function createAdminWorker(
         if (request.method !== "GET") {
           return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
         }
+        const fresh = url.searchParams.get("fresh") === "1";
         const reference = crypto.randomUUID();
         const started = performance.now();
         const report = (outcome) => log({
@@ -123,7 +124,10 @@ export function createAdminWorker(
         try {
           [snapshot, telemetry] = await Promise.all([
             loadLive(env),
-            loadOverviewTelemetry(env).catch(() => null),
+            (fresh
+              ? loadOverviewTelemetry(env, fetch, { fresh: true })
+              : loadOverviewTelemetry(env)
+            ).catch(() => null),
           ]);
         } catch (error) {
           report(error instanceof LiveMetricsError ? error.code : "internal_error");
