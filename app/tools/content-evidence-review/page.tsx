@@ -1,80 +1,159 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
-import {
-  FileSearch,
-  Link2,
-  ClipboardCheck,
-} from "lucide-react";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import Client from "@/features/content-evidence/Client";
-import ToolResources from "@/features/tool-catalog/ToolResources";
 
 const pageUrl = "https://doitwithai.tools/tools/content-evidence-review";
 const title = "Content Evidence Review | Check Claims and Source Context";
 const description =
-  "Find statistics, guarantees, research claims, and testing statements in your content. Inspect nearby sources, record decisions, and export your review.";
-const image = `https://doitwithai.tools/api/og?${new URLSearchParams({ title: "Content Evidence Review", category: "On-page SEO · Editorial Review", ctaText: "Find claims. Check evidence.", features: "Claim Cues,Source Context,Review Notes" })}`;
+  "Find statistics, guarantees, research claims, and testing statements in your content. Inspect nearby sources, record editorial decisions, and export your review as CSV or JSON.";
+const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  title: "Content Evidence Review",
+  category: "On-page SEO · Editorial Review",
+  ctaText: "Find claims. Check evidence.",
+  features: "Claim Cues,Source Context,Review Notes",
+})}`;
+
 export const metadata: Metadata = {
   title,
   description,
+  keywords: [
+    "content evidence review tool",
+    "seo fact checking workflow",
+    "check unsupported claims in article",
+    "eeat editorial sourcing review",
+    "article citation context checker",
+    "people first content verification",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
     title,
     description,
     url: pageUrl,
     type: "website",
-    images: [{ url: image, width: 1200, height: 630 }],
+    siteName: "Do It With AI Tools",
+    images: [{ url: image, width: 1200, height: 630, alt: title }],
   },
-  twitter: { card: "summary_large_image", title, description, images: [image] },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: [image],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
+
 const faqs = [
-  [
-    "Does this tool tell me whether a claim is true?",
-    "No. It identifies wording worth reviewing and shows nearby link candidates. You must inspect the original evidence and decide whether it supports the claim.",
-  ],
-  [
-    "What counts as a nearby source?",
-    "A candidate link appears in the same passage or an adjacent passage within the same section. A nearby link may be unrelated. Check its actual content.",
-  ],
-  [
-    "Why did my article have no flagged claims?",
-    "The checks look for selected English wording and numerical cues. Claims can appear without these cues. No detected claims does not confirm accuracy.",
-  ],
-  [
-    "Does recording evidence improve an E-E-A-T score?",
-    "There is no E-E-A-T score here. Saved decisions update your manual review progress. They do not establish factual accuracy, expertise, rankings, or citation chances.",
-  ],
-  [
-    "Can I use my own research or a book as evidence?",
-    "Yes. Record a method, source title, page number, or research note. An evidence URL is optional when you provide a source note.",
-  ],
-  [
-    "Are my website and draft changed automatically?",
-    "No. The report records review decisions. Make any content changes in your own editor, then import the updated content for another review.",
-  ],
-  [
-    "What if a URL cannot be imported?",
-    "Paste your article text or page HTML. Private pages and content added after the initial page load may need this approach.",
-  ],
-  [
-    "Can I keep the report?",
-    "Export CSV for an editorial task list, or JSON for detailed source context. Save review decisions first. Reloading or leaving clears the session.",
-  ],
+  {
+    question: "Does this tool automatically tell me whether a claim is true or false?",
+    answer:
+      "No. It surfaces passages containing statistics, guarantees, comparisons, attribution, or testing statements alongside nearby candidate links. A human editor must inspect the primary evidence and decide whether it genuinely supports the claim.",
+  },
+  {
+    question: "What counts as a nearby source candidate?",
+    answer:
+      "A candidate link appears in the same passage or an adjacent passage within the same section. Proximity alone does not prove relevance—always open the linked page and check its date, sample, and exact wording.",
+  },
+  {
+    question: "Why did my article show zero flagged claims?",
+    answer:
+      "The workspace scans for selected English wording and numerical cues. Factual assertions can still appear without those specific cues, so zero detected flags should never be treated as proof of factual accuracy.",
+  },
+  {
+    question: "Does recording evidence here generate or boost an E-E-A-T score?",
+    answer:
+      "There is no automated E-E-A-T score here—Google itself notes E-E-A-T is a quality framework rather than a single numeric ranking factor. Saved decisions track your editorial verification progress and help you publish clearer, better-sourced content.",
+  },
+  {
+    question: "Can I cite my own firsthand testing, internal data, or a printed book?",
+    answer:
+      "Yes. Record your testing setup, sample size, publication title, page number, or internal methodology note. An external evidence URL is optional whenever you document a clear source note.",
+  },
+  {
+    question: "Does this workspace edit my website or CMS draft automatically?",
+    answer:
+      "No. The review records your editorial decisions locally in the browser. Apply revisions in your CMS or document editor, then re-import the updated draft if you want a follow-up check.",
+  },
+  {
+    question: "What if a live URL cannot be imported due to login or client-side rendering?",
+    answer:
+      "Paste your article text or raw page HTML directly into the workspace. Private drafts, paywalled pages, and JavaScript-injected sections work best via direct paste.",
+  },
+  {
+    question: "How do I save and share my completed evidence review?",
+    answer:
+      "Export CSV for a clean editorial task list or JSON for full passage and source-context records. Reloading or closing the tab clears the session, so save your decisions and export before leaving.",
+  },
 ];
-const prose = "mt-4 text-base leading-8 text-slate-600 dark:text-slate-300";
-export default function Page() {
+
+export default function ContentEvidenceReviewPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "Content Evidence Review",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools Content Evidence Review & Claim Verification Desk",
+        alternateName: [
+          "Content Evidence Review",
+          "Article Claim & Source Checker",
+          "Editorial Fact-Check Desk",
+        ],
         url: pageUrl,
         description,
-        applicationCategory: "BusinessApplication",
+        applicationCategory: "SEOApplication",
         operatingSystem: "Any",
-        isAccessibleForFree: true,
         browserRequirements: "Requires JavaScript",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        featureList: [
+          "Scan live URLs, pasted drafts, or HTML for statistics, guarantees, comparisons, and testing claims",
+          "Inspect nearby outbound links in passage context before deciding whether a source supports a claim",
+          "Record structured editorial decisions (evidence recorded, needs revision, or no evidence needed) with source notes",
+          "Export completed editorial task lists to CSV or full source-context audit logs to JSON",
+        ],
+        creator: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: "https://doitwithai.tools/author/sufian-mustafa",
+        },
+      },
+      {
+        "@type": "HowTo",
+        name: "How to review factual claims and source evidence before publishing an article",
+        description:
+          "Import a draft, inspect flagged claims beside nearby links, record editorial decisions, and export a verification log in three steps.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Import a public article URL or paste your draft HTML/text",
+            text: "Load the article to surface passages containing numbers, superlatives, attribution cues, comparisons, or firsthand testing claims.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Open nearby candidate sources and check primary context",
+            text: "Compare the primary source's date, sample size, methodology, and caveats against the exact claim written in your draft.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Record each editorial decision and export CSV or JSON",
+            text: "Log verified source links or revision notes for every flagged passage and export your review checklist for writers or editors.",
+          },
+        ],
       },
       {
         "@type": "BreadcrumbList",
@@ -88,8 +167,17 @@ export default function Page() {
           ...item,
         })),
       },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.question,
+          acceptedAnswer: { "@type": "Answer", text: f.answer },
+        })),
+      },
     ],
   };
+
   return (
     <>
       <script
@@ -98,6 +186,7 @@ export default function Page() {
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
+
       <ToolLandingHero
         slug="content-evidence-review"
         title="Content Evidence Review & Claim Verification Desk"
@@ -107,229 +196,304 @@ export default function Page() {
         workspaceId="tool-studio-workspace"
       >
         <div className="p-4 sm:p-6">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Client />
         </div>
-        </div>
       </ToolLandingHero>
-      <section className="bg-white py-16 dark:bg-slate-950">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-            A practical claim and source review workflow
-          </h2>
-          <p className={`${prose} max-w-3xl`}>
-            Content can read smoothly while leaving an important claim
-            unsupported. This workspace helps you find review tasks and record
-            what you checked.
-          </p>
-          <div className="mt-9 grid gap-5 md:grid-cols-3">
-            {[
-              {
-                icon: FileSearch,
-                name: "Find the passage",
-                body: "Import a public article or paste a draft. Review statistics, attribution, absolute wording, comparisons, and statements about first-hand testing.",
-              },
-              {
-                icon: Link2,
-                name: "Inspect the evidence",
-                body: "Open a candidate source and read the relevant section. Compare its date, scope, sample, and limitations with your claim.",
-              },
-              {
-                icon: ClipboardCheck,
-                name: "Record your decision",
-                body: "Add a source link or note. Mark evidence recorded, request a revision, or explain why evidence is unnecessary. Export the saved decisions.",
-              },
-            ].map(({ icon: Icon, name, body }) => (
-              <article
-                key={name}
-                className="min-w-0 rounded-2xl border border-slate-200 p-6 dark:border-slate-700"
-              >
-                <Icon className="text-[#5271ff]" size={26} aria-hidden="true" />
-                <h3 className="mt-5 text-lg font-bold text-slate-950 dark:text-white">
-                  {name}
-                </h3>
-                <p className={prose}>{body}</p>
-              </article>
-            ))}
-          </div>
-          <div className="mt-16 grid gap-10 lg:grid-cols-2">
-            <section>
-              <h2 className="text-2xl font-extrabold text-slate-950 dark:text-white">
-                What makes evidence useful?
-              </h2>
-              <p className={prose}>
-                Start with the original source when possible. A number repeated
-                across several articles may still trace back to one weak or
-                outdated claim.
-              </p>
-              <ul className="mt-5 list-disc space-y-3 pl-5 text-base leading-8 text-slate-600 dark:text-slate-300">
-                <li>
-                  Check what was measured and which audience or sample was
-                  included.
-                </li>
-                <li>
-                  Read the method and date before treating a result as broadly
-                  applicable.
-                </li>
-                <li>
-                  Distinguish correlation, opinion, and observation from a
-                  demonstrated cause.
-                </li>
-                <li>
-                  For your own tests, record the setup, sample, limits, and
-                  results.
-                </li>
-                <li>
-                  Keep qualifications that change how a reader should understand
-                  the claim.
-                </li>
-              </ul>
-            </section>
-            <section>
-              <h2 className="text-2xl font-extrabold text-slate-950 dark:text-white">
-                Clear sourcing and on-page SEO
-              </h2>
-              <p className={prose}>
-                Google’s people-first content guidance asks authors to consider
-                clear sourcing, evidence of expertise, and accurate authorship
-                information.
-              </p>
-              <p className={prose}>
-                Use this review to organize those editorial checks. A linked
-                source alone does not establish trust, and a completed checklist
-                cannot guarantee rankings.
-              </p>
-              <a
-                className="mt-5 inline-flex min-h-11 items-center text-sm font-bold text-[#4058d0] underline dark:text-blue-200"
-                href="https://developers.google.com/search/docs/fundamentals/creating-helpful-content"
-              >
-                Read Google’s helpful content guidance
-              </a>
-              <p className={prose}>
-                For headings, metadata, links, and other page signals, use the{" "}
-                <Link
-                  className="text-[#4058d0] underline dark:text-blue-200"
-                  href="/tools/on-page-ai-seo-analyzer"
-                >
-                  On-page AI SEO Analyzer
-                </Link>
-                .
-              </p>
-            </section>
-          </div>
-          <section className="mt-16">
-            <h2 className="text-2xl font-extrabold text-slate-950 dark:text-white">
-              Read each result in context
-            </h2>
-            <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
-              <table className="w-full min-w-[540px] text-left text-sm leading-7">
-                <caption className="sr-only">
-                  Evidence review labels and the action to take
-                </caption>
-                <thead className="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white">
-                  <tr>
-                    <th scope="col" className="p-5">
-                      Finding
-                    </th>
-                    <th scope="col" className="p-5">
-                      What it means
-                    </th>
-                    <th scope="col" className="p-5">
-                      Your next step
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 text-slate-600 dark:divide-slate-700 dark:text-slate-300">
-                  {[
-                    [
-                      "No nearby link detected",
-                      "The passage has no retained link in its immediate context.",
-                      "Check references, original research, or records before revising.",
-                    ],
-                    [
-                      "Source candidate",
-                      "A link appears nearby. Its relevance has not been established.",
-                      "Open the source and compare the exact claim.",
-                    ],
-                    [
-                      "Evidence recorded by you",
-                      "You saved a source link or note for the passage.",
-                      "Publish any required corrections through your website editor.",
-                    ],
-                    [
-                      "Needs revision",
-                      "You marked the wording for further editing.",
-                      "Narrow the claim, add context, or remove unsupported wording.",
-                    ],
-                  ].map((row) => (
-                    <tr key={row[0]}>
-                      {row.map((cell, i) =>
-                        i === 0 ? (
-                          <th
-                            scope="row"
-                            className="p-5 font-semibold"
-                            key={cell}
-                          >
-                            {cell}
-                          </th>
-                        ) : (
-                          <td className="p-5" key={cell}>
-                            {cell}
-                          </td>
-                        ),
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-          <section className="mt-16 rounded-2xl border border-blue-200 bg-blue-50 p-6 dark:border-blue-900 dark:bg-slate-900">
-            <h2 className="text-2xl font-extrabold text-slate-950 dark:text-white">
-              Keep the report’s limits in mind
-            </h2>
-            <p className={prose}>
-              The rules detect selected English cues. They can flag harmless
-              wording and miss important claims. Source candidates are not
-              verified citations or authority ratings.
-            </p>
-            <p className={prose}>
-              Imported pages may omit hidden or script-loaded content. Partial
-              reports are labeled. Your manual decisions measure review progress
-              rather than factual accuracy.
-            </p>
-            <p className={prose}>
-              Use the{" "}
-              <Link
-                href="/tools/ai-citation-readiness-checker"
-                className="text-[#4058d0] underline dark:text-blue-200"
-              >
-                AI Citation Readiness Checker
-              </Link>{" "}
-              for a separate content-structure review.
-            </p>
-          </section>
-          <section className="mt-16">
-            <h2 className="text-3xl font-extrabold text-slate-950 dark:text-white">
-              Questions about content evidence review
-            </h2>
-            <div className="mt-7 grid items-start gap-4 md:grid-cols-2">
-              {faqs.map(([question, answer]) => (
-                <details
-                  className="rounded-xl border border-slate-200 p-5 dark:border-slate-700"
-                  key={question}
-                >
-                  <summary className="cursor-pointer font-bold leading-7 text-slate-900 dark:text-white">
-                    {question}
-                  </summary>
-                  <p className={prose}>{answer}</p>
-                </details>
-              ))}
-            </div>
-          </section>
-        </div>
-      </section>
-      <ToolResources slug="content-evidence-review" />
+
+      <ToolSupportSections
+        slug="content-evidence-review"
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          eyebrow: "Quick Answer · 2026 Editorial Verification & E-E-A-T",
+          heading: "How Do You Audit Claims and Sources Before Publishing SEO Content?",
+          body: "Scan your draft for statistics, superlatives, guarantees, and testing statements, then trace each claim back to its primary source rather than secondary roundups. Check the source's publication date, sample size, and limits, document firsthand testing methodology explicitly, narrow any unsupported absolute wording, and export your verified decision log before hitting publish.",
+        }}
+        workflow={{
+          eyebrow: "3-Step Editorial Verification Desk",
+          heading: "Find Unsupported Claims, Verify Primary Sources & Log Decisions",
+          intro:
+            "Smooth prose can hide weak numbers or overbroad promises—this review desk turns sourcing checks into a clear, repeatable editorial pass.",
+          steps: [
+            {
+              num: "1",
+              title: "Import URL or Paste Draft",
+              body: "Scan a public URL, plain text, or HTML draft to surface statistics, guarantees, comparisons, and testing claims in context.",
+            },
+            {
+              num: "2",
+              title: "Inspect Primary Source Context",
+              body: "Open nearby candidate links and verify whether the original study, docs, or internal test actually supports the claim's scope and date.",
+            },
+            {
+              num: "3",
+              title: "Record Decisions & Export Log",
+              body: "Mark each item as evidence recorded, needs revision, or no evidence required, then export a CSV task list or JSON audit log.",
+            },
+          ],
+        }}
+        differentiators={{
+          eyebrow: "Transparent Human-in-the-Loop Verification",
+          heading: "Why Editors & YMYL Teams Use This Claim Review Desk",
+          intro:
+            "Instead of inventing a fake accuracy percentage, the workspace organizes real human verification around exact passages and nearby links.",
+          items: [
+            {
+              title: "Focused Claim-Cue Detection",
+              body: "Highlights statistics, guarantees, superlatives, attribution, and firsthand testing statements so editors know where to look first.",
+              accent: "blue",
+            },
+            {
+              title: "Passage-Level Source Context",
+              body: "Shows candidate links located in the same or adjacent paragraph while clearly reminding reviewers to check actual source content.",
+              accent: "emerald",
+            },
+            {
+              title: "Structured CSV & JSON Audit Exports",
+              body: "Captures source notes, internal test methods, and revision requests into clean handoff files for writers and compliance reviewers.",
+              accent: "orange",
+            },
+          ],
+        }}
+        comparisonTable={{
+          eyebrow: "Editorial Finding & Decision Guide",
+          heading: "How to Read Every Evidence Label and Take the Right Next Step",
+          intro:
+            "Treat each finding as an editorial prompt—verify primary context before revising, citing, or approving.",
+          headers: [
+            "Review Finding",
+            "What It Means",
+            "Primary Editorial Check",
+            "Recommended Next Step",
+          ],
+          rows: [
+            [
+              "No nearby link detected",
+              "Passage contains a claim cue with no link in immediate context",
+              "Is this common knowledge, firsthand testing, or an uncited stat?",
+              "Add a primary source link, document your test setup, or soften wording",
+            ],
+            [
+              "Source candidate",
+              "A link appears nearby, but relevance is unverified",
+              "Open the URL and compare date, sample, and exact scope",
+              "Confirm direct support or replace with the original primary study",
+            ],
+            [
+              "Evidence recorded by you",
+              "You logged a verified URL, book reference, or test note",
+              "Check that caveats and dates survived into your published copy",
+              "Apply any citation edits in your CMS and export the review log",
+            ],
+            [
+              "Needs revision",
+              "You flagged overbroad, outdated, or unsupported wording",
+              "Remove guarantees ('always', 'guarantees #1') and stale stats",
+              "Narrow the claim accurately before publishing or re-importing",
+            ],
+          ],
+        }}
+        guidance={{
+          eyebrow: "2026 Sourcing & People-First Playbook",
+          heading: "High-Trust Verification Habits vs. Common Sourcing Traps",
+          practicesTitle: "What Makes Evidence Genuinely Useful to Readers & AI Search",
+          practices: [
+            {
+              title: "Trace Statistics Back to the Primary Source",
+              body: "A percentage repeated across ten blogs often originates from one outdated survey—always link and verify the original study, docs, or dataset.",
+            },
+            {
+              title: "Preserve Sample Size, Date & Methodology Limits",
+              body: "State who was measured, when the test ran, and where results may not generalize; clear caveats build far more trust than hype.",
+            },
+            {
+              title: "Document Firsthand Experience Explicitly",
+              body: "For your own experiments or product reviews, note the setup, sample size, date tested, and concrete limitations—both readers and AI systems value real testing.",
+            },
+            {
+              title: "Separate Correlation From Causation",
+              body: "Avoid turning observational SEO or industry studies into absolute guarantees; use accurate language that reflects what the evidence actually proves.",
+            },
+          ],
+          mistakesTitle: "Editorial Sourcing Mistakes to Avoid",
+          mistakes: [
+            "Linking to a random secondary blog post that itself cites no original source or methodology.",
+            "Leaving sweeping guarantees ('guarantees first-page rankings', '100% proven') in AI-assisted drafts.",
+            "Assuming zero flagged cues or a high link count proves an article is factually accurate.",
+            "Updating a 2022 statistic's year label to 2026 without checking whether the underlying figure actually changed.",
+          ],
+          sourceUrl:
+            "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+          sourceLabel:
+            "Google Search Central: Creating Helpful, Reliable, People-First Content",
+          internalGuideHref: "/ai-seo",
+          internalGuideLabel: "Explore E-E-A-T & AI SEO Verification Guides",
+        }}
+        useCases={{
+          eyebrow: "Who Uses This Content Evidence Review Desk",
+          heading: "Six Practical Fact-Checking & Editorial QA Workflows",
+          items: [
+            {
+              title: "SEO Managing Editors Reviewing AI-Assisted Drafts",
+              body: "Catch unverified percentages, sweeping guarantees, and missing citations before freelance or AI-assisted drafts go live.",
+            },
+            {
+              title: "YMYL Health, Finance & Legal Content Teams",
+              body: "Maintain a clear CSV/JSON audit trail tying sensitive claims to primary official guidance and named SME reviewers.",
+            },
+            {
+              title: "B2B SaaS Product & Comparison Writers",
+              body: "Verify competitor pricing, benchmark claims, and customer ROI stats against dated primary sources.",
+            },
+            {
+              title: "Content Refresh & Decay Recovery Sprints",
+              body: "Scan aging top-traffic articles to replace broken or outdated 2021–2024 statistics with current primary data.",
+            },
+            {
+              title: "Research & Data-Journalism Teams",
+              body: "Log internal methodology notes, sample sizes, and book/PDF references cleanly alongside outbound web links.",
+            },
+            {
+              title: "Digital Agencies Running Pre-Publish QA",
+              body: "Deliver documented editorial verification logs alongside client articles to demonstrate rigorous E-E-A-T standards.",
+            },
+          ],
+        }}
+        studioPromo={{
+          badge: "MY DIY STUDIO · On-Page Studio & AI Content Writer",
+          headline: "Turn Verified Research Into Authoritative, Well-Structured Articles",
+          description:
+            "Once your claims and primary sources are verified, check overall headings, metadata, and on-page signals in On-Page Studio or draft your next evidence-backed guide in AI Content Writer.",
+          primaryHref: "/studio/on-page",
+          primaryLabel: "Open On-Page Studio",
+          secondaryHref: "/studio/writer",
+          secondaryLabel: "Open AI Content Writer",
+          highlights: [
+            "Audit on-page headings, metadata, and link structure alongside your sourcing review",
+            "Draft structured long-form articles ready for human SME proof injection",
+            "Keep editorial quality, sourcing clarity, and search intent aligned",
+          ],
+          quickLinks: [
+            { href: "/studio/on-page", label: "On-Page Studio" },
+            { href: "/studio/writer", label: "AI Content Writer" },
+            { href: "/studio/keywords", label: "Keyword Studio" },
+          ],
+        }}
+        relatedTools={{
+          heading: "Pair Claim Verification With 6 Related Free Editorial Tools",
+          intro:
+            "Audit E-E-A-T signals, verify outbound source domains, check information gain, and review overall on-page SEO health.",
+          tools: [
+            {
+              slug: "eeat-content-auditor",
+              label: "E-E-A-T Content Auditor",
+              why: "Review author bio visibility, firsthand experience cues, transparency, and trust signals across your page.",
+            },
+            {
+              slug: "external-link-source-review",
+              label: "External Link Source Review",
+              why: "Inspect every outbound domain, anchor text, rel attribute, and source mix on your published page.",
+            },
+            {
+              slug: "information-gain-auditor",
+              label: "Information Gain Auditor",
+              why: "Check whether your article adds original testing, unique data, and real takeaways beyond SERP consensus.",
+            },
+            {
+              slug: "ai-citation-readiness-checker",
+              label: "AI Citation Readiness Checker",
+              why: "Review how clearly your verified claims and direct answers are structured for AI Overviews and LLMs.",
+            },
+            {
+              slug: "on-page-ai-seo-analyzer",
+              label: "On-Page AI SEO Analyzer",
+              why: "Inspect Title tags, H1–H3 structure, metadata, and technical on-page signals alongside your fact check.",
+            },
+            {
+              slug: "outbound-link-checker",
+              label: "Outbound Link Checker",
+              why: "Verify that every cited source URL resolves cleanly without broken 404s or messy redirect chains.",
+            },
+          ],
+        }}
+        promptCards={{
+          eyebrow: "Free AI Prompt Packs",
+          heading: "Prompt Playbooks for E-E-A-T Proof & Editorial Rigor",
+          intro:
+            "Use structured prompts to tighten overbroad claims, surface firsthand experience, and strengthen AI search trust.",
+          cards: [
+            {
+              badge: "AEO & GEO",
+              title: "AI Search (AEO / GEO) Citation & Trust Prompts",
+              desc: "Format verified statistics, expert quotes, and dated benchmarks so answer engines cite your work.",
+              image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+              snippet:
+                "Review this draft section and replace vague claims with specific, source-attributable statements including date, scope, and methodology caveats...",
+              href: "/prompts/ai-search-aeo-geo-visibility-prompts",
+              cta: "Open AEO / GEO Prompts",
+            },
+            {
+              badge: "ON-PAGE SEO",
+              title: "On-Page & People-First Editing Prompts",
+              desc: "Audit drafts for fluff, unsupported superlatives, and missing firsthand proof before publishing.",
+              image: "/prompts/on-page-seo-content-writing-prompts-hero-v2.webp",
+              snippet:
+                "Flag every unsubstantiated superlative or sweeping guarantee in this article draft and suggest calmer, evidence-accurate rewrites...",
+              href: "/prompts/on-page-seo-content-writing-prompts",
+              cta: "Open On-Page Prompts",
+            },
+            {
+              badge: "TOPICAL AUTHORITY",
+              title: "Topic Clustering & Research Hub Prompts",
+              desc: "Connect your original benchmarks, methodology posts, and supporting guides into a trusted authority hub.",
+              image: "/prompts/topic-clustering-topical-authority-prompts-hero-v2.webp",
+              snippet:
+                "Plan a topical authority cluster anchored by one original benchmark study and 5 supporting deep-dive guides with consistent citations...",
+              href: "/prompts/topic-clustering-topical-authority-prompts",
+              cta: "Open Clustering Prompts",
+            },
+          ],
+        }}
+        guideCards={{
+          eyebrow: "Editorial Guides & Playbooks",
+          heading: "Go Deeper on People-First Sourcing & Trust Signals",
+          intro:
+            "Learn how primary sourcing, author credibility, and ranking tracking build durable search authority.",
+          cards: [
+            {
+              category: "AI SEO Hub",
+              title: "What to Do After Keyword Research: Trust & Evidence-Led SEO",
+              summary:
+                "Build content that survives every core update by pairing clear intent with verifiable primary sources.",
+              image: "/images/articles/what-to-do-after-keyword-research.jpg",
+              author: "Sufian Mustafa",
+              href: "/ai-seo",
+              cta: "Read AI SEO Hub",
+            },
+            {
+              category: "SEO Guides",
+              title: "How to Check Google Rankings After E-E-A-T Refreshes",
+              summary:
+                "Measure visibility and impression gains after auditing claims, citations, and author proof.",
+              image: "/images/articles/check-google-keyword-rankings.jpg",
+              author: "Sufian Mustafa",
+              href: "/guides",
+              cta: "Browse SEO Guides",
+            },
+            {
+              category: "AI Tools Workflow",
+              title: "Free Browser Editorial QA & E-E-A-T Toolkit",
+              summary:
+                "Verify claims, audit E-E-A-T signals, check outbound domains, and test AI citation readiness free.",
+              image: "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
+              author: "Sufian Mustafa",
+              href: "/ai-tools",
+              cta: "Explore AI Tools Hub",
+            },
+          ],
+        }}
+        faqTitle="Content Evidence Review FAQs"
+        faqs={faqs}
+      />
     </>
   );
 }
