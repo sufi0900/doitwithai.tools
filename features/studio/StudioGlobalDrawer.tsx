@@ -1,6 +1,7 @@
 "use client";
 
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import AiFeedbackBar from "@/features/studio/AiFeedbackBar";
 import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -144,6 +145,7 @@ type EnrichedCopilotMessage = StudioCopilotMessage & {
   recommendedVisuals?: RecommendedVisualItem[];
   recommendedPrompts?: RecommendedPromptItem[];
   liveWebSources?: LiveWebSourceItem[];
+  evalLogId?: string;
 };
 
 interface DoItAiThreadRecord {
@@ -156,6 +158,7 @@ interface DoItAiThreadRecord {
 
 interface CopilotApiResponse {
   ok?: boolean;
+  evalLogId?: string;
   error?: string;
   reply?: string;
   updatedThreadSummary?: string;
@@ -591,6 +594,40 @@ export function DoItAiWorkspace({
   const [threadSummary, setThreadSummary] = useState<string | undefined>(
     undefined,
   );
+  const [aiLoggingEnabled, setAiLoggingEnabled] = useState<boolean>(true);
+  const [savingPrivacy, setSavingPrivacy] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    authorizedWebsiteFetch("/api/studio/privacy-settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { aiQualityLoggingEnabled?: boolean } | null) => {
+        if (active && data && typeof data.aiQualityLoggingEnabled === "boolean") {
+          setAiLoggingEnabled(data.aiQualityLoggingEnabled);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  async function toggleAiQualityLogging() {
+    if (savingPrivacy) return;
+    const next = !aiLoggingEnabled;
+    setSavingPrivacy(true);
+    setAiLoggingEnabled(next);
+    try {
+      const res = await authorizedWebsiteFetch("/api/studio/privacy-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ aiQualityLoggingEnabled: next }),
+      });
+      if (!res.ok) setAiLoggingEnabled(!next);
+    } catch {
+      setAiLoggingEnabled(!next);
+    } finally {
+      setSavingPrivacy(false);
+    }
+  }
   const [input, setInput] = useState("");
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -900,6 +937,7 @@ export function DoItAiWorkspace({
         recommendedPrompts: payload.recommendedPrompts,
         liveWebSources: payload.liveWebSources,
         followUps: payload.followUps,
+        evalLogId: payload.evalLogId,
       };
 
       const nextSummary = payload.updatedThreadSummary || threadSummary;
@@ -1723,6 +1761,8 @@ export function DoItAiWorkspace({
                         </div>
                       )}
 
+                      <AiFeedbackBar evalLogId={msg.evalLogId} compact />
+
                       {/* 10. Follow-Up Chips */}
                       {msg.followUps && msg.followUps.length > 0 && (
                         <div className="flex flex-wrap gap-2 pt-1">
@@ -1841,6 +1881,22 @@ export function DoItAiWorkspace({
           }}
           className="border-t border-slate-200 px-5 py-3.5 dark:border-slate-800/90"
         >
+          <div className="mb-2 flex items-center justify-between text-[10.5px] text-slate-400 dark:text-slate-500">
+            <span>PII-scrubbed quality logs help improve AI accuracy (30-day retention).</span>
+            <button
+              type="button"
+              disabled={savingPrivacy}
+              onClick={() => void toggleAiQualityLogging()}
+              className={`ml-2 shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
+                aiLoggingEnabled
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+                  : "border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+              }`}
+              title="Toggle AI quality evaluation logging for your account"
+            >
+              {aiLoggingEnabled ? "Quality logs: On" : "Quality logs: Off"}
+            </button>
+          </div>
           <div className="mx-auto max-w-4xl">
             {attachedItem && (
               <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-[#5271FF]/35 bg-[#5271FF]/10 px-2.5 py-1.5 text-[11px] text-[#4361EE] dark:text-[#9aabff]">
