@@ -74,6 +74,8 @@ export interface StudioOnPageV3WorkspaceProps {
   niche?: string;
   audience?: string;
   sitemapUrls: SitemapUrlOption[];
+  initialAuditUrl?: string;
+  initialTargetKeyword?: string;
   userTier?: StudioTierKey;
   billingEnforced?: boolean;
   freeImprovePreviewsUsed?: number;
@@ -148,6 +150,8 @@ export function StudioOnPageV3Workspace({
   niche = "",
   audience = "",
   sitemapUrls,
+  initialAuditUrl = "",
+  initialTargetKeyword = "",
   userTier = "free",
   billingEnforced = false,
   freeImprovePreviewsUsed = 0,
@@ -193,6 +197,7 @@ export function StudioOnPageV3Workspace({
 
   const latestPayloadRef = useRef<UnifiedOnPageAuditPayload | null>(null);
   latestPayloadRef.current = activePayload;
+  const handledDeepLinkRef = useRef<string>("");
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -214,8 +219,8 @@ export function StudioOnPageV3Workspace({
     );
     if (localHistory.length > 0) {
       setHistory(localHistory);
-      setSelectedUrl(localHistory[0]!.pageUrl);
-    } else if (selectableUrls.length > 0) {
+      if (!initialAuditUrl) setSelectedUrl(localHistory[0]!.pageUrl);
+    } else if (selectableUrls.length > 0 && !initialAuditUrl) {
       setSelectedUrl(selectableUrls[0]!.url);
     }
 
@@ -228,7 +233,7 @@ export function StudioOnPageV3Workspace({
       setHistoryLoading(false);
       if (merged.length === 0) return;
       setHistory(merged);
-      if (localHistory.length === 0 && merged[0]) {
+      if (localHistory.length === 0 && merged[0] && !initialAuditUrl) {
         setSelectedUrl(merged[0].pageUrl);
       }
     });
@@ -300,8 +305,9 @@ export function StudioOnPageV3Workspace({
   }, [activePayload, isFreeGated]);
 
   const runUnifiedAudit = useCallback(
-    async (opts?: { urlOverride?: string; forceRefresh?: boolean }) => {
+    async (opts?: { urlOverride?: string; keywordOverride?: string; forceRefresh?: boolean }) => {
       const candidate = (opts?.urlOverride ?? selectedUrl).trim();
+      const effectiveKeyword = (opts?.keywordOverride ?? targetKeyword).trim();
       const check = assertUrlMatchesConnectedSite(candidate, connectedSiteUrl);
       if ("reason" in check) {
         setApiError(check.reason);
@@ -322,7 +328,7 @@ export function StudioOnPageV3Workspace({
           body: JSON.stringify({
             url: check.normalizedUrl,
             connectedSiteUrl,
-            targetKeyword: targetKeyword.trim(),
+            targetKeyword: effectiveKeyword,
             siteName,
             niche,
             audience,
@@ -365,7 +371,7 @@ export function StudioOnPageV3Workspace({
           siteId,
           pageUrl: check.normalizedUrl,
           pageTitle: data.report.title || selectedSitemapEntry?.title || "",
-          targetKeyword: targetKeyword.trim() || data.report.inferredKeyword,
+          targetKeyword: effectiveKeyword || data.report.inferredKeyword,
           overallScore: data.report.overallScore,
           criticalCount: data.report.criticalCount,
           reviewCount: data.report.reviewCount,
@@ -382,7 +388,7 @@ export function StudioOnPageV3Workspace({
         void syncOnPageAuditToCloud({
           siteId,
           pageUrl: check.normalizedUrl,
-          targetKeyword: targetKeyword.trim() || data.report.inferredKeyword,
+          targetKeyword: effectiveKeyword || data.report.inferredKeyword,
           contentHash: data.report.contentHash,
           overallScore: data.report.overallScore,
           coveragePct: data.report.coveragePct,
@@ -407,6 +413,41 @@ export function StudioOnPageV3Workspace({
       selectedSitemapEntry,
     ],
   );
+
+  useEffect(() => {
+    if (!connectedSiteUrl || !initialAuditUrl) return;
+    const key = `${connectedSiteUrl}|${initialAuditUrl}|${initialTargetKeyword}`;
+    if (handledDeepLinkRef.current === key) return;
+    const check = assertUrlMatchesConnectedSite(initialAuditUrl, connectedSiteUrl);
+    if ("reason" in check) return;
+    handledDeepLinkRef.current = key;
+
+    setSelectedUrl(check.normalizedUrl);
+    if (initialTargetKeyword) {
+      setTargetKeyword(initialTargetKeyword);
+    }
+
+    const existing = readLocalAuditHistory<UnifiedOnPageAuditPayload>(
+      "on-page",
+      connectedSiteUrl,
+      siteId,
+    ).find(
+      (entry) =>
+        normalizeHistoryUrl(entry.pageUrl) ===
+        normalizeHistoryUrl(check.normalizedUrl),
+    );
+    if (existing) {
+      setActivePayload(existing.payload);
+      setActiveAuditSource("restored");
+      setActiveAuditedAt(existing.auditedAtIso);
+      setViewMode("detail");
+    } else {
+      void runUnifiedAudit({
+        urlOverride: check.normalizedUrl,
+        keywordOverride: initialTargetKeyword || undefined,
+      });
+    }
+  }, [connectedSiteUrl, initialAuditUrl, initialTargetKeyword, siteId, runUnifiedAudit]);
 
   const handleAnalyzerCompleted = useCallback(
     (result: {
