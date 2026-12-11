@@ -221,242 +221,284 @@ export default function SocialMediaVideoThumbnailGrabberPage() {
 
       <ToolSupportSections
         slug="social-media-video-thumbnail-grabber"
-        toolName="4K Video Thumbnail & Frame Grabber"
-        quickAnswerHeading="What is a YouTube & Social Video Thumbnail Grabber?"
-        quickAnswer="A YouTube & Social Video Thumbnail Grabber extracts uncompressed cover images (maxresdefault, sddefault, hqdefault), auto-captured 25%/50%/75% in-video storyboard frames, OpenGraph social cards, and privacy-enhanced embed snippets from any public video URL—ready to save individually or as a 1-click .ZIP bundle."
-        workflowHeading="How to grab HD video covers, stills & embed code in 3 steps"
-        workflowIntro="Skip blurry screenshots and manual dev-tools digging. Pull original CDN thumbnail assets, storyboard stills, and clean embed snippets in seconds."
-        workflowSteps={[
-          {
-            title: "Paste any YouTube, Shorts, or page URL",
-            description:
-              "Drop in a watch link, youtu.be short link, Shorts URL, or public webpage to fetch every available cover resolution and social card image.",
-          },
-          {
-            title: "Inspect resolutions & 25%/50%/75% frames",
-            description:
-              "Preview maxresdefault HD covers, SD/HQ fallbacks, and 3 in-video storyboard stills—plus OpenGraph and HTML5 poster images on webpages.",
-          },
-          {
-            title: "Export single PNG/JPG, .ZIP, or embed code",
-            description:
-              "Download individual images, bundle all selected covers + a CSV manifest into one .ZIP archive, or copy the youtube-nocookie embed snippet.",
-          },
-        ]}
-        whyHeading="Why creators and SEOs rely on clean CDN thumbnails & stills"
-        whyIntro="Whether auditing top-performing competitor CTR layouts, archiving your own channel covers, or illustrating a video-to-blog post, direct CDN extraction saves hours of manual cropping."
-        whyCards={[
-          {
-            badge: "Direct CDN",
-            title: "MaxRes, SD & HQ Cover Tiers",
-            description:
-              "Pulls the highest available maxresdefault cover directly from YouTube's image CDN alongside clean standard fallbacks with zero re-compression.",
-          },
-          {
-            badge: "25% · 50% · 75%",
-            title: "In-Video Storyboard Stills",
-            description:
-              "Automatically surfaces 3 key moments inside the video timeline—ideal for illustrating blog tutorials or inspecting competitor visual pacing.",
-          },
-          {
-            badge: ".ZIP + Embed",
-            title: "Batch Archive & Privacy Embeds",
-            description:
-              "Bundles selected covers with a CSV manifest into a single .ZIP download and generates a cookie-light youtube-nocookie.com iframe snippet.",
-          },
-        ]}
-        tableHeading="2026 YouTube & Social Video Thumbnail Resolution Spec Matrix"
-        tableIntro="Reference these 2026 YouTube CDN endpoints and official upload dimensions when archiving covers, designing A/B tests, or embedding visuals."
-        tableHeaders={[
-          "Asset / Tier",
-          "Dimensions & Ratio",
-          "2026 File Limit / Format",
-          "Best Use Case",
-        ]}
-        tableRows={[
-          [
-            "4K Upload Master (2026)",
-            "3840×2160 px (16:9)",
-            "JPG/PNG · up to 50 MB (desktop)",
-            "YouTube's 2026 desktop recommendation for razor-sharp TV & 4K feeds",
-          ],
-          [
-            "maxresdefault.jpg",
-            "1280×720 px (16:9)",
-            "JPG · under 2 MB (mobile safe)",
-            "Classic HD cover, A/B Test & Compare minimum, & blog hero embeds",
-          ],
-          [
-            "sddefault / hqdefault",
-            "640×480 / 480×360 (4:3)",
-            "JPG · universal fallback",
-            "Legacy SD uploads & lightweight preview thumbnails",
-          ],
-          [
-            "Shorts / Storyboard Stills",
-            "9:16 (2160×3840) · 25/50/75%",
-            "JPG/PNG · vertical or 16:9",
-            "Shorts vertical covers & mid-video tutorial screenshots",
-          ],
-        ]}
-        bestPracticesHeading="2026 thumbnail auditing & usage best practices vs. mistakes"
-        bestPractices={[
-          "When benchmarking competitor thumbnails, shrink them to mobile width (~160px wide) to verify whether the focal subject and 2–4 word badge stay legible.",
-          "Always keep the bottom-right corner of custom YouTube thumbnails free of text or faces—YouTube overlays the video duration timestamp right over that zone.",
-          "Use the generated youtube-nocookie.com embed snippet alongside a lightweight cover preview when embedding videos inside SEO blog articles for faster Core Web Vitals.",
-          "Archive your own channel's winning thumbnails and CSV manifests in a .ZIP folder before running YouTube Studio Test & Compare A/B refreshes.",
-        ]}
-        mistakes={[
-          "Re-uploading another creator's copyrighted thumbnail onto your own video instead of studying its composition and creating original artwork.",
-          "Uploading a thumbnail smaller than 1280×720 into a YouTube Test & Compare A/B test, which forces YouTube to downgrade all test variants to 854×480.",
-          "Taking low-res browser screenshots of a paused video player (complete with play-bar artifacts) instead of grabbing the clean CDN image.",
-          "Uploading heavy uncompressed PNGs over 2 MB from the mobile YouTube app where the 2 MB mobile limit still applies (export high-quality JPG instead).",
-        ]}
-        useCasesHeading="6 practical ways creators, designers, and SEOs use this grabber"
-        useCases={[
-          {
-            title: "YouTube Thumbnail Designers",
-            body: "Collect 10–15 top-ranking niche covers into clean .ZIP moodboards to analyze color contrast, facial framing, and text hierarchy.",
-          },
-          {
-            title: "Video-to-Blog Publishers",
-            body: "Grab your video's maxresdefault cover, 25%/50%/75% stills, and privacy-enhanced embed code to illustrate companion SEO articles.",
-          },
-          {
-            title: "Channel Managers & Agencies",
-            body: "Back up original client thumbnails before running back-catalog CTR refreshes or YouTube Studio Test & Compare experiments.",
-          },
-          {
-            title: "Newsletter & Curated Digests",
-            body: "Pull crisp 16:9 video preview covers to feature your latest YouTube episodes inside weekly email newsletters.",
-          },
-          {
-            title: "Social Media Managers",
-            body: "Extract OpenGraph (og:image) and Twitter card covers from public webpages to verify how shared links appear across feeds.",
-          },
-          {
-            title: "Presentation & Pitch Deck Builders",
-            body: "Insert uncompressed HD cover frames and storyboard stills into case-study slides without blurry screen-capture borders.",
-          },
-        ]}
-        studioPromo={{
-          badge: "MY DIY STUDIO · FULL CONTENT & VISUAL PIPELINE",
-          title: "Turn your video research into ranking blog posts & branded visuals",
-          description:
-            "Draft companion articles in the DoItWithAI Content Writer Studio, optimize metadata in On-Page SEO Studio, and package your video covers alongside custom H2 infographics.",
-          ctaLabel: "Open Content Writer Studio",
-          ctaHref: "/studio/writer",
-          secondaryLabel: "Open On-Page SEO Studio",
-          secondaryHref: "/studio/on-page",
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          "eyebrow": "50-Word AEO Quick Answer",
+          "heading": "What is a YouTube & Social Video Thumbnail Grabber?",
+          "body": "A YouTube & Social Video Thumbnail Grabber extracts uncompressed cover images (maxresdefault, sddefault, hqdefault), auto-captured 25%/50%/75% in-video storyboard frames, OpenGraph social cards, and privacy-enhanced embed snippets from any public video URL—ready to save individually or as a 1-click .ZIP bundle."
         }}
-        relatedToolsHeading="6 Related Free YouTube & Visual Extraction Tools"
-        relatedTools={[
-          {
-            title: "YouTube Title & Thumbnail Optimizer",
-            description:
-              "Score 58-char mobile titles and pair non-duplicate 2–4 word thumbnail badges.",
-            href: "/tools/youtube-title-thumbnail-optimizer",
-            tag: "CTR Packaging",
-          },
-          {
-            title: "YouTube Transcript Generator",
-            description:
-              "Extract timestamped transcripts, 00:00 chapters, and .SRT files from any video.",
-            href: "/tools/youtube-transcript-generator",
-            tag: "Transcripts",
-          },
-          {
-            title: "Video Transcript to Blog",
-            description:
-              "Convert your YouTube transcript into a structured SEO article with H2 chapters.",
-            href: "/tools/video-transcript-to-blog",
-            tag: "Video → Blog",
-          },
-          {
-            title: "Webpage Image Extractor",
-            description:
-              "Inspect and batch-download all images, SVGs, and media assets from any public URL.",
-            href: "/tools/webpage-image-extractor",
-            tag: "Web Images",
-          },
-          {
-            title: "OG & Social Preview Generator",
-            description:
-              "Preview how your 1200×630 Open Graph and X card images render before sharing.",
-            href: "/tools/og-twitter-preview-generator",
-            tag: "OG Cards",
-          },
-          {
-            title: "Quote & Testimonial Card Studio",
-            description:
-              "Create branded 16:9, 4:5, and 1:1 visual proof cards from your best video quotes.",
-            href: "/tools/quote-stat-testimonial-card-studio",
-            tag: "Visual Cards",
-          },
-        ]}
-        promptPacks={[
-          {
-            badge: "VIDEO & YOUTUBE PROMPTS",
-            title: "YouTube Packaging, Thumbnail Concepts & Script Prompts",
-            desc: "Brainstorm high-contrast 16:9 thumbnail layouts, 2–4 word badges, and 3-variant Test & Compare title packages.",
-            image: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
-            snippet:
-              "Analyze why top thumbnails in [Niche] win clicks and propose 3 original 16:9 concepts (1 focal subject, max 3 bold words, clear bottom-right)...",
-            href: "/prompts/youtube-shorts-video-script-prompts",
-            cta: "Open Video Prompt Pack",
-          },
-          {
-            badge: "77 VISUAL & DESIGN PROMPTS",
-            title: "Visual Hierarchy, Contrast & Proof Graphic Prompts",
-            desc: "Copy-paste creative direction frameworks for before/after splits, benchmark callouts, and high-CTR cover compositions.",
-            image: "/prompts/infographic-data-visualization-prompts-hero-v2.webp",
-            snippet:
-              "Turn this video's core transformation into a clean before-vs-after visual concept readable at 160px mobile thumbnail width...",
-            href: "/prompts/infographic-data-visualization-prompts",
-            cta: "Open Visual Prompt Pack",
-          },
-          {
-            badge: "87 REPURPOSING PROMPTS",
-            title: "YouTube-to-Blog, Newsletter & Social Repurposing Prompts",
-            desc: "Package your YouTube video, HD thumbnail cover, and storyboard stills into companion articles, emails, and carousels.",
-            image: "/prompts/content-repurposing-prompts-hero-v2.webp",
-            snippet:
-              "Write a high-CTR newsletter blurb and LinkedIn teaser to accompany our new YouTube video cover and key 50% storyboard visual...",
-            href: "/prompts/content-repurposing-prompts",
-            cta: "Open Repurposing Prompts",
-          },
-        ]}
-        blogGuides={[
-          {
-            category: "Video & Visual SEO · 7 Min Read",
-            title: "What to Do After Keyword Research: Winning Clicks With Visual Packaging",
-            summary:
-              "How pairing high-contrast video covers with clean Core Web Vitals embeds lifts both organic CTR and page engagement.",
-            image: "/images/articles/what-to-do-after-keyword-research.jpg",
-            href: "/ai-seo",
-            cta: "Explore AI SEO Playbooks",
-          },
-          {
-            category: "Editorial Playbook · 8 Min Read",
-            title: "How to Audit Competitor Visuals & Upgrade Underperforming Pages",
-            summary:
-              "Benchmark top-ranking YouTube covers and SERP visuals to spot contrast gaps you can outperform immediately.",
-            image: "/images/articles/check-google-keyword-rankings.jpg",
-            href: "/guides",
-            cta: "Read Editorial Guides",
-          },
-          {
-            category: "Creator Stack · 6 Min Read",
-            title: "Best Free AI YouTube Thumbnail, Transcript & Visual Tools in 2026",
-            summary:
-              "Compare browser-based cover grabbers, title optimizers, and visual studios built for zero-subscription creator workflows.",
-            image: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
-            href: "/ai-tools",
-            cta: "Browse AI Tool Reviews",
-          },
-        ]}
+        workflow={{
+          "eyebrow": "3-Step Workflow",
+          "heading": "How to grab HD video covers, stills & embed code in 3 steps",
+          "intro": "Skip blurry screenshots and manual dev-tools digging. Pull original CDN thumbnail assets, storyboard stills, and clean embed snippets in seconds.",
+          "steps": [
+            {
+              "num": "01",
+              "title": "Paste any YouTube, Shorts, or page URL",
+              "body": "Drop in a watch link, youtu.be short link, Shorts URL, or public webpage to fetch every available cover resolution and social card image."
+            },
+            {
+              "num": "02",
+              "title": "Inspect resolutions & 25%/50%/75% frames",
+              "body": "Preview maxresdefault HD covers, SD/HQ fallbacks, and 3 in-video storyboard stills—plus OpenGraph and HTML5 poster images on webpages."
+            },
+            {
+              "num": "03",
+              "title": "Export single PNG/JPG, .ZIP, or embed code",
+              "body": "Download individual images, bundle all selected covers + a CSV manifest into one .ZIP archive, or copy the youtube-nocookie embed snippet."
+            }
+          ]
+        }}
+        differentiators={{
+          "eyebrow": "Key Capabilities",
+          "heading": "Why creators and SEOs rely on clean CDN thumbnails & stills",
+          "intro": "Whether auditing top-performing competitor CTR layouts, archiving your own channel covers, or illustrating a video-to-blog post, direct CDN extraction saves hours of manual cropping.",
+          "items": [
+            {
+              "title": "MaxRes, SD & HQ Cover Tiers",
+              "body": "Pulls the highest available maxresdefault cover directly from YouTube's image CDN alongside clean standard fallbacks with zero re-compression.",
+              "accent": "blue"
+            },
+            {
+              "title": "In-Video Storyboard Stills",
+              "body": "Automatically surfaces 3 key moments inside the video timeline—ideal for illustrating blog tutorials or inspecting competitor visual pacing.",
+              "accent": "orange"
+            },
+            {
+              "title": "Batch Archive & Privacy Embeds",
+              "body": "Bundles selected covers with a CSV manifest into a single .ZIP download and generates a cookie-light youtube-nocookie.com iframe snippet.",
+              "accent": "emerald"
+            }
+          ]
+        }}
+        comparisonTable={{
+          "eyebrow": "2026 Format & Strategy Matrix",
+          "heading": "2026 YouTube & Social Video Thumbnail Resolution Spec Matrix",
+          "intro": "Reference these 2026 YouTube CDN endpoints and official upload dimensions when archiving covers, designing A/B tests, or embedding visuals.",
+          "headers": [
+            "Asset / Tier",
+            "Dimensions & Ratio",
+            "2026 File Limit / Format",
+            "Best Use Case"
+          ],
+          "rows": [
+            [
+              "4K Upload Master (2026)",
+              "3840×2160 px (16:9)",
+              "JPG/PNG · up to 50 MB (desktop)",
+              "YouTube's 2026 desktop recommendation for razor-sharp TV & 4K feeds"
+            ],
+            [
+              "maxresdefault.jpg",
+              "1280×720 px (16:9)",
+              "JPG · under 2 MB (mobile safe)",
+              "Classic HD cover, A/B Test & Compare minimum, & blog hero embeds"
+            ],
+            [
+              "sddefault / hqdefault",
+              "640×480 / 480×360 (4:3)",
+              "JPG · universal fallback",
+              "Legacy SD uploads & lightweight preview thumbnails"
+            ],
+            [
+              "Shorts / Storyboard Stills",
+              "9:16 (2160×3840) · 25/50/75%",
+              "JPG/PNG · vertical or 16:9",
+              "Shorts vertical covers & mid-video tutorial screenshots"
+            ]
+          ]
+        }}
+        guidance={{
+          "eyebrow": "2026 Playbook",
+          "heading": "2026 thumbnail auditing & usage best practices vs. mistakes",
+          "practicesTitle": "Best Practices",
+          "practices": [
+            {
+              "title": "Best Practice #1",
+              "body": "When benchmarking competitor thumbnails, shrink them to mobile width (~160px wide) to verify whether the focal subject and 2–4 word badge stay legible."
+            },
+            {
+              "title": "Best Practice #2",
+              "body": "Always keep the bottom-right corner of custom YouTube thumbnails free of text or faces—YouTube overlays the video duration timestamp right over that zone."
+            },
+            {
+              "title": "Best Practice #3",
+              "body": "Use the generated youtube-nocookie.com embed snippet alongside a lightweight cover preview when embedding videos inside SEO blog articles for faster Core Web Vitals."
+            },
+            {
+              "title": "Best Practice #4",
+              "body": "Archive your own channel's winning thumbnails and CSV manifests in a .ZIP folder before running YouTube Studio Test & Compare A/B refreshes."
+            }
+          ],
+          "mistakesTitle": "Common Mistakes to Avoid",
+          "mistakes": [
+            "Re-uploading another creator's copyrighted thumbnail onto your own video instead of studying its composition and creating original artwork.",
+            "Uploading a thumbnail smaller than 1280×720 into a YouTube Test & Compare A/B test, which forces YouTube to downgrade all test variants to 854×480.",
+            "Taking low-res browser screenshots of a paused video player (complete with play-bar artifacts) instead of grabbing the clean CDN image.",
+            "Uploading heavy uncompressed PNGs over 2 MB from the mobile YouTube app where the 2 MB mobile limit still applies (export high-quality JPG instead)."
+          ],
+          "internalGuideHref": "/guides",
+          "internalGuideLabel": "Browse Editorial Guides"
+        }}
+        useCases={{
+          "eyebrow": "Use Cases",
+          "heading": "6 practical ways creators, designers, and SEOs use this grabber",
+          "items": [
+            {
+              "title": "YouTube Thumbnail Designers",
+              "body": "Collect 10–15 top-ranking niche covers into clean .ZIP moodboards to analyze color contrast, facial framing, and text hierarchy."
+            },
+            {
+              "title": "Video-to-Blog Publishers",
+              "body": "Grab your video's maxresdefault cover, 25%/50%/75% stills, and privacy-enhanced embed code to illustrate companion SEO articles."
+            },
+            {
+              "title": "Channel Managers & Agencies",
+              "body": "Back up original client thumbnails before running back-catalog CTR refreshes or YouTube Studio Test & Compare experiments."
+            },
+            {
+              "title": "Newsletter & Curated Digests",
+              "body": "Pull crisp 16:9 video preview covers to feature your latest YouTube episodes inside weekly email newsletters."
+            },
+            {
+              "title": "Social Media Managers",
+              "body": "Extract OpenGraph (og:image) and Twitter card covers from public webpages to verify how shared links appear across feeds."
+            },
+            {
+              "title": "Presentation & Pitch Deck Builders",
+              "body": "Insert uncompressed HD cover frames and storyboard stills into case-study slides without blurry screen-capture borders."
+            }
+          ]
+        }}
+        studioPromo={{
+          "badge": "MY DIY STUDIO · FULL CONTENT & VISUAL PIPELINE",
+          "headline": "Turn your video research into ranking blog posts & branded visuals",
+          "description": "Draft companion articles in the DoItWithAI Content Writer Studio, optimize metadata in On-Page SEO Studio, and package your video covers alongside custom H2 infographics.",
+          "primaryHref": "/studio/writer",
+          "primaryLabel": "Open Content Writer Studio",
+          "secondaryHref": "/studio/on-page",
+          "secondaryLabel": "Open On-Page SEO Studio",
+          "highlights": [
+            "Draft SEO-optimized, humanized articles inside AI Content Writer",
+            "Audit on-page structure and AEO readiness in On-Page Studio",
+            "Repurpose winning pages across social, email, and video workflows"
+          ],
+          "quickLinks": [
+            {
+              "href": "/studio/writer",
+              "label": "AI Content Writer"
+            },
+            {
+              "href": "/studio/on-page",
+              "label": "On-Page Studio"
+            },
+            {
+              "href": "/studio/keywords",
+              "label": "Keyword Studio"
+            }
+          ]
+        }}
+        relatedTools={{
+          "heading": "6 Related Free YouTube & Visual Extraction Tools",
+          "items": [
+            {
+              "slug": "youtube-title-thumbnail-optimizer",
+              "label": "YouTube Title & Thumbnail Optimizer",
+              "why": "Score 58-char mobile titles and pair non-duplicate 2–4 word thumbnail badges."
+            },
+            {
+              "slug": "youtube-transcript-generator",
+              "label": "YouTube Transcript Generator",
+              "why": "Extract timestamped transcripts, 00:00 chapters, and .SRT files from any video."
+            },
+            {
+              "slug": "video-transcript-to-blog",
+              "label": "Video Transcript to Blog",
+              "why": "Convert your YouTube transcript into a structured SEO article with H2 chapters."
+            },
+            {
+              "slug": "webpage-image-extractor",
+              "label": "Webpage Image Extractor",
+              "why": "Inspect and batch-download all images, SVGs, and media assets from any public URL."
+            },
+            {
+              "slug": "og-twitter-preview-generator",
+              "label": "OG & Social Preview Generator",
+              "why": "Preview how your 1200×630 Open Graph and X card images render before sharing."
+            },
+            {
+              "slug": "quote-stat-testimonial-card-studio",
+              "label": "Quote & Testimonial Card Studio",
+              "why": "Create branded 16:9, 4:5, and 1:1 visual proof cards from your best video quotes."
+            }
+          ]
+        }}
+        promptCards={{
+          "heading": "Ready-Made AI Prompt Packs",
+          "items": [
+            {
+              "badge": "VIDEO & YOUTUBE PROMPTS",
+              "title": "YouTube Packaging, Thumbnail Concepts & Script Prompts",
+              "desc": "Brainstorm high-contrast 16:9 thumbnail layouts, 2–4 word badges, and 3-variant Test & Compare title packages.",
+              "image": "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
+              "snippet": "Analyze why top thumbnails in [Niche] win clicks and propose 3 original 16:9 concepts (1 focal subject, max 3 bold words, clear bottom-right)...",
+              "href": "/prompts/youtube-shorts-video-script-prompts",
+              "cta": "Open Video Prompt Pack"
+            },
+            {
+              "badge": "77 VISUAL & DESIGN PROMPTS",
+              "title": "Visual Hierarchy, Contrast & Proof Graphic Prompts",
+              "desc": "Copy-paste creative direction frameworks for before/after splits, benchmark callouts, and high-CTR cover compositions.",
+              "image": "/prompts/infographic-data-visualization-prompts-hero-v2.webp",
+              "snippet": "Turn this video's core transformation into a clean before-vs-after visual concept readable at 160px mobile thumbnail width...",
+              "href": "/prompts/infographic-data-visualization-prompts",
+              "cta": "Open Visual Prompt Pack"
+            },
+            {
+              "badge": "87 REPURPOSING PROMPTS",
+              "title": "YouTube-to-Blog, Newsletter & Social Repurposing Prompts",
+              "desc": "Package your YouTube video, HD thumbnail cover, and storyboard stills into companion articles, emails, and carousels.",
+              "image": "/prompts/content-repurposing-prompts-hero-v2.webp",
+              "snippet": "Write a high-CTR newsletter blurb and LinkedIn teaser to accompany our new YouTube video cover and key 50% storyboard visual...",
+              "href": "/prompts/content-repurposing-prompts",
+              "cta": "Open Repurposing Prompts"
+            }
+          ]
+        }}
+        guideCards={{
+          "heading": "Editorial Guides & Playbooks",
+          "items": [
+            {
+              "category": "Video & Visual SEO · 7 Min Read",
+              "title": "What to Do After Keyword Research: Winning Clicks With Visual Packaging",
+              "summary": "How pairing high-contrast video covers with clean Core Web Vitals embeds lifts both organic CTR and page engagement.",
+              "image": "/images/articles/what-to-do-after-keyword-research.jpg",
+              "href": "/ai-seo",
+              "cta": "Explore AI SEO Playbooks",
+              "author": "Sufian Mustafa"
+            },
+            {
+              "category": "Editorial Playbook · 8 Min Read",
+              "title": "How to Audit Competitor Visuals & Upgrade Underperforming Pages",
+              "summary": "Benchmark top-ranking YouTube covers and SERP visuals to spot contrast gaps you can outperform immediately.",
+              "image": "/images/articles/check-google-keyword-rankings.jpg",
+              "href": "/guides",
+              "cta": "Read Editorial Guides",
+              "author": "Sufian Mustafa"
+            },
+            {
+              "category": "Creator Stack · 6 Min Read",
+              "title": "Best Free AI YouTube Thumbnail, Transcript & Visual Tools in 2026",
+              "summary": "Compare browser-based cover grabbers, title optimizers, and visual studios built for zero-subscription creator workflows.",
+              "image": "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
+              "href": "/ai-tools",
+              "cta": "Browse AI Tool Reviews",
+              "author": "Sufian Mustafa"
+            }
+          ]
+        }}
+        faqTitle={"Video Thumbnail & Frame Grabber FAQs"}
         faqs={faqs}
-        faqTitle="Video Thumbnail & Frame Grabber FAQs"
       />
     </div>
   );

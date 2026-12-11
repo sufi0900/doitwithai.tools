@@ -219,242 +219,284 @@ export default function SocialThreadGeneratorPage() {
 
       <ToolSupportSections
         slug="social-thread-generator"
-        toolName="X & Threads Viral Thread Splitter"
-        quickAnswerHeading="What is an X & Threads Viral Thread Splitter?"
-        quickAnswer="An X & Threads Viral Thread Splitter turns long-form blog posts, case studies, or raw notes into sentence-safe 280-character X tweets or 500-character Meta Threads sequences. It generates 3 interchangeable Post #1 hooks, protects reach by moving external links to the final recap post, and pairs posts with companion visual cards."
-        workflowHeading="How to split any article into a high-bookmark thread in 3 steps"
-        workflowIntro="Stop copy-pasting dense paragraphs into micro-blog feeds. Pace one concrete idea per post with a scroll-stopping opener and a clean TL;DR finale."
-        workflowSteps={[
-          {
-            title: "Extract a URL or paste your draft",
-            description:
-              "Paste any public blog URL to pull H2 sub-topics and images automatically, or drop in raw notes and pick X (280c), Threads (500c), or LinkedIn Carousel (320c).",
-          },
-          {
-            title: "Test 3 hooks & tune post pacing",
-            description:
-              "Swap between Data/Benchmark, Contrarian, and Step-by-Step Post #1 hooks, edit any card inline, and add or trim posts (2–12) while staying inside green character limits.",
-          },
-          {
-            title: "Attach a visual card & export",
-            description:
-              "Build a companion graphic for your opener, keep your blog URL safely inside the final recap CTA post, and copy individual cards or download the full .TXT script.",
-          },
-        ]}
-        whyHeading="Why this thread studio earns more bookmarks than generic AI rewrites"
-        whyIntro="Most threads die on Post #1 because they open with vague throat-clearing, cram two ideas into one card, or drop an outbound link that throttles feed distribution."
-        whyCards={[
-          {
-            badge: "Hook Engine",
-            title: "3 Interchangeable Post #1 Hooks",
-            description:
-              "Over 80% of thread performance depends on the first card. Switch instantly between Data/Benchmark, Contrarian, and Step-by-Step Playbook openers without rewriting the body.",
-          },
-          {
-            badge: "Sentence-Safe",
-            title: "280c / 320c / 500c Clean Boundaries",
-            description:
-              "Reserves exact character budget for numbering prefixes ('1/7') and splits at full sentence boundaries so no insight is awkwardly clipped mid-thought.",
-          },
-          {
-            badge: "Reach Protection",
-            title: "Algorithm-Safe Finale + Visual Card",
-            description:
-              "Holds your external URL in the final TL;DR recap post to protect Post #1 reach and includes an inline Social Visual Card Builder to stop mobile scrolling.",
-          },
-        ]}
-        tableHeading="2026 Micro-Blog Thread Anatomy & Platform Spec Matrix"
-        tableIntro="Use these 2026 platform limits and pacing benchmarks to adapt the same source insight cleanly across X, Meta Threads, and LinkedIn slide decks."
-        tableHeaders={[
-          "Platform / Mode",
-          "Hard Limit",
-          "Sweet-Spot Pacing",
-          "Best Hook & Link Placement",
-        ]}
-        tableRows={[
-          [
-            "X (Twitter) Free Thread",
-            "280 chars / post",
-            "5–9 posts · 100–220 chars each",
-            "Bold stat or contrarian hook on Post #1; external URL only in final recap",
-          ],
-          [
-            "Meta Threads Sequence",
-            "500 chars / post",
-            "4–7 posts · 180–350 chars each",
-            "Conversational opener + direct reply-trigger question in Post #2",
-          ],
-          [
-            "LinkedIn Carousel Copy",
-            "320 chars / slide",
-            "6–8 slides · 1 headline + 2 lines",
-            "Tension-driven cover slide; soft CTA + resource link on final slide",
-          ],
-          [
-            "Story / Case-Study Thread",
-            "280–500 chars",
-            "7–10 posts · Hook → Stakes → Fix",
-            "Specific outcome + timeframe in Post #1; visual proof card mid-thread",
-          ],
-        ]}
-        bestPracticesHeading="2026 thread writing best practices vs. reach-killing mistakes"
-        bestPractices={[
-          "Spend half your editing time on Post #1: lead with a concrete number, a named pain point, or a counterintuitive takeaway—skip 'A thread 🧵' filler.",
-          "Enforce one idea per post with 1–3 short lines and generous white space so mobile readers can skim and bookmark effortlessly.",
-          "Attach a crisp visual card or chart to Post #1 and one mid-thread proof point to double dwell time in fast-scrolling feeds.",
-          "Close with a 3-bullet TL;DR recap card that houses your blog link, newsletter CTA, or follow prompt after trust is already earned.",
-        ]}
-        mistakes={[
-          "Putting your blog URL inside Post #1, which triggers outbound-link reach throttling before the thread gains initial engagement velocity.",
-          "Writing dense 275-character walls of text with zero line breaks that feel like homework on a smartphone screen.",
-          "Using vague openers like 'Here is what I learned this week' instead of promising a specific, measurable payoff.",
-          "Numbering non-sequential hot takes unnecessarily or padding a 4-point insight into 14 repetitive posts that cause mid-thread drop-off.",
-        ]}
-        useCasesHeading="6 high-leverage ways teams use the Social Thread Generator"
-        useCases={[
-          {
-            title: "B2B SaaS Founders",
-            body: "Turn product changelogs, customer milestones, and engineering lessons into weekly build-in-public X and Threads sequences.",
-          },
-          {
-            title: "SEO & Content Marketers",
-            body: "Atomize every new 2,000-word pillar guide into 3 distinct sub-topic threads spaced across the month using the H2 URL extractor.",
-          },
-          {
-            title: "Newsletter Operators",
-            body: "Convert Sunday deep-dive editions into Monday morning X threads with a subscriber CTA neatly placed in the final recap card.",
-          },
-          {
-            title: "Ghostwriters & Agencies",
-            body: "Deliver 3 hook options and character-validated thread drafts for executive clients in minutes instead of manually counting characters.",
-          },
-          {
-            title: "Indie Makers & Developers",
-            body: "Break down launch retrospectives, benchmark comparisons, and open-source tool tutorials into bookmarkable step-by-step threads.",
-          },
-          {
-            title: "Educators & Course Creators",
-            body: "Distill frameworks, common mistakes, and mini-lessons into bite-sized sequences that double as LinkedIn carousel copy.",
-          },
-        ]}
-        studioPromo={{
-          badge: "MY DIY STUDIO · FULL CONTENT ENGINE",
-          title: "Need the pillar article before you split it into threads?",
-          description:
-            "Draft research-backed, humanized long-form articles in the DoItWithAI Content Writer Studio, then extract every H2 section straight into X threads, carousels, and newsletters.",
-          ctaLabel: "Open Content Writer Studio",
-          ctaHref: "/studio/writer",
-          secondaryLabel: "Explore On-Page SEO Studio",
-          secondaryHref: "/studio/on-page",
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          "eyebrow": "50-Word AEO Quick Answer",
+          "heading": "What is an X & Threads Viral Thread Splitter?",
+          "body": "An X & Threads Viral Thread Splitter turns long-form blog posts, case studies, or raw notes into sentence-safe 280-character X tweets or 500-character Meta Threads sequences. It generates 3 interchangeable Post #1 hooks, protects reach by moving external links to the final recap post, and pairs posts with companion visual cards."
         }}
-        relatedToolsHeading="6 Related Free Social & Repurposing Tools"
-        relatedTools={[
-          {
-            title: "Blog to Social Posts",
-            description:
-              "Generate LinkedIn, X, Facebook, and Instagram drafts from one article with CSV export.",
-            href: "/tools/blog-to-social-posts",
-            tag: "4 Channels",
-          },
-          {
-            title: "Blog to LinkedIn Carousel",
-            description:
-              "Convert long-form guides into swipeable multi-slide LinkedIn PDF document decks.",
-            href: "/tools/blog-to-linkedin-carousel",
-            tag: "Carousel PDF",
-          },
-          {
-            title: "LinkedIn Post Formatter",
-            description:
-              "Preview 140-char mobile folds and format clean scannable hooks for LinkedIn.",
-            href: "/tools/linkedin-post-formatter",
-            tag: "Formatting",
-          },
-          {
-            title: "Instagram Caption Studio",
-            description:
-              "Build SEO-ready Instagram captions and 5-slide 1080×1080 vector carousels.",
-            href: "/tools/instagram-caption-generator",
-            tag: "IG + Slides",
-          },
-          {
-            title: "Facebook Post Generator",
-            description:
-              "Create zero-click Facebook posts with First-Comment link snippets and visual cards.",
-            href: "/tools/facebook-post-generator",
-            tag: "First Comment",
-          },
-          {
-            title: "Quote & Testimonial Card Studio",
-            description:
-              "Design branded 1080p quote and stat graphics to attach to Post #1 of your thread.",
-            href: "/tools/quote-stat-testimonial-card-studio",
-            tag: "Visual Proof",
-          },
-        ]}
-        promptPacks={[
-          {
-            badge: "87 REPURPOSING PROMPTS",
-            title: "Content Repurposing & Social Thread Prompt Library",
-            desc: "Copy-paste frameworks to extract contrarian hooks, benchmark threads, and micro-story sequences from any long-form blog post.",
-            image: "/prompts/content-repurposing-prompts-hero-v2.webp",
-            snippet:
-              "Extract the single most counterintuitive data point from [Article] as Post #1 (under 220 chars), then pace 6 standalone insight posts...",
-            href: "/prompts/content-repurposing-prompts",
-            cta: "Open Repurposing Prompts",
-          },
-          {
-            badge: "83 B2B & SOCIAL PROMPTS",
-            title: "Executive Personal Branding & Hook Prompts",
-            desc: "Proven hook formulas, founder storytelling arcs, and authority-building frameworks built for B2B social distribution.",
-            image: "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
-            snippet:
-              "Rewrite this case-study outcome into 3 scroll-stopping openers: (1) benchmark stat, (2) contrarian myth-buster, (3) 5-step playbook...",
-            href: "/prompts/linkedin-personal-branding-b2b-prompts",
-            cta: "Open B2B Social Prompts",
-          },
-          {
-            badge: "77 VISUAL & CHART PROMPTS",
-            title: "Infographic & Visual Proof Card Prompts",
-            desc: "Structure stats, frameworks, and before/after splits into high-contrast graphics that double thread bookmarks.",
-            image: "/prompts/infographic-data-visualization-prompts-hero-v2.webp",
-            snippet:
-              "Condense Post #1 and Post #4 of this thread into a 4-node visual comparison card with crisp sub-6-word labels...",
-            href: "/prompts/infographic-data-visualization-prompts",
-            cta: "Open Visual Prompt Pack",
-          },
-        ]}
-        blogGuides={[
-          {
-            category: "Distribution Strategy · 7 Min Read",
-            title: "What to Do After Publishing: Turning 1 Pillar Guide Into 10+ Social Assets",
-            summary:
-              "A repeatable atomization system for turning H2 sections into X threads, Threads conversations, carousels, and newsletter issues.",
-            image: "/images/articles/what-to-do-after-keyword-research.jpg",
-            href: "/ai-seo",
-            cta: "Explore AI SEO & Distribution",
-          },
-          {
-            category: "Editorial Playbook · 8 Min Read",
-            title: "How to Audit Top-Performing Pages & Repurpose Winners First",
-            summary:
-              "Use Google Search Console data to spot your highest-converting guides and turn proven topics into viral social threads.",
-            image: "/images/articles/check-google-keyword-rankings.jpg",
-            href: "/guides",
-            cta: "Read Editorial Guides",
-          },
-          {
-            category: "Creator Stack · 6 Min Read",
-            title: "Best Free AI Tools for Social Threads, Hooks & Visual Cards in 2026",
-            summary:
-              "Compare browser-based thread splitters, carousel studios, and caption generators built for zero-subscription workflows.",
-            image: "/prompts/content-repurposing-prompts-hero-v2.webp",
-            href: "/ai-tools",
-            cta: "Browse AI Tool Reviews",
-          },
-        ]}
+        workflow={{
+          "eyebrow": "3-Step Workflow",
+          "heading": "How to split any article into a high-bookmark thread in 3 steps",
+          "intro": "Stop copy-pasting dense paragraphs into micro-blog feeds. Pace one concrete idea per post with a scroll-stopping opener and a clean TL;DR finale.",
+          "steps": [
+            {
+              "num": "01",
+              "title": "Extract a URL or paste your draft",
+              "body": "Paste any public blog URL to pull H2 sub-topics and images automatically, or drop in raw notes and pick X (280c), Threads (500c), or LinkedIn Carousel (320c)."
+            },
+            {
+              "num": "02",
+              "title": "Test 3 hooks & tune post pacing",
+              "body": "Swap between Data/Benchmark, Contrarian, and Step-by-Step Post #1 hooks, edit any card inline, and add or trim posts (2–12) while staying inside green character limits."
+            },
+            {
+              "num": "03",
+              "title": "Attach a visual card & export",
+              "body": "Build a companion graphic for your opener, keep your blog URL safely inside the final recap CTA post, and copy individual cards or download the full .TXT script."
+            }
+          ]
+        }}
+        differentiators={{
+          "eyebrow": "Key Capabilities",
+          "heading": "Why this thread studio earns more bookmarks than generic AI rewrites",
+          "intro": "Most threads die on Post #1 because they open with vague throat-clearing, cram two ideas into one card, or drop an outbound link that throttles feed distribution.",
+          "items": [
+            {
+              "title": "3 Interchangeable Post #1 Hooks",
+              "body": "Over 80% of thread performance depends on the first card. Switch instantly between Data/Benchmark, Contrarian, and Step-by-Step Playbook openers without rewriting the body.",
+              "accent": "blue"
+            },
+            {
+              "title": "280c / 320c / 500c Clean Boundaries",
+              "body": "Reserves exact character budget for numbering prefixes ('1/7') and splits at full sentence boundaries so no insight is awkwardly clipped mid-thought.",
+              "accent": "orange"
+            },
+            {
+              "title": "Algorithm-Safe Finale + Visual Card",
+              "body": "Holds your external URL in the final TL;DR recap post to protect Post #1 reach and includes an inline Social Visual Card Builder to stop mobile scrolling.",
+              "accent": "emerald"
+            }
+          ]
+        }}
+        comparisonTable={{
+          "eyebrow": "2026 Format & Strategy Matrix",
+          "heading": "2026 Micro-Blog Thread Anatomy & Platform Spec Matrix",
+          "intro": "Use these 2026 platform limits and pacing benchmarks to adapt the same source insight cleanly across X, Meta Threads, and LinkedIn slide decks.",
+          "headers": [
+            "Platform / Mode",
+            "Hard Limit",
+            "Sweet-Spot Pacing",
+            "Best Hook & Link Placement"
+          ],
+          "rows": [
+            [
+              "X (Twitter) Free Thread",
+              "280 chars / post",
+              "5–9 posts · 100–220 chars each",
+              "Bold stat or contrarian hook on Post #1; external URL only in final recap"
+            ],
+            [
+              "Meta Threads Sequence",
+              "500 chars / post",
+              "4–7 posts · 180–350 chars each",
+              "Conversational opener + direct reply-trigger question in Post #2"
+            ],
+            [
+              "LinkedIn Carousel Copy",
+              "320 chars / slide",
+              "6–8 slides · 1 headline + 2 lines",
+              "Tension-driven cover slide; soft CTA + resource link on final slide"
+            ],
+            [
+              "Story / Case-Study Thread",
+              "280–500 chars",
+              "7–10 posts · Hook → Stakes → Fix",
+              "Specific outcome + timeframe in Post #1; visual proof card mid-thread"
+            ]
+          ]
+        }}
+        guidance={{
+          "eyebrow": "2026 Playbook",
+          "heading": "2026 thread writing best practices vs. reach-killing mistakes",
+          "practicesTitle": "Best Practices",
+          "practices": [
+            {
+              "title": "Spend half your editing time on Post #1",
+              "body": "lead with a concrete number, a named pain point, or a counterintuitive takeaway—skip 'A thread 🧵' filler."
+            },
+            {
+              "title": "Best Practice #2",
+              "body": "Enforce one idea per post with 1–3 short lines and generous white space so mobile readers can skim and bookmark effortlessly."
+            },
+            {
+              "title": "Best Practice #3",
+              "body": "Attach a crisp visual card or chart to Post #1 and one mid-thread proof point to double dwell time in fast-scrolling feeds."
+            },
+            {
+              "title": "Best Practice #4",
+              "body": "Close with a 3-bullet TL;DR recap card that houses your blog link, newsletter CTA, or follow prompt after trust is already earned."
+            }
+          ],
+          "mistakesTitle": "Common Mistakes to Avoid",
+          "mistakes": [
+            "Putting your blog URL inside Post #1, which triggers outbound-link reach throttling before the thread gains initial engagement velocity.",
+            "Writing dense 275-character walls of text with zero line breaks that feel like homework on a smartphone screen.",
+            "Using vague openers like 'Here is what I learned this week' instead of promising a specific, measurable payoff.",
+            "Numbering non-sequential hot takes unnecessarily or padding a 4-point insight into 14 repetitive posts that cause mid-thread drop-off."
+          ],
+          "internalGuideHref": "/guides",
+          "internalGuideLabel": "Browse Editorial Guides"
+        }}
+        useCases={{
+          "eyebrow": "Use Cases",
+          "heading": "6 high-leverage ways teams use the Social Thread Generator",
+          "items": [
+            {
+              "title": "B2B SaaS Founders",
+              "body": "Turn product changelogs, customer milestones, and engineering lessons into weekly build-in-public X and Threads sequences."
+            },
+            {
+              "title": "SEO & Content Marketers",
+              "body": "Atomize every new 2,000-word pillar guide into 3 distinct sub-topic threads spaced across the month using the H2 URL extractor."
+            },
+            {
+              "title": "Newsletter Operators",
+              "body": "Convert Sunday deep-dive editions into Monday morning X threads with a subscriber CTA neatly placed in the final recap card."
+            },
+            {
+              "title": "Ghostwriters & Agencies",
+              "body": "Deliver 3 hook options and character-validated thread drafts for executive clients in minutes instead of manually counting characters."
+            },
+            {
+              "title": "Indie Makers & Developers",
+              "body": "Break down launch retrospectives, benchmark comparisons, and open-source tool tutorials into bookmarkable step-by-step threads."
+            },
+            {
+              "title": "Educators & Course Creators",
+              "body": "Distill frameworks, common mistakes, and mini-lessons into bite-sized sequences that double as LinkedIn carousel copy."
+            }
+          ]
+        }}
+        studioPromo={{
+          "badge": "MY DIY STUDIO · FULL CONTENT ENGINE",
+          "headline": "Need the pillar article before you split it into threads?",
+          "description": "Draft research-backed, humanized long-form articles in the DoItWithAI Content Writer Studio, then extract every H2 section straight into X threads, carousels, and newsletters.",
+          "primaryHref": "/studio/writer",
+          "primaryLabel": "Open Content Writer Studio",
+          "secondaryHref": "/studio/on-page",
+          "secondaryLabel": "Explore On-Page SEO Studio",
+          "highlights": [
+            "Draft SEO-optimized, humanized articles inside AI Content Writer",
+            "Audit on-page structure and AEO readiness in On-Page Studio",
+            "Repurpose winning pages across social, email, and video workflows"
+          ],
+          "quickLinks": [
+            {
+              "href": "/studio/writer",
+              "label": "AI Content Writer"
+            },
+            {
+              "href": "/studio/on-page",
+              "label": "On-Page Studio"
+            },
+            {
+              "href": "/studio/keywords",
+              "label": "Keyword Studio"
+            }
+          ]
+        }}
+        relatedTools={{
+          "heading": "6 Related Free Social & Repurposing Tools",
+          "items": [
+            {
+              "slug": "blog-to-social-posts",
+              "label": "Blog to Social Posts",
+              "why": "Generate LinkedIn, X, Facebook, and Instagram drafts from one article with CSV export."
+            },
+            {
+              "slug": "blog-to-linkedin-carousel",
+              "label": "Blog to LinkedIn Carousel",
+              "why": "Convert long-form guides into swipeable multi-slide LinkedIn PDF document decks."
+            },
+            {
+              "slug": "linkedin-post-formatter",
+              "label": "LinkedIn Post Formatter",
+              "why": "Preview 140-char mobile folds and format clean scannable hooks for LinkedIn."
+            },
+            {
+              "slug": "instagram-caption-generator",
+              "label": "Instagram Caption Studio",
+              "why": "Build SEO-ready Instagram captions and 5-slide 1080×1080 vector carousels."
+            },
+            {
+              "slug": "facebook-post-generator",
+              "label": "Facebook Post Generator",
+              "why": "Create zero-click Facebook posts with First-Comment link snippets and visual cards."
+            },
+            {
+              "slug": "quote-stat-testimonial-card-studio",
+              "label": "Quote & Testimonial Card Studio",
+              "why": "Design branded 1080p quote and stat graphics to attach to Post #1 of your thread."
+            }
+          ]
+        }}
+        promptCards={{
+          "heading": "Ready-Made AI Prompt Packs",
+          "items": [
+            {
+              "badge": "87 REPURPOSING PROMPTS",
+              "title": "Content Repurposing & Social Thread Prompt Library",
+              "desc": "Copy-paste frameworks to extract contrarian hooks, benchmark threads, and micro-story sequences from any long-form blog post.",
+              "image": "/prompts/content-repurposing-prompts-hero-v2.webp",
+              "snippet": "Extract the single most counterintuitive data point from [Article] as Post #1 (under 220 chars), then pace 6 standalone insight posts...",
+              "href": "/prompts/content-repurposing-prompts",
+              "cta": "Open Repurposing Prompts"
+            },
+            {
+              "badge": "83 B2B & SOCIAL PROMPTS",
+              "title": "Executive Personal Branding & Hook Prompts",
+              "desc": "Proven hook formulas, founder storytelling arcs, and authority-building frameworks built for B2B social distribution.",
+              "image": "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
+              "snippet": "Rewrite this case-study outcome into 3 scroll-stopping openers: (1) benchmark stat, (2) contrarian myth-buster, (3) 5-step playbook...",
+              "href": "/prompts/linkedin-personal-branding-b2b-prompts",
+              "cta": "Open B2B Social Prompts"
+            },
+            {
+              "badge": "77 VISUAL & CHART PROMPTS",
+              "title": "Infographic & Visual Proof Card Prompts",
+              "desc": "Structure stats, frameworks, and before/after splits into high-contrast graphics that double thread bookmarks.",
+              "image": "/prompts/infographic-data-visualization-prompts-hero-v2.webp",
+              "snippet": "Condense Post #1 and Post #4 of this thread into a 4-node visual comparison card with crisp sub-6-word labels...",
+              "href": "/prompts/infographic-data-visualization-prompts",
+              "cta": "Open Visual Prompt Pack"
+            }
+          ]
+        }}
+        guideCards={{
+          "heading": "Editorial Guides & Playbooks",
+          "items": [
+            {
+              "category": "Distribution Strategy · 7 Min Read",
+              "title": "What to Do After Publishing: Turning 1 Pillar Guide Into 10+ Social Assets",
+              "summary": "A repeatable atomization system for turning H2 sections into X threads, Threads conversations, carousels, and newsletter issues.",
+              "image": "/images/articles/what-to-do-after-keyword-research.jpg",
+              "href": "/ai-seo",
+              "cta": "Explore AI SEO & Distribution",
+              "author": "Sufian Mustafa"
+            },
+            {
+              "category": "Editorial Playbook · 8 Min Read",
+              "title": "How to Audit Top-Performing Pages & Repurpose Winners First",
+              "summary": "Use Google Search Console data to spot your highest-converting guides and turn proven topics into viral social threads.",
+              "image": "/images/articles/check-google-keyword-rankings.jpg",
+              "href": "/guides",
+              "cta": "Read Editorial Guides",
+              "author": "Sufian Mustafa"
+            },
+            {
+              "category": "Creator Stack · 6 Min Read",
+              "title": "Best Free AI Tools for Social Threads, Hooks & Visual Cards in 2026",
+              "summary": "Compare browser-based thread splitters, carousel studios, and caption generators built for zero-subscription workflows.",
+              "image": "/prompts/content-repurposing-prompts-hero-v2.webp",
+              "href": "/ai-tools",
+              "cta": "Browse AI Tool Reviews",
+              "author": "Sufian Mustafa"
+            }
+          ]
+        }}
+        faqTitle={"Social Thread Generator & Splitter FAQs"}
         faqs={faqs}
-        faqTitle="Social Thread Generator & Splitter FAQs"
       />
     </div>
   );
