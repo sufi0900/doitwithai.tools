@@ -149,7 +149,7 @@ export async function POST(request: Request) {
 
     if (!payload.usedAi && payload.keywords.length === 0) {
       return studioErrorResponse(
-        "AI_UNAVAILABLE",
+        "UPSTREAM_UNAVAILABLE",
         "AI keyword discovery timed out or was temporarily unavailable. Please click Generate AI Ideas again.",
         503,
         { retryable: true, retryAfterSec: 5 },
