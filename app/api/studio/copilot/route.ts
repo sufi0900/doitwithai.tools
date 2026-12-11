@@ -1,6 +1,7 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { studioErrorResponse } from "@/lib/studio/security-guard.server";
 import { NextResponse } from "next/server";
+import { logAiAgentTurn } from "@/lib/studio/ai-eval-logger.server";
 import { z } from "zod";
 import {
   ALL_LIVE_TOOLS,
@@ -171,6 +172,8 @@ export async function POST(request: Request) {
   const auth = await getAuthenticatedStudioSupabase(request);
   if ("reason" in auth)
     return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
+  const startedAt = Date.now();
+  let capturedQuery = "";
   try {
     const limit = await checkStudioRateLimit(request, "studio-brand-copilot", {
       dailyLimit: 150,
@@ -184,6 +187,7 @@ export async function POST(request: Request) {
     }
 
     const body = requestSchema.parse(await request.json());
+    capturedQuery = body.message;
     const matchedTools = findMatchingTools(body.message, 6);
     const matchedPrompts = findMatchingPrompts(body.message, 3);
     const matchedArticles = findMatchingArticles(body.message, 3);
@@ -406,8 +410,26 @@ Strict Rules:
       .filter((item) => validArticleIdSet.has(item.articleId))
       .slice(0, 4);
 
+    const evalLogId = logAiAgentTurn({
+      agentType: "studio_ai",
+      routePath: "/api/studio/copilot",
+      request,
+      userId: auth.userId,
+      userQuery: body.message,
+      aiReply: data.reply,
+      latencyMs: Date.now() - startedAt,
+      status: "ok",
+      contextMeta: {
+        siteName: body.siteContext?.name || null,
+        hasSelectedItem: Boolean(body.selectedItemContext),
+        usedLiveSearch: Boolean(liveSearch?.groundedSummary),
+        recommendedToolCount: recommendedTools.length,
+      },
+    });
+
     return NextResponse.json({
       ok: true,
+      evalLogId,
       reply: data.reply,
       updatedThreadSummary: data.updatedThreadSummary,
       workspaceHighlights,
@@ -422,13 +444,25 @@ Strict Rules:
       followUps: data.followUps,
     });
   } catch (err) {
+    const errMsg =
+      err instanceof Error
+        ? err.message
+        : "DoIt AI could not complete that reply.";
+    if (capturedQuery) {
+      logAiAgentTurn({
+        agentType: "studio_ai",
+        routePath: "/api/studio/copilot",
+        request,
+        userId: auth.userId,
+        userQuery: capturedQuery,
+        aiReply: errMsg,
+        latencyMs: Date.now() - startedAt,
+        status: "error",
+        errorCode: "COPILOT_ERROR",
+      });
+    }
     return NextResponse.json(
-      {
-        error:
-          err instanceof Error
-            ? err.message
-            : "DoIt AI could not complete that reply.",
-      },
+      { error: errMsg },
       { status: 400 },
     );
   }

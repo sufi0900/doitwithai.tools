@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logAiAgentTurn } from "@/lib/studio/ai-eval-logger.server";
 import { z } from "zod";
 import { readBoundedJson, BodyError } from "@/lib/ai-tools/request-body";
 import { fetchPublic, publicUrl } from "@/features/backlink-verifier/fetch.server";
@@ -351,14 +352,39 @@ async function answer(body: z.infer<typeof input>, signal: AbortSignal, progress
 }
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
   try {
     const body = input.parse(await readBoundedJson(request, 420000));
     const limit = await checkStudioRateLimit(request, "writer-article-assistant", { dailyLimit: 100, burstLimit: 18 });
     if (!limit.allowed) return NextResponse.json({ error: "Chat usage limit reached. Try again shortly." }, { status: 429 });
     if (!isStudioAiConfigured()) return NextResponse.json({ error: "Article AI is unavailable on this deployment." }, { status: 503 });
 
+    const logArticleSuccess = (result: Awaited<ReturnType<typeof answer>>): string => {
+      const extraFlags: string[] = [];
+      if (result.researchNote && /withheld the edit/i.test(result.researchNote)) {
+        extraFlags.push("edit_withheld");
+      }
+      return logAiAgentTurn({
+        agentType: "article_ai",
+        routePath: "/api/writer-workspace/assistant",
+        request,
+        userQuery: body.question,
+        aiReply: result.reply,
+        latencyMs: Date.now() - startedAt,
+        status: "ok",
+        extraFlags,
+        contextMeta: {
+          articleTitle: body.title?.slice(0, 120) || null,
+          hasProposedChange: Boolean(result.change),
+          sourceCount: Array.isArray(result.sources) ? result.sources.length : 0,
+        },
+      });
+    };
+
     if (!request.headers.get("accept")?.includes("application/x-ndjson")) {
-      return NextResponse.json(await answer(body, request.signal, () => {}), { headers: { "Cache-Control": "no-store" } });
+      const result = await answer(body, request.signal, () => {});
+      const evalLogId = logArticleSuccess(result);
+      return NextResponse.json({ ...result, evalLogId }, { headers: { "Cache-Control": "no-store" } });
     }
     const cancel = new AbortController();
     const signal = AbortSignal.any([request.signal, cancel.signal, AbortSignal.timeout(55000)]);
@@ -369,7 +395,10 @@ export async function POST(request: Request) {
           if (!signal.aborted) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
         };
         void answer(body, signal, (stage) => emit({ stage })).then(
-          (result) => emit({ result }),
+          (result) => {
+            const evalLogId = logArticleSuccess(result);
+            emit({ result: { ...result, evalLogId } });
+          },
           (err) => {
             const diag = classifyStudioGatewayError(err);
             const reason =
@@ -378,6 +407,19 @@ export async function POST(request: Request) {
                 : diag.errorCode === "RATE_LIMIT_429"
                   ? "AI provider rate limit reached temporarily. Retry in a few seconds."
                   : "Article AI couldn’t finish that request (provider unavailable). Please retry.";
+            logAiAgentTurn({
+              agentType: "article_ai",
+              routePath: "/api/writer-workspace/assistant",
+              request,
+              userQuery: body.question,
+              aiReply: reason,
+              latencyMs: Date.now() - startedAt,
+              status: "error",
+              errorCode: diag.errorCode,
+              contextMeta: {
+                articleTitle: body.title?.slice(0, 120) || null,
+              },
+            });
             emit({ error: `${reason} [${diag.errorCode}]` });
           },
         ).finally(() => { if (!cancel.signal.aborted) controller.close(); });

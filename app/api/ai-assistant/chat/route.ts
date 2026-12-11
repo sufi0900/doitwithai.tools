@@ -9,6 +9,7 @@ import {
   geminiFailure,
 } from "@/lib/ai-tools/gemini";
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
+import { logAiAgentTurn } from "@/lib/studio/ai-eval-logger.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -87,16 +88,50 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const startedAt = Date.now();
+  const lastUserMsg =
+    [...parsed.data.messages].reverse().find((m) => m.role === "user")?.content ||
+    "";
   try {
     const result = await answerSiteAssistant(parsed.data, request.signal);
-    return NextResponse.json(result, {
-      headers: {
-        "Cache-Control": "no-store",
-        "X-RateLimit-Remaining": String(limit.remaining),
+    const evalLogId = logAiAgentTurn({
+      agentType: "public_ai",
+      routePath: "/api/ai-assistant/chat",
+      request,
+      userQuery: lastUserMsg,
+      aiReply: result.answer || "",
+      model: getGeminiModel("SITE_ASSISTANT"),
+      provider: "gemini",
+      latencyMs: Date.now() - startedAt,
+      status: "ok",
+      contextMeta: {
+        historyLength: parsed.data.messages.length,
+        sourceCount: Array.isArray(result.sources) ? result.sources.length : 0,
       },
     });
+    return NextResponse.json(
+      { ...result, evalLogId },
+      {
+        headers: {
+          "Cache-Control": "no-store",
+          "X-RateLimit-Remaining": String(limit.remaining),
+        },
+      },
+    );
   } catch (error) {
     const failure = geminiFailure(error);
+    logAiAgentTurn({
+      agentType: "public_ai",
+      routePath: "/api/ai-assistant/chat",
+      request,
+      userQuery: lastUserMsg,
+      aiReply: failure?.message || "Assistant error",
+      model: getGeminiModel("SITE_ASSISTANT"),
+      provider: "gemini",
+      latencyMs: Date.now() - startedAt,
+      status: "error",
+      errorCode: failure?.code || "ASSISTANT_UNAVAILABLE",
+    });
     if (failure)
       return errorResponse(failure.message, failure.status, failure.code);
     console.error("Site assistant response failed", {
