@@ -1,88 +1,191 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
-import {
-  FileText,
-  Film,
-  Sparkles,
-} from "lucide-react";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import VideoTranscriptToBlogClient from "@/features/video-transcript-to-blog/VideoTranscriptToBlogClient";
-import ToolFaq from "@/features/tool-ui/ToolFaq";
-import ToolResources from "@/features/tool-catalog/ToolResources";
-import { PlatformBrandIcon } from "@/features/tool-ui/PlatformBrandIcon";
 
 const pageUrl = "https://doitwithai.tools/tools/video-transcript-to-blog";
 const title =
   "Free YouTube Transcript & Video Notes to SEO Blog Post Converter";
 const description =
-  "Convert raw YouTube video transcripts and timestamped notes into a structured SEO blog article with H2 chapters, Featured Snippet summary, and FAQ schema.";
+  "Convert raw YouTube video transcripts, webinar recordings, and timestamped notes into a structured SEO blog article with H2 chapters, 48-word Featured Snippet summary, FAQ schema, and HTML/Markdown export.";
+const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  title: "Video Transcript to SEO Blog",
+  category: "Content Conversion · MD & HTML",
+  ctaText: "Paste Transcript. Polish H2s. Publish.",
+  features: "Timestamp H2 Mapping,48-Word Snippet Box,Markdown & Semantic HTML",
+})}`;
 
 export const metadata: Metadata = {
   title,
   description,
+  keywords: [
+    "youtube transcript to blog post converter",
+    "video transcript to seo article free",
+    "repurpose youtube video into blog post",
+    "webinar transcript to article generator",
+    "spoken notes to structured markdown blog",
+    "youtube to wordpress html converter",
+    "video to eeat blog post 2026",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
+    type: "website",
+    url: pageUrl,
     title,
     description,
-    url: pageUrl,
-    type: "website",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    siteName: "Do It With AI Tools",
+    images: [{ url: image, width: 1200, height: 630, alt: title }],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [image],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
 
 const faqs = [
   {
-    question: "Why shouldn't I publish a raw video transcript directly as a blog post?",
+    question:
+      "Why shouldn't I publish a raw video transcript directly as a blog post?",
     answer:
-      "Spoken transcripts contain conversational filler ('um', 'you know', 'basically'), run-on sentences, and lack H2/H3 heading hierarchy. Search engines and readers prefer structured sections, a concise executive summary above the fold, and scannable bullet takeaways.",
+      "Spoken transcripts are full of conversational filler ('um', 'you know', 'basically'), meandering digressions, and run-on sentences with zero H2/H3 heading hierarchy. Search engines and human readers expect tight 2–4 sentence paragraphs, a concise direct-answer summary above the fold, and scannable takeaways.",
   },
   {
     question: "How does this tool handle YouTube timestamps like [01:15]?",
     answer:
-      "Our parser automatically detects timestamp markers, promotes chapter headers into semantic H2 headings, and preserves optional timestamp badges so readers can jump to the exact moment in your embedded video.",
+      "The parser detects timestamp markers automatically, promotes topic shifts into clean semantic H2 subheadings, and preserves optional jump-link timestamp badges so readers can skip straight to that moment in your embedded video.",
   },
   {
     question: "Does converting my own YouTube videos into blog posts help E-E-A-T?",
     answer:
-      "Yes! Repurposing your own videos into written guides embeds your first-hand demonstrations, benchmarks, and personal perspective into text that Google Search and AI answer engines can index and cite.",
+      "Yes. Your recorded demos, benchmarks, and first-hand explanations carry genuine Experience and Expertise that generic AI articles lack. Turning your own video into a structured guide lets Google Search and AI answer engines index and cite your original insights.",
   },
   {
-    question: "Can I export the finished article as Markdown or HTML?",
+    question: "Should I embed the original YouTube video inside the converted blog post?",
     answer:
-      "Yes. Switch between the Visual Preview, Markdown (.MD), and semantic HTML tabs to copy or download the format that fits your CMS.",
+      "Absolutely. Placing the matching YouTube embed near the top of the companion article lifts page dwell time for visitors who prefer watching while sending extra watch time back to your YouTube channel from Google Web Search.",
+  },
+  {
+    question: "Can I convert podcast transcripts, webinars, or voice memos too?",
+    answer:
+      "Yes. Any timestamped or plain-text transcript—whether from YouTube, Zoom webinars, podcasts, conference talks, or phone voice memos—works identically: paste the text, set your target keyword, and generate a clean article.",
+  },
+  {
+    question: "How do I avoid losing my authentic voice when polishing a transcript?",
+    answer:
+      "Keep your specific numbers, real-world examples, and opinionated takeaways intact while stripping verbal filler. Review the visual preview before exporting to ensure every claim stays grounded in what you actually said.",
+  },
+  {
+    question: "Can I export the finished article as Markdown or semantic HTML?",
+    answer:
+      "Yes. Switch between the Visual Preview, Markdown (.MD), and semantic HTML (complete with a <nav> Table of Contents and clean H2/H3 structure) to copy or download straight into WordPress, Webflow, Ghost, or Next.js.",
+  },
+  {
+    question: "Is this Video Transcript to Blog Converter free without an account?",
+    answer:
+      "Yes. Convert video transcripts into structured SEO blog drafts, Featured Snippet summaries, and exportable Markdown or HTML completely free in your browser.",
   },
 ];
-
-const section = "mx-auto max-w-6xl px-4 py-12 sm:px-6";
-const prose = "mt-4 text-base leading-8 text-slate-600 dark:text-slate-300";
 
 export default function VideoTranscriptToBlogPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "YouTube Transcript & Video Notes to SEO Blog Post Converter",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools YouTube Transcript & Video Notes to SEO Blog Post Converter",
+        alternateName: [
+          "YouTube to Blog Post Converter",
+          "Video Transcript to SEO Article Generator",
+          "Webinar & Podcast Transcript to Markdown Converter",
+        ],
         url: pageUrl,
         description,
         applicationCategory: "BusinessApplication",
         operatingSystem: "Any",
+        browserRequirements: "Requires JavaScript",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        featureList: [
+          "Convert YouTube transcripts, webinars, podcasts, and voice notes into structured SEO blog posts",
+          "Automatic [01:15] timestamp detection mapped to semantic H2 chapters and Table of Contents navigation",
+          "Built-in 48-word Featured Snippet summary box, key takeaway bullets, and FAQ section",
+          "1-click Visual Preview, clean Markdown (.MD), and WordPress/Next.js-ready semantic HTML export",
+        ],
+        creator: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: "https://doitwithai.tools/author/sufian-mustafa",
+        },
+      },
+      {
+        "@type": "HowTo",
+        name: "How to Turn a YouTube Video Transcript Into a Ranking SEO Blog Post",
+        description:
+          "Paste a video transcript or YouTube URL, map timestamps into H2 chapters with editorial polish, and export clean Markdown or semantic HTML.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Paste your video transcript or fetch a YouTube URL",
+            text: "Drop in a timestamped YouTube transcript, webinar export, or voice memo notes and set your target keyword and article angle.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Map H2 chapters & polish spoken dialogue",
+            text: "Strip conversational filler while preserving your first-hand examples, promote timestamps into H2 headings, and review the 48-word Featured Snippet summary and FAQs.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Export Markdown or HTML & embed the source video",
+            text: "Copy semantic HTML (with <nav> Table of Contents) or download .MD, embed your original YouTube video near the top, and add 2–4 internal links before publishing.",
+          },
+        ],
       },
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { name: "Home", item: "https://doitwithai.tools" },
-          { name: "Tools", item: "https://doitwithai.tools/tools" },
-          { name: "Video Transcript to Blog", item: pageUrl },
-        ].map((item, i) => ({ "@type": "ListItem", position: i + 1, ...item })),
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: "https://doitwithai.tools",
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Tools",
+            item: "https://doitwithai.tools/tools",
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Content Conversion",
+            item: "https://doitwithai.tools/tools",
+          },
+          {
+            "@type": "ListItem",
+            position: 4,
+            name: "Video Transcript to Blog",
+            item: pageUrl,
+          },
+        ],
       },
       {
         "@type": "FAQPage",
@@ -112,60 +215,248 @@ export default function VideoTranscriptToBlogPage() {
         categoryHref="/tools"
         workspaceId="tool-studio-workspace"
       >
-        <div className="p-4 sm:p-6">
-          <VideoTranscriptToBlogClient />
-        </div>
+        <VideoTranscriptToBlogClient />
       </ToolLandingHero>
 
-      <section
-        className={`${section} border-t border-slate-200 dark:border-slate-800`}
-      >
-        <h2 className="text-3xl font-extrabold">
-          Turn every video into an evergreen search asset
-        </h2>
-        <p className={prose}>
-          Your videos already contain first-hand experience and original
-          insights. Converting them into well-structured articles lets you rank
-          in both Google Web Search and YouTube Search simultaneously.
-        </p>
-
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {[
-            [
-              Film,
-              "Timestamp Chapter Mapping",
-              "Automatically turns [01:15] chapter markers into clean H2 subheadings and jump-link navigation.",
-            ],
-            [
-              Sparkles,
-              "AI Editorial Polish",
-              "Rewrites spoken sentences into crisp, publication-ready paragraphs while preserving your exact proof points.",
-            ],
-            [
-              FileText,
-              "Ready for WordPress & Next.js",
-              "Copy semantic HTML with a <nav> Table of Contents or download a clean Markdown file.",
-            ],
-          ].map(([Icon, heading, body]) => {
-            const I = Icon as typeof Film;
-            return (
-              <div
-                key={String(heading)}
-                className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700"
-              >
-                <I aria-hidden className="text-[#5271ff]" size={22} />
-                <h3 className="mt-4 text-lg font-bold">{String(heading)}</h3>
-                <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                  {String(body)}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <ToolResources slug="video-transcript-to-blog" />
-      <ToolFaq title="Video Transcript to Blog Converter FAQs" faqs={faqs} />
+      <ToolSupportSections
+        slug="video-transcript-to-blog"
+        toolName="Video Transcript to SEO Blog Converter"
+        quickAnswerHeading="What is a Video Transcript to SEO Blog Post Converter?"
+        quickAnswer="A Video Transcript to SEO Blog Post Converter transforms raw spoken transcripts from YouTube videos, podcasts, or webinars into publication-ready articles. It removes verbal filler, converts timestamped chapters into semantic H2 sections, builds a 48-word Featured Snippet summary and FAQ block, and exports clean Markdown or HTML."
+        workflowHeading="How to turn any video into an evergreen SEO article in 3 steps"
+        workflowIntro="Your videos already hold your sharpest first-hand examples and benchmarks. Restructure spoken audio for skimmable web reading so every upload ranks in both YouTube and Google Search."
+        workflowSteps={[
+          {
+            title: "Paste a transcript or load a YouTube link",
+            description:
+              "Drop in a raw or timestamped transcript from YouTube, a Zoom webinar, or a podcast recording, and enter your target focus keyword.",
+          },
+          {
+            title: "Convert timestamps to H2s & strip filler",
+            description:
+              "Automatically map [01:15] markers into clean H2 chapters, tighten spoken run-ons into 2–4 sentence paragraphs, and generate a 48-word AEO summary + FAQs.",
+          },
+          {
+            title: "Export HTML or Markdown & embed the video",
+            description:
+              "Copy semantic HTML (with a <nav> Table of Contents) or download .MD, embed your YouTube video at the top, and publish to WordPress, Ghost, or Next.js.",
+          },
+        ]}
+        whyHeading="Why transcript-derived articles outperform generic AI blog drafts"
+        whyIntro="Google's 2026 E-E-A-T and Information Gain systems reward original experience. Starting from your own spoken demonstrations ensures every article carries authentic proof points instead of recycled web summaries."
+        whyCards={[
+          {
+            badge: "Timestamp → H2",
+            title: "Automatic Chapter & TOC Hierarchy",
+            description:
+              "Detects video timecodes and turns each major topic shift into a semantic H2 subheading with optional jump-link badges and a <nav> Table of Contents.",
+          },
+          {
+            badge: "E-E-A-T Grounded",
+            title: "Editorial Polish Without Losing Proof",
+            description:
+              "Removes verbal filler ('um', 'like', 'basically') and meandering intros while preserving your real numbers, workflows, and personal opinions.",
+          },
+          {
+            badge: "CMS Ready",
+            title: "Visual Preview, Markdown & HTML",
+            description:
+              "Switch tabs to copy clean Markdown (.MD) for headless CMS/Next.js sites or semantic HTML for WordPress and Webflow with zero cleanup.",
+          },
+        ]}
+        tableHeading="Raw Video Transcript vs. Converted SEO Blog Post (2026 Comparison)"
+        tableIntro="See why restructuring a transcript—rather than pasting raw captions—unlocks both Google Search rankings and AI Overview citations."
+        tableHeaders={[
+          "Page Element",
+          "Raw Video Transcript",
+          "Converted SEO Blog Post",
+          "Search & Reader Impact",
+        ]}
+        tableRows={[
+          [
+            "Opening 60 Words",
+            "'Hey guys, welcome back to the channel...'",
+            "48-word Featured Snippet / AEO direct answer",
+            "Captures AI Overview citations & cuts immediate bounce rate",
+          ],
+          [
+            "Heading Structure",
+            "Single wall of unformatted spoken text",
+            "Keyword-aligned H2/H3 chapters + <nav> TOC",
+            "Lets Google index sub-topics & readers jump straight to answers",
+          ],
+          [
+            "Paragraph Pacing",
+            "Run-on sentences, filler words & tangents",
+            "Tight 2–4 sentence blocks + scannable bullets",
+            "Boosts mobile readability, dwell time, and social sharing",
+          ],
+          [
+            "Video + Schema Synergy",
+            "Isolated text with no structured markup",
+            "Embedded YouTube video + FAQ & internal links",
+            "Cross-feeds Google Search traffic into YouTube watch time",
+          ],
+        ]}
+        bestPracticesHeading="2026 video-to-blog conversion best practices vs. mistakes"
+        bestPractices={[
+          "Target a clear informational keyword in your article H1, opening 48-word summary, and at least one H2—spoken titles often prioritize curiosity over search phrasing.",
+          "Embed the original YouTube video directly below your opening summary so visitors can watch or skim, lifting both page dwell time and YouTube views.",
+          "Add 2–4 natural internal links to related guides or tools on your site and include crisp screenshots or section infographics for visual steps.",
+          "Pair your converted article with JSON-LD FAQ schema and request indexing in Google Search Console right after publishing.",
+        ]}
+        mistakes={[
+          "Dumping a raw auto-generated YouTube transcript straight into WordPress with zero heading hierarchy or filler removal.",
+          "Letting AI overwrite your real-world case study numbers and personal anecdotes with generic textbook filler.",
+          "Forgetting to add alt text to video screenshots or skipping internal links to your core product and pillar pages.",
+          "Keeping spoken sign-offs like 'smash that subscribe button' inside the written conclusion instead of a relevant blog CTA.",
+        ]}
+        useCasesHeading="6 high-leverage ways teams turn video libraries into search traffic"
+        useCases={[
+          {
+            title: "YouTube Creators & Educators",
+            body: "Turn every weekly YouTube tutorial into a companion blog guide that captures Google Search traffic and drives embedded views back to the channel.",
+          },
+          {
+            title: "B2B SaaS Webinar Teams",
+            body: "Convert 45-minute product demos and customer webinars into evergreen, H2-structured documentation and thought-leadership posts.",
+          },
+          {
+            title: "Podcasters & Interview Hosts",
+            body: "Transform guest episodes into scannable long-form takeaways with named quotes, timestamps, and FAQ blocks.",
+          },
+          {
+            title: "Founders Recording Voice Memos",
+            body: "Speak a 5-minute walk-and-talk brain dump, transcribe it, and convert your authentic insights into a polished 1,200-word article.",
+          },
+          {
+            title: "SEO Agencies Scaling E-E-A-T",
+            body: "Interview a client's subject-matter expert on Zoom for 15 minutes and turn the transcript into an experience-backed pillar post.",
+          },
+          {
+            title: "Course & Membership Builders",
+            body: "Package video lesson transcripts into clean written study guides and Markdown handouts for students who prefer reading.",
+          },
+        ]}
+        studioPromo={{
+          badge: "MY DIY STUDIO · ON-PAGE & SCHEMA POLISH",
+          title: "Audit and elevate your converted blog post before hitting publish",
+          description:
+            "Run your new transcript-based article through the DoItWithAI On-Page SEO Studio to verify heading hierarchy, entity coverage, internal links, and readability in one place.",
+          ctaLabel: "Open On-Page SEO Studio",
+          ctaHref: "/studio/on-page",
+          secondaryLabel: "Open Content Writer Studio",
+          secondaryHref: "/studio/writer",
+        }}
+        relatedToolsHeading="6 Related Free Video & Blog Publishing Tools"
+        relatedTools={[
+          {
+            title: "YouTube Transcript Generator",
+            description:
+              "Extract timestamped transcripts, 00:00 chapters, and .SRT files from any YouTube URL.",
+            href: "/tools/youtube-transcript-generator",
+            tag: "Step 1",
+          },
+          {
+            title: "Social Video Thumbnail Grabber",
+            description:
+              "Download HD/4K YouTube covers and 25%/50%/75% storyboard stills to illustrate your post.",
+            href: "/tools/social-media-video-thumbnail-grabber",
+            tag: "Blog Visuals",
+          },
+          {
+            title: "Table of Contents Generator",
+            description:
+              "Build jump-link HTML & Markdown TOCs for long-form converted video guides.",
+            href: "/tools/table-of-contents-generator",
+            tag: "Navigation",
+          },
+          {
+            title: "AI FAQ Generator",
+            description:
+              "Expand your article with People Also Ask questions and valid JSON-LD FAQ schema.",
+            href: "/tools/ai-faq-generator",
+            tag: "FAQ Schema",
+          },
+          {
+            title: "Blog Section Infographic Studio",
+            description:
+              "Turn key H2 takeaways from your converted article into 25-template visual diagrams.",
+            href: "/tools/blog-section-infographic-generator",
+            tag: "H2 Visuals",
+          },
+          {
+            title: "Blog to Social Posts",
+            description:
+              "Distribute your finished blog post across LinkedIn, X, Facebook, and Instagram.",
+            href: "/tools/blog-to-social-posts",
+            tag: "Distribution",
+          },
+        ]}
+        promptPacks={[
+          {
+            badge: "87 REPURPOSING PROMPTS",
+            title: "Video-to-Blog & Content Atomization Prompt Library",
+            desc: "Copy-paste frameworks to turn raw YouTube transcripts, webinars, and voice notes into E-E-A-T-rich articles without generic fluff.",
+            image: "/prompts/content-repurposing-prompts-hero-v2.webp",
+            snippet:
+              "Rewrite this cleaned video transcript into a 1,400-word SEO article targeting '[Keyword]': keep every original stat and example, add 5 H2s...",
+            href: "/prompts/content-repurposing-prompts",
+            cta: "Open Repurposing Prompts",
+          },
+          {
+            badge: "ON-PAGE WRITING PROMPTS",
+            title: "On-Page SEO, H2 Hierarchy & Featured Snippet Prompts",
+            desc: "Craft 48-word direct-answer intros, scannable comparison tables, and natural internal-link transitions for converted guides.",
+            image: "/prompts/on-page-seo-content-writing-prompts-hero-v2.webp",
+            snippet:
+              "Write a 48-word Featured Snippet definition for '[Topic]' followed by 3 bullet takeaways grounded strictly in this video transcript...",
+            href: "/prompts/on-page-seo-content-writing-prompts",
+            cta: "Open On-Page Prompts",
+          },
+          {
+            badge: "94 AI SEO & AEO PROMPTS",
+            title: "E-E-A-T, Information Gain & AI Citation SEO Prompts",
+            desc: "Highlight first-hand experience signals, structured takeaways, and schema markup so Google and AI Overviews cite your guide.",
+            image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+            snippet:
+              "Extract every first-hand benchmark, tool step, and personal lesson from [Transcript] into an Information Gain summary box...",
+            href: "/prompts/ai-search-aeo-geo-prompts",
+            cta: "Open AEO & SEO Prompts",
+          },
+        ]}
+        blogGuides={[
+          {
+            category: "Content & AEO Playbook · 7 Min Read",
+            title: "What to Do After Keyword Research: Pairing Video Expertise With Written Guides",
+            summary:
+              "Why combining original YouTube demonstrations with structured H2 blog posts creates a durable E-E-A-T moat in 2026.",
+            image: "/images/articles/what-to-do-after-keyword-research.jpg",
+            href: "/ai-seo",
+            cta: "Explore AI SEO Playbooks",
+          },
+          {
+            category: "Editorial Playbook · 8 Min Read",
+            title: "How to Check Keyword Rankings & Refresh Converted Articles for Page 1",
+            summary:
+              "Track how your transcript-to-blog posts perform in Search Console and tighten headings, FAQs, and embeds to climb faster.",
+            image: "/images/articles/check-google-keyword-rankings.jpg",
+            href: "/guides",
+            cta: "Read Editorial Guides",
+          },
+          {
+            category: "Publishing Stack · 6 Min Read",
+            title: "Best Free AI Content Repurposing & Blog Conversion Tools in 2026",
+            summary:
+              "Compare zero-signup browser converters for turning YouTube videos, PDFs, and podcasts into clean Markdown and HTML.",
+            image: "/prompts/content-repurposing-prompts-hero-v2.webp",
+            href: "/ai-tools",
+            cta: "Browse AI Tool Reviews",
+          },
+        ]}
+        faqs={faqs}
+        faqTitle="Video Transcript to Blog Converter FAQs"
+      />
     </div>
   );
 }

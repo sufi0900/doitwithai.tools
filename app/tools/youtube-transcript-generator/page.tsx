@@ -1,88 +1,191 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
-import {
-  Clock,
-  FileText,
-  Play,
-} from "lucide-react";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import YoutubeTranscriptGeneratorClient from "@/features/youtube-transcript-generator/YoutubeTranscriptGeneratorClient";
-import ToolFaq from "@/features/tool-ui/ToolFaq";
-import ToolResources from "@/features/tool-catalog/ToolResources";
-import { PlatformBrandIcon } from "@/features/tool-ui/PlatformBrandIcon";
 
 const pageUrl = "https://doitwithai.tools/tools/youtube-transcript-generator";
 const title =
   "Free YouTube Transcript Generator, Chapter Extractor & AI Summary";
 const description =
-  "Extract timestamped transcripts and chapters from any YouTube video or Short, generate an AI executive summary, and download .TXT, .SRT subtitles, or Markdown notes.";
+  "Extract timestamped transcripts and chapters from any YouTube video or Short, search spoken audio, generate an AI executive summary, and export .TXT, .SRT subtitles, or Markdown notes.";
+const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  title: "YouTube Transcript & Chapters Studio",
+  category: "Video Studio · .TXT / .SRT / MD",
+  ctaText: "Paste URL. Search Audio. Export .SRT.",
+  features: "Clickable Timecodes,00:00 Chapter Builder,.SRT & Blog Repurposing",
+})}`;
 
 export const metadata: Metadata = {
   title,
   description,
+  keywords: [
+    "free youtube transcript generator",
+    "youtube transcript extractor with timestamps",
+    "youtube subtitle srt downloader free",
+    "youtube chapter timestamp generator",
+    "youtube transcript seo 2026",
+    "youtube shorts transcript extractor",
+    "youtube summary and markdown notes",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
+    type: "website",
+    url: pageUrl,
     title,
     description,
-    url: pageUrl,
-    type: "website",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    siteName: "Do It With AI Tools",
+    images: [{ url: image, width: 1200, height: 630, alt: title }],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [image],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
 
 const faqs = [
   {
-    question: "How do I extract the transcript of a YouTube video with timestamps?",
+    question:
+      "How do I extract the transcript of a YouTube video with timestamps?",
     answer:
-      "Paste any YouTube watch URL, youtu.be short link, or YouTube Shorts link into the top bar and click 'Fetch Transcript & Chapters'. You can toggle timestamps on or off, search for specific keywords inside the spoken audio, and copy or download the full text.",
+      "Paste any YouTube watch URL, youtu.be short link, or YouTube Shorts link into the top bar and click 'Fetch Transcript & Chapters'. Toggle timestamps on or off, search for specific keywords inside the spoken audio, click any timecode to jump straight to that second on YouTube, and copy or export the full text.",
   },
   {
     question: "Can I download the transcript as an .SRT subtitle file?",
     answer:
-      "Yes! Click the '.SRT' export button to download a properly formatted SubRip (.srt) subtitle file with start and end timecodes ready for Premiere Pro, CapCut, DaVinci Resolve, or LinkedIn native video uploads.",
+      "Yes. Click the .SRT export button to download a properly formatted SubRip (.srt) subtitle file with start and end timecodes ready for Premiere Pro, CapCut, DaVinci Resolve, YouTube Studio manual caption uploads, or LinkedIn native videos.",
+  },
+  {
+    question: "Why do YouTube transcripts matter so much for SEO and AI search in 2026?",
+    answer:
+      "A video's transcript is the largest body of indexable text attached to a YouTube URL—far longer than the title, description, and tags combined. In 2026, Google Search, AI Overviews, and Perplexity read transcripts directly to pull timestamped Key Moments citations and answer queries.",
+  },
+  {
+    question: "How do I generate copy-ready YouTube description chapters?",
+    answer:
+      "The studio automatically segments your extracted transcript into formatted 00:00 chapter lists. Paste that block directly into your YouTube video description (starting at 00:00 with at least three chapters of 10+ seconds) to unlock clickable chapters on YouTube and Google SERPs.",
   },
   {
     question: "How do I turn a YouTube transcript into a full SEO blog post?",
     answer:
-      "Click 'Turn Transcript Into SEO Blog Post' in the top right (or paste your YouTube URL directly into our Video Transcript to Blog Converter) to transform the spoken transcript into an H2-structured article with FAQ schema.",
+      "Click 'Turn Transcript Into SEO Blog Post' in the workspace—or paste the YouTube URL directly into our Video Transcript to Blog Converter—to transform spoken dialogue into an H2-structured article with a Featured Snippet summary and FAQ schema.",
+  },
+  {
+    question: "Why should I clean auto-generated captions before re-uploading .SRT files?",
+    answer:
+      "YouTube's automatic speech recognition often misspells brand names, product terms, and technical acronyms. Exporting the .SRT, fixing proper nouns, and re-uploading it inside YouTube Studio sharpens both accessibility and exact-entity search indexing.",
+  },
+  {
+    question: "Does this work for YouTube Shorts and unlisted videos?",
+    answer:
+      "Yes. Any public or unlisted YouTube video or Short with captions enabled can be extracted instantly. Private videos cannot be accessed by external web tools unless temporarily set to unlisted.",
   },
   {
     question: "Does the DoItWithAI Chrome Extension also extract YouTube transcripts?",
     answer:
-      "Yes. Opening the DoItWithAI Chrome Extension while watching a YouTube video lets you inspect and repurpose the live video metadata and transcript directly inside your browser tab.",
+      "Yes. Opening the DoItWithAI Chrome Extension while watching a YouTube video lets you inspect, summarize, and repurpose the live video metadata and transcript directly inside your browser tab.",
   },
 ];
-
-const section = "mx-auto max-w-6xl px-4 py-12 sm:px-6";
-const prose = "mt-4 text-base leading-8 text-slate-600 dark:text-slate-300";
 
 export default function YoutubeTranscriptGeneratorPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "YouTube Transcript, Chapters & AI Summary Generator",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools YouTube Transcript, Chapters & AI Summary Studio",
+        alternateName: [
+          "YouTube Transcript Extractor",
+          "Free YouTube SRT Subtitle Downloader",
+          "YouTube Chapter Timestamp Generator",
+        ],
         url: pageUrl,
         description,
         applicationCategory: "BusinessApplication",
         operatingSystem: "Any",
+        browserRequirements: "Requires JavaScript",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        featureList: [
+          "Extract full timestamped transcripts from YouTube watch URLs, youtu.be links, and Shorts",
+          "In-transcript keyword search with clickable jump-to-second YouTube timecodes",
+          "Auto-generated 00:00 YouTube description chapters and AI executive summaries",
+          "1-click exports to plain text (.TXT), SubRip subtitles (.SRT), and Markdown (.MD) notes",
+        ],
+        creator: {
+          "@type": "Person",
+          name: "Sufian Mustafa",
+          url: "https://doitwithai.tools/author/sufian-mustafa",
+        },
+      },
+      {
+        "@type": "HowTo",
+        name: "How to Extract a YouTube Transcript, Generate Chapters & Download .SRT",
+        description:
+          "Paste a public YouTube or Shorts URL, search spoken audio with clickable timestamps, and export clean .TXT, .SRT, or Markdown notes.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Paste any YouTube video or Shorts URL",
+            text: "Enter a youtube.com/watch, youtu.be, or YouTube Shorts link and click Fetch Transcript & Chapters to load the complete spoken text.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Search spoken keywords & review 00:00 chapters",
+            text: "Filter lines by keyword, click any timestamp badge to verify exact moments in the video, and review the AI executive summary and chapter timestamps.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Export .TXT, .SRT, Markdown, or send to Blog Converter",
+            text: "Download .SRT subtitles for video editors and YouTube Studio, copy Markdown notes, or launch our Video Transcript to Blog Converter in one click.",
+          },
+        ],
       },
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { name: "Home", item: "https://doitwithai.tools" },
-          { name: "Tools", item: "https://doitwithai.tools/tools" },
-          { name: "YouTube Transcript Generator", item: pageUrl },
-        ].map((item, i) => ({ "@type": "ListItem", position: i + 1, ...item })),
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: "https://doitwithai.tools",
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Tools",
+            item: "https://doitwithai.tools/tools",
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Video & Content Studio",
+            item: "https://doitwithai.tools/tools",
+          },
+          {
+            "@type": "ListItem",
+            position: 4,
+            name: "YouTube Transcript Generator",
+            item: pageUrl,
+          },
+        ],
       },
       {
         "@type": "FAQPage",
@@ -107,65 +210,253 @@ export default function YoutubeTranscriptGeneratorPage() {
       <ToolLandingHero
         slug="youtube-transcript-generator"
         title="YouTube Transcript, Chapters & AI Summary Studio"
-        description="Paste any YouTube video or Shorts URL to extract the full timestamped transcript, search inside spoken audio, generate copy-ready YouTube description chapters, and export .TXT , .SRT , or Markdown notes."
+        description="Paste any YouTube video or Shorts URL to extract the full timestamped transcript, search inside spoken audio, generate copy-ready YouTube description chapters, and export .TXT, .SRT, or Markdown notes."
         categoryLabel="Video & Content Studio"
         categoryHref="/tools"
         workspaceId="tool-studio-workspace"
       >
-        <div className="p-4 sm:p-6">
-          <YoutubeTranscriptGeneratorClient />
-        </div>
+        <YoutubeTranscriptGeneratorClient />
       </ToolLandingHero>
 
-      <section
-        className={`${section} border-t border-slate-200 dark:border-slate-800`}
-      >
-        <h2 className="text-3xl font-extrabold">
-          Read, search, and repurpose any YouTube video in seconds
-        </h2>
-        <p className={prose}>
-          Whether you are researching competitor videos, extracting quotes for
-          an article, or generating chapter timestamps for your own channel,
-          having a searchable transcript saves hours of manual scrubbing.
-        </p>
-
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {[
-            [
-              Play,
-              "Clickable Timecodes",
-              "Click any timestamp badge to jump straight to that exact second on YouTube.",
-            ],
-            [
-              Clock,
-              "Auto-Generated Chapters",
-              "Creates formatted 00:00 chapter lists you can paste straight into your YouTube description to unlock video chapters on SERPs.",
-            ],
-            [
-              FileText,
-              ".SRT & Blog Repurposing",
-              "Export .SRT subtitle files or send the transcript straight into our SEO Blog Post and Social Thread studios.",
-            ],
-          ].map(([Icon, heading, body]) => {
-            const I = Icon as typeof Play;
-            return (
-              <div
-                key={String(heading)}
-                className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700"
-              >
-                <I aria-hidden className="text-[#5271ff]" size={22} />
-                <h3 className="mt-4 text-lg font-bold">{String(heading)}</h3>
-                <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                  {String(body)}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <ToolResources slug="youtube-transcript-generator" />
-      <ToolFaq title="YouTube Transcript & Summary Generator FAQs" faqs={faqs} />
+      <ToolSupportSections
+        slug="youtube-transcript-generator"
+        toolName="YouTube Transcript & Chapters Studio"
+        quickAnswerHeading="What is a YouTube Transcript & Chapter Extractor?"
+        quickAnswer="A YouTube Transcript & Chapter Extractor pulls the complete timestamped spoken text from any public YouTube video or Short in seconds. Search inside audio for exact quotes, generate 00:00 description chapters for Google Key Moments, create an AI executive summary, and export .TXT, .SRT subtitles, or Markdown notes."
+        workflowHeading="How to extract, search, and repurpose any YouTube transcript in 3 steps"
+        workflowIntro="Stop scrubbing 45-minute timelines to find one quote or manually typing subtitle timestamps. Pull clean, searchable text and chapter lists in seconds."
+        workflowSteps={[
+          {
+            title: "Paste any YouTube or Shorts link",
+            description:
+              "Drop in a standard watch URL, youtu.be short link, or Shorts URL to pull the full transcript, video metadata, and clickable timecodes immediately.",
+          },
+          {
+            title: "Search audio & generate 00:00 chapters",
+            description:
+              "Filter spoken lines by keyword, click any timestamp to jump straight to that second on YouTube, and generate copy-ready description chapters + AI summary.",
+          },
+          {
+            title: "Export .SRT, .TXT, Markdown, or blog draft",
+            description:
+              "Download a SubRip .SRT file for CapCut, Premiere, or YouTube Studio, grab Markdown research notes, or send the transcript to our SEO Blog Converter.",
+          },
+        ]}
+        whyHeading="Why YouTube transcripts are a primary SEO & research lever in 2026"
+        whyIntro="Your transcript is the largest indexable text asset on every YouTube upload—driving in-video search, Google Key Moments, AI Overview timestamp citations, and multi-channel repurposing."
+        whyCards={[
+          {
+            badge: "Clickable Audio",
+            title: "Instant Keyword Search + Timecodes",
+            description:
+              "Locate exact quotes, stats, and product mentions inside hour-long interviews and jump straight to the matching YouTube second to verify context.",
+          },
+          {
+            badge: "SERP Key Moments",
+            title: "Copy-Ready 00:00 Chapter Lists",
+            description:
+              "Generates clean chapter timestamps you can paste into your YouTube description to unlock clickable timeline chapters in YouTube and Google Search.",
+          },
+          {
+            badge: "3 Export Formats",
+            title: ".SRT Subtitles, .TXT & Markdown",
+            description:
+              "Switch effortlessly between clean prose without timestamps, timed .SRT subtitle files for video editors, and structured Markdown study notes.",
+          },
+        ]}
+        tableHeading="2026 YouTube Transcript Export Format & Use-Case Matrix"
+        tableIntro="Pick the exact transcript format that fits your editing, SEO captioning, or content repurposing workflow."
+        tableHeaders={[
+          "Export Format",
+          "What It Includes",
+          "Best Workflow Destination",
+          "2026 SEO / Productivity Benefit",
+        ]}
+        tableRows={[
+          [
+            ".SRT Subtitles",
+            "Numbered cue blocks with start → end timecodes",
+            "YouTube Studio, CapCut, Premiere Pro, LinkedIn",
+            "Re-uploading corrected .SRT boosts brand/entity search indexing",
+          ],
+          [
+            "00:00 Chapter List",
+            "Timestamp + concise keyword-rich topic titles",
+            "YouTube video description box",
+            "Unlocks clickable Key Moments in Google Search & AI Overviews",
+          ],
+          [
+            "Clean .TXT (No Timecodes)",
+            "Continuous readable paragraphs of spoken text",
+            "Blog drafting, AI summarization, quote mining",
+            "Fastest input for turning videos into articles & X threads",
+          ],
+          [
+            "Markdown (.MD) Notes",
+            "Title, AI summary, key bullets & timestamped log",
+            "Notion, Obsidian, team wikis & research briefs",
+            "Preserves verifiable source timestamps for E-E-A-T citations",
+          ],
+        ]}
+        bestPracticesHeading="2026 YouTube transcript & caption SEO best practices vs. mistakes"
+        bestPractices={[
+          "Export auto-generated .SRT captions on your top-performing videos, fix misspelled brand/product names and technical terms, and re-upload inside YouTube Studio.",
+          "Always start your YouTube description chapter block at 00:00 with at least 3 descriptive chapters (10+ seconds each) that mirror real search phrases.",
+          "Pair your YouTube upload with a companion blog post built from the cleaned transcript—embedding the video at the top to capture both Google Web and YouTube views.",
+          "Click the source timestamp to double-check exact wording before quoting statistics or guest statements in articles and social threads.",
+        ]}
+        mistakes={[
+          "Leaving raw auto-captions uncorrected on key commercial videos, where garbled brand names prevent AI Overviews and YouTube Search from matching queries.",
+          "Publishing a raw unedited transcript directly onto a blog page without removing filler words or adding H2/H3 structure.",
+          "Forgetting to include 00:00 as the very first chapter timestamp, which disables YouTube's clickable chapter timeline completely.",
+          "Trying to extract private videos without temporarily switching visibility to unlisted first.",
+        ]}
+        useCasesHeading="6 practical ways creators, SEOs, and researchers use this extractor"
+        useCases={[
+          {
+            title: "YouTube Channel Owners",
+            body: "Clean up auto-captions as .SRT files and generate 00:00 description chapters in seconds to unlock Google Key Moments.",
+          },
+          {
+            title: "SEO & Content Writers",
+            body: "Mine expert interviews, founder webinars, and product demos for verifiable first-hand quotes and timestamps to strengthen E-E-A-T.",
+          },
+          {
+            title: "Video Editors & Clippers",
+            body: "Search transcripts for high-energy soundbites and export .SRT files directly into CapCut, Premiere Pro, or DaVinci Resolve.",
+          },
+          {
+            title: "Students & Researchers",
+            body: "Convert 90-minute lectures and conference talks into searchable Markdown notes and concise AI executive summaries.",
+          },
+          {
+            title: "Social Media Managers",
+            body: "Pull verbatim hooks and contrarian takeaways from long-form videos to feed into X threads, LinkedIn posts, and Shorts.",
+          },
+          {
+            title: "Competitive Research Analysts",
+            body: "Audit how top-ranking YouTube videos structure their intros, chapters, and keyword phrasing without watching every minute.",
+          },
+        ]}
+        studioPromo={{
+          badge: "MY DIY STUDIO · VIDEO-TO-ARTICLE WORKFLOW",
+          title: "Turn your extracted transcript into a ranking long-form article",
+          description:
+            "Take your cleaned YouTube transcript into the DoItWithAI Content Writer Studio or On-Page SEO Studio to publish an E-E-A-T-rich companion guide with internal links and schema.",
+          ctaLabel: "Open Content Writer Studio",
+          ctaHref: "/studio/writer",
+          secondaryLabel: "Open On-Page SEO Studio",
+          secondaryHref: "/studio/on-page",
+        }}
+        relatedToolsHeading="6 Related Free YouTube & Content Repurposing Tools"
+        relatedTools={[
+          {
+            title: "Video Transcript to Blog",
+            description:
+              "Convert raw YouTube transcripts into H2-structured SEO articles with FAQ schema.",
+            href: "/tools/video-transcript-to-blog",
+            tag: "Transcript → Blog",
+          },
+          {
+            title: "YouTube Title & Thumbnail Optimizer",
+            description:
+              "Test 58-char mobile title cutoffs and pair complementary 2–4 word thumbnail badges.",
+            href: "/tools/youtube-title-thumbnail-optimizer",
+            tag: "YouTube CTR",
+          },
+          {
+            title: "Social Video Thumbnail Grabber",
+            description:
+              "Download HD/4K YouTube thumbnails, storyboard stills, and privacy-enhanced embeds.",
+            href: "/tools/social-media-video-thumbnail-grabber",
+            tag: "4K Covers",
+          },
+          {
+            title: "Short-Form Video Script Builder",
+            description:
+              "Turn top transcript moments into timed 30s–60s Shorts, Reels, and TikTok scripts.",
+            href: "/tools/short-form-video-script-generator",
+            tag: "Shorts Scripts",
+          },
+          {
+            title: "AI Article Summarizer",
+            description:
+              "Distill long transcripts or articles into tight executive briefs and bullet takeaways.",
+            href: "/tools/ai-article-summarizer",
+            tag: "Summaries",
+          },
+          {
+            title: "Blog to Social Posts",
+            description:
+              "Repurpose your video takeaways into LinkedIn, X, Facebook, and Instagram drafts.",
+            href: "/tools/blog-to-social-posts",
+            tag: "4 Channels",
+          },
+        ]}
+        promptPacks={[
+          {
+            badge: "VIDEO & YOUTUBE PROMPTS",
+            title: "YouTube Chapters, Retention & Script Prompt Library",
+            desc: "Copy-paste prompts to turn raw transcripts into SEO-rich 00:00 chapters, pinned comments, and high-retention Shorts clips.",
+            image: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
+            snippet:
+              "From this timestamped transcript, generate 6 concise 00:00 YouTube chapters (under 45 chars each) targeting informational search queries...",
+            href: "/prompts/youtube-shorts-video-script-prompts",
+            cta: "Open Video Prompt Pack",
+          },
+          {
+            badge: "87 REPURPOSING PROMPTS",
+            title: "Transcript-to-Blog, Thread & Newsletter Repurposing Prompts",
+            desc: "Turn one 15-minute YouTube transcript into a full week of blog posts, LinkedIn carousels, X threads, and email digests.",
+            image: "/prompts/content-repurposing-prompts-hero-v2.webp",
+            snippet:
+              "Extract the 5 sharpest quotable insights with timestamps from [Transcript] and format them into a 7-post X thread and newsletter intro...",
+            href: "/prompts/content-repurposing-prompts",
+            cta: "Open Repurposing Prompts",
+          },
+          {
+            badge: "94 AI SEO & AEO PROMPTS",
+            title: "AI Overview Citation, Entity & Key Moments SEO Prompts",
+            desc: "Structure spoken video takeaways into direct 50-word answers and clean entities that Google AI Overviews and Perplexity cite.",
+            image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+            snippet:
+              "Audit this YouTube transcript for missing entity definitions and write a 50-word AEO summary block aligned with the primary query...",
+            href: "/prompts/ai-search-aeo-geo-prompts",
+            cta: "Open AEO & SEO Prompts",
+          },
+        ]}
+        blogGuides={[
+          {
+            category: "Video & Search SEO · 7 Min Read",
+            title: "What to Do After Keyword Research: Turning Video Transcripts Into Search Assets",
+            summary:
+              "How pairing clean YouTube transcripts, 00:00 chapters, and companion articles wins both Google Web Search and AI Overviews.",
+            image: "/images/articles/what-to-do-after-keyword-research.jpg",
+            href: "/ai-seo",
+            cta: "Explore AI SEO Playbooks",
+          },
+          {
+            category: "Editorial Playbook · 8 Min Read",
+            title: "How to Audit Rankings & Embed High-Retention Videos Inside Top Pages",
+            summary:
+              "Identify pages sitting in positions 4–15 and boost dwell time by embedding your own YouTube explainers and chapter summaries.",
+            image: "/images/articles/check-google-keyword-rankings.jpg",
+            href: "/guides",
+            cta: "Read Editorial Guides",
+          },
+          {
+            category: "Creator Stack · 6 Min Read",
+            title: "Best Free AI YouTube Transcript, Subtitle & Repurposing Tools in 2026",
+            summary:
+              "Compare zero-login browser tools for pulling .SRT captions, chapter lists, and blog drafts from YouTube videos.",
+            image: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
+            href: "/ai-tools",
+            cta: "Browse AI Tool Reviews",
+          },
+        ]}
+        faqs={faqs}
+        faqTitle="YouTube Transcript & Summary Generator FAQs"
+      />
     </div>
   );
 }
