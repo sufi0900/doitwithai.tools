@@ -11,7 +11,11 @@
     "logs": { "enabled": true, "invocation_logs": false, "persist": true },
     "traces": { "enabled": false }
   },
-  "vars": { "ADMIN_HOST": "admin.doitwithai.tools" },
+  "vars": {
+    "ADMIN_HOST": "admin.doitwithai.tools",
+    "CF_ACCOUNT_ID": "18b7de348166fbd780e7698d3b8a1e72",
+    "CF_TELEMETRY_DATASET": "doitwithai_studio_telemetry"
+  },
   "assets": {
     "directory": "./.preview/assets",
     "binding": "ASSETS",

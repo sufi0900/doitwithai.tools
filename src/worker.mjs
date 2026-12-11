@@ -1,4 +1,9 @@
 import { createAccessVerifier, readAccessConfig } from "./access.mjs";
+import {
+  fetchAccountsTelemetryMap,
+  fetchAccountTelemetry,
+  fetchOverviewTelemetry,
+} from "./analytics-telemetry.mjs";
 import { json, serveDashboard } from "./dashboard-handler.mjs";
 import { fetchLiveOverview, LiveMetricsError } from "./live-data.mjs";
 import {
@@ -16,6 +21,9 @@ export function createAdminWorker(
   loadAccounts = fetchLiveAccounts,
   loadActivity = fetchLiveAccountActivity,
   loadPage = fetchLiveAccountPage,
+  loadOverviewTelemetry = fetchOverviewTelemetry,
+  loadAccountsTelemetry = fetchAccountsTelemetryMap,
+  loadAccountTelemetry = fetchAccountTelemetry,
 ) {
   return {
     async fetch(request, env) {
@@ -37,8 +45,12 @@ export function createAdminWorker(
           return json({ error: "Invalid account, site, or page." }, 400);
         }
         try {
-          const result = await loadPage(env, id, site, Number(page));
-          return result ? json(result) : json({ error: "Account or site unavailable." }, 404);
+          const [result, telemetry] = await Promise.all([
+            loadPage(env, id, site, Number(page)),
+            loadAccountTelemetry(env, id).catch(() => null),
+          ]);
+          if (!result) return json({ error: "Account or site unavailable." }, 404);
+          return json(telemetry?.configured ? { ...result, telemetry } : result);
         } catch {
           return json({ error: "Account details are temporarily unavailable." }, 503);
         }
@@ -70,9 +82,25 @@ export function createAdminWorker(
         }
         try {
           const hasFilter = search.trim().length > 0 || sort !== "last_signed_in";
-          const result = hasFilter
-            ? await loadAccounts(env, Number(page), { search: search.trim(), sort })
-            : await loadAccounts(env, Number(page));
+          const [result, telemetryMap] = await Promise.all([
+            hasFilter
+              ? loadAccounts(env, Number(page), { search: search.trim(), sort })
+              : loadAccounts(env, Number(page)),
+            loadAccountsTelemetry(env).catch(() => new Map()),
+          ]);
+          if (result && Array.isArray(result.accounts) && telemetryMap && telemetryMap.size > 0) {
+            result.accounts = result.accounts.map((acc) => {
+              const t = telemetryMap.get(String(acc.id || "").toLowerCase());
+              if (!t) return acc;
+              return {
+                ...acc,
+                httpRequests30d: t.httpRequests30d,
+                llmCalls: Math.max(Number(acc.llmCalls) || 0, t.llmCalls30d),
+                llmTokens30d: t.llmTokens30d,
+                llmUsdMicros30d: t.llmUsdMicros30d,
+              };
+            });
+          }
           return json(result);
         } catch {
           return json({ error: "Account directory is temporarily unavailable." }, 503);
@@ -91,8 +119,12 @@ export function createAdminWorker(
           durationMs: Math.round(performance.now() - started),
         });
         let snapshot;
+        let telemetry = null;
         try {
-          snapshot = await loadLive(env);
+          [snapshot, telemetry] = await Promise.all([
+            loadLive(env),
+            loadOverviewTelemetry(env).catch(() => null),
+          ]);
         } catch (error) {
           report(error instanceof LiveMetricsError ? error.code : "internal_error");
           return json({ error: "Live metrics are temporarily unavailable." }, 503, {
@@ -100,7 +132,7 @@ export function createAdminWorker(
           });
         }
         report("ok");
-        return json(snapshot);
+        return json(telemetry?.configured ? { ...snapshot, telemetry } : snapshot);
       }
       return serveDashboard(request, env);
     },

@@ -258,20 +258,34 @@ function renderLiveUsage() {
     integer.format(runs),
   ]), "No public tool runs recorded.", true));
 
+  const t = snapshot.telemetry;
   const rows = [
-    ["Token ledger entries", agency.tokenEntries],
-    ["Recorded tokens", agency.totalTokens],
-    ["Drafting", agency.jobs.drafting],
-    ["Approved", agency.jobs.approved],
-    ["Published", agency.jobs.published],
-    ["Blocked", agency.jobs.blocked],
-    ["Other job states", agency.jobs.other],
+    ...(t && t.configured ? [
+      ["Cloudflare HTTP requests (24h)", integer.format(t.httpRequests24h)],
+      ["Cloudflare HTTP requests (30d)", integer.format(t.httpRequests30d)],
+      ["LLM API calls (24h)", integer.format(t.llmCalls24h)],
+      ["LLM API calls (30d)", integer.format(t.llmCalls30d)],
+      ["LLM tokens (30d)", integer.format(t.llmTokens30d)],
+      ["Est. LLM cost (30d)", t.llmUsdMicros30d > 0 ? dollars.format(t.llmUsdMicros30d / 1000000) : "$0.00"],
+    ] : []),
+    ["Token ledger entries", integer.format(agency.tokenEntries)],
+    ["Recorded tokens", integer.format(agency.totalTokens)],
+    ["Drafting", integer.format(agency.jobs.drafting)],
+    ["Approved", integer.format(agency.jobs.approved)],
+    ["Published", integer.format(agency.jobs.published)],
+    ["Blocked", integer.format(agency.jobs.blocked)],
+    ["Other job states", integer.format(agency.jobs.other)],
   ];
   const list = element("ul", undefined, "summary-list");
-  for (const [label, count] of rows) {
+  for (const [label, formatted] of rows) {
     const row = element("li");
-    row.append(element("span", label), element("strong", integer.format(count), "summary-value"));
+    row.append(element("span", label), element("strong", formatted, "summary-value"));
     list.append(row);
+  }
+  if (!t || !t.configured) {
+    const note = element("li");
+    note.append(element("span", "Analytics Engine Telemetry"), element("strong", "Add CF_ANALYTICS_API_TOKEN secret", "summary-value"));
+    list.append(note);
   }
   set("live-agency", list);
 }
@@ -660,14 +674,16 @@ function renderAccountPage(data, base, page) {
   const totalSocial = wsSummary ? wsSummary.socialPosts : data.channels.reduce((sum, c) => sum + c.studioDrafts + c.writerCopies, 0);
   const accountArticles = data.articles ?? data.titles;
 
+  const acctTel = data.telemetry;
+  const effectiveLlmCalls = Math.max(Number(data.modelEntries) || 0, Number(acctTel?.llmCalls30d) || 0);
   const overviewSections = [
     workspaceCards([
       ["Connected websites", totalWebsites],
       ["Custom brand profiles", totalProfiles],
       ["Active articles", totalArticles],
       ["Social drafts", totalSocial],
-      ["Website Builder", data.builderTotal],
-      ["LLM API calls", data.modelEntries],
+      ["LLM API calls (30d)", effectiveLlmCalls],
+      ["HTTP requests (30d)", acctTel?.httpRequests30d ?? 0],
     ]),
     detailSection(
       "websites",
@@ -712,8 +728,15 @@ function renderAccountPage(data, base, page) {
         "No recent activity in the connected sources.")),
   ];
 
-  const usageCards = [["Recorded LLM entries", data.modelEntries]];
-  if (data.plan) usageCards.unshift(["Effective plan", data.plan]);
+  const usageCards = [
+    ...(data.plan ? [["Effective plan", data.plan]] : []),
+    ["LLM API calls (30d)", effectiveLlmCalls],
+    ["HTTP requests (30d)", acctTel?.httpRequests30d ?? 0],
+    ["HTTP requests (24h)", acctTel?.httpRequests24h ?? 0],
+    ["LLM tokens (30d)", acctTel?.llmTokens30d ?? 0],
+    ["Est. LLM cost (30d)", acctTel?.llmUsdMicros30d ? dollars.format(acctTel.llmUsdMicros30d / 1000000) : "$0.00"],
+    ["Avg HTTP latency", acctTel?.avgHttpMs ? acctTel.avgHttpMs + " ms" : "—"],
+  ];
   if (data.builderCredits) {
     usageCards.push(["Free Builder credits spent", data.builderCredits.free?.total ?? 0]);
     usageCards.push(["Pro Builder credits spent", data.builderCredits.pro?.total ?? 0]);
@@ -757,14 +780,52 @@ function renderAccountPage(data, base, page) {
     ],
     usage: [
       workspaceCards(usageCards),
-      detailSection("models", "Recorded model usage",
+      detailSection(
+        "telemetry-models",
+        "Live LLM API usage by provider & model (30 days)",
+        table(
+          ["Provider", "Model", "24h", "30d calls", "Prompt tokens", "Completion tokens", "Est. cost"],
+          (acctTel?.models ?? []).map((m) => [
+            pill(m.provider, "website"),
+            element("strong", m.model),
+            integer.format(m.calls24h),
+            integer.format(m.calls),
+            integer.format(m.promptTokens),
+            integer.format(m.completionTokens),
+            m.usdMicros > 0 ? dollars.format(m.usdMicros / 1000000) : "$0.00",
+          ]),
+          !acctTel || !acctTel.configured
+            ? "Add read-only CF_ANALYTICS_API_TOKEN secret to Studio Admin Worker to load Cloudflare Analytics Engine telemetry."
+            : "No live LLM API calls recorded in the last 30 days yet.",
+        ),
+        "Streamed from Cloudflare Workers Analytics Engine (zero Supabase write overhead)",
+      ),
+      detailSection(
+        "telemetry-routes",
+        "Cloudflare HTTP & API route activity (30 days)",
+        table(
+          ["Route", "Group", "Requests", "Errors", "Avg latency"],
+          (acctTel?.routes ?? []).map((r) => [
+            element("strong", r.route),
+            pill(r.routeGroup, "neutral"),
+            integer.format(r.requests),
+            r.errors > 0 ? pill(integer.format(r.errors), "trashed") : "0",
+            r.avgMs + " ms",
+          ]),
+          !acctTel || !acctTel.configured
+            ? "Add read-only CF_ANALYTICS_API_TOKEN secret to Studio Admin Worker to load HTTP route telemetry."
+            : "No API or Studio HTTP requests recorded in the last 30 days yet.",
+        ),
+        "Tracks /api/* and /studio/* routes only (static assets and bots excluded)",
+      ),
+      detailSection("models", "Recorded Supabase ledger",
         table(["Model", "Today", "Entries", "Tokens", "Estimated cost"], data.models.map((usage) => [
           element("strong", usage.model),
           integer.format(usage.today),
           integer.format(usage.calls),
           integer.format(usage.tokens),
           usage.withCostEstimate ? dollars.format(usage.costMicros / 1000000) : "—",
-        ]), "No LLM ledger entries. Untracked calls are outside this view.")),
+        ]), "No Supabase ledger rows recorded for this account.")),
     ],
   });
 }
@@ -873,7 +934,8 @@ async function loadAccounts(page) {
       addChip("Profiles", account.brandProfilesCount);
       addChip("Articles", account.articlesCount);
       addChip("Social", account.socialPostsCount);
-      addChip("API", account.llmCalls);
+      addChip("LLM", account.llmCalls);
+      if (typeof account.httpRequests30d === "number") addChip("HTTP", account.httpRequests30d);
 
       return [
         userCell,
