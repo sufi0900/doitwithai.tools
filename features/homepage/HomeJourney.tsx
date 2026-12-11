@@ -13,44 +13,46 @@ import {
 } from "lucide-react";
 import type { HomeArticle, HomeResource } from "./data";
 import JourneySimulation from "./JourneySimulation";
+
 const steps = [
   {
-    title: "Understand the content task",
+    title: "Master the SEO & AI playbook",
     label: "Read the guides",
     description:
-      "Follow a guide to understand your page purpose, reader needs, and the choices behind a useful result.",
+      "Start with practical AI SEO and content strategy guides to understand search intent, E-E-A-T signals, and what makes a page worth ranking.",
     href: "/ai-seo",
     Icon: BookOpen,
     short: "Learn",
-    detail: "Know what your page needs to achieve",
-    note: "Review the examples, identify your audience, and decide what belongs in your content.",
-    items: ["Clear steps", "Practical examples", "Human judgment"],
+    detail: "Know what ranks on Google & AI search",
+    note: "Study real examples, map reader intent, and lock in the structure your page needs before writing a single word.",
+    items: ["AI SEO playbooks", "Search intent clarity", "Human judgment"],
   },
   {
-    title: "Gather your starting points",
-    label: "Explore free resources",
+    title: "Customize prompts & assets",
+    label: "Explore prompts & resources",
     description:
-      "Choose a relevant prompt or resource, then adapt it to your topic, audience, and page purpose.",
-    href: "/free-ai-resources",
+      "Pick a variable-driven prompt, visual reference, or free playbook and adapt it to your brand voice, audience, and target topic.",
+    href: "/prompts",
     Icon: Layers3,
     short: "Prepare",
-    detail: "Give your content a clear starting point",
-    note: "Bring your own context and supporting information rather than relying on a generic prompt.",
-    items: ["Adaptable prompts", "Learning visuals", "Useful resources"],
+    detail: "Turn generic prompts into your brief",
+    note: "Inject your real context into our living library of customizable prompts, checklists, and visual templates.",
+    items: ["Live {{variable}} prompts", "Visual references", "Free playbooks"],
   },
   {
-    title: "Put your plan into practice",
-    label: "Choose your AI tool",
+    title: "Build & publish in Studio",
+    label: "Open Studio Free",
     description:
-      "Use a relevant tool, compare the output, and refine it before adding it to your website or client work.",
-    href: "/tools",
+      "Move from preparation to execution—use Content Studio or 100+ free browser tools to write, audit, design visuals, and distribute across 10+ channels.",
+    href: "/studio",
     Icon: WandSparkles,
     short: "Do",
-    detail: "Develop a draft you can review",
-    note: "Check meaning, factual claims, and page context before using the result.",
-    items: ["Your context", "Editable results", "Review and refine"],
+    detail: "Create, audit, and ship with AI",
+    note: "Draft search-backed articles, run live on-page and technical SEO checks, and refine every detail before publishing.",
+    items: ["AI Content Studio", "100+ free tools", "Review & publish"],
   },
 ];
+
 export default function HomeJourney({
   articles = [],
   resources = [],
@@ -62,6 +64,7 @@ export default function HomeJourney({
   const [paused, setPaused] = useState(false);
   const board = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(false);
+
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => setInView(entry.isIntersecting),
@@ -70,8 +73,10 @@ export default function HomeJourney({
     if (board.current) observer.observe(board.current);
     return () => observer.disconnect();
   }, []);
+
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const step = steps[selected];
+
   return (
     <section
       aria-labelledby="workflow-title"
@@ -79,13 +84,13 @@ export default function HomeJourney({
     >
       <div className="home-shell">
         <div className="home-journey-heading">
-          <p className="home-eyebrow">From understanding to action</p>
+          <p className="home-eyebrow">How the ecosystem connects</p>
           <h2 id="workflow-title" className="home-title">
             Learn it. Prepare it. Do it with AI.
           </h2>
           <p className="home-description">
-            Understand the task, gather useful starting points, and use our
-            tools to develop results you can review and refine.
+            Master the strategy in our guides, customize your prompts and
+            resources, then execute inside Content Studio and 100+ free tools.
           </p>
         </div>
         <div
@@ -94,7 +99,7 @@ export default function HomeJourney({
         >
           <div className="home-project-node">
             <Sparkles aria-hidden size={18} />
-            <span>Your next content task</span>
+            <span>Your next authority campaign</span>
             <span className="home-node-signal" aria-hidden />
           </div>
           <div className="home-journey-route" aria-hidden>

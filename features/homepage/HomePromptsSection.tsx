@@ -2,8 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, SlidersHorizontal, Terminal } from "lucide-react";
 import type { PromptShowcaseSummary } from "@/features/prompts/prompt-showcase-data";
 
 export default function HomePromptsSection({
@@ -24,7 +23,7 @@ export default function HomePromptsSection({
       }
     }
     return [
-      { id: "all", label: "All guides", count: summary.libraries.length },
+      { id: "all", label: "All libraries", count: summary.libraries.length },
       ...Array.from(counts.entries()).map(([id, meta]) => ({
         id,
         label: meta.label,
@@ -56,12 +55,12 @@ export default function HomePromptsSection({
               Prompt library · {summary.totalPrompts}+ customizable prompts
             </p>
             <h2 id="home-prompts-title" className="home-title">
-              Prompt guides for SEO, content writing, and visual workflows
+              Variable-driven prompt packs for SEO, writing, and visual workflows
             </h2>
             <p className="home-description">
-              Explore {summary.totalLibraries} interactive prompt blogs with
-              live variable briefs, E-E-A-T checklists, and 1-click copy—built
-              to pair with our tools and Content Studio.
+              Explore {summary.totalLibraries} interactive prompt libraries with
+              live {`{{variable}}`} briefs, E-E-A-T guardrails, and 1-click
+              copy—ready for Content Studio or any LLM.
             </p>
           </div>
           <Link className="home-text-link shrink-0" href="/prompts">
@@ -100,57 +99,78 @@ export default function HomePromptsSection({
           })}
         </div>
 
-        {/* Prompt Guides Grid (Matches HomeLearning card rhythm) */}
-        <div className="home-learning-grid">
+        {/* Prompt Blueprint Cards — visually distinct from blog cards */}
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {visibleGuides.map((guide, index) => (
-            <article key={guide.id} className="home-learning-card group">
-              <Link
-                tabIndex={-1}
-                aria-hidden
-                href={guide.href}
-                className="relative block aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-800"
-              >
-                {guide.cover?.src ? (
-                  <Image
-                    src={guide.cover.src}
-                    alt=""
-                    fill
-                    sizes="(max-width: 767px) 100vw, 33vw"
-                    className="object-cover transition duration-300 motion-safe:group-hover:scale-105"
-                  />
-                ) : (
-                  <Sparkles
-                    aria-hidden
-                    className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 text-[#5271ff]/50"
-                  />
-                )}
-                <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-slate-950/80 px-2.5 py-1 text-[11px] font-bold tabular-nums text-white backdrop-blur-sm">
-                  <Sparkles aria-hidden className="h-3 w-3 text-[#7C9BFF]" />
-                  {guide.promptCount} prompts
-                </span>
-              </Link>
+            <article
+              key={guide.id}
+              className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_6px_24px_-14px_rgba(15,23,42,0.12)] transition duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/55 hover:shadow-[0_14px_34px_-16px_rgba(82,113,255,0.22)] dark:border-slate-800/90 dark:bg-[#101828] dark:shadow-none dark:hover:border-[#5271FF]/55"
+            >
+              <div>
+                {/* Top Prompt Pack Metadata Row */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-2">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#5271FF]/25 bg-[#5271FF]/10 text-[#5271FF] dark:border-[#5271FF]/30 dark:bg-[#5271FF]/15 dark:text-[#8CA3FF]">
+                      <Terminal className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+                      {guide.categoryLabel}
+                      {index === 0 && activeCategory === "all"
+                        ? " · Popular"
+                        : ""}
+                    </span>
+                  </div>
+                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-slate-700 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-300">
+                    {guide.promptCount} prompts
+                  </span>
+                </div>
 
-              <div className="flex flex-1 flex-col p-6">
-                <p className="home-eyebrow text-xs">
-                  {guide.categoryLabel}
-                  {index === 0 && activeCategory === "all" ? " / Popular" : ""}
-                </p>
-                <h3 className="mt-2 text-lg font-bold leading-relaxed text-slate-900 dark:text-white">
+                {/* Title & Overview */}
+                <h3 className="mt-4 text-base font-bold leading-snug text-slate-900 dark:text-white">
                   <Link
-                    className="home-focus hover:text-[#5271ff]"
+                    className="home-focus transition hover:text-[#5271ff]"
                     href={guide.href}
                   >
                     {guide.title}
                   </Link>
                 </h3>
-                <p className="mt-3 line-clamp-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
+                <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
                   {guide.overview}
                 </p>
+
+                {/* Mini Prompt Blueprint Preview Box (Signature Differentiator) */}
+                <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/90 p-3 dark:border-white/[0.07] dark:bg-[#0B1221]">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <SlidersHorizontal
+                      className="h-3 w-3 shrink-0 text-[#5271FF]"
+                      aria-hidden="true"
+                    />
+                    {guide.inputs.slice(0, 3).map((slot) => (
+                      <span
+                        key={slot}
+                        className="rounded bg-[#5271FF]/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#9CB3FF]"
+                      >
+                        {`{{${slot}}}`}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-2 line-clamp-2 font-mono text-[11.5px] leading-5 text-slate-600 dark:text-slate-400">
+                    {guide.template}
+                  </p>
+                </div>
+              </div>
+
+              {/* Footer Action */}
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3.5 dark:border-white/[0.06]">
+                <span className="truncate text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
+                  {guide.tool.name}
+                </span>
                 <Link
                   href={guide.href}
-                  className="home-text-link mt-auto pt-5"
+                  className="home-focus inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#5271FF] transition hover:text-[#3B5BDB] dark:text-[#8CA3FF] dark:hover:text-white"
                 >
-                  Open prompt guide <ArrowRight aria-hidden className="h-4 w-4" />
+                  <span>Customize</span>
+                  <ArrowRight aria-hidden className="h-3.5 w-3.5" />
                   <span className="sr-only">: {guide.title}</span>
                 </Link>
               </div>
@@ -159,7 +179,7 @@ export default function HomePromptsSection({
         </div>
 
         <Link className="home-text-link mt-7" href="/prompts">
-          Browse all {summary.totalLibraries} prompt guides (
+          Browse all {summary.totalLibraries} prompt libraries (
           {summary.totalPrompts}+ prompts){" "}
           <ArrowRight aria-hidden className="h-4 w-4" />
         </Link>

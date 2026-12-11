@@ -11,6 +11,17 @@ const HERO_VIDEO_MP4 = resolveR2AssetUrl("/images/hero/studio-showcase.mp4");
 const HERO_ALT =
   "Do It With AI Studio workflow preview: Brand DNA sync, keyword intelligence, E-E-A-T content writer, live SEO audits, custom visuals, and 10-channel distribution.";
 
+const HERO_AI_NODES = [
+  { cx: 140, cy: 96, r: 3.2, delay: "0s" },
+  { cx: 520, cy: 132, r: 3.4, delay: "0.7s" },
+  { cx: 860, cy: 84, r: 3.8, delay: "1.4s" },
+  { cx: 1265, cy: 92, r: 3.2, delay: "2.1s" },
+  { cx: 245, cy: 468, r: 3.4, delay: "0.4s" },
+  { cx: 635, cy: 505, r: 3.2, delay: "1.1s" },
+  { cx: 960, cy: 462, r: 3.8, delay: "1.8s" },
+  { cx: 1320, cy: 428, r: 3.4, delay: "2.5s" },
+];
+
 export default function Hero() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [motionAllowed, setMotionAllowed] = useState(false);
@@ -71,105 +82,152 @@ export default function Hero() {
       id="home"
       aria-labelledby="hero-heading"
       aria-describedby="hero-description"
-      className="hero-section hero-animations-active relative z-10 overflow-hidden border-b border-slate-200/90 bg-slate-50/75 pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-24 dark:border-slate-800/80 dark:bg-[#0B1221]"
+      className="hero-section hero-animations-active relative z-10 overflow-hidden border-b border-slate-200/90 bg-slate-50/75 pt-24 pb-10 sm:pt-28 sm:pb-12 lg:pt-32 lg:pb-14 dark:border-slate-800/80 dark:bg-[#0B1221]"
     >
       {/* Subtle architectural radial glow compatible with both Light & Dark themes */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(82,113,255,0.12),transparent_58%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(82,113,255,0.18),transparent_58%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(82,113,255,0.14),transparent_58%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(82,113,255,0.22),transparent_58%)]"
       />
 
-      {/* Restored subtle animated neural/data-flow background lines (low-opacity, edge-framed so text & video stay crisp) */}
+      {/* Prominent animated AI neural/data-flow lines & glowing nodes (edge-framed so text & video stay crisp) */}
       <svg
         aria-hidden="true"
-        viewBox="0 0 1440 620"
+        viewBox="0 0 1440 580"
         fill="none"
         preserveAspectRatio="xMidYMid slice"
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.32] dark:opacity-[0.42] motion-reduce:opacity-20"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.55] dark:opacity-[0.72] motion-reduce:opacity-25"
       >
         <defs>
           <linearGradient id="heroLineGradA" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#5271FF" stopOpacity="0" />
-            <stop offset="45%" stopColor="#5271FF" stopOpacity="0.65" />
-            <stop offset="100%" stopColor="#818CF8" stopOpacity="0" />
+            <stop offset="0%" stopColor="#5271FF" stopOpacity="0.1" />
+            <stop offset="45%" stopColor="#5271FF" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#8CA3FF" stopOpacity="0.15" />
           </linearGradient>
           <linearGradient id="heroLineGradB" x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#5271FF" stopOpacity="0" />
-            <stop offset="50%" stopColor="#5271FF" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
+            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.1" />
+            <stop offset="50%" stopColor="#5271FF" stopOpacity="0.8" />
+            <stop offset="100%" stopColor="#637EFF" stopOpacity="0.15" />
           </linearGradient>
+          <filter id="heroNodeGlow" x="-120%" y="-120%" width="340%" height="340%">
+            <feGaussianBlur stdDeviation="3.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
 
-        {/* Faint static architectural guide curves */}
+        {/* Architectural base guide curves */}
         <path
-          d="M -60 115 C 240 40, 520 190, 860 95 S 1260 35, 1500 130"
+          d="M -60 110 C 220 35, 510 185, 860 84 S 1255 30, 1500 120"
           stroke="url(#heroLineGradA)"
-          strokeWidth="1"
-          opacity="0.35"
-        />
-        <path
-          d="M -40 495 C 280 415, 580 560, 940 470 S 1280 390, 1500 475"
-          stroke="url(#heroLineGradB)"
-          strokeWidth="1"
-          opacity="0.3"
-        />
-        <path
-          d="M 160 -20 C 260 190, 140 390, 290 640"
-          stroke="url(#heroLineGradB)"
-          strokeWidth="1"
-          opacity="0.22"
-        />
-        <path
-          d="M 1180 -20 C 1080 180, 1260 390, 1140 640"
-          stroke="url(#heroLineGradA)"
-          strokeWidth="1"
-          opacity="0.22"
-        />
-
-        {/* Subtle flowing data-stream lines using existing critical-hero.css keyframes */}
-        <path
-          d="M -60 115 C 240 40, 520 190, 860 95 S 1260 35, 1500 130"
-          stroke="#5271FF"
-          strokeWidth="1.5"
-          strokeDasharray="14 26"
-          style={{
-            animation: motionAllowed
-              ? "svgDataFlowSlow 14s linear infinite"
-              : "none",
-          }}
-        />
-        <path
-          d="M -40 495 C 280 415, 580 560, 940 470 S 1280 390, 1500 475"
-          stroke="#5271FF"
-          strokeWidth="1.5"
-          strokeDasharray="12 28"
-          style={{
-            animation: motionAllowed
-              ? "neuralFlowReverse 16s linear infinite"
-              : "none",
-          }}
-        />
-        <path
-          d="M 760 -15 C 880 140, 1080 110, 1480 265"
-          stroke="#637EFF"
           strokeWidth="1.25"
-          strokeDasharray="10 24"
+          opacity="0.45"
+        />
+        <path
+          d="M -40 485 C 260 405, 595 550, 960 462 S 1275 380, 1500 460"
+          stroke="url(#heroLineGradB)"
+          strokeWidth="1.25"
+          opacity="0.42"
+        />
+        <path
+          d="M 140 -20 C 245 180, 130 370, 270 600"
+          stroke="url(#heroLineGradB)"
+          strokeWidth="1.15"
+          opacity="0.32"
+        />
+        <path
+          d="M 1220 -20 C 1110 175, 1300 375, 1175 600"
+          stroke="url(#heroLineGradA)"
+          strokeWidth="1.15"
+          opacity="0.32"
+        />
+        <path
+          d="M 730 -15 C 865 135, 1085 110, 1490 250"
+          stroke="url(#heroLineGradA)"
+          strokeWidth="1.1"
+          opacity="0.32"
+        />
+
+        {/* Lively flowing AI data-stream lines using critical-hero.css keyframes */}
+        <path
+          d="M -60 110 C 220 35, 510 185, 860 84 S 1255 30, 1500 120"
+          stroke="#5271FF"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeDasharray="18 22"
           style={{
             animation: motionAllowed
-              ? "neuralFlow 18s linear infinite"
+              ? "svgDataFlowSlow 8.5s linear infinite"
+              : "none",
+          }}
+        />
+        <path
+          d="M -40 485 C 260 405, 595 550, 960 462 S 1275 380, 1500 460"
+          stroke="#7C9BFF"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray="16 24"
+          style={{
+            animation: motionAllowed
+              ? "neuralFlowReverse 9.5s linear infinite"
+              : "none",
+          }}
+        />
+        <path
+          d="M 730 -15 C 865 135, 1085 110, 1490 250"
+          stroke="#637EFF"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeDasharray="14 22"
+          style={{
+            animation: motionAllowed
+              ? "neuralFlow 10.5s linear infinite"
+              : "none",
+          }}
+        />
+        <path
+          d="M 140 -20 C 245 180, 130 370, 270 600"
+          stroke="#5271FF"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeDasharray="12 24"
+          opacity="0.7"
+          style={{
+            animation: motionAllowed
+              ? "neuralFlow 11.5s linear infinite"
               : "none",
           }}
         />
 
-        {/* Delicate glowing accent nodes along the perimeter curves */}
-        <circle cx="520" cy="142" r="2.5" fill="#5271FF" opacity="0.55" />
-        <circle cx="860" cy="95" r="3" fill="#5271FF" opacity="0.5" />
-        <circle cx="940" cy="470" r="2.5" fill="#5271FF" opacity="0.45" />
-        <circle cx="280" cy="455" r="2.5" fill="#637EFF" opacity="0.4" />
+        {/* Glowing pulsing AI nodes along the perimeter paths */}
+        {HERO_AI_NODES.map((node, idx) => (
+          <g key={idx}>
+            <circle
+              cx={node.cx}
+              cy={node.cy}
+              r={node.r * 2.6}
+              fill="#5271FF"
+              opacity="0.18"
+              className={motionAllowed ? "animate-pulse" : ""}
+              style={{ animationDelay: node.delay }}
+            />
+            <circle
+              cx={node.cx}
+              cy={node.cy}
+              r={node.r}
+              fill="#8CA3FF"
+              filter="url(#heroNodeGlow)"
+              className={motionAllowed ? "animate-pulse" : ""}
+              style={{ animationDelay: node.delay }}
+            />
+          </g>
+        ))}
       </svg>
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
           {/* Left 6 Columns: Editorial Value Proposition & Restored Production CTAs */}
           <div className="lg:col-span-6">
             <div className="inline-flex items-center rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-1.5 text-[11px] font-bold tracking-[0.08em] text-[#3B5BDB] uppercase dark:border-[#5271FF]/35 dark:bg-[#5271FF]/15 dark:text-[#8CA3FF]">
@@ -178,7 +236,7 @@ export default function Hero() {
 
             <h1
               id="hero-heading"
-              className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[42px] lg:leading-[1.14] dark:text-white"
+              className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[42px] lg:leading-[1.14] dark:text-white"
               style={{ textWrap: "balance" }}
             >
               Write, optimize, and rank{" "}

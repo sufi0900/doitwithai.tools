@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import {
+  ArrowUpRight,
   BookOpen,
   Compass,
   Globe,
@@ -18,7 +19,6 @@ export interface EcosystemMarqueeItem {
   label: string;
   href: string;
   icon: LucideIcon;
-  accent: string;
 }
 
 export const ECOSYSTEM_MARQUEE_ITEMS: EcosystemMarqueeItem[] = [
@@ -27,49 +27,42 @@ export const ECOSYSTEM_MARQUEE_ITEMS: EcosystemMarqueeItem[] = [
     label: "Unified Studio Workbenches",
     href: "/ai-content-writer",
     icon: Layers,
-    accent: "from-[#5271FF] to-[#3B6EF5]",
   },
   {
-    value: "90+",
-    label: "Free Local .ZIP SEO Tools",
+    value: "100+",
+    label: "Free Browser SEO & AI Tools",
     href: "/tools",
     icon: Wrench,
-    accent: "from-indigo-500 to-blue-600",
   },
   {
     value: "Prompts",
-    label: "Tested AI & SEO Prompt Library",
+    label: "Customizable AI & SEO Vault",
     href: "/prompts",
     icon: Terminal,
-    accent: "from-violet-500 to-indigo-600",
   },
   {
     value: "10+",
     label: "Social & Email Channels",
     href: "/studio/social",
     icon: Share2,
-    accent: "from-sky-500 to-indigo-600",
   },
   {
     value: "Blogs",
     label: "In-Depth AI SEO Guides",
     href: "/blogs",
     icon: BookOpen,
-    accent: "from-blue-600 to-cyan-500",
   },
   {
     value: "Playbooks",
     label: "Free Templates & Resources",
     href: "/free-ai-resources",
     icon: Compass,
-    accent: "from-amber-500 to-orange-500",
   },
   {
     value: "3-in-1",
     label: "SEO, GEO & AEO Search Ready",
     href: "/studio/on-page",
     icon: Globe,
-    accent: "from-emerald-500 to-teal-600",
   },
 ];
 
@@ -78,23 +71,25 @@ function EcosystemCard({ item }: { item: EcosystemMarqueeItem }) {
   return (
     <Link
       href={item.href}
-      className="group relative flex w-[232px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 px-5 py-5 text-center shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#5271FF]/60 hover:shadow-lg dark:border-slate-800 dark:bg-[#0E1525]/95 dark:hover:border-[#5271FF]/60"
+      className="group relative flex w-[262px] shrink-0 items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white px-4 py-3.5 text-left shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] transition duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/55 hover:shadow-[0_12px_28px_-12px_rgba(82,113,255,0.28)] dark:border-slate-800/90 dark:bg-[#0F172A]/90 dark:shadow-none dark:hover:border-[#5271FF]/60 dark:hover:bg-[#131D35]"
     >
-      <span
-        aria-hidden="true"
-        className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${item.accent} opacity-80 transition group-hover:opacity-100`}
-      />
-      <div
-        className={`mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${item.accent} text-white shadow-sm`}
-      >
-        <Icon className="h-4 w-4" aria-hidden="true" />
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 text-[#5271FF] transition duration-200 group-hover:border-[#5271FF]/35 group-hover:bg-[#5271FF] group-hover:text-white dark:border-slate-700/80 dark:bg-slate-900 dark:text-[#8CA3FF] dark:group-hover:border-[#5271FF] dark:group-hover:bg-[#5271FF] dark:group-hover:text-white">
+        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
       </div>
-      <p className="whitespace-nowrap text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-        {item.value}
-      </p>
-      <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
-        {item.label}
-      </p>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+            {item.value}
+          </p>
+          <ArrowUpRight
+            className="h-3.5 w-3.5 shrink-0 text-slate-400 transition duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#5271FF] dark:text-slate-500 dark:group-hover:text-[#8CA3FF]"
+            aria-hidden="true"
+          />
+        </div>
+        <p className="mt-0.5 truncate text-xs font-medium text-slate-600 dark:text-slate-400">
+          {item.label}
+        </p>
+      </div>
     </Link>
   );
 }
@@ -118,7 +113,7 @@ export default function EcosystemMarquee({
         .ecosystem-marquee-track {
           display: flex;
           width: max-content;
-          animation: ecosystemMarqueeScroll 34s linear infinite;
+          animation: ecosystemMarqueeScroll 36s linear infinite;
           will-change: transform;
         }
         .ecosystem-marquee-wrap:hover .ecosystem-marquee-track {
@@ -132,14 +127,14 @@ export default function EcosystemMarquee({
       `}</style>
 
       {heading ? (
-        <p className="mb-5 text-center text-xs font-bold tracking-[0.16em] text-slate-500 uppercase dark:text-slate-400">
+        <p className="mb-4 text-center text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase dark:text-slate-400">
           {heading}
         </p>
       ) : null}
 
       <div
         aria-label="Platform capabilities marquee"
-        className="ecosystem-marquee-wrap relative w-full overflow-hidden py-2"
+        className="ecosystem-marquee-wrap relative w-full overflow-hidden py-1.5"
         style={{
           maskImage:
             "linear-gradient(to right, transparent, black 7%, black 93%, transparent)",
@@ -147,13 +142,13 @@ export default function EcosystemMarquee({
             "linear-gradient(to right, transparent, black 7%, black 93%, transparent)",
         }}
       >
-        <div className="ecosystem-marquee-track gap-4">
-          <div className="flex shrink-0 gap-4 pr-4">
+        <div className="ecosystem-marquee-track gap-3.5">
+          <div className="flex shrink-0 gap-3.5 pr-3.5">
             {ECOSYSTEM_MARQUEE_ITEMS.map((item) => (
               <EcosystemCard key={`a-${item.label}`} item={item} />
             ))}
           </div>
-          <div aria-hidden="true" className="flex shrink-0 gap-4 pr-4">
+          <div aria-hidden="true" className="flex shrink-0 gap-3.5 pr-3.5">
             {ECOSYSTEM_MARQUEE_ITEMS.map((item) => (
               <EcosystemCard key={`b-${item.label}`} item={item} />
             ))}
