@@ -558,7 +558,7 @@ export async function fetchAccountsTelemetryMap(env, fetchImpl = fetch) {
   return map;
 }
 
-export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, maybeFetch = fetch) {
+export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, maybeFetch = fetch, options = {}) {
   const fetchImpl = typeof siteIdOrFetch === "function" ? siteIdOrFetch : maybeFetch;
   const rawSiteId = typeof siteIdOrFetch === "string" ? siteIdOrFetch.trim().toLowerCase() : "";
   const safeSiteId = accountIdPattern.test(rawSiteId) || rawSiteId === "brand-free" ? rawSiteId : "";
@@ -589,6 +589,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
     };
   }
   const ds = cfg.dataset;
+  const fresh = Boolean(options?.fresh);
   const queries = [
     runAnalyticsSql(
       env,
@@ -604,6 +605,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
       GROUP BY event_type, status_bucket
       LIMIT 30`,
       fetchImpl,
+      { fresh },
     ),
     runAnalyticsSql(
       env,
@@ -615,7 +617,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
       GROUP BY event_type
       LIMIT 10`,
       fetchImpl,
-      { ttlMs: MINUTE_CACHE_TTL_MS },
+      { fresh, ttlMs: MINUTE_CACHE_TTL_MS },
     ),
     runAnalyticsSql(
       env,
@@ -632,6 +634,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
       ORDER BY calls DESC
       LIMIT 20`,
       fetchImpl,
+      { fresh },
     ),
     runAnalyticsSql(
       env,
@@ -647,6 +650,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
       ORDER BY requests DESC
       LIMIT 60`,
       fetchImpl,
+      { fresh },
     ),
     runAnalyticsSql(
       env,
@@ -661,6 +665,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
       GROUP BY scope, event_type
       LIMIT 30`,
       fetchImpl,
+      { fresh },
     ),
     runAnalyticsSql(
       env,
@@ -675,6 +680,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
       GROUP BY category, event_type
       LIMIT 60`,
       fetchImpl,
+      { fresh },
     ),
     runAnalyticsSql(
       env,
@@ -689,6 +695,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
       GROUP BY site_id, event_type
       LIMIT 150`,
       fetchImpl,
+      { fresh },
     ),
     runAnalyticsSql(
       env,
@@ -705,6 +712,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
       GROUP BY resource_id, category, site_id, event_type
       LIMIT 200`,
       fetchImpl,
+      { fresh },
     ),
   ];
 
@@ -723,6 +731,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
         GROUP BY category, event_type
         LIMIT 60`,
         fetchImpl,
+        { fresh },
       ),
       runAnalyticsSql(
         env,
@@ -734,7 +743,7 @@ export async function fetchAccountTelemetry(env, userId, siteIdOrFetch = null, m
         GROUP BY event_type
         LIMIT 10`,
         fetchImpl,
-        { ttlMs: MINUTE_CACHE_TTL_MS },
+        { fresh, ttlMs: MINUTE_CACHE_TTL_MS },
       ),
     );
   }

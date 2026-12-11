@@ -45,9 +45,13 @@ export function createAdminWorker(
           return json({ error: "Invalid account, site, or page." }, 400);
         }
         try {
+          const fresh = url.searchParams.get("fresh") === "1";
           const [result, telemetry] = await Promise.all([
             loadPage(env, id, site, Number(page)),
-            loadAccountTelemetry(env, id, site).catch(() => null),
+            (fresh
+              ? loadAccountTelemetry(env, id, site, fetch, { fresh: true })
+              : loadAccountTelemetry(env, id, site)
+            ).catch(() => null),
           ]);
           if (!result) return json({ error: "Account or site unavailable." }, 404);
           return json(telemetry?.configured ? { ...result, telemetry } : result);
