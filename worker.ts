@@ -1,3 +1,5 @@
+import { runWithTelemetryContext } from "./lib/studio/telemetry.server";
+
 export { WriterJobs } from "./features/writer-workspace/background-writer-do";
 
 let openNextHandlerPromise:
@@ -14,7 +16,9 @@ function getOpenNextHandler() {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
-    const handler = await getOpenNextHandler();
-    return handler.fetch(request, env, ctx);
+    return runWithTelemetryContext(request, env, async () => {
+      const handler = await getOpenNextHandler();
+      return handler.fetch(request, env, ctx);
+    });
   },
 };

@@ -12,6 +12,9 @@
   "ai": {
     "binding": "AI"
   },
+  "analytics_engine_datasets": [
+    { "binding": "STUDIO_TELEMETRY", "dataset": "doitwithai_studio_telemetry" }
+  ],
   "durable_objects": {
     "bindings": [{ "name": "WRITER_JOBS", "class_name": "WriterJobs" }]
   },
@@ -23,6 +26,9 @@
     "ai": {
       "binding": "AI"
     },
+    "analytics_engine_datasets": [
+      { "binding": "STUDIO_TELEMETRY", "dataset": "doitwithai_studio_telemetry" }
+    ],
     "durable_objects": {
       "bindings": [{ "name": "WRITER_JOBS", "class_name": "WriterJobs" }]
     },

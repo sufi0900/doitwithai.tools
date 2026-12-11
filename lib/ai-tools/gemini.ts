@@ -1,3 +1,4 @@
+import { recordLlmTelemetry } from "@/lib/studio/telemetry.server";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { compactOutputSchema } from "./compact-schema";
@@ -281,11 +282,19 @@ async function generateGemini<T>(
         }
         const payload = (await readBoundedJson(response, 500_000)) as {
           promptFeedback?: { blockReason?: string };
+          usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
           candidates?: Array<{
             finishReason?: string;
             content?: { parts?: Array<{ text?: string; thought?: boolean }> };
           }>;
         };
+        recordLlmTelemetry({
+          provider: "gemini",
+          model: targetModel,
+          promptTokens: payload.usageMetadata?.promptTokenCount,
+          completionTokens: payload.usageMetadata?.candidatesTokenCount,
+          ok: true,
+        });
         const candidate = payload.candidates?.[0];
         const blockedReasons = new Set([
           "SAFETY",

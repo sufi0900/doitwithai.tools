@@ -1,3 +1,4 @@
+import { recordLlmTelemetry } from "@/lib/studio/telemetry.server";
 /**
  * 4-Tier Multi-Key AI Failover Router
  * File: lib/ai/multi-model-router.ts
@@ -118,6 +119,7 @@ async function runProviderChain<T>(
             candidates?: Array<{
               content?: { parts?: Array<{ text?: string; thought?: boolean }> };
             }>;
+            usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
           };
           const rawText = payload.candidates?.[0]?.content?.parts
             ?.filter((p) => !p.thought)
@@ -126,6 +128,13 @@ async function runProviderChain<T>(
             .trim();
 
           if (rawText) {
+            recordLlmTelemetry({
+              provider: "gemini",
+              model: geminiModel,
+              promptTokens: payload.usageMetadata?.promptTokenCount,
+              completionTokens: payload.usageMetadata?.candidatesTokenCount,
+              ok: true,
+            });
             return {
               data: parseRaw(rawText),
               providerUsed: `Tier 1 · Google Gemini (${geminiModel}, Key #${i + 1})`,
@@ -181,9 +190,17 @@ async function runProviderChain<T>(
       if (response.ok) {
         const payload = (await response.json()) as {
           choices?: Array<{ message?: { content?: string } }>;
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
         };
         const rawText = payload.choices?.[0]?.message?.content?.trim();
         if (rawText) {
+          recordLlmTelemetry({
+            provider: "groq",
+            model: groqModel,
+            promptTokens: payload.usage?.prompt_tokens,
+            completionTokens: payload.usage?.completion_tokens,
+            ok: true,
+          });
           return {
             data: parseRaw(rawText),
             providerUsed: `Tier 2 · Groq LPU (${groqModel}, Key #${i + 1})`,
@@ -237,9 +254,17 @@ async function runProviderChain<T>(
         if (response.ok) {
           const payload = (await response.json()) as {
             choices?: Array<{ message?: { content?: string } }>;
+            usage?: { prompt_tokens?: number; completion_tokens?: number };
           };
           const rawText = payload.choices?.[0]?.message?.content?.trim();
           if (rawText) {
+            recordLlmTelemetry({
+              provider: "openrouter",
+              model: openRouterModel,
+              promptTokens: payload.usage?.prompt_tokens,
+              completionTokens: payload.usage?.completion_tokens,
+              ok: true,
+            });
             return {
               data: parseRaw(rawText),
               providerUsed: `Tier 3 · OpenRouter (${openRouterModel})`,

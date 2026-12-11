@@ -42,7 +42,16 @@ export interface StudioR2Binding {
   delete?: (key: string) => Promise<void>;
 }
 
+export interface StudioAnalyticsEngineBinding {
+  writeDataPoint: (point: {
+    indexes?: string[];
+    blobs?: (string | ArrayBuffer | null)[];
+    doubles?: number[];
+  }) => void;
+}
+
 export interface StudioCloudflareEnv {
+  STUDIO_TELEMETRY?: StudioAnalyticsEngineBinding;
   STUDIO_API_RATELIMIT?: StudioRateLimitBinding;
   WRITER_GENERATE_RATELIMIT?: StudioRateLimitBinding;
   STUDIO_CACHE_KV?: StudioKvBinding;
