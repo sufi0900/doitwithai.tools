@@ -4,10 +4,34 @@ import {
   type StudioAnalyticsEngineBinding,
 } from "@/lib/studio/cloudflare-bindings.server";
 
+export type TelemetryScope = "public" | "studio" | "system";
+
+export type TelemetryCategory =
+  | "articles"
+  | "social"
+  | "studio-ai-chat"
+  | "public-ai-agent"
+  | "public-tools"
+  | "keywords"
+  | "on-page"
+  | "technical"
+  | "off-page"
+  | "email"
+  | "news"
+  | "website-builder"
+  | "image-gen"
+  | "other";
+
+export type TelemetryEventType = "http" | "llm" | "image";
+
 export interface TelemetryRequestContext {
   userId: string;
   routeGroup: string;
   pathname: string;
+  scope: TelemetryScope;
+  category: TelemetryCategory;
+  siteId: string;
+  resourceId: string;
   telemetry?: StudioAnalyticsEngineBinding;
 }
 
@@ -16,8 +40,48 @@ const telemetryAls = new AsyncLocalStorage<TelemetryRequestContext>();
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const RESOURCE_ID_RE = /^[a-zA-Z0-9._:-]{1,64}$/;
+
 const STATIC_EXT_RE =
   /\.(?:css|js|mjs|map|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|mp4|webm|mp3|pdf|xml|txt|json)$/i;
+
+const ALLOWED_CATEGORIES = new Set<TelemetryCategory>([
+  "articles",
+  "social",
+  "studio-ai-chat",
+  "public-ai-agent",
+  "public-tools",
+  "keywords",
+  "on-page",
+  "technical",
+  "off-page",
+  "email",
+  "news",
+  "website-builder",
+  "image-gen",
+  "other",
+]);
+
+export function sanitizeSiteId(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return "";
+  if (trimmed === "brand-free") return "brand-free";
+  return UUID_RE.test(trimmed) ? trimmed : "";
+}
+
+export function sanitizeResourceId(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 64) return "";
+  return RESOURCE_ID_RE.test(trimmed) ? trimmed : "";
+}
+
+export function sanitizeCategory(raw: unknown): TelemetryCategory | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim().toLowerCase() as TelemetryCategory;
+  return ALLOWED_CATEGORIES.has(trimmed) ? trimmed : null;
+}
 
 function decodeBase64UrlToString(input: string): string | null {
   try {
@@ -75,7 +139,7 @@ function extractUserIdFromSupabaseSessionBlob(rawValue: string): string | null {
     if (Array.isArray(parsed) && typeof parsed[0] === "string") {
       return extractSubFromJwt(parsed[0]);
     }
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+    if (parsed && typeof parsed === "object") {
       if (typeof parsed.user?.id === "string" && UUID_RE.test(parsed.user.id)) {
         return parsed.user.id.toLowerCase();
       }
@@ -153,6 +217,9 @@ export function classifyRouteGroup(pathname: string): string {
   if (pathname.startsWith("/api/website-builder/") || pathname.startsWith("/api/projects")) {
     return "builder-api";
   }
+  if (pathname.startsWith("/api/ai-assistant/") || pathname.startsWith("/api/do-it-ai")) {
+    return "public-agent-api";
+  }
   if (pathname.startsWith("/api/ai-tools/")) return "tools-api";
   if (pathname.startsWith("/api/billing/")) return "billing-api";
   if (pathname.startsWith("/api/")) return "other-api";
@@ -160,6 +227,99 @@ export function classifyRouteGroup(pathname: string): string {
   if (pathname.startsWith("/ai-content-writer")) return "writer-page";
   if (pathname.startsWith("/ai-website-builder")) return "builder-page";
   return "web";
+}
+
+export function classifyScopeAndCategory(
+  pathname: string,
+  headerCategory?: TelemetryCategory | null,
+): { scope: TelemetryScope; category: TelemetryCategory; defaultResourceId: string } {
+  // 1. Public AI Agents (Site Assistant & Do It AI public agent)
+  if (pathname.startsWith("/api/ai-assistant/") || pathname.startsWith("/api/do-it-ai")) {
+    const slug = pathname.startsWith("/api/do-it-ai") ? "do-it-ai" : "site-assistant";
+    return { scope: "public", category: "public-ai-agent", defaultResourceId: slug };
+  }
+
+  // 2. Public Free AI Tools
+  if (pathname.startsWith("/api/ai-tools/")) {
+    const toolSlug = sanitizeResourceId(pathname.slice("/api/ai-tools/".length).split("/")[0] || "");
+    return {
+      scope: "public",
+      category: toolSlug === "article-image" ? "image-gen" : "public-tools",
+      defaultResourceId: toolSlug,
+    };
+  }
+
+  // 3. Public standalone blog writer
+  if (pathname.startsWith("/api/blog-writer/")) {
+    return { scope: "public", category: "articles", defaultResourceId: "public-blog-writer" };
+  }
+
+  // 4. Studio AI Copilot
+  if (pathname.startsWith("/api/studio/copilot")) {
+    return { scope: "studio", category: "studio-ai-chat", defaultResourceId: "studio-copilot" };
+  }
+
+  // 5. Writer Workspace (Articles + Article Assistant + Article Images)
+  if (pathname.startsWith("/api/writer-workspace/")) {
+    if (pathname.startsWith("/api/writer-workspace/generate-image")) {
+      return { scope: "studio", category: "image-gen", defaultResourceId: "" };
+    }
+    return { scope: "studio", category: "articles", defaultResourceId: "" };
+  }
+
+  // 6. Website Builder
+  if (
+    pathname.startsWith("/api/website-builder/") ||
+    pathname.startsWith("/api/projects") ||
+    pathname.startsWith("/ai-website-builder")
+  ) {
+    return { scope: "studio", category: "website-builder", defaultResourceId: "" };
+  }
+
+  // 7. Studio Workbenches
+  if (pathname.startsWith("/api/studio/social-generate")) {
+    return {
+      scope: "studio",
+      category: headerCategory === "email" || headerCategory === "news" ? headerCategory : "social",
+      defaultResourceId: "",
+    };
+  }
+  if (pathname.startsWith("/api/studio/discover-keywords") || pathname.startsWith("/api/studio/cloud/keywords")) {
+    return { scope: "studio", category: "keywords", defaultResourceId: "" };
+  }
+  if (pathname.startsWith("/api/studio/on-page-v2") || pathname.startsWith("/api/studio/seo-audit")) {
+    return { scope: "studio", category: "on-page", defaultResourceId: "" };
+  }
+  if (pathname.startsWith("/api/studio/technical-v2")) {
+    return { scope: "studio", category: "technical", defaultResourceId: "" };
+  }
+  if (
+    pathname.startsWith("/api/studio/off-page-v2") ||
+    pathname.startsWith("/api/studio/external-links") ||
+    pathname.startsWith("/api/studio/internal-links") ||
+    pathname.startsWith("/api/studio/cloud/outreach")
+  ) {
+    return { scope: "studio", category: "off-page", defaultResourceId: "" };
+  }
+  if (pathname.startsWith("/api/studio/") || pathname.startsWith("/studio")) {
+    return { scope: "studio", category: headerCategory || "other", defaultResourceId: "" };
+  }
+  if (pathname.startsWith("/ai-content-writer")) {
+    return { scope: "studio", category: "articles", defaultResourceId: "" };
+  }
+
+  // 8. System / Billing / Webhooks
+  if (
+    pathname.startsWith("/api/billing/") ||
+    pathname.startsWith("/api/founder-hub/") ||
+    pathname.startsWith("/api/sanity-") ||
+    pathname.startsWith("/api/cache") ||
+    pathname.startsWith("/api/unified-cache")
+  ) {
+    return { scope: "system", category: "other", defaultResourceId: "" };
+  }
+
+  return { scope: "public", category: headerCategory || "other", defaultResourceId: "" };
 }
 
 export function normalizeTelemetryPath(pathname: string): string {
@@ -211,12 +371,13 @@ export function estimateLlmUsdMicros(
   const m = (model || "").toLowerCase();
   const prov = (provider || "").toLowerCase();
 
-  // Approximate USD per 1M tokens -> micros = tokens * (usdPer1M)
-  // Example: $0.15 / 1M tokens = 0.15 micros per token
   let inRate = 0.15;
   let outRate = 0.6;
 
-  if (prov === "openrouter" && m.includes(":free")) {
+  if (prov === "cloudflare-ai" || prov === "cloudflare-free") {
+    inRate = 0;
+    outRate = 0;
+  } else if (prov === "openrouter" && m.includes(":free")) {
     inRate = 0;
     outRate = 0;
   } else if (m.includes("flash-lite")) {
@@ -269,6 +430,21 @@ export async function runWithTelemetryContext<T>(
   const trackHttp = shouldTrackHttpRequest(pathname, method);
   const userId = trackHttp ? extractUserIdFromRequest(request) : "anonymous";
   const routeGroup = classifyRouteGroup(pathname);
+  const headerCategory = sanitizeCategory(request.headers.get("x-studio-category"));
+  const { scope, category, defaultResourceId } = classifyScopeAndCategory(
+    pathname,
+    headerCategory,
+  );
+  const siteId = sanitizeSiteId(
+    request.headers.get("x-studio-site-id") || url.searchParams.get("siteId"),
+  );
+  const resourceId =
+    sanitizeResourceId(
+      request.headers.get("x-studio-resource-id") ||
+        url.searchParams.get("projectId") ||
+        url.searchParams.get("articleId"),
+    ) || defaultResourceId;
+
   const telemetry =
     env && typeof env === "object"
       ? (env as { STUDIO_TELEMETRY?: StudioAnalyticsEngineBinding }).STUDIO_TELEMETRY
@@ -278,6 +454,10 @@ export async function runWithTelemetryContext<T>(
     userId,
     routeGroup,
     pathname: normalizeTelemetryPath(pathname),
+    scope,
+    category,
+    siteId,
+    resourceId,
     telemetry,
   };
 
@@ -309,12 +489,50 @@ export async function runWithTelemetryContext<T>(
             "",
             statusBucket,
             method,
+            ctx.scope,
+            ctx.category,
+            ctx.siteId,
+            ctx.resourceId,
           ],
           doubles: [1, statusCode, durationMs, 0, 0, 0],
         });
       }
     }
   });
+}
+
+/**
+ * Wraps background execution (such as Durable Object WriterJobs alarms) with
+ * full user/site/article telemetry context so nested LLM & image calls are
+ * attributed accurately even outside the worker.ts HTTP fetch lifecycle.
+ */
+export async function runWithTelemetryScope<T>(
+  override: {
+    userId?: string;
+    scope?: TelemetryScope;
+    category?: TelemetryCategory;
+    siteId?: string;
+    resourceId?: string;
+    routeGroup?: string;
+    pathname?: string;
+    telemetry?: StudioAnalyticsEngineBinding;
+  },
+  fn: () => Promise<T>,
+): Promise<T> {
+  const parent = telemetryAls.getStore();
+  const rawUserId = override.userId || parent?.userId || "anonymous";
+  const userId = UUID_RE.test(rawUserId) ? rawUserId.toLowerCase() : "anonymous";
+  const ctx: TelemetryRequestContext = {
+    userId,
+    routeGroup: override.routeGroup || parent?.routeGroup || "writer-api",
+    pathname: normalizeTelemetryPath(override.pathname || parent?.pathname || "/api/writer-workspace/jobs"),
+    scope: override.scope || parent?.scope || "studio",
+    category: override.category || parent?.category || "articles",
+    siteId: sanitizeSiteId(override.siteId) || parent?.siteId || "",
+    resourceId: sanitizeResourceId(override.resourceId) || parent?.resourceId || "",
+    telemetry: override.telemetry || parent?.telemetry,
+  };
+  return telemetryAls.run(ctx, fn);
 }
 
 export interface LlmTelemetryInput {
@@ -327,11 +545,17 @@ export interface LlmTelemetryInput {
   routeGroup?: string;
   action?: string;
   userId?: string;
+  scope?: TelemetryScope;
+  category?: TelemetryCategory;
+  siteId?: string;
+  resourceId?: string;
+  eventType?: TelemetryEventType;
 }
 
 /**
- * Fail-open LLM telemetry emitter. Automatically inherits userId, route path,
- * and STUDIO_TELEMETRY binding from AsyncLocalStorage (zero manual threading).
+ * Fail-open LLM / AI telemetry emitter. Automatically inherits userId, scope,
+ * category, siteId, resourceId, route path, and STUDIO_TELEMETRY binding from
+ * AsyncLocalStorage (zero manual threading).
  */
 export function recordLlmTelemetry(input: LlmTelemetryInput): void {
   try {
@@ -347,18 +571,28 @@ export function recordLlmTelemetry(input: LlmTelemetryInput): void {
     const durationMs = Math.max(0, Math.round(Number(input.durationMs) || 0));
     const ok = input.ok !== false;
     const usdMicros = estimateLlmUsdMicros(provider, model, promptTokens, completionTokens);
+    const eventType: TelemetryEventType = input.eventType || "llm";
+    const scope: TelemetryScope = input.scope || store?.scope || "studio";
+    const category: TelemetryCategory =
+      sanitizeCategory(input.category) || store?.category || "other";
+    const siteId = sanitizeSiteId(input.siteId) || store?.siteId || "";
+    const resourceId = sanitizeResourceId(input.resourceId) || store?.resourceId || "";
 
     const point = {
       indexes: [userId],
       blobs: [
-        "llm",
+        eventType,
         userId,
         routeGroup,
         action,
         provider,
         model,
         ok ? "ok" : "error",
-        "LLM",
+        eventType === "image" ? "IMAGE" : "LLM",
+        scope,
+        category,
+        siteId,
+        resourceId,
       ],
       doubles: [1, ok ? 200 : 500, durationMs, promptTokens, completionTokens, usdMicros],
     };

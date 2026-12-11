@@ -1,3 +1,4 @@
+import { recordLlmTelemetry } from "@/lib/studio/telemetry.server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 /**
@@ -366,39 +367,64 @@ export async function generateCloudflareWorkersImage({
   width?: number;
   height?: number;
 }): Promise<CloudflareImageOutput> {
+  const startedAt = Date.now();
   const aiBinding = getCloudflareAiBinding();
-  if (aiBinding) {
-    return runWithModelFallback(preferredModel, (modelId) =>
-      runNativeCloudflareAiBinding({
-        ai: aiBinding,
-        modelId,
-        prompt,
-        width,
-        height,
-      }),
-    );
+  try {
+    let result: CloudflareImageOutput;
+    if (aiBinding) {
+      result = await runWithModelFallback(preferredModel, (modelId) =>
+        runNativeCloudflareAiBinding({
+          ai: aiBinding,
+          modelId,
+          prompt,
+          width,
+          height,
+        }),
+      );
+    } else {
+      const accountId = readCloudflareRuntimeEnv(["CLOUDFLARE_ACCOUNT_ID"]);
+      const apiToken = readCloudflareRuntimeEnv([
+        "CLOUDFLARE_AI_API_TOKEN",
+        "CLOUDFLARE_API_TOKEN",
+      ]);
+
+      if (!accountId || !apiToken) {
+        throw new Error(
+          "Cloudflare Workers AI credentials missing. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_API_TOKEN in environment variables.",
+        );
+      }
+
+      result = await runWithModelFallback(preferredModel, (modelId) =>
+        runSingleCloudflareModel({
+          accountId,
+          apiToken,
+          modelId,
+          prompt,
+          width,
+          height,
+        }),
+      );
+    }
+    recordLlmTelemetry({
+      provider: "cloudflare-ai",
+      model: result.modelUsed,
+      durationMs: Date.now() - startedAt,
+      ok: true,
+      action: "cloudflare-image",
+      category: "image-gen",
+      eventType: "image",
+    });
+    return result;
+  } catch (error) {
+    recordLlmTelemetry({
+      provider: "cloudflare-ai",
+      model: ALLOWED_CLOUDFLARE_FREE_IMAGE_MODELS[preferredModel] || preferredModel,
+      durationMs: Date.now() - startedAt,
+      ok: false,
+      action: "cloudflare-image",
+      category: "image-gen",
+      eventType: "image",
+    });
+    throw error;
   }
-
-  const accountId = readCloudflareRuntimeEnv(["CLOUDFLARE_ACCOUNT_ID"]);
-  const apiToken = readCloudflareRuntimeEnv([
-    "CLOUDFLARE_AI_API_TOKEN",
-    "CLOUDFLARE_API_TOKEN",
-  ]);
-
-  if (!accountId || !apiToken) {
-    throw new Error(
-      "Cloudflare Workers AI credentials missing. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_API_TOKEN in environment variables.",
-    );
-  }
-
-  return runWithModelFallback(preferredModel, (modelId) =>
-    runSingleCloudflareModel({
-      accountId,
-      apiToken,
-      modelId,
-      prompt,
-      width,
-      height,
-    }),
-  );
 }
