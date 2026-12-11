@@ -11,7 +11,7 @@ const updateSchema = z.object({
 
 export async function GET(request: Request) {
   const auth = await getAuthenticatedStudioSupabase(request);
-  if (!auth.ok) {
+  if (auth.ok === false) {
     return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
   }
 
@@ -59,7 +59,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const auth = await getAuthenticatedStudioSupabase(request);
-  if (!auth.ok) {
+  if (auth.ok === false) {
     return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
   }
 

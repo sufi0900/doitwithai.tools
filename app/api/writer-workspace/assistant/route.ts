@@ -375,8 +375,8 @@ export async function POST(request: Request) {
         extraFlags,
         contextMeta: {
           articleTitle: body.title?.slice(0, 120) || null,
-          hasProposedChange: Boolean(result.change),
-          sourceCount: Array.isArray(result.sources) ? result.sources.length : 0,
+          hasProposedChange: Boolean("change" in result && result.change),
+          sourceCount: "sources" in result && Array.isArray(result.sources) ? result.sources.length : 0,
         },
       });
     };
