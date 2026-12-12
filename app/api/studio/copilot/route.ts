@@ -187,7 +187,35 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = requestSchema.parse(await request.json());
+    const rawJson = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const sanitizedPayload: Record<string, unknown> = {
+      ...rawJson,
+      message: typeof rawJson.message === "string" ? rawJson.message.trim().slice(0, 2500) : "",
+      ...(typeof rawJson.threadSummary === "string"
+        ? { threadSummary: rawJson.threadSummary.slice(0, 1000) }
+        : {}),
+      history: Array.isArray(rawJson.history)
+        ? rawJson.history.slice(-8).map((item: unknown) => {
+            const rec = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+            return {
+              role: rec.role === "assistant" ? "assistant" : "user",
+              content: typeof rec.content === "string" ? rec.content.slice(0, 3900) : "",
+            };
+          })
+        : [],
+      ...(rawJson.selectedItemContext && typeof rawJson.selectedItemContext === "object"
+        ? {
+            selectedItemContext: {
+              ...(rawJson.selectedItemContext as Record<string, unknown>),
+              content:
+                typeof (rawJson.selectedItemContext as Record<string, unknown>).content === "string"
+                  ? ((rawJson.selectedItemContext as Record<string, unknown>).content as string).slice(0, 3900)
+                  : "",
+            },
+          }
+        : {}),
+    };
+    const body = requestSchema.parse(sanitizedPayload);
     capturedQuery = body.message;
     const copilotQuota = await consumeStudioQuotaOrReject({
       userId: auth.userId,
@@ -466,9 +494,11 @@ Strict Rules:
     });
   } catch (err) {
     const errMsg =
-      err instanceof Error
-        ? err.message
-        : "DoIt AI could not complete that reply.";
+      err instanceof z.ZodError
+        ? "Your message or chat context was too long or incomplete. Please shorten your prompt and try again."
+        : err instanceof Error
+          ? err.message
+          : "DoIt AI could not complete that reply.";
     if (capturedQuery) {
       logAiAgentTurn({
         agentType: "studio_ai",
