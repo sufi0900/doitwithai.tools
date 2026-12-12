@@ -468,7 +468,7 @@ export async function enforceSocialChannelAllowance(params: {
 
   const normalizedPlatform = params.platform.trim();
   const current = snapshot.selectedSocialChannels;
-  if (current.includes(normalizedPlatform)) {
+  if (current.some((c) => c.trim().toLowerCase() === normalizedPlatform.toLowerCase())) {
     return {
       allowed: true,
       planTier: snapshot.planTier,
@@ -478,6 +478,16 @@ export async function enforceSocialChannelAllowance(params: {
   }
 
   if (current.length < maxChannels) {
+    // Do not permanently claim a channel slot if the user already exhausted their monthly social post quota
+    const socialLimit = getStudioActionLimit(snapshot.planTier, "social_post");
+    if (socialLimit >= 0 && snapshot.usage.social_posts >= socialLimit) {
+      return {
+        allowed: true,
+        planTier: snapshot.planTier,
+        selectedChannels: current,
+        maxChannels,
+      };
+    }
     const next = [...current, normalizedPlatform];
     const admin = getStudioServiceRoleClient();
     if (admin) {

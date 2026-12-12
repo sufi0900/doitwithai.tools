@@ -4,6 +4,8 @@ import { runCombinedSiteSnapshot } from "@/lib/studio/site-snapshot.server";
 import {
   enforceStudioQuota,
 } from "@/lib/studio/quotas.server";
+import { STUDIO_PLAN_POLICIES, getNextUpgradeTier } from "@/lib/billing/studio-plans";
+import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 import {
   STUDIO_SECURITY_HEADERS,
   assertSafePublicUrl,
@@ -67,6 +69,38 @@ export async function POST(request: Request) {
         400,
         { retryable: false },
       );
+    }
+
+    // Enforce plan website slot cap BEFORE crawling or burning AI tokens on a net-new domain
+    const billingSnap = await getStudioQuotaSnapshotForUser(auth.userId);
+    const maxSites = billingSnap.policy.limits.maxSites;
+    if (billingSnap.enforcementEnabled && billingSnap.planTier !== "unlimited" && maxSites > 0) {
+      const { data: existingSites } = await auth.supabase
+        .from("studio_sites")
+        .select("id, url")
+        .eq("user_id", auth.userId);
+      const siteList = existingSites ?? [];
+      const alreadyConnected = siteList.some(
+        (s) => typeof s.url === "string" && s.url.trim().toLowerCase() === safeUrl.origin.toLowerCase(),
+      );
+      if (!alreadyConnected && siteList.length >= maxSites) {
+        const upgradeTarget = getNextUpgradeTier(billingSnap.planTier) ?? "pro";
+        const limitMsg = `Your ${billingSnap.policy.label} plan includes ${maxSites} website/profile slot${maxSites === 1 ? "" : "s"}. Upgrade to ${STUDIO_PLAN_POLICIES[upgradeTarget].label} to connect more websites.`;
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "SITE_LIMIT_REACHED",
+            error: limitMsg,
+            message: limitMsg,
+            retryable: false,
+            quotaExceeded: true,
+            upgradeTarget,
+            used: siteList.length,
+            limit: maxSites,
+          },
+          { status: 403, headers: STUDIO_SECURITY_HEADERS },
+        );
+      }
     }
 
     const quota = await enforceStudioQuota({

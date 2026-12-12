@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { consumeStudioQuotaOrReject, isStudioBillingEnforcementActive } from "@/lib/billing/studio-entitlements.server";
 import {
   buildDeterministicTermInsertions,
   type MissingTermsSuggestion,
@@ -171,6 +173,35 @@ export async function POST(request: Request) {
     "";
 
   if (!deterministicOnly && apiKey) {
+    const auth = await getAuthenticatedStudioSupabase(request);
+    if ("reason" in auth) {
+      if (isStudioBillingEnforcementActive()) {
+        return NextResponse.json(
+          { ok: false, code: "UNAUTHORIZED", error: auth.reason || "Sign in to run AI SEO term fixes." },
+          { status: auth.status, headers: PRIVATE_HEADERS },
+        );
+      }
+    } else {
+      const editQuota = await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: "inline_edit",
+      });
+      if (!editQuota.allowed) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: editQuota.reason || "QUOTA_EXCEEDED",
+            error: editQuota.message,
+            quotaExceeded: true,
+            upgradeTarget: editQuota.upgradeTarget,
+            used: editQuota.used,
+            limit: editQuota.limit,
+            periodEnd: editQuota.periodEnd,
+          },
+          { status: editQuota.httpStatus, headers: PRIVATE_HEADERS },
+        );
+      }
+    }
     try {
       const suggestion = await generateNaturalTermBlockWithGemini(
         articleTitle,

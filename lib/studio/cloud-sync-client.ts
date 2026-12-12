@@ -100,7 +100,7 @@ export async function studioCloudKeywords(): Promise<CloudKeywordPageResponse["i
 
 export async function syncSiteToCloud(
   site: ConnectedStudioSite,
-): Promise<{ synced: boolean; cloudSiteId?: string }> {
+): Promise<{ synced: boolean; cloudSiteId?: string; errorCode?: string; errorMessage?: string; status?: number }> {
   const token = await getStudioAccessToken();
   if (!token) return { synced: false };
 
@@ -152,7 +152,14 @@ export async function syncSiteToCloud(
     },
   );
 
-  if ("error" in res) return { synced: false };
+  if ("error" in res) {
+    return {
+      synced: false,
+      errorCode: res.error.code,
+      errorMessage: res.error.message,
+      status: res.error.status,
+    };
+  }
   return { synced: true, cloudSiteId: res.data.site?.id };
 }
 
