@@ -8,11 +8,13 @@ import {
   withHardTimeout,
   wrapResilientGatewayClient,
 } from "@/lib/studio/writer-kv-resilience.server";
+import { chargeArticleQuotaInDurableObject } from "@/lib/billing/studio-quota-do.server";
 import {
   appendWriterJobLog,
   isWriterJobActive,
   isWriterJobPending,
   summarizeWriterJob,
+  writerProgress,
   type WriterJobLogEntry,
   type WriterJobStatus,
   type WriterJobSummary,
@@ -434,6 +436,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       job.subStep,
       resolvedMeta,
       job.scheduledFor,
+      { quotaCharged: job.quotaCharged, quotaChargedAt: job.quotaChargedAt },
     );
     const checkpoint = this.storage.put({
       [jobKey(job.projectId)]: { ...job, ...summary, project },
@@ -501,6 +504,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           nextSubStep,
           undefined,
           undefined,
+          { quotaCharged: target.quotaCharged, quotaChargedAt: target.quotaChargedAt },
         ),
         project: queuedProject,
         status: "queued",
@@ -602,9 +606,21 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     const scheduledFor = scheduledMs !== null ? new Date(scheduledMs).toISOString() : undefined;
     const queued = patchWorkspace(project, { run: { ...workspace(project).run, status: "planning", error: undefined } });
     return this.write({
-      ...summarizeWriterJob(queued, initialStatus, step, new Date(now).toISOString(), false, subStep, undefined, scheduledFor),
+      ...summarizeWriterJob(
+        queued,
+        initialStatus,
+        step,
+        new Date(now).toISOString(),
+        false,
+        subStep,
+        undefined,
+        scheduledFor,
+        { quotaCharged: existing?.quotaCharged, quotaChargedAt: existing?.quotaChargedAt },
+      ),
       project: queued, owner, forceOutline, runAfter,
       ...(scheduledFor ? { scheduledFor } : {}),
+      ...(existing?.quotaCharged ? { quotaCharged: true } : {}),
+      ...(existing?.quotaChargedAt ? { quotaChargedAt: existing.quotaChargedAt } : {}),
       attempts: 0, revision: (existing?.revision ?? 0) + 1,
     }, queued, scheduledMs !== null ? scheduledMs : now + 100);
   }
@@ -745,8 +761,8 @@ export class WriterJobs extends DurableObject implements WriterJobService {
             subStep: next.nextSubStep,
             status: next.status,
             attempts: 0,
+            runAfter: runAfter ?? now,
             logs,
-            ...(runAfter !== undefined ? { runAfter } : {}),
           },
           next.project,
           runAfter,
@@ -1045,8 +1061,83 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           latencyMs,
           ...(cacheHit ? { detail: "edge cache hit" } : {}),
         });
+        let quotaCharged = Boolean(latestSaved?.quotaCharged ?? job.quotaCharged);
+        let quotaChargedAt = latestSaved?.quotaChargedAt ?? job.quotaChargedAt;
+        let nextLogs = logs;
+        const nextProgress = writerProgress(
+          current.current,
+          nextStep,
+          status === "done",
+          nextSubStep,
+        );
+
+        // Strict 50% threshold billing rule:
+        // - Pausing or stopping before 50% consumes 0 article credits.
+        // - Crossing >= 50% (or completing) charges strictly 1 credit once per projectId.
+        // - Subsequent resumes, refreshes, retries, or re-opens NEVER double-charge.
+        if (!quotaCharged && (nextProgress >= 50 || status === "done")) {
+          const charge = await chargeArticleQuotaInDurableObject({
+            env: this.runtimeEnv,
+            userId: job.owner,
+            domain: current.current.brandSiteUrl || null,
+          });
+          if (charge.allowed) {
+            quotaCharged = true;
+            quotaChargedAt = new Date(now).toISOString();
+            nextLogs = appendWriterJobLog(nextLogs, {
+              ts: quotaChargedAt,
+              step: activeSubStep,
+              level: "info",
+              event: "article_quota_charged_50pct",
+              detail: `Article credit counted at ${nextProgress}% progress (${charge.used}/${charge.limit})`,
+            });
+          } else {
+            const limitMessage =
+              charge.message ||
+              "Monthly article quota reached. Upgrade your plan to finish this article.";
+            nextLogs = appendWriterJobLog(nextLogs, {
+              ts: new Date(now).toISOString(),
+              step: activeSubStep,
+              level: "warn",
+              event: "quota_exceeded_at_50pct",
+              detail: limitMessage,
+            });
+            await this.write(
+              {
+                ...job,
+                step: nextStep,
+                subStep: nextSubStep,
+                status: "paused",
+                attempts: 0,
+                runAfter: now,
+                logs: nextLogs,
+              },
+              patchWorkspace(current.current, {
+                run: {
+                  ...workspace(current.current).run,
+                  status: "paused",
+                  error: limitMessage,
+                },
+              }),
+              undefined,
+              telemetry,
+            );
+            return;
+          }
+        }
+
         await this.write(
-          { ...job, step: nextStep, subStep: nextSubStep, status, attempts: 0, runAfter, logs },
+          {
+            ...job,
+            step: nextStep,
+            subStep: nextSubStep,
+            status,
+            attempts: 0,
+            runAfter,
+            logs: nextLogs,
+            ...(quotaCharged ? { quotaCharged: true } : {}),
+            ...(quotaChargedAt ? { quotaChargedAt } : {}),
+          },
           current.current,
           status === "queued" ? runAfter : undefined,
           telemetry,
