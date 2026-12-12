@@ -1357,6 +1357,27 @@ export default function StudioKeywordsClient() {
                             {articleCount} articles
                           </Link>
                         )}
+                        {(() => {
+                          void campaignsVersion;
+                          const socialLocked = Object.keys(
+                            getLockedSocialPlatformsForKeyword(
+                              item.keyword,
+                              activeSite?.id,
+                            ),
+                          ).length;
+                          if (socialLocked === 0) return null;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => openSocialModalForKeyword(item)}
+                              title={`${socialLocked} social platform${socialLocked === 1 ? "" : "s"} locked`}
+                              className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-medium text-amber-700 hover:underline dark:text-amber-300/90"
+                            >
+                              <Lock size={9.5} />
+                              <span>{socialLocked}/{STUDIO_SOCIAL_CHANNELS.length} social</span>
+                            </button>
+                          );
+                        })()}
                       </td>
                       {!isCustomWorkspace && (
                         <td className="whitespace-nowrap px-3 py-3">
@@ -1378,27 +1399,9 @@ export default function StudioKeywordsClient() {
                       )}
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         {(() => {
-                          void campaignsVersion;
-                          const lockedCount = Object.keys(
-                            getLockedSocialPlatformsForKeyword(
-                              item.keyword,
-                              activeSite?.id,
-                            ),
-                          ).length;
                           const isMenuOpen = openActionMenu?.item.id === item.id;
                           return (
-                            <div className="inline-flex items-center justify-end gap-1.5">
-                              {lockedCount > 0 && (
-                                <button
-                                  type="button"
-                                  onClick={() => openSocialModalForKeyword(item)}
-                                  title={`${lockedCount} social platform${lockedCount === 1 ? "" : "s"} generated`}
-                                  className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:border-emerald-400/30 dark:text-emerald-300"
-                                >
-                                  <Share2 size={10} />
-                                  <span>{lockedCount}</span>
-                                </button>
-                              )}
+                            <div className="inline-flex items-center justify-end">
                               <button
                                 type="button"
                                 aria-label={`Actions for ${item.keyword}`}
@@ -1900,11 +1903,12 @@ export default function StudioKeywordsClient() {
               className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
             >
               <span className="inline-flex items-center gap-2">
-                <Share2 size={13} className="text-emerald-500" />
+                <Share2 size={13} className="text-[#4F6BFF]" />
                 <span>Generate Social Post(s)</span>
               </span>
               {lockedCount > 0 && (
-                <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
+                  <Lock size={9} />
                   {lockedCount}/{STUDIO_SOCIAL_CHANNELS.length}
                 </span>
               )}
@@ -2049,7 +2053,7 @@ export default function StudioKeywordsClient() {
                       </button>
                     )}
                     {lockedCount > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300">
                         <Lock size={11} />
                         {lockedCount} Locked
                       </span>
@@ -2092,7 +2096,7 @@ export default function StudioKeywordsClient() {
                         }}
                         className={`flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 transition ${
                           isLocked
-                            ? "border-emerald-500/30 bg-emerald-500/[0.06] dark:border-emerald-400/25 dark:bg-emerald-500/[0.08]"
+                            ? "border-slate-200/90 bg-slate-100/75 dark:border-white/[0.08] dark:bg-white/[0.03]"
                             : isSelected
                               ? "cursor-pointer border-[#4F6BFF] bg-[#4F6BFF]/[0.08] ring-1 ring-[#4F6BFF]/30 dark:border-[#6C83FF] dark:bg-[#4F6BFF]/[0.14]"
                               : "cursor-pointer border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70 dark:border-white/[0.08] dark:bg-[#161A23] dark:hover:border-white/[0.18]"
@@ -2114,9 +2118,9 @@ export default function StudioKeywordsClient() {
 
                         {isLocked ? (
                           <div className="flex shrink-0 items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300">
                               <Lock size={10} />
-                              Generated ✓
+                              Locked
                             </span>
                             <Link
                               href={`/studio/social?channel=${encodeURIComponent(
@@ -2125,7 +2129,7 @@ export default function StudioKeywordsClient() {
                                 lockedCampaignId!,
                               )}&mode=workbench`}
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-0.5 rounded-md border border-emerald-500/30 bg-white px-2 py-0.5 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:bg-[#1B1F27] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                              className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 transition hover:border-[#4F6BFF]/40 hover:text-[#4F6BFF] dark:border-white/10 dark:bg-[#1B1F27] dark:text-slate-200 dark:hover:border-[#6C83FF]/50 dark:hover:text-[#8DA2FF]"
                             >
                               <span>Open</span>
                               <ExternalLink size={9} />
