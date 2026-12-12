@@ -1,5 +1,6 @@
 "use client";
 
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -44,10 +45,12 @@ import {
 } from "@/lib/studio/article-library";
 import {
   buildSocialInfographicConfigFromProject,
+  buildStandaloneCampaignSource,
   channelStatusKey,
   deleteStandaloneCampaign,
   getChannelStatusMap,
   getStudioSocialChannelMeta,
+  isSourceVisibleOnChannel,
   loadStudioCampaignSources,
   saveStandaloneCampaign,
   setChannelAssetStatus,
@@ -57,6 +60,7 @@ import {
   type ChannelAssetStatus,
   type StudioSocialCampaignSource,
 } from "@/lib/studio/social-infographic-bridge";
+import { saveStructuredSocialRecord } from "@/lib/studio/structured-social-store";
 import {
   loadStudioState,
   subscribeStudioState,
@@ -153,6 +157,9 @@ export default function StudioSocialClient() {
   const [newKeyword, setNewKeyword] = useState("");
   const [newHeadline, setNewHeadline] = useState("");
   const [newAngle, setNewAngle] = useState("");
+  const [creatingStandalone, setCreatingStandalone] = useState(false);
+  const [creatingStep, setCreatingStep] = useState("");
+  const [creatorError, setCreatorError] = useState("");
 
   // Active workbench visual & copy controls
   const [templateId, setTemplateId] = useState<number>(
@@ -269,10 +276,27 @@ export default function StudioSocialClient() {
     };
   }, [activeSite?.id, activeSite, articleIdParam]);
 
+  // Articles appear on every platform; standalone posts only appear on their target platform(s)
+  const channelSources = useMemo(
+    () => sources.filter((src) => isSourceVisibleOnChannel(src, channel)),
+    [sources, channel],
+  );
+
+  useEffect(() => {
+    if (loading) return;
+    setSelectedSourceId((prev) => {
+      if (articleIdParam && channelSources.some((s) => s.id === articleIdParam)) {
+        return articleIdParam;
+      }
+      if (prev && channelSources.some((s) => s.id === prev)) return prev;
+      return channelSources[0]?.id || "";
+    });
+  }, [channel, channelSources, articleIdParam, loading]);
+
   const selectedSource = useMemo(
     () =>
-      sources.find((s) => s.id === selectedSourceId) || null,
-    [sources, selectedSourceId],
+      channelSources.find((s) => s.id === selectedSourceId) || null,
+    [channelSources, selectedSourceId],
   );
 
   const selectedDraft = useMemo(() => {
@@ -379,7 +403,7 @@ export default function StudioSocialClient() {
     const isPortrait = ["Instagram", "LinkedIn", "Pinterest", "Threads"].includes(
       channel,
     );
-    return sources.slice(0, 3).map((src, idx) => {
+    return channelSources.slice(0, 3).map((src, idx) => {
       const stylePreset =
         SOCIAL_INFOGRAPHIC_STYLES[idx % SOCIAL_INFOGRAPHIC_STYLES.length]!;
       const tplId =
@@ -406,20 +430,20 @@ export default function StudioSocialClient() {
           statusMap[channelStatusKey(src.id, channel)] || ("ready" as const),
       };
     });
-  }, [sources, channel, channelMeta, activeSite, statusMap]);
+  }, [channelSources, channel, channelMeta, activeSite, statusMap]);
 
   const listingStatusCounts = useMemo(() => {
-    const counts = { all: sources.length, ready: 0, customized: 0, posted: 0 };
-    for (const src of sources) {
+    const counts = { all: channelSources.length, ready: 0, customized: 0, posted: 0 };
+    for (const src of channelSources) {
       const st = statusMap[channelStatusKey(src.id, channel)] || "ready";
       counts[st] += 1;
     }
     return counts;
-  }, [sources, statusMap, channel]);
+  }, [channelSources, statusMap, channel]);
 
   const filteredListingSources = useMemo(() => {
     const q = listingSearch.trim().toLowerCase();
-    return sources.filter((src) => {
+    return channelSources.filter((src) => {
       const st = statusMap[channelStatusKey(src.id, channel)] || "ready";
       if (listingStatusFilter !== "all" && st !== listingStatusFilter) {
         return false;
@@ -430,7 +454,7 @@ export default function StudioSocialClient() {
         (src.primaryKeyword || "").toLowerCase().includes(q)
       );
     });
-  }, [sources, statusMap, channel, listingStatusFilter, listingSearch]);
+  }, [channelSources, statusMap, channel, listingStatusFilter, listingSearch]);
 
   const handleSelectChannelListing = (nextChannel: string) => {
     setViewMode("listing");
@@ -465,10 +489,10 @@ export default function StudioSocialClient() {
     router.replace(`/studio/social?channel=${encodeURIComponent(channel)}`);
   };
 
-  const handleCreateStandalone = (e: React.FormEvent) => {
+  const handleCreateStandalone = async (e: React.FormEvent) => {
     e.preventDefault();
     const kw = newKeyword.trim();
-    if (!kw) return;
+    if (!kw || creatingStandalone) return;
     const titleCased = kw.replace(/\b\w/g, (c) => c.toUpperCase());
     const id = `standalone-${Date.now()}`;
     const nowIso = new Date().toISOString();
@@ -476,47 +500,106 @@ export default function StudioSocialClient() {
     const angle =
       newAngle.trim() ||
       `Actionable ${kw} takeaways crafted for ${channelMeta.label}.`;
+    const points = [
+      {
+        title: `Core ${titleCased} Foundation`,
+        detail: `Clarify goals and audience intent before publishing on ${kw}.`,
+        metricValue: "1",
+      },
+      {
+        title: "High-Signal Structure",
+        detail: "Lead with concrete answers, proof points, and clean visuals.",
+        metricValue: "2",
+      },
+      {
+        title: "Avoid Common Pitfalls",
+        detail: `Eliminate generic fluff and focus on real ${kw} examples.`,
+        metricValue: "3",
+      },
+      {
+        title: "Measure & Repurpose",
+        detail: "Turn top performers into carousel decks, shorts, and newsletter hooks.",
+        metricValue: "4",
+      },
+    ];
 
-    saveStandaloneCampaign({
-      id,
-      siteId: activeSite?.id || "general",
-      keyword: kw,
-      title: headline,
-      angle,
-      points: [
-        {
-          title: `Core ${titleCased} Foundation`,
-          detail: `Clarify goals and audience intent before publishing on ${kw}.`,
-          metricValue: "1",
-        },
-        {
-          title: "High-Signal Structure",
-          detail: "Lead with concrete answers, proof points, and clean visuals.",
-          metricValue: "2",
-        },
-        {
-          title: "Avoid Common Pitfalls",
-          detail: `Eliminate generic fluff and focus on real ${kw} examples.`,
-          metricValue: "3",
-        },
-        {
-          title: "Measure & Repurpose",
-          detail: "Turn top performers into carousel decks, shorts, and newsletter hooks.",
-          metricValue: "4",
-        },
-      ],
-      createdAtIso: nowIso,
-      updatedAtIso: nowIso,
-    });
+    setCreatingStandalone(true);
+    setCreatorError("");
+    setCreatingStep(`Crafting platform-native ${channelMeta.shortLabel} copy & hooks...`);
 
-    setCreatorOpen(false);
-    setNewKeyword("");
-    setNewHeadline("");
-    setNewAngle("");
-    handleOpenPostInWorkbench(id);
-    setNotice(
-      `Generated new ${channelMeta.shortLabel} post & 4 infographic styles for "${kw}".`,
-    );
+    try {
+      const campaign = {
+        id,
+        siteId: activeSite?.id || "general",
+        keyword: kw,
+        title: headline,
+        angle,
+        points,
+        targetPlatforms: [channel],
+        createdAtIso: nowIso,
+        updatedAtIso: nowIso,
+      };
+
+      // Pre-generate the structured AI copy upfront so the post opens completely ready
+      try {
+        const res = await authorizedWebsiteFetch("/api/studio/social-generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            platform: channel,
+            title: headline,
+            primaryKeyword: kw,
+            summary: angle,
+            keyTakeaways: points.map((pt) => `${pt.title}: ${pt.detail}`),
+            sectionHeadings: points.map((pt) => pt.title),
+            canonicalUrl: activeSite?.url || undefined,
+            brandName: activeSite?.name || undefined,
+            angleNote: newAngle.trim() || undefined,
+          }),
+        });
+        const json = (await res.json()) as {
+          ok?: boolean;
+          source?: "ai" | "deterministic-fallback";
+          payload?: StructuredSocialPayload;
+        };
+        if (res.ok && json.payload) {
+          saveStructuredSocialRecord(
+            id,
+            channel,
+            json.payload,
+            json.source || "ai",
+            activeSite?.id,
+          );
+        }
+      } catch {
+        // Fallback: save campaign anyway so workbench can retry if needed
+      }
+
+      setCreatingStep(`Saving ${channelMeta.shortLabel} post & rendering 4 infographic styles...`);
+      saveStandaloneCampaign(campaign);
+
+      // Immediately prepend to local state so it appears at the top of the list without reload
+      const newSource = buildStandaloneCampaignSource(campaign, activeSite);
+      setSources((prev) => [newSource, ...prev.filter((s) => s.id !== id)]);
+
+      setCreatorOpen(false);
+      setNewKeyword("");
+      setNewHeadline("");
+      setNewAngle("");
+      handleOpenPostInWorkbench(id);
+      setNotice(
+        `Generated new ${channelMeta.shortLabel} post & 4 infographic styles for "${kw}".`,
+      );
+    } catch (err) {
+      setCreatorError(
+        err instanceof Error
+          ? err.message
+          : `Could not generate ${channelMeta.shortLabel} post. Please try again.`,
+      );
+    } finally {
+      setCreatingStandalone(false);
+      setCreatingStep("");
+    }
   };
 
   const handleSaveCustomization = async () => {
@@ -555,6 +638,10 @@ export default function StudioSocialClient() {
               detail: s.bodyMarkdown,
               metricValue: String(idx + 1),
             })),
+            targetPlatforms:
+              existing.targetPlatforms && existing.targetPlatforms.length > 0
+                ? existing.targetPlatforms
+                : [channel],
             createdAtIso: existing.updatedAtIso,
             updatedAtIso: new Date().toISOString(),
           });
@@ -693,33 +780,64 @@ export default function StudioSocialClient() {
           <input
             type="text"
             required
+            disabled={creatingStandalone}
             value={newKeyword}
             onChange={(e) => setNewKeyword(e.target.value)}
             placeholder="Topic, keyword, or prompt (e.g. technical seo checklist)..."
-            className={`${STUDIO_TOKENS.input} sm:col-span-4`}
+            className={`${STUDIO_TOKENS.input} sm:col-span-4 disabled:opacity-60`}
           />
           <input
             type="text"
+            disabled={creatingStandalone}
             value={newHeadline}
             onChange={(e) => setNewHeadline(e.target.value)}
             placeholder="Optional visual headline..."
-            className={`${STUDIO_TOKENS.input} sm:col-span-4`}
+            className={`${STUDIO_TOKENS.input} sm:col-span-4 disabled:opacity-60`}
           />
           <input
             type="text"
+            disabled={creatingStandalone}
             value={newAngle}
             onChange={(e) => setNewAngle(e.target.value)}
             placeholder="Optional angle or hook..."
-            className={`${STUDIO_TOKENS.input} sm:col-span-2`}
+            className={`${STUDIO_TOKENS.input} sm:col-span-2 disabled:opacity-60`}
           />
           <button
             type="submit"
-            className={`${STUDIO_TOKENS.primaryBtn} sm:col-span-2`}
+            disabled={creatingStandalone}
+            className={`${STUDIO_TOKENS.primaryBtn} sm:col-span-2 disabled:opacity-70`}
           >
-            <Sparkles size={13} />
-            <span>Generate Pack</span>
+            {creatingStandalone ? (
+              <>
+                <Loader2 size={13} className="animate-spin" />
+                <span>Generating…</span>
+              </>
+            ) : (
+              <>
+                <Sparkles size={13} />
+                <span>Generate Pack</span>
+              </>
+            )}
           </button>
         </div>
+
+        {creatingStandalone && (
+          <div className="mt-3 rounded-xl border border-[#4F6BFF]/25 bg-[#4F6BFF]/[0.05] px-3.5 py-2.5 dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/[0.10]">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#3B5BDB] dark:text-[#A5B8FF]">
+              <Loader2 size={14} className="shrink-0 animate-spin" />
+              <span>{creatingStep || `Generating ${channelMeta.shortLabel} pack...`}</span>
+            </div>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
+              <div className="h-full w-2/3 animate-pulse rounded-full bg-gradient-to-r from-[#4F6BFF] via-[#6C83FF] to-emerald-400" />
+            </div>
+          </div>
+        )}
+
+        {creatorError && (
+          <p className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-400">
+            {creatorError}
+          </p>
+        )}
       </form>
     );
   };
@@ -804,7 +922,7 @@ export default function StudioSocialClient() {
             </p>
           )}
 
-          {sources.length === 0 ? (
+          {channelSources.length === 0 ? (
             <div className={`p-10 text-center ${STUDIO_TOKENS.card}`}>
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.04]">
                 <SocialBrandIcon channel={channel} size={20} />
@@ -849,7 +967,7 @@ export default function StudioSocialClient() {
                     </h2>
                   </div>
                   <span className="tabular-nums text-xs text-slate-500 dark:text-slate-400">
-                    Top {featuredCards.length} of {sources.length} posts
+                    Top {featuredCards.length} of {channelSources.length} posts
                   </span>
                 </div>
 
@@ -939,7 +1057,7 @@ export default function StudioSocialClient() {
                 >
                   All {channelMeta.shortLabel} Posts &amp; Articles{" "}
                   <span className="tabular-nums text-slate-500 dark:text-slate-400">
-                    ({sources.length})
+                    ({channelSources.length})
                   </span>
                 </h3>
 
@@ -1102,11 +1220,11 @@ export default function StudioSocialClient() {
               >
                 <ArrowLeft size={13} />
                 <span>
-                  All {channelMeta.shortLabel} Posts ({sources.length})
+                  All {channelMeta.shortLabel} Posts ({channelSources.length})
                 </span>
               </button>
 
-              {sources.length > 0 && (
+              {channelSources.length > 0 && (
                 <div ref={switcherRef} className="relative">
                   <button
                     type="button"
@@ -1132,7 +1250,7 @@ export default function StudioSocialClient() {
                       className="absolute left-0 top-full z-50 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#1B1F27]"
                     >
                       <div className="max-h-72 space-y-0.5 overflow-y-auto">
-                        {sources.map((src) => {
+                        {channelSources.map((src) => {
                           const isCurrent = src.id === selectedSource?.id;
                           const st =
                             statusMap[channelStatusKey(src.id, channel)] ||
