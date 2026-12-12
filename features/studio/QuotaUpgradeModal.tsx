@@ -4,8 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Crown, Loader2, Sparkles, X } from "lucide-react";
-import { setPlanTierOptimistic } from "@/lib/studio/store";
-import type { PlanTierId } from "@/lib/studio/types";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { invalidateStudioQuotaCache } from "@/lib/billing/use-studio-quota";
+
+type PaidPlanId = "starter" | "pro" | "agency";
 
 export default function QuotaUpgradeModal({
   open,
@@ -17,38 +19,33 @@ export default function QuotaUpgradeModal({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [upgradingTier, setUpgradingTier] = useState<PlanTierId | null>(null);
+  const [upgradingTier, setUpgradingTier] = useState<PaidPlanId | null>(null);
 
   if (!open) return null;
 
-  const handleInstantCheckout = async (
-    tier: "pro_creator" | "pro_plus",
-    cycle: "monthly" | "yearly",
-  ) => {
+  const handleCheckout = async (tier: PaidPlanId) => {
     setUpgradingTier(tier);
     try {
-      const res = await fetch("/api/billing/checkout", {
+      const res = await authorizedWebsiteFetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           planTier: tier,
-          billingCycle: cycle,
-          returnPath: "/studio",
+          billingCycle: "monthly",
+          returnPath: "/studio/usage",
         }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         mode?: string;
         checkoutUrl?: string;
-        redirectUrl?: string;
       };
       if (data.mode === "external-checkout" && data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
         return;
       }
-      // Preview Sandbox Checkout unlock
-      setPlanTierOptimistic(tier, cycle);
+      invalidateStudioQuotaCache();
       onClose();
-      router.refresh();
+      router.push("/studio/usage");
     } finally {
       setUpgradingTier(null);
     }
@@ -61,7 +58,7 @@ export default function QuotaUpgradeModal({
       aria-labelledby="quota-upgrade-title"
       className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
     >
-      <div className="relative w-full max-w-2xl rounded-3xl border border-slate-700 bg-[#0F172A] p-6 text-slate-100 shadow-2xl sm:p-8">
+      <div className="relative w-full max-w-3xl rounded-3xl border border-slate-700 bg-[#0F172A] p-6 text-slate-100 shadow-2xl sm:p-8">
         <button
           type="button"
           aria-label="Close upgrade modal"
@@ -80,100 +77,127 @@ export default function QuotaUpgradeModal({
           id="quota-upgrade-title"
           className="mt-3 text-2xl font-extrabold text-white"
         >
-          Upgrade Your DIY Studio Quota
+          Upgrade Your Studio Plan
         </h2>
         <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
           {reason}
         </p>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col justify-between rounded-2xl border border-[#5271FF] bg-[#5271FF]/10 p-5">
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          {/* Starter $9 */}
+          <div className="flex flex-col justify-between rounded-2xl border border-slate-700 bg-slate-900/90 p-5">
             <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#9aabff]">
-                  Pro Creator
-                </span>
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                  Founding Pass $79/yr
-                </span>
-              </div>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
+                Starter
+              </span>
               <p className="mt-2 text-2xl font-black text-white">
-                $12<span className="text-xs font-medium text-slate-400">/month</span>
+                $9<span className="text-xs font-medium text-slate-400">/mo</span>
               </p>
               <ul className="mt-3 space-y-1.5 text-xs text-slate-200">
                 <li className="flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-emerald-400" />
-                  1 connected website + 50 snapshots/day
+                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
+                  1 website · 10 articles/mo
                 </li>
                 <li className="flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-emerald-400" />
-                  20 complete articles/mo + Infographic V5
+                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
+                  30 AI visuals · 3 social channels
                 </li>
                 <li className="flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-emerald-400" />
-                  AI Tool/Blog Website Builder + Prompt Vault
+                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
+                  30 social posts · 100 Copilot msgs
                 </li>
               </ul>
             </div>
-
             <button
               type="button"
               disabled={upgradingTier !== null}
-              onClick={() => void handleInstantCheckout("pro_creator", "yearly")}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-extrabold text-white shadow transition hover:bg-[#4361EE]"
+              onClick={() => void handleCheckout("starter")}
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-3 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-700"
             >
-              {upgradingTier === "pro_creator" ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <Sparkles size={14} />
-              )}
-              <span>Unlock Pro Creator</span>
+              {upgradingTier === "starter" ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+              <span>Upgrade to Starter</span>
             </button>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-700 bg-slate-900/90 p-5">
+          {/* Pro $19 */}
+          <div className="flex flex-col justify-between rounded-2xl border border-[#5271FF] bg-[#5271FF]/12 p-5">
             <div>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-                Pro Plus
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[#9aabff]">
+                  Pro
+                </span>
+                <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                  Most Popular
+                </span>
+              </div>
               <p className="mt-2 text-2xl font-black text-white">
-                $29<span className="text-xs font-medium text-slate-400">/month</span>
+                $19<span className="text-xs font-medium text-slate-400">/mo</span>
               </p>
               <ul className="mt-3 space-y-1.5 text-xs text-slate-200">
                 <li className="flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-emerald-400" />
-                  Up to 5 connected websites
+                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
+                  3 websites · 25 articles/mo
                 </li>
                 <li className="flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-emerald-400" />
-                  50 publish-ready articles/mo + bulk ZIP
+                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
+                  75 AI visuals · All 10 social channels
                 </li>
                 <li className="flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-emerald-400" />
-                  Custom domain CNAME support
+                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
+                  Email Newsletters, Planner &amp; 650+ Prompts
                 </li>
               </ul>
             </div>
-
             <button
               type="button"
               disabled={upgradingTier !== null}
-              onClick={() => void handleInstantCheckout("pro_plus", "monthly")}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300"
+              onClick={() => void handleCheckout("pro")}
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#5271FF] px-3 py-2.5 text-xs font-extrabold text-white shadow transition hover:bg-[#4361EE]"
             >
-              {upgradingTier === "pro_plus" ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <Crown size={14} />
-              )}
-              <span>Unlock Pro Plus</span>
+              {upgradingTier === "pro" ? <Loader2 size={14} className="animate-spin" /> : <Crown size={14} />}
+              <span>Upgrade to Pro</span>
+            </button>
+          </div>
+
+          {/* Agency $49 */}
+          <div className="flex flex-col justify-between rounded-2xl border border-slate-700 bg-slate-900/90 p-5">
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-purple-300">
+                Agency
+              </span>
+              <p className="mt-2 text-2xl font-black text-white">
+                $49<span className="text-xs font-medium text-slate-400">/mo</span>
+              </p>
+              <ul className="mt-3 space-y-1.5 text-xs text-slate-200">
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
+                  15 websites · 75 articles/mo
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
+                  225 AI visuals · 900 social posts
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
+                  Priority paid AI lane &amp; full Studio suite
+                </li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              disabled={upgradingTier !== null}
+              onClick={() => void handleCheckout("agency")}
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-3 py-2.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300"
+            >
+              {upgradingTier === "agency" ? <Loader2 size={14} className="animate-spin" /> : <Crown size={14} />}
+              <span>Upgrade to Agency</span>
             </button>
           </div>
         </div>
 
-        <div className="mt-4 text-center text-xs text-slate-400">
-          <Link href="/pricing" onClick={onClose} className="underline hover:text-white">
-            Compare all plan features on /pricing →
+        <div className="mt-5 text-center text-xs text-slate-400">
+          <Link href="/studio/usage" onClick={onClose} className="underline hover:text-white">
+            View live monthly usage &amp; compare all plans →
           </Link>
         </div>
       </div>
