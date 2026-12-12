@@ -82,6 +82,7 @@ export default function StudioKeywordsClient() {
   const [discoveryNote, setDiscoveryNote] = useState("");
   const [discoveryError, setDiscoveryError] =
     useState<StudioApiClientError | null>(null);
+  const [newlyAddedIds, setNewlyAddedIds] = useState<Set<string>>(() => new Set());
   const [keywordPage, setKeywordPage] = useState(1);
   const [bulkInput, setBulkInput] = useState("");
   const [showAiDiscovery, setShowAiDiscovery] = useState(false);
@@ -281,6 +282,16 @@ export default function StudioKeywordsClient() {
     }
   }, [isCustomWorkspace, activeTab]);
 
+  useEffect(() => {
+    if (activeTab !== "new-ideas") {
+      setNewlyAddedIds((prev) => (prev.size > 0 ? new Set() : prev));
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    setNewlyAddedIds((prev) => (prev.size > 0 ? new Set() : prev));
+  }, [activeSite?.id]);
+
   const paginatedKeywords = useMemo(
     () => paginateItems(filteredKeywords, keywordPage, DEFAULT_STUDIO_PAGE_SIZE),
     [filteredKeywords, keywordPage],
@@ -311,8 +322,8 @@ export default function StudioKeywordsClient() {
         primaryGoal: activeSite.primaryGoal,
         focusTopic: focusTopic.trim(),
         sitemapUrls: activeSite.sitemapUrls.slice(0, 400),
-        existingKeywords: siteKeywords.slice(0, 250).map((k) => k.keyword),
-      });
+        existingKeywords: siteKeywords.slice(0, 300).map((k) => k.keyword),
+      }, { timeoutMs: 45_000 });
 
       if ("error" in res) {
         setDiscoveryError(res.error);
@@ -356,6 +367,12 @@ export default function StudioKeywordsClient() {
         };
       });
       if (freshKeywords.length > 0) {
+        setNewlyAddedIds(new Set(freshKeywords.map((k) => k.id)));
+        setKeywordPage(1);
+        if (activeCluster !== "all") setActiveCluster("all");
+        if (statusFilter === "in-progress" || statusFilter === "completed") {
+          setStatusFilter("to-write");
+        }
         void syncSiteToCloud(activeSite)
           .then(({ cloudSiteId }) =>
             cloudSiteId
@@ -1024,10 +1041,16 @@ export default function StudioKeywordsClient() {
                             ? { tone: "info" as const, label: "Planned" }
                             : { tone: "neutral" as const, label: "New Idea" };
 
+                  const isNewlyAdded = newlyAddedIds.has(item.id);
+
                   return (
                     <tr
                       key={item.id}
-                      className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
+                      className={
+                        isNewlyAdded
+                          ? "bg-[#4F6BFF]/[0.05] transition hover:bg-[#4F6BFF]/[0.09] dark:bg-[#4F6BFF]/[0.09] dark:hover:bg-[#4F6BFF]/[0.13]"
+                          : "transition hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
+                      }
                     >
                       <td className="px-3 py-3">
                         <input
@@ -1058,9 +1081,17 @@ export default function StudioKeywordsClient() {
                         />
                       </td>
                       <td className="max-w-md px-4 py-3">
-                        <p className="font-semibold text-slate-900 dark:text-white">
-                          {item.keyword}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-semibold text-slate-900 dark:text-white">
+                            {item.keyword}
+                          </p>
+                          {isNewlyAdded && (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#4F6BFF]/30 bg-[#4F6BFF]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3B5BDB] dark:border-[#6C83FF]/40 dark:bg-[#4F6BFF]/20 dark:text-[#A5B8FF]">
+                              <span className="size-1.5 rounded-full bg-[#4F6BFF] dark:bg-[#8DA2FF]" />
+                              New
+                            </span>
+                          )}
+                        </div>
                         <p className="mt-0.5 text-slate-600 dark:text-slate-300">
                           {item.suggestedTitle}
                         </p>
