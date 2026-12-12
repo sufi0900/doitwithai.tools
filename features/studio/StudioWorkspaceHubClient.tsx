@@ -231,7 +231,15 @@ export default function StudioWorkspaceHubClient() {
     }
   };
 
-  const showConnectPanel = studio.sites.length === 0 || showQuickConnect;
+  const liveMaxSiteSlots = liveQuota.policy.limits.maxSites;
+  const isSiteSlotFull =
+    !liveQuota.loading &&
+    liveQuota.enforcementEnabled &&
+    !liveQuota.isUnlimited &&
+    liveMaxSiteSlots > 0 &&
+    studio.sites.length >= liveMaxSiteSlots;
+
+  const showConnectPanel = !isSiteSlotFull && (studio.sites.length === 0 || showQuickConnect);
 
   return (
     <StudioPageCanvas>
@@ -240,22 +248,36 @@ export default function StudioWorkspaceHubClient() {
         subtitle="Select a connected website or Custom Workspace to open its dedicated Content Writer & SEO dashboard."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/studio/onboarding?mode=brand-profile"
-              className={STUDIO_TOKENS.secondaryBtn}
-            >
-              <Sparkles size={14} className="text-amber-500" />
-              <span>Create Custom Workspace</span>
-            </Link>
-            {studio.sites.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowQuickConnect((prev) => !prev)}
-                className={STUDIO_TOKENS.primaryBtn}
+            {isSiteSlotFull ? (
+              <Link
+                href="/studio/usage"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-500/25"
               >
-                <Plus size={14} />
-                <span>{showQuickConnect ? "Hide Connect Form" : "Connect Website"}</span>
-              </button>
+                <Sparkles size={14} className="text-amber-400" />
+                <span>
+                  Site Limit Reached ({studio.sites.length}/{liveMaxSiteSlots}) · Upgrade Plan
+                </span>
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/studio/onboarding?mode=brand-profile"
+                  className={STUDIO_TOKENS.secondaryBtn}
+                >
+                  <Sparkles size={14} className="text-amber-500" />
+                  <span>Create Custom Workspace</span>
+                </Link>
+                {studio.sites.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickConnect((prev) => !prev)}
+                    className={STUDIO_TOKENS.primaryBtn}
+                  >
+                    <Plus size={14} />
+                    <span>{showQuickConnect ? "Hide Connect Form" : "Connect Website"}</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
         }
