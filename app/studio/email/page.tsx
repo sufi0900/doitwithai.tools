@@ -1,14 +1,27 @@
 import React, { Suspense } from "react";
 import StudioEmailClient from "@/features/studio/StudioEmailClient";
+import { StudioModuleGate } from "@/features/studio/ui/StudioUpgradeCard";
 
 export default function StudioEmailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1526]" />
-      }
+    <StudioModuleGate
+      module="email_newsletter"
+      title="Unlock Email Newsletter Studio"
+      description="Turn every published article into ready-to-send newsletter editions with high-CTR subject lines, preview text, and brand-matched copy."
+      highlights={[
+        "25 newsletters/month on Pro (75/mo on Agency)",
+        "1-click Article-to-Newsletter transformation",
+        "Subject line, preheader & CTA variations",
+        "All 10 Social & Video channels unlocked too",
+      ]}
     >
-      <StudioEmailClient />
-    </Suspense>
+      <Suspense
+        fallback={
+          <div className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1526]" />
+        }
+      >
+        <StudioEmailClient />
+      </Suspense>
+    </StudioModuleGate>
   );
 }

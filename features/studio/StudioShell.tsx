@@ -49,6 +49,7 @@ import type {
   StudioWorkspaceState,
 } from "@/lib/studio/types";
 import { hasConnectedWebsite, isBrandProfileSite, studioSwitchDestination } from "@/lib/studio/site-scope";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
 import { inferStudioCategoryFromPath, inferStudioResourceIdFromPath, installStudioTelemetryFetch, setStudioTelemetryContext } from "@/lib/studio/telemetry-client";
 import { StudioSiteNavigation } from "./site-navigation";
 import StudioWebsiteSwitcher from "./StudioWebsiteSwitcher";
@@ -323,6 +324,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
     studioAiConfigured: true,
     providerLabel: "Studio Gateway",
   });
+  const liveQuota = useStudioQuota();
   const isWriter = pathname === "/studio/writer" || pathname.startsWith("/studio/writer/");
   const [navPreference, setNavPreference] = useState<{ writer: boolean; collapsed: boolean } | null>(null);
   const sidebarCollapsed = navPreference?.writer === isWriter ? navPreference.collapsed : isWriter;
@@ -983,30 +985,77 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      {/* Bottom Utility Footer: Clean Runtime/Plan Status */}
+      {/* Bottom Utility Footer: Live Plan & Monthly Quota Widget */}
       <div className="space-y-2 border-t border-slate-200/80 p-3 dark:border-slate-800/80">
-        {!compact &&
-          (runtime.unlimitedTesting ? (
-            <div className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                Preview · Unlimited Quota
-              </span>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between rounded-xl bg-slate-100/80 px-3 py-2 text-[11px] dark:bg-slate-900/90">
-              <span className="font-medium text-slate-600 dark:text-slate-300">
-                {studio.usage.articlesGenerated}/{maxArticles} articles
-              </span>
-              <Link
-                href="/pricing"
-                className="inline-flex items-center gap-1 font-bold text-[#5271FF] hover:underline dark:text-[#9aabff]"
-              >
-                <Crown size={11} />
-                {PLAN_LABELS[studio.planTier]}
-              </Link>
-            </div>
-          ))}
+        {!compact && (() => {
+          const snap = liveQuota.snapshot;
+          const isUnlim = liveQuota.isUnlimited;
+          const artUsed = snap?.usage.articles ?? studio.usage.articlesGenerated;
+          const artLimit = liveQuota.policy.limits.articles + (snap?.bonus.articles ?? 0);
+          const visUsed = snap?.usage.visuals ?? 0;
+          const visLimit = liveQuota.policy.limits.visuals + (snap?.bonus.visuals ?? 0);
+          const artPct = isUnlim || artLimit <= 0 ? 0 : Math.min(100, Math.round((artUsed / artLimit) * 100));
+          const visPct = isUnlim || visLimit <= 0 ? 0 : Math.min(100, Math.round((visUsed / visLimit) * 100));
+
+          return (
+            <Link
+              href="/studio/usage"
+              prefetch={false}
+              className="block rounded-xl border border-slate-200/90 bg-slate-50/90 p-2.5 text-[11px] transition hover:border-[#5271FF]/45 hover:bg-white dark:border-slate-800 dark:bg-slate-900/80 dark:hover:border-[#5271FF]/45"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-100">
+                  <Crown
+                    size={12}
+                    className={
+                      isUnlim
+                        ? "text-emerald-500"
+                        : liveQuota.planTier === "pro" || liveQuota.planTier === "agency"
+                          ? "text-amber-500"
+                          : "text-[#5271FF]"
+                    }
+                  />
+                  {liveQuota.policy.label}
+                </span>
+                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                  {isUnlim
+                    ? "Unrestricted"
+                    : snap
+                      ? `Resets in ${snap.daysUntilReset}d`
+                      : "View usage"}
+                </span>
+              </div>
+              {!isUnlim && (
+                <div className="mt-2 space-y-1.5">
+                  <div>
+                    <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-300">
+                      <span>Articles</span>
+                      <span className="font-bold tabular-nums">{artUsed}/{artLimit}</span>
+                    </div>
+                    <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                      <div
+                        className={`h-full rounded-full ${artPct >= 80 ? "bg-amber-500" : "bg-[#5271FF]"}`}
+                        style={{ width: `${artPct}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-300">
+                      <span>Visuals</span>
+                      <span className="font-bold tabular-nums">{visUsed}/{visLimit}</span>
+                    </div>
+                    <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                      <div
+                        className={`h-full rounded-full ${visPct >= 80 ? "bg-amber-500" : "bg-[#5271FF]"}`}
+                        style={{ width: `${visPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </Link>
+          );
+        })()}
       </div>
     </div>
   );

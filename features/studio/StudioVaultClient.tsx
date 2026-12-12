@@ -10,6 +10,8 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Crown,
+  Lock,
   ExternalLink,
   Loader2,
   Maximize2,
@@ -46,6 +48,8 @@ interface VaultPromptItem {
   hubUrl: string;
   toolName?: string;
   toolHref?: string;
+  locked?: boolean;
+  requiredTier?: string | null;
 }
 
 const UPPERCASE_WORDS = new Set([
@@ -633,6 +637,55 @@ export default function StudioVaultClient() {
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">
           {prompts.map((item) => {
+            if (item.locked) {
+              const targetLabel = item.requiredTier === "starter" ? "Starter ($9/mo)" : "Pro ($19/mo)";
+              return (
+                <article
+                  key={item.id}
+                  className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-amber-500/35 bg-white p-5 shadow-xs dark:border-amber-400/30 dark:bg-[#111520]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-bold text-amber-700 dark:text-amber-300">
+                        {formatCategoryLabel(item.category)}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                        <Lock size={10} />
+                        Locked
+                      </span>
+                    </div>
+                    <h2 className="mt-2.5 text-[15px] font-bold leading-snug text-slate-900 dark:text-white">
+                      {item.title}
+                    </h2>
+                    <div className="mt-3 rounded-xl border border-amber-500/25 bg-slate-950/90 p-4">
+                      <div className="space-y-2 select-none opacity-35 blur-[3px]" aria-hidden="true">
+                        <div className="h-2.5 w-11/12 rounded bg-slate-400" />
+                        <div className="h-2.5 w-9/12 rounded bg-slate-400" />
+                        <div className="h-2.5 w-10/12 rounded bg-slate-500" />
+                      </div>
+                      <p className="mt-3 text-center text-[11px] font-semibold text-amber-300">
+                        Upgrade to {targetLabel} to unlock and run this prompt in DoIt AI
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between gap-2">
+                    <Link
+                      href="/studio/usage"
+                      className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                    >
+                      View Plan Limits
+                    </Link>
+                    <Link
+                      href="/pricing"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400"
+                    >
+                      <Crown size={12} />
+                      Unlock Prompt
+                    </Link>
+                  </div>
+                </article>
+              );
+            }
             const hydrated = hydrateWithBrand
               ? hydratePromptForWorkspace(item.prompt, hydrationCtx)
               : { text: item.prompt, replacementsCount: 0 };
