@@ -217,6 +217,12 @@ export interface StudioStandaloneCampaign {
   title: string;
   angle: string;
   points: Array<{ title: string; detail: string; metricValue?: string }>;
+  /**
+   * Optional list of social channels this standalone campaign is scoped to.
+   * When set and non-empty, the post ONLY appears in those specific platform studios.
+   * Full articles (kind === "article") always appear across all platforms.
+   */
+  targetPlatforms?: StudioSocialChannelId[];
   createdAtIso: string;
   updatedAtIso: string;
 }
@@ -231,7 +237,74 @@ export interface StudioSocialCampaignSource {
   articleStatus: StudioArticleStatus | "standalone";
   updatedAtIso: string;
   wordCount: number;
+  targetPlatforms?: StudioSocialChannelId[];
   project: Project;
+}
+
+export function isSourceVisibleOnChannel(
+  source: Pick<StudioSocialCampaignSource, "kind" | "targetPlatforms">,
+  channel: StudioSocialChannelId,
+): boolean {
+  if (source.kind === "article") return true;
+  if (!source.targetPlatforms || source.targetPlatforms.length === 0) return true;
+  const target = channel.toLowerCase();
+  return source.targetPlatforms.some((p) => p.toLowerCase() === target);
+}
+
+export function buildStandaloneCampaignSource(
+  c: StudioStandaloneCampaign,
+  site: ConnectedStudioSite | null,
+): StudioSocialCampaignSource {
+  const proj = buildStandaloneCampaignProject({
+    id: c.id,
+    keyword: c.keyword,
+    title: c.title,
+    angle: c.angle,
+    points: c.points,
+    site,
+  });
+  return {
+    id: c.id,
+    siteId: site?.id,
+    kind: "standalone",
+    title: c.title,
+    primaryKeyword: c.keyword,
+    siteUrl: site?.url || "",
+    articleStatus: "standalone",
+    updatedAtIso: c.updatedAtIso,
+    wordCount: c.points.reduce(
+      (sum, pt) => sum + pt.detail.split(/\s+/).length,
+      c.angle.split(/\s+/).length,
+    ),
+    targetPlatforms: c.targetPlatforms,
+    project: proj,
+  };
+}
+
+/**
+ * Returns a map of lowercase platform IDs (e.g. "instagram", "facebook") to the
+ * standalone campaign ID that already generated a social post for `keyword`.
+ */
+export function getLockedSocialPlatformsForKeyword(
+  keyword: string,
+  siteId?: string,
+): Record<string, string> {
+  const needle = keyword.trim().toLowerCase();
+  if (!needle) return {};
+  const locked: Record<string, string> = {};
+  const campaigns = loadStandaloneCampaigns(siteId);
+  for (const c of campaigns) {
+    if ((c.keyword || "").trim().toLowerCase() !== needle) continue;
+    const platforms =
+      c.targetPlatforms && c.targetPlatforms.length > 0
+        ? c.targetPlatforms
+        : STUDIO_SOCIAL_CHANNELS.map((ch) => ch.id);
+    for (const plat of platforms) {
+      const key = plat.toLowerCase();
+      if (!locked[key]) locked[key] = c.id;
+    }
+  }
+  return locked;
 }
 
 function clampText(raw: string, maxLen: number): string {
@@ -713,31 +786,7 @@ export async function loadStudioCampaignSources(
   );
 
   const standaloneCampaigns = loadStandaloneCampaigns(site?.id).map(
-    (c): StudioSocialCampaignSource => {
-      const proj = buildStandaloneCampaignProject({
-        id: c.id,
-        keyword: c.keyword,
-        title: c.title,
-        angle: c.angle,
-        points: c.points,
-        site,
-      });
-      return {
-        id: c.id,
-        siteId: site?.id,
-        kind: "standalone",
-        title: c.title,
-        primaryKeyword: c.keyword,
-        siteUrl: site?.url || "",
-        articleStatus: "standalone",
-        updatedAtIso: c.updatedAtIso,
-        wordCount: c.points.reduce(
-          (sum, pt) => sum + pt.detail.split(/\s+/).length,
-          c.angle.split(/\s+/).length,
-        ),
-        project: proj,
-      };
-    },
+    (c): StudioSocialCampaignSource => buildStandaloneCampaignSource(c, site),
   );
 
   const sources = [
