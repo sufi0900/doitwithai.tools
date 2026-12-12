@@ -99,80 +99,115 @@ export default function HomePromptsSection({
           })}
         </div>
 
-        {/* Prompt Blueprint Cards — visually distinct from blog cards */}
+        {/* Hybrid Visual + Prompt Blueprint Cards (Featured Image + Live Variable Preview) */}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {visibleGuides.map((guide, index) => (
             <article
               key={guide.id}
-              className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_6px_24px_-14px_rgba(15,23,42,0.12)] transition duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/55 hover:shadow-[0_14px_34px_-16px_rgba(82,113,255,0.22)] dark:border-slate-800/90 dark:bg-[#101828] dark:shadow-none dark:hover:border-[#5271FF]/55"
+              className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_8px_28px_-16px_rgba(15,23,42,0.14)] transition duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/55 hover:shadow-[0_18px_40px_-18px_rgba(82,113,255,0.24)] dark:border-slate-800/90 dark:bg-[#101828] dark:shadow-none dark:hover:border-[#5271FF]/55"
             >
-              <div>
-                {/* Top Prompt Pack Metadata Row */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#5271FF]/25 bg-[#5271FF]/10 text-[#5271FF] dark:border-[#5271FF]/30 dark:bg-[#5271FF]/15 dark:text-[#8CA3FF]">
-                      <Terminal className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+              {/* Framed Featured Image Header with Prompt-Studio HUD Overlays */}
+              <Link
+                href={guide.href}
+                className="relative block aspect-[16/9] w-full overflow-hidden border-b border-slate-200/80 bg-[#0D1424] dark:border-white/[0.07]"
+              >
+                {guide.cover?.src ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={guide.cover.src}
+                    alt={guide.cover.alt || guide.title}
+                    width={guide.cover.width || 1200}
+                    height={guide.cover.height || 675}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#16213E] via-[#1B2A4A] to-[#0D1424]">
+                    <Terminal
+                      className="h-9 w-9 text-[#8CA3FF]/70"
+                      aria-hidden="true"
+                    />
+                  </div>
+                )}
+
+                {/* Subtle Studio Gradient Scrim for Legible Prompt HUD */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090F1E]/90 via-[#090F1E]/25 to-[#090F1E]/35"
+                />
+
+                {/* Top Floating Prompt-Pack Bar */}
+                <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0B1221]/75 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.07em] text-slate-100 backdrop-blur-md">
+                    <Terminal
+                      className="h-3 w-3 text-[#8CA3FF]"
+                      aria-hidden="true"
+                    />
+                    <span>
                       {guide.categoryLabel}
                       {index === 0 && activeCategory === "all"
                         ? " · Popular"
                         : ""}
                     </span>
-                  </div>
-                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-slate-700 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-300">
+                  </span>
+                  <span className="rounded-md border border-[#8CA3FF]/30 bg-[#0B1221]/80 px-2 py-0.5 font-mono text-[10.5px] font-bold tabular-nums text-[#C4D2FF] backdrop-blur-md">
                     {guide.promptCount} prompts
                   </span>
                 </div>
 
-                {/* Title & Overview */}
-                <h3 className="mt-4 text-base font-bold leading-snug text-slate-900 dark:text-white">
-                  <Link
-                    className="home-focus transition hover:text-[#5271ff]"
-                    href={guide.href}
-                  >
-                    {guide.title}
-                  </Link>
-                </h3>
-                <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
-                  {guide.overview}
-                </p>
-
-                {/* Mini Prompt Blueprint Preview Box (Signature Differentiator) */}
-                <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/90 p-3 dark:border-white/[0.07] dark:bg-[#0B1221]">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <SlidersHorizontal
-                      className="h-3 w-3 shrink-0 text-[#5271FF]"
-                      aria-hidden="true"
-                    />
-                    {guide.inputs.slice(0, 3).map((slot) => (
-                      <span
-                        key={slot}
-                        className="rounded bg-[#5271FF]/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#9CB3FF]"
-                      >
-                        {`{{${slot}}}`}
-                      </span>
-                    ))}
-                  </div>
-                  <p className="mt-2 line-clamp-2 font-mono text-[11.5px] leading-5 text-slate-600 dark:text-slate-400">
-                    {guide.template}
-                  </p>
+                {/* Bottom Floating {{Variable}} Slot Strip (Distinct from Blog Cards) */}
+                <div className="absolute inset-x-3 bottom-2.5 flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#5271FF]/90 text-white shadow-sm">
+                    <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                  {guide.inputs.slice(0, 3).map((slot) => (
+                    <span
+                      key={slot}
+                      className="rounded-md border border-white/15 bg-[#0B1221]/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#C8D6FF] backdrop-blur-md"
+                    >
+                      {`{{${slot}}}`}
+                    </span>
+                  ))}
                 </div>
-              </div>
+              </Link>
 
-              {/* Footer Action */}
-              <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3.5 dark:border-white/[0.06]">
-                <span className="truncate text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
-                  {guide.tool.name}
-                </span>
-                <Link
-                  href={guide.href}
-                  className="home-focus inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#5271FF] transition hover:text-[#3B5BDB] dark:text-[#8CA3FF] dark:hover:text-white"
-                >
-                  <span>Customize</span>
-                  <ArrowRight aria-hidden className="h-3.5 w-3.5" />
-                  <span className="sr-only">: {guide.title}</span>
-                </Link>
+              {/* Card Body: Editorial Clarity + Compact Blueprint Snippet */}
+              <div className="flex flex-1 flex-col justify-between p-5">
+                <div>
+                  <h3 className="text-base font-bold leading-snug text-slate-900 dark:text-white">
+                    <Link
+                      className="home-focus transition hover:text-[#5271ff]"
+                      href={guide.href}
+                    >
+                      {guide.title}
+                    </Link>
+                  </h3>
+                  <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
+                    {guide.overview}
+                  </p>
+
+                  {/* Sleek Prompt Blueprint Preview Strip */}
+                  <div className="mt-3.5 rounded-xl border border-slate-200/80 border-l-2 border-l-[#5271FF] bg-slate-50/90 px-3 py-2.5 dark:border-white/[0.07] dark:border-l-[#6C83FF] dark:bg-[#0B1221]/90">
+                    <p className="line-clamp-2 font-mono text-[11px] leading-[1.55] text-slate-600 dark:text-slate-300/90">
+                      {guide.template}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Footer Action */}
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3.5 dark:border-white/[0.06]">
+                  <span className="truncate text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
+                    {guide.tool.name}
+                  </span>
+                  <Link
+                    href={guide.href}
+                    className="home-focus inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#5271FF] transition hover:text-[#3B5BDB] dark:text-[#8CA3FF] dark:hover:text-white"
+                  >
+                    <span>Customize</span>
+                    <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                    <span className="sr-only">: {guide.title}</span>
+                  </Link>
+                </div>
               </div>
             </article>
           ))}

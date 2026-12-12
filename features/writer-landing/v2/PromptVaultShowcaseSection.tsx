@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   Check,
   Copy,
   Layers3,
+  Pause,
+  Play,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -17,33 +19,88 @@ import type {
   PromptShowcaseSummary,
 } from "@/features/prompts/prompt-showcase-data";
 
-function renderCleanPrompt(
+const AUTO_CYCLE_MS = 6500;
+const TYPE_CHARS_PER_TICK = 10;
+const TYPE_TICK_MS = 16;
+
+interface PromptSegment {
+  text: string;
+  isVar: boolean;
+  isFilled: boolean;
+}
+
+function buildPromptSegments(
   template: string,
   values: Record<string, string>,
   showValues: boolean,
-) {
+): { segments: PromptSegment[]; totalChars: number } {
   const parts = template.split(/(\{\{[^}]+\}\})/g);
-  return parts.map((part, idx) => {
+  const segments: PromptSegment[] = [];
+  let totalChars = 0;
+
+  for (const part of parts) {
+    if (!part) continue;
     const match = part.match(/^\{\{([^}]+)\}\}$/);
     if (!match) {
-      return <React.Fragment key={idx}>{part}</React.Fragment>;
+      segments.push({ text: part, isVar: false, isFilled: false });
+      totalChars += part.length;
+    } else {
+      const key = match[1].trim();
+      const filled = (values[key] || "").trim();
+      const isFilled = Boolean(showValues && filled);
+      const display = isFilled ? filled : `{{${key}}}`;
+      segments.push({ text: display, isVar: true, isFilled });
+      totalChars += display.length;
     }
-    const key = match[1].trim();
-    const filled = (values[key] || "").trim();
-    const display = showValues && filled ? filled : `{{${key}}}`;
-    return (
+  }
+
+  return { segments, totalChars };
+}
+
+function renderTypedPrompt(
+  segments: PromptSegment[],
+  visibleChars: number,
+  isTyping: boolean,
+) {
+  let remaining = visibleChars;
+  const nodes: React.ReactNode[] = [];
+
+  for (let i = 0; i < segments.length; i += 1) {
+    if (remaining <= 0) break;
+    const seg = segments[i];
+    const slice =
+      remaining >= seg.text.length ? seg.text : seg.text.slice(0, remaining);
+    remaining -= slice.length;
+
+    if (!seg.isVar) {
+      nodes.push(<React.Fragment key={i}>{slice}</React.Fragment>);
+    } else {
+      nodes.push(
+        <span
+          key={i}
+          className={`rounded px-1 py-0.5 font-medium transition-colors ${
+            seg.isFilled
+              ? "bg-[#5271FF]/15 text-[#3B5BDB] dark:bg-[#5271FF]/25 dark:text-[#A5BDFF]"
+              : "bg-slate-200/80 font-mono text-[12px] text-slate-800 dark:bg-white/10 dark:text-slate-200"
+          }`}
+        >
+          {slice}
+        </span>,
+      );
+    }
+  }
+
+  if (isTyping) {
+    nodes.push(
       <span
-        key={idx}
-        className={`rounded px-1 py-0.5 font-medium transition-colors ${
-          showValues && filled
-            ? "bg-[#5271FF]/15 text-[#3B5BDB] dark:bg-[#5271FF]/25 dark:text-[#A5BDFF]"
-            : "bg-slate-200/80 font-mono text-[12px] text-slate-800 dark:bg-white/10 dark:text-slate-200"
-        }`}
-      >
-        {display}
-      </span>
+        key="typing-cursor"
+        aria-hidden="true"
+        className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[2px] animate-pulse rounded-full bg-[#5271FF]"
+      />,
     );
-  });
+  }
+
+  return nodes;
 }
 
 function buildCopyText(
@@ -76,6 +133,14 @@ export function PromptVaultShowcaseSection({
   >({});
   const [copied, setCopied] = useState(false);
 
+  // Auto-cycling & smooth writing effect state
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [isPausedByInteraction, setIsPausedByInteraction] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [typedChars, setTypedChars] = useState<number>(99999);
+  const [cycleProgress, setCycleProgress] = useState<number>(0);
+  const skipTypewriterRef = useRef(false);
+
   const activeItem: PromptShowcaseItem | undefined = useMemo(
     () =>
       summary.libraries.find((lib) => lib.id === activeId) ||
@@ -84,24 +149,109 @@ export function PromptVaultShowcaseSection({
     [summary.libraries, featured, activeId],
   );
 
-  if (!activeItem) return null;
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
-  const activeValues: Record<string, string> = {
-    ...activeItem.example,
-    ...(customValues[activeItem.id] || {}),
-  };
+  const activeValues: Record<string, string> = useMemo(
+    () => ({
+      ...(activeItem?.example || {}),
+      ...(activeItem ? customValues[activeItem.id] || {} : {}),
+    }),
+    [activeItem, customValues],
+  );
+
+  const { segments, totalChars } = useMemo(() => {
+    if (!activeItem) return { segments: [], totalChars: 0 };
+    return buildPromptSegments(
+      activeItem.template,
+      activeValues,
+      showFilledValues,
+    );
+  }, [activeItem, activeValues, showFilledValues]);
+
+  // Smooth fast writing/typewriter effect whenever active prompt switches
+  useEffect(() => {
+    if (!activeItem) return;
+    if (reducedMotion || skipTypewriterRef.current) {
+      skipTypewriterRef.current = false;
+      setTypedChars(totalChars);
+      return;
+    }
+
+    setTypedChars(0);
+    let current = 0;
+    const timer = window.setInterval(() => {
+      current = Math.min(totalChars, current + TYPE_CHARS_PER_TICK);
+      setTypedChars(current);
+      if (current >= totalChars) {
+        window.clearInterval(timer);
+      }
+    }, TYPE_TICK_MS);
+
+    return () => window.clearInterval(timer);
+  }, [activeItem?.id, reducedMotion]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep typedChars synced when user edits variables inline
+  useEffect(() => {
+    if (skipTypewriterRef.current) {
+      skipTypewriterRef.current = false;
+      setTypedChars(totalChars);
+    }
+  }, [totalChars]);
+
+  // Infinite smooth auto-cycling across featured prompt libraries
+  useEffect(() => {
+    if (
+      !autoPlay ||
+      isPausedByInteraction ||
+      reducedMotion ||
+      featured.length <= 1
+    ) {
+      setCycleProgress(0);
+      return;
+    }
+
+    const start = Date.now();
+    const tick = window.setInterval(() => {
+      const elapsed = Date.now() - start;
+      const pct = Math.min(100, (elapsed / AUTO_CYCLE_MS) * 100);
+      setCycleProgress(pct);
+      if (elapsed >= AUTO_CYCLE_MS) {
+        window.clearInterval(tick);
+        setActiveId((prevId) => {
+          const idx = featured.findIndex((item) => item.id === prevId);
+          const nextIdx = idx === -1 ? 0 : (idx + 1) % featured.length;
+          return featured[nextIdx].id;
+        });
+        setCopied(false);
+      }
+    }, 80);
+
+    return () => window.clearInterval(tick);
+  }, [activeId, autoPlay, isPausedByInteraction, reducedMotion, featured]);
+
+  if (!activeItem) return null;
 
   const hasCustomEdits = Boolean(
     customValues[activeItem.id] &&
       Object.keys(customValues[activeItem.id]).length > 0,
   );
+  const isTyping = !reducedMotion && typedChars < totalChars;
 
   const handleSelectLibrary = (id: string) => {
+    skipTypewriterRef.current = false;
     setActiveId(id);
     setCopied(false);
+    setCycleProgress(0);
   };
 
   const handleFieldChange = (field: string, value: string) => {
+    skipTypewriterRef.current = true;
     setShowFilledValues(true);
     setCustomValues((prev) => ({
       ...prev,
@@ -113,6 +263,7 @@ export function PromptVaultShowcaseSection({
   };
 
   const handleResetFields = () => {
+    skipTypewriterRef.current = true;
     setCustomValues((prev) => {
       const next = { ...prev };
       delete next[activeItem.id];
@@ -234,37 +385,79 @@ export function PromptVaultShowcaseSection({
           </div>
         </div>
 
-        {/* Right Column: Clean, Calm, Click-Only Prompt Customizer */}
-        <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-[#0B1120] sm:p-5">
-          {/* Clean Click-Only Featured Tabs */}
-          <div
-            role="tablist"
-            aria-label="Featured prompt libraries"
-            className="flex flex-wrap gap-1.5"
-          >
-            {featured.map((item) => {
-              const isActive = item.id === activeItem.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => handleSelectLibrary(item.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                    isActive
-                      ? "border-[#5271FF] bg-[#5271FF] text-white shadow-sm shadow-[#5271FF]/20"
-                      : "border-slate-200/90 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300 dark:hover:border-slate-700 dark:hover:text-white"
-                  }`}
-                >
-                  <span>{item.shortTitle}</span>
-                </button>
-              );
-            })}
+        {/* Right Column: Auto-Cycling + Interactive Prompt Customizer with Live Writing Effect */}
+        <div
+          onMouseEnter={() => setIsPausedByInteraction(true)}
+          onMouseLeave={() => setIsPausedByInteraction(false)}
+          onFocusCapture={() => setIsPausedByInteraction(true)}
+          onBlurCapture={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setIsPausedByInteraction(false);
+            }
+          }}
+          className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-[#0B1120] sm:p-5"
+        >
+          {/* Featured Tabs + Auto-Cycle Toggle */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              role="tablist"
+              aria-label="Featured prompt libraries"
+              className="flex flex-wrap gap-1.5"
+            >
+              {featured.map((item) => {
+                const isActive = item.id === activeItem.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => handleSelectLibrary(item.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                      isActive
+                        ? "border-[#5271FF] bg-[#5271FF] text-white shadow-sm shadow-[#5271FF]/20"
+                        : "border-slate-200/90 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300 dark:hover:border-slate-700 dark:hover:text-white"
+                    }`}
+                  >
+                    <span>{item.shortTitle}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {!reducedMotion && (
+              <button
+                type="button"
+                onClick={() => setAutoPlay((v) => !v)}
+                aria-label={
+                  autoPlay ? "Pause auto-switching prompts" : "Resume auto-switching prompts"
+                }
+                title={autoPlay ? "Pause auto-switch" : "Resume auto-switch"}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/90 bg-white text-slate-500 transition hover:border-[#5271FF]/50 hover:text-[#5271FF] dark:border-slate-800 dark:bg-[#111827] dark:text-slate-400 dark:hover:text-[#93B4FF]"
+              >
+                {autoPlay ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+              </button>
+            )}
           </div>
 
-          {/* Streamlined Prompt Card */}
-          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#111827]">
+          {/* Streamlined Prompt Card with Top Auto-Cycle Progress Bar */}
+          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm transition-all duration-300 dark:border-white/[0.08] dark:bg-[#111827]">
+            {/* Subtle Live Cycle Progress Line */}
+            <div
+              aria-hidden="true"
+              className="h-[2px] w-full bg-slate-100 dark:bg-white/[0.05]"
+            >
+              <div
+                className="h-full bg-gradient-to-r from-[#5271FF] to-[#38BDF8] transition-[width] duration-100 ease-linear"
+                style={{
+                  width:
+                    autoPlay && !isPausedByInteraction && !reducedMotion
+                      ? `${cycleProgress}%`
+                      : "0%",
+                }}
+              />
+            </div>
+
             {/* Minimal Header */}
             <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 px-4 py-3 dark:border-white/[0.07]">
               <div className="min-w-0">
@@ -278,7 +471,10 @@ export function PromptVaultShowcaseSection({
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setShowFilledValues((v) => !v)}
+                  onClick={() => {
+                    skipTypewriterRef.current = true;
+                    setShowFilledValues((v) => !v);
+                  }}
                   className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-[#5271FF]/60 hover:text-[#5271FF] dark:border-white/10 dark:bg-slate-900 dark:text-slate-300"
                 >
                   {showFilledValues ? "Show {{Slots}}" : "Fill Example"}
@@ -314,14 +510,10 @@ export function PromptVaultShowcaseSection({
               ))}
             </div>
 
-            {/* Clean Readable Prompt Preview */}
-            <div className="px-4 py-4 sm:px-5">
+            {/* Smooth Typewriter / Writing-Effect Prompt Preview */}
+            <div className="min-h-[124px] px-4 py-4 sm:px-5">
               <p className="text-[13.5px] leading-7 text-slate-700 dark:text-slate-200">
-                {renderCleanPrompt(
-                  activeItem.template,
-                  activeValues,
-                  showFilledValues,
-                )}
+                {renderTypedPrompt(segments, typedChars, isTyping)}
               </p>
             </div>
 
@@ -357,7 +549,7 @@ export function PromptVaultShowcaseSection({
         </div>
       </div>
 
-      {/* Bottom Click-Only Strip: All Published Prompt Libraries */}
+      {/* Bottom Interactive Strip: All Published Prompt Libraries */}
       <div className="relative mt-6 border-t border-slate-200/80 pt-5 dark:border-white/[0.08]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
