@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Clock, FilePenLine, LayoutDashboard, LayoutGrid, LogIn, LogOut, Moon, RefreshCw, Sun } from "lucide-react";
+import { Bookmark, Clock, FilePenLine, LayoutDashboard, LayoutGrid, LogIn, LogOut, Moon, RefreshCw, Sun, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useWorkspace, type WorkspaceView } from "@/features/tools-workspace/WorkspaceProvider";
 import styles from "./studio-shell.module.css";
@@ -84,7 +84,7 @@ export default function StudioTopBar({
                 <img src={photo} alt="" referrerPolicy="no-referrer" className={styles.avatar} />
               ) : (
                 <span className={styles.avatar} aria-hidden="true">
-                  {(name.trim().charAt(0) || user.email?.trim().charAt(0) || "U").toUpperCase()}
+                  <UserRound size={15} />
                 </span>
               )}
             </summary>

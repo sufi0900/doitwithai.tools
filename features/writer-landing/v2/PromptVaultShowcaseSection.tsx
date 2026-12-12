@@ -19,9 +19,9 @@ import type {
   PromptShowcaseSummary,
 } from "@/features/prompts/prompt-showcase-data";
 
-const AUTO_CYCLE_MS = 6500;
-const TYPE_CHARS_PER_TICK = 10;
-const TYPE_TICK_MS = 16;
+const AUTO_CYCLE_MS = 10500;
+const TYPE_CHARS_PER_TICK = 2;
+const TYPE_TICK_MS = 28;
 
 interface PromptSegment {
   text: string;

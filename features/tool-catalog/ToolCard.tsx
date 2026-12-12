@@ -140,17 +140,18 @@ export default function ToolCard({
         </div>
       )}
 
-      {/* Primary Prominent Open Tool CTA — Guaranteed High Contrast in Light & Dark Mode */}
+      {/* Primary Prominent Open Tool CTA — Centered & Tightly Paired */}
       <div className="mt-5">
         <Link
           prefetch={false}
           href={toolPath(tool.slug)}
-          className="flex w-full items-center justify-between rounded-xl bg-gradient-to-r from-[#5271FF] to-[#3B6EF5] px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-[#5271FF]/25 transition-all duration-200 hover:from-[#4361EE] hover:to-[#315BE0] hover:shadow-lg hover:shadow-[#5271FF]/35 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5271FF] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0D1527]"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5271FF] to-[#3B6EF5] px-4 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-md shadow-[#5271FF]/25 transition-all duration-200 hover:from-[#4361EE] hover:to-[#315BE0] hover:shadow-lg hover:shadow-[#5271FF]/35 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5271FF] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0D1527]"
         >
           <span>Open Tool</span>
-          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/15 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none">
-            <ArrowRight aria-hidden className="h-3.5 w-3.5 text-white" />
-          </span>
+          <ArrowRight
+            aria-hidden
+            className="h-3.5 w-3.5 shrink-0 text-white transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none"
+          />
         </Link>
       </div>
 
