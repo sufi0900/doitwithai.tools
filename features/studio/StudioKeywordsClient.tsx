@@ -87,7 +87,10 @@ import {
 import { saveStructuredSocialRecord } from "@/lib/studio/structured-social-store";
 import type { StructuredSocialPayload } from "@/lib/studio/social-prompts";
 import { SocialBrandIcon } from "./SocialBrandIcon";
-import { invalidateStudioQuotaCache } from "@/lib/billing/use-studio-quota";
+import {
+  invalidateStudioQuotaCache,
+  useStudioQuota,
+} from "@/lib/billing/use-studio-quota";
 
 export default function StudioKeywordsClient() {
   const router = useRouter();
@@ -143,6 +146,7 @@ export default function StudioKeywordsClient() {
     campaignId: string;
   } | null>(null);
   const [socialGenError, setSocialGenError] = useState("");
+  const liveQuota = useStudioQuota();
 
   useEffect(() => {
     const bump = () => setCampaignsVersion((v) => v + 1);
@@ -435,6 +439,7 @@ export default function StudioKeywordsClient() {
 
     const generated: StudioSocialChannelId[] = [];
     const failed: StudioSocialChannelId[] = [];
+    let quotaStopError = "";
 
     try {
       for (let i = 0; i < targets.length; i += 1) {
@@ -465,13 +470,32 @@ export default function StudioKeywordsClient() {
               }),
             },
           );
-          const json = (await res.json()) as {
+          const json = (await res.json().catch(() => ({}))) as {
             ok?: boolean;
             error?: string;
+            code?: string;
+            quotaExceeded?: boolean;
             source?: "ai" | "deterministic-fallback";
             payload?: StructuredSocialPayload;
           };
-          if (!res.ok || !json.payload) {
+          if (!res.ok) {
+            failed.push(platform);
+            if (
+              res.status === 402 ||
+              res.status === 403 ||
+              res.status === 429 ||
+              json.quotaExceeded ||
+              json.code === "SOCIAL_CHANNEL_LOCKED" ||
+              json.code === "PLAN_UPGRADE_REQUIRED"
+            ) {
+              quotaStopError =
+                json.error ||
+                "Your current plan limit or channel lock prevented generating this post. Upgrade in Usage & Billing.";
+              break;
+            }
+            continue;
+          }
+          if (!json.payload) {
             failed.push(platform);
             continue;
           }
@@ -512,9 +536,15 @@ export default function StudioKeywordsClient() {
         setCampaignsVersion((v) => v + 1);
       }
 
+      if (generated.length > 0 || quotaStopError) {
+        invalidateStudioQuotaCache();
+      }
+
       setSelectedSocialPlatforms(new Set());
       setSocialGenResult({ generated, failed, campaignId });
-      if (generated.length === 0 && failed.length > 0) {
+      if (quotaStopError) {
+        setSocialGenError(quotaStopError);
+      } else if (generated.length === 0 && failed.length > 0) {
         setSocialGenError(
           `Could not generate posts for ${failed.join(", ")}. Please try again.`,
         );
@@ -1978,14 +2008,42 @@ export default function StudioKeywordsClient() {
 
       {/* Generate Social Post(s) Only Modal (1 / Multi / All Platforms with Per-Platform Lock) */}
       {socialModalKeyword && (() => {
+        const quotaEnforced =
+          !liveQuota.loading && liveQuota.enforcementEnabled && !liveQuota.isUnlimited;
+        const maxSocialChannels = liveQuota.policy.limits.socialChannelsMax;
+        const pickedChannels = (liveQuota.snapshot?.selectedSocialChannels ?? []).map((c) =>
+          c.toLowerCase(),
+        );
+        const socialPostsLimit = liveQuota.policy.limits.socialPosts;
+        const socialPostsUsed = liveQuota.snapshot?.usage.social_posts ?? 0;
+        const socialPostsRemaining =
+          quotaEnforced && socialPostsLimit >= 0
+            ? Math.max(0, socialPostsLimit - socialPostsUsed)
+            : Number.POSITIVE_INFINITY;
+        const isPlanLockedChannel = (chId: string) =>
+          quotaEnforced &&
+          ((maxSocialChannels >= 0 &&
+            maxSocialChannels < 10 &&
+            pickedChannels.length >= maxSocialChannels &&
+            !pickedChannels.includes(chId.toLowerCase())) ||
+            socialPostsRemaining === 0);
         const unlockedChannels = STUDIO_SOCIAL_CHANNELS.filter(
-          (ch) => !socialModalLockedMap[ch.id.toLowerCase()],
+          (ch) => !socialModalLockedMap[ch.id.toLowerCase()] && !isPlanLockedChannel(ch.id),
+        );
+        const selectableCap = Math.min(
+          unlockedChannels.length,
+          socialPostsRemaining,
+          quotaEnforced && maxSocialChannels >= 0 && maxSocialChannels < 10
+            ? Math.max(0, maxSocialChannels)
+            : unlockedChannels.length,
         );
         const lockedCount =
           STUDIO_SOCIAL_CHANNELS.length - unlockedChannels.length;
         const allUnlockedSelected =
-          unlockedChannels.length > 0 &&
-          unlockedChannels.every((ch) => selectedSocialPlatforms.has(ch.id));
+          selectableCap > 0 &&
+          unlockedChannels
+            .slice(0, selectableCap)
+            .every((ch) => selectedSocialPlatforms.has(ch.id));
 
         return (
           <div
@@ -2027,12 +2085,26 @@ export default function StudioKeywordsClient() {
               </div>
 
               <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                {quotaEnforced && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-200">
+                    <span>
+                      Plan allowance: <strong>{pickedChannels.length}/{maxSocialChannels >= 0 ? maxSocialChannels : "∞"}</strong> active channels ·{" "}
+                      <strong>{socialPostsUsed}/{socialPostsLimit >= 0 ? socialPostsLimit : "∞"}</strong> monthly social posts used
+                    </span>
+                    <Link
+                      href="/studio/usage"
+                      className="font-semibold underline underline-offset-2 hover:opacity-80"
+                    >
+                      Upgrade Plan
+                    </Link>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <p className="text-slate-600 dark:text-slate-300">
                     Choose 1 platform, multiple platforms, or all unlocked platforms. Generated posts are scoped strictly to the selected channels.
                   </p>
                   <div className="flex items-center gap-2">
-                    {unlockedChannels.length > 0 && (
+                    {selectableCap > 0 && (
                       <button
                         type="button"
                         disabled={socialGenBusy}
@@ -2041,7 +2113,9 @@ export default function StudioKeywordsClient() {
                             setSelectedSocialPlatforms(new Set());
                           } else {
                             setSelectedSocialPlatforms(
-                              new Set(unlockedChannels.map((c) => c.id)),
+                              new Set(
+                                unlockedChannels.slice(0, selectableCap).map((c) => c.id),
+                              ),
                             );
                           }
                         }}
@@ -2049,7 +2123,7 @@ export default function StudioKeywordsClient() {
                       >
                         {allUnlockedSelected
                           ? "Clear Selection"
-                          : `Select All Unlocked (${unlockedChannels.length})`}
+                          : `Select All Unlocked (${selectableCap})`}
                       </button>
                     )}
                     {lockedCount > 0 && (
@@ -2065,7 +2139,8 @@ export default function StudioKeywordsClient() {
                   {STUDIO_SOCIAL_CHANNELS.map((ch) => {
                     const lockedCampaignId =
                       socialModalLockedMap[ch.id.toLowerCase()];
-                    const isLocked = Boolean(lockedCampaignId);
+                    const planLocked = isPlanLockedChannel(ch.id);
+                    const isLocked = Boolean(lockedCampaignId) || planLocked;
                     const isSelected = selectedSocialPlatforms.has(ch.id);
 
                     return (
@@ -2077,8 +2152,11 @@ export default function StudioKeywordsClient() {
                           if (isLocked || socialGenBusy) return;
                           setSelectedSocialPlatforms((prev) => {
                             const next = new Set(prev);
-                            if (next.has(ch.id)) next.delete(ch.id);
-                            else next.add(ch.id);
+                            if (next.has(ch.id)) {
+                              next.delete(ch.id);
+                            } else if (next.size < selectableCap) {
+                              next.add(ch.id);
+                            }
                             return next;
                           });
                         }}
@@ -2088,8 +2166,11 @@ export default function StudioKeywordsClient() {
                             e.preventDefault();
                             setSelectedSocialPlatforms((prev) => {
                               const next = new Set(prev);
-                              if (next.has(ch.id)) next.delete(ch.id);
-                              else next.add(ch.id);
+                              if (next.has(ch.id)) {
+                                next.delete(ch.id);
+                              } else if (next.size < selectableCap) {
+                                next.add(ch.id);
+                              }
                               return next;
                             });
                           }
@@ -2118,22 +2199,37 @@ export default function StudioKeywordsClient() {
 
                         {isLocked ? (
                           <div className="flex shrink-0 items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300">
-                              <Lock size={10} />
-                              Locked
-                            </span>
-                            <Link
-                              href={`/studio/social?channel=${encodeURIComponent(
-                                ch.id,
-                              )}&articleId=${encodeURIComponent(
-                                lockedCampaignId!,
-                              )}&mode=workbench`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 transition hover:border-[#4F6BFF]/40 hover:text-[#4F6BFF] dark:border-white/10 dark:bg-[#1B1F27] dark:text-slate-200 dark:hover:border-[#6C83FF]/50 dark:hover:text-[#8DA2FF]"
-                            >
-                              <span>Open</span>
-                              <ExternalLink size={9} />
-                            </Link>
+                            {lockedCampaignId ? (
+                              <>
+                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300">
+                                  <Lock size={10} />
+                                  Locked
+                                </span>
+                                <Link
+                                  href={`/studio/social?channel=${encodeURIComponent(
+                                    ch.id,
+                                  )}&articleId=${encodeURIComponent(
+                                    lockedCampaignId,
+                                  )}&mode=workbench`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 transition hover:border-[#4F6BFF]/40 hover:text-[#4F6BFF] dark:border-white/10 dark:bg-[#1B1F27] dark:text-slate-200 dark:hover:border-[#6C83FF]/50 dark:hover:text-[#8DA2FF]"
+                                >
+                                  <span>Open</span>
+                                  <ExternalLink size={9} />
+                                </Link>
+                              </>
+                            ) : (
+                              <Link
+                                href="/studio/usage"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 transition hover:bg-amber-500/20 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300"
+                              >
+                                <Lock size={10} />
+                                {socialPostsRemaining === 0
+                                  ? `Limit ${socialPostsUsed}/${socialPostsLimit}`
+                                  : "Upgrade"}
+                              </Link>
+                            )}
                           </div>
                         ) : (
                           <span

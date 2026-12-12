@@ -1,7 +1,10 @@
 "use client";
 
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
-import { useStudioQuota } from "@/lib/billing/use-studio-quota";
+import {
+  invalidateStudioQuotaCache,
+  useStudioQuota,
+} from "@/lib/billing/use-studio-quota";
 import { StudioUpgradeCard } from "./ui/StudioUpgradeCard";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -140,11 +143,8 @@ export default function StudioSocialClient() {
     const maxCh = liveQuota.policy.limits.socialChannelsMax;
     if (maxCh < 0 || maxCh >= 10) return false;
     const picked = liveQuota.snapshot?.selectedSocialChannels ?? [];
-    const allowedList = picked.length > 0
-      ? picked.slice(0, maxCh)
-      : maxCh === 2
-        ? ["Instagram", "LinkedIn"]
-        : ["Instagram", "LinkedIn", "X"];
+    if (picked.length < maxCh) return false;
+    const allowedList = picked.slice(0, maxCh);
     const norm = (v: string) => v.trim().toLowerCase();
     return !allowedList.some((ch) => norm(ch) === norm(channel));
   }, [liveQuota.loading, liveQuota.enforcementEnabled, liveQuota.isUnlimited, liveQuota.policy.limits.socialChannelsMax, liveQuota.snapshot?.selectedSocialChannels, channel]);
@@ -573,12 +573,24 @@ export default function StudioSocialClient() {
             angleNote: newAngle.trim() || undefined,
           }),
         });
-        const json = (await res.json()) as {
+        const json = (await res.json().catch(() => ({}))) as {
           ok?: boolean;
+          error?: string;
+          code?: string;
+          quotaExceeded?: boolean;
           source?: "ai" | "deterministic-fallback";
           payload?: StructuredSocialPayload;
         };
-        if (res.ok && json.payload) {
+        if (!res.ok) {
+          invalidateStudioQuotaCache();
+          setCreatorError(
+            json.error ||
+              `Could not generate ${channelMeta.shortLabel} post (HTTP ${res.status}). Please try again.`,
+          );
+          return;
+        }
+        invalidateStudioQuotaCache();
+        if (json.payload) {
           saveStructuredSocialRecord(
             id,
             channel,

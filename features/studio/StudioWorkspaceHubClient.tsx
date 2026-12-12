@@ -2,6 +2,7 @@
 
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import { useStudioSiteNavigation } from "./site-navigation";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -83,6 +84,7 @@ const SITE_ONBOARDING_PIPELINE_STEPS: StudioPipelineStep[] = [
 
 export default function StudioWorkspaceHubClient() {
   const router = useRouter();
+  const liveQuota = useStudioQuota();
   const switchWebsite = useStudioSiteNavigation();
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
@@ -113,6 +115,22 @@ export default function StudioWorkspaceHubClient() {
   const handleQuickConnectSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     setConnectError(null);
+    const liveMaxSiteSlots = liveQuota.policy.limits.maxSites;
+    const atSiteSlotLimit =
+      !liveQuota.loading &&
+      liveQuota.enforcementEnabled &&
+      !liveQuota.isUnlimited &&
+      liveMaxSiteSlots > 0 &&
+      studio.sites.length >= liveMaxSiteSlots;
+    if (atSiteSlotLimit) {
+      setConnectError({
+        code: "SITE_LIMIT_REACHED",
+        message: `Your ${liveQuota.policy.label} plan includes ${liveMaxSiteSlots} website/profile slot(s) (${studio.sites.length}/${liveMaxSiteSlots} used). Upgrade your plan in Usage & Billing to connect more websites.`,
+        status: 403,
+        retryable: false,
+      });
+      return;
+    }
     if (!siteUrl.trim()) {
       setConnectError({
         code: "INVALID_INPUT",
@@ -192,13 +210,20 @@ export default function StudioWorkspaceHubClient() {
         updatedAtIso: nowIso,
       };
 
-      const { cloudSiteId } = await syncSiteToCloud(newSite);
-      if (!cloudSiteId) {
-        setConnectError({ code: "SAVE_FAILED", message: "Could not save this website to your account. Please try again.", status: 502, retryable: true });
+      const syncRes = await syncSiteToCloud(newSite);
+      if (!syncRes.cloudSiteId) {
+        setConnectError({
+          code: syncRes.errorCode || "SAVE_FAILED",
+          message:
+            syncRes.errorMessage ||
+            "Could not save this website to your account. Please try again.",
+          status: syncRes.status || 502,
+          retryable: syncRes.errorCode !== "SITE_LIMIT_REACHED",
+        });
         return;
       }
-      const connectedSite = { ...newSite, id: cloudSiteId };
-      await syncKeywordsToCloud(cloudSiteId, payload.seedKeywords || []);
+      const connectedSite = { ...newSite, id: syncRes.cloudSiteId };
+      await syncKeywordsToCloud(syncRes.cloudSiteId, payload.seedKeywords || []);
       upsertConnectedSite(connectedSite, payload.seedKeywords || []);
       router.push("/studio/keywords");
     } finally {
