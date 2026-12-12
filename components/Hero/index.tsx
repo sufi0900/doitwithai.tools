@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { homepage } from "@/features/homepage/content";
 import { resolveR2AssetUrl } from "@/lib/asset-url";
+import { HeroStudioBackdrop3D } from "./HeroStudioBackdrop3D";
 
 const HERO_POSTER = resolveR2AssetUrl("/images/hero/studio-showcase-poster.webp");
 const HERO_VIDEO_MP4 = resolveR2AssetUrl("/images/hero/studio-showcase.mp4");
@@ -100,41 +101,13 @@ export default function Hero() {
         className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_70%_55%_at_82%_12%,rgba(82,113,255,0.16),transparent_62%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(56,189,248,0.12),transparent_60%)] dark:bg-[radial-gradient(ellipse_70%_55%_at_82%_12%,rgba(82,113,255,0.24),transparent_62%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(56,189,248,0.14),transparent_60%)]"
       />
 
-      {/* Behind-Content 3D Perspective-Tilted Studio Dashboard Background (Cursor-Reactive) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-12 -bottom-14 z-0 overflow-hidden sm:top-14"
-        style={{
-          maskImage:
-            "radial-gradient(ellipse 92% 84% at 52% 46%, rgba(0,0,0,0.92) 32%, rgba(0,0,0,0.42) 72%, transparent 100%)",
-          WebkitMaskImage:
-            "radial-gradient(ellipse 92% 84% at 52% 46%, rgba(0,0,0,0.92) 32%, rgba(0,0,0,0.42) 72%, transparent 100%)",
-        }}
-      >
-        <div className="mx-auto flex h-full w-full max-w-[1440px] items-start justify-center px-3 sm:px-6">
-          <div
-            className="w-full max-w-[1280px] overflow-hidden rounded-2xl border border-[#5271FF]/20 bg-white/15 shadow-[0_32px_90px_-24px_rgba(82,113,255,0.28)] transition-transform duration-300 ease-out will-change-transform dark:border-[#5271FF]/25 dark:bg-[#0B1221]/30 motion-reduce:transition-none"
-            style={{
-              transform: motionAllowed
-                ? `perspective(1400px) rotateX(${(12 - pointer.y * 5.5).toFixed(2)}deg) rotateY(${(-4 + pointer.x * 7).toFixed(2)}deg) translate3d(${(pointer.x * -14).toFixed(1)}px, ${(pointer.y * -20).toFixed(1)}px, 0) scale(1.04)`
-                : "perspective(1400px) rotateX(12deg) rotateY(-4deg) scale(1.03)",
-              transformOrigin: "center top",
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={HERO_POSTER}
-              alt=""
-              className="block h-auto w-full object-cover object-top opacity-[0.14] blur-[2px] saturate-110 dark:opacity-[0.22] dark:blur-[2px]"
-            />
-          </div>
-        </div>
-      </div>
+      {/* Full Multi-Panel 3D Studio Dashboard Mockup Behind Hero Content */}
+      <HeroStudioBackdrop3D motionAllowed={motionAllowed} pointer={pointer} />
 
       {/* Soft Contrast Veil Protecting Foreground Headline & CTAs in Light & Dark Mode */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_62%_58%_at_28%_44%,rgba(248,250,255,0.88),transparent_76%)] dark:bg-[radial-gradient(ellipse_62%_58%_at_28%_44%,rgba(9,15,30,0.86),transparent_76%)]"
+        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_58%_58%_at_26%_46%,rgba(248,250,255,0.88)_0%,rgba(248,250,255,0.62)_48%,transparent_80%)] dark:bg-[radial-gradient(ellipse_58%_58%_at_26%_46%,rgba(9,15,30,0.88)_0%,rgba(9,15,30,0.6)_48%,transparent_80%)]"
       />
 
       {/* Subtle Ambient AI Data-Stream Curves Behind Foreground Content */}
@@ -143,10 +116,10 @@ export default function Hero() {
         viewBox="0 0 1440 580"
         fill="none"
         preserveAspectRatio="xMidYMid slice"
-        className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-[0.38] transition-transform duration-300 ease-out dark:opacity-[0.52] motion-reduce:opacity-20"
+        className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-[0.3] transition-transform duration-500 ease-out dark:opacity-[0.42] motion-reduce:opacity-20"
         style={{
           transform: motionAllowed
-            ? `translate3d(${(pointer.x * 8).toFixed(1)}px, ${(pointer.y * 6).toFixed(1)}px, 0)`
+            ? `translate3d(${(pointer.x * 4).toFixed(1)}px, ${(pointer.y * 3).toFixed(1)}px, 0)`
             : undefined,
         }}
       >
