@@ -38,7 +38,7 @@ const count = (value) => Number.isSafeInteger(value) && value >= 0;
 const date = (value) => typeof value === "string" && Number.isFinite(Date.parse(value));
 const text = (value, max) => typeof value === "string" && value.length <= max;
 const invalid = () => new Error("Unexpected account activity response.");
-const allowedPlans = new Set(["Free", "Pro Creator", "Pro Plus"]);
+const allowedPlans = new Set(["Free", "Starter", "Pro", "Agency", "Unlimited", "Pro Creator", "Pro Plus"]);
 const allowedWorkspaceTypes = new Set(["website", "brand_profile"]);
 const allowedArticleStatuses = new Set(["written", "scheduled", "in-progress", "brief", "published", "trashed"]);
 const allowedSocialOrigins = new Set(["studio_draft", "writer_pack"]);
