@@ -1,9 +1,17 @@
 import { NextResponse } from "next/server";
+import { privateResponseHeaders } from "@/lib/auth/private-response";
 import {
   ALL_LIVE_TOOLS,
   ALL_PUBLISHED_ARTICLES,
   ALL_SITE_PROMPTS,
 } from "@/features/do-it-ai/server-knowledge";
+import {
+  STUDIO_PLAN_POLICIES,
+  partitionVisibleAndLocked,
+  type StudioPlanTier,
+} from "@/lib/billing/studio-plans";
+import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +46,20 @@ export async function GET(request: Request) {
     Math.max(12, Number(url.searchParams.get("limit") || 60)),
   );
 
+  // Zero-trust plan resolution: unauthenticated defaults strictly to Free (10 prompts)
+  let planTier: StudioPlanTier = "free";
+  let enforcementEnabled = true;
+  const auth = await getAuthenticatedStudioSupabase(request);
+  if (!("reason" in auth)) {
+    const snap = await getStudioQuotaSnapshotForUser(auth.userId);
+    planTier = snap.planTier;
+    enforcementEnabled = snap.enforcementEnabled;
+  }
+
+  const promptsVisibleLimit = enforcementEnabled
+    ? STUDIO_PLAN_POLICIES[planTier].limits.promptsVisibleCount
+    : -1;
+
   const toolNameBySlug = new Map(ALL_LIVE_TOOLS.map((t) => [t.slug, t.name]));
 
   const promptCategories = Array.from(
@@ -61,7 +83,7 @@ export async function GET(request: Request) {
     new Set(mappedPlaybooks.map((p) => p.track)),
   ).sort();
 
-  const filteredPrompts = ALL_SITE_PROMPTS.filter((p) => {
+  const matchingPrompts = ALL_SITE_PROMPTS.filter((p) => {
     if (
       category !== "all" &&
       promptCategories.includes(category) &&
@@ -76,6 +98,30 @@ export async function GET(request: Request) {
       p.category.toLowerCase().includes(q)
     );
   }).slice(0, limit);
+
+  // Server-side redaction: locked prompts never include raw prompt body in JSON
+  const requiredTier: StudioPlanTier = planTier === "free" ? "starter" : "pro";
+  const partitioned = partitionVisibleAndLocked(
+    matchingPrompts,
+    promptsVisibleLimit,
+    (item) => ({
+      id: item.id,
+      title: item.title,
+      category: item.category,
+      prompt: "",
+      locked: true,
+      requiredTier,
+    }),
+  );
+
+  const combinedPrompts = [
+    ...partitioned.visible.map((item) => ({
+      ...item,
+      locked: false,
+      requiredTier: null as StudioPlanTier | null,
+    })),
+    ...partitioned.locked,
+  ];
 
   const playbooks = mappedPlaybooks
     .filter((pb) => {
@@ -98,17 +144,25 @@ export async function GET(request: Request) {
   return NextResponse.json(
     {
       ok: true,
+      planTier,
+      visibilityGate: {
+        visibleLimit: promptsVisibleLimit,
+        visibleCount: partitioned.visibleCount,
+        lockedCount: partitioned.lockedCount,
+        totalMatching: partitioned.totalCount,
+        requiredTier: partitioned.lockedCount > 0 ? requiredTier : null,
+      },
       totals: {
         prompts: ALL_SITE_PROMPTS.length,
         playbooks: ALL_PUBLISHED_ARTICLES.length,
       },
       promptCategories,
       playbookTracks,
-      prompts: filteredPrompts,
+      prompts: combinedPrompts,
       playbooks,
     },
     {
-      headers: { "Cache-Control": "public, max-age=120" },
+      headers: privateResponseHeaders,
     },
   );
 }
