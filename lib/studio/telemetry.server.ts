@@ -18,6 +18,9 @@ export type TelemetryCategory =
   | "off-page"
   | "email"
   | "news"
+  | "onboarding"
+  | "planner"
+  | "vault"
   | "website-builder"
   | "image-gen"
   | "other";
@@ -46,10 +49,49 @@ export interface TelemetryRequestContext {
   llmTurnAccum?: LlmTurnAccumulator;
 }
 
-const telemetryAls = new AsyncLocalStorage<TelemetryRequestContext>();
+// Share a single AsyncLocalStorage instance across worker.ts and .open-next/worker.js bundles
+// within the same V8 isolate so Next.js API route handlers inherit the HTTP request telemetry context.
+const TELEMETRY_ALS_SYMBOL = Symbol.for("doitwithai.studio.telemetryAls");
+const globalForTelemetry = globalThis as typeof globalThis & {
+  [TELEMETRY_ALS_SYMBOL]?: AsyncLocalStorage<TelemetryRequestContext>;
+};
+const telemetryAls =
+  globalForTelemetry[TELEMETRY_ALS_SYMBOL] ??
+  (globalForTelemetry[TELEMETRY_ALS_SYMBOL] =
+    new AsyncLocalStorage<TelemetryRequestContext>());
 
 export function getTelemetryContext(): TelemetryRequestContext | undefined {
   return telemetryAls.getStore();
+}
+
+export function updateTelemetryContext(
+  patch: Partial<
+    Pick<
+      TelemetryRequestContext,
+      "category" | "scope" | "siteId" | "resourceId" | "routeGroup"
+    >
+  >,
+): void {
+  const store = telemetryAls.getStore();
+  if (!store) return;
+  if (patch.category) {
+    const cleanCat = sanitizeCategory(patch.category);
+    if (cleanCat) store.category = cleanCat;
+  }
+  if (patch.scope) {
+    store.scope = patch.scope;
+  }
+  if (patch.siteId !== undefined) {
+    const cleanSite = sanitizeSiteId(patch.siteId);
+    if (cleanSite) store.siteId = cleanSite;
+  }
+  if (patch.resourceId !== undefined) {
+    const cleanRes = sanitizeResourceId(patch.resourceId);
+    if (cleanRes) store.resourceId = cleanRes;
+  }
+  if (patch.routeGroup) {
+    store.routeGroup = patch.routeGroup;
+  }
 }
 
 const UUID_RE =
@@ -72,6 +114,9 @@ const ALLOWED_CATEGORIES = new Set<TelemetryCategory>([
   "off-page",
   "email",
   "news",
+  "onboarding",
+  "planner",
+  "vault",
   "website-builder",
   "image-gen",
   "other",
@@ -295,7 +340,7 @@ export function classifyScopeAndCategory(
     return { scope: "studio", category: "website-builder", defaultResourceId: "" };
   }
 
-  // 7. Studio Workbenches
+  // 7. Studio Workbenches (API routes + Studio page navigations)
   if (pathname.startsWith("/api/studio/social-generate")) {
     return {
       scope: "studio",
@@ -303,37 +348,83 @@ export function classifyScopeAndCategory(
       defaultResourceId: "",
     };
   }
-  if (pathname.startsWith("/api/studio/discover-keywords") || pathname.startsWith("/api/studio/cloud/keywords")) {
+  if (
+    pathname.startsWith("/api/studio/discover-keywords") ||
+    pathname.startsWith("/api/studio/cloud/keywords") ||
+    pathname.startsWith("/studio/keywords")
+  ) {
     return { scope: "studio", category: "keywords", defaultResourceId: "" };
   }
-  if (pathname.startsWith("/api/studio/on-page-v2") || pathname.startsWith("/api/studio/seo-audit")) {
+  if (
+    pathname.startsWith("/api/studio/on-page-v2") ||
+    pathname.startsWith("/api/studio/seo-audit") ||
+    pathname.startsWith("/api/studio/cloud/audits") ||
+    pathname.startsWith("/studio/on-page")
+  ) {
     return { scope: "studio", category: "on-page", defaultResourceId: "" };
   }
-  if (pathname.startsWith("/api/studio/technical-v2")) {
+  if (pathname.startsWith("/api/studio/technical-v2") || pathname.startsWith("/studio/technical")) {
     return { scope: "studio", category: "technical", defaultResourceId: "" };
   }
   if (
     pathname.startsWith("/api/studio/off-page-v2") ||
     pathname.startsWith("/api/studio/external-links") ||
     pathname.startsWith("/api/studio/internal-links") ||
-    pathname.startsWith("/api/studio/cloud/outreach")
+    pathname.startsWith("/api/studio/cloud/outreach") ||
+    pathname.startsWith("/studio/off-page")
   ) {
     return { scope: "studio", category: "off-page", defaultResourceId: "" };
+  }
+  if (pathname.startsWith("/studio/social")) {
+    return { scope: "studio", category: "social", defaultResourceId: "" };
+  }
+  if (pathname.startsWith("/studio/email")) {
+    return { scope: "studio", category: "email", defaultResourceId: "" };
+  }
+  if (pathname.startsWith("/studio/writer") || pathname.startsWith("/ai-content-writer")) {
+    return { scope: "studio", category: "articles", defaultResourceId: "" };
+  }
+  if (pathname.startsWith("/studio/do-it-ai")) {
+    return { scope: "studio", category: "studio-ai-chat", defaultResourceId: "studio-do-it-ai" };
+  }
+  if (
+    pathname.startsWith("/api/studio/snapshot") ||
+    pathname.startsWith("/api/studio/site-inventory") ||
+    pathname.startsWith("/studio/onboarding")
+  ) {
+    return { scope: "studio", category: "onboarding", defaultResourceId: "" };
+  }
+  if (pathname.startsWith("/studio/planner")) {
+    return { scope: "studio", category: "planner", defaultResourceId: "" };
+  }
+  if (
+    pathname.startsWith("/api/studio/vault") ||
+    pathname.startsWith("/api/studio/media/") ||
+    pathname.startsWith("/studio/vault")
+  ) {
+    return { scope: "studio", category: "vault", defaultResourceId: "" };
+  }
+  if (
+    pathname.startsWith("/api/studio/runtime") ||
+    pathname.startsWith("/api/studio/cloud/sites") ||
+    pathname.startsWith("/api/studio/time") ||
+    pathname.startsWith("/api/studio/privacy-settings") ||
+    pathname.startsWith("/api/studio/ai-feedback")
+  ) {
+    return { scope: "system", category: "other", defaultResourceId: "" };
   }
   if (pathname.startsWith("/api/studio/") || pathname.startsWith("/studio")) {
     return { scope: "studio", category: headerCategory || "other", defaultResourceId: "" };
   }
-  if (pathname.startsWith("/ai-content-writer")) {
-    return { scope: "studio", category: "articles", defaultResourceId: "" };
-  }
 
-  // 8. System / Billing / Webhooks
+  // 8. System / Billing / Webhooks / Public Counters
   if (
     pathname.startsWith("/api/billing/") ||
     pathname.startsWith("/api/founder-hub/") ||
     pathname.startsWith("/api/sanity-") ||
     pathname.startsWith("/api/cache") ||
-    pathname.startsWith("/api/unified-cache")
+    pathname.startsWith("/api/unified-cache") ||
+    pathname.startsWith("/api/tools/stats")
   ) {
     return { scope: "system", category: "other", defaultResourceId: "" };
   }
@@ -458,12 +549,33 @@ export async function runWithTelemetryContext<T>(
     headerCategory,
     siteId,
   );
-  const resourceId =
+  let resolvedCategory: TelemetryCategory = category;
+  let resourceId =
     sanitizeResourceId(
       request.headers.get("x-studio-resource-id") ||
         url.searchParams.get("projectId") ||
         url.searchParams.get("articleId"),
     ) || defaultResourceId;
+
+  // Extract per-platform social channel from POST /api/studio/social-generate without consuming the request body
+  if (
+    method === "POST" &&
+    pathname.startsWith("/api/studio/social-generate") &&
+    (request.headers.get("content-type") || "").toLowerCase().includes("application/json")
+  ) {
+    try {
+      const cloned = (await request.clone().json()) as { platform?: unknown };
+      if (typeof cloned?.platform === "string" && cloned.platform.trim()) {
+        const slug = cloned.platform.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+        if (slug) {
+          resolvedCategory = slug === "email" ? "email" : "social";
+          resourceId = sanitizeResourceId(`social:${slug}`) || resourceId;
+        }
+      }
+    } catch {
+      // Fail open if body is malformed or empty
+    }
+  }
 
   const telemetry =
     env && typeof env === "object"
@@ -475,7 +587,7 @@ export async function runWithTelemetryContext<T>(
     routeGroup,
     pathname: normalizeTelemetryPath(pathname),
     scope,
-    category,
+    category: resolvedCategory,
     siteId,
     resourceId,
     telemetry,
