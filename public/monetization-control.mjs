@@ -181,7 +181,10 @@ export async function loadMonetizationPanel() {
   }
 }
 
+let monetizationControlsBound = false;
 function bindMonetizationControls() {
+  if (monetizationControlsBound) return;
+  monetizationControlsBound = true;
   const userInput = document.getElementById("monetization-user-id");
   const noteInput = document.getElementById("monetization-admin-note");
   const planStatusEl = document.getElementById("monetization-plan-status");
@@ -354,3 +357,8 @@ window.addEventListener("DOMContentLoaded", () => {
   handleHashChange();
 });
 window.addEventListener("hashchange", handleHashChange);
+
+window.addEventListener("studio-admin:monetization-open", () => {
+  bindMonetizationControls();
+  void loadMonetizationPanel();
+});

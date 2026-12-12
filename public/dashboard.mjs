@@ -9,6 +9,7 @@ const descriptions = {
   "ai-agents": ["AI Agents Evaluation", "Privacy-safe AI chat logs (30-day retention), automatic Watchdog mistake flags, and owner triage across Public, Studio, and Article AI."],
   tools: ["Public Tools", "Public Pool free tools usage, recorded runs, and Public AI Agent activity."],
   accounts: ["Accounts", "Search users, compare workspace activity, and inspect websites, brand profiles, articles, and social posts."],
+  monetization: ["Monetization & AI Keys", "Free vs. Paid tiers, 1-click user plan overrides, quota adjustments, and encrypted AI key pools."],
 };
 const minuteTime = new Intl.DateTimeFormat("en", {
   hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Karachi",
@@ -1812,7 +1813,7 @@ async function loadAccounts(page) {
 function showView() {
   const hash = location.hash.slice(1);
   const live = snapshot?.mode === "live";
-  activeView = Object.hasOwn(descriptions, hash) && (live || (hash !== "api-llm" && hash !== "ai-agents")) ? hash : "overview";
+  activeView = Object.hasOwn(descriptions, hash) && (live || (hash !== "api-llm" && hash !== "ai-agents" && hash !== "monetization")) ? hash : "overview";
   if (live && activeView !== "accounts") {
     accountRequest?.abort();
     set("account-list");
@@ -1830,7 +1831,7 @@ function showView() {
   const showRange = Boolean(snapshot) && activeView === "overview" && (!live || Boolean(snapshot.dailySeries?.length));
   $("range-control").hidden = !showRange;
   document.querySelectorAll("[data-nav]").forEach((navLink) => {
-    navLink.hidden = !live && (navLink.dataset.nav === "api-llm" || navLink.dataset.nav === "ai-agents");
+    navLink.hidden = !live && (navLink.dataset.nav === "api-llm" || navLink.dataset.nav === "ai-agents" || navLink.dataset.nav === "monetization");
     if (navLink.dataset.nav === activeView) navLink.setAttribute("aria-current", "page");
     else navLink.removeAttribute("aria-current");
   });
@@ -1839,6 +1840,7 @@ function showView() {
     if (activeView === "overview") renderOverview();
     if (activeView === "api-llm" && live) renderApiLlm();
     if (activeView === "ai-agents" && live) void loadAiEvals(1);
+    if (activeView === "monetization" && live) window.dispatchEvent(new CustomEvent("studio-admin:monetization-open"));
     if (activeView === "accounts") {
       if (live) void loadAccounts(1);
       else renderAccounts();
