@@ -203,7 +203,7 @@ export async function POST(request: Request) {
         ...payload,
         planTier: snap.planTier,
         keywords: [
-          ...partitioned.visible.map((item) => ({ ...(item as Record<string, unknown>), locked: false })),
+          ...partitioned.visible.map((item) => ({ ...item, locked: false })),
           ...partitioned.locked,
         ],
         visibilityGate: {
