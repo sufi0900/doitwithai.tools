@@ -17,7 +17,7 @@ import {
 } from "@/lib/studio/cloudflare-bindings.server";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 35;
+export const maxDuration = 45;
 
 const requestSchema = z.object({
   siteId: z.string().min(1).max(120).default("studio-site"),
@@ -31,7 +31,7 @@ const requestSchema = z.object({
   audience: z.string().max(240).default(""),
   primaryGoal: z.string().max(300).default(""),
   focusTopic: z.string().max(200).default(""),
-  existingKeywords: z.array(z.string().max(160)).max(250).default([]),
+  existingKeywords: z.array(z.string().max(160)).max(300).default([]),
   sitemapUrls: z
     .array(
       z.object({

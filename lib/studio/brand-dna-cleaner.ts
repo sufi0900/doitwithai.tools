@@ -251,6 +251,25 @@ export function tokenOverlapRatio(a: string[], b: string[]): number {
   return matches / Math.min(a.length, b.length);
 }
 
+/** Symmetric Jaccard similarity (intersection / union) so long-tail editorial spokes are not falsely killed by short 2-word tool slugs. */
+export function jaccardOverlapRatio(a: string[], b: string[]): number {
+  if (a.length === 0 || b.length === 0) return 0;
+  const setA = new Set(a);
+  const setB = new Set(b);
+  let matches = 0;
+  for (const token of setA) {
+    if (setB.has(token)) matches += 1;
+  }
+  const union = setA.size + setB.size - matches;
+  return union > 0 ? matches / union : 0;
+}
+
+export function isToolFramedKeyword(keyword: string): boolean {
+  return /\b(?:tool|tools|generator|generators|checker|checkers|analyzer|analyzers|auditor|auditors|calculator|calculators|validator|validators|maker|builder|finder|converter|optimizer|software|app|online|free)\b/i.test(
+    keyword || "",
+  );
+}
+
 /**
  * Filters candidate keyword items to remove:
  * 1. Junk/phone-number keywords
@@ -276,18 +295,23 @@ export function deduplicateKeywordBatch<
     .filter((t) => t.length >= 2);
 
   const sitemapSlugs = new Set<string>();
-  const sitemapCoreLists: string[][] = [];
+  const sitemapEntries: Array<{ slugCore: string[]; pageCore: string[]; isToolPage: boolean }> = [];
   for (const page of sitemapUrls) {
     try {
-      const seg = new URL(page.url).pathname
+      const pathname = new URL(page.url).pathname;
+      const seg = pathname
         .split("/")
         .filter(Boolean)
         .pop()
         ?.toLowerCase();
       if (seg && seg.length >= 4) {
         sitemapSlugs.add(seg);
-        const core = normalizeTopicCoreTokens(`${seg.replace(/[-_]/g, " ")} ${page.title || ""}`);
-        if (core.length >= 1) sitemapCoreLists.push(core);
+        const slugCore = normalizeTopicCoreTokens(seg.replace(/[-_]/g, " "));
+        const pageCore = normalizeTopicCoreTokens(`${seg.replace(/[-_]/g, " ")} ${page.title || ""}`);
+        const isToolPage = /\/(?:tools?|apps?|calculators?)\//i.test(pathname);
+        if (slugCore.length >= 1 || pageCore.length >= 1) {
+          sitemapEntries.push({ slugCore, pageCore, isToolPage });
+        }
       }
     } catch {
       // ignore invalid URLs
@@ -315,24 +339,46 @@ export function deduplicateKeywordBatch<
     const tokens = normalizeKeywordTokens(cleanKw);
     const coreTokens = normalizeTopicCoreTokens(cleanKw);
 
-    // Block semantic duplicates against already-saved keywords
+    const isSemanticDuplicate = (a: string[], b: string[], jaccardFloor: number): boolean => {
+      if (jaccardOverlapRatio(a, b) >= jaccardFloor) return true;
+      return tokenOverlapRatio(a, b) >= 0.85 && Math.abs(a.length - b.length) <= 1;
+    };
+
+    // Block semantic duplicates against already-saved keywords (intent/specificity-aware)
     if (tokens.length >= 2) {
-      if (existingTokenLists.some((existing) => tokenOverlapRatio(tokens, existing) >= 0.75)) continue;
-      if (acceptedTokens.some((prev) => tokenOverlapRatio(tokens, prev) >= 0.75)) continue;
+      if (existingTokenLists.some((existing) => isSemanticDuplicate(tokens, existing, 0.62))) continue;
+      if (acceptedTokens.some((prev) => isSemanticDuplicate(tokens, prev, 0.62))) continue;
     }
     if (coreTokens.length >= 2) {
-      if (existingCoreLists.some((existing) => tokenOverlapRatio(coreTokens, existing) >= 0.75)) continue;
-      if (acceptedCoreTokens.some((prev) => tokenOverlapRatio(coreTokens, prev) >= 0.75)) continue;
+      if (existingCoreLists.some((existing) => isSemanticDuplicate(coreTokens, existing, 0.65))) continue;
+      if (acceptedCoreTokens.some((prev) => isSemanticDuplicate(coreTokens, prev, 0.65))) continue;
     }
 
-    // Block cannibalizing overlap against existing sitemap pages when sitemapUrls were supplied
-    if (sitemapCoreLists.length > 0 && coreTokens.length >= 1) {
-      const cannibalizesSitemap = sitemapCoreLists.some((siteCore) => {
-        if (siteCore.length === 1 && coreTokens.length === 1) {
-          return siteCore[0] === coreTokens[0];
+    // Block true cannibalization against existing sitemap pages while allowing distinct long-tail editorial spokes
+    if (sitemapEntries.length > 0 && coreTokens.length >= 1) {
+      const toolFramed = isToolFramedKeyword(cleanKw);
+      const cannibalizesSitemap = sitemapEntries.some(({ slugCore, pageCore, isToolPage }) => {
+        const refCore = slugCore.length ? slugCore : pageCore;
+        if (refCore.length === 1 && coreTokens.length === 1) {
+          return refCore[0] === coreTokens[0];
         }
-        if (siteCore.length >= 2 && coreTokens.length >= 2) {
-          return tokenOverlapRatio(coreTokens, siteCore) >= 0.75;
+        if (isToolPage && toolFramed && slugCore.length >= 1) {
+          if (slugCore.length === 1 && coreTokens.includes(slugCore[0]) && coreTokens.length <= 2) {
+            return true;
+          }
+          if (
+            slugCore.length >= 2 &&
+            tokenOverlapRatio(coreTokens, slugCore) >= 0.75 &&
+            coreTokens.length <= slugCore.length + 1
+          ) {
+            return true;
+          }
+        }
+        if (slugCore.length >= 2 && coreTokens.length >= 2 && jaccardOverlapRatio(coreTokens, slugCore) >= 0.65) {
+          return true;
+        }
+        if (pageCore.length >= 2 && coreTokens.length >= 2 && jaccardOverlapRatio(coreTokens, pageCore) >= 0.72) {
+          return true;
         }
         return false;
       });
