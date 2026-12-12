@@ -461,8 +461,8 @@ export default function Dashboard() {
             <section className="panel monetization-users-panel">
               <div className="panel-heading">
                 <div>
-                  <h2>Signed-In Users &amp; 1-Click Plan Manager</h2>
-                  <p>View every signed-in account and switch plans directly in 1 click (sets <code>source = &apos;admin_override&apos;</code> so Paddle never overwrites manual grants)</p>
+                  <h2>Signed-In Users &amp; Plan Manager</h2>
+                  <p>View every signed-in account and change plans via confirmation modal (sets <code>source = &apos;admin_override&apos;</code> so Paddle never overwrites manual grants)</p>
                 </div>
                 <div className="panel-actions">
                   <button type="button" id="refresh-monetization" className="top-btn">Refresh</button>
@@ -633,6 +633,43 @@ export default function Dashboard() {
           <form method="dialog"><button aria-label="Close chat inspection">Close</button></form>
         </div>
         <div id="eval-detail-body" className="eval-detail-body"></div>
+      </dialog>
+      <dialog id="plan-change-dialog" className="plan-dialog" aria-labelledby="plan-dialog-title">
+        <div className="dialog-head">
+          <div>
+            <h2 id="plan-dialog-title">Change User Plan</h2>
+            <p id="plan-dialog-subtitle">Review the account details and confirm the new subscription tier.</p>
+          </div>
+          <form method="dialog">
+            <button type="submit" aria-label="Close plan change dialog">Close</button>
+          </form>
+        </div>
+        <form id="plan-change-form" className="plan-dialog-body">
+          <div id="plan-dialog-user" className="plan-dialog-user"></div>
+          <label className="plan-dialog-field">
+            <span>New Plan Tier</span>
+            <select id="plan-dialog-tier" name="planTier" required>
+              <option value="free">Free ($0/mo)</option>
+              <option value="starter">Starter ($9/mo)</option>
+              <option value="pro">Pro ($19/mo)</option>
+              <option value="agency">Agency ($49/mo)</option>
+              <option value="unlimited">Unlimited (Admin Override)</option>
+            </select>
+          </label>
+          <label className="plan-dialog-field">
+            <span>Admin Note (optional)</span>
+            <input id="plan-dialog-note" name="note" type="text" placeholder="e.g. Upgraded via support / VIP testing account" />
+          </label>
+          <label className="plan-dialog-checkbox">
+            <input id="plan-dialog-reset" name="resetMonthly" type="checkbox" />
+            <span>Also reset monthly usage counters to 0</span>
+          </label>
+          <p id="plan-dialog-status" className="monetization-status" role="status"></p>
+          <div className="plan-dialog-actions">
+            <button type="button" id="plan-dialog-cancel" className="tier-btn">Cancel</button>
+            <button type="submit" id="plan-dialog-confirm" className="tier-btn tier-pro">Confirm Plan Change</button>
+          </div>
+        </form>
       </dialog>
     </>
   );
