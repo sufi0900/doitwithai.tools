@@ -625,41 +625,41 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
   {
     question: "What is included inside Do It With AI Studio?",
     answer:
-      "Do It With AI Studio unites 11 connected modules in one workspace: Keyword Research & Topic Clusters, Overview & Brand DNA, Flagship E-E-A-T Content Writer (with Infographic Studio V5), 10-Channel Social & Video Studio, Email Newsletter Studio, On-Page SEO, Technical SEO, Off-Page SEO & Outreach CRM, Editorial Planner, the 650+ Prompt Vault, and DoIt AI Brand Strategist.",
+      "Studio unites 11 connected modules in one workspace: Brand DNA & Sitemap Sync, Keyword Research, E-E-A-T Content Writer with Infographic Studio V5, 10-Channel Social & Video Studio, Email Newsletters, On-Page, Technical & Off-Page SEO, Editorial Planner, Prompt Vault, and DoIt AI.",
   },
   {
-    question: "How is Studio different from using standalone AI chat or separate SEO tools?",
+    question: "How is Studio different from standalone AI chat or SEO tools?",
     answer:
-      "Standalone chats forget your domain, sitemap, and brand voice every session. Studio syncs your Brand DNA and live XML sitemap once, then shares that context automatically across keyword cannibalization checks, internal linking in articles, 10-channel social repurposing, and live SEO audits.",
+      "Standalone chats forget your domain, sitemap, and brand voice every session. Studio syncs your Brand DNA and live XML sitemap once, then shares that exact context across cannibalization-free keyword research, internal linking, 10-channel social campaigns, and live SEO workbenches.",
   },
   {
-    question: "Which social media and video platforms does Social & Video Studio support?",
+    question: "Which social media and video platforms does Social Studio support?",
     answer:
-      "Social & Video Studio includes 10 dedicated platform workspaces: Instagram, Facebook, LinkedIn, X (Twitter), Threads, Pinterest, YouTube & Video, TikTok, Reddit, and Quora—plus a companion Email Newsletter Studio. Each channel uses native aspect ratios, structured copy or shootable scripts, and custom SVG/PNG visuals.",
+      "Social & Video Studio includes 10 native workspaces: Instagram, Facebook, LinkedIn, X (Twitter), Threads, Pinterest, YouTube & Video, TikTok, Reddit, and Quora—plus Email Newsletters. Each platform ships with native aspect ratios, tailored copy or scripts, and custom SVG/PNG visuals.",
   },
   {
-    question: "Can I generate social media posts without writing a full blog article first?",
+    question: "Can I generate social media posts without writing an article first?",
     answer:
-      "Yes. You can either repurpose any finished article from Content Writer into all 10 channels, or trigger standalone social post generation directly from a keyword in Keyword Research or inside any Social Studio channel.",
+      "Yes. You can either repurpose any finished article from Content Writer across all 10 channels in one click, or trigger standalone social post generation directly from any keyword inside Keyword Research or any individual Social Studio channel with full Brand DNA context automatically.",
   },
   {
-    question: "How does Studio help my content rank in both Google Search and AI Overviews (AEO/GEO)?",
+    question: "How does Studio help content rank in Google Search and AI Overviews?",
     answer:
-      "Studio combines sitemap-aware cannibalization prevention, direct-answer section structure, contextual internal links, verified external citations, 4-pillar Google E-E-A-T scoring, and live 36+ factor On-Page & AI Citation Readiness audits—plus robots.txt AI crawler checks in Technical SEO.",
+      "Studio combines sitemap-aware cannibalization checks, direct-answer section framing, automatic internal links, verified external citations, 4-pillar Google E-E-A-T scoring, and 36+ On-Page & AI Citation Readiness checks—alongside robots.txt AI crawler audits in Technical SEO.",
   },
   {
-    question: "Do I have to connect a website to start using Studio?",
+    question: "Do I have to connect a website to start using Do It With AI Studio?",
     answer:
-      "No. You can start immediately with Quick Article mode, standalone social campaigns, or the 90+ browser tools without connecting a domain. Connecting your website unlocks automatic Brand DNA extraction, live sitemap internal linking, cannibalization guards, and the three live SEO Workbenches.",
+      "No. You can start immediately using Quick Article mode, standalone social campaigns, or our 90+ browser tools without connecting a domain. Connecting your site unlocks Brand DNA extraction, live sitemap internal linking, cannibalization guards, and all three live SEO Workbenches.",
   },
   {
-    question: "Can I manage multiple websites or client domains in one Studio account?",
+    question: "Can I manage multiple websites or client domains in one account?",
     answer:
-      "Yes. The Workspace Hub and top website switcher let you maintain separate Brand DNA profiles, sitemaps, keyword clusters, article libraries, social assets, and SEO audit histories per domain with strict site-level isolation.",
+      "Yes. The Workspace Hub and top website switcher let you maintain dedicated Brand DNA profiles, synced XML sitemaps, keyword clusters, article libraries, 10-channel social packs, and saved SEO audit histories per website with strict site-level isolation across every Studio module.",
   },
   {
-    question: "What formats can I export from Content Writer, Infographic Studio, and Social Studio?",
+    question: "What export formats are available across Writer and Visual Studios?",
     answer:
-      "You can export clean HTML, Markdown, DOCX, PDF, and Article JSON from Content Writer (plus CMS webhook delivery), editable vector SVGs and high-resolution PNGs from Infographic Studio V5, multi-slide .ZIP carousel packs from Social Studio, and clean HTML/plain-text issues from Email Newsletter Studio.",
+      "Export clean HTML, Markdown, DOCX, PDF, and Article JSON from Content Writer (plus CMS webhook delivery), editable vector SVGs and high-res PNGs from Infographic Studio V5, multi-slide .ZIP carousel packs from Social Studio, and ready-to-send HTML issues from Email Newsletters.",
   },
 ];
