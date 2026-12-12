@@ -804,6 +804,13 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                         {!compact && (
                           <span className="truncate">{item.label}</span>
                         )}
+                        {!compact && isEmail && liveQuota.isModuleLocked("email_newsletter") && (
+                          <Lock
+                            size={11}
+                            className="ml-auto shrink-0 text-amber-500/85 dark:text-amber-400/85"
+                            aria-label="Pro feature"
+                          />
+                        )}
                       </Link>
                     )}
 
@@ -896,8 +903,9 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
               const Icon = item.icon;
               const active =
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const lockedByPlan = item.href === "/studio/planner" && liveQuota.isModuleLocked("editorial_planner");
               const lockedForProfile = Boolean(
-                item.requiresWebsite && activeSite && !hasConnectedWebsite(activeSite),
+                (item.requiresWebsite && activeSite && !hasConnectedWebsite(activeSite)) || lockedByPlan,
               );
               return (
                 <Link
@@ -990,7 +998,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
         {!compact && (() => {
           const snap = liveQuota.snapshot;
           const isUnlim = liveQuota.isUnlimited;
-          const artUsed = snap?.usage.articles ?? studio.usage.articlesGenerated;
+          const artUsed = snap?.usage.articles ?? 0;
           const artLimit = liveQuota.policy.limits.articles + (snap?.bonus.articles ?? 0);
           const visUsed = snap?.usage.visuals ?? 0;
           const visLimit = liveQuota.policy.limits.visuals + (snap?.bonus.visuals ?? 0);

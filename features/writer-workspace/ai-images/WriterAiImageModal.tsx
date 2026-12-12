@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { invalidateStudioQuotaCache } from "@/lib/billing/use-studio-quota";
 import {
   ArrowRight,
   BarChart3,
@@ -548,7 +550,7 @@ export function WriterAiImageModal({
     }
 
     try {
-      const response = await fetch("/api/writer-workspace/generate-image", {
+      const response = await authorizedWebsiteFetch("/api/writer-workspace/generate-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -583,6 +585,7 @@ export function WriterAiImageModal({
         setError(payload.error || "Visual generation failed.");
         return;
       }
+      if (!previewPromptOnly) invalidateStudioQuotaCache();
 
       if (previewPromptOnly && payload.artDirection?.imagePrompt) {
         setUserPrompt(payload.artDirection.imagePrompt);
