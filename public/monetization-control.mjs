@@ -252,6 +252,108 @@ async function inspectUserById(userId) {
   }
 }
 
+let activeModalAccount = null;
+
+function openPlanChangeModal(acc) {
+  const dialog = document.getElementById("plan-change-dialog");
+  const userBox = document.getElementById("plan-dialog-user");
+  const tierSelect = document.getElementById("plan-dialog-tier");
+  const noteInput = document.getElementById("plan-dialog-note");
+  const resetCheckbox = document.getElementById("plan-dialog-reset");
+  const statusEl = document.getElementById("plan-dialog-status");
+  if (!dialog || !userBox || !tierSelect) return;
+
+  activeModalAccount = acc;
+  const currentTier = effectivePlanForAccount(acc);
+  userBox.innerHTML = `
+    <div class="monetization-user-cell">
+      <span class="monetization-user-name">${escapeHtml(acc.name || acc.email || "Signed-In User")}</span>
+      ${acc.email ? `<span class="monetization-user-email">${escapeHtml(acc.email)}</span>` : ""}
+    </div>
+    <span class="plan-badge plan-badge-${escapeHtml(currentTier)}">Current: ${escapeHtml(planDisplayLabel(currentTier))}</span>
+  `;
+  tierSelect.value = currentTier;
+  if (noteInput) noteInput.value = "";
+  if (resetCheckbox) resetCheckbox.checked = false;
+  if (statusEl) setStatus(statusEl, "");
+  if (typeof dialog.showModal === "function") {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "open");
+  }
+}
+
+function bindPlanChangeModal() {
+  const dialog = document.getElementById("plan-change-dialog");
+  const form = document.getElementById("plan-change-form");
+  const cancelBtn = document.getElementById("plan-dialog-cancel");
+  const confirmBtn = document.getElementById("plan-dialog-confirm");
+  const tierSelect = document.getElementById("plan-dialog-tier");
+  const noteInput = document.getElementById("plan-dialog-note");
+  const resetCheckbox = document.getElementById("plan-dialog-reset");
+  const statusEl = document.getElementById("plan-dialog-status");
+  if (!dialog || !form || form.dataset.bound === "1") return;
+  form.dataset.bound = "1";
+
+  cancelBtn?.addEventListener("click", () => {
+    if (typeof dialog.close === "function") dialog.close();
+    else dialog.removeAttribute("open");
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const acc = activeModalAccount;
+    if (!acc || !tierSelect) return;
+    const planTier = tierSelect.value;
+    const note = noteInput?.value.trim() || `Admin Studio switch to ${planTier}`;
+    const resetMonthly = Boolean(resetCheckbox?.checked);
+    const label = acc.email || acc.name || acc.id;
+
+    if (confirmBtn) confirmBtn.disabled = true;
+    setStatus(statusEl, `Updating ${label} to ${planDisplayLabel(planTier)}...`);
+    try {
+      await fetchJson("/api/monetization/set-plan", {
+        method: "POST",
+        body: JSON.stringify({
+          userId: acc.id,
+          planTier,
+          status: "active",
+          note,
+        }),
+      });
+      if (resetMonthly) {
+        await fetchJson("/api/monetization/adjust-quota", {
+          method: "POST",
+          body: JSON.stringify({
+            userId: acc.id,
+            resetMonthly: true,
+            bonusArticles: 0,
+            bonusVisuals: 0,
+          }),
+        });
+      }
+      state.planOverrides.set(acc.id, planTier);
+      const usersStatusEl = document.getElementById("monetization-users-status");
+      setStatus(
+        usersStatusEl,
+        `Updated ${label} to ${planDisplayLabel(planTier)}${resetMonthly ? " and reset monthly usage counters" : ""} (admin_override protected).`,
+      );
+      renderUsersTable();
+      updateSelectedUserBanner();
+      if (state.selectedUser?.id === acc.id) {
+        void inspectUserById(acc.id);
+      }
+      void loadMonetizationOverview();
+      if (typeof dialog.close === "function") dialog.close();
+      else dialog.removeAttribute("open");
+    } catch (err) {
+      setStatus(statusEl, err.message || `Failed to update ${label}.`, true);
+    } finally {
+      if (confirmBtn) confirmBtn.disabled = false;
+    }
+  });
+}
+
 async function switchUserPlan(acc, planTier) {
   const usersStatusEl = document.getElementById("monetization-users-status");
   const noteInput = document.getElementById("monetization-admin-note");
@@ -320,7 +422,7 @@ function renderUsersTable() {
               <th>Signed-In Account</th>
               <th>Current Plan</th>
               <th>Activity</th>
-              <th>1-Click Switch Plan</th>
+              <th>Manage Plan</th>
               <th>Quota</th>
             </tr>
           </thead>
@@ -345,11 +447,9 @@ function renderUsersTable() {
                       <span class="monetization-user-meta">${escapeHtml(sites)} sites · ${escapeHtml(acc.articlesCount ?? 0)} art · ${escapeHtml(acc.socialPostsCount ?? 0)} social</span>
                     </td>
                     <td>
-                      <div class="monetization-row-actions">
-                        ${TIERS.map(
-                          (t) => `<button type="button" class="tier-btn ${t.cls} ${currentTier === t.id ? "is-active" : ""}" data-row-uid="${escapeHtml(acc.id)}" data-row-tier="${t.id}" ${currentTier === t.id ? "disabled" : ""}>${escapeHtml(t.label)}</button>`,
-                        ).join("")}
-                      </div>
+                      <button type="button" class="tier-btn change-plan-btn" data-open-plan-modal="${escapeHtml(acc.id)}">
+                        Change Plan
+                      </button>
                     </td>
                     <td>
                       <div class="monetization-row-actions">
@@ -366,14 +466,12 @@ function renderUsersTable() {
       </div>
     `;
 
-    host.querySelectorAll("[data-row-tier]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const uid = btn.getAttribute("data-row-uid");
-        const tier = btn.getAttribute("data-row-tier");
+    host.querySelectorAll("[data-open-plan-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const uid = btn.getAttribute("data-open-plan-modal");
         const acc = state.accounts.find((a) => a.id === uid);
-        if (!acc || !tier) return;
-        btn.disabled = true;
-        await switchUserPlan(acc, tier);
+        if (!acc) return;
+        openPlanChangeModal(acc);
       });
     });
 
@@ -486,6 +584,7 @@ function bindMonetizationControls() {
   const section = document.getElementById("monetization");
   if (!section) return;
   state.bound = true;
+  bindPlanChangeModal();
 
   const searchInput = document.getElementById("monetization-user-search");
   const filterSelect = document.getElementById("monetization-plan-filter");
@@ -657,7 +756,7 @@ function handleHashChange() {
     const desc = document.getElementById("page-description");
     const crumb = document.getElementById("breadcrumb");
     if (title) title.textContent = "Monetization & AI Keys";
-    if (desc) desc.textContent = "Free vs. Paid tiers, 1-click user plan overrides, quota adjustments, and encrypted AI key pools.";
+    if (desc) desc.textContent = "Free vs. Paid tiers, confirmation-gated user plan overrides, quota adjustments, and encrypted AI key pools.";
     if (crumb) crumb.textContent = "Monetization & Keys";
     bindMonetizationControls();
     void loadMonetizationPanel();

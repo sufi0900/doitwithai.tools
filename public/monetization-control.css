@@ -244,3 +244,80 @@
 .monetization-status.is-error {
   color: #f87171;
 }
+
+.change-plan-btn {
+  border-color: rgba(82, 113, 255, 0.55);
+  background: rgba(82, 113, 255, 0.16);
+  color: #c7d2fe;
+}
+
+.change-plan-btn:hover:not(:disabled) {
+  border-color: #5271ff;
+  background: rgba(82, 113, 255, 0.28);
+}
+
+.plan-dialog {
+  width: min(480px, calc(100vw - 2rem));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
+  border-radius: 0.9rem;
+  background: var(--surface, #0f172a);
+  color: var(--text, #f8fafc);
+  padding: 0;
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.65);
+}
+
+.plan-dialog::backdrop {
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.plan-dialog-body {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.plan-dialog-user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.22));
+  background: var(--surface-2, rgba(15, 23, 42, 0.65));
+}
+
+.plan-dialog-field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--muted, #94a3b8);
+}
+
+.plan-dialog-field select,
+.plan-dialog-field input[type="text"] {
+  background: var(--surface-2, rgba(15, 23, 42, 0.75));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
+  border-radius: 0.55rem;
+  color: var(--text, #f8fafc);
+  padding: 0.55rem 0.7rem;
+  font-size: 0.86rem;
+}
+
+.plan-dialog-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--text, #e2e8f0);
+  cursor: pointer;
+}
+
+.plan-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  padding-top: 0.35rem;
+}
