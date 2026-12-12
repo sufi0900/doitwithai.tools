@@ -52,6 +52,8 @@ export type WriterJobSummary = {
   scheduledFor?: string;
   retrying: boolean;
   error?: string;
+  quotaCharged?: boolean;
+  quotaChargedAt?: string;
 };
 
 export type WriterJobView = WriterJobSummary & {
@@ -148,6 +150,7 @@ export function summarizeWriterJob(
   subStep?: WriterSubStep,
   stepMeta?: WriterStepTelemetry,
   scheduledFor?: string,
+  quotaMeta?: { quotaCharged?: boolean; quotaChargedAt?: string },
 ): WriterJobSummary {
   return {
     projectId: project.projectId,
@@ -168,5 +171,7 @@ export function summarizeWriterJob(
     wordCount: wordCount(project.sections.map(bodyOf).join(" ")),
     sectionCount: project.sections.length,
     error: workspace(project).run.error,
+    ...(quotaMeta?.quotaCharged ? { quotaCharged: true } : {}),
+    ...(quotaMeta?.quotaChargedAt ? { quotaChargedAt: quotaMeta.quotaChargedAt } : {}),
   };
 }

@@ -57,27 +57,6 @@ export async function POST(request: Request) {
 
     const body = requestSchema.parse(await request.json());
 
-    const techQuota = await consumeStudioQuotaOrReject({
-      userId: auth.userId,
-      action: "seo_audit_tech",
-      domain: body.connectedSiteUrl,
-    });
-    if (!techQuota.allowed) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: techQuota.reason || "QUOTA_EXCEEDED",
-          error: techQuota.message,
-          quotaExceeded: true,
-          upgradeTarget: techQuota.upgradeTarget,
-          used: techQuota.used,
-          limit: techQuota.limit,
-          periodEnd: techQuota.periodEnd,
-        },
-        { status: techQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
-      );
-    }
-
     const domainCheck = assertUrlMatchesConnectedSite(
       body.url,
       body.connectedSiteUrl,
@@ -117,6 +96,27 @@ export async function POST(request: Request) {
           { headers: STUDIO_SECURITY_HEADERS },
         );
       }
+    }
+
+    const techQuota = await consumeStudioQuotaOrReject({
+      userId: auth.userId,
+      action: "seo_audit_tech",
+      domain: body.connectedSiteUrl,
+    });
+    if (!techQuota.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: techQuota.reason || "QUOTA_EXCEEDED",
+          error: techQuota.message,
+          quotaExceeded: true,
+          upgradeTarget: techQuota.upgradeTarget,
+          used: techQuota.used,
+          limit: techQuota.limit,
+          periodEnd: techQuota.periodEnd,
+        },
+        { status: techQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
+      );
     }
 
     const technical = await runDeepTechnicalAudit({

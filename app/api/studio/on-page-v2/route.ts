@@ -145,27 +145,6 @@ export async function POST(request: Request) {
 
     const body = requestSchema.parse(await request.json());
 
-    const auditQuota = await consumeStudioQuotaOrReject({
-      userId: auth.userId,
-      action: "seo_audit_onpage",
-      domain: body.connectedSiteUrl,
-    });
-    if (!auditQuota.allowed) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: auditQuota.reason || "QUOTA_EXCEEDED",
-          error: auditQuota.message,
-          quotaExceeded: true,
-          upgradeTarget: auditQuota.upgradeTarget,
-          used: auditQuota.used,
-          limit: auditQuota.limit,
-          periodEnd: auditQuota.periodEnd,
-        },
-        { status: auditQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
-      );
-    }
-
     const domainCheck = assertUrlMatchesConnectedSite(
       body.url,
       body.connectedSiteUrl,
@@ -201,6 +180,27 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { ...cached, cached: true },
         { headers: STUDIO_SECURITY_HEADERS },
+      );
+    }
+
+    const auditQuota = await consumeStudioQuotaOrReject({
+      userId: auth.userId,
+      action: "seo_audit_onpage",
+      domain: body.connectedSiteUrl,
+    });
+    if (!auditQuota.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: auditQuota.reason || "QUOTA_EXCEEDED",
+          error: auditQuota.message,
+          quotaExceeded: true,
+          upgradeTarget: auditQuota.upgradeTarget,
+          used: auditQuota.used,
+          limit: auditQuota.limit,
+          periodEnd: auditQuota.periodEnd,
+        },
+        { status: auditQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
       );
     }
 

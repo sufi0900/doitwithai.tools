@@ -105,6 +105,18 @@ export async function POST(request: Request) {
       }
     }
 
+    const idempotencyKey = getIdempotencyKey(request);
+    const kvCacheKey = idempotencyKey
+      ? `studio:idemp:keywords:v2:${auth.userId}:${idempotencyKey}`
+      : "";
+
+    if (kvCacheKey) {
+      const cached = await readStudioKvJson<Record<string, unknown>>(kvCacheKey);
+      if (cached) {
+        return NextResponse.json(cached, { headers: STUDIO_SECURITY_HEADERS });
+      }
+    }
+
     const kwQuota = await consumeStudioQuotaOrReject({
       userId: auth.userId,
       action: "keyword_run",
@@ -124,18 +136,6 @@ export async function POST(request: Request) {
         },
         { status: kwQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
       );
-    }
-
-    const idempotencyKey = getIdempotencyKey(request);
-    const kvCacheKey = idempotencyKey
-      ? `studio:idemp:keywords:v2:${auth.userId}:${idempotencyKey}`
-      : "";
-
-    if (kvCacheKey) {
-      const cached = await readStudioKvJson<Record<string, unknown>>(kvCacheKey);
-      if (cached) {
-        return NextResponse.json(cached, { headers: STUDIO_SECURITY_HEADERS });
-      }
     }
 
     const payload = await runWithIdempotency(
