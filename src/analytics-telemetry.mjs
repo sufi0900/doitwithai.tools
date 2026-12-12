@@ -367,6 +367,191 @@ async function fetchEdgeWorkerRequests(cfg, fetchImpl = fetch, fresh = false) {
   }
 }
 
+
+export const DEFAULT_FREE_QUOTA_MODELS = [
+  {
+    provider: "gemini",
+    model: "gemini-flash-lite-latest",
+    label: "Gemini Flash-Lite (Primary)",
+    tierNote: "Free Tier · Resets midnight PT",
+    defaultLimits: { rpm: 15, tpm: 250_000, rpd: 1_000, tpd: null },
+  },
+  {
+    provider: "gemini",
+    model: "gemini-flash-latest",
+    label: "Gemini Flash (Standard)",
+    tierNote: "Free Tier · Resets midnight PT",
+    defaultLimits: { rpm: 5, tpm: 250_000, rpd: 250, tpd: null },
+  },
+  {
+    provider: "groq",
+    model: "openai/gpt-oss-120b",
+    label: "Groq GPT-OSS 120B (Fallback 1)",
+    tierNote: "Free Tier · 10 RPM / 100 RPD / 8K TPM",
+    defaultLimits: { rpm: 10, tpm: 8_000, rpd: 100, tpd: 200_000 },
+  },
+  {
+    provider: "groq",
+    model: "openai/gpt-oss-20b",
+    label: "Groq GPT-OSS 20B (Fallback 1b)",
+    tierNote: "Free Tier · 10 RPM / 100 RPD / 8K TPM",
+    defaultLimits: { rpm: 10, tpm: 8_000, rpd: 100, tpd: 200_000 },
+  },
+  {
+    provider: "openrouter",
+    model: "openrouter/free",
+    label: "OpenRouter Free (Fallback 2)",
+    tierNote: "Free Pool · 20 RPM / 50 RPD (1,000 w/ $10+)",
+    defaultLimits: { rpm: 20, tpm: null, rpd: 50, tpd: null },
+  },
+];
+
+export function getPacificDayBounds(nowInput = new Date()) {
+  const now = nowInput instanceof Date ? nowInput : new Date(nowInput);
+  const nowMs = Number.isNaN(now.getTime()) ? Date.now() : now.getTime();
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+  const parts = {};
+  for (const p of fmt.formatToParts(new Date(nowMs))) {
+    if (p.type !== "literal") parts[p.type] = Number(p.value);
+  }
+  const hour = parts.hour === 24 ? 0 : (parts.hour || 0);
+  const minute = parts.minute || 0;
+  const second = parts.second || 0;
+  const elapsedSec = hour * 3600 + minute * 60 + second;
+  const dayStartMs = nowMs - elapsedSec * 1000;
+  const nextResetMs = dayStartMs + 24 * 3600 * 1000;
+  return {
+    dayStartUtcIso: new Date(dayStartMs).toISOString(),
+    nextResetUtcIso: new Date(nextResetMs).toISOString(),
+    secondsSinceMidnightPt: Math.max(60, Math.min(86_400, elapsedSec || 60)),
+  };
+}
+
+function inferDefaultLimits(provider, model) {
+  const p = String(provider || "").toLowerCase();
+  const m = String(model || "").toLowerCase();
+  if (p.includes("gemini") || m.includes("gemini")) {
+    if (m.includes("lite")) return { rpm: 15, tpm: 250_000, rpd: 1_000, tpd: null };
+    if (m.includes("pro")) return { rpm: 5, tpm: 250_000, rpd: 100, tpd: null };
+    return { rpm: 5, tpm: 250_000, rpd: 250, tpd: null };
+  }
+  if (p.includes("groq")) {
+    return { rpm: 10, tpm: 8_000, rpd: 100, tpd: 200_000 };
+  }
+  if (p.includes("openrouter")) {
+    return { rpm: 20, tpm: null, rpd: 50, tpd: null };
+  }
+  return { rpm: null, tpm: null, rpd: null, tpd: null };
+}
+
+export function buildProviderRateLimits(rows1m = [], rowsDay = [], providers30d = [], nowInput = new Date()) {
+  const bounds = getPacificDayBounds(nowInput);
+  const map = new Map();
+
+  const makeKey = (provider, model) =>
+    `${String(provider || "unknown").trim().toLowerCase()}::${String(model || "unknown").trim().toLowerCase()}`;
+
+  for (const seed of DEFAULT_FREE_QUOTA_MODELS) {
+    const key = makeKey(seed.provider, seed.model);
+    map.set(key, {
+      key,
+      provider: seed.provider,
+      model: seed.model,
+      label: seed.label,
+      tierNote: seed.tierNote,
+      defaultLimits: { ...seed.defaultLimits },
+      rpmUsed: 0,
+      tpmUsed: 0,
+      rpdUsed: 0,
+      tpdUsed: 0,
+      calls30d: 0,
+      tokens30d: 0,
+      errors1m: 0,
+      errorsDay: 0,
+      rateLimited: false,
+      lastSeen: "",
+    });
+  }
+
+  const ensureEntry = (providerRaw, modelRaw) => {
+    const provider = String(providerRaw || "unknown").trim() || "unknown";
+    const model = String(modelRaw || "unknown").trim() || "unknown";
+    const key = makeKey(provider, model);
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        provider,
+        model,
+        label: model,
+        tierNote: `${provider} · Live observed model`,
+        defaultLimits: inferDefaultLimits(provider, model),
+        rpmUsed: 0,
+        tpmUsed: 0,
+        rpdUsed: 0,
+        tpdUsed: 0,
+        calls30d: 0,
+        tokens30d: 0,
+        errors1m: 0,
+        errorsDay: 0,
+        rateLimited: false,
+        lastSeen: "",
+      });
+    }
+    return map.get(key);
+  };
+
+  for (const r of providers30d || []) {
+    const entry = ensureEntry(r.provider, r.model);
+    entry.calls30d += Math.round(toNum(r.calls));
+    entry.tokens30d += Math.round(toNum(r.prompt_tokens ?? r.promptTokens) + toNum(r.completion_tokens ?? r.completionTokens));
+  }
+
+  for (const r of rowsDay || []) {
+    const entry = ensureEntry(r.provider, r.model);
+    const calls = Math.round(toNum(r.calls_day));
+    const tokens = Math.round(toNum(r.tokens_day));
+    const isErr = r.status_bucket && r.status_bucket !== "ok";
+    entry.rpdUsed += calls;
+    entry.tpdUsed += tokens;
+    if (isErr) entry.errorsDay += calls;
+    entry.lastSeen = maxTimestamp(entry.lastSeen, r.last_seen);
+  }
+
+  for (const r of rows1m || []) {
+    const entry = ensureEntry(r.provider, r.model);
+    const calls = Math.round(toNum(r.calls_1m));
+    const tokens = Math.round(toNum(r.tokens_1m));
+    const isErr = r.status_bucket && r.status_bucket !== "ok";
+    entry.rpmUsed += calls;
+    entry.tpmUsed += tokens;
+    if (isErr) entry.errors1m += calls;
+    entry.lastSeen = maxTimestamp(entry.lastSeen, r.last_seen);
+  }
+
+  const models = Array.from(map.values()).map((entry) => ({
+    ...entry,
+    rateLimited:
+      entry.errors1m > 0 ||
+      (entry.defaultLimits.rpm != null && entry.rpmUsed >= entry.defaultLimits.rpm) ||
+      (entry.defaultLimits.rpd != null && entry.rpdUsed >= entry.defaultLimits.rpd),
+  }));
+
+  return {
+    windowDayStartUtc: bounds.dayStartUtcIso,
+    nextDailyResetUtc: bounds.nextResetUtcIso,
+    models,
+  };
+}
+
 export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {}) {
   const cfg = readTelemetryConfig(env);
   if (!cfg) {
@@ -393,10 +578,12 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
       byProvider: [],
       topRoutes: [],
       recentMinutes: [],
+      rateLimits: buildProviderRateLimits([], [], []),
     };
   }
   const ds = cfg.dataset;
   const fresh = Boolean(options?.fresh);
+  const ptBounds = getPacificDayBounds();
   const [
     summary30dRes,
     summary24hRes,
@@ -408,6 +595,8 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
     publicToolsRes,
     otherBreakdownRes,
     recentMinutesRes,
+    provider1mRes,
+    providerDayRes,
     edgeRes,
   ] = await Promise.all([
     runAnalyticsSql(
@@ -576,6 +765,38 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
       fetchImpl,
       { fresh, ttlMs: MINUTE_CACHE_TTL_MS },
     ),
+    runAnalyticsSql(
+      env,
+      `SELECT
+        blob5 AS provider,
+        blob6 AS model,
+        blob7 AS status_bucket,
+        SUM(double1 * _sample_interval) AS calls_1m,
+        SUM((double4 + double5) * _sample_interval) AS tokens_1m,
+        MAX(timestamp) AS last_seen
+      FROM ${ds}
+      WHERE timestamp >= NOW() - INTERVAL '1' MINUTE AND blob1 IN ('llm', 'image')
+      GROUP BY provider, model, status_bucket
+      LIMIT 40`,
+      fetchImpl,
+      { fresh, ttlMs: MINUTE_CACHE_TTL_MS },
+    ),
+    runAnalyticsSql(
+      env,
+      `SELECT
+        blob5 AS provider,
+        blob6 AS model,
+        blob7 AS status_bucket,
+        SUM(double1 * _sample_interval) AS calls_day,
+        SUM((double4 + double5) * _sample_interval) AS tokens_day,
+        MAX(timestamp) AS last_seen
+      FROM ${ds}
+      WHERE timestamp >= NOW() - INTERVAL '${ptBounds.secondsSinceMidnightPt}' SECOND AND blob1 IN ('llm', 'image')
+      GROUP BY provider, model, status_bucket
+      LIMIT 60`,
+      fetchImpl,
+      { fresh, ttlMs: MINUTE_CACHE_TTL_MS },
+    ),
     fetchEdgeWorkerRequests(cfg, fetchImpl, fresh),
   ]);
 
@@ -673,6 +894,7 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
     })),
     topRoutes: aggregateRoutes(routesRes.rows).slice(0, 15),
     recentMinutes: aggregateMinuteTimeline(recentMinutesRes.rows),
+    rateLimits: buildProviderRateLimits(provider1mRes.rows, providerDayRes.rows, providersRes.rows),
   };
 }
 

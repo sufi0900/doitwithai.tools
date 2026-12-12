@@ -4,7 +4,9 @@ import {
   clearTelemetryCache,
   fetchAccountsTelemetryMap,
   fetchAccountTelemetry,
+  buildProviderRateLimits,
   fetchOverviewTelemetry,
+  getPacificDayBounds,
   readTelemetryConfig,
 } from "../src/analytics-telemetry.mjs";
 
@@ -61,6 +63,19 @@ test("fetchOverviewTelemetry aggregates pure WAE SQL (30d, 24h, models, routes, 
           { event_type: "http", total_24h: 35, tokens_24h: 0 },
           { event_type: "llm", total_24h: 12, tokens_24h: 18500 },
           { event_type: "image", total_24h: 3, tokens_24h: 0 },
+        ],
+      }));
+    }
+    if (sql.includes("AS calls_1m")) {
+      return new Response(JSON.stringify({
+        data: [{ provider: "gemini", model: "gemini-flash-lite-latest", status_bucket: "ok", calls_1m: 3, tokens_1m: 9400, last_seen: "2026-12-12 11:20:00" }],
+      }));
+    }
+    if (sql.includes("AS calls_day")) {
+      return new Response(JSON.stringify({
+        data: [
+          { provider: "gemini", model: "gemini-flash-lite-latest", status_bucket: "ok", calls_day: 24, tokens_day: 68000, last_seen: "2026-12-12 11:20:00" },
+          { provider: "groq", model: "openai/gpt-oss-120b", status_bucket: "ok", calls_day: 6, tokens_day: 14500, last_seen: "2026-12-12 11:18:00" },
         ],
       }));
     }
@@ -162,17 +177,17 @@ test("fetchOverviewTelemetry aggregates pure WAE SQL (30d, 24h, models, routes, 
   assert.equal(first.byPublicTool[0].llmCalls, 10);
   assert.equal(first.otherBreakdown.length, 1);
   assert.equal(first.otherBreakdown[0].route, "/api/studio/runtime");
-  assert.equal(calls, 11);
+  assert.equal(calls, 13);
 
   // Second call hits cache
   const second = await fetchOverviewTelemetry(validEnv, mockFetch);
   assert.equal(second.httpRequests30d, 420);
   assert.equal(second.edgeRequests30d, 25000);
-  assert.equal(calls, 11);
+  assert.equal(calls, 13);
 
   // fresh: true bypasses cache
   await fetchOverviewTelemetry(validEnv, mockFetch, { fresh: true });
-  assert.equal(calls, 22);
+  assert.equal(calls, 26);
 });
 
 test("fetchAccountTelemetry rejects invalid UUIDs and fails open on upstream error", async () => {
@@ -294,4 +309,47 @@ test("fetchAccountsTelemetryMap indexes valid users cleanly", async () => {
     llmTokens30d: 32000,
     llmUsdMicros30d: 11500,
   });
+});
+
+test("getPacificDayBounds computes valid midnight PT window and 24h next reset", () => {
+  const sample = new Date("2026-12-12T12:30:00Z"); // 04:30:00 PST
+  const bounds = getPacificDayBounds(sample);
+  assert.equal(bounds.secondsSinceMidnightPt, 4 * 3600 + 30 * 60);
+  const startMs = new Date(bounds.dayStartUtcIso).getTime();
+  const nextMs = new Date(bounds.nextResetUtcIso).getTime();
+  assert.equal(nextMs - startMs, 24 * 3600 * 1000);
+});
+
+test("buildProviderRateLimits seeds default Free models and merges live 1m, daily PT, and 30d counts", () => {
+  const rl = buildProviderRateLimits(
+    [
+      { provider: "gemini", model: "gemini-flash-lite-latest", status_bucket: "ok", calls_1m: 4, tokens_1m: 12000, last_seen: "2026-12-12 11:20:00" },
+      { provider: "groq", model: "openai/gpt-oss-120b", status_bucket: "429", calls_1m: 1, tokens_1m: 0, last_seen: "2026-12-12 11:20:05" },
+    ],
+    [
+      { provider: "gemini", model: "gemini-flash-lite-latest", status_bucket: "ok", calls_day: 42, tokens_day: 118000, last_seen: "2026-12-12 11:20:00" },
+      { provider: "groq", model: "openai/gpt-oss-120b", status_bucket: "ok", calls_day: 18, tokens_day: 52000, last_seen: "2026-12-12 11:19:00" },
+    ],
+    [
+      { provider: "gemini", model: "gemini-flash-lite-latest", calls: 300, prompt_tokens: 400000, completion_tokens: 150000 },
+    ],
+    new Date("2026-12-12T12:30:00Z"),
+  );
+  assert.ok(rl.models.length >= 5);
+  const lite = rl.models.find((m) => m.model === "gemini-flash-lite-latest");
+  assert.ok(lite);
+  assert.equal(lite.rpmUsed, 4);
+  assert.equal(lite.tpmUsed, 12000);
+  assert.equal(lite.rpdUsed, 42);
+  assert.equal(lite.tpdUsed, 118000);
+  assert.equal(lite.calls30d, 300);
+  assert.equal(lite.tokens30d, 550000);
+  assert.equal(lite.rateLimited, false);
+
+  const groq = rl.models.find((m) => m.model === "openai/gpt-oss-120b");
+  assert.ok(groq);
+  assert.equal(groq.errors1m, 1);
+  assert.equal(groq.rateLimited, true);
+  assert.equal(groq.defaultLimits.rpd, 100);
+  assert.equal(groq.defaultLimits.tpm, 8000);
 });

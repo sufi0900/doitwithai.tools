@@ -129,6 +129,7 @@ export default function Dashboard() {
               <button type="button" className="workspace-tab" data-api-tab="live" aria-current="location">Live Activity (60m)</button>
               <button type="button" className="workspace-tab" data-api-tab="breakdown">Pools &amp; Categories</button>
               <button type="button" className="workspace-tab" data-api-tab="models">Models &amp; Providers</button>
+              <button type="button" className="workspace-tab" data-api-tab="quotas">Rate Limits &amp; Quotas</button>
               <button type="button" className="workspace-tab" data-api-tab="routes">HTTP Routes</button>
               <button type="button" className="workspace-tab" data-api-tab="agency">Agency Ledger</button>
             </nav>
@@ -269,6 +270,42 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div id="api-llm-models"></div>
+              </section>
+            </div>
+
+            <div className="api-subpanel stacked-panels" data-api-panel="quotas" hidden>
+              <section className="panel" id="api-quota-monitor-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Live API Quota &amp; Rate-Limit Monitor (RPM · TPM · Daily)</h2>
+                    <p id="api-quota-reset-note">Tracks per-minute (60s) and daily (since midnight PT) requests &amp; tokens against your Free-tier ceilings</p>
+                  </div>
+                  <div className="panel-actions">
+                    <button type="button" id="api-quota-edit-toggle" className="top-btn">Edit My Limits</button>
+                    <button type="button" id="api-quota-refresh" className="top-btn">Refresh Quotas</button>
+                  </div>
+                </div>
+                <div className="toolbar telemetry-toolbar">
+                  <label>
+                    <span>Provider</span>
+                    <select id="api-quota-provider" defaultValue="all">
+                      <option value="all">All providers</option>
+                      <option value="gemini">Google Gemini</option>
+                      <option value="groq">Groq</option>
+                      <option value="openrouter">OpenRouter</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </label>
+                </div>
+                <div id="api-quota-summary" className="quota-summary-grid"></div>
+                <div id="api-quota-editor" className="quota-editor" hidden></div>
+                <div id="api-quota-cards" className="quota-grid"></div>
+                <div className="quota-footer-links">
+                  <span>Verify official account limits:</span>
+                  <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noreferrer">Google AI Studio Rate Limits ↗</a>
+                  <a href="https://console.groq.com/settings/limits" target="_blank" rel="noreferrer">Groq Console Limits ↗</a>
+                  <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">OpenRouter Keys ↗</a>
+                </div>
               </section>
             </div>
 

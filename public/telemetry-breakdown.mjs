@@ -388,11 +388,300 @@ function renderPublicToolSections() {
   );
 }
 
+
+const QUOTA_STORAGE_KEY = "doitwithai_admin_quota_limits_v1";
+let quotaEditorOpen = false;
+
+function loadCustomQuotaLimits() {
+  try {
+    const raw = window.localStorage.getItem(QUOTA_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCustomQuotaLimits(overrides) {
+  try {
+    window.localStorage.setItem(QUOTA_STORAGE_KEY, JSON.stringify(overrides || {}));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function parseOptionalLimit(raw) {
+  const s = String(raw ?? "").trim();
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+function formatResetCountdown(iso) {
+  if (!iso) return "Midnight PT";
+  const target = new Date(iso).getTime();
+  if (Number.isNaN(target)) return "Midnight PT";
+  const diffMs = Math.max(0, target - Date.now());
+  const totalMin = Math.floor(diffMs / 60000);
+  const hours = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  return `${hours}h ${mins}m`;
+}
+
+function getEffectiveLimits(modelRow, customMap) {
+  const custom = customMap[modelRow.key] || {};
+  const defaults = modelRow.defaultLimits || {};
+  return {
+    rpm: custom.rpm !== undefined ? custom.rpm : (defaults.rpm ?? null),
+    tpm: custom.tpm !== undefined ? custom.tpm : (defaults.tpm ?? null),
+    rpd: custom.rpd !== undefined ? custom.rpd : (defaults.rpd ?? null),
+    tpd: custom.tpd !== undefined ? custom.tpd : (defaults.tpd ?? null),
+  };
+}
+
+function normalizeProviderBucket(provider) {
+  const p = String(provider || "").toLowerCase();
+  if (p.includes("gemini") || p.includes("google")) return "gemini";
+  if (p.includes("groq")) return "groq";
+  if (p.includes("openrouter")) return "openrouter";
+  return "other";
+}
+
+function buildQuotaMeter(label, used, limit, unitSuffix = "") {
+  const wrap = el("div", undefined, "quota-meter");
+  const row = el("div", undefined, "quota-meter-row");
+  row.append(el("span", label, "quota-meter-label"));
+
+  const nums = el("span", undefined, "quota-meter-nums");
+  let pct = 0;
+  let tone = "green";
+
+  if (limit != null && limit > 0) {
+    const remaining = Math.max(0, limit - used);
+    pct = Math.min(100, Math.round((used / limit) * 100));
+    if (pct >= 95) tone = "red";
+    else if (pct >= 70) tone = "amber";
+    const strong = el("strong", `${integer.format(used)} / ${integer.format(limit)}${unitSuffix}`);
+    nums.append(strong, document.createTextNode(` · ${integer.format(remaining)} left`));
+  } else {
+    tone = "neutral";
+    pct = used > 0 ? 18 : 0;
+    const strong = el("strong", `${integer.format(used)}${unitSuffix}`);
+    nums.append(strong, document.createTextNode(" · No fixed cap"));
+  }
+
+  row.append(nums);
+  const track = el("div", undefined, "quota-bar-track");
+  const fill = el("div", undefined, `quota-bar-fill ${tone}`);
+  fill.style.width = `${pct}%`;
+  track.append(fill);
+  wrap.append(row, track);
+  return { node: wrap, pct, tone };
+}
+
+function renderQuotaEditor(models, customMap) {
+  const host = $("api-quota-editor");
+  if (!host) return;
+  host.hidden = !quotaEditorOpen;
+  if (!quotaEditorOpen) return;
+
+  const container = el("div");
+  const head = el("div", undefined, "quota-editor-head");
+  head.append(el("h3", "Customize your project's RPM / TPM / Daily limits (saved in this browser)"));
+  const actions = el("div", undefined, "quota-editor-actions");
+
+  const resetBtn = el("button", "Reset Defaults", "top-btn");
+  resetBtn.type = "button";
+  resetBtn.addEventListener("click", () => {
+    saveCustomQuotaLimits({});
+    renderQuotaMonitor();
+  });
+
+  const saveBtn = el("button", "Save Limits", "top-btn");
+  saveBtn.type = "button";
+  saveBtn.addEventListener("click", () => {
+    const next = { ...loadCustomQuotaLimits() };
+    for (const tr of host.querySelectorAll("tr[data-model-key]")) {
+      const key = tr.getAttribute("data-model-key");
+      if (!key) continue;
+      next[key] = {
+        rpm: parseOptionalLimit(tr.querySelector('input[data-field="rpm"]')?.value),
+        tpm: parseOptionalLimit(tr.querySelector('input[data-field="tpm"]')?.value),
+        rpd: parseOptionalLimit(tr.querySelector('input[data-field="rpd"]')?.value),
+        tpd: parseOptionalLimit(tr.querySelector('input[data-field="tpd"]')?.value),
+      };
+    }
+    saveCustomQuotaLimits(next);
+    quotaEditorOpen = false;
+    renderQuotaMonitor();
+  });
+
+  actions.append(resetBtn, saveBtn);
+  head.append(actions);
+  container.append(head);
+
+  const wrap = el("div", undefined, "table-wrap quota-editor-table");
+  const tbl = el("table");
+  const thead = el("thead");
+  const hr = el("tr");
+  for (const h of ["Model", "RPM (per min)", "TPM (tokens/min)", "RPD (per day)", "TPD (tokens/day)"]) {
+    hr.append(el("th", h));
+  }
+  thead.append(hr);
+  const tbody = el("tbody");
+  for (const m of models) {
+    const eff = getEffectiveLimits(m, customMap);
+    const tr = el("tr");
+    tr.setAttribute("data-model-key", m.key);
+    const tdModel = el("td");
+    tdModel.append(el("strong", m.label || m.model), el("small", ` ${m.model}`, "mono-id"));
+    tr.append(tdModel);
+    for (const field of ["rpm", "tpm", "rpd", "tpd"]) {
+      const td = el("td");
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.placeholder = "Unlimited";
+      input.setAttribute("data-field", field);
+      if (eff[field] != null) input.value = String(eff[field]);
+      td.append(input);
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  tbl.append(thead, tbody);
+  wrap.append(tbl);
+  container.append(wrap);
+  host.replaceChildren(container);
+}
+
+function renderQuotaMonitor() {
+  const cardsHost = $("api-quota-cards");
+  const summaryHost = $("api-quota-summary");
+  if (!cardsHost || !summaryHost) return;
+  if (!latestTelemetry || latestMode !== "live") return;
+
+  const rl = latestTelemetry.rateLimits;
+  const allModels = Array.isArray(rl?.models) ? rl.models : [];
+  const customMap = loadCustomQuotaLimits();
+  const providerFilter = $("api-quota-provider")?.value || "all";
+
+  const resetNote = $("api-quota-reset-note");
+  if (resetNote && rl?.nextDailyResetUtc) {
+    resetNote.textContent =
+      `Tracks live 60-second (RPM/TPM) and daily (since midnight PT) requests & tokens · Daily reset in ${formatResetCountdown(rl.nextDailyResetUtc)}`;
+  }
+
+  const editToggle = $("api-quota-edit-toggle");
+  if (editToggle) {
+    editToggle.textContent = quotaEditorOpen ? "Close Limit Editor" : "Edit My Limits";
+  }
+
+  const filtered = allModels.filter((m) => {
+    if (providerFilter === "all") return true;
+    return normalizeProviderBucket(m.provider) === providerFilter;
+  });
+
+  renderQuotaEditor(allModels, customMap);
+
+  let totalRpm = 0;
+  let totalTpm = 0;
+  let totalRpd = 0;
+  let totalTpd = 0;
+  let hottestModel = "None";
+  let hottestPct = 0;
+
+  for (const m of filtered) {
+    totalRpm += m.rpmUsed || 0;
+    totalTpm += m.tpmUsed || 0;
+    totalRpd += m.rpdUsed || 0;
+    totalTpd += m.tpdUsed || 0;
+    const eff = getEffectiveLimits(m, customMap);
+    const ratios = [
+      eff.rpm ? (m.rpmUsed || 0) / eff.rpm : 0,
+      eff.tpm ? (m.tpmUsed || 0) / eff.tpm : 0,
+      eff.rpd ? (m.rpdUsed || 0) / eff.rpd : 0,
+      eff.tpd ? (m.tpdUsed || 0) / eff.tpd : 0,
+    ];
+    const peak = Math.min(100, Math.round(Math.max(...ratios) * 100));
+    if (peak > hottestPct) {
+      hottestPct = peak;
+      hottestModel = m.label || m.model;
+    }
+  }
+
+  const statCard = (label, value, sub) => {
+    const box = el("div", undefined, "quota-stat");
+    box.append(
+      el("span", label, "quota-stat-label"),
+      el("span", value, "quota-stat-value"),
+      el("span", sub, "quota-stat-sub"),
+    );
+    return box;
+  };
+
+  summaryHost.replaceChildren(
+    statCard("Last 60s Requests (RPM)", integer.format(totalRpm), `${integer.format(totalTpm)} tokens in last 60s`),
+    statCard("Today's Requests (RPD)", integer.format(totalRpd), `Since midnight PT · resets in ${formatResetCountdown(rl?.nextDailyResetUtc)}`),
+    statCard("Today's Tokens (TPD)", integer.format(totalTpd), `Across ${filtered.length} tracked model${filtered.length === 1 ? "" : "s"}`),
+    statCard("Peak Utilization", `${hottestPct}%`, hottestPct > 0 ? hottestModel : "All gauges idle"),
+  );
+
+  if (!filtered.length) {
+    cardsHost.replaceChildren(el("p", "No models match this provider filter.", "empty"));
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  for (const m of filtered) {
+    const eff = getEffectiveLimits(m, customMap);
+    const mRpm = buildQuotaMeter("Per-Minute Requests (RPM · 60s)", m.rpmUsed || 0, eff.rpm);
+    const mTpm = buildQuotaMeter("Per-Minute Tokens (TPM · 60s)", m.tpmUsed || 0, eff.tpm);
+    const mRpd = buildQuotaMeter("Daily Requests (RPD · Today PT)", m.rpdUsed || 0, eff.rpd);
+    const mTpd = buildQuotaMeter("Daily Tokens (TPD · Today PT)", m.tpdUsed || 0, eff.tpd);
+
+    const maxPct = Math.max(mRpm.pct, mTpm.pct, mRpd.pct, mTpd.pct);
+    const isDanger = Boolean(m.errors1m > 0 || maxPct >= 95);
+    const isWarn = !isDanger && maxPct >= 70;
+
+    const card = el("article", undefined, `quota-card${isDanger ? " quota-danger" : isWarn ? " quota-warn" : ""}`);
+    const head = el("div", undefined, "quota-card-head");
+    const titleWrap = el("div");
+    titleWrap.append(
+      el("h3", m.label || m.model, "quota-card-title"),
+      el("p", `${m.provider} · ${m.model}`, "quota-card-sub"),
+      el("p", m.tierNote || "", "quota-card-note"),
+    );
+
+    const statusBadge = isDanger
+      ? pill(m.errors1m > 0 ? "Rate-Limited / 429" : "At Limit", "danger")
+      : isWarn
+        ? pill("Approaching Cap", "warning")
+        : pill("Healthy", "written");
+    head.append(titleWrap, statusBadge);
+
+    const meters = el("div", undefined, "quota-meters");
+    meters.append(mRpm.node, mTpm.node, mRpd.node, mTpd.node);
+
+    const foot = el("div", undefined, "quota-card-foot");
+    foot.append(
+      el("span", `30d total: ${integer.format(m.calls30d || 0)} calls · ${integer.format(m.tokens30d || 0)} tokens`),
+      el("span", m.lastSeen ? `Last used: ${formatLastSeen(m.lastSeen)}` : "Idle today"),
+    );
+
+    card.append(head, meters, foot);
+    fragment.append(card);
+  }
+  cardsHost.replaceChildren(fragment);
+}
+
 function renderAllBreakdowns() {
   renderScopeSection();
   renderCategorySection();
   renderSocialSection();
   renderPublicToolSections();
+  renderQuotaMonitor();
 }
 
 // Intercept /api/overview responses so our enhanced tables stay 100% synced on initial load & refresh
@@ -435,6 +724,32 @@ function wireControls() {
     if (node) node.addEventListener(node.tagName === "INPUT" ? "input" : "change", renderCategorySection);
   }
   $("api-social-sort")?.addEventListener("change", renderSocialSection);
+  $("api-quota-provider")?.addEventListener("change", renderQuotaMonitor);
+  $("api-quota-edit-toggle")?.addEventListener("click", () => {
+    quotaEditorOpen = !quotaEditorOpen;
+    renderQuotaMonitor();
+  });
+  $("api-quota-refresh")?.addEventListener("click", async () => {
+    const btn = $("api-quota-refresh");
+    if (btn) btn.textContent = "Refreshing…";
+    try {
+      const daysEl = document.getElementById("days");
+      const days = daysEl && "value" in daysEl && daysEl.value ? daysEl.value : "7";
+      const res = await nativeFetch(`/api/overview?days=${encodeURIComponent(days)}&fresh=1`, { credentials: "same-origin" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.telemetry) {
+          latestTelemetry = data.telemetry;
+          latestMode = data.mode || "live";
+          renderAllBreakdowns();
+        }
+      }
+    } catch {
+      // Ignore refresh errors
+    } finally {
+      if (btn) btn.textContent = "Refresh Quotas";
+    }
+  });
   for (const id of ["api-public-tool-group", "api-public-tool-sort", "api-public-tool-search", "live-public-tool-sort", "live-public-tool-search"]) {
     const node = $(id);
     if (node) node.addEventListener(node.tagName === "INPUT" ? "input" : "change", renderPublicToolSections);
