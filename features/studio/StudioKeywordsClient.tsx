@@ -87,6 +87,7 @@ import {
 import { saveStructuredSocialRecord } from "@/lib/studio/structured-social-store";
 import type { StructuredSocialPayload } from "@/lib/studio/social-prompts";
 import { SocialBrandIcon } from "./SocialBrandIcon";
+import { invalidateStudioQuotaCache } from "@/lib/billing/use-studio-quota";
 
 export default function StudioKeywordsClient() {
   const router = useRouter();
@@ -533,9 +534,10 @@ export default function StudioKeywordsClient() {
     try {
       const res = await studioApiPost<{
         error?: string;
-        keywords?: SavedKeywordItem[];
+        keywords?: Array<SavedKeywordItem & { locked?: boolean }>;
         usedAi?: boolean;
         contentPillars?: string[];
+        visibilityGate?: { visibleCount: number; lockedCount: number; totalCount: number; requiredTier: string | null };
       }>("/api/studio/discover-keywords", {
         siteId: activeSite.id,
         workspaceType: activeSite.sourceType === "brand-profile" || !activeSite.url?.trim() ? "brand_profile" : "website",
@@ -576,7 +578,7 @@ export default function StudioKeywordsClient() {
             .map((k) => k.keyword.toLowerCase()),
         );
         const fresh = payload.keywords!.filter(
-          (k) => !existingLower.has(k.keyword.toLowerCase()),
+          (k) => !k.locked && Boolean(k.keyword?.trim()) && !existingLower.has(k.keyword.toLowerCase()),
         );
         freshKeywords = fresh;
         return {
@@ -608,9 +610,13 @@ export default function StudioKeywordsClient() {
           )
           .catch(() => {});
       }
+      invalidateStudioQuotaCache();
+      const lockedCt = payload.visibilityGate?.lockedCount ?? 0;
       setDiscoveryNote(
         freshKeywords.length
-          ? `Added ${freshKeywords.length} net-new AI keyword and article ideas for ${activeSite.name}.`
+          ? lockedCt > 0
+            ? `Added ${freshKeywords.length} visible AI keyword ideas (${lockedCt} more locked on Free — upgrade to Starter or Pro to unlock all rows).`
+            : `Added ${freshKeywords.length} net-new AI keyword and article ideas for ${activeSite.name}.`
           : "All generated ideas overlapped existing pages or saved keywords. Try entering a Seed Angle to explore a fresh sub-topic.",
       );
       setFocusTopic("");
