@@ -96,7 +96,7 @@ export default function PricingPageClient() {
           <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-slate-300">
             Use 90+ free browser SEO tools every day, or unlock the unified{" "}
             <code>/studio</code> workspace for multi-section E-E-A-T articles,
-            Infographic Studio V5, saved keyword backlogs, and isolated
+            Infographic Studio, saved keyword backlogs, and isolated
             Website Builder hosting.
           </p>
 
@@ -243,7 +243,7 @@ export default function PricingPageClient() {
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#5271FF]" />
-                  <span><strong>Infographic Studio V5</strong> + 1-Click Social Repurposing Pack</span>
+                  <span><strong>Infographic Studio</strong> + 1-Click Social Repurposing Pack</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#5271FF]" />

@@ -27,7 +27,7 @@ export const homepage = {
   cards: [
     {
       title: "Write SEO articles with inline visuals",
-      body: "Draft complete, human-reviewed articles in the Flagship AI Content Writer with real internal/external links, Infographic Studio V5, and 1-click social packs.",
+      body: "Draft complete, human-reviewed articles in the Flagship AI Content Writer with real internal/external links, Infographic Studio, and 1-click social packs.",
       href: "/ai-content-writer",
       action: "Open AI Content Writer",
     },

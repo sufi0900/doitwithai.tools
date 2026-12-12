@@ -27,7 +27,7 @@ interface ComparisonRow {
 const COMPARISON_ROWS: ComparisonRow[] = [
   { label: "Connected Websites / Brand Profiles", free: "1 site (200 URLs)", starter: "1 site (1,000 URLs)", pro: "3 sites (2,500 URLs)", agency: "15 sites (Unlimited)" },
   { label: "Content Writer (Full E-E-A-T Articles)", free: "2 / mo (renews)", starter: "10 / mo", pro: "25 / mo", agency: "75 / mo" },
-  { label: "AI Images & Infographic Studio V5", free: "6 visuals / mo", starter: "30 visuals / mo", pro: "75 visuals / mo", agency: "225 visuals / mo" },
+  { label: "AI Images & Infographic Studio", free: "6 visuals / mo", starter: "30 visuals / mo", pro: "75 visuals / mo", agency: "225 visuals / mo" },
   { label: "Article AI Inline Edits", free: "10 / mo", starter: "50 / mo", pro: "125 / mo", agency: "375 / mo" },
   { label: "Keyword Research & Topic Clusters", free: "1 run (Top 5 visible)", starter: "15 runs (Full + CSV)", pro: "35 runs (+ Queue)", agency: "125 runs (+ Bulk)" },
   { label: "Social & Video Studio (10 Channels)", free: "Pick 2 (4 posts)", starter: "Pick 3 (30 posts)", pro: "All 10 (300 posts)", agency: "All 10 (900 posts)" },
@@ -239,7 +239,7 @@ export function PricingPageClient() {
                   <li className="flex items-center gap-2">
                     <Check size={14} className="shrink-0 text-emerald-500" />
                     <span>
-                      <strong>{plan.limits.visuals}</strong> AI images &amp; Infographics V5
+                      <strong>{plan.limits.visuals}</strong> AI images &amp; Infographics
                     </span>
                   </li>
                   <li className="flex items-center gap-2">

@@ -1,0 +1,471 @@
+diff --git a/app/features/page.tsx b/app/features/page.tsx
+index a2e2f2f..bf6413c 100644
+--- a/app/features/page.tsx
++++ b/app/features/page.tsx
+@@ -22,7 +22,7 @@ const pageUrl = "https://doitwithai.tools/features";
+ const title =
+   "Do It With AI Studio Features — AI SEO, E-E-A-T Content Writer & 10-Channel Social Suite";
+ const description =
+-  "Explore every feature inside Do It With AI Studio: Brand DNA & Sitemap Sync, Cannibalization-Free Keyword Research, E-E-A-T Content Writer, Infographic Studio V5, 10 Social & Video Channels, Email Newsletter, On-Page/Technical/Off-Page SEO Workbenches, Editorial Planner, Prompt Vault, and DoIt AI.";
++  "Explore every feature inside Do It With AI Studio: Brand DNA & Sitemap Sync, Cannibalization-Free Keyword Research, E-E-A-T Content Writer, Infographic Studio, 10 Social & Video Channels, Email Newsletter, On-Page/Technical/Off-Page SEO Workbenches, Editorial Planner, Prompt Vault, and DoIt AI.";
+ 
+ export const metadata: Metadata = {
+   title,
+@@ -62,7 +62,7 @@ function StudioFeaturesSchema() {
+           "Flagship Google E-E-A-T Content Writer with 0-100 Content Score",
+           "Automatic Sitemap Internal Linking & Verified External Citations",
+           "Inline Article AI Diff Editor & 50+ Language Author Prompts",
+-          "Infographic Studio V5 (25 Editable Vector Templates) & AI Editorial Photos",
++          "Infographic Studio (25 Editable Vector Templates) & AI Editorial Photos",
+           ...SOCIAL_PLATFORM_FEATURES.map(
+             (p) => `${p.name} Studio (${p.aspectLabel} — ${p.formatTag})`,
+           ),
+diff --git a/docs/PUBLIC_SAAS_COPYWRITING_STANDARDS.md b/docs/PUBLIC_SAAS_COPYWRITING_STANDARDS.md
+new file mode 100644
+index 0000000..4aff357
+--- /dev/null
++++ b/docs/PUBLIC_SAAS_COPYWRITING_STANDARDS.md
+@@ -0,0 +1,43 @@
++# Public SaaS Copywriting Standards (Zero Internal Jargon)
++
++**Status:** Permanent Platform Policy (Locked December 13, 2026)  
++**Applies To:** All AI coding assistants, product copywriters, and contributors editing public marketing pages (`/`, `/features`, `/pricing`, `/ai-content-writer`, `/tools/*`) and customer-facing Studio UI strings.
++
++---
++
++## Core Rule
++
++**Never copy internal founder discussions, architecture shorthand, UI layout descriptions, or internal version numbers verbatim into public-facing production copy.**
++
++During product planning, founders and engineers naturally use shorthand like *"standalone tool"*, *"top-of-sidebar"*, *"Infographic Studio V5"*, *"V3 workbench"*, or *"zero-trust anti-abuse"*. Those phrases are helpful in specs, commits, and code comments—but they sound awkward, technical, or amateurish to end users on public SaaS pages.
++
++Every customer-facing headline, button label, badge, tooltip, FAQ, and pricing bullet must be translated into **clear, benefit-driven, industry-standard SaaS product English** (comparable to Stripe, Linear, Notion, and Ahrefs).
++
++---
++
++## Required Translation Table
++
++| Avoid in Public Copy (Internal Shorthand) | Use Instead (Production SaaS Copy) |
++| --- | --- |
++| `Standalone Keyword Tool` | `Try Free Keyword Tool` |
++| `90+ Standalone Tools` | `90+ Free Browser Tools` |
++| `Standalone App` / `Standalone Web Apps` | `Portable Web App` / `Offline-Ready Web Apps` |
++| `Quick Standalone Mode` / `Try Standalone Mode` | `Quick Article Mode` / `Try Quick Article Mode` |
++| `Standalone Keyword Mode` | `Direct Keyword Mode` |
++| `Standalone SEO Scorers` | `Single-Purpose SEO Scorers` |
++| `Standalone AI chats` | `Generic AI chats` or `Disconnected AI chats` |
++| `Top-of-Sidebar Discovery Engine` | `AI Keyword Discovery Engine` |
++| `Infographic Studio V5` / `Infographics V5` | `Infographic Studio` / `Infographics` |
++| `Content sprint` (dev/agile jargon) | `Content campaign` or `Editorial workflow` |
++| `Zero-Trust Anti-Abuse` / `Pooled Key Vault` | Omit from marketing copy unless writing technical security documentation |
++
++---
++
++## Implementation Guardrails
++
++1. **Public Copy vs. Code Identifiers:** Translate only user-visible strings (JSX text, metadata descriptions, button labels, badges, FAQs, pricing rows). **Do not rename** internal TypeScript types, component names, route slugs, CSS classes, or object keys (e.g., `id: "standalone-tools"`, `standaloneWriterUrl`) unless explicitly refactoring code.
++2. **Pre-Ship Copy Audit:** Before pushing any new public landing page, feature section, or pricing update, run a quick check for leaked terms:
++   ```bash
++   grep -rn -iE "standalone|top-of-sidebar|v2|v3|v4|v5|zero-trust|anti-abuse" app/features app/pricing features/studio-features features/pricing
++   ```
++3. **Benefit Over Mechanics:** Lead badges and buttons with what the user *gets* (`Try Free Keyword Tool`, `AI Keyword Discovery Engine`) rather than where a button sits in the layout or how it is wired in the codebase.
+diff --git a/features/homepage/HomePortableToolsSection.tsx b/features/homepage/HomePortableToolsSection.tsx
+index 7c4a5aa..c0dcb78 100644
+--- a/features/homepage/HomePortableToolsSection.tsx
++++ b/features/homepage/HomePortableToolsSection.tsx
+@@ -24,7 +24,7 @@ export default function HomePortableToolsSection() {
+             <div className="min-w-0 lg:col-span-7">
+               <p className="home-eyebrow inline-flex items-center gap-1.5">
+                 <Sparkles size={14} className="text-[#5271ff]" />
+-                <span>Zero Terminal Commands · Standalone Web Apps</span>
++                <span>Zero Terminal Commands · Offline-Ready Web Apps</span>
+               </p>
+ 
+               <h2
+@@ -36,7 +36,7 @@ export default function HomePortableToolsSection() {
+ 
+               <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
+                 Every tool in our catalog is packaged as a{" "}
+-                <strong>100% portable standalone web application</strong>.
++                <strong>100% portable offline-ready web application</strong>.
+                 Download a 1-click unified <code>.ZIP</code> bundle,
+                 double-click <code>Run-Tool.html</code>, and run full audits,
+                 metadata studios, and schema generators directly in your
+diff --git a/features/homepage/HomeToolFinder.tsx b/features/homepage/HomeToolFinder.tsx
+index 5764a78..472c2ce 100644
+--- a/features/homepage/HomeToolFinder.tsx
++++ b/features/homepage/HomeToolFinder.tsx
+@@ -47,7 +47,7 @@ export default function HomeToolFinder() {
+             <p className="home-description">
+               Need a fast check before opening the full Studio? Compare SERP
+               pixel widths, cluster keywords, validate JSON-LD schema, or
+-              download standalone portable packs to run locally on your PC.
++              download portable offline packs to run locally on your PC.
+             </p>
+           </div>
+           <Link className="home-text-link shrink-0" href="/tools">
+@@ -192,7 +192,7 @@ export default function HomeToolFinder() {
+                     </span>
+                   </div>
+                   <span className="rounded-full bg-[#5271FF]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#4361EE] dark:bg-[#5271FF]/20 dark:text-[#b4c2ff]">
+-                    STANDALONE APP
++                    PORTABLE WEB APP
+                   </span>
+                 </div>
+ 
+diff --git a/features/homepage/content.ts b/features/homepage/content.ts
+index d8171b1..23bc986 100644
+--- a/features/homepage/content.ts
++++ b/features/homepage/content.ts
+@@ -27,7 +27,7 @@ export const homepage = {
+   cards: [
+     {
+       title: "Write SEO articles with inline visuals",
+-      body: "Draft complete, human-reviewed articles in the Flagship AI Content Writer with real internal/external links, Infographic Studio V5, and 1-click social packs.",
++      body: "Draft complete, human-reviewed articles in the Flagship AI Content Writer with real internal/external links, Infographic Studio, and 1-click social packs.",
+       href: "/ai-content-writer",
+       action: "Open AI Content Writer",
+     },
+diff --git a/features/pricing/PricingPageClient.tsx b/features/pricing/PricingPageClient.tsx
+index 1165722..0c7fbbf 100644
+--- a/features/pricing/PricingPageClient.tsx
++++ b/features/pricing/PricingPageClient.tsx
+@@ -27,7 +27,7 @@ interface ComparisonRow {
+ const COMPARISON_ROWS: ComparisonRow[] = [
+   { label: "Connected Websites / Brand Profiles", free: "1 site (200 URLs)", starter: "1 site (1,000 URLs)", pro: "3 sites (2,500 URLs)", agency: "15 sites (Unlimited)" },
+   { label: "Content Writer (Full E-E-A-T Articles)", free: "2 / mo (renews)", starter: "10 / mo", pro: "25 / mo", agency: "75 / mo" },
+-  { label: "AI Images & Infographic Studio V5", free: "6 visuals / mo", starter: "30 visuals / mo", pro: "75 visuals / mo", agency: "225 visuals / mo" },
++  { label: "AI Images & Infographic Studio", free: "6 visuals / mo", starter: "30 visuals / mo", pro: "75 visuals / mo", agency: "225 visuals / mo" },
+   { label: "Article AI Inline Edits", free: "10 / mo", starter: "50 / mo", pro: "125 / mo", agency: "375 / mo" },
+   { label: "Keyword Research & Topic Clusters", free: "1 run (Top 5 visible)", starter: "15 runs (Full + CSV)", pro: "35 runs (+ Queue)", agency: "125 runs (+ Bulk)" },
+   { label: "Social & Video Studio (10 Channels)", free: "Pick 2 (4 posts)", starter: "Pick 3 (30 posts)", pro: "All 10 (300 posts)", agency: "All 10 (900 posts)" },
+@@ -239,7 +239,7 @@ export function PricingPageClient() {
+                   <li className="flex items-center gap-2">
+                     <Check size={14} className="shrink-0 text-emerald-500" />
+                     <span>
+-                      <strong>{plan.limits.visuals}</strong> AI images &amp; Infographics V5
++                      <strong>{plan.limits.visuals}</strong> AI images &amp; Infographics
+                     </span>
+                   </li>
+                   <li className="flex items-center gap-2">
+diff --git a/features/studio-features/SocialChannelsShowcase.tsx b/features/studio-features/SocialChannelsShowcase.tsx
+index f050667..d200fc4 100644
+--- a/features/studio-features/SocialChannelsShowcase.tsx
++++ b/features/studio-features/SocialChannelsShowcase.tsx
+@@ -45,7 +45,7 @@ export function SocialChannelsShowcase() {
+             10 Dedicated Social &amp; Video Workspaces—Tailored Per Platform
+           </h2>
+           <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
+-            Repurpose any article from Content Writer or launch standalone posts straight from
++            Repurpose any article from Content Writer or create individual posts straight from
+             Keyword Research. Every channel comes with its own native aspect ratio, structured
+             copy or shootable script editor, 25-template infographic bridge, and status tracking
+             (Ready, Customized, Posted).
+@@ -142,7 +142,7 @@ export function SocialChannelsShowcase() {
+ 
+             <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 dark:border-slate-800/80">
+               <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+-                Article Repurpose + Standalone Keyword Mode
++                Article Repurpose + Direct Keyword Mode
+               </span>
+               <Link
+                 href={platform.href}
+diff --git a/features/studio-features/StudioFeatureSections.tsx b/features/studio-features/StudioFeatureSections.tsx
+index ff4abec..78eb913 100644
+--- a/features/studio-features/StudioFeatureSections.tsx
++++ b/features/studio-features/StudioFeatureSections.tsx
+@@ -46,7 +46,7 @@ export function KeywordResearchFeatureSection() {
+           <div className="max-w-3xl">
+             <span className="inline-flex items-center gap-2 rounded-full border border-[#5271FF]/25 bg-[#5271FF]/10 px-3 py-1 text-xs font-bold text-[#4361EE] dark:border-[#7c9aff]/30 dark:bg-[#5271FF]/20 dark:text-[#b4c6ff]">
+               <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+-              Top-of-Sidebar Discovery Engine
++              AI Keyword Discovery Engine
+             </span>
+             <h2
+               id="keyword-research-heading"
+@@ -55,7 +55,7 @@ export function KeywordResearchFeatureSection() {
+               Keyword Research &amp; Topic Clusters—Without Cannibalization
+             </h2>
+             <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
+-              Start every content sprint by uncovering net-new search opportunities verified
++              Start every content campaign by uncovering net-new search opportunities verified
+               against every URL already published on your domain, then ship winners directly to
+               Content Writer or Social Studio.
+             </p>
+@@ -74,7 +74,7 @@ export function KeywordResearchFeatureSection() {
+               prefetch={false}
+               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:border-[#5271FF]/50 hover:text-[#4361EE] dark:border-slate-700 dark:bg-[#0F1523] dark:text-slate-200 dark:hover:text-[#93b4ff]"
+             >
+-              <span>Standalone Keyword Tool</span>
++              <span>Try Free Keyword Tool</span>
+               <ArrowRight className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+             </Link>
+           </div>
+@@ -124,7 +124,7 @@ export function WriterDeepDiveFeatureSection() {
+           <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
+             Rather than outputting raw unverified prose, Studio&apos;s Content Writer combines live
+             SERP research, sitemap internal linking, external citations, inline AI diff editing,
+-            Infographic Studio V5, and multi-format exports in one distraction-free editor.
++            Infographic Studio, and multi-format exports in one distraction-free editor.
+           </p>
+         </div>
+ 
+@@ -299,7 +299,7 @@ export function WorkspaceOpsFeatureSection() {
+         </h2>
+         <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
+           Beyond core writing and audits, Studio equips you with an Editorial Planner, a 650+
+-          Prompt Vault, your Brand Strategist copilot, and instant access to 90+ standalone browser
++          Prompt Vault, your Brand Strategist copilot, and instant access to 90+ free browser
+           utilities.
+         </p>
+       </div>
+diff --git a/features/studio-features/StudioFeaturesHero.tsx b/features/studio-features/StudioFeaturesHero.tsx
+index 83ff2d4..0ad0b4f 100644
+--- a/features/studio-features/StudioFeaturesHero.tsx
++++ b/features/studio-features/StudioFeaturesHero.tsx
+@@ -29,7 +29,7 @@ export function StudioFeaturesHero() {
+ 
+           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
+             Connect your website once. Studio syncs your Brand DNA and live XML sitemap across
+-            cannibalization-free keyword research, E-E-A-T article writing, Infographic Studio V5,
++            cannibalization-free keyword research, E-E-A-T article writing, Infographic Studio,
+             10 native social &amp; video channels, email newsletters, and three live SEO workbenches.
+           </p>
+ 
+diff --git a/features/studio-features/studio-features-data.ts b/features/studio-features/studio-features-data.ts
+index 3623f59..c81bbd8 100644
+--- a/features/studio-features/studio-features-data.ts
++++ b/features/studio-features/studio-features-data.ts
+@@ -69,7 +69,7 @@ export interface FeatureFaqItem {
+ export const STUDIO_JUMP_ITEMS: FeatureJumpItem[] = [
+   { id: "suite-explorer", label: "Studio Architecture", shortLabel: "Overview", count: "11 Modules" },
+   { id: "keyword-research", label: "Keyword Research", shortLabel: "Keywords", count: "Cannibalization-Free" },
+-  { id: "content-writer", label: "Content Writer", shortLabel: "Article Writer", count: "E-E-A-T + V5 Visuals" },
++  { id: "content-writer", label: "Content Writer", shortLabel: "Article Writer", count: "E-E-A-T + Infographics" },
+   { id: "social-studio", label: "Social & Video Studio", shortLabel: "10 Channels", count: "10 Platforms" },
+   { id: "email-newsletter", label: "Email Newsletter", shortLabel: "Newsletter", count: "HTML + Graphics" },
+   { id: "seo-workbenches", label: "SEO Workbenches", shortLabel: "SEO Audits", count: "On / Tech / Off" },
+@@ -98,7 +98,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
+       "Multi-website workspace hub with clean per-site isolation",
+       "Automatic Brand DNA & Author Authority Profile extraction",
+       "Live XML sitemap sync for internal linking and cannibalization checks",
+-      "Works both with a connected domain or in standalone Quick mode",
++      "Works with a connected website or in Quick Article mode",
+     ],
+     workflowSteps: [
+       { label: "1. Connect Domain", detail: "Enter your URL or start with a brand profile." },
+@@ -140,7 +140,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
+   {
+     id: "writer",
+     badge: "Flagship Engine",
+-    title: "E-E-A-T Content Writer & Infographic Studio V5",
++    title: "E-E-A-T Content Writer & Infographic Studio",
+     tagline: "Research-backed long-form articles built for Google Search and AI Overviews.",
+     description:
+       "Draft complete, publication-ready articles with SERP-informed briefs, automatic sitemap internal links, verified external citations, inline Article AI diff edits, 25 editable SVG infographic templates, AI editorial photography, and a live 0–100 SEO & 4-pillar E-E-A-T score.",
+@@ -149,7 +149,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
+     highlights: [
+       "Automatic internal links from your sitemap + authoritative external citations",
+       "Live 0–100 Content Score blending SEO, NLP coverage, readability & 4-pillar E-E-A-T",
+-      "Built-in Infographic Studio V5 (25 vector templates) + 1152×640 AI photos + 1200×630 covers",
++      "Built-in Infographic Studio (25 vector templates) + 1152×640 AI photos + 1200×630 covers",
+       "Native-language Author Prompts (50+ languages, full RTL) & inline Article AI diff editor",
+     ],
+     workflowSteps: [
+@@ -169,7 +169,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
+     title: "10-Channel Social, Video & Email Studio",
+     tagline: "Turn one article or keyword into platform-native campaigns across 11 channels.",
+     description:
+-      "Repurpose any finished article—or launch standalone campaigns straight from a keyword—into tailored copy, scripts, carousels, tall pins, and custom infographics for Instagram, Facebook, LinkedIn, X, Threads, Pinterest, YouTube, TikTok, Reddit, Quora, and Email Newsletters.",
++      "Repurpose any finished article—or launch campaigns straight from a single keyword—into tailored copy, scripts, carousels, tall pins, and custom infographics for Instagram, Facebook, LinkedIn, X, Threads, Pinterest, YouTube, TikTok, Reddit, Quora, and Email Newsletters.",
+     href: "/studio/social",
+     ctaLabel: "Open Social & Video Studio",
+     highlights: [
+@@ -179,7 +179,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
+       "Export crisp PNG/SVG visuals, multi-slide ZIP packs, and clean copy in one click",
+     ],
+     workflowSteps: [
+-      { label: "1. Pick Source", detail: "Select a published article or generate from a standalone keyword." },
++      { label: "1. Pick Source", detail: "Select a published article or generate directly from any keyword." },
+       { label: "2. Tailor Per Platform", detail: "Edit platform-native copy, scripts, and infographic templates." },
+       { label: "3. Track & Export", detail: "Mark Ready / Customized / Posted and download production assets." },
+     ],
+@@ -228,7 +228,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
+       "Visual Editorial Calendar synced with articles, statuses, and social campaigns",
+       "650+ curated SEO, AEO, GEO, writing, and video prompts with editable {{variables}}",
+       "DoIt AI Brand Strategist grounded in your connected website and sitemap URLs",
+-      "Seamless bridge to 90+ standalone browser tools and downloadable offline .ZIP packs",
++      "Seamless access to 90+ free browser tools and downloadable offline .ZIP packs",
+     ],
+     workflowSteps: [
+       { label: "1. Plan Cadence", detail: "Schedule keywords, drafts, and social rollouts on the calendar." },
+@@ -237,7 +237,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
+     ],
+     metrics: [
+       { label: "Prompt Library", value: "650+ Systems" },
+-      { label: "Standalone Tools", value: "90+ Free" },
++      { label: "Free Browser Tools", value: "90+ Tools" },
+       { label: "Copilot", value: "Brand-Aware" },
+     ],
+   },
+@@ -272,7 +272,7 @@ export const WRITER_CAPABILITIES: WriterCapability[] = [
+     eyebrow: "01 · Strategy & Structure",
+     title: "SERP-Grounded Briefs & Editorial Outlines",
+     description:
+-      "Start with a connected website or standalone Quick Article mode. Studio analyzes search intent and structures logical H1–H3 hierarchies before writing a single paragraph.",
++      "Start with a connected website or Quick Article mode. Studio analyzes search intent and structures logical H1–H3 hierarchies before writing a single paragraph.",
+     bullets: [
+       "Dual mode: Connected Brand DNA or zero-setup Quick Article",
+       "Intent-matched heading outlines built for Google Search & AI Overviews",
+@@ -330,7 +330,7 @@ export const WRITER_CAPABILITIES: WriterCapability[] = [
+   {
+     id: "visuals-exports",
+     eyebrow: "06 · Visuals & Portability",
+-    title: "Infographic Studio V5, AI Photos & Portable Exports",
++    title: "Infographic Studio, AI Photos & Portable Exports",
+     description:
+       "Pair your prose with custom visuals and ship anywhere. Build editable vector infographics, bespoke section photography, and Discover-ready covers, then export in any format.",
+     bullets: [
+@@ -505,7 +505,7 @@ export const SOCIAL_PLATFORM_FEATURES: SocialPlatformFeature[] = [
+ ];
+ 
+ export const EMAIL_NEWSLETTER_FEATURES = [
+-  "Transforms any finished article or standalone keyword into a structured newsletter issue",
++  "Transforms any finished article or topic keyword into a structured newsletter issue",
+   "Generates high-open subject lines, preview preheaders, executive summaries, and clean CTAs",
+   "Pairs every issue with customizable header infographics (Executive Brief, Process Flow, Key Metrics)",
+   "Exports clean HTML email markup, plain-text copy, and high-res PNG/SVG header assets",
+@@ -608,9 +608,9 @@ export const WORKSPACE_OPS_CARDS: WorkspaceOpsCard[] = [
+   {
+     id: "standalone-tools",
+     eyebrow: "Open Ecosystem",
+-    title: "90+ Standalone Tools & Offline .ZIP Packs",
++    title: "90+ Free Browser Tools & Offline .ZIP Packs",
+     description:
+-      "Need a single utility fast without opening a full project? Use 90+ standalone AI & SEO tools directly in the browser or download portable .ZIP packs.",
++      "Need a single utility fast without opening a full project? Use 90+ free AI & SEO tools directly in the browser or download portable .ZIP packs.",
+     href: "/tools",
+     ctaLabel: "Browse 90+ Tools",
+     points: [
+@@ -625,12 +625,12 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
+   {
+     question: "What is included inside Do It With AI Studio?",
+     answer:
+-      "Studio unites 11 connected modules in one workspace: Brand DNA & Sitemap Sync, Keyword Research, E-E-A-T Content Writer with Infographic Studio V5, 10-Channel Social & Video Studio, Email Newsletters, On-Page, Technical & Off-Page SEO, Editorial Planner, Prompt Vault, and DoIt AI.",
++      "Studio unites 11 connected modules in one workspace: Brand DNA & Sitemap Sync, Keyword Research, E-E-A-T Content Writer with Infographic Studio, 10-Channel Social & Video Studio, Email Newsletters, On-Page, Technical & Off-Page SEO, Editorial Planner, Prompt Vault, and DoIt AI.",
+   },
+   {
+-    question: "How is Studio different from standalone AI chat or SEO tools?",
++    question: "How is Studio different from disconnected AI chat or single-purpose SEO tools?",
+     answer:
+-      "Standalone chats forget your domain, sitemap, and brand voice every session. Studio syncs your Brand DNA and live XML sitemap once, then shares that exact context across cannibalization-free keyword research, internal linking, 10-channel social campaigns, and live SEO workbenches.",
++      "Generic AI chats forget your domain, sitemap, and brand voice every session. Studio syncs your Brand DNA and live XML sitemap once, then shares that exact context across cannibalization-free keyword research, internal linking, 10-channel social campaigns, and live SEO workbenches.",
+   },
+   {
+     question: "Which social media and video platforms does Social Studio support?",
+@@ -640,7 +640,7 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
+   {
+     question: "Can I generate social media posts without writing an article first?",
+     answer:
+-      "Yes. You can either repurpose any finished article from Content Writer across all 10 channels in one click, or trigger standalone social post generation directly from any keyword inside Keyword Research or any individual Social Studio channel with full Brand DNA context automatically.",
++      "Yes. You can either repurpose any finished article from Content Writer across all 10 channels in one click, or generate platform-native social posts directly from any keyword inside Keyword Research or any individual Social Studio channel with full Brand DNA context automatically.",
+   },
+   {
+     question: "How does Studio help content rank in Google Search and AI Overviews?",
+@@ -650,7 +650,7 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
+   {
+     question: "Do I have to connect a website to start using Do It With AI Studio?",
+     answer:
+-      "No. You can start immediately using Quick Article mode, standalone social campaigns, or our 90+ browser tools without connecting a domain. Connecting your site unlocks Brand DNA extraction, live sitemap internal linking, cannibalization guards, and all three live SEO Workbenches.",
++      "No. You can start immediately using Quick Article mode, direct social campaigns, or our 90+ free browser tools without connecting a domain. Connecting your site unlocks Brand DNA extraction, live sitemap internal linking, cannibalization guards, and all three live SEO Workbenches.",
+   },
+   {
+     question: "Can I manage multiple websites or client domains in one account?",
+@@ -660,6 +660,6 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
+   {
+     question: "What export formats are available across Writer and Visual Studios?",
+     answer:
+-      "Export clean HTML, Markdown, DOCX, PDF, and Article JSON from Content Writer (plus CMS webhook delivery), editable vector SVGs and high-res PNGs from Infographic Studio V5, multi-slide .ZIP carousel packs from Social Studio, and ready-to-send HTML issues from Email Newsletters.",
++      "Export clean HTML, Markdown, DOCX, PDF, and Article JSON from Content Writer (plus CMS webhook delivery), editable vector SVGs and high-res PNGs from Infographic Studio, multi-slide .ZIP carousel packs from Social Studio, and ready-to-send HTML issues from Email Newsletters.",
+   },
+ ];
+diff --git a/features/studio/PricingPageClient.tsx b/features/studio/PricingPageClient.tsx
+index e663f3a..e6f618e 100644
+--- a/features/studio/PricingPageClient.tsx
++++ b/features/studio/PricingPageClient.tsx
+@@ -96,7 +96,7 @@ export default function PricingPageClient() {
+           <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-slate-300">
+             Use 90+ free browser SEO tools every day, or unlock the unified{" "}
+             <code>/studio</code> workspace for multi-section E-E-A-T articles,
+-            Infographic Studio V5, saved keyword backlogs, and isolated
++            Infographic Studio, saved keyword backlogs, and isolated
+             Website Builder hosting.
+           </p>
+ 
+@@ -243,7 +243,7 @@ export default function PricingPageClient() {
+                 </li>
+                 <li className="flex items-start gap-2">
+                   <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#5271FF]" />
+-                  <span><strong>Infographic Studio V5</strong> + 1-Click Social Repurposing Pack</span>
++                  <span><strong>Infographic Studio</strong> + 1-Click Social Repurposing Pack</span>
+                 </li>
+                 <li className="flex items-start gap-2">
+                   <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#5271FF]" />
+diff --git a/features/writer-landing/ScoreAndFixSection.tsx b/features/writer-landing/ScoreAndFixSection.tsx
+index c08001e..3954db7 100644
+--- a/features/writer-landing/ScoreAndFixSection.tsx
++++ b/features/writer-landing/ScoreAndFixSection.tsx
+@@ -25,7 +25,7 @@ export default function ScoreAndFixSection() {
+           <li>Review readability and citation checks before you publish.</li>
+           <li>Find relevant internal links from a connected site.</li>
+         </ul>
+-        <Link className={s.link} href={standaloneWriterUrl()} prefetch={false}>Try Standalone Mode <ArrowRight size={16} aria-hidden="true" /></Link>
++        <Link className={s.link} href={standaloneWriterUrl()} prefetch={false}>Try Quick Article Mode <ArrowRight size={16} aria-hidden="true" /></Link>
+       </div>
+       <figure className={s.preview} data-playing={run > 0}>
+         <figcaption className={s.previewBar}><strong>Editorial review</strong><span>Example draft</span></figcaption>
+diff --git a/features/writer-landing/WriterResources.tsx b/features/writer-landing/WriterResources.tsx
+index 355dc5a..265c045 100644
+--- a/features/writer-landing/WriterResources.tsx
++++ b/features/writer-landing/WriterResources.tsx
+@@ -37,7 +37,7 @@ export default function WriterResources() {
+         <div className={s.paths}>
+           <article>
+             <FileText size={22} aria-hidden="true" />
+-            <h3>Quick Standalone Mode</h3>
++            <h3>Quick Article Mode</h3>
+             <p>Start with a topic and review a free brief and outline.</p>
+             <ul><li>No website setup</li><li>Neutral brand voice</li><li>Full editor and exports after sign-in</li></ul>
+             <Link href={standaloneWriterUrl()} prefetch={false}>Try Quick Article <ArrowRight size={15} aria-hidden="true" /></Link>
+diff --git a/features/writer-landing/v2/RealExportAndValueSection.tsx b/features/writer-landing/v2/RealExportAndValueSection.tsx
+index 40ca353..665139b 100644
+--- a/features/writer-landing/v2/RealExportAndValueSection.tsx
++++ b/features/writer-landing/v2/RealExportAndValueSection.tsx
+@@ -108,7 +108,7 @@ const DISCONNECTED_TOOLS = [
+   {
+     icon: BarChart3,
+     tag: "03 · Optimization",
+-    name: "Standalone SEO Scorers",
++    name: "Single-Purpose SEO Scorers",
+     pain: "Constant copy-pasting back and forth just to optimize",
+     iconStyle:
+       "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300",
+diff --git a/lib/founder-hub/platform-updates-dec-2026.ts b/lib/founder-hub/platform-updates-dec-2026.ts
+index 0c1bea6..ab72d0a 100644
+--- a/lib/founder-hub/platform-updates-dec-2026.ts
++++ b/lib/founder-hub/platform-updates-dec-2026.ts
+@@ -443,6 +443,14 @@ export const DEC_2026_SPRINTS: Dec2026SprintItem[] = [
+ ];
+ 
+ export const DEC_2026_DECISIONS: Dec2026DecisionItem[] = [
++  {
++    date: "2026-12-13",
++    area: "Public SaaS Copywriting Standard (Zero Internal Jargon)",
++    decision:
++      "Never leak founder brainstorming shorthand, UI layout descriptions, or internal build versions (e.g., 'Standalone Keyword Tool', 'Top-of-Sidebar Discovery Engine', 'Infographic Studio V5') into public marketing pages, CTAs, or customer UI. Always translate internal terms into industry-standard SaaS product English while preserving internal code identifiers. Documented permanently in docs/PUBLIC_SAAS_COPYWRITING_STANDARDS.md.",
++    rationale:
++      "Prevents AI assistants from copying conversational shorthand verbatim into production copy and keeps DoItWithAI's public brand voice crisp, trustworthy, and on par with top-tier SaaS platforms.",
++  },
+   {
+     date: "2026-12-12",
+     area: "Unified Tool Ecosystem Architecture (121 / 121 Complete)",

@@ -444,6 +444,14 @@ export const DEC_2026_SPRINTS: Dec2026SprintItem[] = [
 
 export const DEC_2026_DECISIONS: Dec2026DecisionItem[] = [
   {
+    date: "2026-12-13",
+    area: "Public SaaS Copywriting Standard (Zero Internal Jargon)",
+    decision:
+      "Never leak founder brainstorming shorthand, UI layout descriptions, or internal build versions (e.g., 'Standalone Keyword Tool', 'Top-of-Sidebar Discovery Engine', 'Infographic Studio V5') into public marketing pages, CTAs, or customer UI. Always translate internal terms into industry-standard SaaS product English while preserving internal code identifiers. Documented permanently in docs/PUBLIC_SAAS_COPYWRITING_STANDARDS.md.",
+    rationale:
+      "Prevents AI assistants from copying conversational shorthand verbatim into production copy and keeps DoItWithAI's public brand voice crisp, trustworthy, and on par with top-tier SaaS platforms.",
+  },
+  {
     date: "2026-12-12",
     area: "Unified Tool Ecosystem Architecture (121 / 121 Complete)",
     decision:

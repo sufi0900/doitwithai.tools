@@ -25,7 +25,7 @@ export default function ScoreAndFixSection() {
           <li>Review readability and citation checks before you publish.</li>
           <li>Find relevant internal links from a connected site.</li>
         </ul>
-        <Link className={s.link} href={standaloneWriterUrl()} prefetch={false}>Try Standalone Mode <ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link className={s.link} href={standaloneWriterUrl()} prefetch={false}>Try Quick Article Mode <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
       <figure className={s.preview} data-playing={run > 0}>
         <figcaption className={s.previewBar}><strong>Editorial review</strong><span>Example draft</span></figcaption>

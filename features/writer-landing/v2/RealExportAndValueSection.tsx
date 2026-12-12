@@ -108,7 +108,7 @@ const DISCONNECTED_TOOLS = [
   {
     icon: BarChart3,
     tag: "03 · Optimization",
-    name: "Standalone SEO Scorers",
+    name: "Single-Purpose SEO Scorers",
     pain: "Constant copy-pasting back and forth just to optimize",
     iconStyle:
       "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300",

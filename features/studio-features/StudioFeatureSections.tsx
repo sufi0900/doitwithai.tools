@@ -46,7 +46,7 @@ export function KeywordResearchFeatureSection() {
           <div className="max-w-3xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#5271FF]/25 bg-[#5271FF]/10 px-3 py-1 text-xs font-bold text-[#4361EE] dark:border-[#7c9aff]/30 dark:bg-[#5271FF]/20 dark:text-[#b4c6ff]">
               <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-              Top-of-Sidebar Discovery Engine
+              AI Keyword Discovery Engine
             </span>
             <h2
               id="keyword-research-heading"
@@ -55,7 +55,7 @@ export function KeywordResearchFeatureSection() {
               Keyword Research &amp; Topic Clusters—Without Cannibalization
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-              Start every content sprint by uncovering net-new search opportunities verified
+              Start every content campaign by uncovering net-new search opportunities verified
               against every URL already published on your domain, then ship winners directly to
               Content Writer or Social Studio.
             </p>
@@ -74,7 +74,7 @@ export function KeywordResearchFeatureSection() {
               prefetch={false}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:border-[#5271FF]/50 hover:text-[#4361EE] dark:border-slate-700 dark:bg-[#0F1523] dark:text-slate-200 dark:hover:text-[#93b4ff]"
             >
-              <span>Standalone Keyword Tool</span>
+              <span>Try Free Keyword Tool</span>
               <ArrowRight className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
             </Link>
           </div>
@@ -124,7 +124,7 @@ export function WriterDeepDiveFeatureSection() {
           <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
             Rather than outputting raw unverified prose, Studio&apos;s Content Writer combines live
             SERP research, sitemap internal linking, external citations, inline AI diff editing,
-            Infographic Studio V5, and multi-format exports in one distraction-free editor.
+            Infographic Studio, and multi-format exports in one distraction-free editor.
           </p>
         </div>
 
@@ -299,7 +299,7 @@ export function WorkspaceOpsFeatureSection() {
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
           Beyond core writing and audits, Studio equips you with an Editorial Planner, a 650+
-          Prompt Vault, your Brand Strategist copilot, and instant access to 90+ standalone browser
+          Prompt Vault, your Brand Strategist copilot, and instant access to 90+ free browser
           utilities.
         </p>
       </div>

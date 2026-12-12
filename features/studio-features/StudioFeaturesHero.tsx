@@ -29,7 +29,7 @@ export function StudioFeaturesHero() {
 
           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
             Connect your website once. Studio syncs your Brand DNA and live XML sitemap across
-            cannibalization-free keyword research, E-E-A-T article writing, Infographic Studio V5,
+            cannibalization-free keyword research, E-E-A-T article writing, Infographic Studio,
             10 native social &amp; video channels, email newsletters, and three live SEO workbenches.
           </p>
 

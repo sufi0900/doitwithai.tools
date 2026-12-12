@@ -69,7 +69,7 @@ export interface FeatureFaqItem {
 export const STUDIO_JUMP_ITEMS: FeatureJumpItem[] = [
   { id: "suite-explorer", label: "Studio Architecture", shortLabel: "Overview", count: "11 Modules" },
   { id: "keyword-research", label: "Keyword Research", shortLabel: "Keywords", count: "Cannibalization-Free" },
-  { id: "content-writer", label: "Content Writer", shortLabel: "Article Writer", count: "E-E-A-T + V5 Visuals" },
+  { id: "content-writer", label: "Content Writer", shortLabel: "Article Writer", count: "E-E-A-T + Infographics" },
   { id: "social-studio", label: "Social & Video Studio", shortLabel: "10 Channels", count: "10 Platforms" },
   { id: "email-newsletter", label: "Email Newsletter", shortLabel: "Newsletter", count: "HTML + Graphics" },
   { id: "seo-workbenches", label: "SEO Workbenches", shortLabel: "SEO Audits", count: "On / Tech / Off" },
@@ -98,7 +98,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
       "Multi-website workspace hub with clean per-site isolation",
       "Automatic Brand DNA & Author Authority Profile extraction",
       "Live XML sitemap sync for internal linking and cannibalization checks",
-      "Works both with a connected domain or in standalone Quick mode",
+      "Works with a connected website or in Quick Article mode",
     ],
     workflowSteps: [
       { label: "1. Connect Domain", detail: "Enter your URL or start with a brand profile." },
@@ -140,7 +140,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
   {
     id: "writer",
     badge: "Flagship Engine",
-    title: "E-E-A-T Content Writer & Infographic Studio V5",
+    title: "E-E-A-T Content Writer & Infographic Studio",
     tagline: "Research-backed long-form articles built for Google Search and AI Overviews.",
     description:
       "Draft complete, publication-ready articles with SERP-informed briefs, automatic sitemap internal links, verified external citations, inline Article AI diff edits, 25 editable SVG infographic templates, AI editorial photography, and a live 0–100 SEO & 4-pillar E-E-A-T score.",
@@ -149,7 +149,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
     highlights: [
       "Automatic internal links from your sitemap + authoritative external citations",
       "Live 0–100 Content Score blending SEO, NLP coverage, readability & 4-pillar E-E-A-T",
-      "Built-in Infographic Studio V5 (25 vector templates) + 1152×640 AI photos + 1200×630 covers",
+      "Built-in Infographic Studio (25 vector templates) + 1152×640 AI photos + 1200×630 covers",
       "Native-language Author Prompts (50+ languages, full RTL) & inline Article AI diff editor",
     ],
     workflowSteps: [
@@ -169,7 +169,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
     title: "10-Channel Social, Video & Email Studio",
     tagline: "Turn one article or keyword into platform-native campaigns across 11 channels.",
     description:
-      "Repurpose any finished article—or launch standalone campaigns straight from a keyword—into tailored copy, scripts, carousels, tall pins, and custom infographics for Instagram, Facebook, LinkedIn, X, Threads, Pinterest, YouTube, TikTok, Reddit, Quora, and Email Newsletters.",
+      "Repurpose any finished article—or launch campaigns straight from a single keyword—into tailored copy, scripts, carousels, tall pins, and custom infographics for Instagram, Facebook, LinkedIn, X, Threads, Pinterest, YouTube, TikTok, Reddit, Quora, and Email Newsletters.",
     href: "/studio/social",
     ctaLabel: "Open Social & Video Studio",
     highlights: [
@@ -179,7 +179,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
       "Export crisp PNG/SVG visuals, multi-slide ZIP packs, and clean copy in one click",
     ],
     workflowSteps: [
-      { label: "1. Pick Source", detail: "Select a published article or generate from a standalone keyword." },
+      { label: "1. Pick Source", detail: "Select a published article or generate directly from any keyword." },
       { label: "2. Tailor Per Platform", detail: "Edit platform-native copy, scripts, and infographic templates." },
       { label: "3. Track & Export", detail: "Mark Ready / Customized / Posted and download production assets." },
     ],
@@ -228,7 +228,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
       "Visual Editorial Calendar synced with articles, statuses, and social campaigns",
       "650+ curated SEO, AEO, GEO, writing, and video prompts with editable {{variables}}",
       "DoIt AI Brand Strategist grounded in your connected website and sitemap URLs",
-      "Seamless bridge to 90+ standalone browser tools and downloadable offline .ZIP packs",
+      "Seamless access to 90+ free browser tools and downloadable offline .ZIP packs",
     ],
     workflowSteps: [
       { label: "1. Plan Cadence", detail: "Schedule keywords, drafts, and social rollouts on the calendar." },
@@ -237,7 +237,7 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
     ],
     metrics: [
       { label: "Prompt Library", value: "650+ Systems" },
-      { label: "Standalone Tools", value: "90+ Free" },
+      { label: "Free Browser Tools", value: "90+ Tools" },
       { label: "Copilot", value: "Brand-Aware" },
     ],
   },
@@ -272,7 +272,7 @@ export const WRITER_CAPABILITIES: WriterCapability[] = [
     eyebrow: "01 · Strategy & Structure",
     title: "SERP-Grounded Briefs & Editorial Outlines",
     description:
-      "Start with a connected website or standalone Quick Article mode. Studio analyzes search intent and structures logical H1–H3 hierarchies before writing a single paragraph.",
+      "Start with a connected website or Quick Article mode. Studio analyzes search intent and structures logical H1–H3 hierarchies before writing a single paragraph.",
     bullets: [
       "Dual mode: Connected Brand DNA or zero-setup Quick Article",
       "Intent-matched heading outlines built for Google Search & AI Overviews",
@@ -330,7 +330,7 @@ export const WRITER_CAPABILITIES: WriterCapability[] = [
   {
     id: "visuals-exports",
     eyebrow: "06 · Visuals & Portability",
-    title: "Infographic Studio V5, AI Photos & Portable Exports",
+    title: "Infographic Studio, AI Photos & Portable Exports",
     description:
       "Pair your prose with custom visuals and ship anywhere. Build editable vector infographics, bespoke section photography, and Discover-ready covers, then export in any format.",
     bullets: [
@@ -505,7 +505,7 @@ export const SOCIAL_PLATFORM_FEATURES: SocialPlatformFeature[] = [
 ];
 
 export const EMAIL_NEWSLETTER_FEATURES = [
-  "Transforms any finished article or standalone keyword into a structured newsletter issue",
+  "Transforms any finished article or topic keyword into a structured newsletter issue",
   "Generates high-open subject lines, preview preheaders, executive summaries, and clean CTAs",
   "Pairs every issue with customizable header infographics (Executive Brief, Process Flow, Key Metrics)",
   "Exports clean HTML email markup, plain-text copy, and high-res PNG/SVG header assets",
@@ -608,9 +608,9 @@ export const WORKSPACE_OPS_CARDS: WorkspaceOpsCard[] = [
   {
     id: "standalone-tools",
     eyebrow: "Open Ecosystem",
-    title: "90+ Standalone Tools & Offline .ZIP Packs",
+    title: "90+ Free Browser Tools & Offline .ZIP Packs",
     description:
-      "Need a single utility fast without opening a full project? Use 90+ standalone AI & SEO tools directly in the browser or download portable .ZIP packs.",
+      "Need a single utility fast without opening a full project? Use 90+ free AI & SEO tools directly in the browser or download portable .ZIP packs.",
     href: "/tools",
     ctaLabel: "Browse 90+ Tools",
     points: [
@@ -625,12 +625,12 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
   {
     question: "What is included inside Do It With AI Studio?",
     answer:
-      "Studio unites 11 connected modules in one workspace: Brand DNA & Sitemap Sync, Keyword Research, E-E-A-T Content Writer with Infographic Studio V5, 10-Channel Social & Video Studio, Email Newsletters, On-Page, Technical & Off-Page SEO, Editorial Planner, Prompt Vault, and DoIt AI.",
+      "Studio unites 11 connected modules in one workspace: Brand DNA & Sitemap Sync, Keyword Research, E-E-A-T Content Writer with Infographic Studio, 10-Channel Social & Video Studio, Email Newsletters, On-Page, Technical & Off-Page SEO, Editorial Planner, Prompt Vault, and DoIt AI.",
   },
   {
-    question: "How is Studio different from standalone AI chat or SEO tools?",
+    question: "How is Studio different from disconnected AI chat or single-purpose SEO tools?",
     answer:
-      "Standalone chats forget your domain, sitemap, and brand voice every session. Studio syncs your Brand DNA and live XML sitemap once, then shares that exact context across cannibalization-free keyword research, internal linking, 10-channel social campaigns, and live SEO workbenches.",
+      "Generic AI chats forget your domain, sitemap, and brand voice every session. Studio syncs your Brand DNA and live XML sitemap once, then shares that exact context across cannibalization-free keyword research, internal linking, 10-channel social campaigns, and live SEO workbenches.",
   },
   {
     question: "Which social media and video platforms does Social Studio support?",
@@ -640,7 +640,7 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
   {
     question: "Can I generate social media posts without writing an article first?",
     answer:
-      "Yes. You can either repurpose any finished article from Content Writer across all 10 channels in one click, or trigger standalone social post generation directly from any keyword inside Keyword Research or any individual Social Studio channel with full Brand DNA context automatically.",
+      "Yes. You can either repurpose any finished article from Content Writer across all 10 channels in one click, or generate platform-native social posts directly from any keyword inside Keyword Research or any individual Social Studio channel with full Brand DNA context automatically.",
   },
   {
     question: "How does Studio help content rank in Google Search and AI Overviews?",
@@ -650,7 +650,7 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
   {
     question: "Do I have to connect a website to start using Do It With AI Studio?",
     answer:
-      "No. You can start immediately using Quick Article mode, standalone social campaigns, or our 90+ browser tools without connecting a domain. Connecting your site unlocks Brand DNA extraction, live sitemap internal linking, cannibalization guards, and all three live SEO Workbenches.",
+      "No. You can start immediately using Quick Article mode, direct social campaigns, or our 90+ free browser tools without connecting a domain. Connecting your site unlocks Brand DNA extraction, live sitemap internal linking, cannibalization guards, and all three live SEO Workbenches.",
   },
   {
     question: "Can I manage multiple websites or client domains in one account?",
@@ -660,6 +660,6 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
   {
     question: "What export formats are available across Writer and Visual Studios?",
     answer:
-      "Export clean HTML, Markdown, DOCX, PDF, and Article JSON from Content Writer (plus CMS webhook delivery), editable vector SVGs and high-res PNGs from Infographic Studio V5, multi-slide .ZIP carousel packs from Social Studio, and ready-to-send HTML issues from Email Newsletters.",
+      "Export clean HTML, Markdown, DOCX, PDF, and Article JSON from Content Writer (plus CMS webhook delivery), editable vector SVGs and high-res PNGs from Infographic Studio, multi-slide .ZIP carousel packs from Social Studio, and ready-to-send HTML issues from Email Newsletters.",
   },
 ];

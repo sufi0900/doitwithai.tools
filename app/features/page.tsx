@@ -22,7 +22,7 @@ const pageUrl = "https://doitwithai.tools/features";
 const title =
   "Do It With AI Studio Features — AI SEO, E-E-A-T Content Writer & 10-Channel Social Suite";
 const description =
-  "Explore every feature inside Do It With AI Studio: Brand DNA & Sitemap Sync, Cannibalization-Free Keyword Research, E-E-A-T Content Writer, Infographic Studio V5, 10 Social & Video Channels, Email Newsletter, On-Page/Technical/Off-Page SEO Workbenches, Editorial Planner, Prompt Vault, and DoIt AI.";
+  "Explore every feature inside Do It With AI Studio: Brand DNA & Sitemap Sync, Cannibalization-Free Keyword Research, E-E-A-T Content Writer, Infographic Studio, 10 Social & Video Channels, Email Newsletter, On-Page/Technical/Off-Page SEO Workbenches, Editorial Planner, Prompt Vault, and DoIt AI.";
 
 export const metadata: Metadata = {
   title,
@@ -62,7 +62,7 @@ function StudioFeaturesSchema() {
           "Flagship Google E-E-A-T Content Writer with 0-100 Content Score",
           "Automatic Sitemap Internal Linking & Verified External Citations",
           "Inline Article AI Diff Editor & 50+ Language Author Prompts",
-          "Infographic Studio V5 (25 Editable Vector Templates) & AI Editorial Photos",
+          "Infographic Studio (25 Editable Vector Templates) & AI Editorial Photos",
           ...SOCIAL_PLATFORM_FEATURES.map(
             (p) => `${p.name} Studio (${p.aspectLabel} — ${p.formatTag})`,
           ),

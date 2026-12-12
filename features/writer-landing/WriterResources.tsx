@@ -37,7 +37,7 @@ export default function WriterResources() {
         <div className={s.paths}>
           <article>
             <FileText size={22} aria-hidden="true" />
-            <h3>Quick Standalone Mode</h3>
+            <h3>Quick Article Mode</h3>
             <p>Start with a topic and review a free brief and outline.</p>
             <ul><li>No website setup</li><li>Neutral brand voice</li><li>Full editor and exports after sign-in</li></ul>
             <Link href={standaloneWriterUrl()} prefetch={false}>Try Quick Article <ArrowRight size={15} aria-hidden="true" /></Link>

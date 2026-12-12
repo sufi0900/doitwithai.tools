@@ -45,7 +45,7 @@ export function SocialChannelsShowcase() {
             10 Dedicated Social &amp; Video Workspaces—Tailored Per Platform
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-            Repurpose any article from Content Writer or launch standalone posts straight from
+            Repurpose any article from Content Writer or create individual posts straight from
             Keyword Research. Every channel comes with its own native aspect ratio, structured
             copy or shootable script editor, 25-template infographic bridge, and status tracking
             (Ready, Customized, Posted).
@@ -142,7 +142,7 @@ export function SocialChannelsShowcase() {
 
             <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 dark:border-slate-800/80">
               <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-                Article Repurpose + Standalone Keyword Mode
+                Article Repurpose + Direct Keyword Mode
               </span>
               <Link
                 href={platform.href}

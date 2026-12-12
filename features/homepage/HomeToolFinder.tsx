@@ -47,7 +47,7 @@ export default function HomeToolFinder() {
             <p className="home-description">
               Need a fast check before opening the full Studio? Compare SERP
               pixel widths, cluster keywords, validate JSON-LD schema, or
-              download standalone portable packs to run locally on your PC.
+              download portable offline packs to run locally on your PC.
             </p>
           </div>
           <Link className="home-text-link shrink-0" href="/tools">
@@ -192,7 +192,7 @@ export default function HomeToolFinder() {
                     </span>
                   </div>
                   <span className="rounded-full bg-[#5271FF]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#4361EE] dark:bg-[#5271FF]/20 dark:text-[#b4c2ff]">
-                    STANDALONE APP
+                    PORTABLE WEB APP
                   </span>
                 </div>
 

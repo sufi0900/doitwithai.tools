@@ -24,7 +24,7 @@ export default function HomePortableToolsSection() {
             <div className="min-w-0 lg:col-span-7">
               <p className="home-eyebrow inline-flex items-center gap-1.5">
                 <Sparkles size={14} className="text-[#5271ff]" />
-                <span>Zero Terminal Commands · Standalone Web Apps</span>
+                <span>Zero Terminal Commands · Offline-Ready Web Apps</span>
               </p>
 
               <h2
@@ -36,7 +36,7 @@ export default function HomePortableToolsSection() {
 
               <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
                 Every tool in our catalog is packaged as a{" "}
-                <strong>100% portable standalone web application</strong>.
+                <strong>100% portable offline-ready web application</strong>.
                 Download a 1-click unified <code>.ZIP</code> bundle,
                 double-click <code>Run-Tool.html</code>, and run full audits,
                 metadata studios, and schema generators directly in your
