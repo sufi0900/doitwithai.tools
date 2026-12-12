@@ -1,7 +1,7 @@
 import { accountIdPattern } from "./live-accounts.mjs";
 import { buildOverview } from "./demo-data.mjs";
 
-const allowedAssets = new Set(["/", "/dashboard.css", "/dashboard.mjs"]);
+const allowedAssets = new Set(["/", "/dashboard.css", "/dashboard.mjs", "/telemetry-breakdown.css", "/telemetry-breakdown.mjs"]);
 const allowedDays = new Set(["7", "14", "30"]);
 const headers = {
   "Cache-Control": "private, no-store",

@@ -6,9 +6,13 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" data-theme="dark">
-      <head><link rel="stylesheet" href="/dashboard.css" /></head>
+      <head>
+        <link rel="stylesheet" href="/dashboard.css" />
+        <link rel="stylesheet" href="/telemetry-breakdown.css" />
+      </head>
       <body>
         {children}
+        <script src="/telemetry-breakdown.mjs" type="module"></script>
         <script src="/dashboard.mjs" type="module"></script>
       </body>
     </html>

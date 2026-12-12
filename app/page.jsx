@@ -162,11 +162,101 @@ export default function Dashboard() {
               <section className="panel">
                 <div className="panel-heading">
                   <div>
-                    <h2>Global API, LLM &amp; Image usage by category (30 days)</h2>
-                    <p>Articles, Social, AI Chat, SEO, Email, News, Builder &amp; Images</p>
+                    <h2>Global API, LLM &amp; Image usage by feature &amp; category (30 days)</h2>
+                    <p>Per-feature Studio workbenches, AI Agents, Public Tools, Images &amp; System</p>
                   </div>
                 </div>
+                <div className="toolbar telemetry-toolbar">
+                  <label>
+                    <span>Pool</span>
+                    <select id="api-category-pool" defaultValue="all">
+                      <option value="all">All pools</option>
+                      <option value="studio">Studio only</option>
+                      <option value="public">Public Pool only</option>
+                      <option value="system">System / Other</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Sort by</span>
+                    <select id="api-category-sort" defaultValue="most_tokens">
+                      <option value="most_tokens">Most used (Tokens)</option>
+                      <option value="most_ai">Most LLM &amp; Image calls</option>
+                      <option value="most_http">Most HTTP requests</option>
+                      <option value="highest_cost">Highest est. cost</option>
+                      <option value="least_used">Least used</option>
+                      <option value="latest_used">Latest used</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Filter feature</span>
+                    <input id="api-category-search" type="search" placeholder="Search feature or category…" />
+                  </label>
+                </div>
                 <div id="api-llm-category"></div>
+                <details id="api-llm-other-details" className="telemetry-other-details">
+                  <summary>Inspect routes &amp; events inside &ldquo;Other / General&rdquo;</summary>
+                  <div id="api-llm-other-breakdown"></div>
+                </details>
+              </section>
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Social Media &amp; Email usage by platform (30 days)</h2>
+                    <p>Per-platform breakdown across LinkedIn, X, Instagram, YouTube, TikTok, Facebook, Pinterest, Threads, Reddit, Quora &amp; Email</p>
+                  </div>
+                </div>
+                <div className="toolbar telemetry-toolbar">
+                  <label>
+                    <span>Sort by</span>
+                    <select id="api-social-sort" defaultValue="most_tokens">
+                      <option value="most_tokens">Most used (Tokens)</option>
+                      <option value="most_ai">Most LLM calls</option>
+                      <option value="most_http">Most HTTP requests</option>
+                      <option value="highest_cost">Highest est. cost</option>
+                      <option value="least_used">Least used</option>
+                      <option value="latest_used">Latest used</option>
+                    </select>
+                  </label>
+                </div>
+                <div id="api-llm-social-platforms"></div>
+              </section>
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Public Tools &amp; Public AI Agent usage by tool (30 days)</h2>
+                    <p>Per-tool HTTP, LLM, Image, token &amp; cost attribution separated from Studio</p>
+                  </div>
+                </div>
+                <div className="toolbar telemetry-toolbar">
+                  <label>
+                    <span>Category</span>
+                    <select id="api-public-tool-group" defaultValue="all">
+                      <option value="all">All tool categories</option>
+                      <option value="ai-agent">Public AI Agents</option>
+                      <option value="seo">SEO &amp; Technical</option>
+                      <option value="content">Content &amp; Writing</option>
+                      <option value="social">Social &amp; Video</option>
+                      <option value="visual">Visual &amp; Infographics</option>
+                      <option value="utility">Calculators &amp; Utilities</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Sort by</span>
+                    <select id="api-public-tool-sort" defaultValue="most_tokens">
+                      <option value="most_tokens">Most used (Tokens)</option>
+                      <option value="most_ai">Most LLM &amp; Image calls</option>
+                      <option value="most_http">Most HTTP requests</option>
+                      <option value="highest_cost">Highest est. cost</option>
+                      <option value="least_used">Least used</option>
+                      <option value="latest_used">Latest used</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Search tool</span>
+                    <input id="api-public-tool-search" type="search" placeholder="Search public tool slug or name…" />
+                  </label>
+                </div>
+                <div id="api-llm-public-tools"></div>
               </section>
             </div>
 
@@ -286,6 +376,32 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <div id="live-public-telemetry"></div>
+                </section>
+                <section className="panel">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>Per-tool Public API &amp; LLM usage (30 days)</h2>
+                      <p>Exact tokens, LLM calls, HTTP requests &amp; last used per public tool</p>
+                    </div>
+                  </div>
+                  <div className="toolbar telemetry-toolbar">
+                    <label>
+                      <span>Sort by</span>
+                      <select id="live-public-tool-sort" defaultValue="most_tokens">
+                        <option value="most_tokens">Most used (Tokens)</option>
+                        <option value="most_ai">Most LLM &amp; Image calls</option>
+                        <option value="most_http">Most HTTP requests</option>
+                        <option value="highest_cost">Highest est. cost</option>
+                        <option value="least_used">Least used</option>
+                        <option value="latest_used">Latest used</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Search tool</span>
+                      <input id="live-public-tool-search" type="search" placeholder="Search public tool…" />
+                    </label>
+                  </div>
+                  <div id="live-public-tools-telemetry"></div>
                 </section>
               </div>
             </div>

@@ -80,8 +80,32 @@ test("fetchOverviewTelemetry aggregates pure WAE SQL (30d, 24h, models, routes, 
     if (sql.includes("GROUP BY category, event_type")) {
       return new Response(JSON.stringify({
         data: [
-          { category: "articles", event_type: "llm", total_30d: 50, tokens_30d: 90000, usd_micros_30d: 35000 },
-          { category: "public-ai-agent", event_type: "llm", total_30d: 18, tokens_30d: 25000, usd_micros_30d: 8000 },
+          { category: "articles", event_type: "llm", total_30d: 50, tokens_30d: 90000, usd_micros_30d: 35000, last_seen: "2026-12-12 09:50:00" },
+          { category: "public-ai-agent", event_type: "llm", total_30d: 18, tokens_30d: 25000, usd_micros_30d: 8000, last_seen: "2026-12-12 10:00:00" },
+        ],
+      }));
+    }
+    if (sql.includes("GROUP BY platform_key, event_type")) {
+      return new Response(JSON.stringify({
+        data: [
+          { platform_key: "social:linkedin", event_type: "http", total_30d: 4, tokens_30d: 0, usd_micros_30d: 0, last_seen: "2026-12-12 09:40:00" },
+          { platform_key: "social:linkedin", event_type: "llm", total_30d: 4, tokens_30d: 9200, usd_micros_30d: 1800, last_seen: "2026-12-12 09:40:05" },
+          { platform_key: "social:x", event_type: "llm", total_30d: 2, tokens_30d: 4100, usd_micros_30d: 750, last_seen: "2026-12-12 09:55:00" },
+        ],
+      }));
+    }
+    if (sql.includes("GROUP BY tool_slug, category, event_type")) {
+      return new Response(JSON.stringify({
+        data: [
+          { tool_slug: "keyword-research", category: "public-tools", event_type: "http", total_30d: 12, tokens_30d: 0, usd_micros_30d: 0, last_seen: "2026-12-12 09:30:00" },
+          { tool_slug: "keyword-research", category: "public-tools", event_type: "llm", total_30d: 10, tokens_30d: 21000, usd_micros_30d: 4200, last_seen: "2026-12-12 09:30:03" },
+        ],
+      }));
+    }
+    if (sql.includes("GROUP BY route, route_group, scope, event_type")) {
+      return new Response(JSON.stringify({
+        data: [
+          { route: "/api/studio/runtime", route_group: "studio-api", scope: "system", event_type: "http", total_30d: 18, tokens_30d: 0, usd_micros_30d: 0, last_seen: "2026-12-12 09:58:07" },
         ],
       }));
     }
@@ -128,17 +152,27 @@ test("fetchOverviewTelemetry aggregates pure WAE SQL (30d, 24h, models, routes, 
   assert.equal(first.recentMinutes[0].httpRequests, 14);
   assert.equal(first.recentMinutes[0].llmCalls, 4);
   assert.equal(first.recentMinutes[0].tokens, 8200);
-  assert.equal(calls, 8);
+  assert.equal(first.byCategory[0].lastSeen, "2026-12-12 09:50:00");
+  assert.equal(first.bySocialPlatform.length, 2);
+  assert.equal(first.bySocialPlatform[0].platform, "linkedin");
+  assert.equal(first.bySocialPlatform[0].tokens, 9200);
+  assert.equal(first.bySocialPlatform[0].lastSeen, "2026-12-12 09:40:05");
+  assert.equal(first.byPublicTool.length, 1);
+  assert.equal(first.byPublicTool[0].toolSlug, "keyword-research");
+  assert.equal(first.byPublicTool[0].llmCalls, 10);
+  assert.equal(first.otherBreakdown.length, 1);
+  assert.equal(first.otherBreakdown[0].route, "/api/studio/runtime");
+  assert.equal(calls, 11);
 
   // Second call hits cache
   const second = await fetchOverviewTelemetry(validEnv, mockFetch);
   assert.equal(second.httpRequests30d, 420);
   assert.equal(second.edgeRequests30d, 25000);
-  assert.equal(calls, 8);
+  assert.equal(calls, 11);
 
   // fresh: true bypasses cache
   await fetchOverviewTelemetry(validEnv, mockFetch, { fresh: true });
-  assert.equal(calls, 16);
+  assert.equal(calls, 22);
 });
 
 test("fetchAccountTelemetry rejects invalid UUIDs and fails open on upstream error", async () => {

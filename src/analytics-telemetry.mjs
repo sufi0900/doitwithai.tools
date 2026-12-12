@@ -47,6 +47,14 @@ function toNum(value) {
   return Number.isFinite(n) ? n : 0;
 }
 
+function maxTimestamp(a, b) {
+  const sa = String(a || "").trim();
+  const sb = String(b || "").trim();
+  if (!sa) return sb;
+  if (!sb) return sa;
+  return sb > sa ? sb : sa;
+}
+
 function aggregateByKey(rows, keyField, fallbackKey = "other") {
   const map = new Map();
   for (const row of rows || []) {
@@ -58,10 +66,12 @@ function aggregateByKey(rows, keyField, fallbackKey = "other") {
       imageCalls: 0,
       tokens: 0,
       usdMicros: 0,
+      lastSeen: "",
     };
     const count = Math.round(toNum(row.total_30d));
     const tokens = Math.round(toNum(row.tokens_30d));
     const usdMicros = Math.round(toNum(row.usd_micros_30d));
+    entry.lastSeen = maxTimestamp(entry.lastSeen, row.last_seen);
     if (row.event_type === "http") {
       entry.httpRequests += count;
     } else if (row.event_type === "llm") {
@@ -75,7 +85,80 @@ function aggregateByKey(rows, keyField, fallbackKey = "other") {
     map.set(rawKey, entry);
   }
   return [...map.values()].sort(
-    (a, b) => (b.llmCalls + b.imageCalls) - (a.llmCalls + a.imageCalls) || b.httpRequests - a.httpRequests,
+    (a, b) => (b.llmCalls + b.imageCalls) - (a.llmCalls + a.imageCalls) || b.tokens - a.tokens || b.httpRequests - a.httpRequests,
+  );
+}
+
+function aggregateSocialPlatforms(rows) {
+  const map = new Map();
+  for (const row of rows || []) {
+    const raw = String(row.platform_key || "").trim().toLowerCase();
+    const platform = raw.startsWith("social:") ? raw.slice("social:".length) : raw;
+    if (!platform) continue;
+    const entry = map.get(platform) || {
+      platform,
+      httpRequests: 0,
+      llmCalls: 0,
+      imageCalls: 0,
+      tokens: 0,
+      usdMicros: 0,
+      lastSeen: "",
+    };
+    const count = Math.round(toNum(row.total_30d));
+    const tokens = Math.round(toNum(row.tokens_30d));
+    const usdMicros = Math.round(toNum(row.usd_micros_30d));
+    entry.lastSeen = maxTimestamp(entry.lastSeen, row.last_seen);
+    if (row.event_type === "http") {
+      entry.httpRequests += count;
+    } else if (row.event_type === "llm") {
+      entry.llmCalls += count;
+      entry.tokens += tokens;
+      entry.usdMicros += usdMicros;
+    } else if (row.event_type === "image") {
+      entry.imageCalls += count;
+      entry.usdMicros += usdMicros;
+    }
+    map.set(platform, entry);
+  }
+  return [...map.values()].sort(
+    (a, b) => b.tokens - a.tokens || (b.llmCalls + b.imageCalls) - (a.llmCalls + a.imageCalls) || b.httpRequests - a.httpRequests,
+  );
+}
+
+function aggregatePublicTools(rows) {
+  const map = new Map();
+  for (const row of rows || []) {
+    const toolSlug = String(row.tool_slug || "").trim().toLowerCase();
+    if (!toolSlug) continue;
+    const category = String(row.category || "public-tools").trim().toLowerCase() || "public-tools";
+    const entry = map.get(toolSlug) || {
+      toolSlug,
+      category,
+      httpRequests: 0,
+      llmCalls: 0,
+      imageCalls: 0,
+      tokens: 0,
+      usdMicros: 0,
+      lastSeen: "",
+    };
+    const count = Math.round(toNum(row.total_30d));
+    const tokens = Math.round(toNum(row.tokens_30d));
+    const usdMicros = Math.round(toNum(row.usd_micros_30d));
+    entry.lastSeen = maxTimestamp(entry.lastSeen, row.last_seen);
+    if (row.event_type === "http") {
+      entry.httpRequests += count;
+    } else if (row.event_type === "llm") {
+      entry.llmCalls += count;
+      entry.tokens += tokens;
+      entry.usdMicros += usdMicros;
+    } else if (row.event_type === "image") {
+      entry.imageCalls += count;
+      entry.usdMicros += usdMicros;
+    }
+    map.set(toolSlug, entry);
+  }
+  return [...map.values()].sort(
+    (a, b) => b.tokens - a.tokens || (b.llmCalls + b.imageCalls) - (a.llmCalls + a.imageCalls) || b.httpRequests - a.httpRequests,
   );
 }
 
@@ -304,6 +387,9 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
       llmUsdMicros30d: 0,
       byScope: [],
       byCategory: [],
+      bySocialPlatform: [],
+      byPublicTool: [],
+      otherBreakdown: [],
       byProvider: [],
       topRoutes: [],
       recentMinutes: [],
@@ -318,6 +404,9 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
     routesRes,
     scopeRes,
     categoryRes,
+    socialPlatformsRes,
+    publicToolsRes,
+    otherBreakdownRes,
     recentMinutesRes,
     edgeRes,
   ] = await Promise.all([
@@ -389,7 +478,8 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
         blob1 AS event_type,
         SUM(double1 * _sample_interval) AS total_30d,
         SUM((double4 + double5) * _sample_interval) AS tokens_30d,
-        SUM(double6 * _sample_interval) AS usd_micros_30d
+        SUM(double6 * _sample_interval) AS usd_micros_30d,
+        MAX(timestamp) AS last_seen
       FROM ${ds}
       WHERE timestamp >= NOW() - INTERVAL '30' DAY
       GROUP BY scope, event_type
@@ -404,11 +494,69 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
         blob1 AS event_type,
         SUM(double1 * _sample_interval) AS total_30d,
         SUM((double4 + double5) * _sample_interval) AS tokens_30d,
-        SUM(double6 * _sample_interval) AS usd_micros_30d
+        SUM(double6 * _sample_interval) AS usd_micros_30d,
+        MAX(timestamp) AS last_seen
       FROM ${ds}
       WHERE timestamp >= NOW() - INTERVAL '30' DAY
       GROUP BY category, event_type
+      LIMIT 80`,
+      fetchImpl,
+      { fresh },
+    ),
+    runAnalyticsSql(
+      env,
+      `SELECT
+        blob12 AS platform_key,
+        blob1 AS event_type,
+        SUM(double1 * _sample_interval) AS total_30d,
+        SUM((double4 + double5) * _sample_interval) AS tokens_30d,
+        SUM(double6 * _sample_interval) AS usd_micros_30d,
+        MAX(timestamp) AS last_seen
+      FROM ${ds}
+      WHERE timestamp >= NOW() - INTERVAL '30' DAY
+        AND blob10 IN ('social', 'email')
+        AND blob12 LIKE 'social:%'
+      GROUP BY platform_key, event_type
       LIMIT 60`,
+      fetchImpl,
+      { fresh },
+    ),
+    runAnalyticsSql(
+      env,
+      `SELECT
+        blob12 AS tool_slug,
+        blob10 AS category,
+        blob1 AS event_type,
+        SUM(double1 * _sample_interval) AS total_30d,
+        SUM((double4 + double5) * _sample_interval) AS tokens_30d,
+        SUM(double6 * _sample_interval) AS usd_micros_30d,
+        MAX(timestamp) AS last_seen
+      FROM ${ds}
+      WHERE timestamp >= NOW() - INTERVAL '30' DAY
+        AND blob9 = 'public'
+        AND blob12 != ''
+      GROUP BY tool_slug, category, event_type
+      LIMIT 250`,
+      fetchImpl,
+      { fresh },
+    ),
+    runAnalyticsSql(
+      env,
+      `SELECT
+        blob4 AS route,
+        blob3 AS route_group,
+        blob9 AS scope,
+        blob1 AS event_type,
+        SUM(double1 * _sample_interval) AS total_30d,
+        SUM((double4 + double5) * _sample_interval) AS tokens_30d,
+        SUM(double6 * _sample_interval) AS usd_micros_30d,
+        MAX(timestamp) AS last_seen
+      FROM ${ds}
+      WHERE timestamp >= NOW() - INTERVAL '30' DAY
+        AND (blob10 = 'other' OR blob10 = '')
+      GROUP BY route, route_group, scope, event_type
+      ORDER BY total_30d DESC
+      LIMIT 30`,
       fetchImpl,
       { fresh },
     ),
@@ -492,6 +640,7 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
       imageCalls: entry.imageCalls,
       tokens: entry.tokens,
       usdMicros: entry.usdMicros,
+      lastSeen: entry.lastSeen || "",
     })),
     byCategory: aggregateByKey(categoryRes.rows, "category", "other").map((entry) => ({
       category: entry.key,
@@ -500,6 +649,19 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
       imageCalls: entry.imageCalls,
       tokens: entry.tokens,
       usdMicros: entry.usdMicros,
+      lastSeen: entry.lastSeen || "",
+    })),
+    bySocialPlatform: aggregateSocialPlatforms(socialPlatformsRes.rows),
+    byPublicTool: aggregatePublicTools(publicToolsRes.rows),
+    otherBreakdown: (otherBreakdownRes.rows || []).map((r) => ({
+      route: String(r.route || "/"),
+      routeGroup: String(r.route_group || "other"),
+      scope: String(r.scope || "system") || "system",
+      eventType: String(r.event_type || "http"),
+      events: Math.round(toNum(r.total_30d)),
+      tokens: Math.round(toNum(r.tokens_30d)),
+      usdMicros: Math.round(toNum(r.usd_micros_30d)),
+      lastSeen: String(r.last_seen || ""),
     })),
     byProvider: providersRes.rows.map((r) => ({
       provider: String(r.provider || "unknown"),
