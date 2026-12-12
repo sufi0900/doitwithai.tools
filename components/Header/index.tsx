@@ -1239,7 +1239,7 @@ const Header = () => {
                         aria-label={`Open profile for ${name}`}
                         title={name}
                         onClick={() => setProfileOpen(!profileOpen)}
-                        className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/90 pl-1.5 pr-2 text-slate-800 shadow-sm transition-all duration-200 hover:border-[#5271FF]/50 hover:bg-[#5271FF]/5 focus:outline-none focus:ring-2 focus:ring-[#5271FF]/40 dark:border-slate-700/80 dark:bg-slate-800/90 dark:text-slate-100 dark:hover:border-[#5271FF]/60"
+                        className="flex h-10 items-center gap-1 rounded-xl border border-slate-200/80 bg-white/90 px-1.5 text-slate-800 shadow-sm transition-all duration-200 hover:border-[#5271FF]/50 hover:bg-[#5271FF]/5 focus:outline-none focus:ring-2 focus:ring-[#5271FF]/40 dark:border-slate-700/80 dark:bg-slate-800/90 dark:text-slate-100 dark:hover:border-[#5271FF]/60"
                       >
                         <div className="relative">
                           {typeof photo === "string" &&
@@ -1261,13 +1261,6 @@ const Header = () => {
                             className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900"
                           />
                         </div>
-                        <span className="text-xs font-bold uppercase tracking-wide text-slate-800 dark:text-slate-100">
-                          {(
-                            (typeof name === "string" && name.trim().charAt(0)) ||
-                            workspace.user.email?.trim().charAt(0) ||
-                            "U"
-                          ).toUpperCase()}
-                        </span>
                         <ChevronDown
                           size={13}
                           className={`text-slate-400 transition-transform duration-200 ${
