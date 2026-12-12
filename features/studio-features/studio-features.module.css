@@ -1,0 +1,177 @@
+.page {
+  --paper: #ebf0f8;
+  --surface: #ffffff;
+  --surface-subtle: #e2e9f5;
+  --edge: #cbd5e1;
+  --edge-strong: #94a3b8;
+  --ink: #0f172a;
+  --muted: #334155;
+  --brand: #5271ff;
+  --brand-strong: #4a6cf7;
+  --brand-hover: #3b5be8;
+  --emerald: #10b981;
+  --accent: #4361ee;
+  background: var(--paper);
+  color: var(--ink);
+  padding-bottom: 84px;
+}
+
+:global(.dark) .page {
+  --paper: #0b101d;
+  --surface: #111827;
+  --surface-subtle: #0f1523;
+  --edge: rgba(148, 163, 184, 0.14);
+  --edge-strong: rgba(148, 163, 184, 0.24);
+  --ink: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #93b4ff;
+}
+
+.container {
+  width: min(1180px, calc(100% - 40px));
+  margin-inline: auto;
+}
+
+/* ── Brand-Blue Studio Hero (Full Light + Dark Parity) ─────────────────── */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 78% 60% at 50% -6%, rgba(82, 113, 255, 0.3), rgba(82, 113, 255, 0.1) 46%, transparent 74%),
+    radial-gradient(ellipse 46% 42% at 86% 18%, rgba(74, 108, 247, 0.16), transparent 65%),
+    radial-gradient(ellipse 44% 38% at 14% 24%, rgba(56, 189, 248, 0.13), transparent 65%),
+    linear-gradient(180deg, #f6f9ff 0%, #ebf0f8 100%);
+  color: var(--ink);
+  border-bottom: 1px solid var(--edge);
+}
+
+:global(.dark) .hero {
+  background:
+    radial-gradient(ellipse 74% 52% at 50% -8%, rgba(82, 113, 255, 0.24), transparent 68%),
+    radial-gradient(ellipse 42% 34% at 85% 20%, rgba(74, 108, 247, 0.14), transparent 65%),
+    #0b101d;
+  color: #f8fafc;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(82, 113, 255, 0.22) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 78% 68% at 50% 18%, #000 22%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 68% at 50% 18%, #000 22%, transparent 100%);
+  opacity: 0.6;
+}
+
+:global(.dark) .hero::before {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  opacity: 0.5;
+}
+
+.heroInner {
+  position: relative;
+  z-index: 2;
+  padding-top: 108px;
+  padding-bottom: 64px;
+}
+
+@media (max-width: 767px) {
+  .heroInner {
+    padding-top: 92px;
+    padding-bottom: 48px;
+  }
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.breadcrumb a {
+  transition: color 0.16s ease;
+}
+
+.breadcrumb a:hover {
+  color: var(--brand);
+  text-decoration: underline;
+}
+
+.heroTitle {
+  font-size: clamp(34px, 4.9vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.028em;
+  line-height: 1.08;
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+.heroAccent {
+  color: var(--brand);
+}
+
+:global(.dark) .heroAccent {
+  color: #7c9aff;
+}
+
+.shineBadge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(82, 113, 255, 0.28);
+  background: rgba(82, 113, 255, 0.08);
+  color: #3b5be8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+:global(.dark) .shineBadge {
+  border-color: rgba(124, 154, 255, 0.3);
+  background: rgba(82, 113, 255, 0.14);
+  color: #b4c6ff;
+}
+
+.sectionAnchor {
+  scroll-margin-top: 96px;
+}
+
+/* ── Subtle Border Shine for Focal Cards ───────────────────────────────── */
+.focalFrame {
+  position: relative;
+  padding: 1.5px;
+  border-radius: 24px;
+  background: linear-gradient(
+    120deg,
+    rgba(82, 113, 255, 0.34) 0%,
+    rgba(82, 113, 255, 0.72) 32%,
+    rgba(147, 180, 255, 0.9) 50%,
+    rgba(82, 113, 255, 0.38) 74%,
+    rgba(82, 113, 255, 0.24) 100%
+  );
+  background-size: 240% 240%;
+  animation: studioBorderSweep 7s linear infinite;
+}
+
+@keyframes studioBorderSweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focalFrame {
+    animation: none;
+  }
+}

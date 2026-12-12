@@ -12,6 +12,7 @@ interface FooterLinkItem {
 
 const STUDIO_LINKS: FooterLinkItem[] = [
   { href: "/studio", label: "My DIY Studio", badge: "Core" },
+  { href: "/features", label: "Studio Features", badge: "All" },
   { href: "/studio/do-it-ai", label: "Brand Strategist AI", badge: "Agent" },
   { href: "/ai-content-writer", label: "AI Content Writer" },
   { href: "/studio/on-page", label: "On-Page SEO Workbench" },
