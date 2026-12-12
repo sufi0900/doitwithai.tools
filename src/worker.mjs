@@ -22,6 +22,20 @@ import {
   fetchLiveAiEvalsSummary,
   triageLiveAiEval,
 } from "./live-ai-evals.mjs";
+import {
+  adjustLiveUserQuota,
+  allowedAiKeyStatuses,
+  allowedAiLanes,
+  allowedAiProviders,
+  allowedEntitlementStatuses,
+  allowedPlanTiers,
+  fetchLiveMonetizationOverview,
+  fetchLiveUserBilling,
+  monetizationUuidPattern,
+  saveLiveAiKey,
+  setLiveUserPlan,
+  toggleLiveAiKey,
+} from "./live-monetization.mjs";
 
 export function createAdminWorker(
   verifyOwner = createAccessVerifier(),
@@ -36,6 +50,14 @@ export function createAdminWorker(
   loadAiEvals = fetchLiveAiEvals,
   saveAiEvalTriage = triageLiveAiEval,
   loadAiEvalsSummary = fetchLiveAiEvalsSummary,
+  monetizationHandlers = {
+    loadOverview: fetchLiveMonetizationOverview,
+    loadUserBilling: fetchLiveUserBilling,
+    setPlan: setLiveUserPlan,
+    adjustQuota: adjustLiveUserQuota,
+    saveAiKey: saveLiveAiKey,
+    toggleAiKey: toggleLiveAiKey,
+  },
 ) {
   return {
     async fetch(request, env) {
@@ -47,6 +69,120 @@ export function createAdminWorker(
         return json({ error: "Owner access required." }, 403);
       }
       const url = new URL(request.url);
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/monetization/overview") {
+        if (request.method !== "GET") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        }
+        try {
+          return json(await monetizationHandlers.loadOverview(env));
+        } catch {
+          return json({ error: "Monetization overview is temporarily unavailable." }, 503);
+        }
+      }
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/monetization/user") {
+        if (request.method !== "GET") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        }
+        const id = url.searchParams.get("id") ?? "";
+        if (!monetizationUuidPattern.test(id)) {
+          return json({ error: "Invalid user ID." }, 400);
+        }
+        try {
+          const result = await monetizationHandlers.loadUserBilling(env, id);
+          return result ? json(result) : json({ error: "User billing record unavailable." }, 404);
+        } catch {
+          return json({ error: "User billing lookup failed." }, 503);
+        }
+      }
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/monetization/set-plan") {
+        if (request.method !== "POST") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: "Invalid JSON payload." }, 400);
+        }
+        const userId = typeof body?.userId === "string" ? body.userId.trim().toLowerCase() : "";
+        const planTier = typeof body?.planTier === "string" ? body.planTier.trim().toLowerCase() : "";
+        const status = typeof body?.status === "string" ? body.status.trim().toLowerCase() : "active";
+        if (!monetizationUuidPattern.test(userId) || !allowedPlanTiers.has(planTier) || !allowedEntitlementStatuses.has(status)) {
+          return json({ error: "Invalid plan override payload." }, 400);
+        }
+        try {
+          return json(await monetizationHandlers.setPlan(env, body));
+        } catch {
+          return json({ error: "Could not update user plan." }, 503);
+        }
+      }
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/monetization/adjust-quota") {
+        if (request.method !== "POST") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: "Invalid JSON payload." }, 400);
+        }
+        const userId = typeof body?.userId === "string" ? body.userId.trim().toLowerCase() : "";
+        const bonusArticles = Number.isInteger(body?.bonusArticles) ? body.bonusArticles : 0;
+        const bonusVisuals = Number.isInteger(body?.bonusVisuals) ? body.bonusVisuals : 0;
+        if (!monetizationUuidPattern.test(userId) || bonusArticles < 0 || bonusArticles > 500 || bonusVisuals < 0 || bonusVisuals > 1500) {
+          return json({ error: "Invalid quota adjustment payload." }, 400);
+        }
+        try {
+          return json(await monetizationHandlers.adjustQuota(env, body));
+        } catch {
+          return json({ error: "Could not adjust user quota." }, 503);
+        }
+      }
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/monetization/ai-keys") {
+        if (request.method !== "POST") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: "Invalid JSON payload." }, 400);
+        }
+        const provider = typeof body?.provider === "string" ? body.provider.trim().toLowerCase() : "";
+        const lane = typeof body?.lane === "string" ? body.lane.trim().toLowerCase() : "";
+        const label = typeof body?.label === "string" ? body.label.trim() : "";
+        const apiKey = typeof body?.apiKey === "string" ? body.apiKey.trim() : "";
+        if (!allowedAiProviders.has(provider) || !allowedAiLanes.has(lane) || label.length < 2 || apiKey.length < 8) {
+          return json({ error: "Invalid AI key payload." }, 400);
+        }
+        try {
+          return json(await monetizationHandlers.saveAiKey(env, body));
+        } catch (err) {
+          return json({ error: err?.message || "Could not save AI key." }, 503);
+        }
+      }
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/monetization/ai-keys/status") {
+        if (request.method !== "POST") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: "Invalid JSON payload." }, 400);
+        }
+        const keyId = typeof body?.keyId === "string" ? body.keyId.trim().toLowerCase() : "";
+        const status = typeof body?.status === "string" ? body.status.trim().toLowerCase() : "";
+        if (!monetizationUuidPattern.test(keyId) || !allowedAiKeyStatuses.has(status)) {
+          return json({ error: "Invalid AI key status payload." }, 400);
+        }
+        try {
+          const updated = await monetizationHandlers.toggleAiKey(env, body);
+          return updated ? json(updated) : json({ error: "AI key not found." }, 404);
+        } catch {
+          return json({ error: "Could not update AI key status." }, 503);
+        }
+      }
       if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/ai-evals") {
         if (request.method !== "GET") {
           return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
