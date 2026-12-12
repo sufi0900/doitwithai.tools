@@ -45,3 +45,9 @@ export {
   StudioWebsiteRequiredGate,
   type StudioWebsiteRequiredGateProps,
 } from "./StudioWebsiteRequiredGate";
+
+export {
+  StudioModuleGate,
+  StudioUpgradeCard,
+  type StudioUpgradeCardProps,
+} from "./StudioUpgradeCard";

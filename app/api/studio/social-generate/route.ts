@@ -1,4 +1,5 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { checkStudioModuleAccess, consumeStudioQuotaOrReject, enforceSocialChannelAllowance, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 import { studioErrorResponse } from "@/lib/studio/security-guard.server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -776,6 +777,52 @@ export async function POST(request: Request) {
     }
 
     const input = requestSchema.parse(await request.json());
+
+    if (input.platform === "Email") {
+      const snap = await getStudioQuotaSnapshotForUser(auth.userId);
+      if (snap.enforcementEnabled) {
+        const modCheck = checkStudioModuleAccess(snap.planTier, "email_newsletter");
+        if (!modCheck.allowed) {
+          return NextResponse.json(
+            { ok: false, code: "PLAN_UPGRADE_REQUIRED", error: modCheck.message, upgradeTarget: modCheck.requiredTier },
+            { status: 403 },
+          );
+        }
+      }
+      const newsletterQuota = await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: "newsletter",
+        domain: input.canonicalUrl || null,
+      });
+      if (!newsletterQuota.allowed) {
+        return NextResponse.json(
+          { ok: false, code: newsletterQuota.reason || "QUOTA_EXCEEDED", error: newsletterQuota.message, quotaExceeded: true, upgradeTarget: newsletterQuota.upgradeTarget, used: newsletterQuota.used, limit: newsletterQuota.limit, periodEnd: newsletterQuota.periodEnd },
+          { status: newsletterQuota.httpStatus },
+        );
+      }
+    } else {
+      const channelCheck = await enforceSocialChannelAllowance({
+        userId: auth.userId,
+        platform: input.platform,
+      });
+      if (!channelCheck.allowed) {
+        return NextResponse.json(
+          { ok: false, code: "SOCIAL_CHANNEL_LOCKED", error: channelCheck.message, upgradeTarget: channelCheck.upgradeTarget, selectedChannels: channelCheck.selectedChannels, maxChannels: channelCheck.maxChannels },
+          { status: 403 },
+        );
+      }
+      const socialQuota = await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: "social_post",
+        domain: input.canonicalUrl || null,
+      });
+      if (!socialQuota.allowed) {
+        return NextResponse.json(
+          { ok: false, code: socialQuota.reason || "QUOTA_EXCEEDED", error: socialQuota.message, quotaExceeded: true, upgradeTarget: socialQuota.upgradeTarget, used: socialQuota.used, limit: socialQuota.limit, periodEnd: socialQuota.periodEnd },
+          { status: socialQuota.httpStatus },
+        );
+      }
+    }
     const context: SocialPromptArticleContext = {
       title: input.title,
       primaryKeyword: input.primaryKeyword,
