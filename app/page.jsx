@@ -14,6 +14,7 @@ export default function Dashboard() {
           <a href="/#ai-agents" data-nav="ai-agents"><span className="nav-icon ai-agents-icon" aria-hidden="true"></span>AI Agents</a>
           <a href="/#tools" data-nav="tools"><span className="nav-icon tools-icon" aria-hidden="true"></span>Public Tools</a>
           <a href="/#accounts" data-nav="accounts"><span className="nav-icon accounts-icon" aria-hidden="true"></span>Accounts</a>
+          <a href="/#monetization" data-nav="monetization"><span className="nav-icon api-icon" aria-hidden="true"></span>Monetization &amp; Keys</a>
         </nav>
         <div className="rail-footer">
           <span className="owner-mark" aria-hidden="true">SM</span>
@@ -448,6 +449,138 @@ export default function Dashboard() {
                 <label><span>Sort by</span><select id="tool-sort"><option value="runs">Most runs</option><option value="likes">Most likes</option><option value="name">Tool name</option></select></label>
               </div>
               <div id="tool-list" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <section id="monetization" className="view" aria-labelledby="page-title" hidden>
+            <p id="monetization-migration-notice" className="notice" hidden>
+              Apply <code>20261212050000_studio_admin_monetization_control_v1.sql</code> in Supabase to enable live plan overrides and AI key pool management.
+            </p>
+            <div id="monetization-kpis" className="metrics metrics-live"></div>
+
+            <div className="monetization-grid">
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>1-Click User Plan Override &amp; Quota Control</h2>
+                    <p>Sets <code>source = &apos;admin_override&apos;</code> so Paddle webhooks never overwrite manual grants</p>
+                  </div>
+                  <div className="panel-actions">
+                    <button type="button" id="refresh-monetization" className="top-btn">Refresh</button>
+                  </div>
+                </div>
+                <div className="monetization-form">
+                  <div className="monetization-form-row">
+                    <label>
+                      <span>User UUID</span>
+                      <input id="monetization-user-id" type="text" placeholder="00000000-0000-0000-0000-000000000000" />
+                    </label>
+                    <label>
+                      <span>Admin Note (optional)</span>
+                      <input id="monetization-admin-note" type="text" placeholder="Founder testing / VIP grant" />
+                    </label>
+                  </div>
+                  <div className="tier-btn-row">
+                    <button type="button" id="monetization-inspect-user" className="top-btn">Inspect Live Snapshot</button>
+                    <button type="button" id="monetization-reset-quota" className="top-btn">Reset Monthly Counters</button>
+                  </div>
+                  <div id="monetization-user-summary"></div>
+                  <div>
+                    <small>Switch Plan Tier (Instant):</small>
+                    <div id="monetization-tier-buttons" className="tier-btn-row"></div>
+                  </div>
+                  <div className="monetization-form-row">
+                    <label>
+                      <span>Bonus Articles</span>
+                      <input id="monetization-bonus-articles" type="number" min="0" max="500" defaultValue="5" />
+                    </label>
+                    <label>
+                      <span>Bonus Visuals</span>
+                      <input id="monetization-bonus-visuals" type="number" min="0" max="1500" defaultValue="15" />
+                    </label>
+                  </div>
+                  <div>
+                    <button type="button" id="monetization-grant-bonus" className="tier-btn">Grant Bonus Credits</button>
+                  </div>
+                  <p id="monetization-plan-status" className="monetization-status" role="status"></p>
+                </div>
+              </section>
+
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Add Encrypted AI Key to Pool</h2>
+                    <p>Encrypted with AES-256-GCM before storage; separates Free vs. Paid traffic lanes</p>
+                  </div>
+                </div>
+                <form id="monetization-add-key-form" className="monetization-form">
+                  <div className="monetization-form-row">
+                    <label>
+                      <span>Provider</span>
+                      <select name="provider" defaultValue="gemini">
+                        <option value="gemini">Google Gemini</option>
+                        <option value="openai">OpenAI</option>
+                        <option value="anthropic">Anthropic</option>
+                        <option value="openrouter">OpenRouter</option>
+                        <option value="cloudflare">Cloudflare</option>
+                        <option value="fal">Fal</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Traffic Lane</span>
+                      <select name="lane" defaultValue="paid_lane">
+                        <option value="paid_lane">Paid Lane (Starter/Pro/Agency)</option>
+                        <option value="free_lane">Free Lane (Free Tier)</option>
+                        <option value="fallback">Fallback Lane</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div className="monetization-form-row">
+                    <label>
+                      <span>Key Label</span>
+                      <input name="label" type="text" required placeholder="Gemini Paid Pool #1" />
+                    </label>
+                    <label>
+                      <span>Priority (lower = first)</span>
+                      <input name="priority" type="number" min="1" max="1000" defaultValue="10" />
+                    </label>
+                  </div>
+                  <label>
+                    <span>Provider API Key (encrypted immediately, never displayed again)</span>
+                    <input name="apiKey" type="password" required placeholder="AIza... / sk-..." />
+                  </label>
+                  <label>
+                    <span>Model Override (optional)</span>
+                    <input name="modelOverride" type="text" placeholder="gemini-2.5-flash" />
+                  </label>
+                  <div>
+                    <button type="submit" className="tier-btn tier-pro">Encrypt &amp; Save Key</button>
+                  </div>
+                  <p id="monetization-key-status" className="monetization-status" role="status"></p>
+                </form>
+              </section>
+            </div>
+
+            <div className="monetization-grid">
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Pooled AI Key Vault</h2>
+                    <p>Active, paused, and rate-limited keys across Free, Paid, and Fallback lanes</p>
+                  </div>
+                </div>
+                <div id="monetization-ai-keys"></div>
+              </section>
+              <section className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Anti-Domain-Recycling Watchlist</h2>
+                    <p>Normalized root domains consuming Free-tier monthly allowances</p>
+                  </div>
+                </div>
+                <div id="monetization-domain-watch"></div>
+              </section>
             </div>
           </section>
 
