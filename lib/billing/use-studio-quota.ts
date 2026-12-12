@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { authorizedWebsiteFetch, getBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import {
   STUDIO_PLAN_POLICIES,
   getStudioActionLimit,
@@ -123,18 +123,6 @@ function attachGlobalQuotaListeners() {
   window.addEventListener("focus", refreshIfStale);
   document.addEventListener("visibilitychange", refreshIfStale);
 
-  try {
-    const supabase = getBrowserSupabaseClient();
-    supabase?.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED" || event === "SIGNED_OUT") {
-        cachedPayload = null;
-        lastFetchedAt = 0;
-        void fetchQuotaOnce(true);
-      }
-    });
-  } catch {
-    // Ignore when Supabase browser client is unavailable
-  }
 }
 
 export function invalidateStudioQuotaCache() {

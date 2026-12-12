@@ -74,6 +74,8 @@ import type { StructuredSocialPayload } from "@/lib/studio/social-prompts";
 import type { StudioWorkspaceState } from "@/lib/studio/types";
 import StudioSocialStructuredEditor from "./StudioSocialStructuredEditor";
 import { SocialBrandIcon } from "./SocialBrandIcon";
+import SocialChannelPickerModal from "./SocialChannelPickerModal";
+import QuotaUpgradeModal from "./QuotaUpgradeModal";
 import {
   STUDIO_TOKENS,
   StudioExportMenu,
@@ -138,6 +140,8 @@ export default function StudioSocialClient() {
   const channel = channelMeta.id;
   const channelSpec = useMemo(() => getSocialChannelSpec(channel), [channel]);
   const liveQuota = useStudioQuota();
+  const [channelPickerOpen, setChannelPickerOpen] = useState(false);
+  const [quotaUpgradeReason, setQuotaUpgradeReason] = useState<string | null>(null);
   const isChannelLockedByPlan = useMemo(() => {
     if (liveQuota.loading || !liveQuota.enforcementEnabled || liveQuota.isUnlimited) return false;
     const maxCh = liveQuota.policy.limits.socialChannelsMax;
@@ -509,6 +513,18 @@ export default function StudioSocialClient() {
     e.preventDefault();
     const kw = newKeyword.trim();
     if (!kw || creatingStandalone) return;
+    if (liveQuota.isExhausted("social_post")) {
+      const used = liveQuota.usedFor("social_post");
+      const limit = liveQuota.limitFor("social_post");
+      setQuotaUpgradeReason(
+        `You have used ${used}/${limit} monthly social posts on your ${liveQuota.policy.label} plan. Upgrade to generate more posts.`,
+      );
+      return;
+    }
+    if (liveQuota.needsSocialChannelPick && !liveQuota.selectedSocialChannels.some((c) => c.toLowerCase() === channel.toLowerCase())) {
+      setChannelPickerOpen(true);
+      return;
+    }
     const titleCased = kw.replace(/\b\w/g, (c) => c.toUpperCase());
     const id = `standalone-${Date.now()}`;
     const nowIso = new Date().toISOString();
@@ -1657,6 +1673,15 @@ export default function StudioSocialClient() {
           )}
         </>
       )}
+          <SocialChannelPickerModal
+        open={channelPickerOpen}
+        onClose={() => setChannelPickerOpen(false)}
+      />
+      <QuotaUpgradeModal
+        open={Boolean(quotaUpgradeReason)}
+        reason={quotaUpgradeReason || ""}
+        onClose={() => setQuotaUpgradeReason(null)}
+      />
     </StudioPageCanvas>
   );
 }

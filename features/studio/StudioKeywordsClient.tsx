@@ -558,6 +558,14 @@ export default function StudioKeywordsClient() {
   const handleRunAiDiscovery = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!activeSite || discoveringAi) return;
+    if (liveQuota.isExhausted("keyword_run")) {
+      const used = liveQuota.usedFor("keyword_run");
+      const limit = liveQuota.limitFor("keyword_run");
+      setUpgradeReason(
+        `You have used ${used}/${limit} monthly keyword discovery run(s) on your ${liveQuota.policy.label} plan. Upgrade to unlock more discovery runs.`,
+      );
+      return;
+    }
     setDiscoveringAi(true);
     setDiscoveryNote("");
     setDiscoveryError(null);
@@ -710,43 +718,17 @@ export default function StudioKeywordsClient() {
   };
 
   const handleSendToWriter = async (item: SavedKeywordItem) => {
-    const maxArticles =
-      studio.planTier === "pro_plus"
-        ? 50
-        : studio.planTier === "pro_creator"
-          ? 20
-          : 1;
-
-    if (!unlimitedTesting && studio.usage.articlesGenerated >= maxArticles) {
+    if (liveQuota.isExhausted("article")) {
+      const used = liveQuota.usedFor("article");
+      const limit = liveQuota.limitFor("article");
       setUpgradeReason(
-        `You have used ${studio.usage.articlesGenerated}/${maxArticles} monthly Studio article(s) on your current plan. Upgrade to Pro Creator ($12/mo or $79/yr) for 20 publish-ready articles/month.`,
+        `You have used ${used}/${limit} monthly articles on your ${liveQuota.policy.label} plan. Upgrade to write more articles.`,
       );
       return;
     }
 
     setLaunchingId(item.id);
     try {
-      const quotaRes = await authorizedWebsiteFetch("/api/billing/quota", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "article",
-          planTier: studio.planTier,
-        }),
-      });
-      if (quotaRes.status === 429) {
-        const qData = (await quotaRes.json()) as { message?: string };
-        setUpgradeReason(
-          qData.message ||
-            "Monthly Studio article limit reached. Upgrade to unlock full Studio quotas.",
-        );
-        return;
-      }
-
-      if (!quotaRes.ok) {
-        setDiscoveryError({ code: "QUOTA_UNAVAILABLE", message: "Could not verify your account quota. Please try again.", status: quotaRes.status, retryable: true });
-        return;
-      }
       const projectId = await seedKeywordIntoWriterStudio({
         keyword: item.keyword,
         suggestedTitle: item.suggestedTitle,

@@ -3,6 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { tryAcquireStudioActionLock } from "@/lib/studio/action-lock";
 import Link from "next/link";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
+import QuotaUpgradeModal from "./QuotaUpgradeModal";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -918,8 +920,18 @@ export default function StudioWriterClient() {
   };
 
   const creatingRef = useRef(false);
+  const liveQuota = useStudioQuota();
+  const [quotaUpgradeReason, setQuotaUpgradeReason] = useState<string | null>(null);
 
   const handleStartNewArticle = async () => {
+    if (liveQuota.isExhausted("article")) {
+      const used = liveQuota.usedFor("article");
+      const limit = liveQuota.limitFor("article");
+      setQuotaUpgradeReason(
+        `You have used ${used}/${limit} monthly articles on your ${liveQuota.policy.label} plan. Upgrade to write more articles.`,
+      );
+      return;
+    }
     if (creatingRef.current || creating) return;
     const release = tryAcquireStudioActionLock(`writer-new-article:${activeSite?.id || "general"}`, 10_000);
     if (!release) return;
@@ -2174,6 +2186,11 @@ export default function StudioWriterClient() {
             />
         </div>
       )}
+      <QuotaUpgradeModal
+        open={Boolean(quotaUpgradeReason)}
+        reason={quotaUpgradeReason || ""}
+        onClose={() => setQuotaUpgradeReason(null)}
+      />
     </>
   );
 }

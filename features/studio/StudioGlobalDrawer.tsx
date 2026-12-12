@@ -357,12 +357,16 @@ function DoItAiThinkingCard({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-bold text-[#4361EE] dark:text-[#9aabff]">
-          <Radar size={14} className="animate-pulse" />
+          <style>{`
+            @keyframes studioCopilotSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+            @keyframes studioCopilotDot { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+          `}</style>
+          <Radar size={14} style={{ animation: "studioCopilotSpin 2.4s linear infinite" }} />
           <span>DoIt AI is working</span>
           <span className="inline-flex items-center gap-1" aria-hidden="true">
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#5271FF] [animation-delay:0ms]" />
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#5271FF] [animation-delay:150ms]" />
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#5271FF] [animation-delay:300ms]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" style={{ animation: "studioCopilotDot 1.1s ease-in-out 0ms infinite" }} />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" style={{ animation: "studioCopilotDot 1.1s ease-in-out 180ms infinite" }} />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" style={{ animation: "studioCopilotDot 1.1s ease-in-out 360ms infinite" }} />
           </span>
         </div>
         <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#5271FF] dark:text-[#9aabff]">
@@ -392,7 +396,8 @@ function DoItAiThinkingCard({
               ) : active ? (
                 <Loader2
                   size={14}
-                  className="shrink-0 animate-spin text-[#5271FF]"
+                  className="shrink-0 text-[#5271FF]"
+                  style={{ animation: "studioCopilotSpin 0.85s linear infinite" }}
                 />
               ) : (
                 <span className="inline-block h-1.5 w-1.5 shrink-0 translate-x-1 rounded-full bg-slate-400/50" />
@@ -885,7 +890,7 @@ export function DoItAiWorkspace({
           ...(threadSummary ? { threadSummary } : {}),
           history: nextHistory.slice(-6).map((m) => ({
             role: m.role,
-            content: m.content,
+            content: (m.content || "").slice(0, 3800),
           })),
           siteContext: activeSite
             ? {
@@ -911,7 +916,7 @@ export function DoItAiWorkspace({
             })),
             pageOptimizationCount: siteOptimizations.length,
           },
-          ...(itemToSend ? { selectedItemContext: itemToSend } : {}),
+          ...(itemToSend ? { selectedItemContext: { ...itemToSend, content: (itemToSend.content || "").slice(0, 3800) } } : {}),
         }),
       });
 

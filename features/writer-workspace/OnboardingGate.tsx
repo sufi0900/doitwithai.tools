@@ -23,6 +23,8 @@ import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { loadStudioState, subscribeStudioState } from "@/lib/studio/store";
 import { subscribeStudioArticlesChanged } from "@/lib/studio/article-library";
 import { listWriterJobs } from "./background-writer-client";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
+import QuotaUpgradeModal from "@/features/studio/QuotaUpgradeModal";
 import { WriterLanguagePicker, WriterRefreshField } from "./WriterBriefFields";
 import {
   getEarliestValidSlot,
@@ -100,6 +102,17 @@ export function OnboardingGate({
   );
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const actionInFlightRef = useRef(false);
+  const liveQuota = useStudioQuota();
+  const [quotaUpgradeReason, setQuotaUpgradeReason] = useState<string | null>(null);
+  const checkArticleQuotaUpfront = (): boolean => {
+    if (!liveQuota.isExhausted("article")) return true;
+    const used = liveQuota.usedFor("article");
+    const limit = liveQuota.limitFor("article");
+    setQuotaUpgradeReason(
+      `You have used ${used}/${limit} monthly articles on your ${liveQuota.policy.label} plan. Upgrade to generate more articles.`,
+    );
+    return false;
+  };
   const [scheduleDate, setScheduleDate] = useState(() => earliestSlot.dateKey);
   const [scheduleTime, setScheduleTime] = useState(() => earliestSlot.timeStr);
   const [scheduling, setScheduling] = useState(false);
@@ -709,6 +722,7 @@ export function OnboardingGate({
             className={`${s.btn} ${s.primary}`}
             disabled={!canLaunch || scheduling}
             onClick={() => {
+              if (!checkArticleQuotaUpfront()) return;
               if (actionInFlightRef.current) return;
               const release = tryAcquireStudioActionLock(`writer-launch:${project.projectId}`, 10_000);
               if (!release) return;
@@ -733,6 +747,7 @@ export function OnboardingGate({
             className={s.btn}
             disabled={!canLaunch || scheduling}
             onClick={() => {
+              if (!checkArticleQuotaUpfront()) return;
               if (actionInFlightRef.current) return;
               const release = tryAcquireStudioActionLock(`writer-outline:${project.projectId}`, 10_000);
               if (!release) return;
@@ -869,6 +884,11 @@ export function OnboardingGate({
           </div>
         )}
       </div>
+      <QuotaUpgradeModal
+        open={Boolean(quotaUpgradeReason)}
+        reason={quotaUpgradeReason || ""}
+        onClose={() => setQuotaUpgradeReason(null)}
+      />
     </section>
   );
 }
