@@ -458,35 +458,56 @@ export default function Dashboard() {
             </p>
             <div id="monetization-kpis" className="metrics metrics-live"></div>
 
+            <section className="panel monetization-users-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Signed-In Users &amp; 1-Click Plan Manager</h2>
+                  <p>View every signed-in account and switch plans directly in 1 click (sets <code>source = &apos;admin_override&apos;</code> so Paddle never overwrites manual grants)</p>
+                </div>
+                <div className="panel-actions">
+                  <button type="button" id="refresh-monetization" className="top-btn">Refresh</button>
+                </div>
+              </div>
+              <div className="monetization-toolbar">
+                <input
+                  id="monetization-user-search"
+                  type="search"
+                  placeholder="Search signed-in users by email or name..."
+                  aria-label="Search signed-in users by email or name"
+                />
+                <select id="monetization-plan-filter" aria-label="Filter users by plan" defaultValue="all">
+                  <option value="all">All Plans</option>
+                  <option value="free">Free</option>
+                  <option value="starter">Starter</option>
+                  <option value="pro">Pro</option>
+                  <option value="agency">Agency</option>
+                  <option value="unlimited">Unlimited</option>
+                </select>
+              </div>
+              <p id="monetization-users-status" className="monetization-status" role="status"></p>
+              <div id="monetization-users-list"></div>
+              <div id="monetization-users-pager" className="monetization-pagination"></div>
+            </section>
+
             <div className="monetization-grid">
-              <section className="panel">
+              <section id="monetization-quota-panel" className="panel">
                 <div className="panel-heading">
                   <div>
-                    <h2>1-Click User Plan Override &amp; Quota Control</h2>
-                    <p>Sets <code>source = &apos;admin_override&apos;</code> so Paddle webhooks never overwrite manual grants</p>
-                  </div>
-                  <div className="panel-actions">
-                    <button type="button" id="refresh-monetization" className="top-btn">Refresh</button>
+                    <h2>Selected User Quota &amp; Bonus Credits</h2>
+                    <p>Inspect live monthly usage, reset counters, or grant bonus articles and visuals</p>
                   </div>
                 </div>
                 <div className="monetization-form">
-                  <div className="monetization-form-row">
-                    <label>
-                      <span>User UUID</span>
-                      <input id="monetization-user-id" type="text" placeholder="00000000-0000-0000-0000-000000000000" />
-                    </label>
-                    <label>
-                      <span>Admin Note (optional)</span>
-                      <input id="monetization-admin-note" type="text" placeholder="Founder testing / VIP grant" />
-                    </label>
+                  <div id="monetization-selected-user" className="monetization-selected-banner">
+                    <span className="muted">Click <strong>Bonus</strong> on any signed-in user above to inspect monthly usage or grant bonus credits.</span>
                   </div>
+                  <div id="monetization-user-summary"></div>
                   <div className="tier-btn-row">
                     <button type="button" id="monetization-inspect-user" className="top-btn">Inspect Live Snapshot</button>
                     <button type="button" id="monetization-reset-quota" className="top-btn">Reset Monthly Counters</button>
                   </div>
-                  <div id="monetization-user-summary"></div>
                   <div>
-                    <small>Switch Plan Tier (Instant):</small>
+                    <small>Switch Selected User Plan:</small>
                     <div id="monetization-tier-buttons" className="tier-btn-row"></div>
                   </div>
                   <div className="monetization-form-row">
@@ -499,9 +520,20 @@ export default function Dashboard() {
                       <input id="monetization-bonus-visuals" type="number" min="0" max="1500" defaultValue="15" />
                     </label>
                   </div>
+                  <label>
+                    <span>Admin Note (optional)</span>
+                    <input id="monetization-admin-note" type="text" placeholder="Founder testing / VIP grant" />
+                  </label>
                   <div>
                     <button type="button" id="monetization-grant-bonus" className="tier-btn">Grant Bonus Credits</button>
                   </div>
+                  <details className="monetization-advanced-uuid">
+                    <summary>Advanced: Manual User UUID lookup</summary>
+                    <label>
+                      <span>User UUID</span>
+                      <input id="monetization-user-id" type="text" placeholder="00000000-0000-0000-0000-000000000000" />
+                    </label>
+                  </details>
                   <p id="monetization-plan-status" className="monetization-status" role="status"></p>
                 </div>
               </section>

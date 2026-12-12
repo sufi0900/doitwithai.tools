@@ -1,10 +1,22 @@
 const TIERS = [
-  { id: "free", label: "Free ($0)", cls: "" },
-  { id: "starter", label: "Starter ($9)", cls: "" },
-  { id: "pro", label: "Pro ($19)", cls: "tier-pro" },
-  { id: "agency", label: "Agency ($49)", cls: "" },
-  { id: "unlimited", label: "Unlimited (Admin)", cls: "tier-unlimited" },
+  { id: "free", label: "Free", fullLabel: "Free ($0)", cls: "" },
+  { id: "starter", label: "Starter", fullLabel: "Starter ($9)", cls: "" },
+  { id: "pro", label: "Pro", fullLabel: "Pro ($19)", cls: "tier-pro" },
+  { id: "agency", label: "Agency", fullLabel: "Agency ($49)", cls: "" },
+  { id: "unlimited", label: "Unlimited", fullLabel: "Unlimited (Admin)", cls: "tier-unlimited" },
 ];
+
+const state = {
+  bound: false,
+  page: 1,
+  search: "",
+  planFilter: "all",
+  accounts: [],
+  hasMore: false,
+  totalMatches: 0,
+  selectedUser: null,
+  planOverrides: new Map(),
+};
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -13,6 +25,32 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function normalizePlanTier(planLabel) {
+  const raw = String(planLabel ?? "free").trim().toLowerCase();
+  if (raw.includes("unlimited")) return "unlimited";
+  if (raw.includes("agency")) return "agency";
+  if (raw === "pro" || raw.includes("pro ")) return "pro";
+  if (raw.includes("starter")) return "starter";
+  return "free";
+}
+
+function planDisplayLabel(tierId) {
+  switch (tierId) {
+    case "starter": return "Starter";
+    case "pro": return "Pro";
+    case "agency": return "Agency";
+    case "unlimited": return "Unlimited";
+    default: return "Free";
+  }
+}
+
+function formatShortDate(iso) {
+  if (!iso) return "—";
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return "—";
+  return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
 function setStatus(el, message, isError = false) {
@@ -161,7 +199,265 @@ function renderDomainWatchlist(container, rows) {
   `;
 }
 
-export async function loadMonetizationPanel() {
+function effectivePlanForAccount(acc) {
+  if (state.planOverrides.has(acc.id)) {
+    return state.planOverrides.get(acc.id);
+  }
+  return normalizePlanTier(acc.plan);
+}
+
+function updateSelectedUserBanner() {
+  const bannerEl = document.getElementById("monetization-selected-user");
+  const userInput = document.getElementById("monetization-user-id");
+  if (!bannerEl) return;
+  if (!state.selectedUser) {
+    bannerEl.innerHTML = `<span class="muted">Click <strong>Quota / Bonus</strong> on any signed-in user above to inspect monthly usage or grant bonus credits.</span>`;
+    return;
+  }
+  const u = state.selectedUser;
+  const tier = effectivePlanForAccount(u);
+  if (userInput) userInput.value = u.id;
+  bannerEl.innerHTML = `
+    <strong>${escapeHtml(u.name || u.email || "Signed-in User")}</strong>
+    ${u.email && u.name ? `<span class="muted"> · ${escapeHtml(u.email)}</span>` : ""}
+    <span class="plan-badge plan-badge-${escapeHtml(tier)}" style="margin-left:0.45rem;">${escapeHtml(planDisplayLabel(tier))}</span>
+  `;
+}
+
+async function inspectUserById(userId) {
+  const planStatusEl = document.getElementById("monetization-plan-status");
+  const userSummaryEl = document.getElementById("monetization-user-summary");
+  if (!userId) {
+    setStatus(planStatusEl, "Select a user from the table above first.", true);
+    return;
+  }
+  setStatus(planStatusEl, "Loading live user billing snapshot...");
+  try {
+    const data = await fetchJson(`/api/monetization/user?id=${encodeURIComponent(userId)}`);
+    const ent = data.entitlement ?? {};
+    const usage = data.snapshot?.usage ?? {};
+    const liveTier = normalizePlanTier(ent.planTier ?? "free");
+    state.planOverrides.set(userId, liveTier);
+    if (userSummaryEl) {
+      userSummaryEl.innerHTML = `
+        <p><strong>Plan:</strong> ${escapeHtml(planDisplayLabel(liveTier))} · <strong>Source:</strong> ${escapeHtml(ent.source ?? "system_default")} · <strong>Status:</strong> ${escapeHtml(ent.status ?? "active")}</p>
+        <p class="muted">Usage this month: ${escapeHtml(usage.articles ?? 0)} articles · ${escapeHtml(usage.visuals ?? 0)} visuals · ${escapeHtml(usage.social_posts ?? 0)} social · ${escapeHtml(usage.copilot_msgs ?? 0)} copilot</p>
+      `;
+    }
+    updateSelectedUserBanner();
+    renderUsersTable();
+    setStatus(planStatusEl, "Loaded live user snapshot.");
+  } catch (err) {
+    setStatus(planStatusEl, err.message || "Could not inspect user.", true);
+  }
+}
+
+async function switchUserPlan(acc, planTier) {
+  const usersStatusEl = document.getElementById("monetization-users-status");
+  const noteInput = document.getElementById("monetization-admin-note");
+  const label = acc.email || acc.name || acc.id;
+  setStatus(usersStatusEl, `Switching ${label} to ${planDisplayLabel(planTier)}...`);
+  try {
+    await fetchJson("/api/monetization/set-plan", {
+      method: "POST",
+      body: JSON.stringify({
+        userId: acc.id,
+        planTier,
+        status: "active",
+        note: noteInput?.value.trim() || `Admin Studio 1-click switch to ${planTier}`,
+      }),
+    });
+    state.planOverrides.set(acc.id, planTier);
+    setStatus(usersStatusEl, `Updated ${label} to ${planDisplayLabel(planTier)} (admin_override protected).`);
+    renderUsersTable();
+    updateSelectedUserBanner();
+    if (state.selectedUser?.id === acc.id) {
+      void inspectUserById(acc.id);
+    }
+    void loadMonetizationOverview();
+  } catch (err) {
+    setStatus(usersStatusEl, err.message || `Failed to update ${label}.`, true);
+  }
+}
+
+async function resetUserMonthlyQuota(acc) {
+  const usersStatusEl = document.getElementById("monetization-users-status");
+  const label = acc.email || acc.name || acc.id;
+  setStatus(usersStatusEl, `Resetting monthly counters for ${label}...`);
+  try {
+    await fetchJson("/api/monetization/adjust-quota", {
+      method: "POST",
+      body: JSON.stringify({ userId: acc.id, resetMonthly: true, bonusArticles: 0, bonusVisuals: 0 }),
+    });
+    setStatus(usersStatusEl, `Monthly usage counters reset to 0 for ${label}.`);
+    if (state.selectedUser?.id === acc.id) {
+      void inspectUserById(acc.id);
+    }
+    void loadMonetizationOverview();
+  } catch (err) {
+    setStatus(usersStatusEl, err.message || `Could not reset counters for ${label}.`, true);
+  }
+}
+
+function renderUsersTable() {
+  const host = document.getElementById("monetization-users-list");
+  const pagerEl = document.getElementById("monetization-users-pager");
+  if (!host) return;
+
+  const filtered = state.accounts.filter((acc) => {
+    if (state.planFilter === "all") return true;
+    return effectivePlanForAccount(acc) === state.planFilter;
+  });
+
+  if (filtered.length === 0) {
+    host.innerHTML = `<p class="muted">No signed-in users match your current search or plan filter.</p>`;
+  } else {
+    host.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Signed-In Account</th>
+              <th>Current Plan</th>
+              <th>Activity</th>
+              <th>1-Click Switch Plan</th>
+              <th>Quota</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered
+              .map((acc) => {
+                const currentTier = effectivePlanForAccount(acc);
+                const sites = (acc.websitesCount ?? 0) + (acc.brandProfilesCount ?? 0);
+                return `
+                  <tr data-user-row="${escapeHtml(acc.id)}">
+                    <td>
+                      <div class="monetization-user-cell">
+                        <span class="monetization-user-name">${escapeHtml(acc.name || acc.email || "User")}</span>
+                        ${acc.email ? `<span class="monetization-user-email">${escapeHtml(acc.email)}</span>` : ""}
+                        <span class="monetization-user-meta">Last sign-in: ${escapeHtml(formatShortDate(acc.lastSignedInAt))}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="plan-badge plan-badge-${escapeHtml(currentTier)}">${escapeHtml(planDisplayLabel(currentTier))}</span>
+                    </td>
+                    <td>
+                      <span class="monetization-user-meta">${escapeHtml(sites)} sites · ${escapeHtml(acc.articlesCount ?? 0)} art · ${escapeHtml(acc.socialPostsCount ?? 0)} social</span>
+                    </td>
+                    <td>
+                      <div class="monetization-row-actions">
+                        ${TIERS.map(
+                          (t) => `<button type="button" class="tier-btn ${t.cls} ${currentTier === t.id ? "is-active" : ""}" data-row-uid="${escapeHtml(acc.id)}" data-row-tier="${t.id}" ${currentTier === t.id ? "disabled" : ""}>${escapeHtml(t.label)}</button>`,
+                        ).join("")}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="monetization-row-actions">
+                        <button type="button" class="tier-btn" data-row-reset="${escapeHtml(acc.id)}" title="Reset monthly usage counters to 0">Reset</button>
+                        <button type="button" class="tier-btn" data-row-select="${escapeHtml(acc.id)}" title="Inspect live quota and grant bonus credits">Bonus</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    host.querySelectorAll("[data-row-tier]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const uid = btn.getAttribute("data-row-uid");
+        const tier = btn.getAttribute("data-row-tier");
+        const acc = state.accounts.find((a) => a.id === uid);
+        if (!acc || !tier) return;
+        btn.disabled = true;
+        await switchUserPlan(acc, tier);
+      });
+    });
+
+    host.querySelectorAll("[data-row-reset]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const uid = btn.getAttribute("data-row-reset");
+        const acc = state.accounts.find((a) => a.id === uid);
+        if (!acc) return;
+        btn.disabled = true;
+        await resetUserMonthlyQuota(acc);
+        btn.disabled = false;
+      });
+    });
+
+    host.querySelectorAll("[data-row-select]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const uid = btn.getAttribute("data-row-select");
+        const acc = state.accounts.find((a) => a.id === uid);
+        if (!acc) return;
+        state.selectedUser = acc;
+        updateSelectedUserBanner();
+        void inspectUserById(acc.id);
+        document.getElementById("monetization-quota-panel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    });
+  }
+
+  if (pagerEl) {
+    const totalLabel = state.totalMatches
+      ? `Showing ${filtered.length} on page ${state.page} (${state.totalMatches} total signed-in accounts)`
+      : `Page ${state.page}`;
+    pagerEl.innerHTML = `
+      <span>${escapeHtml(totalLabel)}</span>
+      <div class="monetization-row-actions">
+        <button type="button" class="top-btn" id="monetization-users-prev" ${state.page <= 1 ? "disabled" : ""}>Previous</button>
+        <button type="button" class="top-btn" id="monetization-users-next" ${!state.hasMore ? "disabled" : ""}>Next</button>
+      </div>
+    `;
+    document.getElementById("monetization-users-prev")?.addEventListener("click", () => {
+      if (state.page > 1) {
+        state.page -= 1;
+        void loadSignedInUsers();
+      }
+    });
+    document.getElementById("monetization-users-next")?.addEventListener("click", () => {
+      if (state.hasMore) {
+        state.page += 1;
+        void loadSignedInUsers();
+      }
+    });
+  }
+}
+
+async function loadSignedInUsers() {
+  const host = document.getElementById("monetization-users-list");
+  const usersStatusEl = document.getElementById("monetization-users-status");
+  if (!host) return;
+  if (state.accounts.length === 0) {
+    host.innerHTML = `<p class="muted">Loading signed-in users...</p>`;
+  }
+  try {
+    const params = new URLSearchParams({
+      page: String(state.page),
+      sort: "last_signed_in",
+    });
+    if (state.search.trim()) {
+      params.set("search", state.search.trim());
+    }
+    const data = await fetchJson(`/api/accounts?${params.toString()}`);
+    state.accounts = Array.isArray(data.accounts) ? data.accounts : [];
+    state.hasMore = Boolean(data.hasMore);
+    state.totalMatches = Number.isFinite(data.totalMatches) ? data.totalMatches : state.accounts.length;
+    renderUsersTable();
+    if (!state.selectedUser && state.accounts.length > 0) {
+      state.selectedUser = state.accounts[0];
+      updateSelectedUserBanner();
+    }
+  } catch (err) {
+    host.innerHTML = `<p class="notice">${escapeHtml(err.message || "Could not load signed-in users.")}</p>`;
+    setStatus(usersStatusEl, err.message || "Could not load signed-in users.", true);
+  }
+}
+
+async function loadMonetizationOverview() {
   const kpisEl = document.getElementById("monetization-kpis");
   const keysEl = document.getElementById("monetization-ai-keys");
   const watchEl = document.getElementById("monetization-domain-watch");
@@ -181,14 +477,21 @@ export async function loadMonetizationPanel() {
   }
 }
 
-let monetizationControlsBound = false;
+export async function loadMonetizationPanel() {
+  await Promise.all([loadMonetizationOverview(), loadSignedInUsers()]);
+}
+
 function bindMonetizationControls() {
-  if (monetizationControlsBound) return;
-  monetizationControlsBound = true;
+  if (state.bound) return;
+  const section = document.getElementById("monetization");
+  if (!section) return;
+  state.bound = true;
+
+  const searchInput = document.getElementById("monetization-user-search");
+  const filterSelect = document.getElementById("monetization-plan-filter");
   const userInput = document.getElementById("monetization-user-id");
   const noteInput = document.getElementById("monetization-admin-note");
   const planStatusEl = document.getElementById("monetization-plan-status");
-  const userSummaryEl = document.getElementById("monetization-user-summary");
   const inspectBtn = document.getElementById("monetization-inspect-user");
   const resetQuotaBtn = document.getElementById("monetization-reset-quota");
   const bonusArticlesInput = document.getElementById("monetization-bonus-articles");
@@ -199,51 +502,56 @@ function bindMonetizationControls() {
   const keyStatusEl = document.getElementById("monetization-key-status");
   const refreshBtn = document.getElementById("refresh-monetization");
 
-  if (refreshBtn) {
-    refreshBtn.addEventListener("click", () => {
-      loadMonetizationPanel();
+  let searchTimer = null;
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      state.search = searchInput.value;
+      state.page = 1;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        void loadSignedInUsers();
+      }, 260);
     });
   }
 
-  async function inspectCurrentUser() {
-    const userId = userInput?.value.trim() ?? "";
-    if (!userId) {
-      setStatus(planStatusEl, "Enter a user UUID first.", true);
-      return;
-    }
-    setStatus(planStatusEl, "Loading live user billing snapshot...");
-    try {
-      const data = await fetchJson(`/api/monetization/user?id=${encodeURIComponent(userId)}`);
-      const ent = data.entitlement ?? {};
-      const usage = data.snapshot?.usage ?? {};
-      if (userSummaryEl) {
-        userSummaryEl.innerHTML = `
-          <p><strong>Plan:</strong> ${escapeHtml(ent.planTier ?? "free")} · <strong>Source:</strong> ${escapeHtml(ent.source ?? "system_default")} · <strong>Status:</strong> ${escapeHtml(ent.status ?? "active")}</p>
-          <p class="muted">Usage this month: ${escapeHtml(usage.articles ?? 0)} articles · ${escapeHtml(usage.visuals ?? 0)} visuals · ${escapeHtml(usage.social_posts ?? 0)} social · ${escapeHtml(usage.copilot_msgs ?? 0)} copilot</p>
-        `;
-      }
-      setStatus(planStatusEl, "Loaded live user snapshot.");
-    } catch (err) {
-      setStatus(planStatusEl, err.message || "Could not inspect user.", true);
-    }
+  if (filterSelect) {
+    filterSelect.addEventListener("change", () => {
+      state.planFilter = filterSelect.value || "all";
+      renderUsersTable();
+    });
   }
 
-  if (inspectBtn) inspectBtn.addEventListener("click", inspectCurrentUser);
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", () => {
+      state.planOverrides.clear();
+      void loadMonetizationPanel();
+    });
+  }
+
+  function resolveActiveUserId() {
+    return (userInput?.value.trim() || state.selectedUser?.id || "").trim();
+  }
+
+  if (inspectBtn) {
+    inspectBtn.addEventListener("click", () => {
+      void inspectUserById(resolveActiveUserId());
+    });
+  }
 
   if (tierButtonsHost) {
     tierButtonsHost.innerHTML = TIERS.map(
-      (t) => `<button type="button" class="tier-btn ${t.cls}" data-set-tier="${t.id}">${escapeHtml(t.label)}</button>`,
+      (t) => `<button type="button" class="tier-btn ${t.cls}" data-set-tier="${t.id}">${escapeHtml(t.fullLabel)}</button>`,
     ).join("");
 
     tierButtonsHost.querySelectorAll("[data-set-tier]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const userId = userInput?.value.trim() ?? "";
+        const userId = resolveActiveUserId();
         const planTier = btn.getAttribute("data-set-tier");
         if (!userId) {
-          setStatus(planStatusEl, "Enter a user UUID first.", true);
+          setStatus(planStatusEl, "Select a user from the table above first.", true);
           return;
         }
-        setStatus(planStatusEl, `Switching user to ${planTier}...`);
+        setStatus(planStatusEl, `Switching user to ${planDisplayLabel(planTier)}...`);
         try {
           await fetchJson("/api/monetization/set-plan", {
             method: "POST",
@@ -254,8 +562,11 @@ function bindMonetizationControls() {
               note: noteInput?.value.trim() || `Admin override to ${planTier}`,
             }),
           });
-          setStatus(planStatusEl, `Updated user plan to ${planTier.toUpperCase()} (admin_override protected).`);
-          await Promise.all([inspectCurrentUser(), loadMonetizationPanel()]);
+          state.planOverrides.set(userId, planTier);
+          setStatus(planStatusEl, `Updated user plan to ${planDisplayLabel(planTier).toUpperCase()} (admin_override protected).`);
+          renderUsersTable();
+          updateSelectedUserBanner();
+          await Promise.all([inspectUserById(userId), loadMonetizationOverview()]);
         } catch (err) {
           setStatus(planStatusEl, err.message || "Failed to update user plan.", true);
         }
@@ -265,8 +576,8 @@ function bindMonetizationControls() {
 
   if (resetQuotaBtn) {
     resetQuotaBtn.addEventListener("click", async () => {
-      const userId = userInput?.value.trim() ?? "";
-      if (!userId) return setStatus(planStatusEl, "Enter a user UUID first.", true);
+      const userId = resolveActiveUserId();
+      if (!userId) return setStatus(planStatusEl, "Select a user from the table above first.", true);
       setStatus(planStatusEl, "Resetting monthly counters...");
       try {
         await fetchJson("/api/monetization/adjust-quota", {
@@ -274,7 +585,7 @@ function bindMonetizationControls() {
           body: JSON.stringify({ userId, resetMonthly: true, bonusArticles: 0, bonusVisuals: 0 }),
         });
         setStatus(planStatusEl, "Monthly usage counters reset to 0.");
-        await Promise.all([inspectCurrentUser(), loadMonetizationPanel()]);
+        await Promise.all([inspectUserById(userId), loadMonetizationOverview()]);
       } catch (err) {
         setStatus(planStatusEl, err.message || "Could not reset quota.", true);
       }
@@ -283,10 +594,10 @@ function bindMonetizationControls() {
 
   if (grantBonusBtn) {
     grantBonusBtn.addEventListener("click", async () => {
-      const userId = userInput?.value.trim() ?? "";
+      const userId = resolveActiveUserId();
       const bonusArticles = Number(bonusArticlesInput?.value || 0);
       const bonusVisuals = Number(bonusVisualsInput?.value || 0);
-      if (!userId) return setStatus(planStatusEl, "Enter a user UUID first.", true);
+      if (!userId) return setStatus(planStatusEl, "Select a user from the table above first.", true);
       setStatus(planStatusEl, "Applying bonus quota credits...");
       try {
         await fetchJson("/api/monetization/adjust-quota", {
@@ -299,7 +610,7 @@ function bindMonetizationControls() {
           }),
         });
         setStatus(planStatusEl, `Granted +${bonusArticles} articles and +${bonusVisuals} visuals.`);
-        await inspectCurrentUser();
+        await inspectUserById(userId);
       } catch (err) {
         setStatus(planStatusEl, err.message || "Could not grant bonus credits.", true);
       }
@@ -325,7 +636,7 @@ function bindMonetizationControls() {
         });
         keyForm.reset();
         setStatus(keyStatusEl, "Encrypted provider key saved to pool.");
-        await loadMonetizationPanel();
+        await loadMonetizationOverview();
       } catch (err) {
         setStatus(keyStatusEl, err.message || "Failed to save encrypted AI key.", true);
       }
@@ -348,7 +659,8 @@ function handleHashChange() {
     if (title) title.textContent = "Monetization & AI Keys";
     if (desc) desc.textContent = "Free vs. Paid tiers, 1-click user plan overrides, quota adjustments, and encrypted AI key pools.";
     if (crumb) crumb.textContent = "Monetization & Keys";
-    loadMonetizationPanel();
+    bindMonetizationControls();
+    void loadMonetizationPanel();
   }
 }
 
