@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
 import { logAiAgentTurn } from "@/lib/studio/ai-eval-logger.server";
 import { z } from "zod";
 import { readBoundedJson, BodyError } from "@/lib/ai-tools/request-body";
@@ -357,6 +359,29 @@ export async function POST(request: Request) {
     const body = input.parse(await readBoundedJson(request, 420000));
     const limit = await checkStudioRateLimit(request, "writer-article-assistant", { dailyLimit: 100, burstLimit: 18 });
     if (!limit.allowed) return NextResponse.json({ error: "Chat usage limit reached. Try again shortly." }, { status: 429 });
+    const auth = await getAuthenticatedStudioSupabase(request);
+    if (!("reason" in auth)) {
+      const editQuota = await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: "inline_edit",
+        domain: body.site || null,
+      });
+      if (!editQuota.allowed) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: editQuota.reason || "QUOTA_EXCEEDED",
+            error: editQuota.message,
+            quotaExceeded: true,
+            upgradeTarget: editQuota.upgradeTarget,
+            used: editQuota.used,
+            limit: editQuota.limit,
+            periodEnd: editQuota.periodEnd,
+          },
+          { status: editQuota.httpStatus },
+        );
+      }
+    }
     if (!isStudioAiConfigured()) return NextResponse.json({ error: "Article AI is unavailable on this deployment." }, { status: 503 });
 
     const logArticleSuccess = (result: Awaited<ReturnType<typeof answer>>): string => {

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
 import { getGenerateWriterImageSchema } from "@/features/writer-workspace/ai-images/types";
 import { directWriterVisualPrompt } from "@/features/writer-workspace/ai-images/art-director.server";
 import { generateCloudflareWorkersImage } from "@/features/writer-workspace/ai-images/cloudflare-image.server";
@@ -39,6 +41,32 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
+
+  // Enforce authenticated visual quota (6 Free / 30 Starter / 75 Pro / 225 Agency) for actual renders
+  if (!input.previewPromptOnly) {
+    const auth = await getAuthenticatedStudioSupabase(request);
+    if (!("reason" in auth)) {
+      const visualQuota = await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: "visual",
+      });
+      if (!visualQuota.allowed) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: visualQuota.reason || "QUOTA_EXCEEDED",
+            error: visualQuota.message,
+            quotaExceeded: true,
+            upgradeTarget: visualQuota.upgradeTarget,
+            used: visualQuota.used,
+            limit: visualQuota.limit,
+            periodEnd: visualQuota.periodEnd,
+          },
+          { status: visualQuota.httpStatus, headers: PRIVATE_HEADERS },
+        );
+      }
+    }
+  }
 
   // Step 1: Universal V4 Research & Visual Architect compiles structured vector layout
   const artDirection = await directWriterVisualPrompt(input);

@@ -7,6 +7,7 @@ import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
 import { resolveWriterJobsBinding } from "@/features/writer-workspace/background-writer";
 import type { WriterJobService } from "@/features/writer-workspace/background-writer-do";
 import { requireWriterAccount } from "@/features/writer-workspace/writer-auth.server";
+import { checkStudioModuleAccess, consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 
 export const dynamic = "force-dynamic";
 
@@ -119,6 +120,15 @@ export const POST = requireWriterAccount(async (request, owner) => {
     if (body.action === "start") {
       const scheduleErr = validateScheduledTimestamp(body.scheduledFor);
       if (scheduleErr) return scheduleErr;
+      if (body.scheduledFor) {
+        const snap = await getStudioQuotaSnapshotForUser(owner);
+        if (snap.enforcementEnabled) {
+          const modCheck = checkStudioModuleAccess(snap.planTier, "editorial_planner");
+          if (!modCheck.allowed) {
+            return json({ code: "PLAN_UPGRADE_REQUIRED", error: modCheck.message, upgradeTarget: modCheck.requiredTier }, 403);
+          }
+        }
+      }
       const project = normalizeBlogProjectState(body.project);
       if (!project.keywordCluster.primaryKeyword.trim() && !project.rawUserBriefOrSourceText.trim() && !project.sections.length) {
         return json({ error: "Add a keyword or brief before starting the article." }, 422);
@@ -128,6 +138,25 @@ export const POST = requireWriterAccount(async (request, owner) => {
         const userRequest = new Request(request.url, { headers: { "x-real-ip": `writer-job:${owner}` } });
         const limit = await checkStudioRateLimit(userRequest, "writer-job-start", { dailyLimit: 25, burstLimit: 5 });
         if (!limit.allowed) return json({ error: "You reached the background article limit. Try again later." }, 429);
+        const quota = await consumeStudioQuotaOrReject({
+          userId: owner,
+          action: "article",
+          domain: project.brandSiteUrl || null,
+        });
+        if (!quota.allowed) {
+          return json(
+            {
+              code: quota.reason || "QUOTA_EXCEEDED",
+              error: quota.message,
+              quotaExceeded: true,
+              upgradeTarget: quota.upgradeTarget,
+              used: quota.used,
+              limit: quota.limit,
+              periodEnd: quota.periodEnd,
+            },
+            quota.httpStatus,
+          );
+        }
       }
       return json({
         job: await jobs.start(
@@ -140,6 +169,13 @@ export const POST = requireWriterAccount(async (request, owner) => {
     }
 
     if (body.action === "reschedule") {
+      const snap = await getStudioQuotaSnapshotForUser(owner);
+      if (snap.enforcementEnabled) {
+        const modCheck = checkStudioModuleAccess(snap.planTier, "editorial_planner");
+        if (!modCheck.allowed) {
+          return json({ code: "PLAN_UPGRADE_REQUIRED", error: modCheck.message, upgradeTarget: modCheck.requiredTier }, 403);
+        }
+      }
       const scheduleErr = validateScheduledTimestamp(body.scheduledFor);
       if (scheduleErr) return scheduleErr;
       return json({ job: await jobs.change(body.id, "reschedule", { scheduledFor: body.scheduledFor }) });
