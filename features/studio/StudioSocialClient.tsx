@@ -1,6 +1,8 @@
 "use client";
 
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
+import { StudioUpgradeCard } from "./ui/StudioUpgradeCard";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -132,6 +134,20 @@ export default function StudioSocialClient() {
   );
   const channel = channelMeta.id;
   const channelSpec = useMemo(() => getSocialChannelSpec(channel), [channel]);
+  const liveQuota = useStudioQuota();
+  const isChannelLockedByPlan = useMemo(() => {
+    if (liveQuota.loading || !liveQuota.enforcementEnabled || liveQuota.isUnlimited) return false;
+    const maxCh = liveQuota.policy.limits.socialChannelsMax;
+    if (maxCh < 0 || maxCh >= 10) return false;
+    const picked = liveQuota.snapshot?.selectedSocialChannels ?? [];
+    const allowedList = picked.length > 0
+      ? picked.slice(0, maxCh)
+      : maxCh === 2
+        ? ["Instagram", "LinkedIn"]
+        : ["Instagram", "LinkedIn", "X"];
+    const norm = (v: string) => v.trim().toLowerCase();
+    return !allowedList.some((ch) => norm(ch) === norm(channel));
+  }, [liveQuota.loading, liveQuota.enforcementEnabled, liveQuota.isUnlimited, liveQuota.policy.limits.socialChannelsMax, liveQuota.snapshot?.selectedSocialChannels, channel]);
 
   const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
   const [sources, setSources] = useState<StudioSocialCampaignSource[]>([]);
@@ -850,6 +866,32 @@ export default function StudioSocialClient() {
           <div className={`h-64 animate-pulse ${STUDIO_TOKENS.card}`} />
           <div className={`h-64 animate-pulse ${STUDIO_TOKENS.card}`} />
           <div className={`h-64 animate-pulse ${STUDIO_TOKENS.card}`} />
+        </div>
+      </StudioPageCanvas>
+    );
+  }
+
+  if (isChannelLockedByPlan) {
+    const nextTier = liveQuota.planTier === "free" ? "starter" : "pro";
+    return (
+      <StudioPageCanvas>
+        <StudioPageHeader
+          title={channelMeta.studioTitle}
+          subtitle={channelMeta.subtitle}
+          icon={<SocialBrandIcon channel={channel} size={18} />}
+        />
+        <div className="mx-auto mt-6 max-w-2xl">
+          <StudioUpgradeCard
+            variant="full-lock"
+            requiredTier={nextTier}
+            title={`Unlock ${channelMeta.label} in Social Studio`}
+            description={`Your ${liveQuota.policy.label} plan includes ${liveQuota.policy.limits.socialChannelsMax} active social channels. Upgrade to unlock ${channelMeta.label} and all 10 social & video channels.`}
+            highlights={[
+              "Starter ($9/mo): 3 social channels & 30 posts/mo",
+              "Pro ($19/mo): All 10 social & video channels & 200 posts/mo",
+              "1-click Article-to-Carousel & Video Script adaptation",
+            ]}
+          />
         </div>
       </StudioPageCanvas>
     );
