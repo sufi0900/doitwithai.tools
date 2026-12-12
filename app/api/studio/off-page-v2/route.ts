@@ -1,4 +1,5 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { checkStudioModuleAccess, consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 import { createHash } from "node:crypto";
 import { load } from "cheerio";
 import { NextResponse } from "next/server";
@@ -378,6 +379,45 @@ export async function POST(request: Request) {
     }
 
     const body = requestSchema.parse(await request.json());
+
+    if (body.mode === "pr-outreach") {
+      const snap = await getStudioQuotaSnapshotForUser(auth.userId);
+      if (snap.enforcementEnabled) {
+        const aiCheck = checkStudioModuleAccess(snap.planTier, "seo_ai_fixes");
+        if (!aiCheck.allowed) {
+          return NextResponse.json(
+            {
+              ok: false,
+              code: "PLAN_UPGRADE_REQUIRED",
+              error: aiCheck.message,
+              upgradeTarget: aiCheck.requiredTier,
+            },
+            { status: 403, headers: STUDIO_SECURITY_HEADERS },
+          );
+        }
+      }
+    }
+
+    const offQuota = await consumeStudioQuotaOrReject({
+      userId: auth.userId,
+      action: "seo_audit_offpage",
+      domain: body.connectedSiteUrl,
+    });
+    if (!offQuota.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: offQuota.reason || "QUOTA_EXCEEDED",
+          error: offQuota.message,
+          quotaExceeded: true,
+          upgradeTarget: offQuota.upgradeTarget,
+          used: offQuota.used,
+          limit: offQuota.limit,
+          periodEnd: offQuota.periodEnd,
+        },
+        { status: offQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
+      );
+    }
     const brandName = body.siteName.trim() || body.connectedSiteUrl;
     const apexHost = normalizeApexHost(body.connectedSiteUrl) || "yourdomain.com";
 

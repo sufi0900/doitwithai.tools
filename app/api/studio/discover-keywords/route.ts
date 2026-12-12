@@ -1,4 +1,6 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { STUDIO_PLAN_POLICIES, partitionVisibleAndLocked } from "@/lib/billing/studio-plans";
+import { consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
@@ -103,6 +105,27 @@ export async function POST(request: Request) {
       }
     }
 
+    const kwQuota = await consumeStudioQuotaOrReject({
+      userId: auth.userId,
+      action: "keyword_run",
+      domain: safeSiteUrl ? safeSiteUrl.hostname : null,
+    });
+    if (!kwQuota.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: kwQuota.reason || "QUOTA_EXCEEDED",
+          error: kwQuota.message,
+          quotaExceeded: true,
+          upgradeTarget: kwQuota.upgradeTarget,
+          used: kwQuota.used,
+          limit: kwQuota.limit,
+          periodEnd: kwQuota.periodEnd,
+        },
+        { status: kwQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
+      );
+    }
+
     const idempotencyKey = getIdempotencyKey(request);
     const kvCacheKey = idempotencyKey
       ? `studio:idemp:keywords:v2:${auth.userId}:${idempotencyKey}`
@@ -160,7 +183,39 @@ export async function POST(request: Request) {
       await writeStudioKvJson(kvCacheKey, payload, 180);
     }
 
-    return NextResponse.json(payload, { headers: STUDIO_SECURITY_HEADERS });
+    const snap = await getStudioQuotaSnapshotForUser(auth.userId);
+    const visibleLimit = snap.enforcementEnabled
+      ? STUDIO_PLAN_POLICIES[snap.planTier].limits.keywordsVisibleRows
+      : -1;
+    const rawKeywords = Array.isArray(payload.keywords) ? payload.keywords : [];
+    const partitioned = partitionVisibleAndLocked(rawKeywords, visibleLimit, (item, idx) => ({
+      id: `locked-kw-${idx}`,
+      keyword: "",
+      suggestedTitle: "",
+      cluster: (item as { cluster?: string })?.cluster || "Pro Cluster",
+      intent: (item as { intent?: string })?.intent || "Informational",
+      locked: true,
+      requiredTier: "starter",
+    }));
+
+    return NextResponse.json(
+      {
+        ...payload,
+        planTier: snap.planTier,
+        keywords: [
+          ...partitioned.visible.map((item) => ({ ...(item as Record<string, unknown>), locked: false })),
+          ...partitioned.locked,
+        ],
+        visibilityGate: {
+          visibleLimit,
+          visibleCount: partitioned.visibleCount,
+          lockedCount: partitioned.lockedCount,
+          totalCount: partitioned.totalCount,
+          requiredTier: partitioned.lockedCount > 0 ? "starter" : null,
+        },
+      },
+      { headers: STUDIO_SECURITY_HEADERS },
+    );
   } catch (err) {
     return studioErrorResponse(
       "INVALID_INPUT",

@@ -1,4 +1,5 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
 import { studioErrorResponse } from "@/lib/studio/security-guard.server";
 import { NextResponse } from "next/server";
 import { logAiAgentTurn } from "@/lib/studio/ai-eval-logger.server";
@@ -188,6 +189,26 @@ export async function POST(request: Request) {
 
     const body = requestSchema.parse(await request.json());
     capturedQuery = body.message;
+    const copilotQuota = await consumeStudioQuotaOrReject({
+      userId: auth.userId,
+      action: "copilot_msg",
+      domain: body.siteContext?.url || null,
+    });
+    if (!copilotQuota.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: copilotQuota.reason || "QUOTA_EXCEEDED",
+          error: copilotQuota.message,
+          quotaExceeded: true,
+          upgradeTarget: copilotQuota.upgradeTarget,
+          used: copilotQuota.used,
+          limit: copilotQuota.limit,
+          periodEnd: copilotQuota.periodEnd,
+        },
+        { status: copilotQuota.httpStatus },
+      );
+    }
     const matchedTools = findMatchingTools(body.message, 6);
     const matchedPrompts = findMatchingPrompts(body.message, 3);
     const matchedArticles = findMatchingArticles(body.message, 3);

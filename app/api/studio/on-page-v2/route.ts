@@ -1,4 +1,5 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { checkStudioModuleAccess, consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -144,6 +145,27 @@ export async function POST(request: Request) {
 
     const body = requestSchema.parse(await request.json());
 
+    const auditQuota = await consumeStudioQuotaOrReject({
+      userId: auth.userId,
+      action: "seo_audit_onpage",
+      domain: body.connectedSiteUrl,
+    });
+    if (!auditQuota.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: auditQuota.reason || "QUOTA_EXCEEDED",
+          error: auditQuota.message,
+          quotaExceeded: true,
+          upgradeTarget: auditQuota.upgradeTarget,
+          used: auditQuota.used,
+          limit: auditQuota.limit,
+          periodEnd: auditQuota.periodEnd,
+        },
+        { status: auditQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
+      );
+    }
+
     const domainCheck = assertUrlMatchesConnectedSite(
       body.url,
       body.connectedSiteUrl,
@@ -270,7 +292,23 @@ STRICT RULES:
 
     await writeStudioKvJson(kvKey, payload, 21_600);
 
-    return NextResponse.json(payload, { headers: STUDIO_SECURITY_HEADERS });
+    const snap = await getStudioQuotaSnapshotForUser(auth.userId);
+    const aiFixCheck = snap.enforcementEnabled
+      ? checkStudioModuleAccess(snap.planTier, "seo_ai_fixes")
+      : { allowed: true, requiredTier: snap.planTier };
+    return NextResponse.json(
+      aiFixCheck.allowed
+        ? { ...payload, planTier: snap.planTier, aiPatchLocked: false }
+        : {
+            ...payload,
+            planTier: snap.planTier,
+            aiPatch: null,
+            usedAi: false,
+            aiPatchLocked: true,
+            aiPatchRequiredTier: aiFixCheck.requiredTier,
+          },
+      { headers: STUDIO_SECURITY_HEADERS },
+    );
   } catch (err) {
     return studioErrorResponse(
       "INVALID_INPUT",

@@ -9,6 +9,8 @@ import {
 import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
 import { sanitizeSiteNiche } from "@/lib/studio/brand-dna-cleaner";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { STUDIO_PLAN_POLICIES, getNextUpgradeTier } from "@/lib/billing/studio-plans";
+import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
@@ -221,6 +223,31 @@ export async function POST(request: Request) {
     }
 
     if (!siteRow && !siteError) {
+      // Enforce plan website/profile slot cap when creating a net-new site
+      const snap = await getStudioQuotaSnapshotForUser(auth.userId);
+      const maxSites = snap.policy.limits.maxSites;
+      if (snap.enforcementEnabled && maxSites > 0) {
+        const { data: existingSites } = await auth.supabase
+          .from("studio_sites")
+          .select("id, url")
+          .eq("user_id", auth.userId);
+        const list = existingSites ?? [];
+        const alreadyExists = !isBrandProfile && list.some((s) => s.url === normalizedUrl);
+        if (!alreadyExists && list.length >= maxSites) {
+          const upgradeTarget = getNextUpgradeTier(snap.planTier) ?? "pro";
+          return NextResponse.json(
+            {
+              ok: false,
+              code: "SITE_LIMIT_REACHED",
+              error: `Your ${snap.policy.label} plan includes ${maxSites} website/profile slot${maxSites === 1 ? "" : "s"}. Upgrade to ${STUDIO_PLAN_POLICIES[upgradeTarget].label} to connect more.`,
+              upgradeTarget,
+              used: list.length,
+              limit: maxSites,
+            },
+            { status: 403, headers: STUDIO_SECURITY_HEADERS },
+          );
+        }
+      }
       if (isBrandProfile) {
         const { data: insertedRow, error: insertErr } = await auth.supabase
           .from("studio_sites")
