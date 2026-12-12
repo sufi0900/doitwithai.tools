@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import {
   STUDIO_PLAN_POLICIES,
   type StudioGatedModule,
@@ -61,7 +62,7 @@ async function fetchQuotaOnce(force = false): Promise<QuotaApiPayload | null> {
   if (!force && cachedPayload) return cachedPayload;
   if (!force && inflightRequest) return inflightRequest;
 
-  inflightRequest = fetch("/api/billing/quota", {
+  inflightRequest = authorizedWebsiteFetch("/api/billing/quota", {
     credentials: "include",
     cache: "no-store",
   })

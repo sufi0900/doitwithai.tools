@@ -36,11 +36,13 @@
       "NEXT_PUBLIC_SUPABASE_URL": "https://xsxrriejjnxjkbffwdxh.supabase.co",
       "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_pamlxeiKiGNjXxIk3KHt5Q__LbiT1l6",
       "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGenbOV67_ws9KNm",
-      "AGENCY_UNLIMITED_TESTING": "true"
+      "AGENCY_UNLIMITED_TESTING": "false",
+      "STUDIO_BILLING_ENFORCEMENT": "true"
     }
   },
   "vars": {
-    "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGenbOV67_ws9KNm"
+    "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGenbOV67_ws9KNm",
+    "STUDIO_BILLING_ENFORCEMENT": "true"
   },
   "assets": {
     "directory": ".open-next/assets",

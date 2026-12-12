@@ -101,9 +101,26 @@ export function isStudioBillingEnforcementActive(): boolean {
   return legacyUnlimited !== "true" && legacyUnlimited !== "1";
 }
 
+function readEnvString(name: string): string {
+  const fromProcess = process.env[name];
+  if (typeof fromProcess === "string" && fromProcess.trim()) return fromProcess.trim();
+  try {
+    const cfEnv = getCloudflareContext().env as Record<string, unknown> | undefined;
+    const raw = cfEnv?.[name];
+    if (typeof raw === "string" && raw.trim()) return raw.trim();
+  } catch {
+    // Non-Workers environment
+  }
+  return "";
+}
+
 export function getStudioServiceRoleClient() {
-  const { url } = getPublicSupabaseEnv();
-  const secretKey = getSecretSupabaseKey();
+  const { url: envUrl } = getPublicSupabaseEnv();
+  const url = envUrl || readEnvString("NEXT_PUBLIC_SUPABASE_URL");
+  const secretKey =
+    getSecretSupabaseKey() ||
+    readEnvString("SUPABASE_SECRET_KEY") ||
+    readEnvString("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !secretKey) return null;
   return createClient(url, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -305,13 +322,15 @@ export async function consumeStudioQuotaOrReject(params: {
   const admin = getStudioServiceRoleClient();
   if (!admin) {
     return {
-      allowed: true,
+      allowed: false,
       planTier,
       action: params.action,
       used: 0,
       limit,
-      remaining: limit,
-      httpStatus: 200,
+      remaining: 0,
+      reason: "QUOTA_SERVICE_UNAVAILABLE",
+      message: "Quota verification service is temporarily unavailable. Please retry.",
+      httpStatus: 503,
     };
   }
 

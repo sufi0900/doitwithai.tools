@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
-import { consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
+import { consumeStudioQuotaOrReject, isStudioBillingEnforcementActive } from "@/lib/billing/studio-entitlements.server";
 import { getGenerateWriterImageSchema } from "@/features/writer-workspace/ai-images/types";
 import { directWriterVisualPrompt } from "@/features/writer-workspace/ai-images/art-director.server";
 import { generateCloudflareWorkersImage } from "@/features/writer-workspace/ai-images/cloudflare-image.server";
@@ -45,7 +45,14 @@ export async function POST(request: Request) {
   // Enforce authenticated visual quota (6 Free / 30 Starter / 75 Pro / 225 Agency) for actual renders
   if (!input.previewPromptOnly) {
     const auth = await getAuthenticatedStudioSupabase(request);
-    if (!("reason" in auth)) {
+    if ("reason" in auth) {
+      if (isStudioBillingEnforcementActive()) {
+        return NextResponse.json(
+          { ok: false, code: "UNAUTHORIZED", error: auth.reason || "Sign in to generate AI visuals." },
+          { status: auth.status, headers: PRIVATE_HEADERS },
+        );
+      }
+    } else {
       const visualQuota = await consumeStudioQuotaOrReject({
         userId: auth.userId,
         action: "visual",
