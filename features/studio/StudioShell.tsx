@@ -1038,11 +1038,11 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                   <div>
                     <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-300">
                       <span>Articles</span>
-                      <span className="font-bold tabular-nums">{artUsed}/{artLimit}</span>
+                      <span className={`font-bold tabular-nums ${artPct >= 100 ? "text-rose-500" : artPct >= 80 ? "text-amber-500" : ""}`}>{artUsed}/{artLimit}</span>
                     </div>
                     <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                       <div
-                        className={`h-full rounded-full ${artPct >= 80 ? "bg-amber-500" : "bg-[#5271FF]"}`}
+                        className={`h-full rounded-full ${artPct >= 100 ? "bg-rose-500" : artPct >= 80 ? "bg-amber-500" : "bg-[#5271FF]"}`}
                         style={{ width: `${artPct}%` }}
                       />
                     </div>
@@ -1050,11 +1050,11 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                   <div>
                     <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-300">
                       <span>Visuals</span>
-                      <span className="font-bold tabular-nums">{visUsed}/{visLimit}</span>
+                      <span className={`font-bold tabular-nums ${visPct >= 100 ? "text-rose-500" : visPct >= 80 ? "text-amber-500" : ""}`}>{visUsed}/{visLimit}</span>
                     </div>
                     <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                       <div
-                        className={`h-full rounded-full ${visPct >= 80 ? "bg-amber-500" : "bg-[#5271FF]"}`}
+                        className={`h-full rounded-full ${visPct >= 100 ? "bg-rose-500" : visPct >= 80 ? "bg-amber-500" : "bg-[#5271FF]"}`}
                         style={{ width: `${visPct}%` }}
                       />
                     </div>

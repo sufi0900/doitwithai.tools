@@ -38,69 +38,66 @@ function QuotaMeterCard({
   limit,
   bonus = 0,
   helper,
-  locked = false,
-  lockedLabel = "Pro+",
 }: MeterCardProps) {
   const isUnlimited = limit < 0;
   const effectiveLimit = isUnlimited ? -1 : limit + bonus;
-  const pct =
-    locked || effectiveLimit === 0
+  const pct = isUnlimited
+    ? 0
+    : effectiveLimit <= 0
       ? 100
-      : isUnlimited
-        ? 0
-        : Math.min(100, Math.round((used / Math.max(1, effectiveLimit)) * 100));
-  const isWarning = !locked && !isUnlimited && pct >= 80;
+      : Math.min(100, Math.round((used / Math.max(1, effectiveLimit)) * 100));
+  const isFull = !isUnlimited && effectiveLimit >= 0 && used >= effectiveLimit;
+  const isWarning = !isUnlimited && !isFull && pct >= 80;
+
+  const barColor = isFull
+    ? "bg-rose-500"
+    : isWarning
+      ? "bg-amber-500"
+      : "bg-[#5271FF]";
+
+  const countColor = isFull
+    ? "text-rose-600 dark:text-rose-400"
+    : isWarning
+      ? "text-amber-600 dark:text-amber-400"
+      : "text-slate-700 dark:text-slate-200";
+
+  const cardBorder = isFull
+    ? "border-rose-500/40 bg-rose-500/[0.04] dark:border-rose-500/35 dark:bg-rose-500/[0.06]"
+    : isWarning
+      ? "border-amber-500/40 bg-amber-500/[0.04] dark:border-amber-400/30 dark:bg-amber-500/[0.06]"
+      : "border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/70";
 
   return (
-    <div
-      className={`rounded-2xl border p-4 transition ${
-        locked
-          ? "border-amber-500/30 bg-amber-500/[0.05] dark:border-amber-400/25 dark:bg-amber-500/[0.07]"
-          : "border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/70"
-      }`}
-    >
+    <div className={`rounded-2xl border p-4 transition ${cardBorder}`}>
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{label}</p>
-        {locked ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
-            <Lock size={10} />
-            {lockedLabel}
-          </span>
-        ) : isUnlimited ? (
+        {isUnlimited ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
             <InfinityIcon size={11} />
             Unlimited
           </span>
         ) : (
-          <span
-            className={`text-xs font-extrabold tabular-nums ${
-              isWarning
-                ? "text-amber-600 dark:text-amber-400"
-                : "text-slate-700 dark:text-slate-200"
-            }`}
-          >
+          <span className={`text-xs font-extrabold tabular-nums ${countColor}`}>
             {used} / {effectiveLimit}
           </span>
         )}
       </div>
 
-      {!locked && !isUnlimited && (
+      {!isUnlimited && (
         <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              isWarning ? "bg-amber-500" : "bg-[#5271FF]"
-            }`}
+            className={`h-full rounded-full transition-all duration-500 ${barColor}`}
             style={{ width: `${pct}%` }}
           />
         </div>
       )}
 
       <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-        <span>
-          {locked
-            ? "Upgrade to Pro to unlock"
-            : isUnlimited
-              ? `${used} used this cycle`
+        <span className={isFull ? "font-semibold text-rose-600 dark:text-rose-400" : isWarning ? "font-semibold text-amber-600 dark:text-amber-400" : ""}>
+          {isUnlimited
+            ? `${used} used this cycle`
+            : isFull
+              ? "Limit reached"
               : `${Math.max(0, effectiveLimit - used)} remaining${bonus > 0 ? ` (+${bonus} bonus)` : ""}`}
         </span>
         {helper && <span className="truncate text-right">{helper}</span>}
@@ -290,35 +287,40 @@ export function StudioUsageClient() {
             limit={isUnlimited ? -1 : policy.limits.seoAuditsPerWorkbench}
             helper={policy.features.seoAiFixesUnlocked ? "PR Outreach unlocked" : "PR Outreach on Pro+"}
           />
-          <QuotaMeterCard
-            label="Email Newsletters"
-            used={usage.newsletters}
-            limit={isUnlimited ? -1 : policy.limits.newsletters}
-            locked={!isUnlimited && !policy.features.emailNewsletterUnlocked}
-            lockedLabel="Pro+"
-          />
-          <QuotaMeterCard
-            label="Editorial Planner Calendar"
-            used={0}
-            limit={-1}
-            locked={!isUnlimited && !policy.features.editorialPlannerUnlocked}
-            lockedLabel="Pro+"
-            helper="Auto-scheduling"
-          />
-          <QuotaMeterCard
-            label="650+ Prompt Vault Visibility"
-            used={
-              policy.limits.promptsVisibleCount < 0
-                ? 650
-                : policy.limits.promptsVisibleCount
-            }
-            limit={650}
-            helper={
-              policy.limits.promptsVisibleCount < 0
-                ? "All 650+ unlocked"
-                : `${policy.limits.promptsVisibleCount} prompts visible`
-            }
-          />
+          {(isUnlimited || (policy.features.emailNewsletterUnlocked && policy.limits.newsletters !== 0)) && (
+            <QuotaMeterCard
+              label="Email Newsletters"
+              used={usage.newsletters}
+              limit={isUnlimited ? -1 : policy.limits.newsletters}
+              helper="Renews monthly"
+            />
+          )}
+        </div>
+
+        {/* Non-Meter Plan Entitlements (no misleading progress bars) */}
+        <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1 font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
+            <CheckCircle2 size={12} className="text-emerald-500" />
+            Prompt Vault:{" "}
+            {isUnlimited || policy.limits.promptsVisibleCount < 0
+              ? "All 650+ Prompts Unlocked"
+              : `${policy.limits.promptsVisibleCount} of 650+ Prompts Visible`}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1 font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
+            <CheckCircle2 size={12} className="text-[#5271FF]" />
+            Social Channels:{" "}
+            {isUnlimited || policy.limits.socialChannelsMax >= 10
+              ? "All 10 Channels"
+              : `${snapshot?.selectedSocialChannels.length ?? 0}/${policy.limits.socialChannelsMax} Active`}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1 font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
+            {isUnlimited || policy.features.editorialPlannerUnlocked ? (
+              <CheckCircle2 size={12} className="text-emerald-500" />
+            ) : (
+              <Lock size={11} className="text-amber-500" />
+            )}
+            Editorial Planner: {isUnlimited || policy.features.editorialPlannerUnlocked ? "Unlocked" : "Pro+"}
+          </span>
         </div>
       </section>
 
