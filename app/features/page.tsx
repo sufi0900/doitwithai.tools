@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { StudioFeaturesHero } from "@/features/studio-features/StudioFeaturesHero";
+import { StudioFeaturesHero, StudioFeaturesSectionNav } from "@/features/studio-features/StudioFeaturesHero";
 import { StudioSuiteExplorer } from "@/features/studio-features/StudioSuiteExplorer";
 import {
   KeywordResearchFeatureSection,
@@ -123,6 +123,7 @@ export default function StudioFeaturesPage() {
     <div className={s.page}>
       <StudioFeaturesSchema />
       <StudioFeaturesHero />
+      <StudioFeaturesSectionNav />
       <main className={s.container}>
         <StudioSuiteExplorer />
         <KeywordResearchFeatureSection />

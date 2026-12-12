@@ -1,16 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { FeatureFaqItem } from "./studio-features-data";
+import s from "./studio-features.module.css";
 
 export function StudioFeaturesFaq({ faqs }: { faqs: FeatureFaqItem[] }) {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  // Top row (first 2 FAQs) starts open by default; clicking either side toggles its paired row together
+  const [openRows, setOpenRows] = useState<Set<number>>(() => new Set([0]));
+
+  const toggleRow = (rowIndex: number) => {
+    setOpenRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(rowIndex)) {
+        next.delete(rowIndex);
+      } else {
+        next.add(rowIndex);
+      }
+      return next;
+    });
+  };
 
   return (
     <section
       id="studio-faq"
-      className="mt-16 sm:mt-24"
+      className={`${s.sectionAnchor} mt-16 sm:mt-24`}
       aria-labelledby="studio-faq-heading"
     >
       <div className="mx-auto max-w-3xl text-center">
@@ -29,39 +43,60 @@ export function StudioFeaturesFaq({ faqs }: { faqs: FeatureFaqItem[] }) {
         </p>
       </div>
 
-      <div className="mt-8 grid gap-3.5 md:grid-cols-2">
+      <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
         {faqs.map((item, idx) => {
-          const isOpen = openIndex === idx;
+          const rowIndex = Math.floor(idx / 2);
+          const isOpen = openRows.has(rowIndex);
+          const panelId = `studio-faq-panel-${idx}`;
+
           return (
             <div
               key={item.question}
-              className={`rounded-2xl border bg-white transition-all dark:bg-[#111827] ${
+              className={`flex flex-col rounded-2xl border transition-all duration-300 ease-out ${
                 isOpen
-                  ? "border-[#5271FF]/45 shadow-sm ring-1 ring-[#5271FF]/15 dark:border-[#7c9aff]/45"
-                  : "border-slate-200/90 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700"
+                  ? "border-[#5271FF]/60 bg-white shadow-[0_12px_28px_-14px_rgba(82,113,255,0.28)] dark:border-[#5271FF]/50 dark:bg-[#11192D] dark:shadow-black/30"
+                  : "border-slate-300/95 bg-white shadow-[0_6px_16px_-10px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 hover:border-[#5271FF]/55 hover:shadow-md dark:border-slate-800 dark:bg-[#0D1424] dark:shadow-none dark:hover:border-[#5271FF]/40 dark:hover:bg-[#10182B]"
               }`}
             >
               <button
                 type="button"
                 aria-expanded={isOpen}
-                onClick={() => setOpenIndex(isOpen ? null : idx)}
-                className="flex w-full items-start justify-between gap-4 p-5 text-left"
+                aria-controls={panelId}
+                onClick={() => toggleRow(rowIndex)}
+                className="flex w-full cursor-pointer items-start justify-between gap-4 p-5 text-left sm:p-6"
               >
-                <span className="text-sm font-bold leading-snug text-slate-900 sm:text-[15px] dark:text-white">
+                <span className="text-[15px] font-bold leading-snug text-slate-900 dark:text-white sm:text-base">
                   {item.question}
                 </span>
-                <ChevronDown
-                  className={`mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
-                    isOpen ? "rotate-180 text-[#5271FF] dark:text-[#7c9aff]" : ""
-                  }`}
+                <span
                   aria-hidden="true"
-                />
+                  className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border transition-all duration-300 ease-out ${
+                    isOpen
+                      ? "rotate-45 border-[#5271FF]/50 bg-[#5271FF]/15 text-[#4361EE] dark:border-[#7C9AFF]/50 dark:bg-[#5271FF]/20 dark:text-[#93B4FF]"
+                      : "rotate-0 border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-300"
+                  }`}
+                >
+                  <Plus className="h-4 w-4" strokeWidth={2.25} />
+                </span>
               </button>
-              {isOpen && (
-                <div className="border-t border-slate-100 px-5 pb-5 pt-3.5 text-xs leading-relaxed text-slate-600 sm:text-sm dark:border-slate-800/80 dark:text-slate-300">
-                  {item.answer}
+
+              <div
+                id={panelId}
+                role="region"
+                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                  isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+                    <div className="border-t border-slate-200 pt-4 dark:border-slate-800/90">
+                      <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-[15px]">
+                        {item.answer}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           );
         })}
