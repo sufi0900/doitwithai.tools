@@ -9,6 +9,7 @@ import {
   BookOpen,
   Bot,
   CalendarCheck2,
+  ChevronDown,
   Crown,
   FilePenLine,
   FileSearch,
@@ -84,6 +85,12 @@ const SOCIAL_PLATFORM_SUBLINKS: Array<{ channel: string; label: string }> = [
 
 const SIDEBAR_ITEMS: SidebarNavItem[] = [
   {
+    href: "/studio/keywords",
+    label: "Keyword Research",
+    icon: KeyRound,
+    group: "brand",
+  },
+  {
     href: "/studio/overview",
     label: "Overview & Brand DNA",
     icon: LayoutDashboard,
@@ -106,12 +113,6 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
     label: "Email Newsletter",
     icon: Mail,
     group: "distribution",
-  },
-  {
-    href: "/studio/keywords",
-    label: "Keyword Research",
-    icon: KeyRound,
-    group: "seo",
   },
   {
     href: "/studio/on-page",
@@ -331,6 +332,9 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
   const [articleCount, setArticleCount] = useState<{ siteId: string | null; count: number } | null>(null);
   const [switchDestination, setSwitchDestination] = useState<string | null>(null);
   const [activeSocialChannel, setActiveSocialChannel] = useState("Instagram");
+  const [socialNavOpen, setSocialNavOpen] = useState<boolean>(
+    () => pathname === "/studio/social" || pathname.startsWith("/studio/social/"),
+  );
   const [inlineWorkspaceItem, setInlineWorkspaceItem] =
     useState<StudioInlineItem | null>(null);
 
@@ -383,6 +387,9 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
       const ch = new URLSearchParams(window.location.search).get("channel");
       if (ch) setActiveSocialChannel(ch);
       else if (pathname === "/studio/social") setActiveSocialChannel("Instagram");
+    }
+    if (pathname === "/studio/social" || pathname.startsWith("/studio/social/")) {
+      setSocialNavOpen(true);
     }
   }, [pathname]);
 
@@ -625,7 +632,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
           )}
         </div>
 
-        {/* 1. Brand Foundation & Content Workspace (Top Priority) */}
+        {/* 1. Keyword Research, Brand Foundation & Content Workspace (Top Priority) */}
         <div className="space-y-1.5">
           {SIDEBAR_ITEMS.filter((i) => i.group === "brand").map((item) => {
             const Icon = item.icon;
@@ -716,47 +723,89 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
               (item) => {
                 const Icon = item.icon;
                 const isEmail = item.href === "/studio/email";
+                const isSocialRoot = item.href === "/studio/social";
                 const active =
                   pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <React.Fragment key={item.href}>
-                    <Link
-                      href={item.href}
-                      prefetch={false}
-                      onClick={() => {
-                        setInlineWorkspaceItem(null);
-                        window.dispatchEvent(
-                          new CustomEvent(
-                            "doitwithai:studio-distribution-reset",
-                            { detail: item.href },
-                          ),
-                        );
-                      }}
-                      title={compact ? item.label : undefined}
-                      className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                        compact ? "justify-center px-2" : ""
-                      } ${
-                        active
-                          ? "border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
-                          : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
-                      }`}
-                    >
-                      {isEmail ? (
-                        <SocialBrandIcon channel="Email" size={15} />
-                      ) : (
-                        <Icon
-                          size={15}
-                          className={`shrink-0 ${
-                            active ? "text-[#9aabff]" : "text-slate-400"
-                          }`}
-                        />
-                      )}
-                      {!compact && (
-                        <span className="truncate">{item.label}</span>
-                      )}
-                    </Link>
+                    {isSocialRoot ? (
+                      <button
+                        type="button"
+                        aria-expanded={socialNavOpen}
+                        onClick={() => setSocialNavOpen((prev) => !prev)}
+                        title={
+                          compact
+                            ? `${item.label} (${socialNavOpen ? "Collapse" : "Expand"})`
+                            : undefined
+                        }
+                        className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                          compact ? "justify-center px-2" : "justify-between"
+                        } ${
+                          active
+                            ? "border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
+                            : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <Icon
+                            size={15}
+                            className={`shrink-0 ${
+                              active ? "text-[#9aabff]" : "text-slate-400"
+                            }`}
+                          />
+                          {!compact && (
+                            <span className="truncate">{item.label}</span>
+                          )}
+                        </span>
+                        {!compact && (
+                          <ChevronDown
+                            size={14}
+                            aria-hidden="true"
+                            className={`shrink-0 text-slate-400 transition-transform duration-200 ${
+                              socialNavOpen ? "rotate-180 text-[#5271FF] dark:text-[#9aabff]" : ""
+                            }`}
+                          />
+                        )}
+                      </button>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        prefetch={false}
+                        onClick={() => {
+                          setInlineWorkspaceItem(null);
+                          window.dispatchEvent(
+                            new CustomEvent(
+                              "doitwithai:studio-distribution-reset",
+                              { detail: item.href },
+                            ),
+                          );
+                        }}
+                        title={compact ? item.label : undefined}
+                        className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                          compact ? "justify-center px-2" : ""
+                        } ${
+                          active
+                            ? "border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
+                            : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
+                        }`}
+                      >
+                        {isEmail ? (
+                          <SocialBrandIcon channel="Email" size={15} />
+                        ) : (
+                          <Icon
+                            size={15}
+                            className={`shrink-0 ${
+                              active ? "text-[#9aabff]" : "text-slate-400"
+                            }`}
+                          />
+                        )}
+                        {!compact && (
+                          <span className="truncate">{item.label}</span>
+                        )}
+                      </Link>
+                    )}
 
-                    {item.href === "/studio/social" && (
+                    {isSocialRoot && socialNavOpen && (
                       <div
                         className={
                           compact
