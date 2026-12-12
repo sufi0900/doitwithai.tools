@@ -632,7 +632,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
           )}
         </div>
 
-        {/* 1. Keyword Research, Brand Foundation & Content Workspace (Top Priority) */}
+        {/* 1. Brand Foundation & Content Workspace (Top Priority) */}
         <div className="space-y-1.5">
           {SIDEBAR_ITEMS.filter((i) => i.group === "brand").map((item) => {
             const Icon = item.icon;
@@ -761,7 +761,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                           <ChevronDown
                             size={14}
                             aria-hidden="true"
-                            className={`shrink-0 text-slate-400 transition-transform duration-200 ${
+                            className={`shrink-0 text-slate-400 transition-transform duration-300 ease-out ${
                               socialNavOpen ? "rotate-180 text-[#5271FF] dark:text-[#9aabff]" : ""
                             }`}
                           />
@@ -805,62 +805,74 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                       </Link>
                     )}
 
-                    {isSocialRoot && socialNavOpen && (
+                    {isSocialRoot && (
                       <div
-                        className={
-                          compact
-                            ? "space-y-1 pt-0.5"
-                            : "ml-3 space-y-0.5 border-l border-slate-200/80 pl-2 pt-0.5 pb-1 dark:border-slate-800"
-                        }
+                        aria-hidden={!socialNavOpen}
+                        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${
+                          socialNavOpen
+                            ? "grid-rows-[1fr] opacity-100"
+                            : "pointer-events-none grid-rows-[0fr] opacity-0"
+                        }`}
                       >
-                        {SOCIAL_PLATFORM_SUBLINKS.map((sub) => {
-                          const subActive =
-                            pathname === "/studio/social" &&
-                            activeSocialChannel.toLowerCase() ===
-                              sub.channel.toLowerCase();
-                          return (
-                            <Link
-                              key={sub.channel}
-                              href={`/studio/social?channel=${encodeURIComponent(sub.channel)}`}
-                              prefetch={false}
-                              title={compact ? sub.label : undefined}
-                              onClick={() => {
-                                setInlineWorkspaceItem(null);
-                                setActiveSocialChannel(sub.channel);
-                                window.dispatchEvent(
-                                  new CustomEvent(
-                                    "doitwithai:studio-distribution-reset",
-                                    { detail: `/studio/social?channel=${sub.channel}` },
-                                  ),
-                                );
-                              }}
-                              className={`flex items-center rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
-                                compact ? "justify-center px-1.5" : "justify-between"
-                              } ${
-                                subActive
-                                  ? "border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
-                                  : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
-                              }`}
-                            >
-                              <span className="flex min-w-0 items-center gap-2">
-                                <SocialBrandIcon
-                                  channel={sub.channel}
-                                  size={14}
-                                />
-                                {!compact && (
-                                  <span className="truncate">
-                                    {sub.label}
+                        <div className="overflow-hidden">
+                          <div
+                            className={
+                              compact
+                                ? "space-y-1 pt-0.5"
+                                : "ml-3 space-y-0.5 border-l border-slate-200/80 pl-2 pt-0.5 pb-1 dark:border-slate-800"
+                            }
+                          >
+                            {SOCIAL_PLATFORM_SUBLINKS.map((sub) => {
+                              const subActive =
+                                pathname === "/studio/social" &&
+                                activeSocialChannel.toLowerCase() ===
+                                  sub.channel.toLowerCase();
+                              return (
+                                <Link
+                                  key={sub.channel}
+                                  href={`/studio/social?channel=${encodeURIComponent(sub.channel)}`}
+                                  prefetch={false}
+                                  tabIndex={socialNavOpen ? 0 : -1}
+                                  title={compact ? sub.label : undefined}
+                                  onClick={() => {
+                                    setInlineWorkspaceItem(null);
+                                    setActiveSocialChannel(sub.channel);
+                                    window.dispatchEvent(
+                                      new CustomEvent(
+                                        "doitwithai:studio-distribution-reset",
+                                        { detail: `/studio/social?channel=${sub.channel}` },
+                                      ),
+                                    );
+                                  }}
+                                  className={`flex items-center rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                                    compact ? "justify-center px-1.5" : "justify-between"
+                                  } ${
+                                    subActive
+                                      ? "border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
+                                      : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
+                                  }`}
+                                >
+                                  <span className="flex min-w-0 items-center gap-2">
+                                    <SocialBrandIcon
+                                      channel={sub.channel}
+                                      size={14}
+                                    />
+                                    {!compact && (
+                                      <span className="truncate">
+                                        {sub.label}
+                                      </span>
+                                    )}
                                   </span>
-                                )}
-                              </span>
-                              {!compact && subActive && (
-                                <span
-                                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3B5BDB] dark:bg-[#4F6BFF]"
-                                />
-                              )}
-                            </Link>
-                          );
-                        })}
+                                  {!compact && subActive && (
+                                    <span
+                                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3B5BDB] dark:bg-[#4F6BFF]"
+                                    />
+                                  )}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </div>
                       </div>
                     )}
                   </React.Fragment>
