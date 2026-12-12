@@ -28,13 +28,13 @@ export const PLATFORM_UPDATES_DEC_2026_META = {
   title:
     "Platform Updates, Admin Studio Telemetry, AI Evals, Studio UX & 121-Tool Ecosystem Log (Dec 4–12, 2026)",
   subtitle:
-    "Sprints 20–35 shipped across preview & Studio Admin: Complete 121/121 standalone tool design & SEO/AEO/GEO upgrade, standalone Studio Admin console redesign with 4-level Cloudflare Analytics Engine V2 telemetry, privacy-safe AI Agent evaluations + 👍/👎 feedback & opt-out governance, Studio Keywords/On-Page deep-links & Social Studio render guards, Homepage HomeJourney + Prompt Vault showcase, Custom Workspaces, 7-day Trash, Smart Scheduling, Internal Linking V2, Writer V4, and ~250 MB R2 CDN offload.",
+    "Sprints 20–37 shipped across preview & Studio Admin: Platform-scoped Social Studio pre-generation, Keyword-to-Social multi-platform generator with per-platform locks & 3-dot row menu, cross-bundle WAE telemetry attribution fix + Admin Console per-platform Social & Public Tools tables, Complete 121/121 standalone tool design & SEO/AEO/GEO upgrade, standalone Studio Admin console redesign with 4-level Cloudflare Analytics Engine V2 telemetry, privacy-safe AI Agent evaluations + 👍/👎 feedback & opt-out governance, Studio Keywords/On-Page deep-links & Social Studio render guards, Homepage HomeJourney + Prompt Vault showcase, Custom Workspaces, 7-day Trash, Smart Scheduling, Internal Linking V2, Writer V4, and ~250 MB R2 CDN offload.",
   lastUpdated: "2026-12-12",
   branch: "codex/infographic-studio-redesign",
   productionBranchPolicy: "production-cloudflare untouched",
   docPath: "docs/PLATFORM_UPDATES_LOG_DEC_2026.md",
   kpis: [
-    { label: "Sprints Shipped", value: "Sprints 20–35", note: "Dec 4 – Dec 12, 2026" },
+    { label: "Sprints Shipped", value: "Sprints 20–37", note: "Dec 4 – Dec 12, 2026" },
     { label: "Standalone Tools Upgraded", value: "121 / 121", note: "116 full + 5 redirects · 100% done" },
     { label: "Admin Telemetry & AI QA", value: "4-Level + Evals", note: "WAE V2 · 👍/👎 feedback · opt-out" },
     { label: "Scale & Infrastructure", value: "10K+ / 250 MB", note: "Postgres GIN FTS · R2 CDN · DO Alarms" },
@@ -42,6 +42,50 @@ export const PLATFORM_UPDATES_DEC_2026_META = {
 };
 
 export const DEC_2026_SPRINTS: Dec2026SprintItem[] = [
+  {
+    sprintNumber: 37,
+    date: "2026-12-12",
+    title:
+      "Platform-Scoped Social Studio Pre-Generation & Keyword Research 3-Dot Social Multi-Platform Generator",
+    category: "Social Studio & Keyword Research UX",
+    status: "Completed & Live",
+    summary:
+      "Scoped standalone social posts strictly to their target platform(s), moved AI caption generation upfront with instant top-of-list refresh and zero post-open spinner, and upgraded Keyword Research with a Writer-consistent 3-dot action menu plus Social-Only multi-platform generation with per-platform lock states.",
+    highlights: [
+      "Platform-Scoped Standalone Posts: Standalone posts created inside a specific social studio (e.g. Instagram or Facebook) store targetPlatforms and appear only in that platform, while full articles written in Content Writer continue appearing across all 10 social platforms.",
+      "Upfront Pre-Generation & Instant Top-of-List Refresh: Standalone creation runs /api/studio/social-generate upfront with an animated progress bar, caches the structured payload via saveStructuredSocialRecord, prepends the new post immediately to local state (no manual reload), and opens the workbench completely ready.",
+      "Keyword Research 3-Dot Menu & Social-Only Multi-Platform Picker: Replaced inline row buttons with a viewport-safe 3-dot (⋯) menu offering Write Full Article and Generate Social Post(s) Only (1 platform, multi-select, or All Unlocked) with live per-platform lock badges (Generated ✓ + direct Open link).",
+    ],
+    commits: ["codex/infographic-studio-redesign (Sprint 37)"],
+    filesTouched: [
+      "lib/studio/social-infographic-bridge.ts",
+      "features/studio/StudioSocialClient.tsx",
+      "features/studio/StudioKeywordsClient.tsx",
+    ],
+  },
+  {
+    sprintNumber: 36,
+    date: "2026-12-12",
+    title:
+      "Cross-Bundle Telemetry Attribution Fix & Admin Console Per-Platform Social / Public Tools Breakdown",
+    category: "Admin Telemetry & Observability",
+    status: "Completed & Live",
+    summary:
+      "Fixed cross-bundle AsyncLocalStorage isolation so every Studio LLM call inherits its exact feature and social:<platform> attribution in Cloudflare WAE, and shipped interactive Admin Console tables, filters, sort controls, and asset bundling fixes for Social Media platforms and Public Tools.",
+    highlights: [
+      "Global Symbol ALS Singleton & Social Platform Extraction: Anchored telemetry AsyncLocalStorage on globalThis[Symbol.for('doitwithai.studio.telemetryAls')], mapped all Studio tabs cleanly, and extracted target social platforms via non-destructive request.clone().json().",
+      "Admin Console Per-Platform & Public Tools Tables: Added dedicated Social Media Platform Breakdown and Public Free Tools & Public AI Agent tables with pool/group filters, 6 sort modes, search, and expandable Inspect Other / General audit rows.",
+      "Worker Asset Bundling Fix: Updated scripts/prepare-shell.mjs and scripts/package-demo.mjs in codex/studio-admin-standalone to preserve <script src='/telemetry-breakdown.mjs'> and bundle telemetry-breakdown.css/.mjs into .preview/assets/, plus added tab-click and fallback fetch hooks.",
+    ],
+    commits: ["825b47d", "9b1c4b9", "a6e7c9f"],
+    filesTouched: [
+      "lib/studio/telemetry.server.ts",
+      "admin: src/analytics-telemetry.mjs",
+      "admin: public/telemetry-breakdown.mjs",
+      "admin: scripts/prepare-shell.mjs",
+      "admin: scripts/package-demo.mjs",
+    ],
+  },
   {
     sprintNumber: 35,
     date: "2026-12-12",

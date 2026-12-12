@@ -5,7 +5,7 @@
 **Preview Environment:** `https://codex-infographic-studio-redesign-doitwithai-tools.doitwithaitools.workers.dev`  
 **Static Asset CDN:** `https://assets.doitwithai.tools` (Cloudflare R2 bucket: `doitwithai-assets`)  
 **Log Window:** December 4, 2026 – December 12, 2026  
-**Published to Founder Hub:** `/founder-hub` (`PlatformUpdatesDec2026Section` · Sprints 20–35)
+**Published to Founder Hub:** `/founder-hub` (`PlatformUpdatesDec2026Section` · Sprints 20–37)
 
 ---
 
@@ -25,6 +25,24 @@
 ---
 
 ## Chronological Sprint Log (Dec 4–12, 2026)
+
+### Sprint 37 (2026-12-12) — Platform-Scoped Social Studio Pre-Generation & Keyword-to-Social Multi-Platform Generator
+- **Social Studio Platform Scoping & Instant Pre-Generation:**
+  - Added `targetPlatforms` scoping to standalone social campaigns (`lib/studio/social-infographic-bridge.ts`) so standalone posts created inside a specific social platform studio (e.g. Instagram or Facebook) appear **only** on that target platform, while full articles written in Content Writer continue appearing across all 10 social platforms.
+  - Upgraded standalone post creation in `StudioSocialClient` to run `/api/studio/social-generate` **upfront** with a live animated progress bar, persist the generated structured payload immediately via `saveStructuredSocialRecord`, prepend the new post synchronously to the top of the platform's list (zero manual page reload), and open the workbench with copy & 4 infographic styles ready immediately (eliminating the post-open "Generating..." spinner).
+- **Keyword Research 3-Dot Action Menu & Social-Only Multi-Platform Generation:**
+  - Replaced inline Keyword Research row buttons with a viewport-safe **3-dot (`⋯`) floating action menu** matching Content Writer (`StudioWriterClient`) for cross-Studio UX consistency.
+  - Added **Generate Social Post(s) Only** directly from any keyword row without writing a full article: users can select **1 platform**, **multiple platforms**, or **Select All Unlocked** across all 10 social platforms with live per-platform generation progress.
+  - Enforced **per-platform lock state** (`getLockedSocialPlatformsForKeyword`): any platform already generated for a keyword is marked **Locked / Generated ✓** (preventing duplicates) with a direct `Open →` link to that platform's workbench, while remaining platforms stay unlocked and selectable.
+
+### Sprint 36 (2026-12-12) — Global Telemetry Attribution Fix & Admin Console Per-Platform Social / Public Tools Breakdown
+- **Commits:** `825b47d` (main app preview), `9b1c4b9` & `a6e7c9f` (Admin Console `codex/studio-admin-standalone`)
+- **Cross-Bundle Telemetry Context & Complete Route Classification:**
+  - Fixed OpenNext/Cloudflare cross-bundle `AsyncLocalStorage` isolation in `lib/studio/telemetry.server.ts` by anchoring the ALS singleton on `globalThis[Symbol.for("doitwithai.studio.telemetryAls")]`, ensuring every LLM call inherits its route's `scope`, `category`, and `social:<platform>` tag instead of falling into `other`.
+  - Expanded route classification to cover all Studio tabs (`keywords`, `articles`, `social`, `email`, `on-page`, `technical`, `off-page`, `planner`, `vault`, `website-builder`, `studio-ai-chat`, `onboarding`) and added non-destructive `request.clone().json()` platform extraction (`social:facebook`, `social:instagram`, `social:linkedin`, etc.).
+- **Admin Console Breakdown Tables, Interactive Filters & Build Pipeline Fix:**
+  - Added dedicated **Social Media Platform Breakdown** and **Public Free Tools & Public AI Agent** tables, pool/group filters, sort modes (Most Tokens, Most AI Calls, Most HTTP, Highest Cost, Least Used, Latest Used), search inputs, and an expandable `Inspect Other / General` audit drawer in `codex/studio-admin-standalone`.
+  - Fixed `scripts/prepare-shell.mjs` and `scripts/package-demo.mjs` so `<script src="/telemetry-breakdown.mjs">` and `telemetry-breakdown.css` are preserved and bundled into `.preview/assets/` on Cloudflare Workers builds, and added tab-click + initial-load fallback hooks in `public/telemetry-breakdown.mjs`.
 
 ### Sprint 35 (2026-12-10 to 2026-12-12) — Unified Full-Catalog Standalone Tool Ecosystem Upgrade (121 / 121 Complete)
 - **Commits:** `8ac4e79` → `e8a8f99` (Batches 1–39 complete; hourly schedule marked completed)
