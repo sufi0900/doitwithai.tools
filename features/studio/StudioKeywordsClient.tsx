@@ -9,11 +9,17 @@ import {
   AlertCircle,
   ArrowRight,
   CalendarPlus,
+  Check,
   CheckCircle2,
+  ExternalLink,
   FileSearch,
+  FileText,
   Loader2,
+  Lock,
+  MoreHorizontal,
   Plus,
   Search,
+  Share2,
   Sparkles,
   Trash2,
   X,
@@ -70,6 +76,17 @@ import {
 } from "@/lib/studio/local-datetime";
 import { calendarDateKey } from "./planner-calendar";
 import { isBrandProfileSite } from "@/lib/studio/site-scope";
+import {
+  getLockedSocialPlatformsForKeyword,
+  loadStandaloneCampaigns,
+  saveStandaloneCampaign,
+  STUDIO_CAMPAIGNS_CHANGED_EVENT,
+  STUDIO_SOCIAL_CHANNELS,
+  type StudioSocialChannelId,
+} from "@/lib/studio/social-infographic-bridge";
+import { saveStructuredSocialRecord } from "@/lib/studio/structured-social-store";
+import type { StructuredSocialPayload } from "@/lib/studio/social-prompts";
+import { SocialBrandIcon } from "./SocialBrandIcon";
 
 export default function StudioKeywordsClient() {
   const router = useRouter();
@@ -99,6 +116,57 @@ export default function StudioKeywordsClient() {
 
   // Tab 2: Existing Page Gap selector
   const [selectedExistingUrl, setSelectedExistingUrl] = useState("");
+
+  // 3-dot row action menu & Social-Only post generator modal state
+  const [openActionMenu, setOpenActionMenu] = useState<{
+    item: SavedKeywordItem;
+    top: number;
+    left: number;
+    openUp: boolean;
+  } | null>(null);
+  const [campaignsVersion, setCampaignsVersion] = useState(0);
+  const [socialModalKeyword, setSocialModalKeyword] =
+    useState<SavedKeywordItem | null>(null);
+  const [selectedSocialPlatforms, setSelectedSocialPlatforms] = useState<
+    Set<StudioSocialChannelId>
+  >(() => new Set());
+  const [socialGenBusy, setSocialGenBusy] = useState(false);
+  const [socialGenProgress, setSocialGenProgress] = useState<{
+    current: number;
+    total: number;
+    currentLabel: string;
+  } | null>(null);
+  const [socialGenResult, setSocialGenResult] = useState<{
+    generated: StudioSocialChannelId[];
+    failed: StudioSocialChannelId[];
+    campaignId: string;
+  } | null>(null);
+  const [socialGenError, setSocialGenError] = useState("");
+
+  useEffect(() => {
+    const bump = () => setCampaignsVersion((v) => v + 1);
+    window.addEventListener(STUDIO_CAMPAIGNS_CHANGED_EVENT, bump);
+    return () =>
+      window.removeEventListener(STUDIO_CAMPAIGNS_CHANGED_EVENT, bump);
+  }, []);
+
+  useEffect(() => {
+    if (!openActionMenu) return;
+    const close = () => setOpenActionMenu(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("click", close);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [openActionMenu]);
 
   useEffect(() => {
     const initial = loadStudioState();
@@ -296,6 +364,165 @@ export default function StudioKeywordsClient() {
     () => paginateItems(filteredKeywords, keywordPage, DEFAULT_STUDIO_PAGE_SIZE),
     [filteredKeywords, keywordPage],
   );
+
+  const openSocialModalForKeyword = (item: SavedKeywordItem) => {
+    setOpenActionMenu(null);
+    setSocialModalKeyword(item);
+    setSelectedSocialPlatforms(new Set());
+    setSocialGenResult(null);
+    setSocialGenError("");
+    setSocialGenProgress(null);
+  };
+
+  const socialModalLockedMap = useMemo(() => {
+    if (!socialModalKeyword) return {} as Record<string, string>;
+    void campaignsVersion;
+    return getLockedSocialPlatformsForKeyword(
+      socialModalKeyword.keyword,
+      activeSite?.id,
+    );
+  }, [socialModalKeyword, activeSite?.id, campaignsVersion]);
+
+  const handleGenerateKeywordSocialPosts = async () => {
+    if (!socialModalKeyword || socialGenBusy) return;
+    const targets = Array.from(selectedSocialPlatforms).filter(
+      (ch) => !socialModalLockedMap[ch.toLowerCase()],
+    );
+    if (targets.length === 0) return;
+
+    setSocialGenBusy(true);
+    setSocialGenError("");
+    setSocialGenResult(null);
+
+    const kw = socialModalKeyword.keyword.trim();
+    const titleCased = kw.replace(/\b\w/g, (c) => c.toUpperCase());
+    const headline =
+      socialModalKeyword.suggestedTitle?.trim() ||
+      `${titleCased}: Practical Breakdown`;
+    const angle =
+      socialModalKeyword.articleAngle?.trim() ||
+      `Actionable ${kw} insights and structured takeaways.`;
+    const points = [
+      {
+        title: `Core ${titleCased} Foundation`,
+        detail: `Clarify goals and audience intent before publishing on ${kw}.`,
+        metricValue: "1",
+      },
+      {
+        title: "High-Signal Structure",
+        detail: "Lead with concrete answers, proof points, and clean visuals.",
+        metricValue: "2",
+      },
+      {
+        title: "Avoid Common Pitfalls",
+        detail: `Eliminate generic fluff and focus on real ${kw} examples.`,
+        metricValue: "3",
+      },
+      {
+        title: "Measure & Repurpose",
+        detail: "Turn top performers into carousels, threads, and short-form scripts.",
+        metricValue: "4",
+      },
+    ];
+
+    const siteKey = activeSite?.id || "general";
+    const existingCampaign = loadStandaloneCampaigns(activeSite?.id).find(
+      (c) => (c.keyword || "").trim().toLowerCase() === kw.toLowerCase(),
+    );
+    const campaignId = existingCampaign?.id || `standalone-${Date.now()}`;
+    const nowIso = new Date().toISOString();
+
+    const generated: StudioSocialChannelId[] = [];
+    const failed: StudioSocialChannelId[] = [];
+
+    try {
+      for (let i = 0; i < targets.length; i += 1) {
+        const platform = targets[i]!;
+        const meta = STUDIO_SOCIAL_CHANNELS.find((c) => c.id === platform);
+        setSocialGenProgress({
+          current: i + 1,
+          total: targets.length,
+          currentLabel: meta?.label || platform,
+        });
+
+        try {
+          const res = await authorizedWebsiteFetch(
+            "/api/studio/social-generate",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                platform,
+                title: headline,
+                primaryKeyword: kw,
+                summary: angle,
+                keyTakeaways: points.map((pt) => `${pt.title}: ${pt.detail}`),
+                sectionHeadings: points.map((pt) => pt.title),
+                canonicalUrl: activeSite?.url || undefined,
+                brandName: activeSite?.name || undefined,
+                angleNote: socialModalKeyword.articleAngle || undefined,
+              }),
+            },
+          );
+          const json = (await res.json()) as {
+            ok?: boolean;
+            error?: string;
+            source?: "ai" | "deterministic-fallback";
+            payload?: StructuredSocialPayload;
+          };
+          if (!res.ok || !json.payload) {
+            failed.push(platform);
+            continue;
+          }
+          saveStructuredSocialRecord(
+            campaignId,
+            platform,
+            json.payload,
+            json.source || "ai",
+            activeSite?.id,
+          );
+          generated.push(platform);
+        } catch {
+          failed.push(platform);
+        }
+      }
+
+      if (generated.length > 0) {
+        const mergedPlatforms = Array.from(
+          new Set<StudioSocialChannelId>([
+            ...(existingCampaign?.targetPlatforms || []),
+            ...generated,
+          ]),
+        );
+        saveStandaloneCampaign({
+          id: campaignId,
+          siteId: siteKey,
+          keyword: kw,
+          title: existingCampaign?.title || headline,
+          angle: existingCampaign?.angle || angle,
+          points:
+            existingCampaign?.points && existingCampaign.points.length > 0
+              ? existingCampaign.points
+              : points,
+          targetPlatforms: mergedPlatforms,
+          createdAtIso: existingCampaign?.createdAtIso || nowIso,
+          updatedAtIso: nowIso,
+        });
+        setCampaignsVersion((v) => v + 1);
+      }
+
+      setSelectedSocialPlatforms(new Set());
+      setSocialGenResult({ generated, failed, campaignId });
+      if (generated.length === 0 && failed.length > 0) {
+        setSocialGenError(
+          `Could not generate posts for ${failed.join(", ")}. Please try again.`,
+        );
+      }
+    } finally {
+      setSocialGenBusy(false);
+      setSocialGenProgress(null);
+    }
+  };
 
   const handleRunAiDiscovery = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -1150,88 +1377,67 @@ export default function StudioKeywordsClient() {
                         </td>
                       )}
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          {item.status === "backlog" && overlap === "optimize-existing" ? (
-                            <Link
-                              href={`/studio/on-page?url=${encodeURIComponent(item.existingOverlapUrl || "")}&keyword=${encodeURIComponent(item.keyword)}`}
-                              className={STUDIO_TOKENS.secondaryBtn}
-                            >
-                              Review page →
-                            </Link>
-                          ) : item.status === "backlog" || item.status === "planned" ? (
-                            <button
-                              type="button"
-                              disabled={launchingId === item.id}
-                              onClick={() => void handleSendToWriter(item)}
-                              className={STUDIO_TOKENS.secondaryBtn}
-                            >
-                              {launchingId === item.id
-                                ? "Opening..."
-                                : "Write →"}
-                            </button>
-                          ) : item.status === "drafting" ? (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenLinkedArticle(item)}
-                              className={STUDIO_TOKENS.secondaryBtn}
-                            >
-                              Resume →
-                            </button>
-                          ) : (
-                            <>
+                        {(() => {
+                          void campaignsVersion;
+                          const lockedCount = Object.keys(
+                            getLockedSocialPlatformsForKeyword(
+                              item.keyword,
+                              activeSite?.id,
+                            ),
+                          ).length;
+                          const isMenuOpen = openActionMenu?.item.id === item.id;
+                          return (
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              {lockedCount > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => openSocialModalForKeyword(item)}
+                                  title={`${lockedCount} social platform${lockedCount === 1 ? "" : "s"} generated`}
+                                  className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:border-emerald-400/30 dark:text-emerald-300"
+                                >
+                                  <Share2 size={10} />
+                                  <span>{lockedCount}</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
-                                onClick={() => handleOpenLinkedArticle(item)}
-                                className={STUDIO_TOKENS.secondaryBtn}
-                              >
-                                Open →
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleToggleKeywordPublished(item)
-                                }
-                                title={
-                                  item.status === "published"
-                                    ? "Unmark as published"
-                                    : "Mark as published"
-                                }
-                                className={STUDIO_TOKENS.ghostBtn}
-                              >
-                                <CheckCircle2
-                                  size={13}
-                                  className={
-                                    item.status === "published"
-                                      ? "text-emerald-500"
-                                      : ""
+                                aria-label={`Actions for ${item.keyword}`}
+                                aria-haspopup="menu"
+                                aria-expanded={isMenuOpen}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (isMenuOpen) {
+                                    setOpenActionMenu(null);
+                                    return;
                                   }
-                                />
+                                  const rect =
+                                    e.currentTarget.getBoundingClientRect();
+                                  const menuWidth = 236;
+                                  const spaceBelow =
+                                    window.innerHeight - rect.bottom;
+                                  const openUp = spaceBelow < 250;
+                                  setOpenActionMenu({
+                                    item,
+                                    top: openUp
+                                      ? rect.top - 6
+                                      : rect.bottom + 6,
+                                    left: Math.max(
+                                      12,
+                                      Math.min(
+                                        rect.right - menuWidth,
+                                        window.innerWidth - menuWidth - 12,
+                                      ),
+                                    ),
+                                    openUp,
+                                  });
+                                }}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-white/[0.10] dark:bg-[#1B1F27] dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                              >
+                                <MoreHorizontal size={15} />
                               </button>
-                            </>
-                          )}
-
-                          {(item.status === "backlog" ||
-                            item.status === "planned" ||
-                            item.status === "drafting") && (
-                            <button
-                              type="button"
-                              onClick={() => handleScheduleInPlanner(item)}
-                              title="Add to Editorial Planner"
-                              className={STUDIO_TOKENS.ghostBtn}
-                            >
-                              <CalendarPlus size={13} />
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => void handleDeleteKeyword(item)}
-                            title="Remove keyword"
-                            className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
+                            </div>
+                          );
+                        })()}
                       </td>
                     </tr>
                   );
@@ -1605,6 +1811,452 @@ export default function StudioKeywordsClient() {
           )}
         </div>
       )}
+
+      {/* Floating 3-dot Keyword Row Action Menu */}
+      {openActionMenu && (() => {
+        const menuItem = openActionMenu.item;
+        const menuOverlap = menuItem.cannibalizationStatus || "clear";
+        void campaignsVersion;
+        const lockedCount = Object.keys(
+          getLockedSocialPlatformsForKeyword(menuItem.keyword, activeSite?.id),
+        ).length;
+        return (
+          <div
+            role="menu"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              top: openActionMenu.top,
+              left: openActionMenu.left,
+              transform: openActionMenu.openUp
+                ? "translateY(-100%)"
+                : undefined,
+            }}
+            className="fixed z-50 w-[236px] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#1B1F27]"
+          >
+            {menuItem.status === "backlog" &&
+            menuOverlap === "optimize-existing" ? (
+              <Link
+                role="menuitem"
+                href={`/studio/on-page?url=${encodeURIComponent(
+                  menuItem.existingOverlapUrl || "",
+                )}&keyword=${encodeURIComponent(menuItem.keyword)}`}
+                onClick={() => setOpenActionMenu(null)}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+              >
+                <FileSearch size={13} className="text-amber-500" />
+                <span>Review Existing Page</span>
+              </Link>
+            ) : menuItem.status === "backlog" ||
+              menuItem.status === "planned" ? (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={launchingId === menuItem.id}
+                onClick={() => {
+                  setOpenActionMenu(null);
+                  void handleSendToWriter(menuItem);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+              >
+                <FileText size={13} className="text-[#4F6BFF]" />
+                <span>
+                  {launchingId === menuItem.id
+                    ? "Opening Writer..."
+                    : "Write Full Article"}
+                </span>
+              </button>
+            ) : menuItem.status === "drafting" ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpenActionMenu(null);
+                  handleOpenLinkedArticle(menuItem);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+              >
+                <FileText size={13} className="text-[#4F6BFF]" />
+                <span>Resume Article Draft</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpenActionMenu(null);
+                  handleOpenLinkedArticle(menuItem);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+              >
+                <FileText size={13} className="text-[#4F6BFF]" />
+                <span>Open Article</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => openSocialModalForKeyword(menuItem)}
+              className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Share2 size={13} className="text-emerald-500" />
+                <span>Generate Social Post(s)</span>
+              </span>
+              {lockedCount > 0 && (
+                <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                  {lockedCount}/{STUDIO_SOCIAL_CHANNELS.length}
+                </span>
+              )}
+            </button>
+
+            {(menuItem.status === "backlog" ||
+              menuItem.status === "planned" ||
+              menuItem.status === "drafting") && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpenActionMenu(null);
+                  handleScheduleInPlanner(menuItem);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+              >
+                <CalendarPlus size={13} className="text-slate-400" />
+                <span>Add to Editorial Planner</span>
+              </button>
+            )}
+
+            {(menuItem.status === "written" ||
+              menuItem.status === "published") && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpenActionMenu(null);
+                  handleToggleKeywordPublished(menuItem);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+              >
+                <CheckCircle2
+                  size={13}
+                  className={
+                    menuItem.status === "published"
+                      ? "text-emerald-500"
+                      : "text-slate-400"
+                  }
+                />
+                <span>
+                  {menuItem.status === "published"
+                    ? "Unmark as Published"
+                    : "Mark as Published"}
+                </span>
+              </button>
+            )}
+
+            <div className="my-1 border-t border-slate-100 dark:border-white/[0.08]" />
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenActionMenu(null);
+                void handleDeleteKeyword(menuItem);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+            >
+              <Trash2 size={13} />
+              <span>Remove Keyword</span>
+            </button>
+          </div>
+        );
+      })()}
+
+      {/* Generate Social Post(s) Only Modal (1 / Multi / All Platforms with Per-Platform Lock) */}
+      {socialModalKeyword && (() => {
+        const unlockedChannels = STUDIO_SOCIAL_CHANNELS.filter(
+          (ch) => !socialModalLockedMap[ch.id.toLowerCase()],
+        );
+        const lockedCount =
+          STUDIO_SOCIAL_CHANNELS.length - unlockedChannels.length;
+        const allUnlockedSelected =
+          unlockedChannels.length > 0 &&
+          unlockedChannels.every((ch) => selectedSocialPlatforms.has(ch.id));
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
+            onClick={() => !socialGenBusy && setSocialModalKeyword(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Generate social posts for keyword"
+          >
+            <div
+              className={`${STUDIO_TOKENS.card} flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden shadow-2xl`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-white/[0.08]">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#4F6BFF]/10 text-[#4F6BFF]">
+                      <Share2 size={13} />
+                    </span>
+                    <h3 className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                      Generate Social Post(s) Only
+                    </h3>
+                  </div>
+                  <p className="mt-1 truncate text-xs font-medium text-slate-700 dark:text-slate-200">
+                    {socialModalKeyword.keyword}
+                  </p>
+                  <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    {socialModalKeyword.suggestedTitle}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={socialGenBusy}
+                  onClick={() => setSocialModalKeyword(null)}
+                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <p className="text-slate-600 dark:text-slate-300">
+                    Choose 1 platform, multiple platforms, or all unlocked platforms. Generated posts are scoped strictly to the selected channels.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    {unlockedChannels.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={socialGenBusy}
+                        onClick={() => {
+                          if (allUnlockedSelected) {
+                            setSelectedSocialPlatforms(new Set());
+                          } else {
+                            setSelectedSocialPlatforms(
+                              new Set(unlockedChannels.map((c) => c.id)),
+                            );
+                          }
+                        }}
+                        className={STUDIO_TOKENS.secondaryBtn}
+                      >
+                        {allUnlockedSelected
+                          ? "Clear Selection"
+                          : `Select All Unlocked (${unlockedChannels.length})`}
+                      </button>
+                    )}
+                    {lockedCount > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        <Lock size={11} />
+                        {lockedCount} Locked
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {STUDIO_SOCIAL_CHANNELS.map((ch) => {
+                    const lockedCampaignId =
+                      socialModalLockedMap[ch.id.toLowerCase()];
+                    const isLocked = Boolean(lockedCampaignId);
+                    const isSelected = selectedSocialPlatforms.has(ch.id);
+
+                    return (
+                      <div
+                        key={ch.id}
+                        role={isLocked ? undefined : "button"}
+                        tabIndex={isLocked || socialGenBusy ? -1 : 0}
+                        onClick={() => {
+                          if (isLocked || socialGenBusy) return;
+                          setSelectedSocialPlatforms((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(ch.id)) next.delete(ch.id);
+                            else next.add(ch.id);
+                            return next;
+                          });
+                        }}
+                        onKeyDown={(e) => {
+                          if (isLocked || socialGenBusy) return;
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSelectedSocialPlatforms((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(ch.id)) next.delete(ch.id);
+                              else next.add(ch.id);
+                              return next;
+                            });
+                          }
+                        }}
+                        className={`flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 transition ${
+                          isLocked
+                            ? "border-emerald-500/30 bg-emerald-500/[0.06] dark:border-emerald-400/25 dark:bg-emerald-500/[0.08]"
+                            : isSelected
+                              ? "cursor-pointer border-[#4F6BFF] bg-[#4F6BFF]/[0.08] ring-1 ring-[#4F6BFF]/30 dark:border-[#6C83FF] dark:bg-[#4F6BFF]/[0.14]"
+                              : "cursor-pointer border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70 dark:border-white/[0.08] dark:bg-[#161A23] dark:hover:border-white/[0.18]"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04]">
+                            <SocialBrandIcon channel={ch.id} size={15} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                              {ch.label}
+                            </p>
+                            <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                              {ch.aspectLabel}
+                            </p>
+                          </div>
+                        </div>
+
+                        {isLocked ? (
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                              <Lock size={10} />
+                              Generated ✓
+                            </span>
+                            <Link
+                              href={`/studio/social?channel=${encodeURIComponent(
+                                ch.id,
+                              )}&articleId=${encodeURIComponent(
+                                lockedCampaignId!,
+                              )}&mode=workbench`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-0.5 rounded-md border border-emerald-500/30 bg-white px-2 py-0.5 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:bg-[#1B1F27] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                            >
+                              <span>Open</span>
+                              <ExternalLink size={9} />
+                            </Link>
+                          </div>
+                        ) : (
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
+                              isSelected
+                                ? "border-[#4F6BFF] bg-[#4F6BFF] text-white"
+                                : "border-slate-300 bg-white dark:border-white/20 dark:bg-transparent"
+                            }`}
+                          >
+                            {isSelected && <Check size={12} />}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {socialGenBusy && socialGenProgress && (
+                  <div className="rounded-xl border border-[#4F6BFF]/30 bg-[#4F6BFF]/[0.06] px-4 py-3 dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/[0.12]">
+                    <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#3B5BDB] dark:text-[#A5B8FF]">
+                      <span className="inline-flex items-center gap-2">
+                        <Loader2 size={14} className="animate-spin" />
+                        <span>
+                          Generating {socialGenProgress.currentLabel} post...
+                        </span>
+                      </span>
+                      <span className="tabular-nums">
+                        {socialGenProgress.current} / {socialGenProgress.total}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#4F6BFF] via-[#6C83FF] to-emerald-400 transition-all duration-300"
+                        style={{
+                          width: `${Math.max(
+                            12,
+                            Math.round(
+                              (socialGenProgress.current /
+                                socialGenProgress.total) *
+                                100,
+                            ),
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {socialGenResult && socialGenResult.generated.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-200">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 size={15} className="shrink-0 text-emerald-500" />
+                      <span>
+                        Generated &amp; locked{" "}
+                        <strong>
+                          {socialGenResult.generated.join(", ")}
+                        </strong>{" "}
+                        {socialGenResult.generated.length === 1 ? "post" : "posts"}.
+                      </span>
+                    </div>
+                    <Link
+                      href={`/studio/social?channel=${encodeURIComponent(
+                        socialGenResult.generated[0]!,
+                      )}&articleId=${encodeURIComponent(
+                        socialGenResult.campaignId,
+                      )}&mode=workbench`}
+                      className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
+                    >
+                      <span>Open in {socialGenResult.generated[0]} Studio</span>
+                      <ArrowRight size={12} />
+                    </Link>
+                  </div>
+                )}
+
+                {socialGenError && (
+                  <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {socialGenError}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {unlockedChannels.length === 0
+                    ? "All 10 social platforms are generated for this keyword."
+                    : `${selectedSocialPlatforms.size} of ${unlockedChannels.length} unlocked platform${unlockedChannels.length === 1 ? "" : "s"} selected`}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={socialGenBusy}
+                    onClick={() => setSocialModalKeyword(null)}
+                    className={STUDIO_TOKENS.secondaryBtn}
+                  >
+                    {socialGenResult ? "Done" : "Cancel"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      socialGenBusy || selectedSocialPlatforms.size === 0
+                    }
+                    onClick={() => void handleGenerateKeywordSocialPosts()}
+                    className={`${STUDIO_TOKENS.primaryBtn} disabled:opacity-50`}
+                  >
+                    {socialGenBusy ? (
+                      <>
+                        <Loader2 size={13} className="animate-spin" />
+                        <span>Generating…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={13} />
+                        <span>
+                          Generate {selectedSocialPlatforms.size || ""}{" "}
+                          {selectedSocialPlatforms.size === 1
+                            ? "Social Post"
+                            : "Social Posts"}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {upgradeReason && (
         <QuotaUpgradeModal
