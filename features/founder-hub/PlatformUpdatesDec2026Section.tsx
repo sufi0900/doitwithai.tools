@@ -15,11 +15,15 @@ export default function PlatformUpdatesDec2026Section() {
   const [expanded, setExpanded] = useState(true);
   const [activeTab, setActiveTab] = useState<UpdatesTab>("sprints");
 
+  const sprintNumbers = DEC_2026_SPRINTS.map((s) => s.sprintNumber);
+  const minSprint = sprintNumbers.length ? Math.min(...sprintNumbers) : 20;
+  const maxSprint = sprintNumbers.length ? Math.max(...sprintNumbers) : 35;
+
   const tabs: { id: UpdatesTab; label: string }[] = [
-    { id: "sprints", label: "1. Shipped Sprints (20–23)" },
+    { id: "sprints", label: `1. Shipped Sprints (${minSprint}–${maxSprint})` },
     { id: "decisions", label: "2. Architecture & Security Decisions" },
     { id: "r2-cdn", label: "3. R2 CDN Migration & Hotlink Fix" },
-    { id: "commits", label: "4. Commit Ledger (Dec 4–5)" },
+    { id: "commits", label: `4. Commit Ledger (through ${PLATFORM_UPDATES_DEC_2026_META.lastUpdated})` },
   ];
 
   return (

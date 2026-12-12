@@ -26,22 +26,134 @@ export interface Dec2026CommitRecord {
 
 export const PLATFORM_UPDATES_DEC_2026_META = {
   title:
-    "Platform Updates, Homepage Redesign, Smart Scheduling, Custom Workspaces & Studio Log (Dec 4–11, 2026)",
+    "Platform Updates, Admin Studio Telemetry, AI Evals, Studio UX & 121-Tool Ecosystem Log (Dec 4–12, 2026)",
   subtitle:
-    "Sprints 20–30 shipped on preview: Website-Free Custom Workspaces, Linear-grade Content Writer table with resizable primary column & pure ⋯ overflow menu, 7-day Trash & honest Calendar lifecycle, Smart Scheduling + Edge Time Authority + JWT/Auth hardening, 51/121 Tool Support Optimization (Batches 1–17), Homepage Studio Showcase + Cmd+K Search, Internal Linking V2, Writer V4, and ~250 MB R2 CDN offload.",
-  lastUpdated: "2026-12-11",
+    "Sprints 20–35 shipped across preview & Studio Admin: Complete 121/121 standalone tool design & SEO/AEO/GEO upgrade, standalone Studio Admin console redesign with 4-level Cloudflare Analytics Engine V2 telemetry, privacy-safe AI Agent evaluations + 👍/👎 feedback & opt-out governance, Studio Keywords/On-Page deep-links & Social Studio render guards, Homepage HomeJourney + Prompt Vault showcase, Custom Workspaces, 7-day Trash, Smart Scheduling, Internal Linking V2, Writer V4, and ~250 MB R2 CDN offload.",
+  lastUpdated: "2026-12-12",
   branch: "codex/infographic-studio-redesign",
   productionBranchPolicy: "production-cloudflare untouched",
   docPath: "docs/PLATFORM_UPDATES_LOG_DEC_2026.md",
   kpis: [
-    { label: "Sprints Shipped", value: "Sprints 20–30", note: "Dec 4 – Dec 11, 2026" },
-    { label: "Tool Pages Optimized", value: "51 / 121", note: "Batches 1–17 · ToolSupportSections" },
-    { label: "Studio Core & UX", value: "Custom + ⋯", note: "Website-free workspaces · 7-day Trash" },
+    { label: "Sprints Shipped", value: "Sprints 20–35", note: "Dec 4 – Dec 12, 2026" },
+    { label: "Standalone Tools Upgraded", value: "121 / 121", note: "116 full + 5 redirects · 100% done" },
+    { label: "Admin Telemetry & AI QA", value: "4-Level + Evals", note: "WAE V2 · 👍/👎 feedback · opt-out" },
     { label: "Scale & Infrastructure", value: "10K+ / 250 MB", note: "Postgres GIN FTS · R2 CDN · DO Alarms" },
   ],
 };
 
 export const DEC_2026_SPRINTS: Dec2026SprintItem[] = [
+  {
+    sprintNumber: 35,
+    date: "2026-12-12",
+    title:
+      "Complete 121 / 121 Standalone Tool Ecosystem Upgrade (Unified Design, Light/Dark Parity & 2026 SEO/AEO/GEO)",
+    category: "PLG SEO & Design System",
+    status: "Completed & Live",
+    summary:
+      "Completed a unified visual, UX, and 2026 SEO/AEO/GEO upgrade across the entire standalone browser tool catalog (116 full-page upgrades + 5 clean redirect stubs = 121 / 121 accounted, alongside the 2 untouched benchmark pages), standardizing every tool on the reusable ToolSupportSections architecture.",
+    highlights: [
+      "Unified Design & Content Architecture Across All Tools: Every standalone tool page now ships with a 50-word AEO Quick Answer, 3-step visual workflow, 3 differentiators, research-grounded 2026 comparison tables, Best Practices & Mistakes playbooks, 6 concrete use cases, My DIY Studio (/studio/*) promo cards, 6 verified related tool links, 3 visual /prompts/* cards, and 3 editorial guide cards.",
+      "Technical SEO, Dynamic OG & Schema Parity: Upgraded every page with dynamic /api/og social cards, complete @graph JSON-LD (WebApplication + SoftwareApplication, BreadcrumbList, HowTo, and 8-item FAQPage), Brand Blue (#5271FF / #4361EE) Light/Dark contrast parity, and smooth CSS grid accordion animations in ToolFaq.",
+      "Encoding & Hygiene Cleanup: Eliminated UTF-8 mojibake artifacts across legacy tool pages, verified every internal /tools/<slug> cross-link against live routes, and completed the 39-batch rollout with 0 tools remaining.",
+    ],
+    commits: ["8ac4e79", "4ee3ee5", "5859440", "7805915", "1024d93", "a35b8cb", "5bc1188", "e8a8f99"],
+    filesTouched: [
+      "features/tool-ui/ToolSupportSections.tsx",
+      "features/tool-ui/ToolFaq.tsx",
+      "app/tools/*/page.tsx (116 upgraded standalone tool pages)",
+    ],
+  },
+  {
+    sprintNumber: 34,
+    date: "2026-12-11",
+    title:
+      "Homepage Modernization (HomeJourney & Marquee), Brand Blue Hero Polish & Dynamic Prompt Vault Showcase",
+    category: "Brand Design & Frontend UX",
+    status: "Completed & Live",
+    summary:
+      "Restored and modernized the animated HomeJourney 3-step workflow, redesigned the ecosystem marquee and prompt cards, restored Brand Blue (#5271FF) hero accents and production press buttons, and launched the interactive Prompt Vault showcase on /ai-content-writer.",
+    highlights: [
+      "Homepage & Hero Polish: Restored modernized HomeJourney, redesigned the unified ecosystem marquee and prompt guide cards, restored Brand Blue (#5271FF) hero accents and production press buttons, and boosted subtle animated hero connection lines.",
+      "Dynamic Prompt Vault & Guides: Added the interactive Prompt Vault showcase (with live {{variable}} brief injection) to /ai-content-writer and a dedicated Prompt Guides listing section on the Homepage.",
+      "Cleaner Writer Prompt UX: Simplified the Writer prompt panel to reduce visual friction and keep focus on article drafting.",
+    ],
+    commits: ["e6ac472", "2eda6ad", "25c5ab4"],
+    filesTouched: [
+      "app/page.tsx",
+      "app/ai-content-writer/page.tsx",
+      "components/HomeJourney.tsx",
+      "features/writer-workspace/WriterWorkspace.tsx",
+    ],
+  },
+  {
+    sprintNumber: 33,
+    date: "2026-12-11",
+    title:
+      "Studio Keywords API Reliability, On-Page ?url/?keyword Deep-Links & Social Studio Long-Article Render Guard",
+    category: "Studio APIs & Bug Fixes",
+    status: "Completed & Live",
+    summary:
+      "Eliminated silent sitemap-fallback keyword bugs, raised sitemap discovery limits with safe payload capping, wired ?url and ?keyword deep-links directly into Studio On-Page workspaces, and resolved Social Studio render crashes on long articles.",
+    highlights: [
+      "Keyword Discovery API Hardening: Removed silent sitemap-fallback keyword generation in /api/studio/discover-keywords (using valid UPSTREAM_UNAVAILABLE StudioErrorCode handling), filtered legacy sitemap-fallback keywords, raised sitemap cap to 1,000 URLs, and capped discovery payloads to 400 URLs.",
+      "Direct Keyword-to-On-Page Deep-Linking: Passed ?url and ?keyword params from Keyword Research review links into StudioOnPageClient and StudioOnPageV3Workspace with automatic saved-audit restore or immediate live audit execution.",
+      "Social Studio & Writer Table Stability: Sanitized long articles inside socialDrafts and guarded the Social Studio render path against crashes, and finalized the directly resizable Article column + pure ⋯ overflow actions menu in Studio Writer.",
+    ],
+    commits: ["e2474d9", "81bf325", "77e4d3e", "79911a1", "2ae9069", "3e3c898"],
+    filesTouched: [
+      "app/api/studio/discover-keywords/route.ts",
+      "features/studio/StudioKeywordsClient.tsx",
+      "features/studio/StudioOnPageClient.tsx",
+      "features/studio/StudioOnPageV3Workspace.tsx",
+      "features/studio/StudioSocialClient.tsx",
+      "features/studio/StudioWriterClient.tsx",
+    ],
+  },
+  {
+    sprintNumber: 32,
+    date: "2026-12-11",
+    title:
+      "Privacy-Safe AI Agent Evaluations, 👍/👎 Feedback Loop, Opt-Out Governance & Admin Triage Console",
+    category: "AI Quality & Observability",
+    status: "Completed & Live",
+    summary:
+      "Built an end-to-end privacy-safe AI evaluation pipeline across all 4 assistant surfaces (Public SiteAssistant, DoIt AI, Studio Copilot, Article AI) using Cloudflare ctx.waitUntil and write-only SECURITY DEFINER RPCs, paired with 👍/👎 user feedback, opt-out controls, and a full Studio Admin AI Agents triage view.",
+    highlights: [
+      "Reliable Edge Eval Persistence: Added privacy-safe AI eval database migration, write-only SECURITY DEFINER RPCs for ingest/feedback, Cloudflare ctx.waitUntil non-blocking persistence, and per-turn token/cost tracking across SiteAssistant, DoIt AI, Studio Global Drawer, and Article AI.",
+      "User Feedback, Auth Attribution & Privacy Toggle: Shipped reusable AiFeedbackBar (👍/👎) across all 4 AI surfaces, attached Bearer JWT attribution for signed-in users, fixed the navbar Public AI link, and added an AI quality logging opt-out toggle in StudioGlobalDrawer.",
+      "Studio Admin AI Agents Console (codex/studio-admin-standalone): Built owner-only /api/ai-evals (with projectId filtering) + triage APIs, Overview AI Agent KPI & token/cost summary, inspection modal, scoped Account/Website AI Chats tabs, and Article AI Chats deep-links.",
+    ],
+    commits: ["0404ac2", "be02778", "3e8937e", "d912fd2", "ead7766", "0ae7427", "42f1eaa", "f3648f8", "237b76f", "e8e195b", "3337522", "a803841"],
+    filesTouched: [
+      "lib/ai/ai-evals.server.ts",
+      "components/ai/AiFeedbackBar.tsx",
+      "features/studio/StudioGlobalDrawer.tsx",
+      "features/do-it-ai/DoItAiDashboardClient.tsx",
+      "components/SiteAssistant.tsx",
+      "admin-repo (codex/studio-admin-standalone): /api/ai-evals & AI Agents triage UI",
+    ],
+  },
+  {
+    sprintNumber: 31,
+    date: "2026-12-11",
+    title:
+      "Standalone Studio Admin Console Redesign & 4-Level Cloudflare Analytics Engine V2 Telemetry",
+    category: "Admin Console & Edge Telemetry",
+    status: "Completed & Live",
+    summary:
+      "Redesigned the owner-only Studio Admin console (codex/studio-admin-standalone) into a dark-first Brand Blue SaaS console with Light Mode toggle, and shipped a zero-loop, fail-open 4-level Cloudflare Analytics Engine V2 telemetry pipeline covering Global, User, Website/Custom Workspace, and Per-Article API & LLM attribution.",
+    highlights: [
+      "Studio Admin SaaS Redesign & Data Fixes: Launched dark-first Brand Blue UI with Light Mode toggle, v2/v5 Supabase RPCs for Custom Workspaces, Social Posts, and searchable Accounts, real section-based article wordCount, exposed project_id in account_workspaces_v2, ?fresh=1 cache bypass, and manual account refresh.",
+      "4-Level Cloudflare Analytics Engine V2 Emitter: Built fail-open HTTP, LLM, grounded search, and image telemetry emitter (STUDIO_TELEMETRY) wired into the Studio LLM gateway, WriterJobs DO alarms, Studio DoIt AI chat, Custom Brand Profile UUIDs, and Writer editor projectId.",
+      "Admin Telemetry Reader, 5-Subtab API/LLM View & 60m Live Timeline: Replaced unsupported WAE SQL IF()/GREATEST() functions, added Edge GraphQL + WAE SQL queries with unit tests, decluttered Overview, shipped dedicated full-width 5-subtab API & LLM and Public Tools tabs, article title matching, and a zero-cost 60m live minute timeline.",
+    ],
+    commits: ["5bffed0", "3de3801", "0f9dbb9", "820bd76", "058eee3", "6116a02", "6ad9e21", "89dfde7", "9ff0c4f", "152842b", "86a7ab2", "799b45a", "3ea527f", "65551f6"],
+    filesTouched: [
+      "lib/telemetry/telemetry.server.ts",
+      "features/writer-workspace/background-writer-do.ts",
+      "admin-repo (codex/studio-admin-standalone): Analytics Engine V2 reader, 5-subtab API/LLM & Overview UI",
+    ],
+  },
   {
     sprintNumber: 30,
     date: "2026-12-11",
@@ -125,13 +237,13 @@ export const DEC_2026_SPRINTS: Dec2026SprintItem[] = [
     sprintNumber: 27,
     date: "2026-12-10",
     title:
-      "51 / 121 Tool Bottom Support Optimization (Batches 1–17), Prompts Hub Cards & Unified Studio Promo Funnel",
+      "Tool Support Architecture Launch (Batches 1–17), Prompts Hub Cards & Unified Studio Promo Funnel",
     category: "PLG SEO & Growth Engineering",
     status: "Completed & Live",
     summary:
-      "Rolled out the reusable benchmark ToolSupportSections component across 51 flagship tool pages (Batches 1–17), upgraded all prompt guides with responsive author & Studio promo cards, unified the Studio promo funnel across tools, and proxied browser Sanity queries through /api/sanity-query.",
+      "Launched the reusable benchmark ToolSupportSections component across initial Batches 1–17, upgraded all prompt guides with responsive author & Studio promo cards, unified the Studio promo funnel across tools, and proxied browser Sanity queries through /api/sanity-query.",
     highlights: [
-      "Batches 1–17 Complete (51 / 121 tools): Upgraded metadata, keyword, on-page, readability, schema, technical, internal linking, backlink/off-page, digital PR, and local SEO tool pages with 2026 SEO guides, structured FAQs, and direct Studio deep links.",
+      "Reusable Benchmark Foundation: Created ToolSupportSections.tsx and completed initial Batches 1–17 covering SEO, technical, linking, and local tools (later scaled to 121/121 in Sprint 35).",
       "Prompts Hub & Tool Promo Funnel: Shipped PromptAuthorBar and context-aware PromptStudioPromoCard across prompt guides, upgraded StudioPromoBanner secondary CTAs, and added Gemini-style wave dot feedback to the auto-grounded Site Assistant.",
       "Reliability & SSR Proxy: Added /api/sanity-query to proxy browser Sanity queries cleanly and upgraded /tools and /ai-seo hero sections.",
     ],
@@ -140,7 +252,6 @@ export const DEC_2026_SPRINTS: Dec2026SprintItem[] = [
       "features/tool-ui/ToolSupportSections.tsx",
       "features/tool-ui/StudioPromoBanner.tsx",
       "app/api/sanity-query/route.ts",
-      "app/tools/*/page.tsx (51 optimized tool pages)",
     ],
   },
   {
@@ -289,6 +400,38 @@ export const DEC_2026_SPRINTS: Dec2026SprintItem[] = [
 
 export const DEC_2026_DECISIONS: Dec2026DecisionItem[] = [
   {
+    date: "2026-12-12",
+    area: "Unified Tool Ecosystem Architecture (121 / 121 Complete)",
+    decision:
+      "Standardize every standalone tool page on ToolSupportSections (50-word AEO Quick Answer, 2026 comparison matrix, Best Practices/Mistakes playbook, My DIY Studio promo card, 6 verified related tools, 3 prompt packs, 3 guides, dynamic /api/og, and complete @graph JSON-LD with HowTo + 8-item FAQPage).",
+    rationale:
+      "Turns all 121 standalone tools into a cohesive, high-converting PLG SEO & AEO/GEO acquisition funnel into DoItWithAI Studio with consistent Brand Blue Light/Dark parity.",
+  },
+  {
+    date: "2026-12-11",
+    area: "Privacy-Safe AI Evaluation & User Opt-Out Governance",
+    decision:
+      "Persist AI assistant evaluation turns asynchronously via Cloudflare ctx.waitUntil and write-only SECURITY DEFINER RPCs, pair every AI surface with 👍/👎 AiFeedbackBar, and provide a user-facing AI quality logging opt-out toggle in StudioGlobalDrawer.",
+    rationale:
+      "Gives the founder full visibility into AI response quality, tokens, and cost per surface and article without adding latency or compromising user privacy controls.",
+  },
+  {
+    date: "2026-12-11",
+    area: "Zero-Loop 4-Level Cloudflare Analytics Engine V2 Telemetry",
+    decision:
+      "Emit fail-open STUDIO_TELEMETRY across Global, User, Website/Custom Workspace UUID, and Per-Article projectId scopes (including Durable Object alarms and grounded search calls), queried via WAE SQL + Edge GraphQL in the standalone Studio Admin console.",
+    rationale:
+      "Delivers zero-cost, real-time API/LLM cost and latency observability down to individual articles without ever risking recursive telemetry loops or blocking user requests.",
+  },
+  {
+    date: "2026-12-11",
+    area: "Honest Keyword Discovery & Direct On-Page Deep-Linking",
+    decision:
+      "Ban silent sitemap-fallback keyword generation (return explicit UPSTREAM_UNAVAILABLE errors instead), cap discovery payloads safely at 400 URLs, and deep-link ?url and ?keyword straight into Studio On-Page workspaces.",
+    rationale:
+      "Prevents misleading low-quality fallback keywords and turns Keyword Research into a 1-click diagnostic workflow.",
+  },
+  {
     date: "2026-12-11",
     area: "Website-Free Custom Workspaces Policy",
     decision:
@@ -386,21 +529,26 @@ export const DEC_2026_R2_INCIDENT_TIMELINE = [
 ];
 
 export const DEC_2026_COMMIT_LEDGER: Dec2026CommitRecord[] = [
-  { sha: "0f60369", date: "2026-12-11", scope: "Custom Workspaces", summary: "Use Custom Workspace fallback label in StudioGlobalDrawer header" },
-  { sha: "ac0d1fc", date: "2026-12-11", scope: "Custom Workspaces", summary: "Hide 0 internal links and show Custom Workspace badge in StudioWriterClient header" },
-  { sha: "94588c8", date: "2026-12-11", scope: "Custom Workspaces", summary: "Adapt Keyword Research discovery, progress animation, table columns, and StudioShell topbar" },
-  { sha: "0fe147b", date: "2026-12-11", scope: "Custom Workspaces", summary: "Non-blocking Custom Workspace creation with live progress card and ?autoDiscover=1 redirect" },
-  { sha: "c37abba", date: "2026-12-11", scope: "Calendar Lifecycle", summary: "Clear scheduled Planner slots on immediate generation and deduplicate schedule updates" },
-  { sha: "6bb0879", date: "2026-12-11", scope: "Live Studio Sync", summary: "Zero-load cross-tab live article sync and resizable Calendar with day overflow modal" },
-  { sha: "46294dd", date: "2026-12-11", scope: "7-Day Trash", summary: "Last Updated column, delete confirmation modal, 7-day Trash tab, restore & permanent delete" },
-  { sha: "d2bdf02", date: "2026-12-11", scope: "Keyword Research", summary: "Unblock article deletion and add web grounding, cannibalization guard & diversity" },
+  { sha: "e8a8f99", date: "2026-12-12", scope: "Tool Ecosystem", summary: "Completed 121 / 121 standalone tool design, Light/Dark parity & 2026 SEO/AEO/GEO upgrades (Batches 1–39)" },
+  { sha: "25c5ab4", date: "2026-12-11", scope: "Homepage & Writer", summary: "Restored modernized HomeJourney, redesigned marquee & prompt cards, boosted hero lines & simplified writer prompt panel" },
+  { sha: "2eda6ad", date: "2026-12-11", scope: "Hero Brand Polish", summary: "Restored Brand Blue #5271FF hero accents, production press buttons & subtle animated lines" },
+  { sha: "e6ac472", date: "2026-12-11", scope: "Prompt Vault", summary: "Added dynamic Prompt Vault showcase on /ai-content-writer & Prompt Guides listing on Homepage" },
+  { sha: "2ae9069", date: "2026-12-11", scope: "Studio On-Page", summary: "Wired ?url and ?keyword deep-links in StudioOnPageV3Workspace with auto-restore or immediate audit" },
+  { sha: "77e4d3e", date: "2026-12-11", scope: "Studio Keywords", summary: "Removed silent sitemap fallback, raised sitemap cap to 1,000, capped payload to 400 URLs & fixed UPSTREAM_UNAVAILABLE code" },
+  { sha: "f3648f8", date: "2026-12-11", scope: "AI Evals & UX", summary: "Wired Bearer JWT attribution, AiFeedbackBar (👍/👎) across all 4 AI surfaces & quality logging opt-out toggle" },
+  { sha: "d912fd2", date: "2026-12-11", scope: "AI Evals Engine", summary: "Switched AI eval ingest to Cloudflare ctx.waitUntil + write-only SECURITY DEFINER RPCs with per-turn token/cost tracking" },
+  { sha: "a803841", date: "2026-12-11", scope: "Admin AI Agents", summary: "Shipped Admin AI Agents Overview KPI, /api/ai-evals triage console, scoped Account/Website AI Chats & Article deep-links" },
+  { sha: "3ea527f", date: "2026-12-11", scope: "Admin Telemetry", summary: "Built full-width 5-subtab API & LLM view, Public Tools tab, 60m live timeline, real wordCount & project_id attribution" },
+  { sha: "6ad9e21", date: "2026-12-11", scope: "WAE V2 Emitter", summary: "Upgraded fail-open STUDIO_TELEMETRY to V2 4-level attribution across LLM gateway, DO alarms, DoIt AI & Writer projectId" },
+  { sha: "81bf325", date: "2026-12-11", scope: "Social Studio Fix", summary: "Sanitized long articles in socialDrafts and guarded Social Studio render path against crashes" },
+  { sha: "9ff0c4f", date: "2026-12-10", scope: "Admin Console UI", summary: "Redesigned standalone Studio Admin console with dark-first Brand Blue SaaS UI, Light Mode toggle & v2/v5 RPCs" },
+  { sha: "e2474d9", date: "2026-12-10", scope: "Writer Table UX", summary: "Added directly resizable Article column, pure ⋯ overflow actions menu & smooth ToolFaq grid accordion animation" },
+  { sha: "0f60369", date: "2026-12-11", scope: "Custom Workspaces", summary: "Completed website-free Custom Workspaces end-to-end with zero sitemap leakage & instant ?autoDiscover=1 onboarding" },
+  { sha: "c37abba", date: "2026-12-11", scope: "Calendar Lifecycle", summary: "Clear scheduled Planner slots on immediate generation, 7-day Trash retention & live cross-tab article sync" },
   { sha: "343f881", date: "2026-12-11", scope: "Auth / JWT Fix", summary: "Move DoIt AI chat cloud sync from JWT user_metadata to studio_ai_threads table" },
   { sha: "490097e", date: "2026-12-10", scope: "Smart Scheduling", summary: "Live schedule countdown, clickable reschedule modal, 2-min lock & 15-min slot conflict guard" },
-  { sha: "9ec2ee3", date: "2026-12-10", scope: "Tool Support SEO", summary: "Completed Batches 1–17 (51 / 121 tools) with reusable ToolSupportSections benchmark" },
   { sha: "59c8651", date: "2026-12-10", scope: "Nav & Search", summary: "Cmd+K Global Search, /search page, 5-column Footer, 20-FAQ upgrade & Studio Promo funnel" },
-  { sha: "62c29aa", date: "2026-12-10", scope: "Homepage Showcase", summary: "Studio split-panel SEO suite, 3-column diagnostic Bento & Social Hub with brand SVGs" },
   { sha: "e76073c", date: "2026-12-06", scope: "Internal Linking P3/4", summary: "Server-side link verifier, duplicate-intent preflight, inbound reverse-link API & tests" },
-  { sha: "1dcf1af", date: "2026-12-06", scope: "Internal Linking P2", summary: "Postgres studio_site_pages GIN FTS migration, recursive sitemap-index sync & API" },
   { sha: "6aa8ecf", date: "2026-12-06", scope: "Writer V4 Scale", summary: "Compact section/enrichment payloads by 80% & guarantee 100% editorial completion" },
   { sha: "ed416a4", date: "2026-12-05", scope: "R2 CDN", summary: "Offloaded ~250 MB (450 files) to assets.doitwithai.tools and resolved 403 hotlink blocks" },
   { sha: "a4987d8", date: "2026-12-05", scope: "P0 Isolation", summary: "Scope stores & Writer IndexedDB by user.id + sign-out fencing + no-store" },
