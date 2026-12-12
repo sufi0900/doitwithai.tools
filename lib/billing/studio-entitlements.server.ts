@@ -263,6 +263,127 @@ export function checkStudioModuleAccess(
   };
 }
 
+const ACTION_USAGE_KEY_MAP: Record<StudioQuotaAction, keyof StudioQuotaUsageMap> = {
+  article: "articles",
+  visual: "visuals",
+  inline_edit: "inline_edits",
+  keyword_run: "keyword_runs",
+  social_post: "social_posts",
+  newsletter: "newsletters",
+  seo_audit_onpage: "seo_audits_onpage",
+  seo_audit_tech: "seo_audits_tech",
+  seo_audit_offpage: "seo_audits_offpage",
+  copilot_msg: "copilot_msgs",
+  prompt_run: "prompt_runs",
+};
+
+/**
+ * Read-only pre-flight quota check (NEVER increments counters).
+ * Used before starting or resuming an article job so credits are only consumed
+ * once the article crosses the 50% generation threshold inside WriterJobs DO.
+ */
+export async function checkStudioQuotaAvailable(params: {
+  userId: string;
+  action: StudioQuotaAction;
+  amount?: number;
+}): Promise<StudioQuotaConsumptionResult> {
+  const amount = Math.max(1, Math.floor(params.amount ?? 1));
+  const snapshot = await getStudioQuotaSnapshotForUser(params.userId);
+  const planTier = snapshot.planTier;
+  const baseLimit = getStudioActionLimit(planTier, params.action);
+  const usageKey = ACTION_USAGE_KEY_MAP[params.action];
+  const used = Number(snapshot.usage[usageKey] ?? 0);
+
+  if (!snapshot.enforcementEnabled || planTier === "unlimited" || baseLimit < 0) {
+    return {
+      allowed: true,
+      unlimited: true,
+      planTier,
+      action: params.action,
+      used,
+      limit: -1,
+      remaining: -1,
+      periodKey: snapshot.periodKey,
+      periodEnd: snapshot.periodEnd,
+      httpStatus: 200,
+    };
+  }
+
+  if (snapshot.status === "suspended") {
+    return {
+      allowed: false,
+      planTier,
+      action: params.action,
+      used,
+      limit: baseLimit,
+      remaining: 0,
+      periodKey: snapshot.periodKey,
+      periodEnd: snapshot.periodEnd,
+      reason: "ACCOUNT_SUSPENDED",
+      upgradeTarget: null,
+      message: "This workspace is currently suspended. Contact support for assistance.",
+      httpStatus: 403,
+    };
+  }
+
+  if (baseLimit === 0) {
+    const upgradeTarget = getNextUpgradeTier(planTier) ?? "pro";
+    return {
+      allowed: false,
+      planTier,
+      action: params.action,
+      used,
+      limit: 0,
+      remaining: 0,
+      periodKey: snapshot.periodKey,
+      periodEnd: snapshot.periodEnd,
+      reason: "PLAN_UPGRADE_REQUIRED",
+      upgradeTarget,
+      message: `This feature requires upgrading from ${snapshot.policy.label} to ${STUDIO_PLAN_POLICIES[upgradeTarget].label}.`,
+      httpStatus: 403,
+    };
+  }
+
+  const bonus =
+    params.action === "article"
+      ? snapshot.bonus.articles
+      : params.action === "visual"
+        ? snapshot.bonus.visuals
+        : 0;
+  const effectiveLimit = baseLimit + bonus;
+  const remaining = Math.max(0, effectiveLimit - used);
+
+  if (used + amount > effectiveLimit) {
+    const upgradeTarget = getNextUpgradeTier(planTier);
+    return {
+      allowed: false,
+      planTier,
+      action: params.action,
+      used,
+      limit: effectiveLimit,
+      remaining: 0,
+      periodKey: snapshot.periodKey,
+      periodEnd: snapshot.periodEnd,
+      reason: "QUOTA_EXCEEDED",
+      upgradeTarget,
+      message: `You've reached your ${snapshot.policy.label} monthly limit (${used}/${effectiveLimit}). Upgrade or wait for your monthly reset.`,
+      httpStatus: 429,
+    };
+  }
+
+  return {
+    allowed: true,
+    planTier,
+    action: params.action,
+    used,
+    limit: effectiveLimit,
+    remaining,
+    periodKey: snapshot.periodKey,
+    periodEnd: snapshot.periodEnd,
+    httpStatus: 200,
+  };
+}
+
 export async function consumeStudioQuotaOrReject(params: {
   userId: string;
   action: StudioQuotaAction;

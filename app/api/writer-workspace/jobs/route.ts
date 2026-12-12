@@ -4,10 +4,10 @@ import { z } from "zod";
 import { normalizeBlogProjectState } from "@/lib/blog-writer/project-state";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
 import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
-import { resolveWriterJobsBinding } from "@/features/writer-workspace/background-writer";
+import { isWriterJobPending, resolveWriterJobsBinding } from "@/features/writer-workspace/background-writer";
 import type { WriterJobService } from "@/features/writer-workspace/background-writer-do";
 import { requireWriterAccount } from "@/features/writer-workspace/writer-auth.server";
-import { checkStudioModuleAccess, consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { checkStudioModuleAccess, checkStudioQuotaAvailable, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 
 export const dynamic = "force-dynamic";
 
@@ -138,10 +138,13 @@ export const POST = requireWriterAccount(async (request, owner) => {
         const userRequest = new Request(request.url, { headers: { "x-real-ip": `writer-job:${owner}` } });
         const limit = await checkStudioRateLimit(userRequest, "writer-job-start", { dailyLimit: 25, burstLimit: 5 });
         if (!limit.allowed) return json({ error: "You reached the background article limit. Try again later." }, 429);
-        const quota = await consumeStudioQuotaOrReject({
+      }
+      // Read-only pre-flight quota check (actual 1-credit charge happens once inside
+      // WriterJobs DO when this article crosses >= 50% progress).
+      if (!existing?.quotaCharged) {
+        const quota = await checkStudioQuotaAvailable({
           userId: owner,
           action: "article",
-          domain: project.brandSiteUrl || null,
         });
         if (!quota.allowed) {
           return json(
@@ -156,6 +159,29 @@ export const POST = requireWriterAccount(async (request, owner) => {
             },
             quota.httpStatus,
           );
+        }
+        if (!quota.unlimited && quota.limit > 0) {
+          const allJobs = await jobs.list();
+          const pendingUncharged = allJobs.filter(
+            (j) =>
+              j.projectId !== project.projectId &&
+              isWriterJobPending(j.status) &&
+              !j.quotaCharged,
+          ).length;
+          if (pendingUncharged >= quota.remaining) {
+            return json(
+              {
+                code: "QUOTA_EXCEEDED",
+                error: `You already have ${pendingUncharged} article${pendingUncharged === 1 ? "" : "s"} in progress matching your remaining monthly quota (${quota.remaining}). Pause or finish an active article before starting another.`,
+                quotaExceeded: true,
+                upgradeTarget: quota.upgradeTarget,
+                used: quota.used,
+                limit: quota.limit,
+                periodEnd: quota.periodEnd,
+              },
+              429,
+            );
+          }
         }
       }
       return json({
@@ -179,6 +205,30 @@ export const POST = requireWriterAccount(async (request, owner) => {
       const scheduleErr = validateScheduledTimestamp(body.scheduledFor);
       if (scheduleErr) return scheduleErr;
       return json({ job: await jobs.change(body.id, "reschedule", { scheduledFor: body.scheduledFor }) });
+    }
+
+    if (body.action === "resume") {
+      const existing = await jobs.get(body.id);
+      if (existing && !existing.quotaCharged) {
+        const quota = await checkStudioQuotaAvailable({
+          userId: owner,
+          action: "article",
+        });
+        if (!quota.allowed) {
+          return json(
+            {
+              code: quota.reason || "QUOTA_EXCEEDED",
+              error: quota.message,
+              quotaExceeded: true,
+              upgradeTarget: quota.upgradeTarget,
+              used: quota.used,
+              limit: quota.limit,
+              periodEnd: quota.periodEnd,
+            },
+            quota.httpStatus,
+          );
+        }
+      }
     }
 
     return json({ job: await jobs.change(body.id, body.action) });

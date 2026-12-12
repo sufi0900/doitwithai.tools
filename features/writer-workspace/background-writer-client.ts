@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { WriterAuthClientError, writerAuthorizedFetch } from "./writer-auth-client";
 import { notifyStudioArticlesChanged } from "@/lib/studio/article-library";
+import { invalidateStudioQuotaCache } from "@/lib/billing/use-studio-quota";
 import {
   isWriterJobActive,
   summarizeWriterJob,
@@ -23,10 +24,20 @@ const endpoint = "/api/writer-workspace/jobs";
  * flashing for 5-7 seconds when opening an already-started or completed article from the list.
  */
 const recentJobSummaries = new Map<string, WriterJobSummary>();
+const quotaNotifiedProjectIds = new Set<string>();
 
 function rememberSummary(summary: WriterJobSummary | null | undefined) {
   if (!summary?.projectId) return;
+  const prev = recentJobSummaries.get(summary.projectId);
   recentJobSummaries.set(summary.projectId, summary);
+  if (
+    summary.quotaCharged &&
+    !prev?.quotaCharged &&
+    !quotaNotifiedProjectIds.has(summary.projectId)
+  ) {
+    quotaNotifiedProjectIds.add(summary.projectId);
+    invalidateStudioQuotaCache();
+  }
   if (recentJobSummaries.size > 200) {
     const oldest = recentJobSummaries.keys().next().value;
     if (oldest !== undefined) recentJobSummaries.delete(oldest);
