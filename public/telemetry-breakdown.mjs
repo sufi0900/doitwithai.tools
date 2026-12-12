@@ -443,9 +443,32 @@ function wireControls() {
     const host = $(id);
     if (host) observer.observe(host, { childList: true });
   }
+  for (const tabBtn of document.querySelectorAll("[data-api-tab]")) {
+    tabBtn.addEventListener("click", () => {
+      if (latestTelemetry) setTimeout(renderAllBreakdowns, 0);
+    });
+  }
   window.addEventListener("hashchange", () => {
     if (latestTelemetry) setTimeout(renderAllBreakdowns, 0);
   });
+  // Fallback if dashboard.mjs completed its initial fetch before this module attached
+  setTimeout(async () => {
+    if (latestTelemetry) return;
+    try {
+      const daysEl = document.getElementById("days");
+      const days = daysEl && "value" in daysEl && daysEl.value ? daysEl.value : "7";
+      const res = await nativeFetch(`/api/overview?days=${encodeURIComponent(days)}`, { credentials: "same-origin" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.telemetry) {
+        latestTelemetry = data.telemetry;
+        latestMode = data.mode || "live";
+        renderAllBreakdowns();
+      }
+    } catch {
+      // Ignore fallback fetch errors
+    }
+  }, 900);
 }
 
 if (document.readyState === "loading") {

@@ -4,6 +4,8 @@ const paths = {
   "/": ["index.html", "text/html;charset=utf-8"],
   "/dashboard.css": ["dashboard.css", "text/css;charset=utf-8"],
   "/dashboard.mjs": ["dashboard.mjs", "text/javascript;charset=utf-8"],
+  "/telemetry-breakdown.css": ["telemetry-breakdown.css", "text/css;charset=utf-8"],
+  "/telemetry-breakdown.mjs": ["telemetry-breakdown.mjs", "text/javascript;charset=utf-8"],
 };
 const assets = Object.fromEntries(await Promise.all(
   Object.entries(paths).map(async ([pathname, [file, type]]) => [
