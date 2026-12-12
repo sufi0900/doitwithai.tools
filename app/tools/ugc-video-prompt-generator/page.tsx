@@ -1,92 +1,116 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import UgcVideoPromptClient from "@/features/ugc-video-prompt-generator/UgcVideoPromptClient";
-import ToolResources from "@/features/tool-catalog/ToolResources";
 
 const pageUrl = "https://doitwithai.tools/tools/ugc-video-prompt-generator";
+const title =
+  "Free UGC Ad & AI Text-to-Video Prompt Generator | Veo 3.1, Kling 3.0, Runway & Suno";
 const description =
-  "Generate scene-by-scene UGC ad scripts, cinematic Sora and Runway text-to-video prompts, and Suno background audio prompts with camera and lighting controls.";
+  "Generate 4-scene 30-second UGC ad scripts, shot-by-shot text-to-video prompts for Google Veo 3.1, Kling 3.0, Runway, and Sora, negative guardrails, and vocal-safe Suno audio prompts.";
 const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
-  title: "UGC Ad, Sora Video & Audio Prompt Studio",
-  category: "Content Writing · AI Video & UGC",
-  ctaText: "Script. Prompt. Produce.",
-  features: "4-Scene UGC Storyboard,Sora & Runway Prompts,Suno Audio Builder",
+  title: "UGC & AI Video Prompt Studio",
+  category: "AI Video & UGC · 4-Scene Storyboard",
+  ctaText: "Script. Prompt. Produce Ads Fast.",
+  features: "4-Scene UGC Storyboard,Veo / Kling / Runway Prompts,Suno Audio + Guardrails",
 })}`;
 
 export const metadata: Metadata = {
-  title: "Free UGC Ad, Sora Video & Text-to-Video Prompt Generator",
+  title,
   description,
+  keywords: [
+    "ugc video ad prompt generator free",
+    "ai text to video prompt builder 2026",
+    "google veo 3.1 kling 3.0 runway prompt generator",
+    "30 second tiktok reels ugc storyboard maker",
+    "suno vocal safe background music prompt",
+    "ai product b-roll camera movement prompts",
+    "sora veo ugc ad script template",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
-    title: "Free UGC Ad, Sora Video & Text-to-Video Prompt Generator",
-    description,
-    url: pageUrl,
     type: "website",
-    images: [{ url: image, width: 1200, height: 630 }],
+    url: pageUrl,
+    title,
+    description,
+    siteName: "Do It With AI Tools",
+    images: [{ url: image, width: 1200, height: 630, alt: title }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free UGC Ad, Sora Video & Text-to-Video Prompt Generator",
+    title,
     description,
     images: [image],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
 
 const faqs = [
-  [
-    "Which tool is capable of generating videos from textual prompts?",
-    "Leading AI tools capable of generating high-definition videos directly from textual prompts include OpenAI Sora, Google Veo 2, Runway Gen-3 Alpha, Kling AI, Luma Dream Machine, and Hailuo Minimax. Our prompt generator formats camera lenses, lighting, motion physics, and aspect ratios specifically for these text-to-video models.",
-  ],
-  [
-    "What makes a high-converting UGC ad prompt and script?",
-    "Effective User-Generated Content (UGC) ads follow a 4-part 30-second structure: a 0–3 second pattern-interrupt visual and spoken hook, a 3–10 second relatable problem statement, a 10–22 second product demonstration showing tangible proof, and a 22–30 second direct call to action.",
-  ],
-  [
-    "How should I structure a prompt for OpenAI Sora, Runway Gen-3, or Google Veo?",
-    "Always order your text-to-video prompt across five distinct layers: (1) Aspect Ratio & Shot Framing, (2) Subject & Physical Action, (3) Camera Lens & Movement (such as '35mm anamorphic slow dolly push-in'), (4) Lighting & Atmosphere, and (5) Physics & Texture Guardrails.",
-  ],
-  [
-    "Why does this tool also generate a Suno v4 / Udio audio prompt?",
-    "Short-form UGC ads and AI video clips perform significantly better with custom, royalty-free background music that leaves a clean midrange vocal pocket for spoken voiceovers without triggering platform copyright claims.",
-  ],
-  [
-    "How do I prevent warped hands or garbled screen text in AI video generators?",
-    "Copy the Negative Prompt Guardrails included in every generated pack above and avoid asking video diffusion models to render dense small typography; instead, generate clean B-roll motion and overlay crisp UI text during editing.",
-  ],
-  [
-    "Can I export the entire 4-scene storyboard for my creative team?",
-    "Yes, click 'Download .MD Storyboard' or 'Copy Full Prompt Pack' above to save the master video prompt, negative guardrails, Suno audio prompt, and all four timed UGC scenes.",
-  ],
-];
-
-const VIDEO_PROMPTS = [
   {
-    title: "1. Universal Text-to-Video Formula (Sora / Veo / Runway)",
-    badge: "Text-to-Video",
-    prompt: `[Aspect Ratio: 9:16 or 16:9] [Shot Type & Lens: e.g., 35mm medium tracking shot] of [Subject performing specific physical action] in [Detailed environment]. Lighting: [e.g., soft golden hour rim light with volumetric haze]. Camera Motion: [e.g., smooth gimbal push-in at 24fps, shallow depth of field f/1.8, physically accurate reflections].`,
+    question: "Which AI tools generate realistic UGC and B-roll videos from text prompts in 2026?",
+    answer:
+      "Leading engines include Google Veo 3.1 (native synchronized dialogue and room tone), Kling 3.0 (multi-shot prompt grammar and product-handling B-roll), Runway Gen-4.5 / Gen-3 (precise camera control), Seedance (long single takes), Luma Ray, and Sora. Our studio formats lenses, lighting, and motion physics cleanly across all of them.",
   },
   {
-    title: "2. 30-Second Direct-Response UGC Ad Script Prompt",
-    badge: "UGC Ad Script",
-    prompt: `Write a 30-second TikTok/Reels UGC ad script for [Product/App] targeting [Target Audience]. Break it into 4 timed rows (0-3s Hook, 3-10s Pain Point, 10-22s Visual Proof, 22-30s CTA) with exact spoken dialogue in Column A and matching AI B-roll video prompts in Column B.`,
+    question: "What makes a high-converting 30-second UGC ad storyboard?",
+    answer:
+      "Winning direct-response UGC ads follow a 4-scene arc: a 0–3 second visual and spoken pattern-interrupt hook (readable even muted), a 3–10 second relatable problem moment, a 10–22 second tangible product demonstration, and a 22–30 second single clear call to action.",
+  },
+  {
+    question: "How should I structure a shot-by-shot text-to-video prompt so the product doesn't morph?",
+    answer:
+      "Describe one shot and one physical action per prompt across five layers: (1) Aspect Ratio & Shot Framing, (2) Subject & Action, (3) Invariant Product Details repeated verbatim (shape, color, label), (4) Camera Lens & Movement, and (5) Lighting & Environment.",
+  },
+  {
+    question: "Why does this studio also generate a Suno / Udio background audio prompt?",
+    answer:
+      "Short-form UGC ads need subtle, royalty-free backing tracks that leave a clean midrange vocal pocket for spoken dialogue without triggering TikTok, Meta, or YouTube copyright claims.",
+  },
+  {
+    question: "How do I avoid warped hands or garbled on-screen text in AI video clips?",
+    answer:
+      "Apply the Negative Prompt Guardrails included in every generated pack and avoid asking video models to render small UI typography; generate clean motion B-roll instead and add crisp captions inside TikTok/Meta safe zones during editing.",
+  },
+  {
+    question: "Which aspect ratio should I pick for TikTok, Reels, YouTube, and LinkedIn ads?",
+    answer:
+      "Select 9:16 vertical for TikTok, Instagram Reels, and YouTube Shorts, 16:9 widescreen for YouTube pre-roll and landing-page hero loops, and 1:1 or 4:5 for Meta and LinkedIn feed placements.",
+  },
+  {
+    question: "How many takes should I generate per scene before assembling an ad?",
+    answer:
+      "Generate 2–4 takes per individual shot and keep only the takes where product geometry, lighting, and hand physics stay completely accurate—then splice your winning takes together.",
+  },
+  {
+    question: "Can I export the entire 4-scene UGC storyboard and audio prompt for my team?",
+    answer:
+      "Yes. Click Download .MD Storyboard or Copy Full Prompt Pack to save the master video prompt, negative guardrails, Suno music prompt, and all four timed UGC scenes.",
   },
 ];
-
-const prose = "mt-4 text-sm leading-8 text-slate-600 dark:text-slate-300";
 
 export default function UgcVideoPromptGeneratorPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "UGC Ad, Sora Video & Text-to-Video Prompt Studio",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools UGC Ad & Text-to-Video Prompt Studio",
         alternateName: [
-          "UGC Prompt Generator",
-          "Sora Prompts Generator",
-          "Text-to-Video Prompt Generator",
-          "Suno Prompt Generator",
+          "UGC Video Prompt Generator",
+          "Veo, Kling, Runway & Sora Prompt Builder",
+          "30-Second UGC Ad Storyboard & Suno Audio Studio",
         ],
         url: pageUrl,
         description,
@@ -97,72 +121,71 @@ export default function UgcVideoPromptGeneratorPage() {
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       },
       {
-        "@type": "HowTo",
-        name: "How to Generate UGC Ad Scripts and Sora Text-to-Video Prompts",
-        description:
-          "Create a 4-scene UGC storyboard, text-to-video prompts, and Suno music prompts in 4 steps.",
-        step: [
-          {
-            "@type": "HowToStep",
-            position: 1,
-            name: "Describe your product offer and target audience",
-            text: "Enter your product, app, or video concept along with the main pain point your audience wants to solve.",
-          },
-          {
-            "@type": "HowToStep",
-            position: 2,
-            name: "Select your target AI video engine and aspect ratio",
-            text: "Choose OpenAI Sora, Google Veo 2, Runway Gen-3, Kling AI, or TikTok/Reels UGC in 9:16, 16:9, or 1:1.",
-          },
-          {
-            "@type": "HowToStep",
-            position: 3,
-            name: "Customize camera lens, lighting, and Suno audio mood",
-            text: "Set your camera movement, lighting atmosphere, and background music BPM/style.",
-          },
-          {
-            "@type": "HowToStep",
-            position: 4,
-            name: "Copy or download your 4-scene storyboard",
-            text: "Copy the Master Video Prompt, Suno Audio Prompt, and 4-scene UGC script + B-roll pack or download as Markdown.",
-          },
-        ],
-      },
-      {
-        "@type": "FAQPage",
-        mainEntity: faqs.map(([question, answer]) => ({
-          "@type": "Question",
-          name: question,
-          acceptedAnswer: { "@type": "Answer", text: answer },
-        })),
-      },
-      {
         "@type": "BreadcrumbList",
         itemListElement: [
           { name: "Home", item: "https://doitwithai.tools" },
           { name: "Tools", item: "https://doitwithai.tools/tools" },
           {
-            name: "UGC Ad, Sora Video & Text-to-Video Prompt Generator",
+            name: "Content & Video Studio",
+            item: "https://doitwithai.tools/tools",
+          },
+          {
+            name: "UGC Ad & Text-to-Video Prompt Generator",
             item: pageUrl,
           },
-        ].map((s, i) => ({ "@type": "ListItem", position: i + 1, ...s })),
+        ].map((item, i) => ({ "@type": "ListItem", position: i + 1, ...item })),
+      },
+      {
+        "@type": "HowTo",
+        name: "How to Build a 4-Scene UGC Ad Storyboard & AI Text-to-Video Prompt Pack",
+        description:
+          "Structure your product hook, camera optics, lighting, negative guardrails, and Suno music prompt into a downloadable storyboard in three steps.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Enter your product offer, target audience, and core pain point",
+            text: "Describe what you are promoting and the relatable problem that stops viewers from scrolling in the first 3 seconds.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Choose video engine, aspect ratio, camera motion, and audio mood",
+            text: "Pick 9:16, 16:9, or 1:1 framing, select Veo, Kling, Runway, or Sora styling, and dial in lens, lighting, and Suno BPM.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Copy or download your 4-scene Markdown storyboard",
+            text: "Export the master text-to-video prompt, negative guardrails, Suno audio prompt, and 4 timed UGC scenes.",
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.question,
+          acceptedAnswer: { "@type": "Answer", text: f.answer },
+        })),
       },
     ],
   };
 
   return (
-    <>
+    <main className="bg-white text-slate-900 dark:bg-[#0F1523] dark:text-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
+
       <ToolLandingHero
         slug="ugc-video-prompt-generator"
         title="UGC Ad, Sora Video & Text-to-Video Prompt Studio"
-        description="Build high-converting 4-scene UGC ad scripts , cinematic OpenAI Sora , Google Veo 2 , and Runway Gen-3 text-to-video prompts, plus synchronized Suno v4 background music prompts in seconds."
-        categoryLabel="CONTENT & VIDEO STUDIO"
+        description="Build high-converting 4-scene UGC ad scripts, cinematic Google Veo, Kling, Runway, and Sora text-to-video prompts, plus synchronized Suno background music prompts in seconds."
+        categoryLabel="Content & Video Studio"
         categoryHref="/tools"
         workspaceId="tool-studio-workspace"
       >
@@ -171,149 +194,294 @@ export default function UgcVideoPromptGeneratorPage() {
         </div>
       </ToolLandingHero>
 
-      <div className="mx-auto max-w-6xl space-y-20 px-4 py-16 sm:px-6 lg:px-8">
-        {/* 50-WORD QUICK ANSWER */}
-        <section className="rounded-3xl border border-slate-200 bg-slate-50/70 p-7 dark:border-slate-800 dark:bg-slate-900/80">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#4662df] dark:text-blue-300">
-            Quick Answer · Text-to-Video Tools
-          </p>
-          <h2 className="mt-2 text-2xl font-black sm:text-3xl">
-            Which Tool Is Capable of Generating Videos from Textual Prompts?
-          </h2>
-          <p className={prose}>
-            The top AI tools capable of generating realistic videos from textual
-            prompts in 2026 are <strong>OpenAI Sora</strong>,{" "}
-            <strong>Google Veo 2</strong>, <strong>Runway Gen-3 Alpha</strong>,{" "}
-            <strong>Kling AI</strong>, and <strong>Luma Dream Machine</strong>.
-            To get broadcast-quality clips from any of these models, your prompt
-            must specify five parameters: shot framing, subject action, camera
-            movement, lighting atmosphere, and physical motion consistency.
-          </p>
-        </section>
-
-        {/* COMPARISON TABLE */}
-        <section>
-          <h2 className="text-3xl font-black">
-            Comparing Top Text-to-Video &amp; Audio AI Generators
-          </h2>
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-100 text-xs font-bold uppercase text-slate-700 dark:bg-slate-950 dark:text-slate-200">
-                <tr>
-                  <th className="px-4 py-3.5">AI Video / Audio Model</th>
-                  <th className="px-4 py-3.5">Core Strength</th>
-                  <th className="px-4 py-3.5">Best Prompt Tokens to Include</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-800 dark:bg-slate-900">
-                <tr>
-                  <td className="px-4 py-3.5 font-bold">OpenAI Sora &amp; Google Veo 2</td>
-                  <td className="px-4 py-3.5">
-                    Cinematic multi-second world physics &amp; realistic lighting
-                  </td>
-                  <td className="px-4 py-3.5">
-                    35mm/85mm focal length, dolly/gimbal tracking, volumetric light
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3.5 font-bold">Runway Gen-3 Alpha</td>
-                  <td className="px-4 py-3.5">
-                    Precise camera motion control &amp; image-to-video keyframes
-                  </td>
-                  <td className="px-4 py-3.5">
-                    Explicit camera direction first (e.g., &quot;Low angle tracking shot:&quot;)
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3.5 font-bold">Kling AI &amp; Luma Dream Machine</td>
-                  <td className="px-4 py-3.5">
-                    Fast 9:16 vertical B-roll &amp; product macro movement
-                  </td>
-                  <td className="px-4 py-3.5">
-                    Handheld iPhone POV, natural facial expressions, 60fps pan
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3.5 font-bold">Suno v4 &amp; Udio</td>
-                  <td className="px-4 py-3.5">
-                    Royalty-free backing tracks &amp; sonic branding
-                  </td>
-                  <td className="px-4 py-3.5">
-                    Exact BPM, genre tags, and &quot;instrumental only, vocal-safe midrange&quot;
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p className={prose}>
-            Need full spoken scripts or platform captions next? Pair this prompt
-            studio with our{" "}
-            <Link
-              href="/tools/short-form-video-script-generator"
-              className="font-semibold text-[#4662df] underline dark:text-blue-300"
-            >
-              Short-Form Video Script Generator
-            </Link>
-            ,{" "}
-            <Link
-              href="/tools/tiktok-script-caption-generator"
-              className="font-semibold text-[#4662df] underline dark:text-blue-300"
-            >
-              TikTok Script &amp; SEO Caption Studio
-            </Link>
-            , and{" "}
-            <Link
-              href="/prompts"
-              className="font-semibold text-[#4662df] underline dark:text-blue-300"
-            >
-              952+ AI Prompts Library
-            </Link>
-            .
-          </p>
-        </section>
-
-        {/* PROMPTS */}
-        <section>
-          <h2 className="text-3xl font-black">
-            Copy-Paste Templates for Text-to-Video &amp; UGC Ads
-          </h2>
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
-            {VIDEO_PROMPTS.map((item) => (
-              <article
-                key={item.title}
-                className="rounded-3xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900"
-              >
-                <span className="inline-block rounded-full bg-blue-500/10 px-3 py-1 text-xs font-bold text-[#4662df] dark:text-blue-300">
-                  {item.badge}
-                </span>
-                <h3 className="mt-3 text-lg font-bold">{item.title}</h3>
-                <pre className="mt-3 whitespace-pre-wrap rounded-2xl bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-200">
-                  {item.prompt}
-                </pre>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* FAQS */}
-        <section>
-          <h2 className="text-3xl font-black">
-            Frequently Asked Questions: UGC &amp; Text-to-Video Prompts
-          </h2>
-          <div className="mt-7 divide-y divide-slate-200 rounded-3xl border border-slate-200 px-6 dark:divide-slate-800 dark:border-slate-800">
-            {faqs.map(([q, a]) => (
-              <details key={q} className="py-5" open>
-                <summary className="cursor-pointer text-base font-bold leading-7">
-                  {q}
-                </summary>
-                <p className={prose}>{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <ToolResources slug="ugc-video-prompt-generator" />
-      </div>
-    </>
+      <ToolSupportSections
+        slug="ugc-video-prompt-generator"
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          eyebrow: "50-Word AEO Quick Answer",
+          heading: "How do you write AI video prompts that look shot, not generated?",
+          body: "Write one shot and one physical action per prompt across five layers: Aspect Ratio & Framing, Subject Action, Invariant Product Details (shape, color, label), Camera Lens & Movement, and Natural Lighting. Pairing 4 timed UGC scenes (0–3s Hook to 22–30s CTA) with vocal-safe Suno audio prevents product morphing and lifts retention.",
+        }}
+        workflow={{
+          eyebrow: "3-Step Video Ad Production Workflow",
+          heading: "Go from product offer to 4-scene storyboard & audio prompt",
+          intro:
+            "Replace $150–$500 creator wait times during creative testing—draft shot-by-shot UGC hooks, product B-roll, and backing audio in one pass.",
+          steps: [
+            {
+              num: "01",
+              title: "Lock Offer, Pain & Hook",
+              body: "Define your product, target viewer, and the 0–3 second visual pattern-interrupt that makes sense even with sound off.",
+            },
+            {
+              num: "02",
+              title: "Tune Engine, Camera & Lighting",
+              body: "Match 9:16, 16:9, or 1:1 framing with handheld iPhone POV or 35mm gimbal push-in, kitchen-counter daylight, and Suno BPM.",
+            },
+            {
+              num: "03",
+              title: "Export .MD Storyboard Pack",
+              body: "Copy individual shot prompts, negative guardrails, and vocal-safe music cues—or download the full 4-scene Markdown brief.",
+            },
+          ],
+        }}
+        differentiators={{
+          eyebrow: "Built for Direct-Response Creative Testing",
+          heading: "Shot-by-shot discipline with product consistency & audio cues",
+          intro:
+            "Most AI video clips fail because prompts cram an entire 30-second commercial into one sentence—this studio splits every beat cleanly.",
+          items: [
+            {
+              title: "4-Scene Timed UGC Storyboard",
+              body: "Maps 0–3s Hook, 3–10s Pain Point, 10–22s Tangible Proof, and 22–30s CTA with matched dialogue and B-roll prompts.",
+              accent: "blue",
+            },
+            {
+              title: "Engine-Aware Camera & Motion Tokens",
+              body: "Formats explicit lens, tracking motion, lighting, and negative physics guardrails tuned for Veo 3.1, Kling 3.0, Runway, and Sora.",
+              accent: "emerald",
+            },
+            {
+              title: "Vocal-Safe Suno / Udio Audio Pack",
+              body: "Generates royalty-free backing track prompts with exact BPM and an uncluttered midrange pocket so voiceovers stay crisp.",
+              accent: "orange",
+            },
+          ],
+        }}
+        comparisonTable={{
+          eyebrow: "2026 AI Video & Audio Model Matrix",
+          heading: "Google Veo 3.1 vs. Kling 3.0 vs. Runway vs. Seedance vs. Suno",
+          intro:
+            "Pick the strongest generation engine for each shot in your 4-scene storyboard rather than forcing one model to do everything.",
+          headers: [
+            "Model / Engine",
+            "Best Shot Type",
+            "Native Audio?",
+            "Key Prompt Strength",
+          ],
+          rows: [
+            [
+              "Google Veo 3.1",
+              "Talking-to-camera UGC hooks & dialogue",
+              "Yes (always-on synced speech & SFX)",
+              "Natural room tone, lip sync & clip extension",
+            ],
+            [
+              "Kling 3.0 Pro",
+              "Product-handling B-roll & multi-shot beats",
+              "Optional / B-roll focused",
+              "Shot-by-shot durations & reference stills",
+            ],
+            [
+              "Runway Gen-4.5 / Gen-3",
+              "Precision camera pans & hero product loops",
+              "Silent (pair with Suno)",
+              "Explicit camera direction first & keyframes",
+            ],
+            [
+              "Seedance & Luma Ray",
+              "Long single takes & fast draft volume",
+              "Silent / draft-first",
+              "Rapid hook iteration & B-roll variants",
+            ],
+            [
+              "Suno v4 & Udio",
+              "Royalty-free UGC backing tracks",
+              "Audio-native",
+              "Exact BPM + 'instrumental, vocal-safe midrange'",
+            ],
+          ],
+        }}
+        guidance={{
+          eyebrow: "2026 AI UGC & Video Prompt Playbook",
+          heading: "Best Practices vs. Common AI Video Ad Mistakes",
+          practicesTitle: "How to Ship Believable, High-Converting Video Ads",
+          practices: [
+            {
+              title: "Repeat invariant product details in every single shot prompt",
+              body: "Re-state exact bottle shape, color, and label placement in Shots 1 through 4 so the product stays identical across cuts.",
+            },
+            {
+              title: "Design the first 2 seconds to hook even with sound muted",
+              body: "Pair a physical motion cue (pouring, peeling, before/after reveal) with bold caption overlays kept inside TikTok/Meta safe zones.",
+            },
+            {
+              title: "Use casual, natural lighting for authentic UGC energy",
+              body: "Prompts like 'handheld iPhone selfie in bright kitchen daylight' outperform overly glossy studio CGI on paid social feeds.",
+            },
+          ],
+          mistakesTitle: "Common Mistakes to Avoid",
+          mistakes: [
+            "Asking a text-to-video model to render dense small app UI text instead of adding clean captions in your video editor.",
+            "Cramming three scene transitions into one 5-second prompt, which causes morphing objects and broken physics.",
+            "Using loud lyric-heavy music tracks that fight your spoken voiceover or trigger paid-ad copyright takedowns.",
+            "Skipping platform compliance—always disclose synthetic actors where ad platform policies or local rules require it.",
+          ],
+          internalGuideHref: "/guides",
+          internalGuideLabel: "Read Video Marketing & Creative Testing Guides",
+        }}
+        useCases={{
+          eyebrow: "Who Uses UGC & Text-to-Video Prompt Studio",
+          heading: "6 High-Velocity Video Workflows for Brands & Performance Teams",
+          items: [
+            {
+              title: "Paid Social Hook Testing (Meta & TikTok)",
+              body: "Spin 5 different 0–3 second visual hooks around the same winning product demo to cut CPA faster.",
+            },
+            {
+              title: "DTC E-Commerce Product B-Roll",
+              body: "Generate macro texture reveals, unboxing beats, and lifestyle countertop clips for Kling 3.0 or Runway.",
+            },
+            {
+              title: "SaaS Feature Launch Teasers",
+              body: "Combine 16:9 cinematic problem-state B-roll with crisp screen-recorded product demos and custom Suno tracks.",
+            },
+            {
+              title: "Creator Briefs & Agency Storyboards",
+              body: "Export a clean 4-scene Markdown storyboard to align human UGC creators or in-house editors before filming.",
+            },
+            {
+              title: "YouTube Shorts & Reels Repurposing",
+              body: "Turn written blog tips into 30-second vertical visual stories with matched spoken pacing and safe-zone cues.",
+            },
+            {
+              title: "Landing Page Ambient Hero Loops",
+              body: "Craft seamless 16:9 subtle-motion hero loops with shallow depth of field and zero distracting camera shake.",
+            },
+          ],
+        }}
+        studioPromo={{
+          badge: "MY DIY STUDIO WORKFLOW",
+          headline:
+            "Turn every authority blog post into short videos, threads & ads",
+          description:
+            "Draft high-converting articles in AI Content Writer Studio, then repurpose your top takeaways into TikTok/Reels UGC storyboards, LinkedIn carousels, and multi-channel campaigns inside Social Studio.",
+          primaryHref: "/studio/social",
+          primaryLabel: "Open Social & Video Studio",
+          secondaryHref: "/studio/writer",
+          secondaryLabel: "Open AI Content Writer Studio",
+          highlights: [
+            "Extract winning hooks and proof points directly from your Brand DNA",
+            "Generate platform-ready scripts for TikTok, Reels, YouTube, and LinkedIn",
+            "Pair video ad concepts with custom thumbnails and Infographic Studio visuals",
+          ],
+          quickLinks: [
+            { href: "/studio/social", label: "Social Studio" },
+            { href: "/studio/writer", label: "AI Content Writer" },
+            { href: "/studio/infographics", label: "Infographic Studio" },
+          ],
+        }}
+        relatedTools={{
+          heading: "6 Related Free Video, Script & Visual Prompt Tools",
+          items: [
+            {
+              slug: "short-form-video-script-generator",
+              label: "Short-Form Video Script Generator",
+              why: "Write tight 30–60 second spoken scripts for Reels, TikTok, and YouTube Shorts.",
+            },
+            {
+              slug: "tiktok-script-caption-generator",
+              label: "TikTok Script & SEO Caption Studio",
+              why: "Pair your 9:16 UGC clips with keyword-rich TikTok captions and searchable hooks.",
+            },
+            {
+              slug: "blog-to-video-script",
+              label: "Blog to Video Script",
+              why: "Convert any existing blog URL into a paced ~150 WPM video script with B-roll cues.",
+            },
+            {
+              slug: "ai-art-image-prompt-generator",
+              label: "AI Art & 8K Photo Prompt Generator",
+              why: "Generate consistent first-frame reference stills to feed into Kling, Veo, or Runway.",
+            },
+            {
+              slug: "youtube-title-thumbnail-optimizer",
+              label: "YouTube Title & Thumbnail Optimizer",
+              why: "Sharpen your title and thumbnail contrast before publishing longer video campaigns.",
+            },
+            {
+              slug: "social-media-video-thumbnail-grabber",
+              label: "Video Thumbnail Grabber",
+              why: "Inspect full-resolution competitor thumbnails to study winning hook framing.",
+            },
+          ],
+        }}
+        promptCards={{
+          heading: "Ready-Made AI Prompt Packs",
+          items: [
+            {
+              badge: "VIDEO & UGC SCRIPT PROMPTS",
+              title: "YouTube Shorts, Reels & UGC Hook Prompt Pack",
+              desc: "High-retention 0–3 second visual hooks, spoken pacing formulas, and direct-response CTA templates.",
+              image: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
+              snippet:
+                "Write 5 distinct 3-second UGC visual+spoken hooks for [Product] targeting [Audience]: 1 contrarian, 1 before/after, 1 POV demo, 1 stat-led, 1 mistake...",
+              href: "/prompts/youtube-shorts-video-script-prompts",
+              cta: "Open Video Script Prompts",
+            },
+            {
+              badge: "87 REPURPOSING PROMPTS",
+              title: "Blog-to-Video & Multi-Channel Repurposing Prompts",
+              desc: "Turn existing articles, customer reviews, and product pages into repeatable 30-second video ad angles.",
+              image: "/prompts/content-repurposing-prompts-hero-v2.webp",
+              snippet:
+                "Extract 3 direct-response UGC ad concepts from these verified customer reviews, including spoken dialogue and 9:16 B-roll shots...",
+              href: "/prompts/content-repurposing-prompts",
+              cta: "Open Repurposing Prompts",
+            },
+            {
+              badge: "77 INFOGRAPHIC & VISUAL PROMPTS",
+              title: "Reference Still & Visual Storyboard Prompt Library",
+              desc: "Build cohesive product reference frames and brand-matched visual beats for image-to-video workflows.",
+              image: "/prompts/on-page-seo-content-writing-prompts-hero-v2.webp",
+              snippet:
+                "Generate a photorealistic 9:16 reference still of [Product] on a sunlit marble kitchen counter, soft morning window light, 35mm f/2...",
+              href: "/prompts/infographic-data-visualization-prompts",
+              cta: "Open Visual Prompts",
+            },
+          ],
+        }}
+        guideCards={{
+          heading: "Editorial Guides & Playbooks",
+          items: [
+            {
+              category: "Video Repurposing · 7 Min Read",
+              title:
+                "What to Do After Keyword Research: Turning Top Articles Into Short-Form Video",
+              summary:
+                "How to pair search-backed written guides with 30-second vertical videos for multi-channel discovery.",
+              image: "/images/articles/what-to-do-after-keyword-research.jpg",
+              href: "/ai-seo",
+              cta: "Explore AI SEO Playbooks",
+              author: "Sufian Mustafa",
+            },
+            {
+              category: "Creative Testing · 8 Min Read",
+              title:
+                "How to Track Performance & Refresh Winning Content Across Channels",
+              summary:
+                "Identify your highest-converting topics and iterate fresh visual hooks before ad fatigue sets in.",
+              image: "/images/articles/check-google-keyword-rankings.jpg",
+              href: "/guides",
+              cta: "Read Editorial Guides",
+              author: "Sufian Mustafa",
+            },
+            {
+              category: "Video AI Stack · 6 Min Read",
+              title:
+                "Best Free Browser Video Prompt, Script & Audio Tools in 2026",
+              summary:
+                "Compare zero-signup studios for UGC storyboards, Veo/Kling prompts, and YouTube optimization.",
+              image: "/prompts/content-repurposing-prompts-hero-v2.webp",
+              href: "/ai-tools",
+              cta: "Browse AI Tool Reviews",
+              author: "Sufian Mustafa",
+            },
+          ],
+        }}
+        faqTitle="UGC Ad & Text-to-Video Prompt Studio FAQs"
+        faqs={faqs}
+      />
+    </main>
   );
 }

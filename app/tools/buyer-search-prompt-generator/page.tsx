@@ -1,90 +1,114 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import BuyerSearchPromptClient from "@/features/buyer-search-prompt-generator/BuyerSearchPromptClient";
-import ToolResources from "@/features/tool-catalog/ToolResources";
 
 const pageUrl = "https://doitwithai.tools/tools/buyer-search-prompt-generator";
+const title =
+  "Free AI Buyer Search & Commercial Prompt Generator | 4-Stage Product & SaaS GEO";
 const description =
-  "Generate 4 buyer search prompts across problem discovery, category comparisons, competitor alternatives, and product schema to win AI shopping citations.";
+  "Generate 4 funnel-mapped buyer search prompts across Problem Discovery, Category Shortlists, Competitor Versus Comparisons, and Product Schema Verification to win citations in ChatGPT Search, Perplexity, and Google AI Mode.";
 const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
-  title: "Free AI Buyer Search & Commercial Prompt Generator",
-  category: "Content Writing · Commercial & E-Commerce Prompts",
-  ctaText: "Map Buyers. Win Citations.",
-  features: "Generate 4 Buyer Prompts,Product Page AI Visibility,Buyer Persona Prompts",
+  title: "AI Buyer Search Prompt Generator",
+  category: "Commercial & Product SEO · 4 Funnel Stages",
+  ctaText: "Map Buyers. Win Commercial Citations.",
+  features: "4 Buyer Funnel Prompts,Product Page AI Visibility,Markdown & CSV Export",
 })}`;
 
 export const metadata: Metadata = {
-  title: "Free AI Buyer Search & Commercial Prompt Generator",
+  title,
   description,
+  keywords: [
+    "ai buyer search prompt generator free",
+    "commercial buyer persona prompt builder",
+    "bottom of funnel geo prompts chatgpt perplexity 2026",
+    "product page ai visibility schema audit",
+    "ecommerce and saas buyer journey prompts",
+    "competitor versus comparison prompt generator",
+    "ai shopping citation optimization tool",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
-    title: "Free AI Buyer Search & Commercial Prompt Generator",
-    description,
-    url: pageUrl,
     type: "website",
-    images: [{ url: image, width: 1200, height: 630 }],
+    url: pageUrl,
+    title,
+    description,
+    siteName: "Do It With AI Tools",
+    images: [{ url: image, width: 1200, height: 630, alt: title }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free AI Buyer Search & Commercial Prompt Generator",
+    title,
     description,
     images: [image],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
 
 const faqs = [
-  [
-    "How do I generate 4 buyer search prompts that cover the entire purchase journey?",
-    "Enter your product or service, buyer persona, pricing tier, primary pain point, competitors, and proof into the dashboard above to generate 4 structured prompts covering Problem-Aware Discovery, Category Shortlisting, Competitor Versus Evaluation, and Transactional Review Verification.",
-  ],
-  [
-    "How do I optimize product pages for AI visibility in ChatGPT Search, Perplexity, and Google AI Mode?",
-    "Keep your product name as the H1, state exact pricing and technical specifications in plain HTML tables, include a 50-word Quick Answer explaining who the product is best for, and embed valid Product or SoftwareApplication JSON-LD with Offer and review data.",
-  ],
-  [
-    "How do product reviews impact AI search visibility and buying recommendations?",
-    "Answer engines synthesize specific pros, cons, and use-case outcomes from verified customer reviews to decide which product fits a user's prompt constraints (such as budget, room size, or team workflow), making on-page review summaries essential for AI citations.",
-  ],
-  [
-    "How do I do AI prompt SEO research for e-commerce and SaaS websites?",
-    "Instead of targeting only 2-word head terms, test conversational buyer prompts that combine a persona, a constraint, a budget, and a pain point—then verify whether your product or comparison page directly answers each constraint.",
-  ],
-  [
-    "Can I use these prompts for creative technology writing and informational guides?",
-    "Yes—Stage #1 generates informational and problem-aware writing prompts for technology and educational guides, while Stages #2 through #4 transition readers into commercial comparisons and purchase-ready product pages.",
-  ],
-  [
-    "Which tool should I use next to verify the search intent of my buyer keywords?",
-    "Copy your target keywords into our Search Intent Checker to validate Informational, Commercial, and Transactional SERP signals, or group them into page clusters in our Keyword Clustering Tool.",
-  ],
-];
-
-const BUYER_TEMPLATES = [
   {
-    title: "1. ChatGPT & Claude Buyer Persona Research Prompt",
-    badge: "Buyer Persona",
-    prompt: `Act as a B2B & E-Commerce Buyer Psychologist. For [Product/Service] priced at [Price Tier] targeting [Ideal Buyer Persona], list the top 4 conversational search queries a buyer types into ChatGPT Search, Perplexity, and Google before purchasing—covering (1) Pain-Point Diagnosis, (2) Category Best-For Comparison, (3) Competitor Switching Cost, and (4) Review & Warranty Verification.`,
+    question: "How do I generate 4 buyer search prompts that cover the entire purchase journey?",
+    answer:
+      "Enter your product or service, ideal buyer persona, pricing tier, primary pain point, top competitors, and verified proof into the workspace above to generate 4 structured prompts covering Problem-Aware Discovery, Category Shortlisting, Competitor Versus Evaluation, and Transactional Review Verification.",
   },
   {
-    title: "2. Product Page AI Visibility & Schema Audit Prompt",
-    badge: "Product SEO & AEO",
-    prompt: `Audit this product page copy for [Product Name] so it earns citations in Google AI Overviews and Perplexity Shopping. Keep the product name as H1, write a natural SEO title and single-sentence meta description, build a 4-column HTML comparison table against [Competitors], and output valid Product JSON-LD with Offer and AggregateRating properties.`,
+    question: "How do I optimize product pages for AI visibility in ChatGPT Search, Perplexity, and Google AI Mode?",
+    answer:
+      "Keep your exact product name as the H1, state pricing and technical specs in plain HTML tables, open with a 50-word Quick Answer defining who the product is best for, and embed valid Product or SoftwareApplication JSON-LD with Offer and review data.",
+  },
+  {
+    question: "Why do bottom-of-funnel (BOFU) prompts matter so much for AI search in 2026?",
+    answer:
+      "Most B2B and commercial buyers use LLMs to narrow shortlists, compare trade-offs, and validate claims before contacting sales. Pages that answer multi-constraint BOFU queries—combining persona, budget, integration needs, and proof—earn high-converting citations even on competitive terms.",
+  },
+  {
+    question: "How do customer reviews affect AI shopping and SaaS recommendations?",
+    answer:
+      "Answer engines synthesize specific pros, cons, and verified use-case outcomes from customer reviews to check whether a product fits a buyer's exact constraints (such as team size, durability, or setup speed), making structured review summaries essential.",
+  },
+  {
+    question: "How is AI prompt SEO research different from traditional 2-word keyword research?",
+    answer:
+      "Traditional research targets short head terms like 'CRM software.' AI prompt SEO maps full conversational constraints—like 'Best lightweight CRM under $50/mo for a 5-person agency migrating from spreadsheets'—and ensures your page directly answers every constraint.",
+  },
+  {
+    question: "Can I use these 4 prompts for both SaaS and e-commerce stores?",
+    answer:
+      "Yes. Stage 1 builds problem-aware educational guides, Stage 2 structures 'Best For' category hubs, Stage 3 creates transparent 'X vs. Y' comparisons, and Stage 4 hardens product or pricing pages with SoftwareApplication or Product JSON-LD.",
+  },
+  {
+    question: "Can I export the generated buyer prompts for my content or SEO team?",
+    answer:
+      "Yes. Copy individual stage prompts or export the complete 4-stage buyer prompt pack to Markdown or CSV for sprint briefs, writer handoffs, and monthly GEO audits.",
+  },
+  {
+    question: "Which tool should I run next after generating my 4 buyer search prompts?",
+    answer:
+      "Validate live SERP intent in our Search Intent Checker, score your current LLM Share of Voice in the AI Brand Visibility Prompt Matrix, or generate a ready-to-publish 'X vs. Y' matrix in our Comparison Page Generator.",
   },
 ];
-
-const prose = "mt-4 text-sm leading-8 text-slate-600 dark:text-slate-300";
 
 export default function BuyerSearchPromptGeneratorPage() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication",
-        name: "Free AI Buyer Search & Commercial Prompt Generator",
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools Buyer Search & Commercial Prompt Generator",
         alternateName: [
           "Generate 4 Buyer Search Prompts",
-          "ChatGPT Buyer Persona Prompt Generator",
           "Product Page AI Visibility Prompt Generator",
           "E-Commerce & SaaS Commercial Prompt Studio",
         ],
@@ -97,72 +121,71 @@ export default function BuyerSearchPromptGeneratorPage() {
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       },
       {
-        "@type": "HowTo",
-        name: "How to Generate 4 Buyer Search Prompts for SEO and AI Shopping Visibility",
-        description:
-          "Create 4 funnel-mapped buyer search prompts and product page optimization checklists in 4 steps.",
-        step: [
-          {
-            "@type": "HowToStep",
-            position: 1,
-            name: "Enter your product or service and ideal buyer persona",
-            text: "Specify what you sell and the exact buyer role or customer segment you want to attract.",
-          },
-          {
-            "@type": "HowToStep",
-            position: 2,
-            name: "Add pricing tier, primary pain point, and top competitors",
-            text: "Include concrete pricing, the problem that triggers a search, and the alternatives buyers compare.",
-          },
-          {
-            "@type": "HowToStep",
-            position: 3,
-            name: "Include your verified proof or differentiator",
-            text: "Add lab specs, setup speed, warranty terms, or ROI benchmarks that set your offer apart.",
-          },
-          {
-            "@type": "HowToStep",
-            position: 4,
-            name: "Copy your 4 buyer search prompts and export to Markdown or CSV",
-            text: "Use the 4 generated prompts across your problem guides, comparison pages, 'vs' pages, and product schema.",
-          },
-        ],
-      },
-      {
-        "@type": "FAQPage",
-        mainEntity: faqs.map(([question, answer]) => ({
-          "@type": "Question",
-          name: question,
-          acceptedAnswer: { "@type": "Answer", text: answer },
-        })),
-      },
-      {
         "@type": "BreadcrumbList",
         itemListElement: [
           { name: "Home", item: "https://doitwithai.tools" },
           { name: "Tools", item: "https://doitwithai.tools/tools" },
           {
+            name: "Commercial & Product SEO",
+            item: "https://doitwithai.tools/tools",
+          },
+          {
             name: "AI Buyer Search & Commercial Prompt Generator",
             item: pageUrl,
           },
-        ].map((s, i) => ({ "@type": "ListItem", position: i + 1, ...s })),
+        ].map((item, i) => ({ "@type": "ListItem", position: i + 1, ...item })),
+      },
+      {
+        "@type": "HowTo",
+        name: "How to Generate 4 Buyer Search Prompts for SEO and AI Shopping Visibility",
+        description:
+          "Map your product, buyer persona, pricing tier, and competitors into 4 funnel-stage commercial prompts in three steps.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Define product, buyer persona, pricing tier, and pain point",
+            text: "Enter your offer, target customer role, price point, and the core problem triggering a purchase search.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Add top competitors and your verified proof point",
+            text: "Include the rival tools or products buyers compare alongside concrete metrics, warranties, or lab specs.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Copy or export all 4 buyer prompts to Markdown or CSV",
+            text: "Use the 4 funnel prompts to brief problem guides, category hubs, 'X vs. Y' comparisons, and product JSON-LD pages.",
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.question,
+          acceptedAnswer: { "@type": "Answer", text: f.answer },
+        })),
       },
     ],
   };
 
   return (
-    <>
+    <main className="bg-white text-slate-900 dark:bg-[#0F1523] dark:text-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
+
       <ToolLandingHero
         slug="buyer-search-prompt-generator"
         title="Free AI Buyer Search & Commercial Prompt Generator"
         description="Instantly generate 4 buyer search prompts mapped across Problem Discovery, Category Shortlists, Competitor Versus Comparisons, and Transactional Product Schema so your e-commerce and SaaS pages earn high-intent citations in Google AI Mode, ChatGPT Search, and Perplexity."
-        categoryLabel="COMMERCIAL & PRODUCT SEO"
+        categoryLabel="Commercial & Product SEO"
         categoryHref="/tools"
         workspaceId="tool-studio-workspace"
       >
@@ -171,153 +194,288 @@ export default function BuyerSearchPromptGeneratorPage() {
         </div>
       </ToolLandingHero>
 
-      <div className="mx-auto max-w-6xl space-y-20 px-4 py-16 sm:px-6 lg:px-8">
-        {/* 50-WORD QUICK ANSWER */}
-        <section className="rounded-3xl border border-slate-200 bg-slate-50/70 p-7 dark:border-slate-800 dark:bg-slate-900/80">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#4662df] dark:text-blue-300">
-            Quick Answer · Buyer Search Prompts &amp; Product AI Visibility
-          </p>
-          <h2 className="mt-2 text-2xl font-black sm:text-3xl">
-            How to Generate 4 Buyer Search Prompts for E-Commerce &amp; SaaS SEO
-          </h2>
-          <p className={prose}>
-            To capture commercial buyers across Google and AI answer engines,
-            map every product to <strong>4 buyer search prompts</strong>:{" "}
-            <strong>(1) Pain-Point Diagnosis</strong> (informational root
-            cause), <strong>(2) Persona &amp; Budget Shortlist</strong>{" "}
-            (comparison table), <strong>(3) Competitor Versus Switch</strong>{" "}
-            (head-to-head trade-offs), and{" "}
-            <strong>(4) Transactional Review &amp; Schema Verification</strong>{" "}
-            (pricing, warranty, and <code>Product</code> JSON-LD).
-          </p>
-        </section>
-
-        {/* COMPARISON TABLE */}
-        <section>
-          <h2 className="text-3xl font-black">
-            The 4 Buyer Search Stages: Intent, Prompt Structure &amp; Page Target
-          </h2>
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-100 text-xs font-bold uppercase text-slate-700 dark:bg-slate-950 dark:text-slate-200">
-                <tr>
-                  <th className="px-4 py-3.5">Buyer Stage</th>
-                  <th className="px-4 py-3.5">Conversational Buyer Query Pattern</th>
-                  <th className="px-4 py-3.5">Target Page &amp; Schema Asset</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-800 dark:bg-slate-900">
-                <tr>
-                  <td className="px-4 py-3.5 font-bold">
-                    1. Problem Discovery
-                  </td>
-                  <td className="px-4 py-3.5">
-                    &ldquo;How do [Persona] fix [Pain Point] without [Cost/Risk]?&rdquo;
-                  </td>
-                  <td className="px-4 py-3.5">
-                    Educational Guide + 50-word Answer + <code>FAQPage</code>
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3.5 font-bold">
-                    2. Category Shortlist
-                  </td>
-                  <td className="px-4 py-3.5">
-                    &ldquo;Best [Category] for [Persona] under [Price] in 2026&rdquo;
-                  </td>
-                  <td className="px-4 py-3.5">
-                    Category Hub + HTML Specs Table + <code>ItemList</code>
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3.5 font-bold">
-                    3. Competitor Versus
-                  </td>
-                  <td className="px-4 py-3.5">
-                    &ldquo;[Your Product] vs [Competitor] for [Use Case]&rdquo;
-                  </td>
-                  <td className="px-4 py-3.5">
-                    Dedicated Comparison Page + Switching Checklist
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3.5 font-bold">
-                    4. Purchase &amp; Reviews
-                  </td>
-                  <td className="px-4 py-3.5">
-                    &ldquo;Is [Product] worth [Price]? Verified specs &amp; reviews&rdquo;
-                  </td>
-                  <td className="px-4 py-3.5">
-                    Product H1 Page + <code>Product</code> /{" "}
-                    <code>SoftwareApplication</code> JSON-LD
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p className={prose}>
-            Want to classify your full keyword list by buyer stage? Run your
-            terms through our{" "}
-            <Link
-              href="/tools/search-intent-checker"
-              className="font-semibold text-[#4662df] underline dark:text-blue-300"
-            >
-              Search Intent Checker
-            </Link>{" "}
-            and calculate how many customers those commercial rankings will
-            generate in our{" "}
-            <Link
-              href="/tools/seo-roi-calculator"
-              className="font-semibold text-[#4662df] underline dark:text-blue-300"
-            >
-              Enterprise SEO ROI &amp; AI Cost Calculator
-            </Link>
-            .
-          </p>
-        </section>
-
-        {/* PROMPTS */}
-        <section>
-          <h2 className="text-3xl font-black">
-            Copy-Paste Prompts for Buyer Personas &amp; Product Page AI Visibility
-          </h2>
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
-            {BUYER_TEMPLATES.map((item) => (
-              <article
-                key={item.title}
-                className="rounded-3xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900"
-              >
-                <span className="inline-block rounded-full bg-blue-500/10 px-3 py-1 text-xs font-bold text-[#4662df] dark:text-blue-300">
-                  {item.badge}
-                </span>
-                <h3 className="mt-3 text-lg font-bold">{item.title}</h3>
-                <pre className="mt-3 whitespace-pre-wrap rounded-2xl bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-200">
-                  {item.prompt}
-                </pre>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* FAQS */}
-        <section>
-          <h2 className="text-3xl font-black">
-            Frequently Asked Questions: Buyer Search Prompts &amp; Product SEO
-          </h2>
-          <div className="mt-7 divide-y divide-slate-200 rounded-3xl border border-slate-200 px-6 dark:divide-slate-800 dark:border-slate-800">
-            {faqs.map(([q, a]) => (
-              <details key={q} className="py-5" open>
-                <summary className="cursor-pointer text-base font-bold leading-7">
-                  {q}
-                </summary>
-                <p className={prose}>{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <ToolResources slug="buyer-search-prompt-generator" />
-      </div>
-    </>
+      <ToolSupportSections
+        slug="buyer-search-prompt-generator"
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          eyebrow: "50-Word AEO Quick Answer",
+          heading: "How do you map buyer search prompts for e-commerce and SaaS AI visibility?",
+          body: "Map every offer to 4 conversational buyer search prompts: (1) Pain-Point Diagnosis for problem-aware guides, (2) Persona & Budget Shortlist for category tables, (3) Competitor Versus Switch for head-to-head trade-offs, and (4) Transactional Review & Schema Verification pairing clear pricing, proof, and Product or SoftwareApplication JSON-LD.",
+        }}
+        workflow={{
+          eyebrow: "3-Step Commercial Prompt Workflow",
+          heading: "Turn product positioning into 4 high-intent AI search assets",
+          intro:
+            "Move past generic top-of-funnel blog posts—capture prospects while they shortlist vendors and compare specs inside AI answers.",
+          steps: [
+            {
+              num: "01",
+              title: "Input Offer, Persona & Price",
+              body: "Enter your product, ideal buyer role, pricing tier, primary pain point, and the exact rivals prospects evaluate.",
+            },
+            {
+              num: "02",
+              title: "Anchor With Verified Proof",
+              body: "Supply concrete differentiators—such as setup speed, warranty terms, or measurable ROI—so LLMs have citable facts.",
+            },
+            {
+              num: "03",
+              title: "Export 4-Stage Prompt Pack",
+              body: "Copy or download your 4 funnel prompts in Markdown or CSV to guide landing pages, comparisons, and JSON-LD schema.",
+            },
+          ],
+        }}
+        differentiators={{
+          eyebrow: "Built for Rep-Free AI Buying Journeys",
+          heading: "Constraint-driven buyer prompts that mirror real LLM shortlisting",
+          intro:
+            "Modern buyers combine role, budget, and switching risk into one multi-sentence query—this studio structures your pages to answer all four stages.",
+          items: [
+            {
+              title: "Full 4-Stage Funnel Coverage",
+              body: "Connects Problem Discovery, Category Shortlists, Competitor Versus pages, and Transactional Product pages into one cohesive cluster.",
+              accent: "blue",
+            },
+            {
+              title: "Concrete Proof & Constraint Injection",
+              body: "Replaces vague marketing claims ('best-in-class') with measurable outcomes, pricing bands, and explicit buyer-fit criteria.",
+              accent: "emerald",
+            },
+            {
+              title: "Schema & HTML Table Alignment",
+              body: "Pairs every prompt stage with the exact on-page asset—FAQPage, ItemList, comparison tables, or Product/SoftwareApplication JSON-LD.",
+              accent: "orange",
+            },
+          ],
+        }}
+        comparisonTable={{
+          eyebrow: "2026 Commercial Buyer Funnel Matrix",
+          heading: "The 4 Buyer Search Stages: Prompt Pattern, Target Page & Schema Asset",
+          intro:
+            "Use this matrix to map every generated prompt to the right landing page and structured data markup.",
+          headers: [
+            "Buyer Stage",
+            "Conversational Query Pattern",
+            "Target Page Asset",
+            "Key Schema / Proof Signal",
+          ],
+          rows: [
+            [
+              "1. Problem Discovery",
+              "\"How do [Persona] fix [Pain] without [Risk]?\"",
+              "Problem-Solution Guide",
+              "50-word Answer Box + FAQPage JSON-LD",
+            ],
+            [
+              "2. Category Shortlist",
+              "\"Best [Category] for [Persona] under [Price]\"",
+              "Category / Best-For Hub",
+              "HTML Specs Table + ItemList markup",
+            ],
+            [
+              "3. Competitor Versus",
+              "\"[Your Brand] vs. [Rival] for [Use Case]\"",
+              "Dedicated Comparison Page",
+              "Criteria Matrix + Switching Checklist",
+            ],
+            [
+              "4. Purchase & Reviews",
+              "\"Is [Product] worth [Price]? Pros, cons & warranty\"",
+              "Product / Pricing H1 Page",
+              "Product / SoftwareApplication + Offer JSON-LD",
+            ],
+          ],
+        }}
+        guidance={{
+          eyebrow: "2026 Bottom-of-Funnel GEO Playbook",
+          heading: "Best Practices vs. Common Commercial Page Mistakes",
+          practicesTitle: "How to Win High-Intent Citations in AI Answers",
+          practices: [
+            {
+              title: "State concrete measurable outcomes instead of vague adjectives",
+              body: "Replace 'faster workflow' with 'cuts onboarding from 3 days to 20 minutes' so LLMs have exact benchmarks to quote.",
+            },
+            {
+              title: "Anticipate the buyer's very next follow-up question on the page",
+              body: "Include plain-language FAQs covering pricing tiers, contract terms, integrations, and migration effort right below your specs table.",
+            },
+            {
+              title: "Keep pricing, specs, and dates fresh in plain HTML",
+              body: "LLMs strongly favor up-to-date, crawlable HTML tables over outdated PDFs or 'Contact Sales' black boxes.",
+            },
+          ],
+          mistakesTitle: "Common Mistakes to Avoid",
+          mistakes: [
+            "Writing only top-of-funnel educational posts while ignoring high-intent 'Best for [Persona]' and 'X vs. Y' commercial pages.",
+            "Hiding pricing, technical compatibility, or refund/warranty terms behind images or JavaScript-only tabs.",
+            "Publishing biased comparison pages that claim you beat every competitor on every metric—honest trade-offs earn more trust and citations.",
+            "Forgetting to update Product/Offer JSON-LD whenever pricing or package names change.",
+          ],
+          internalGuideHref: "/ai-seo",
+          internalGuideLabel: "Explore Commercial SEO & GEO Playbooks",
+        }}
+        useCases={{
+          eyebrow: "Who Uses Buyer Search Prompt Generator",
+          heading: "6 High-ROI Workflows for Commercial SEO & Product Marketing",
+          items: [
+            {
+              title: "SaaS Bottom-of-Funnel Sprint Planning",
+              body: "Generate the exact 4 commercial page briefs needed to capture rep-free B2B buyers researching inside ChatGPT and Perplexity.",
+            },
+            {
+              title: "E-Commerce Product Page AI Audits",
+              body: "Upgrade thin SKU descriptions with persona-fit answer boxes, scannable spec tables, and Product + Offer schema.",
+            },
+            {
+              title: "Competitor 'Alternatives' & 'Vs.' Campaigns",
+              body: "Map switching objections and side-by-side criteria before building head-to-head comparison pages.",
+            },
+            {
+              title: "Agency Commercial SEO Proposals",
+              body: "Export a clean 4-stage buyer prompt CSV to show clients exactly how to convert AI search traffic into pipeline.",
+            },
+            {
+              title: "New Product Launch Content Kits",
+              body: "Ship all four funnel assets—problem guide, category fit, competitor comparison, and pricing FAQ—on launch week.",
+            },
+            {
+              title: "Sales Enablement & Objection FAQs",
+              body: "Turn Stage 4 review and warranty prompts into crisp objection-handling blocks shared by both SEO and sales teams.",
+            },
+          ],
+        }}
+        studioPromo={{
+          badge: "MY DIY STUDIO WORKFLOW",
+          headline:
+            "Turn your 4 buyer prompts into published commercial pages fast",
+          description:
+            "Send your generated commercial prompts straight into AI Content Writer Studio to draft E-E-A-T comparison and solution pages, then verify schema and intent in On-Page Studio.",
+          primaryHref: "/studio/writer",
+          primaryLabel: "Open AI Content Writer Studio",
+          secondaryHref: "/studio/on-page",
+          secondaryLabel: "Open On-Page Studio",
+          highlights: [
+            "Draft bottom-of-funnel comparison & solution pages synced to Brand DNA",
+            "Validate Product/FAQ schema and commercial intent in On-Page Studio",
+            "Track keyword opportunities and commercial clusters in Keyword Studio",
+          ],
+          quickLinks: [
+            { href: "/studio/writer", label: "AI Content Writer" },
+            { href: "/studio/on-page", label: "On-Page Studio" },
+            { href: "/studio/keywords", label: "Keyword Studio" },
+          ],
+        }}
+        relatedTools={{
+          heading: "6 Related Free Commercial SEO, Intent & GEO Tools",
+          items: [
+            {
+              slug: "ai-brand-visibility-prompt-generator",
+              label: "AI Brand Visibility Prompt Matrix",
+              why: "Test your brand's live Share of Voice across ChatGPT, Perplexity, Gemini, and AI Overviews.",
+            },
+            {
+              slug: "search-intent-checker",
+              label: "Search Intent Checker",
+              why: "Confirm Informational, Commercial, and Transactional SERP signals before writing.",
+            },
+            {
+              slug: "comparison-page-generator",
+              label: "Comparison Page Generator",
+              why: "Turn Stage 3 Competitor Versus prompts into structured 'X vs. Y' HTML tables.",
+            },
+            {
+              slug: "schema-markup-generator",
+              label: "Schema Markup Generator",
+              why: "Generate valid Product, SoftwareApplication, Offer, and FAQPage JSON-LD for Stage 4.",
+            },
+            {
+              slug: "keyword-clustering-tool",
+              label: "Keyword Clustering Tool",
+              why: "Group related commercial modifiers cleanly so comparison and product pages never cannibalize.",
+            },
+            {
+              slug: "seo-roi-calculator",
+              label: "SEO ROI & Pipeline Calculator",
+              why: "Forecast revenue impact from ranking and earning citations on bottom-of-funnel buyer queries.",
+            },
+          ],
+        }}
+        promptCards={{
+          heading: "Ready-Made AI Prompt Packs",
+          items: [
+            {
+              badge: "94 AI SEARCH & AEO PROMPTS",
+              title: "Commercial GEO & Product Visibility Prompt Vault",
+              desc: "Prompts for auditing product H1s, crafting 50-word 'Best For' answer boxes, and winning AI shopping citations.",
+              image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+              snippet:
+                "Audit this product page for [Product Name]: write a 50-word 'Best For' answer box, a 4-column comparison table vs [Competitors], and Product JSON-LD...",
+              href: "/prompts/ai-search-aeo-geo-prompts",
+              cta: "Open AEO & GEO Prompts",
+            },
+            {
+              badge: "84 ON-PAGE WRITING PROMPTS",
+              title: "Bottom-of-Funnel Comparison & Pricing Copy Prompts",
+              desc: "Write objective 'X vs. Y' breakdowns, switching checklists, and high-trust buyer FAQs.",
+              image: "/prompts/on-page-seo-content-writing-prompts-hero-v2.webp",
+              snippet:
+                "Write 6 plain-language BOFU FAQ answers addressing pricing tiers, setup time, integrations, and migration risk for [Product]...",
+              href: "/prompts/on-page-seo-content-writing-prompts",
+              cta: "Open On-Page Prompts",
+            },
+            {
+              badge: "87 REPURPOSING PROMPTS",
+              title: "Case Study & Proof-Point Repurposing Prompts",
+              desc: "Turn verified customer reviews and ROI benchmarks into commercial landing page proof and social carousels.",
+              image: "/prompts/content-repurposing-prompts-hero-v2.webp",
+              snippet:
+                "Synthesize these 5 verified customer reviews into a balanced 'Where [Product] Shines vs. When to Choose an Alternative' table...",
+              href: "/prompts/content-repurposing-prompts",
+              cta: "Open Repurposing Prompts",
+            },
+          ],
+        }}
+        guideCards={{
+          heading: "Editorial Guides & Playbooks",
+          items: [
+            {
+              category: "Commercial SEO · 7 Min Read",
+              title:
+                "What to Do After Keyword Research: Prioritizing Bottom-of-Funnel Pages",
+              summary:
+                "How to sequence comparison pages, category hubs, and product schema for faster pipeline impact.",
+              image: "/images/articles/what-to-do-after-keyword-research.jpg",
+              href: "/ai-seo",
+              cta: "Explore AI SEO Playbooks",
+              author: "Sufian Mustafa",
+            },
+            {
+              category: "Conversion Strategy · 8 Min Read",
+              title:
+                "How to Track Commercial Rankings & Capture High-Intent AI Citations",
+              summary:
+                "Spot slipping commercial URLs and refresh their comparison tables, pricing clarity, and FAQs.",
+              image: "/images/articles/check-google-keyword-rankings.jpg",
+              href: "/guides",
+              cta: "Read Editorial Guides",
+              author: "Sufian Mustafa",
+            },
+            {
+              category: "GEO Toolkit · 6 Min Read",
+              title:
+                "Best Free Browser Commercial SEO, Schema & GEO Tools in 2026",
+              summary:
+                "Compare zero-signup studios for buyer prompt mapping, Share of Voice audits, and comparison matrices.",
+              image: "/prompts/content-repurposing-prompts-hero-v2.webp",
+              href: "/ai-tools",
+              cta: "Browse AI Tool Reviews",
+              author: "Sufian Mustafa",
+            },
+          ],
+        }}
+        faqTitle="AI Buyer Search & Commercial Prompt Generator FAQs"
+        faqs={faqs}
+      />
+    </main>
   );
 }

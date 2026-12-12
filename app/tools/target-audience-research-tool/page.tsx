@@ -1,133 +1,183 @@
 import type { Metadata } from "next";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
-import Link from "next/link";
-import { Suspense } from "react";
+import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import AudienceClient from "@/features/audience-research/Client";
-import ToolResources from "@/features/tool-catalog/ToolResources";
+
 const pageUrl = "https://doitwithai.tools/tools/target-audience-research-tool";
+const title =
+  "Free Target Audience Research Tool & Buyer Persona Generator | ICP, JTBD & Validation Plan";
 const description =
-  "Explore target audience ideas, create working buyer personas, and plan content and channel experiments from your business brief or website context.";
-const image = `https://doitwithai.tools/api/og?${new URLSearchParams({ title: "Target Audience Research Tool", category: "Audience Strategy", ctaText: "Understand. Plan. Validate.", features: "Buyer Personas,Content Ideas,Research Plans" })}`;
+  "Turn a product brief, service idea, or public website URL into evidence-labeled buyer personas, ICP segments, Jobs-to-Be-Done triggers, channel experiments, and validation questions—with JSON and CSV exports.";
+const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  title: "Target Audience Research Tool",
+  category: "Audience Strategy · ICP & Personas",
+  ctaText: "Understand. Plan. Validate.",
+  features: "Evidence-Labeled Personas,JTBD & Channel Experiments,JSON & Findings CSV Export",
+})}`;
+
 export const metadata: Metadata = {
-  title: "Target Audience Research Tool & Buyer Persona Generator",
+  title,
   description,
+  keywords: [
+    "target audience research tool free",
+    "ai buyer persona generator from url",
+    "icp vs buyer persona vs jobs to be done 2026",
+    "audience segmentation and validation plan generator",
+    "small business target market research tool",
+    "b2b user buyer approver persona builder",
+    "customer research hypotheses csv export",
+  ],
   alternates: { canonical: pageUrl },
   openGraph: {
-    title: "Target Audience Research Tool",
-    description,
-    url: pageUrl,
     type: "website",
-    images: [image],
+    url: pageUrl,
+    title,
+    description,
+    siteName: "Do It With AI Tools",
+    images: [{ url: image, width: 1200, height: 630, alt: title }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Target Audience Research Tool",
+    title,
     description,
     images: [image],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  other: { "ai-content-declaration": "human-created, ai-assisted" },
 };
+
 const faqs = [
-  [
-    "Can I use this before launching a website?",
-    "Yes. Describe your offer, the problem it solves, your market, and the decision you need to make. The plan labels unsupported audience ideas as hypotheses.",
-  ],
-  [
-    "Will a website URL reveal my actual customers?",
-    "No. Up to three public pages supply business context for suggested audiences. They do not reveal actual visitors, purchases, or verified platform preferences.",
-  ],
-  [
-    "What is the difference between a target audience and a buyer persona?",
-    "A target audience is a group you aim to serve. A buyer persona summarizes a specific decision-making context within that group.",
-  ],
-  [
-    "Are the buyer personas verified research?",
-    "No. Supplied customer notes can support individual findings, but they are not independently verified. Other findings remain hypotheses or unknowns.",
-  ],
-  [
-    "Can I get age, gender, and budget suggestions?",
-    "Yes. The proposed audience sweet spot provides starting assumptions, reasons, and validation questions. These suggestions do not establish actual customer demographics or personal wealth.",
-  ],
-  [
-    "Can I plan TikTok content for my audience?",
-    "Yes. Each plan includes five tailored TikTok ideas alongside other channels. Test them before assuming the platform attracts relevant customers.",
-  ],
-  [
-    "What if my page cannot be imported?",
-    "Use your idea or pasted brief instead. Protected pages, access restrictions, and unreadable content can prevent imports without establishing anything about your audience.",
-  ],
-  [
-    "Does the tool estimate market size or search volume?",
-    "No. It creates working segments and research tasks. Use suitable first-party research and external datasets to investigate demand and market size.",
-  ],
-  [
-    "Can I export and review the plan?",
-    "Yes. Copy or download the full plan as JSON, including your review decisions. Findings CSV contains persona observations and validation questions.",
-  ],
+  {
+    question: "Can I use this Target Audience Research Tool before launching a website?",
+    answer:
+      "Yes. Describe your offer, the problem it solves, your candidate market, and the decision you need to make in plain language. Every unsupported audience idea is explicitly labeled as a hypothesis so you know exactly what to validate first.",
+  },
+  {
+    question: "Will entering a website URL reveal my actual customers or analytics?",
+    answer:
+      "No. Up to three public pages supply positioning and business context for proposed segments. They do not reveal actual site visitors, purchase history, or verified platform demographics—always validate assumptions with interviews and first-party analytics.",
+  },
+  {
+    question: "What is the difference between a Target Audience, an ICP, and a Buyer Persona?",
+    answer:
+      "Target audience determines reach (the broader market slice), Ideal Customer Profile (ICP) determines focus (the best-fit company or account traits), and Buyer Persona determines resonance (the specific human role, job-to-be-done, and objections you write for).",
+  },
+  {
+    question: "Are the generated buyer personas verified customer research?",
+    answer:
+      "No. Customer notes you paste can support specific findings, while unverified items remain clearly marked as hypotheses or unknowns alongside concrete validation interview questions.",
+  },
+  {
+    question: "Can I get starting age, gender, and budget assumptions—and how should I use them?",
+    answer:
+      "Yes. The proposed audience sweet spot suggests starting cohorts, candidate markets, and illustrative spending bands with reasoning and validation questions. Treat them as testable starting cohorts rather than measured demographics or customer wealth.",
+  },
+  {
+    question: "Does it help separate B2B users, buyers, and approvers?",
+    answer:
+      "Yes. For B2B and gift/family offers, the plan distinguishes the daily user from the budget holder or approver so your content addresses both workflow friction and ROI proof.",
+  },
+  {
+    question: "Can I plan TikTok, search, email, and offline channel experiments?",
+    answer:
+      "Yes. Each plan includes five tailored content ideas per channel (including TikTok, search, consent-based email, and offline local pilots) designed as small observable experiments before scaling ad spend.",
+  },
+  {
+    question: "Does this tool estimate market size or search volume, and can I export my plan?",
+    answer:
+      "It does not invent market size or search volume estimates—use first-party data and keyword tools for demand sizing. You can export your full reviewable plan as JSON and all persona observations plus validation questions as Findings CSV.",
+  },
 ];
-const sections = [
-  [
-    "Start with your website or idea",
-    "Enter a public website and build your plan directly. Without a website, describe what you plan to publish, sell, or provide.",
-  ],
-  [
-    "Add context without inventing certainty",
-    "The tool selects public page passages and relevant business pages. Optional customer notes can help refine the suggested segments.",
-  ],
-  [
-    "Review personas and test the gaps",
-    "Inspect each finding, its evidence state, and its validation question. Use small experiments before expanding content production or advertising.",
-  ],
-];
-const p = "mt-4 text-base leading-8 text-slate-600 dark:text-slate-300";
-export default function Page() {
+
+export default function TargetAudienceResearchToolPage() {
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": `${pageUrl}#application`,
+        name: "Do It With AI Tools Target Audience Research Tool & Buyer Persona Generator",
+        alternateName: [
+          "Buyer Persona & ICP Research Studio",
+          "Target Audience Hypothesis & Validation Planner",
+          "Jobs-to-Be-Done Audience Strategy Tool",
+        ],
+        url: pageUrl,
+        description,
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Any",
+        browserRequirements: "Requires JavaScript",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { name: "Home", item: "https://doitwithai.tools" },
+          { name: "Tools", item: "https://doitwithai.tools/tools" },
+          {
+            name: "Audience Strategy",
+            item: "https://doitwithai.tools/tools",
+          },
+          { name: "Target Audience Research Tool", item: pageUrl },
+        ].map((item, i) => ({ "@type": "ListItem", position: i + 1, ...item })),
+      },
+      {
+        "@type": "HowTo",
+        name: "How to Build and Validate a Target Audience & Buyer Persona Plan",
+        description:
+          "Turn a website URL or plain-language business brief into evidence-labeled personas, channel experiments, and validation questions in three steps.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Start with a public website URL or plain-language brief",
+            text: "Enter up to three public pages or describe what you plan to publish, sell, or provide—plus any real customer notes.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Review working segments, exclusions, and evidence states",
+            text: "Inspect proposed buyer/user roles, Jobs-to-Be-Done triggers, objections, and which findings remain hypotheses vs. observed notes.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Run small validation experiments and export JSON or CSV",
+            text: "Test targeted content ideas across search, social, or offline pilots, and export your full plan as JSON or Findings CSV.",
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.question,
+          acceptedAnswer: { "@type": "Answer", text: f.answer },
+        })),
+      },
+    ],
+  };
+
   return (
-    <>
+    <main className="bg-white text-slate-900 dark:bg-[#0F1523] dark:text-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@graph": [
-              {
-                "@type": "WebApplication",
-                name: "Target Audience Research Tool",
-                alternateName: "Buyer Persona Generator",
-                url: pageUrl,
-                description,
-                applicationCategory: "BusinessApplication",
-                operatingSystem: "Any",
-                featureList: [
-                  "Website-only and business idea planning",
-                  "Working buyer personas with evidence states",
-                  "Content and channel experiments",
-                  "Validation questions and report exports",
-                ],
-              },
-              {
-                "@type": "FAQPage",
-                mainEntity: faqs.map(([name, text]) => ({
-                  "@type": "Question",
-                  name,
-                  acceptedAnswer: { "@type": "Answer", text },
-                })),
-              },
-              {
-                "@type": "BreadcrumbList",
-                itemListElement: [
-                  ["Home", "https://doitwithai.tools"],
-                  ["Tools", "https://doitwithai.tools/tools"],
-                  ["Target Audience Research Tool", pageUrl],
-                ].map(([name, item], i) => ({
-                  "@type": "ListItem",
-                  position: i + 1,
-                  name,
-                  item,
-                })),
-              },
-            ],
-          }).replace(/</g, "\\u003c"),
+          __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
+
       <ToolLandingHero
         slug="target-audience-research-tool"
         title="AI Target Audience & Buyer Persona Research Tool"
@@ -140,357 +190,289 @@ export default function Page() {
           <AudienceClient />
         </div>
       </ToolLandingHero>
-      <div className="mx-auto max-w-6xl space-y-14 px-4 py-16 sm:px-6">
-        <section>
-          <h2 className="text-3xl font-bold">
-            How to find your target audience
-          </h2>
-          <ol className="mt-6 grid gap-4 md:grid-cols-3">
-            {sections.map(([title, text], i) => (
-              <li
-                key={title}
-                className="rounded-2xl border border-slate-200 p-5 dark:border-slate-700"
-              >
-                <span className="text-sm font-bold text-blue-700 dark:text-blue-300">
-                  Step {i + 1}
-                </span>
-                <h3 className="mt-3 text-lg font-bold">{title}</h3>
-                <p className={p}>{text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section>
-          <h2 className="text-3xl font-bold">
-            Audience research comes before the persona
-          </h2>
-          <p className={p}>
-            Audience research investigates needs, tasks, constraints, and
-            behavior. A persona organizes patterns that help you make specific
-            decisions.
-          </p>
-          <p className={p}>
-            A proposed profile can guide an initial test. Keep assumptions
-            separate from observed customer facts, and revise them when evidence
-            disagrees.
-          </p>
-          <p className={p}>
-            Our{" "}
-            <Link
-              href="/ai-seo/chatgpt-target-audience-research"
-              className="font-semibold text-blue-700 underline dark:text-blue-300"
-            >
-              ChatGPT audience research guide
-            </Link>{" "}
-            explains how to prepare an evidence pack and keep observations
-            separate from assumptions.
-          </p>
-          <p className={p}>
-            This tool applies that workflow. Business context suggests possible
-            segments. The sweet spot provides testable profile assumptions.
-            Customer notes can support specific findings without verifying the
-            entire persona.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-bold">
-            What your audience plan includes
-          </h2>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {[
-              [
-                "Working segments and exclusions",
-                "Identify whom the offer might serve and which users fall outside the initial focus.",
-              ],
-              [
-                "Buyer and user context",
-                "Distinguish the person using a solution from the person approving or paying for it.",
-              ],
-              [
-                "Needs, interests, and objections",
-                "Explore goals, pain points, decision criteria, and possible messaging without treating assumptions as findings.",
-              ],
-              [
-                "Content and channel experiments",
-                "Plan relevant topics and formats. Explore platform searches without claiming your audience has been found there.",
-              ],
-              [
-                "Questions and evidence gaps",
-                "Use interview prompts and validation tasks to investigate the uncertainties that affect your decisions.",
-              ],
-              [
-                "Reviewable exports",
-                "Save findings, supporting quotes, and your own decisions before sharing the plan with a collaborator.",
-              ],
-            ].map(([title, text]) => (
-              <article
-                key={title}
-                className="rounded-2xl bg-slate-100 p-5 dark:bg-slate-800"
-              >
-                <h3 className="font-bold">{title}</h3>
-                <p className={p}>{text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section>
-          <h2 className="text-3xl font-bold">
-            Choose research methods that answer your question
-          </h2>
-          <p className={p}>
-            For a new idea, investigate the problem before polishing a fictional
-            profile. Ask people about recent tasks, current alternatives, and
-            difficult decisions.
-          </p>
-          <p className={p}>
-            For an existing website, compare customer questions, support issues,
-            relevant analytics, and interviews. Public pages explain positioning
-            and suggest possible audience needs. They cannot establish the
-            composition of actual visitors.
-          </p>
-          <p className={p}>
-            The{" "}
-            <a
-              href="https://www.sba.gov/counseling/plan-your-business/"
-              className="text-blue-700 underline dark:text-blue-300"
-            >
-              SBA business-planning guide
-            </a>{" "}
-            describes market research as a way to understand customers and
-            investigate a business idea.
-          </p>
-          <p className={p}>
-            <a
-              href="https://blog.hubspot.com/marketing/buyer-persona-research"
-              className="text-blue-700 underline dark:text-blue-300"
-            >
-              HubSpot’s buyer persona guide
-            </a>{" "}
-            also emphasizes research, surveys, and interviews. Use these methods
-            to challenge your assumptions, not simply confirm them.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-bold">
-            Find conversations without assuming channel fit
-          </h2>
-          <p className={p}>
-            A Reddit discussion may reveal useful language. A TikTok comment may
-            expose a recurring question. Neither establishes the size or
-            preferences of an entire audience.
-          </p>
-          <p className={p}>
-            Search for the task, problem, and alternatives your persona
-            describes. Review several relevant conversations and record context,
-            dates, disagreements, and sampling limits.
-          </p>
-          <p className={p}>
-            Then test one appropriate content format. Observe relevant
-            questions, task completion, or qualified visits rather than treating
-            raw views as proof of buying intent.
-          </p>
-          <p className={p}>
-            Respect community rules. Research destinations are discovery links,
-            not endorsements of a group or permission to send unsolicited
-            messages.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-bold">
-            Audience planning for local and offline businesses
-          </h2>
-          <p className={p}>
-            You do not need a website to use this tool. Describe your shop,
-            service, product, publication, or business idea in plain language.
-          </p>
-          <p className={p}>
-            For a local service, explain where you can operate, what customers
-            need, and which alternatives they currently use.
-          </p>
-          <p className={p}>
-            The offline plan suggests interviews, relevant venues,
-            demonstrations, partner conversations, and small pilots. These are
-            research options, not confirmed customer locations.
-          </p>
-          <p className={p}>
-            Ask people about their most recent experience with the problem.
-            Their actual decisions are more useful than agreement with a
-            hypothetical sales pitch.
-          </p>
-          <p className={p}>
-            <a
-              className="text-blue-700 underline dark:text-blue-300"
-              href="https://www.gov.uk/service-manual/user-research/start-by-learning-user-needs"
-            >
-              GOV.UK’s user research guidance
-            </a>{" "}
-            recommends reviewing existing evidence and learning about real user
-            needs before defining profiles.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-bold">
-            A detailed persona should help you make decisions
-          </h2>
-          <p className={p}>
-            Review goals, barriers, interests, behavior, buying triggers, and
-            decision criteria. These details help you choose useful messages,
-            formats, and next actions.
-          </p>
-          <p className={p}>
-            The proposed audience sweet spot suggests age cohorts, gender focus,
-            candidate markets, relevant interests, purchase budgets, and
-            decision styles. Each suggestion includes a reason and a validation
-            question.
-          </p>
-          <p className={p}>
-            A business description cannot reveal a customer’s bank balance.
-            Investigate willingness to pay and relevant purchasing constraints
-            through appropriate customer research.
-          </p>
-          <p className={p}>
-            For B2B offers, separate the user, buyer, and approver. One person’s
-            daily workflow may differ from the concerns of the purchasing team.
-          </p>
-          <p className={p}>
-            Use the profile as a working map. Revise it when interviews, support
-            questions, observations, or customer feedback contradict your
-            assumptions.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-bold">
-            How to use an audience sweet spot
-          </h2>
-          <p className={p}>
-            A sweet spot here means a proposed starting audience, not a measured
-            concentration of customers or a statistically optimal target.
-          </p>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {[
-              [
-                "Start with a test cohort",
-                "Use a proposed age band or market as a test group. Keep comparison groups so you can challenge the initial assumption.",
-              ],
-              [
-                "Check the business reason",
-                "Review how each suggestion relates to the offer, task, price, or service area. Avoid narrowing audiences through unrelated stereotypes.",
-              ],
-              [
-                "Replace guesses with learning",
-                "Compare customer interviews, relevant analytics, and purchase decisions. Keep, revise, or discard assumptions as the evidence develops.",
-              ],
-            ].map(([title, text]) => (
-              <article
-                key={title}
-                className="rounded-2xl border border-slate-200 p-5 dark:border-slate-700"
-              >
-                <h3 className="text-lg font-bold">{title}</h3>
-                <p className={p}>{text}</p>
-              </article>
-            ))}
-          </div>
-          <p className={p}>
-            <a
-              href="https://www.nngroup.com/articles/persona-types/"
-              className="font-semibold text-blue-700 underline dark:text-blue-300"
-            >
-              Nielsen Norman Group’s persona guidance
-            </a>{" "}
-            describes lightweight personas built from existing knowledge and
-            assumptions. They provide a starting point before further research.
-          </p>
-          <p className={p}>
-            For a clothing business, distinguish the intended wearer from the
-            buyer or gift purchaser. For children’s products, separate child
-            users from adult purchasing decisions.
-          </p>
-          <p className={p}>
-            Countries are candidate markets to investigate, subject to service
-            availability. Spending ranges are illustrative purchasing scenarios,
-            not estimates of account funds or customer wealth.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-bold">
-            Reduce wasted content and promotion work
-          </h2>
-          <p className={p}>
-            Without a specific audience problem, a business can produce generic
-            content, choose unsuitable channels, or explain features that
-            customers do not value.
-          </p>
-          <p className={p}>
-            This workspace organizes the initial questions. It connects a
-            possible audience with pain points, useful content, and a small test
-            you can observe.
-          </p>
-          <p className={p}>
-            Each channel includes five tailored ideas connected to the offer and
-            proposed audience needs. Compare social posts, search content,
-            consent-based emails, and offline activities.
-          </p>
-          <p className={p}>
-            Start with a manageable experiment. Look for relevant questions and
-            meaningful actions before investing in a larger campaign.
-          </p>
-          <p className={p}>
-            The suggestions do not replace interviews, market data, or sales
-            evidence. They help you decide what to investigate next.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-3xl font-bold">
-            Move from audience needs to useful content
-          </h2>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            {[
-              [
-                "/tools/search-intent-checker",
-                "Search Intent Checker",
-                "Review the task behind a query.",
-              ],
-              [
-                "/tools/seo-content-brief-generator",
-                "SEO Content Brief Generator",
-                "Turn a reviewed reader need into a writer brief.",
-              ],
-              [
-                "/tools/keyword-clustering-tool",
-                "Keyword Clustering Tool",
-                "Organize supplied queries around useful page purposes.",
-              ],
-            ].map(([href, title, text]) => (
-              <Link
-                key={href}
-                href={href}
-                className="rounded-xl border border-slate-200 p-5 hover:border-[#5271FF] dark:border-slate-700"
-              >
-                <h3 className="font-bold">{title}</h3>
-                <p className={p}>{text}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
-        <section>
-          <h2 className="text-3xl font-bold">
-            Target audience and buyer persona questions
-          </h2>
-          <div className="mt-6 divide-y divide-slate-200 rounded-2xl border border-slate-200 px-5 dark:divide-slate-700 dark:border-slate-700">
-            {faqs.map(([q, a]) => (
-              <details key={q} className="py-5">
-                <summary className="cursor-pointer font-bold leading-7">
-                  {q}
-                </summary>
-                <p className={p}>{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      </div>
-      <Suspense fallback={null}>
-        <ToolResources slug="target-audience-research-tool" />
-      </Suspense>
-    </>
+
+      <ToolSupportSections
+        slug="target-audience-research-tool"
+        workspaceId="tool-studio-workspace"
+        quickAnswer={{
+          eyebrow: "50-Word AEO Quick Answer",
+          heading: "How do you build an evidence-based target audience and buyer persona?",
+          body: "Start by separating reach (Target Audience), account focus (ICP), and role resonance (Buyer Persona + Jobs-to-Be-Done). Feed your website URL or business brief alongside real customer notes to generate working segments, explicit exclusions, buying triggers, and channel tests—labeling every unverified assumption as a hypothesis to validate via interviews.",
+        }}
+        workflow={{
+          eyebrow: "3-Step Audience Validation Workflow",
+          heading: "Keep observed facts separate from testable persona hypotheses",
+          intro:
+            "Build a practical research map you can act on today—without pretending AI assumptions replace real customer conversations.",
+          steps: [
+            {
+              num: "01",
+              title: "Enter URL or Business Brief",
+              body: "Analyze up to three public pages or describe your pre-launch offer, local service, or publication plus any real customer notes.",
+            },
+            {
+              num: "02",
+              title: "Inspect Personas & Evidence Gaps",
+              body: "Review working segments, explicit exclusions, user vs. buyer roles, objections, and each finding's evidence state.",
+            },
+            {
+              num: "03",
+              title: "Test Channels & Export Plan",
+              body: "Run small 5-idea experiments across search, TikTok, email, or offline pilots and export your reviewable JSON or Findings CSV.",
+            },
+          ],
+        }}
+        differentiators={{
+          eyebrow: "Honest, Decision-Ready Research",
+          heading: "Lightweight working personas designed to be tested, not framed on a wall",
+          intro:
+            "Follows Nielsen Norman Group and Jobs-to-Be-Done rigor: drop filler trivia and focus strictly on constraints, triggers, and validation questions.",
+          items: [
+            {
+              title: "Explicit Hypothesis vs. Evidence Labels",
+              body: "Never fabricates false certainty—separates findings grounded in your pasted customer notes from hypotheses needing interview proof.",
+              accent: "blue",
+            },
+            {
+              title: "User, Buyer & Approver Mapping",
+              body: "Separates the daily user from the budget approver (or gift buyer) so your messaging hits both workflow needs and ROI objections.",
+              accent: "emerald",
+            },
+            {
+              title: "5-Idea Channel Experiments & Exports",
+              body: "Generates concrete test ideas for search, TikTok, email, and offline local pilots alongside downloadable JSON and Findings CSV.",
+              accent: "orange",
+            },
+          ],
+        }}
+        comparisonTable={{
+          eyebrow: "2026 Audience Strategy Framework Matrix",
+          heading: "Target Audience vs. ICP vs. Buyer Persona vs. Jobs-to-Be-Done (JTBD)",
+          intro:
+            "Combine all four lenses cleanly—each answers a different strategic question for SEO, ads, and product positioning.",
+          headers: [
+            "Framework",
+            "Core Question",
+            "Built From",
+            "Best Used For",
+          ],
+          rows: [
+            [
+              "Target Audience",
+              "Who is the broad market slice?",
+              "Category need, geography & reach",
+              "Top-of-funnel media reach & sizing",
+            ],
+            [
+              "Ideal Customer Profile (ICP)",
+              "Which accounts convert & retain best?",
+              "Firmographics, tech stack & buying triggers",
+              "Account selection, ABM & lead scoring",
+            ],
+            [
+              "Buyer Persona",
+              "Which human role are we writing for?",
+              "Role, authority, criteria & proof needs",
+              "Messaging tone, SEO briefs & channel fit",
+            ],
+            [
+              "Jobs-to-Be-Done (JTBD)",
+              "What progress are they trying to make?",
+              "When [situation], I want [motivation], so I can [outcome]",
+              "Positioning, landing page hooks & switching triggers",
+            ],
+          ],
+        }}
+        guidance={{
+          eyebrow: "2026 Persona & JTBD Validation Playbook",
+          heading: "Best Practices vs. Common Audience Research Mistakes",
+          practicesTitle: "How to Turn Hypotheses Into Verified Customer Truth",
+          practices: [
+            {
+              title: "Ask about recent past behavior, not hypothetical interest",
+              body: "In interviews, ask 'When did you last hit this problem and what did you try?'—real timelines beat polite agreement with a sales pitch.",
+            },
+            {
+              title: "Include explicit exclusions alongside your target segments",
+              body: "Naming who your offer is NOT built for sharpens positioning, reduces wasted ad clicks, and improves SEO conversion rates.",
+            },
+            {
+              title: "Drop demographic filler that doesn't change decisions",
+              body: "Keep age, region, or budget bands only when they directly shape purchasing authority, regulations, or channel habits.",
+            },
+          ],
+          mistakesTitle: "Common Mistakes to Avoid",
+          mistakes: [
+            "Treating an AI-generated persona as verified market truth without testing its assumptions via 5–10 real interviews or CRM notes.",
+            "Conflating raw TikTok or Reddit views with verified buying intent instead of measuring qualified visits and task completion.",
+            "Ignoring multi-threaded B2B committees where the end user loves a tool but a hidden finance or security approver blocks it.",
+            "Building personas once and letting them collect dust—refresh your ICP and objections every 3–6 months as closed-won data evolves.",
+          ],
+          internalGuideHref: "/ai-seo",
+          internalGuideLabel: "Explore Audience & Keyword Strategy Playbooks",
+        }}
+        useCases={{
+          eyebrow: "Who Uses Target Audience Research Tool",
+          heading: "6 Practical Workflows for Founders, SEOs & Local Businesses",
+          items: [
+            {
+              title: "Pre-Launch Startup & Offer Validation",
+              body: "Draft working segments, explicit exclusions, and 5 interview validation questions before writing code or buying ads.",
+            },
+            {
+              title: "SEO Content Strategy & Search Triggers",
+              body: "Translate buyer pain points and JTBD switching moments directly into high-intent keyword clusters and content briefs.",
+            },
+            {
+              title: "B2B SaaS Multi-Role Messaging",
+              body: "Map separate value propositions for the technical evaluator, daily practitioner, and executive budget approver.",
+            },
+            {
+              title: "Local & Offline Service Planning",
+              body: "Describe a local clinic, trade, or shop without needing a website to plan neighborhood pilots, partner outreach, and FAQs.",
+            },
+            {
+              title: "E-Commerce User vs. Gift Buyer Clarity",
+              body: "Separate the wearer or child user from the adult purchaser so product copy answers the real buyer's objections.",
+            },
+            {
+              title: "Agency Client Discovery Workshops",
+              body: "Export Findings CSV and JSON plans to align client stakeholders on target segments and evidence gaps in week one.",
+            },
+          ],
+        }}
+        studioPromo={{
+          badge: "MY DIY STUDIO WORKFLOW",
+          headline:
+            "Feed your validated buyer persona straight into Brand DNA & SEO",
+          description:
+            "Once your target audience and objections are clear, lock them into Keyword Studio and AI Content Writer Studio so every blog post, comparison page, and social campaign speaks your buyer's exact language.",
+          primaryHref: "/studio/keywords",
+          primaryLabel: "Open Keyword Studio",
+          secondaryHref: "/studio/writer",
+          secondaryLabel: "Open AI Content Writer Studio",
+          highlights: [
+            "Map persona pain points into cannibalization-free topic clusters",
+            "Draft E-E-A-T articles tailored to your buyer's exact objections & tone",
+            "Repurpose persona-aligned insights across LinkedIn, TikTok, and email",
+          ],
+          quickLinks: [
+            { href: "/studio/keywords", label: "Keyword Studio" },
+            { href: "/studio/writer", label: "AI Content Writer" },
+            { href: "/studio/social", label: "Social Studio" },
+          ],
+        }}
+        relatedTools={{
+          heading: "6 Related Free Audience, Intent & SEO Strategy Tools",
+          items: [
+            {
+              slug: "buyer-search-prompt-generator",
+              label: "Buyer Search Prompt Generator",
+              why: "Turn your validated persona and pain points into 4 funnel-stage commercial search prompts.",
+            },
+            {
+              slug: "search-intent-checker",
+              label: "Search Intent Checker",
+              why: "Verify the exact informational or commercial task behind the queries your audience searches.",
+            },
+            {
+              slug: "seo-content-brief-generator",
+              label: "SEO Content Brief Generator",
+              why: "Convert reviewed audience objections and JTBD outcomes into writer-ready SEO briefs.",
+            },
+            {
+              slug: "keyword-clustering-tool",
+              label: "Keyword Clustering Tool",
+              why: "Organize audience search terms into clean, non-overlapping page clusters.",
+            },
+            {
+              slug: "topical-map-generator",
+              label: "AI Topical Map Generator",
+              why: "Build a full pillar-and-spoke authority roadmap around your target customer's core problems.",
+            },
+            {
+              slug: "ai-brand-visibility-prompt-generator",
+              label: "AI Brand Visibility Prompt Matrix",
+              why: "Check how ChatGPT, Perplexity, and Gemini answer the questions your persona asks.",
+            },
+          ],
+        }}
+        promptCards={{
+          heading: "Ready-Made AI Prompt Packs",
+          items: [
+            {
+              badge: "84 ON-PAGE WRITING PROMPTS",
+              title: "Persona-Driven Copy & Objection-Handling Prompts",
+              desc: "Write landing pages and blog posts that mirror your buyer's exact phrasing, triggers, and switching anxieties.",
+              image: "/prompts/on-page-seo-content-writing-prompts-hero-v2.webp",
+              snippet:
+                "Using this Jobs-to-Be-Done statement ('When [situation], I want [motivation], so I can [outcome]'), write 3 H1 options and 4 objection-handling FAQs...",
+              href: "/prompts/on-page-seo-content-writing-prompts",
+              cta: "Open On-Page Prompts",
+            },
+            {
+              badge: "94 AI SEARCH & AEO PROMPTS",
+              title: "Buyer Research & Conversational Prompt Discovery Pack",
+              desc: "Uncover the exact multi-sentence questions your ICP types into ChatGPT, Perplexity, and Google AI Overviews.",
+              image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
+              snippet:
+                "Act as a B2B buyer researcher: list 10 unbranded questions [Buyer Persona] asks before shortlisting a [Category] vendor, grouped by funnel stage...",
+              href: "/prompts/ai-search-aeo-geo-prompts",
+              cta: "Open AEO Prompts",
+            },
+            {
+              badge: "87 REPURPOSING PROMPTS",
+              title: "Channel Experiment & Social Messaging Prompt Pack",
+              desc: "Turn validated persona pain points into testable LinkedIn, TikTok, and email experiments.",
+              image: "/prompts/content-repurposing-prompts-hero-v2.webp",
+              snippet:
+                "Create 3 low-effort channel test posts (1 LinkedIn, 1 TikTok hook, 1 email) designed to test whether [Segment] actively cares about [Pain Point]...",
+              href: "/prompts/content-repurposing-prompts",
+              cta: "Open Repurposing Prompts",
+            },
+          ],
+        }}
+        guideCards={{
+          heading: "Editorial Guides & Playbooks",
+          items: [
+            {
+              category: "Audience & SEO · 7 Min Read",
+              title:
+                "What to Do After Keyword Research: Aligning Clusters With Real Buyer Needs",
+              summary:
+                "How connecting validated buyer personas and JTBD triggers turns generic traffic into qualified leads.",
+              image: "/images/articles/what-to-do-after-keyword-research.jpg",
+              href: "/ai-seo",
+              cta: "Explore AI SEO Playbooks",
+              author: "Sufian Mustafa",
+            },
+            {
+              category: "Strategy Playbook · 8 Min Read",
+              title:
+                "How to Measure Content Resonance & Refine Your Target Segments",
+              summary:
+                "Use Search Console queries, engagement signals, and customer feedback to update persona hypotheses.",
+              image: "/images/articles/check-google-keyword-rankings.jpg",
+              href: "/guides",
+              cta: "Read Editorial Guides",
+              author: "Sufian Mustafa",
+            },
+            {
+              category: "Research Stack · 6 Min Read",
+              title:
+                "Best Free Browser Audience Research, Intent & Strategy Tools in 2026",
+              summary:
+                "Compare zero-signup studios for buyer personas, search intent checks, and commercial prompt mapping.",
+              image: "/prompts/content-repurposing-prompts-hero-v2.webp",
+              href: "/ai-tools",
+              cta: "Browse AI Tool Reviews",
+              author: "Sufian Mustafa",
+            },
+          ],
+        }}
+        faqTitle="Target Audience Research & Buyer Persona FAQs"
+        faqs={faqs}
+      />
+    </main>
   );
 }
