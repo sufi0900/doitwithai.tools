@@ -1247,7 +1247,6 @@ export default function StudioKeywordsClient() {
                     <th className="px-3 py-2.5">Cluster</th>
                     <th className="px-3 py-2.5">Intent</th>
                     <th className="px-3 py-2.5">Status</th>
-                    {!isCustomWorkspace && <th className="px-3 py-2.5">Sitemap</th>}
                     <th className="px-4 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -1344,59 +1343,54 @@ export default function StudioKeywordsClient() {
                           ].filter(Boolean).join(" · ")}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3">
-                        <StudioStatusBadge
-                          tone={statusBadge.tone}
-                          label={statusBadge.label}
-                        />
-                        {articleCount > 1 && (
-                          <Link
-                            href="/studio/writer"
-                            className="mt-1 block text-[11px] font-medium text-[#3B5BDB] hover:underline dark:text-[#8DA2FF]"
-                          >
-                            {articleCount} articles
-                          </Link>
-                        )}
-                        {(() => {
-                          void campaignsVersion;
-                          const socialLocked = Object.keys(
-                            getLockedSocialPlatformsForKeyword(
-                              item.keyword,
-                              activeSite?.id,
-                            ),
-                          ).length;
-                          if (socialLocked === 0) return null;
-                          return (
-                            <button
-                              type="button"
-                              onClick={() => openSocialModalForKeyword(item)}
-                              title={`${socialLocked} social platform${socialLocked === 1 ? "" : "s"} locked`}
-                              className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-medium text-amber-700 hover:underline dark:text-amber-300/90"
-                            >
-                              <Lock size={9.5} />
-                              <span>{socialLocked}/{STUDIO_SOCIAL_CHANNELS.length} social</span>
-                            </button>
-                          );
-                        })()}
-                      </td>
-                      {!isCustomWorkspace && (
-                        <td className="whitespace-nowrap px-3 py-3">
-                          {overlap === "clear" ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                              <CheckCircle2 size={12} /> Net-New
-                            </span>
-                          ) : (
+                      <td className="whitespace-nowrap px-3 py-3 align-middle">
+                        <div className="flex flex-col items-start gap-1.5">
+                          <StudioStatusBadge
+                            tone={statusBadge.tone}
+                            label={statusBadge.label}
+                          />
+                          {!isCustomWorkspace && overlap !== "clear" && (
                             <Link
                               href={`/studio/on-page?url=${encodeURIComponent(
                                 item.existingOverlapUrl || activeSite?.url || "",
                               )}&keyword=${encodeURIComponent(item.keyword)}`}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 hover:underline dark:text-amber-400"
+                              title="Potential sitemap overlap detected — review existing URL"
+                              className="inline-flex items-center gap-1 rounded-md border border-amber-200/80 bg-amber-50/80 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-700 hover:underline dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300"
                             >
-                              <AlertCircle size={12} /> Review URL
+                              <AlertCircle size={10.5} /> Review URL
                             </Link>
                           )}
-                        </td>
-                      )}
+                          {articleCount > 1 && (
+                            <Link
+                              href="/studio/writer"
+                              className="text-[11px] font-medium text-[#3B5BDB] hover:underline dark:text-[#8DA2FF]"
+                            >
+                              {articleCount} articles
+                            </Link>
+                          )}
+                          {(() => {
+                            void campaignsVersion;
+                            const socialLocked = Object.keys(
+                              getLockedSocialPlatformsForKeyword(
+                                item.keyword,
+                                activeSite?.id,
+                              ),
+                            ).length;
+                            if (socialLocked === 0) return null;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => openSocialModalForKeyword(item)}
+                                title={`${socialLocked} of ${STUDIO_SOCIAL_CHANNELS.length} social platforms generated`}
+                                className="inline-flex items-center gap-1 rounded-md border border-amber-200/70 bg-amber-50/60 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-700 transition hover:bg-amber-100/70 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300/95 dark:hover:bg-amber-500/20"
+                              >
+                                <Lock size={9.5} />
+                                <span>{socialLocked}/{STUDIO_SOCIAL_CHANNELS.length} social</span>
+                              </button>
+                            );
+                          })()}
+                        </div>
+                      </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         {(() => {
                           const isMenuOpen = openActionMenu?.item.id === item.id;
