@@ -20,8 +20,15 @@ const publishWordPressSchema = z.object({
   slug: z.string().max(200).optional(),
   status: z.enum(["draft", "publish"]).default("draft"),
   categories: z.array(z.number().int().positive()).max(20).optional(),
+  featuredMediaId: z.number().int().positive().optional(),
   featuredImageUrl: z.string().url().max(2_000).optional(),
   featuredImageAlt: z.string().max(240).optional(),
+  seoMeta: z
+    .object({
+      metaTitle: z.string().max(160).optional(),
+      metaDescription: z.string().max(320).optional(),
+    })
+    .optional(),
   existingPostId: z.number().int().positive().optional(),
 });
 
@@ -167,8 +174,8 @@ export async function POST(request: Request) {
   const baseUrl = integration.site_url.replace(/\/+$/, "");
   const authHeader = `Basic ${btoa(`${creds.username}:${creds.appPassword}`)}`;
 
-  let featuredMediaId: number | null = null;
-  if (input.featuredImageUrl) {
+  let featuredMediaId: number | null = input.featuredMediaId ?? null;
+  if (!featuredMediaId && input.featuredImageUrl) {
     featuredMediaId = await uploadFeaturedImageToWordPress(
       baseUrl,
       authHeader,
@@ -186,6 +193,26 @@ export async function POST(request: Request) {
   if (input.slug?.trim()) wpPayload.slug = input.slug.trim();
   if (input.categories?.length) wpPayload.categories = input.categories;
   if (featuredMediaId) wpPayload.featured_media = featuredMediaId;
+  if (input.seoMeta?.metaTitle?.trim() || input.seoMeta?.metaDescription?.trim()) {
+    const metaTitle = input.seoMeta.metaTitle?.trim();
+    const metaDesc = input.seoMeta.metaDescription?.trim();
+    wpPayload.meta = {
+      ...(metaTitle
+        ? {
+            _yoast_wpseo_title: metaTitle,
+            rank_math_title: metaTitle,
+            _aioseo_title: metaTitle,
+          }
+        : {}),
+      ...(metaDesc
+        ? {
+            _yoast_wpseo_metadesc: metaDesc,
+            rank_math_description: metaDesc,
+            _aioseo_description: metaDesc,
+          }
+        : {}),
+    };
+  }
 
   const endpoint = input.existingPostId
     ? `${baseUrl}/wp-json/wp/v2/posts/${input.existingPostId}`
@@ -243,16 +270,16 @@ export async function POST(request: Request) {
         postId,
         postUrl,
         editUrl,
-        status: postData.status ?? input.status,
+        status: postData.status || input.status,
         featuredMediaId,
       },
-      { headers: STUDIO_SECURITY_HEADERS },
+      { status: 200, headers: STUDIO_SECURITY_HEADERS },
     );
   } catch {
     return studioErrorResponse(
       "UPSTREAM_UNAVAILABLE",
-      "Could not complete WordPress publish request. Please retry.",
-      502,
+      "Timed out while publishing to WordPress. Your draft is safe—please retry.",
+      504,
       { retryable: true },
     );
   }
