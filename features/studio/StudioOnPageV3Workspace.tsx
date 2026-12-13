@@ -580,8 +580,8 @@ export function StudioOnPageV3Workspace({
             <div className="p-5">
               <StudioUpgradeBlurOverlay
                 title="Unlock Unlimited AI Rewrites & GEO Answer Capsules"
-                description="Upgrade to Pro Creator for copy-ready Meta Titles, Meta Descriptions, H1s, and 50-word GEO capsules on every sitemap URL."
-                badgeText="Pro Creator"
+                description="Upgrade to Pro for copy-ready Meta Titles, Meta Descriptions, H1s, and 50-word GEO capsules on every sitemap URL."
+                badgeText="Pro"
               />
             </div>
           ) : activePayload.aiPatch ? (
@@ -752,7 +752,7 @@ export function StudioOnPageV3Workspace({
               <StudioUpgradeBlurOverlay
                 title="Unlock All Missing Sitemap Internal Links"
                 description="Reveal every unlinked pillar and supporting URL across your sitemap."
-                badgeText="Pro Creator"
+                badgeText="Pro"
                 lockedCount={missingLinksPartition.lockedCount}
               />
             </div>

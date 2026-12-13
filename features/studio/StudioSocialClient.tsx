@@ -152,6 +152,9 @@ export default function StudioSocialClient() {
     const norm = (v: string) => v.trim().toLowerCase();
     return !allowedList.some((ch) => norm(ch) === norm(channel));
   }, [liveQuota.loading, liveQuota.enforcementEnabled, liveQuota.isUnlimited, liveQuota.policy.limits.socialChannelsMax, liveQuota.snapshot?.selectedSocialChannels, channel]);
+  const socialPostsExhausted =
+    !liveQuota.loading && liveQuota.isExhausted("social_post");
+  const socialGenerationBlocked = isChannelLockedByPlan || socialPostsExhausted;
 
   const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
   const [sources, setSources] = useState<StudioSocialCampaignSource[]>([]);
@@ -509,10 +512,26 @@ export default function StudioSocialClient() {
     router.replace(`/studio/social?channel=${encodeURIComponent(channel)}`);
   };
 
+  const openCreatorOrUpgrade = (nextOpen?: boolean) => {
+    if (socialGenerationBlocked) {
+      setQuotaUpgradeReason(
+        isChannelLockedByPlan
+          ? `${channelMeta.label} is outside your ${liveQuota.policy.label} plan's ${liveQuota.maxSocialChannels} active social channels. Upgrade to generate new ${channelMeta.shortLabel} posts.`
+          : `You have used ${liveQuota.usedFor("social_post")}/${liveQuota.limitFor("social_post")} monthly social posts on your ${liveQuota.policy.label} plan. Upgrade to generate more posts.`,
+      );
+      return;
+    }
+    setCreatorOpen((prev) => (typeof nextOpen === "boolean" ? nextOpen : !prev));
+  };
+
   const handleCreateStandalone = async (e: React.FormEvent) => {
     e.preventDefault();
     const kw = newKeyword.trim();
     if (!kw || creatingStandalone) return;
+    if (isChannelLockedByPlan) {
+      openCreatorOrUpgrade();
+      return;
+    }
     if (liveQuota.isExhausted("social_post")) {
       const used = liveQuota.usedFor("social_post");
       const limit = liveQuota.limitFor("social_post");
@@ -778,7 +797,7 @@ export default function StudioSocialClient() {
   };
 
   const renderStandaloneCreator = () => {
-    if (!creatorOpen) return null;
+    if (!creatorOpen || socialGenerationBlocked) return null;
     return (
       <form
         onSubmit={handleCreateStandalone}
@@ -899,32 +918,6 @@ export default function StudioSocialClient() {
     );
   }
 
-  if (isChannelLockedByPlan) {
-    const nextTier = liveQuota.planTier === "free" ? "starter" : "pro";
-    return (
-      <StudioPageCanvas>
-        <StudioPageHeader
-          title={channelMeta.studioTitle}
-          subtitle={channelMeta.subtitle}
-          icon={<SocialBrandIcon channel={channel} size={18} />}
-        />
-        <div className="mx-auto mt-6 max-w-2xl">
-          <StudioUpgradeCard
-            variant="full-lock"
-            requiredTier={nextTier}
-            title={`Unlock ${channelMeta.label} in Social Studio`}
-            description={`Your ${liveQuota.policy.label} plan includes ${liveQuota.policy.limits.socialChannelsMax} active social channels. Upgrade to unlock ${channelMeta.label} and all 10 social & video channels.`}
-            highlights={[
-              "Starter ($9/mo): 3 social channels & 30 posts/mo",
-              "Pro ($19/mo): All 10 social & video channels & 200 posts/mo",
-              "1-click Article-to-Carousel & Video Script adaptation",
-            ]}
-          />
-        </div>
-      </StudioPageCanvas>
-    );
-  }
-
   return (
     <StudioPageCanvas>
       {viewMode === "listing" ? (
@@ -953,7 +946,7 @@ export default function StudioSocialClient() {
             actions={
               <button
                 type="button"
-                onClick={() => setCreatorOpen((prev) => !prev)}
+                onClick={() => openCreatorOrUpgrade()}
                 className={STUDIO_TOKENS.primaryBtn}
               >
                 <Plus size={14} />
@@ -984,6 +977,27 @@ export default function StudioSocialClient() {
             })}
           </div>
 
+          {socialGenerationBlocked && (
+            <StudioUpgradeCard
+              variant="soft-gate"
+              requiredTier={liveQuota.planTier === "free" ? "starter" : "pro"}
+              title={
+                isChannelLockedByPlan
+                  ? `${channelMeta.label} Generation Locked (${liveQuota.policy.label} Plan)`
+                  : `Monthly Social Post Limit Reached (${liveQuota.usedFor("social_post")}/${liveQuota.limitFor("social_post")})`
+              }
+              description={
+                isChannelLockedByPlan
+                  ? `Your ${liveQuota.policy.label} plan includes ${liveQuota.maxSocialChannels} active social channel${liveQuota.maxSocialChannels === 1 ? "" : "s"}. All previously created ${channelMeta.shortLabel} posts remain readable, copyable, and downloadable below.`
+                  : `You have used ${liveQuota.usedFor("social_post")} of ${liveQuota.limitFor("social_post")} monthly social posts. Previously created posts remain readable, copyable, and downloadable below.`
+              }
+              highlights={[
+                "Starter ($9/mo): 3 social channels & 30 posts/mo",
+                "Pro ($19/mo): All 10 social & video channels & 200 posts/mo",
+              ]}
+            />
+          )}
+
           {renderStandaloneCreator()}
 
           {notice && (
@@ -1008,7 +1022,7 @@ export default function StudioSocialClient() {
               <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setCreatorOpen(true)}
+                  onClick={() => openCreatorOrUpgrade(true)}
                   className={STUDIO_TOKENS.primaryBtn}
                 >
                   <Plus size={14} />
@@ -1354,7 +1368,7 @@ export default function StudioSocialClient() {
                           type="button"
                           onClick={() => {
                             setSwitcherOpen(false);
-                            setCreatorOpen(true);
+                            openCreatorOrUpgrade(true);
                           }}
                           className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#3B5BDB] hover:bg-slate-100 dark:text-[#4F6BFF] dark:hover:bg-white/[0.06]"
                         >
@@ -1474,6 +1488,27 @@ export default function StudioSocialClient() {
               </button>
             </div>
           </div>
+
+          {socialGenerationBlocked && (
+            <StudioUpgradeCard
+              variant="soft-gate"
+              requiredTier={liveQuota.planTier === "free" ? "starter" : "pro"}
+              title={
+                isChannelLockedByPlan
+                  ? `${channelMeta.label} Generation Locked (${liveQuota.policy.label} Plan)`
+                  : `Monthly Social Post Limit Reached (${liveQuota.usedFor("social_post")}/${liveQuota.limitFor("social_post")})`
+              }
+              description={
+                isChannelLockedByPlan
+                  ? `Your ${liveQuota.policy.label} plan includes ${liveQuota.maxSocialChannels} active social channel${liveQuota.maxSocialChannels === 1 ? "" : "s"}. All previously created ${channelMeta.shortLabel} posts remain readable, copyable, and downloadable below.`
+                  : `You have used ${liveQuota.usedFor("social_post")} of ${liveQuota.limitFor("social_post")} monthly social posts. Previously created posts remain readable, copyable, and downloadable below.`
+              }
+              highlights={[
+                "Starter ($9/mo): 3 social channels & 30 posts/mo",
+                "Pro ($19/mo): All 10 social & video channels & 200 posts/mo",
+              ]}
+            />
+          )}
 
           {renderStandaloneCreator()}
 
@@ -1629,7 +1664,7 @@ export default function StudioSocialClient() {
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setCreatorOpen((prev) => !prev)}
+                    onClick={() => openCreatorOrUpgrade()}
                     className={STUDIO_TOKENS.ghostBtn}
                   >
                     <Plus size={13} />

@@ -955,7 +955,7 @@ export function StudioTechnicalV3Workspace({
                   href="/pricing"
                   className="rounded-md bg-amber-500 px-3 py-1 text-[11px] font-semibold text-slate-950 hover:bg-amber-400"
                 >
-                  Upgrade to Pro Creator
+                  Upgrade to Pro
                 </a>
               </div>
             ) : null}
@@ -1307,7 +1307,7 @@ export function StudioTechnicalV3Workspace({
                       <StudioUpgradeBlurOverlay
                         title="Unlock Desktop Core Web Vitals & Side-by-Side Comparison"
                         description="Compare Mobile and Desktop Lighthouse scores, LCP/INP/CLS, and script bottlenecks side by side."
-                        badgeText="Pro Creator"
+                        badgeText="Pro"
                       />
                     ) : (
                       <>
@@ -1584,7 +1584,7 @@ export function StudioTechnicalV3Workspace({
                               <StudioUpgradeBlurOverlay
                                 title="Unlock All Prioritized Speed Fix Opportunities"
                                 description="Reveal every render-blocking script, unsized image, and asset URL impacting Core Web Vitals."
-                                badgeText="Pro Creator"
+                                badgeText="Pro"
                                 lockedCount={cwvOpportunitiesPartition.lockedCount}
                               />
                             </div>
@@ -1783,7 +1783,7 @@ export function StudioTechnicalV3Workspace({
                       <StudioUpgradeBlurOverlay
                         title="Unlock Unlimited Technical Code Generators"
                         description="Generate tailored robots.txt AI policies, XML Sitemaps, Redirect rules, @graph Schema, and Hreflang tags."
-                        badgeText="Pro Creator"
+                        badgeText="Pro"
                       />
                     ) : (
                       <div className="grid gap-5 lg:grid-cols-2">
@@ -2154,7 +2154,7 @@ export function StudioTechnicalV3Workspace({
                           <StudioUpgradeBlurOverlay
                             title="Unlock Full 25-Link Live Health Scan"
                             description="Verify up to 25 internal and external links per page for 4xx/5xx errors."
-                            badgeText="Pro Creator"
+                            badgeText="Pro"
                             lockedCount={linksPartition.lockedCount}
                           />
                         </div>

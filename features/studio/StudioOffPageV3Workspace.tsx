@@ -1159,7 +1159,7 @@ export function StudioOffPageV3Workspace({
                   href="/pricing"
                   className="rounded-md bg-amber-500 px-3 py-1 text-[11px] font-semibold text-slate-950"
                 >
-                  Upgrade to Pro Creator
+                  Upgrade to Pro
                 </a>
               </div>
             ) : null}
@@ -1603,7 +1603,7 @@ export function StudioOffPageV3Workspace({
                         <StudioUpgradeBlurOverlay
                           title="Unlock 3-Competitor Backlink Gap Benchmarking"
                           description="Compare your domain authority and overlapping link opportunities side-by-side against up to 3 competitors."
-                          badgeText="Pro Creator"
+                          badgeText="Pro"
                         />
                       </div>
                     ) : null}
@@ -1709,7 +1709,7 @@ export function StudioOffPageV3Workspace({
                           <StudioUpgradeBlurOverlay
                             title="Unlock Bulk GSC CSV Import (25 URLs/Batch)"
                             description="Upload your Google Search Console External Links CSV to verify live backlinks and anchor ratios in bulk."
-                            badgeText="Pro Creator"
+                            badgeText="Pro"
                           />
                         ) : null}
                       </div>
@@ -1797,7 +1797,7 @@ export function StudioOffPageV3Workspace({
                           <StudioUpgradeBlurOverlay
                             title="Unlock Google Disavow File Generator & Validator"
                             description="Format and validate domain-level disavow files cleanly for Google Search Console."
-                            badgeText="Pro Creator"
+                            badgeText="Pro"
                           />
                         ) : (
                           <div className="space-y-3">
@@ -1899,7 +1899,7 @@ export function StudioOffPageV3Workspace({
                       <StudioUpgradeBlurOverlay
                         title="Unlock Unlimited Guest Post Quality Checks"
                         description="Screen unlimited publisher prospects for link-farm signals and editorial authority."
-                        badgeText="Pro Creator"
+                        badgeText="Pro"
                       />
                     ) : (
                       <div className="grid gap-3.5 sm:grid-cols-2">
@@ -2101,7 +2101,7 @@ export function StudioOffPageV3Workspace({
                           <StudioUpgradeBlurOverlay
                             title="Unlock Unlimited AI Digital PR & Outreach Packs"
                             description="Generate tailored linkable assets, guest post pitches, and human outreach email sequences for every page."
-                            badgeText="Pro Creator"
+                            badgeText="Pro"
                           />
                         ) : !prPack ? (
                           <p className="py-4 text-center text-xs text-slate-500">
@@ -2333,7 +2333,7 @@ export function StudioOffPageV3Workspace({
                           <StudioUpgradeBlurOverlay
                             title="Unlock Full Outreach CRM (Up to 500–10,000 Prospects)"
                             description="Track unlimited guest post pitches, HARO placements, and follow-up statuses across your connected sites."
-                            badgeText="Pro Creator"
+                            badgeText="Pro"
                             lockedCount={crmPartition.lockedCount}
                           />
                         </div>

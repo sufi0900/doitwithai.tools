@@ -105,12 +105,6 @@ import {
 import type { StudioWorkspaceState } from "@/lib/studio/types";
 import { bindStudioWriterWebsite } from "@/features/writer-workspace/studio-website";
 
-const PLAN_LIMITS = {
-  free: 1,
-  pro_creator: 20,
-  pro_plus: 50,
-} as const;
-
 type ResizableWriterCol = "title" | "keyword" | "length" | "status" | "updated";
 
 const WRITER_COL_LIMITS: Record<ResizableWriterCol, { default: number; min: number; max: number }> = {
@@ -229,6 +223,7 @@ type ArticleOpening =
 
 export default function StudioWriterClient() {
   const router = useRouter();
+  const liveQuota = useStudioQuota();
   const params = useSearchParams();
   const account = useAccount();
   const switchWebsite = useStudioSiteNavigation();
@@ -242,7 +237,6 @@ export default function StudioWriterClient() {
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
-  const [unlimitedTesting, setUnlimitedTesting] = useState(true);
   const [localReady, setLocalReady] = useState(false);
   const [studioReady, setStudioReady] = useState(false);
   const [jobsSyncState, setJobsSyncState] = useState<"syncing" | "ok" | "offline" | "auth">("syncing");
@@ -595,15 +589,6 @@ export default function StudioWriterClient() {
     setStudio(loadStudioState());
     setStudioReady(true);
 
-    fetch("/api/studio/runtime")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && typeof data.unlimitedTesting === "boolean") {
-          setUnlimitedTesting(Boolean(data.unlimitedTesting));
-        }
-      })
-      .catch(() => {});
-
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 
@@ -887,11 +872,10 @@ export default function StudioWriterClient() {
     });
   }, [articles, trashedArticles, tableSearch, tableStatusFilter]);
 
-  const limit = PLAN_LIMITS[studio.planTier];
-  const overFreePreview =
-    !unlimitedTesting &&
-    studio.planTier === "free" &&
-    studio.usage.articlesGenerated >= limit;
+  const articleUsed = liveQuota.usedFor("article");
+  const articleLimit = liveQuota.limitFor("article");
+  const overArticleLimit =
+    !liveQuota.loading && liveQuota.isExhausted("article");
 
   const openArticle = (projectId: string) => {
     if (projectId === articleId) return;
@@ -920,7 +904,6 @@ export default function StudioWriterClient() {
   };
 
   const creatingRef = useRef(false);
-  const liveQuota = useStudioQuota();
   const [quotaUpgradeReason, setQuotaUpgradeReason] = useState<string | null>(null);
 
   const handleStartNewArticle = async () => {
@@ -2132,28 +2115,35 @@ export default function StudioWriterClient() {
               </button>
             </div>
           )}
-          {/* Only render Free Upgrade Banner when NOT in Unlimited Testing Mode */}
-          {overFreePreview && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-5 py-3.5 text-xs">
-              <div>
-                <p className="font-bold text-amber-800 dark:text-amber-200">
-                  Free Plan Limit Reached ({studio.usage.articlesGenerated}/
-                  {limit} monthly studio article)
-                </p>
-                <p className="mt-0.5 text-amber-700 dark:text-amber-100/80">
-                  Upgrade to Pro Creator ($12/mo or $79/yr) to unlock 20 full
-                  publish-ready articles/month and Infographic V5 exports.
-                </p>
+          {overArticleLimit && (() => {
+            const nextTierLabel =
+              liveQuota.planTier === "free"
+                ? "Starter ($9/mo)"
+                : liveQuota.planTier === "starter"
+                  ? "Pro ($19/mo)"
+                  : "Agency ($49/mo)";
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-5 py-3.5 text-xs">
+                <div>
+                  <p className="font-bold text-amber-800 dark:text-amber-200">
+                    {liveQuota.policy.label} Plan Limit Reached ({articleUsed}/
+                    {articleLimit < 0 ? "∞" : articleLimit} monthly articles)
+                  </p>
+                  <p className="mt-0.5 text-amber-700 dark:text-amber-100/80">
+                    Your existing drafts remain viewable, editable, and exportable. Upgrade to{" "}
+                    {nextTierLabel} to generate more full SEO articles this month.
+                  </p>
+                </div>
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 font-bold text-slate-950 transition hover:bg-amber-300"
+                >
+                  <Crown size={14} />
+                  <span>Upgrade to {nextTierLabel}</span>
+                </Link>
               </div>
-              <Link
-                href="/pricing"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 font-bold text-slate-950 transition hover:bg-amber-300"
-              >
-                <Crown size={14} />
-                <span>Unlock Pro Creator</span>
-              </Link>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Full Flagship Writer + Web Research + Section Infographics + Export */}
             <WriterWorkspace

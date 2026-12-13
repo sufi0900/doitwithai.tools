@@ -283,6 +283,86 @@ export default function StudioWorkspaceHubClient() {
         }
       />
 
+      {/* ACCOUNT PLAN & SHARED MONTHLY USAGE BAR */}
+      {liveQuota.loading && !liveQuota.snapshot ? (
+        <div className={`h-24 animate-pulse p-4 ${STUDIO_TOKENS.card}`} />
+      ) : (
+        <section
+          aria-label="Account plan and shared monthly usage"
+          className={`p-4 sm:p-5 ${STUDIO_TOKENS.card}`}
+        >
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#4F6BFF]/30 bg-[#4F6BFF]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#3B5BDB] dark:border-[#6C83FF]/40 dark:bg-[#4F6BFF]/15 dark:text-[#9CB0FF]">
+                  <ShieldCheck size={12} />
+                  <span>{liveQuota.policy.label} Plan</span>
+                </span>
+                {liveQuota.snapshot?.periodEnd && (
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    Resets in{" "}
+                    {Math.max(
+                      0,
+                      Math.ceil(
+                        (new Date(liveQuota.snapshot.periodEnd).getTime() - Date.now()) /
+                          (1000 * 60 * 60 * 24),
+                      ),
+                    )}
+                    d
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Monthly action quotas are shared across all connected websites and custom Brand Profiles in your account.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                {
+                  label: "Articles",
+                  used: liveQuota.usedFor("article"),
+                  limit: liveQuota.limitFor("article"),
+                },
+                {
+                  label: "Visuals",
+                  used: liveQuota.usedFor("visual"),
+                  limit: liveQuota.limitFor("visual"),
+                },
+                {
+                  label: "Social",
+                  used: liveQuota.usedFor("social_post"),
+                  limit: liveQuota.limitFor("social_post"),
+                },
+                {
+                  label: "Sites",
+                  used: studio.sites.length,
+                  limit: liveQuota.isUnlimited ? -1 : liveQuota.policy.limits.maxSites,
+                },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-1.5 text-xs dark:border-white/[0.08] dark:bg-white/[0.03]"
+                >
+                  <span className="text-slate-500 dark:text-slate-400">{stat.label}: </span>
+                  <strong className="tabular-nums font-semibold text-slate-900 dark:text-white">
+                    {stat.used}/{stat.limit < 0 ? "∞" : stat.limit}
+                  </strong>
+                </div>
+              ))}
+              <Link href="/studio/usage" className={STUDIO_TOKENS.secondaryBtn}>
+                Usage &amp; Billing
+              </Link>
+              {!liveQuota.isUnlimited && (
+                <Link href="/pricing" className={STUDIO_TOKENS.primaryBtn}>
+                  Upgrade Plan
+                </Link>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* SECTION 1: CONNECTED WORKSPACES */}
       <section aria-labelledby="connected-websites-heading">
         <div className="mb-4 flex items-center justify-between gap-2">

@@ -38,6 +38,8 @@ import {
   type StudioArticleEntry,
 } from "@/lib/studio/article-library";
 import type { ConnectedStudioSite, StudioWorkspaceState } from "@/lib/studio/types";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
 import { resolveStudioToolPath } from "./StudioInlineEmbedPanel";
 
 interface VaultPromptItem {
@@ -364,6 +366,7 @@ function AiTargetLogo({ targetId }: { targetId: AiTargetId }) {
 
 export default function StudioVaultClient() {
   const router = useRouter();
+  const liveQuota = useStudioQuota();
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
@@ -433,7 +436,9 @@ export default function StudioVaultClient() {
     });
 
     const timer = setTimeout(() => {
-      fetch(`/api/studio/vault?${params.toString()}`, {
+      authorizedWebsiteFetch(`/api/studio/vault?${params.toString()}`, {
+        credentials: "include",
+        cache: "no-store",
         signal: controller.signal,
       })
         .then((res) => (res.ok ? res.json() : null))
@@ -452,7 +457,13 @@ export default function StudioVaultClient() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [searchQuery, selectedCategory]);
+  }, [
+    searchQuery,
+    selectedCategory,
+    liveQuota.planTier,
+    liveQuota.authenticated,
+    liveQuota.loading,
+  ]);
 
   const siteKeywords = useMemo(
     () =>
