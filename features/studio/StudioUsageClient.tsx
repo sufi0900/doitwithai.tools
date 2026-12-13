@@ -136,7 +136,7 @@ export function StudioUsageClient() {
       } else {
         setPortalNotice(
           data.error ||
-            "Could not open the billing portal right now. Use the billing link in your Paddle receipt email or contact support@doitwithai.tools.",
+            "Could not open the billing portal right now. Use the billing link in your Creem receipt email or contact support@doitwithai.tools.",
         );
       }
     } catch {
@@ -418,7 +418,7 @@ export function StudioUsageClient() {
               Available Studio Plans
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Upgrade anytime via Paddle (global cards, Apple Pay, Google Pay).
+              Upgrade anytime via Creem (global cards, Apple Pay, Google Pay).
             </p>
           </div>
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-semibold dark:border-slate-800 dark:bg-slate-900">

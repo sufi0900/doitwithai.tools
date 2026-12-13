@@ -3,7 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "Terms of Service | Do It With AI Tools",
   description:
-    "Terms of Service, Acceptable Use Policy, Paddle Merchant of Record billing terms, and AI output guidelines for Do It With AI Tools.",
+    "Terms of Service, Acceptable Use Policy, Creem Merchant of Record billing terms, and AI output guidelines for Do It With AI Tools.",
   alternates: { canonical: "https://doitwithai.tools/terms-and-conditions" },
 };
 
@@ -59,12 +59,12 @@ export default function TermsOfServicePage() {
 
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            3. Subscriptions, Billing &amp; Merchant of Record (Paddle)
+            3. Subscriptions, Billing &amp; Merchant of Record (Creem)
           </h2>
           <p>
             Paid subscriptions (Starter, Pro, and Agency plans) are processed by{" "}
-            <strong>Paddle.com</strong> as our authorized <strong>Merchant of Record</strong>.
-            Paddle legally acts as the reseller of record and handles checkout, payment processing,
+            <strong>Creem.io</strong> as our authorized <strong>Merchant of Record</strong>.
+            Creem legally acts as the reseller of record and handles checkout, payment processing,
             global sales tax/VAT calculation and remittance, invoicing, fraud screening, and refund
             issuance.
           </p>
@@ -85,14 +85,14 @@ export default function TermsOfServicePage() {
                 Studio Plan &amp; Usage
               </Link>{" "}
               (&ldquo;Manage Billing &amp; Invoices&rdquo;) or through the billing link in your
-              Paddle receipt email.
+              Creem receipt email.
             </li>
             <li>
               <strong>Refunds:</strong> Refunds are governed by our{" "}
               <Link href="/refund-policy" className="font-semibold text-[#5271FF] underline">
                 Refund &amp; Cancellation Policy
               </Link>{" "}
-              and Paddle&apos;s Buyer Terms (including a 14-day refund window).
+              and Creem&apos;s Buyer Terms (including a 14-day refund window).
             </li>
           </ul>
         </section>

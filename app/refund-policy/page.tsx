@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Refund & Cancellation Policy | Do It With AI Tools",
   description:
-    "Transparent 14-day refund policy, self-serve subscription cancellation, and Paddle Customer Portal invoice access for Do It With AI Studio plans.",
+    "Transparent 14-day refund policy, self-serve subscription cancellation, and Creem Customer Portal invoice access for Do It With AI Studio plans.",
   alternates: { canonical: "https://doitwithai.tools/refund-policy" },
 };
 
@@ -21,7 +21,7 @@ export default function RefundPolicyPage() {
       <div className="mt-8 space-y-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            1. Merchant of Record (Paddle)
+            1. Merchant of Record (Creem)
           </h2>
           <p>
             All paid subscriptions for <strong>Do It With AI Studio</strong> (Starter, Pro, and
@@ -29,8 +29,8 @@ export default function RefundPolicyPage() {
             <Link href="/" className="font-semibold text-[#5271FF] underline">
               doitwithai.tools
             </Link>
-            ), are processed by <strong>Paddle.com</strong> as our authorized Merchant of Record.
-            Paddle handles payment processing, PDF tax invoices, global sales tax/VAT compliance,
+            ), are processed by <strong>Creem.io</strong> as our authorized Merchant of Record.
+            Creem handles payment processing, PDF tax invoices, global sales tax/VAT compliance,
             fraud screening, and refund issuance.
           </p>
         </section>
@@ -40,7 +40,7 @@ export default function RefundPolicyPage() {
             2. 14-Day Refund Window
           </h2>
           <p>
-            In accordance with Paddle&apos;s Buyer Terms, you may request a full refund within{" "}
+            In accordance with Creem&apos;s Buyer Terms, you may request a full refund within{" "}
             <strong>14 calendar days</strong> of your initial subscription purchase or renewal
             transaction. To request a refund, email{" "}
             <a
@@ -49,8 +49,8 @@ export default function RefundPolicyPage() {
             >
               support@doitwithai.tools
             </a>{" "}
-            with your Paddle order or invoice number, or reply directly to your Paddle receipt
-            email. Approved refunds are processed back to your original payment method by Paddle
+            with your Creem order or invoice number, or reply directly to your Creem receipt
+            email. Approved refunds are processed back to your original payment method by Creem
             (typically appearing within 5–10 business days depending on your bank).
           </p>
         </section>
@@ -66,8 +66,8 @@ export default function RefundPolicyPage() {
             <Link href="/studio/usage" className="font-semibold text-[#5271FF] underline">
               Studio Plan &amp; Usage
             </Link>{" "}
-            dashboard (powered by the hosted Paddle Customer Portal), or via the billing management
-            link in your Paddle receipt email. Cancellation stops future renewals immediately while
+            dashboard (powered by the hosted Creem Customer Portal), or via the billing management
+            link in your Creem receipt email. Cancellation stops future renewals immediately while
             keeping your paid access active through the end of your current billing period.
           </p>
         </section>
@@ -82,7 +82,7 @@ export default function RefundPolicyPage() {
               Acceptable Use Policy
             </Link>{" "}
             (such as illegal content generation, fraud, or automated quota abuse) are not eligible
-            for refunds, except where required by mandatory consumer protection law or Paddle&apos;s
+            for refunds, except where required by mandatory consumer protection law or Creem&apos;s
             Buyer Terms.
           </p>
         </section>

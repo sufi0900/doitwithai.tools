@@ -3,7 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "Privacy Policy | Do It With AI Tools",
   description:
-    "How Do It With AI Tools collects, stores, and protects your account data, Studio workspace content, Paddle billing metadata, and 30-day opt-out AI quality logs.",
+    "How Do It With AI Tools collects, stores, and protects your account data, Studio workspace content, Creem billing metadata, and 30-day opt-out AI quality logs.",
   alternates: { canonical: "https://doitwithai.tools/privacy" },
 };
 
@@ -60,10 +60,10 @@ export default function PrivacyPolicyPage() {
             </li>
             <li>
               <strong>Billing &amp; Subscription Metadata:</strong> All payments are processed by{" "}
-              <strong>Paddle.com</strong> as our Merchant of Record. We do{" "}
+              <strong>Creem.io</strong> as our Merchant of Record. We do{" "}
               <strong>not</strong> collect or store your credit card numbers or bank details. We
-              store only your subscription tier, billing cycle, renewal dates, and Paddle customer
-              and subscription identifiers to unlock plan quotas and provide access to your Paddle
+              store only your subscription tier, billing cycle, renewal dates, and Creem customer
+              and subscription identifiers to unlock plan quotas and provide access to your Creem
               Customer Portal (<em>Legal basis: Contract performance &amp; legal obligation</em>).
             </li>
             <li>
@@ -112,7 +112,7 @@ export default function PrivacyPolicyPage() {
           </p>
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
-              <strong>Paddle.com:</strong> Merchant of Record for payment processing, tax/VAT
+              <strong>Creem.io:</strong> Merchant of Record for payment processing, tax/VAT
               compliance, invoicing, fraud screening, and subscription management.
             </li>
             <li>
@@ -136,7 +136,7 @@ export default function PrivacyPolicyPage() {
           </h2>
           <p>
             We send essential <strong>transactional emails</strong> related to your account and
-            billing (such as login verification, Paddle payment receipts, renewal/cancellation
+            billing (such as login verification, Creem payment receipts, renewal/cancellation
             confirmations, and security alerts). We do <strong>not</strong> auto-subscribe you to
             promotional newsletters on sign-up. Any optional product update or marketing emails
             require your explicit opt-in consent and include an immediate unsubscribe link.
@@ -170,7 +170,7 @@ export default function PrivacyPolicyPage() {
             </li>
             <li>
               <strong>Billing Records:</strong> Transaction and tax invoice records are retained by
-              Paddle as required by financial and tax laws.
+              Creem as required by financial and tax laws.
             </li>
           </ul>
         </section>

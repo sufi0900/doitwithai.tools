@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { PricingPageClient } from "@/features/pricing/PricingPageClient";
 
 const pageUrl = "https://doitwithai.tools/pricing";
@@ -138,7 +137,7 @@ function PricingSchema() {
             name: "Can I cancel or switch plans anytime?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes. Subscriptions are processed securely via Paddle (Merchant of Record) and can be upgraded, downgraded, or canceled anytime from your Studio Usage & Billing portal.",
+              text: "Yes. Subscriptions are processed securely via Creem (Merchant of Record) and can be upgraded, downgraded, or canceled anytime from your Studio Usage & Billing portal.",
             },
           },
         ],
@@ -158,7 +157,6 @@ export default function PricingPage() {
   return (
     <>
       <PricingSchema />
-      <Script src="https://cdn.paddle.com/paddle/v2/paddle.js" strategy="lazyOnload" />
       <PricingPageClient />
     </>
   );

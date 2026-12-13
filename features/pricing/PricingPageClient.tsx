@@ -45,7 +45,7 @@ const PRICING_FAQS = [
   },
   {
     q: "How are payments and global cards processed?",
-    a: "All paid subscriptions are processed securely by Paddle, our Merchant of Record, supporting global Visa/Mastercard debit & credit cards, Apple Pay, Google Pay, and automatic tax/VAT invoicing.",
+    a: "All paid subscriptions are processed securely by Creem, our Merchant of Record, supporting global Visa/Mastercard debit & credit cards, Apple Pay, Google Pay, and automatic tax/VAT invoicing.",
   },
   {
     q: "How do shared quotas work across multiple websites?",
@@ -217,7 +217,7 @@ export function PricingPageClient() {
                   {plan.tier === "free"
                     ? "Free forever · No credit card"
                     : annual
-                      ? `Billed $${plan.annualTotalUsd}/year via Paddle`
+                      ? `Billed $${plan.annualTotalUsd}/year via Creem`
                       : "Billed monthly · Cancel anytime"}
                 </p>
 
@@ -307,11 +307,11 @@ export function PricingPageClient() {
         })}
       </div>
 
-      {/* Paddle Trust Bar */}
+      {/* Creem Trust Bar */}
       <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-500 dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5 font-medium">
           <ShieldCheck size={15} className="text-emerald-500" />
-          Secured by Paddle (Merchant of Record)
+          Secured by Creem (Merchant of Record)
         </span>
         <span>Global Debit/Credit Cards · Apple Pay · Google Pay</span>
         <Link href="/refund-policy" className="underline hover:text-slate-900 dark:hover:text-white">
