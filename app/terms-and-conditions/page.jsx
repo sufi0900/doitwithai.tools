@@ -1,132 +1,227 @@
-/* eslint-disable @next/next/no-img-element */
-/* eslint-disable react/no-unescaped-entities */
-import React from "react"
+import Link from "next/link";
 
-const page = () => {
+export const metadata = {
+  title: "Terms of Service | Do It With AI Tools",
+  description:
+    "Terms of Service, Acceptable Use Policy, Paddle Merchant of Record billing terms, and AI output guidelines for Do It With AI Tools.",
+  alternates: { canonical: "https://doitwithai.tools/terms-and-conditions" },
+};
+
+export default function TermsOfServicePage() {
   return (
-    <div className="container mt-8">
-<h1 className="mb-6 text-2xl font-bold tracking-wide text-black dark:text-white md:text-3xl lg:text-4xl">Terms and Conditions</h1>
+    <main className="mx-auto max-w-3xl px-4 pb-24 pt-28 sm:px-6 lg:px-8">
+      <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+        Terms of Service
+      </h1>
+      <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+        Last updated: December 13, 2026
+      </p>
 
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Welcome to Doitwihtai.tools!</p>
+      <div className="mt-8 space-y-7 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            1. Operator &amp; Agreement to Terms
+          </h2>
+          <p>
+            <strong>Do It With AI Tools</strong> (accessible at{" "}
+            <Link href="/" className="font-semibold text-[#5271FF] underline">
+              https://doitwithai.tools
+            </Link>
+            ) is owned and operated by <strong>Sufian Mustafa</strong> (sole proprietor,
+            &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;). By accessing our website,
+            free browser tools, or paid <strong>Do It With AI Studio</strong> workspace
+            (collectively, the &ldquo;Service&rdquo;), you agree to be bound by these Terms of
+            Service, our{" "}
+            <Link href="/privacy" className="font-semibold text-[#5271FF] underline">
+              Privacy Policy
+            </Link>
+            , and our{" "}
+            <Link href="/refund-policy" className="font-semibold text-[#5271FF] underline">
+              Refund &amp; Cancellation Policy
+            </Link>
+            . If you do not agree, do not use the Service.
+          </p>
+        </section>
 
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">These terms and conditions outline the rules and regulations for the use of Doitwihtai.tools"s Website, located at <a className="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline" href=" https://doitwithai.tools/">Doitwithai.tools</a> </p>
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            2. Eligibility &amp; Accounts
+          </h2>
+          <p>
+            You must be at least 13 years old (or 16 years old in the European Economic Area and
+            United Kingdom) to create an account or purchase a subscription. Accounts are
+            authenticated via Google Sign-In. You are responsible for maintaining the security of
+            your account and for all activity conducted under it. You may not share paid accounts
+            across unrelated organizations or bypass plan quotas using automated scripts or
+            multiple free accounts.
+          </p>
+        </section>
 
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">By accessing this website we assume you accept these terms and conditions. Do not continue to use Doitwihtai.tools if you do not agree to take all of the terms and conditions stated on this page.</p>
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            3. Subscriptions, Billing &amp; Merchant of Record (Paddle)
+          </h2>
+          <p>
+            Paid subscriptions (Starter, Pro, and Agency plans) are processed by{" "}
+            <strong>Paddle.com</strong> as our authorized <strong>Merchant of Record</strong>.
+            Paddle legally acts as the reseller of record and handles checkout, payment processing,
+            global sales tax/VAT calculation and remittance, invoicing, fraud screening, and refund
+            issuance.
+          </p>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>
+              <strong>Recurring Billing:</strong> Subscriptions renew automatically at the end of
+              each monthly or annual billing cycle unless canceled prior to renewal.
+            </li>
+            <li>
+              <strong>Quotas &amp; Reset:</strong> Plan allowances (articles, visuals, social
+              posts, keyword runs, SEO audits, and connected site slots) are shared across your
+              workspace and reset each billing cycle. Unused monthly quotas do not roll over.
+            </li>
+            <li>
+              <strong>Cancellation &amp; Invoices:</strong> You can cancel your subscription,
+              update payment details, or download PDF tax invoices anytime via{" "}
+              <Link href="/studio/usage" className="font-semibold text-[#5271FF] underline">
+                Studio Plan &amp; Usage
+              </Link>{" "}
+              (&ldquo;Manage Billing &amp; Invoices&rdquo;) or through the billing link in your
+              Paddle receipt email.
+            </li>
+            <li>
+              <strong>Refunds:</strong> Refunds are governed by our{" "}
+              <Link href="/refund-policy" className="font-semibold text-[#5271FF] underline">
+                Refund &amp; Cancellation Policy
+              </Link>{" "}
+              and Paddle&apos;s Buyer Terms (including a 14-day refund window).
+            </li>
+          </ul>
+        </section>
 
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">The following terminology applies to these Terms and Conditions, Privacy Statement and Disclaimer Notice and all Agreements: "Client", "You" and "Your" refers to you, the person log on this website and compliant to the Company"s terms and conditions. "The Company", "Ourselves", "We", "Our" and "Us", refers to our Company. "Party", "Parties", or "Us", refers to both the Client and ourselves. All terms refer to the offer, acceptance and consideration of payment necessary to undertake the process of our assistance to the Client in the most appropriate manner for the express purpose of meeting the Client"s needs in respect of provision of the Company"s stated services, in accordance with and subject to, prevailing law of pk. Any use of the above terminology or other words in the singular, plural, capitalization and/or he/she or they, are taken as interchangeable and therefore as referring to same.</p>
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            4. User Content Ownership &amp; AI Output Disclaimer
+          </h2>
+          <p>
+            <strong>You retain ownership</strong> of all prompts, briefs, brand guidelines,
+            keywords, and generated outputs (articles, social posts, SEO reports, and visuals) you
+            create in the Service, subject to third-party intellectual property laws. You grant us
+            a limited, non-exclusive license to host, process, and transmit your content solely as
+            needed to deliver and secure the Service.
+          </p>
+          <p>
+            <strong>AI Accuracy Notice:</strong> Automated AI outputs may occasionally contain
+            factual inaccuracies, outdated statistics, or unintended similarities to third-party
+            material. You are solely responsible for reviewing, verifying, and editing all outputs
+            before publishing. We do not guarantee search engine rankings, traffic outcomes, or
+            legal, medical, or financial accuracy.
+          </p>
+        </section>
 
-<h3><strong className="mb-4 text-lg  leading-relaxed text-primary dark:text-white mt-4 sm:text-xl lg:text-lg xl:text-xl font-bold">Cookies</strong></h3>
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            5. Acceptable Use Policy (Prohibited Conduct)
+          </h2>
+          <p>
+            You agree not to use the Service to generate, store, distribute, or facilitate any
+            unlawful, harmful, or abusive content. Strictly prohibited uses include:
+          </p>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>
+              Child sexual abuse material (CSAM) or any exploitation or endangerment of minors.
+            </li>
+            <li>
+              Terrorism, violent extremism, self-harm or suicide encouragement, or instructions for
+              creating weapons, explosives, or dangerous illegal substances.
+            </li>
+            <li>
+              Cyberattacks, malware, ransomware, phishing kits, credential theft, payment card
+              fraud, or deceptive financial scams.
+            </li>
+            <li>
+              Non-consensual intimate imagery, doxxing, harassment, defamation, hate speech
+              inciting violence, or illegal impersonation.
+            </li>
+            <li>
+              Copyright, trademark, or trade-secret infringement, or scraping/reverse-engineering
+              the Service, probing internal infrastructure, or circumventing rate limits and safety
+              filters.
+            </li>
+          </ul>
+          <p>
+            We deploy automated safety filters and reserve the right to immediately block
+            requests, remove offending content, or suspend/terminate accounts that violate this
+            Acceptable Use Policy—without prior notice or refund where permitted by law.
+          </p>
+        </section>
 
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">We employ the use of cookies. By accessing Doitwihtai.tools, you agreed to use cookies in agreement with the Doitwihtai.tools"s Privacy Policy. </p>
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            6. Copyright &amp; DMCA Takedown Requests
+          </h2>
+          <p>
+            We respect intellectual property rights and respond promptly to valid copyright or
+            abuse notices. If you believe content hosted on or generated via our platform infringes
+            your copyright or violates applicable law, email{" "}
+            <a
+              href="mailto:support@doitwithai.tools"
+              className="font-semibold text-[#5271FF] underline"
+            >
+              support@doitwithai.tools
+            </a>{" "}
+            with the subject line <em>&ldquo;DMCA / Abuse Notice&rdquo;</em>, identifying the work
+            claimed to be infringed, the specific URL or material at issue, and your contact
+            information.
+          </p>
+        </section>
 
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Most interactive websites use cookies to let us retrieve the user"s details for each visit. Cookies are used by our website to enable the functionality of certain areas to make it easier for people visiting our website. Some of our affiliate/advertising partners may also use cookies.</p>
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            7. Platform Intellectual Property
+          </h2>
+          <p>
+            The Do It With AI Tools software, interface design, branding, documentation, and
+            underlying workflows remain the exclusive property of Sufian Mustafa and our licensors.
+            These Terms grant you a limited, revocable, non-transferable right to use the Service
+            for your internal personal or commercial publishing workflows.
+          </p>
+        </section>
 
-<h3><strong className="mb-4 text-lg  leading-relaxed text-primary dark:text-white mt-4 sm:text-xl lg:text-lg xl:text-xl font-bold">License</strong></h3>
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            8. Service Availability, Disclaimers &amp; Limitation of Liability
+          </h2>
+          <p>
+            The Service is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis
+            without warranties of uninterrupted uptime or fitness for a particular purpose. To the
+            maximum extent permitted by applicable law, Sufian Mustafa / Do It With AI Tools shall
+            not be liable for indirect, incidental, special, or consequential damages, lost
+            profits, or lost data. Our aggregate liability for any claim arising from the Service
+            shall not exceed the total subscription fees you paid to us in the twelve (12) months
+            preceding the claim. Nothing in these Terms limits liability where prohibited by law.
+          </p>
+        </section>
 
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Unless otherwise stated, Doitwihtai.tools and/or its licensors own the intellectual property rights for all material on Doitwihtai.tools. All intellectual property rights are reserved. You may access this from Doitwihtai.tools for your own personal use subjected to restrictions set in these terms and conditions.</p>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">You must not:</p>
-<ul className="mb-10  list-disc text-body-color">
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Republish material from Doitwihtai.tools</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Sell, rent or sub-license material from Doitwihtai.tools</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Reproduce, duplicate or copy material from Doitwihtai.tools</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Redistribute content from Doitwihtai.tools</li>
-</ul>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">This Agreement shall begin on the date hereof. Our Terms and Conditions were created with the help of the <a className="font-medium text-blue-600 underline dark:text-blue-500 hover:no-underline" href="https://www.termsandconditionsgenerator.com/">Free Terms and Conditions Generator</a>.</p>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Parts of this website offer an opportunity for users to post and exchange opinions and information in certain areas of the website. Doitwihtai.tools does not filter, edit, publish or review Comments prior to their presence on the website. Comments do not reflect the views and opinions of Doitwihtai.tools,its agents and/or affiliates. Comments reflect the views and opinions of the person who post their views and opinions. To the extent permitted by applicable laws, Doitwihtai.tools shall not be liable for the Comments or for any liability, damages or expenses caused and/or suffered as a result of any use of and/or posting of and/or appearance of the Comments on this website.</p>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Doitwihtai.tools reserves the right to monitor all Comments and to remove any Comments which can be considered inappropriate, offensive or causes breach of these Terms and Conditions.</p>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">You warrant and represent that:</p>
-
-<ul className="mb-10  list-disc text-body-color">
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">You are entitled to post the Comments on our website and have all necessary licenses and consents to do so;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">The Comments do not invade any intellectual property right, including without limitation copyright, patent or trademark of any third party;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">The Comments do not contain any defamatory, libelous, offensive, indecent or otherwise unlawful material which is an invasion of privacy</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">The Comments will not be used to solicit or promote business or custom or present commercial activities or unlawful activity.</li>
-</ul>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">You hereby grant Doitwihtai.tools a non-exclusive license to use, reproduce, edit and authorize others to use, reproduce and edit any of your Comments in any and all forms, formats or media.</p>
-
-<h3><strong className="mb-4 text-lg  leading-relaxed text-primary dark:text-white sm:text-xl lg:text-lg xl:text-xl font-bold">Hyperlinking to our Content</strong></h3>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">The following organizations may link to our Website without prior written approval:</p>
-
-<ul className="mb-10  list-disc text-body-color">
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Government agencies;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Search engines;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">News organizations;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Online directory distributors may link to our Website in the same manner as they hyperlink to the Websites of other listed businesses; and</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">System wide Accredited Businesses except soliciting non-profit organizations, charity shopping malls, and charity fundraising groups which may not hyperlink to our Web site.</li>
-</ul>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">These organizations may link to our home page, to publications or to other Website information so long as the link: (a) is not in any way deceptive; (b) does not falsely imply sponsorship, endorsement or approval of the linking party and its products and/or services; and (c) fits within the context of the linking party"s site.</p>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">We may consider and approve other link requests from the following types of organizations:</p>
-
-<ul className="mb-10  list-disc text-body-color">
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">commonly-known consumer and/or business information sources;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">dot.com community sites;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">associations or other groups representing charities;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">online directory distributors;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">internet portals;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">accounting, law and consulting firms; and</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">educational institutions and trade associations.</li>
-</ul>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">We will approve link requests from these organizations if we decide that: (a) the link would not make us look unfavorably to ourselves or to our accredited businesses; (b) the organization does not have any negative records with us; (c) the benefit to us from the visibility of the hyperlink compensates the absence of Doitwihtai.tools; and (d) the link is in the context of general resource information.</p>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">These organizations may link to our home page so long as the link: (a) is not in any way deceptive; (b) does not falsely imply sponsorship, endorsement or approval of the linking party and its products or services; and (c) fits within the context of the linking party"s site.</p>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">If you are one of the organizations listed in paragraph 2 above and are interested in linking to our website, you must inform us by sending an e-mail to Doitwihtai.tools. Please include your name, your organization name, contact information as well as the URL of your site, a list of any URLs from which you intend to link to our Website, and a list of the URLs on our site to which you would like to link. Wait 2-3 weeks for a response.</p>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Approved organizations may hyperlink to our Website as follows:</p>
-
-<ul className="mb-10  list-disc text-body-color">
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">By use of our corporate name; or</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">By use of the uniform resource locator being linked to; or</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">By use of any other description of our Website being linked to that makes sense within the context and format of content on the linking party"s site.</li>
-</ul>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">No use of Doitwihtai.tools"s logo or other artwork will be allowed for linking absent a trademark license agreement.</p>
-
-<h3><strong className="mb-4 text-lg  leading-relaxed text-primary dark:text-white mt-4 sm:text-xl lg:text-lg xl:text-xl font-bold">iFrames</strong></h3>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">Without prior approval and written permission, you may not create frames around our Webpages that alter in any way the visual presentation or appearance of our Website.</p>
-
-<h3><strong className="mb-4 text-lg  leading-relaxed text-primary dark:text-white mt-4 sm:text-xl lg:text-lg xl:text-xl font-bold">Content Liability</strong></h3>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">We shall not be hold responsible for any content that appears on your Website. You agree to protect and defend us against all claims that is rising on your Website. No link(s) should appear on any Website that may be interpreted as libelous, obscene or criminal, or which infringes, otherwise violates, or advocates the infringement or other violation of, any third party rights.</p>
-
-<h3><strong className="mb-4 text-lg  leading-relaxed text-primary dark:text-white mt-4 sm:text-xl lg:text-lg xl:text-xl font-bold">Reservation of Rights</strong></h3>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">We reserve the right to request that you remove all links or any particular link to our Website. You approve to immediately remove all links to our Website upon request. We also reserve the right to amen these terms and conditions and it"s linking policy at any time. By continuously linking to our Website, you agree to be bound to and follow these linking terms and conditions.</p>
-
-<h3><strong className="mb-4 text-lg  leading-relaxed text-primary dark:text-white mt-4 sm:text-xl lg:text-lg xl:text-xl font-bold">Removal of links from our website</strong></h3>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">If you find any link on our Website that is offensive for any reason, you are free to contact and inform us any moment. We will consider requests to remove links but we are not obligated to or so or to respond to you directly.</p>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">We do not ensure that the information on this website is correct, we do not warrant its completeness or accuracy; nor do we promise to ensure that the website remains available or that the material on the website is kept up to date.</p>
-
-<h3><strong className="mb-4 text-lg  leading-relaxed text-primary dark:text-white mt-4 sm:text-xl lg:text-lg xl:text-xl font-bold">Disclaimer</strong></h3>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">To the maximum extent permitted by applicable law, we exclude all representations, warranties and conditions relating to our website and the use of this website. Nothing in this disclaimer will:</p>
-
-<ul className="mb-10  list-disc text-body-color">
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">limit or exclude our or your liability for death or personal injury;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">limit or exclude our or your liability for fraud or fraudulent misrepresentation;</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">limit any of our or your liabilities in any way that is not permitted under applicable law; or</li>
-    <li className="mb-4 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">exclude any of our or your liabilities that may not be excluded under applicable law.</li>
-</ul>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">The limitations and prohibitions of liability set in this Section and elsewhere in this disclaimer: (a) are subject to the preceding paragraph; and (b) govern all liabilities arising under the disclaimer, including liabilities arising in contract, in tort and for breach of statutory duty.</p>
-
-<p className="mb-4 mt-1 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-xl lg:text-lg xl:text-xl">As long as the website and the information and services on the website are provided free of charge, we will not be liable for any loss or damage of any nature.</p>
-
-    </div>
-  )
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            9. Changes to These Terms &amp; Contact
+          </h2>
+          <p>
+            We may update these Terms periodically to reflect new features, pricing changes, or
+            legal requirements. Material changes will be posted on this page with an updated
+            effective date. Continued use of the Service after updates constitutes acceptance.
+          </p>
+          <p>
+            Questions about these Terms or legal/abuse notices can be sent to{" "}
+            <a
+              href="mailto:support@doitwithai.tools"
+              className="font-semibold text-[#5271FF] underline"
+            >
+              support@doitwithai.tools
+            </a>
+            .
+          </p>
+        </section>
+      </div>
+    </main>
+  );
 }
-
-export default page

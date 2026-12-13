@@ -25,9 +25,9 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 ];
 
 const inputClass =
-  "min-w-0 w-full rounded-xl border border-white/10 bg-slate-900/70 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#7f9aff] focus:outline-none focus:ring-2 focus:ring-[#5271ff]/40";
+  "min-w-0 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#5271FF] focus:outline-none focus:ring-2 focus:ring-[#5271FF]/30 dark:border-white/15 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#7f9aff]";
 const labelClass =
-  "mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-400";
+  "mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400";
 
 function numberOr(value: string, fallback: number): number {
   const parsed = Number(value);
@@ -130,7 +130,7 @@ export default function GscStrikingDistanceClient() {
   return (
     <div
       id="gsc-striking-distance-finder"
-      className="mx-auto max-w-6xl scroll-mt-24 rounded-3xl border border-white/10 bg-white/[0.06] p-5 text-left backdrop-blur sm:p-8"
+      className="mx-auto max-w-6xl scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm dark:border-white/10 dark:bg-white/[0.06] dark:backdrop-blur sm:p-8"
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div>
@@ -157,7 +157,7 @@ export default function GscStrikingDistanceClient() {
             placeholder="…or paste CSV text here (header row first: Top queries, Clicks, Impressions, CTR, Position)"
             className={`${inputClass} mt-3 font-mono text-xs`}
           />
-          <p className="mt-2 flex items-start gap-2 text-xs leading-6 text-slate-400">
+          <p className="mt-2 flex items-start gap-2 text-xs leading-6 text-slate-500 dark:text-slate-400">
             <Lock
               className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-300"
               aria-hidden="true"
@@ -172,7 +172,7 @@ export default function GscStrikingDistanceClient() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label
-                className="mb-1 block text-xs font-semibold text-slate-300"
+                className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                 htmlFor="gsc-min-pos"
               >
                 Position from
@@ -189,7 +189,7 @@ export default function GscStrikingDistanceClient() {
             </div>
             <div>
               <label
-                className="mb-1 block text-xs font-semibold text-slate-300"
+                className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                 htmlFor="gsc-max-pos"
               >
                 Position to
@@ -206,7 +206,7 @@ export default function GscStrikingDistanceClient() {
             </div>
             <div>
               <label
-                className="mb-1 block text-xs font-semibold text-slate-300"
+                className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                 htmlFor="gsc-min-impr"
               >
                 Minimum impressions
@@ -223,7 +223,7 @@ export default function GscStrikingDistanceClient() {
             </div>
             <div>
               <label
-                className="mb-1 block text-xs font-semibold text-slate-300"
+                className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                 htmlFor="gsc-target-ctr"
               >
                 Target CTR % (assumption)
@@ -242,7 +242,7 @@ export default function GscStrikingDistanceClient() {
           </div>
           <div className="mt-3">
             <label
-              className="mb-1 block text-xs font-semibold text-slate-300"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
               htmlFor="gsc-exclude"
             >
               Exclude terms (comma-separated, e.g. your brand name)
@@ -258,7 +258,7 @@ export default function GscStrikingDistanceClient() {
           </div>
           <div className="mt-3">
             <label
-              className="mb-1 block text-xs font-semibold text-slate-300"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
               htmlFor="gsc-sort"
             >
               Sort by
@@ -276,7 +276,7 @@ export default function GscStrikingDistanceClient() {
               ))}
             </select>
           </div>
-          <p className="mt-3 text-xs leading-6 text-slate-400">
+          <p className="mt-3 text-xs leading-6 text-slate-500 dark:text-slate-400">
             The target CTR is an editable scenario, not a prediction. Estimated
             extra clicks = impressions × (target CTR − current CTR), never below
             zero.
@@ -313,12 +313,12 @@ export default function GscStrikingDistanceClient() {
             ].map(([label, value]) => (
               <div
                 key={label}
-                className="rounded-2xl border border-white/10 bg-slate-900/60 p-4"
+                className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-slate-900/60"
               >
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {label}
                 </p>
-                <p className="mt-1 text-2xl font-black text-white">{value}</p>
+                <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">{value}</p>
               </div>
             ))}
           </div>
@@ -338,8 +338,8 @@ export default function GscStrikingDistanceClient() {
                   onClick={() => setZoneFilter(val)}
                   className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
                     zoneFilter === val
-                      ? "border-[#4058D0] bg-[#3452d1] text-white"
-                      : "border-white/15 text-slate-300 hover:bg-white/10"
+                      ? "border-[#4361EE] bg-[#5271FF] text-white"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-300 dark:hover:bg-white/10"
                   }`}
                 >
                   {label}
@@ -350,7 +350,7 @@ export default function GscStrikingDistanceClient() {
               <div className="relative">
                 <Search
                   size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400"
                 />
                 <input
                   type="search"
@@ -358,13 +358,13 @@ export default function GscStrikingDistanceClient() {
                   onChange={(e) => setSearchFilter(e.target.value)}
                   placeholder="Search query or URL..."
                   aria-label="Search query or URL"
-                  className="rounded-xl border border-white/15 bg-slate-900/70 py-2 pl-8 pr-3 text-xs text-white focus:border-[#5271ff] focus:outline-none"
+                  className="rounded-xl border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-white/15 dark:bg-slate-900/70 dark:text-white"
                 />
               </div>
               <button
                 type="button"
                 onClick={downloadCsv}
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-blue-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#4361EE]"
               >
                 <Download className="h-4 w-4" aria-hidden="true" /> Export
                 results (CSV)
@@ -373,7 +373,7 @@ export default function GscStrikingDistanceClient() {
           </div>
 
           {opportunities.length === 0 ? (
-            <p className="mt-6 rounded-xl border border-white/10 bg-slate-900/60 p-5 text-sm text-slate-300">
+            <p className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-300">
               No rows match these filters. Try a wider position range or clear
               the search filter.
               <button
@@ -392,9 +392,9 @@ export default function GscStrikingDistanceClient() {
             </p>
           ) : (
             <>
-              <div className="mt-3 overflow-x-auto rounded-2xl border border-white/10">
+              <div className="mt-3 overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10">
                 <table className="w-full min-w-[860px] text-left text-sm">
-                  <thead className="bg-slate-900/80 text-xs uppercase tracking-wider text-slate-400">
+                  <thead className="bg-slate-50 dark:bg-slate-900/80 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <tr>
                       <th className="px-4 py-3">
                         {parsed.hasQuery ? "Query" : "Page"}
@@ -409,20 +409,20 @@ export default function GscStrikingDistanceClient() {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5">
+                  <tbody className="divide-y divide-slate-200 dark:divide-white/5">
                     {opportunities.slice(0, visible).map((item, index) => {
                       const rowKey = `${item.label}::${item.page || ""}`;
                       return (
                         <tr
                           key={`${rowKey}-${index}`}
-                          className="align-top text-slate-200"
+                          className="align-top text-slate-800 dark:text-slate-200"
                         >
-                          <td className="max-w-[260px] px-4 py-3 font-semibold text-white">
+                          <td className="max-w-[260px] px-4 py-3 font-semibold text-slate-900 dark:text-white">
                             <span className="break-words">{item.label}</span>
                             {parsed.hasQuery &&
                               parsed.hasPage &&
                               item.page && (
-                                <span className="mt-0.5 block break-all text-xs font-normal text-slate-400">
+                                <span className="mt-0.5 block break-all text-xs font-normal text-slate-500 dark:text-slate-400">
                                   {item.page}
                                 </span>
                               )}
@@ -431,8 +431,8 @@ export default function GscStrikingDistanceClient() {
                             <span
                               className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                                 item.zone === "page1-bottom"
-                                  ? "bg-emerald-400/15 text-emerald-300"
-                                  : "bg-sky-400/15 text-sky-300"
+                                  ? "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"
+                                  : "bg-sky-500/15 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300"
                               }`}
                             >
                               {item.position.toFixed(1)}
@@ -447,7 +447,7 @@ export default function GscStrikingDistanceClient() {
                           <td className="px-3 py-3 text-right tabular-nums">
                             {(item.ctr * 100).toFixed(2)}%
                           </td>
-                          <td className="px-3 py-3 text-right font-bold tabular-nums text-cyan-300">
+                          <td className="px-3 py-3 text-right font-bold tabular-nums text-[#4361EE] dark:text-[#8ea2ff]">
                             +{Math.round(item.estExtraClicks).toLocaleString()}
                           </td>
                           <td className="min-w-[280px] px-4 py-3 text-xs">
@@ -462,7 +462,7 @@ export default function GscStrikingDistanceClient() {
                                   }))
                                 }
                                 aria-label={`Action plan for ${item.label}`}
-                                className="w-full rounded-lg border border-white/15 bg-slate-900/80 px-2.5 py-1.5 text-xs text-slate-200 focus:border-[#5271ff] focus:outline-none"
+                                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-[#5271FF] focus:outline-none dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-200"
                               />
                               <button
                                 type="button"
@@ -475,7 +475,7 @@ export default function GscStrikingDistanceClient() {
                                   );
                                 }}
                                 title="Copy action brief"
-                                className="shrink-0 rounded-lg border border-white/15 p-1.5 text-slate-300 hover:bg-white/10"
+                                className="shrink-0 rounded-lg border border-slate-300 p-1.5 text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/10"
                               >
                                 <Copy size={13} />
                               </button>
@@ -490,25 +490,25 @@ export default function GscStrikingDistanceClient() {
 
               {pageGroups.length > 0 && (
                 <div className="mt-8">
-                  <h3 className="text-sm font-black text-white">
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
                     Pages with the most striking-distance potential
                   </h3>
                   <ul className="mt-3 grid gap-3 md:grid-cols-2">
                     {pageGroups.map((group) => (
                       <li
                         key={group.page}
-                        className="rounded-2xl border border-white/10 bg-slate-900/60 p-4"
+                        className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-slate-900/60"
                       >
-                        <p className="break-all text-xs font-semibold text-blue-200">
+                        <p className="break-all text-xs font-semibold text-[#4361EE] dark:text-[#9aabff]">
                           {group.page}
                         </p>
-                        <p className="mt-2 text-xs leading-6 text-slate-300">
+                        <p className="mt-2 text-xs leading-6 text-slate-700 dark:text-slate-300">
                           {group.queries} queries ·{" "}
                           {group.impressions.toLocaleString()} impressions · ~
                           {Math.round(group.estExtraClicks).toLocaleString()}{" "}
                           est. extra clicks
                         </p>
-                        <p className="mt-1 text-xs text-slate-400">
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                           Strongest query: {group.topQuery}
                         </p>
                       </li>

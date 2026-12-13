@@ -1,3 +1,4 @@
+import { recordLlmTelemetry } from "@/lib/studio/telemetry.server";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { compactOutputSchema } from "./compact-schema";
@@ -14,13 +15,12 @@ import {
   isGroqConfigured,
   GroqError,
 } from "./groq";
+import { getActiveRequestByokKey } from "./request-byok";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-flash-lite-latest";
 export const GEMINI_MODEL_CASCADE = [
   "gemini-flash-lite-latest",
-  "gemini-3.5-flash-lite",
   "gemini-flash-latest",
-  "gemini-3.8-flash",
 ] as const;
 
 export function getGeminiModel(tool?: string) {
@@ -29,8 +29,12 @@ export function getGeminiModel(tool?: string) {
 }
 export function getGeminiApiKeys(): string[] {
   const keys: string[] = [];
+  const requestByok = getActiveRequestByokKey();
+  if (requestByok && requestByok.startsWith("AIza")) {
+    keys.push(requestByok);
+  }
   const primary = process.env.GEMINI_API_KEY?.trim();
-  if (primary) keys.push(primary);
+  if (primary && !keys.includes(primary)) keys.push(primary);
   const rawList = process.env.GEMINI_API_KEYS?.trim();
   if (rawList) {
     for (const k of rawList.split(",")) {
@@ -44,6 +48,10 @@ export function getGeminiApiKeys(): string[] {
   }
   const backup = process.env.GEMINI_API_KEY_BACKUP?.trim();
   if (backup && !keys.includes(backup)) keys.push(backup);
+  const googleGenAi = process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim();
+  if (googleGenAi && !keys.includes(googleGenAi)) keys.push(googleGenAi);
+  const googleApiKey = process.env.GOOGLE_API_KEY?.trim();
+  if (googleApiKey && !keys.includes(googleApiKey)) keys.push(googleApiKey);
   return keys;
 }
 
@@ -144,7 +152,7 @@ function parts(content: string | Part[]) {
 }
 async function generateGemini<T>(
   params: GenerationParams<T>,
-  options: { timeout?: number; maxRetries?: 0 } = {},
+  options: { timeout?: number; maxRetries?: number } = {},
 ) {
   if (!isGeminiConfigured(params.model))
     throw new GeminiError(503, "AI_NOT_CONFIGURED");
@@ -274,11 +282,19 @@ async function generateGemini<T>(
         }
         const payload = (await readBoundedJson(response, 500_000)) as {
           promptFeedback?: { blockReason?: string };
+          usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
           candidates?: Array<{
             finishReason?: string;
             content?: { parts?: Array<{ text?: string; thought?: boolean }> };
           }>;
         };
+        recordLlmTelemetry({
+          provider: "gemini",
+          model: targetModel,
+          promptTokens: payload.usageMetadata?.promptTokenCount,
+          completionTokens: payload.usageMetadata?.candidatesTokenCount,
+          ok: true,
+        });
         const candidate = payload.candidates?.[0];
         const blockedReasons = new Set([
           "SAFETY",
@@ -391,7 +407,7 @@ type GenerationResult<T> = {
 };
 async function generate<T>(
   params: GenerationParams<T>,
-  options: { timeout?: number; maxRetries?: 0 } = {},
+  options: { timeout?: number; maxRetries?: number } = {},
 ): Promise<GenerationResult<T>> {
   // Validate image transport locally before trying either provider.
   for (const input of params.input) parts(input.content);

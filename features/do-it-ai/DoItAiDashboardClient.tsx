@@ -1,5 +1,7 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
+import { DOITAI_CLOUD_SITE_ID, migrateLegacyJwtChatMetadata } from "@/lib/auth/jwt-metadata-hygiene";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -11,7 +13,11 @@ import {
 import { tools as catalogTools } from "@/features/tool-catalog/catalog";
 import { useWorkspace } from "@/features/tools-workspace/WorkspaceProvider";
 import { browserAccounts } from "@/features/tools-workspace/supabase";
+import { WorkspaceMasterHub } from "./WorkspaceMasterHub";
+import { DoItAiThinkingCard } from "./DoItAiThinkingCard";
 import type { RichToolExecutionResult } from "@/app/api/do-it-ai/route";
+import { getWebsiteAccessToken } from "@/lib/supabase/browser";
+import AiFeedbackBar from "@/features/studio/AiFeedbackBar";
 
 type VisualCard = {
   id: string;
@@ -55,6 +61,7 @@ type ChatMessage = {
   role: "user" | "assistant";
   content: string;
   timestamp: string;
+  evalLogId?: string;
   followUpQuestions?: string[];
   visuals?: VisualCard[];
   prompts?: PromptCard[];
@@ -753,6 +760,17 @@ export default function DoItAiDashboardClient() {
   const [lightboxVisual, setLightboxVisual] = useState<VisualCard | null>(null);
   const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
   const [cloudSynced, setCloudSynced] = useState(false);
+  const [workspaceView, setWorkspaceView] = useState<"chat" | "hub">("chat");
+  const [connectedWebsitesCount, setConnectedWebsitesCount] = useState(0);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const view = new URLSearchParams(window.location.search).get("view");
+      if (view === "hub" || view === "websites") {
+        setWorkspaceView("hub");
+      }
+    }
+  }, []);
 
   const chatScrollContainerRef = useRef<HTMLDivElement>(null);
   const latestMessageRef = useRef<HTMLDivElement>(null);
@@ -784,11 +802,11 @@ export default function DoItAiDashboardClient() {
         return nonEmpty.length > 0 ? nonEmpty.slice(0, 25) : merged.slice(0, 5);
       };
 
-      const rawGuest = localStorage.getItem(STORAGE_KEY);
+      const rawGuest = accountLocalStorage.getItem(STORAGE_KEY);
       const guestSessions: ChatSession[] = rawGuest ? JSON.parse(rawGuest) : [];
 
       if (googleUser?.id) {
-        const rawUser = localStorage.getItem(
+        const rawUser = accountLocalStorage.getItem(
           `${STORAGE_KEY}_user_${googleUser.id}`,
         );
         const userLocalSessions: ChatSession[] = rawUser
@@ -809,8 +827,38 @@ export default function DoItAiDashboardClient() {
           setSessions(combined);
           setActiveSessionId(combined[0].id);
           setCloudSynced(true);
-          return;
         }
+        // Also hydrate any cloud-synced Do It AI sessions from studio_ai_threads
+        void migrateLegacyJwtChatMetadata(googleUser);
+        browserAccounts()
+          .then(async (client) => {
+            if (!client) return;
+            const { data, error } = await client
+              .from("studio_ai_threads")
+              .select("id,title,messages_json,updated_at")
+              .eq("user_id", googleUser.id)
+              .eq("site_id", DOITAI_CLOUD_SITE_ID)
+              .order("updated_at", { ascending: false })
+              .limit(20)
+              .abortSignal(AbortSignal.timeout(6_000));
+            if (error || !Array.isArray(data) || data.length === 0) return;
+            const prefix = `doitai:${googleUser.id}:`;
+            const cloudRows: ChatSession[] = data
+              .map((row) => ({
+                id: typeof row.id === "string" && row.id.startsWith(prefix)
+                  ? row.id.slice(prefix.length)
+                  : String(row.id),
+                title: typeof row.title === "string" ? row.title : "Do It AI Session",
+                updatedAt: typeof row.updated_at === "string" ? row.updated_at : "Synced",
+                messages: Array.isArray(row.messages_json) ? row.messages_json : [],
+              }))
+              .filter((s) => s.messages.length > 0);
+            if (cloudRows.length === 0) return;
+            setSessions((prev) => mergeSessions(prev, cloudRows));
+            setCloudSynced(true);
+          })
+          .catch(() => {});
+        if (combined.length > 0) return;
       } else if (Array.isArray(guestSessions) && guestSessions.length > 0) {
         setSessions(guestSessions);
         setActiveSessionId(guestSessions[0].id);
@@ -829,45 +877,52 @@ export default function DoItAiDashboardClient() {
     setActiveSessionId(initialSession.id);
   }, [googleUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Save sessions to localStorage AND sync to Google Account (Supabase user_metadata) whenever updated
+  // Save sessions to scoped localStorage AND sync to RLS-protected studio_ai_threads (never JWT user_metadata)
   useEffect(() => {
     if (sessions.length === 0) return;
     try {
-      localStorage.setItem(
+      accountLocalStorage.setItem(
         activeStorageKey,
         JSON.stringify(sessions.slice(0, 25)),
       );
       if (googleUser?.id) {
         // Also keep guest storage updated so history is never lost on sign-out
-        localStorage.setItem(
+        accountLocalStorage.setItem(
           STORAGE_KEY,
           JSON.stringify(sessions.slice(0, 15)),
         );
-        const compactForCloud = sessions
+        const rowsForCloud = sessions
           .filter((s) => s.messages.length > 0)
-          .slice(0, 12)
+          .slice(0, 15)
           .map((s) => ({
-            id: s.id,
-            title: s.title,
-            updatedAt: s.updatedAt,
-            messages: s.messages.slice(-10).map((m) => ({
+            id: `doitai:${googleUser.id}:${s.id}`,
+            user_id: googleUser.id,
+            site_id: DOITAI_CLOUD_SITE_ID,
+            title: (s.title || "Do It AI Session").slice(0, 160),
+            messages_json: s.messages.slice(-20).map((m) => ({
               id: m.id,
               role: m.role,
-              content: m.content.slice(0, 1800),
+              content: m.content.slice(0, 4000),
               timestamp: m.timestamp,
               followUpQuestions: m.followUpQuestions?.slice(0, 3),
             })),
+            updated_at: new Date().toISOString(),
           }));
 
+        // Never store chat transcripts in auth user_metadata (which bloats every JWT).
+        // Sync to RLS-protected studio_ai_threads instead and migrate any legacy metadata.
         const timer = window.setTimeout(() => {
+          void migrateLegacyJwtChatMetadata(googleUser);
+          if (rowsForCloud.length === 0) return;
           browserAccounts()
-            .then((client) => {
+            .then(async (client) => {
               if (!client) return;
-              return client.auth.updateUser({
-                data: { doitai_chat_sessions_v1: compactForCloud },
-              });
+              const { error } = await client
+                .from("studio_ai_threads")
+                .upsert(rowsForCloud, { onConflict: "id" })
+                .abortSignal(AbortSignal.timeout(6_000));
+              if (!error) setCloudSynced(true);
             })
-            .then(() => setCloudSynced(true))
             .catch(() => {});
         }, 900);
         return () => window.clearTimeout(timer);
@@ -956,9 +1011,12 @@ export default function DoItAiDashboardClient() {
     setIsLoading(true);
 
     try {
+      const accessToken = await getWebsiteAccessToken().catch(() => null);
+      const reqHeaders: Record<string, string> = { "Content-Type": "application/json" };
+      if (accessToken) reqHeaders.Authorization = `Bearer ${accessToken}`;
       const response = await fetch("/api/do-it-ai", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: reqHeaders,
         body: JSON.stringify({
           action: "chat",
           messages: updatedHistory.map((m) => ({
@@ -969,6 +1027,7 @@ export default function DoItAiDashboardClient() {
       });
 
       const data = (await response.json()) as {
+        evalLogId?: string;
         reply?: string;
         followUpQuestions?: string[];
         visuals?: VisualCard[];
@@ -994,6 +1053,7 @@ export default function DoItAiDashboardClient() {
           hour: "2-digit",
           minute: "2-digit",
         }),
+        evalLogId: data.evalLogId,
         followUpQuestions: data.followUpQuestions || [],
         visuals: data.visuals || [],
         prompts: data.prompts || [],
@@ -1225,6 +1285,24 @@ export default function DoItAiDashboardClient() {
 
           <button
             type="button"
+            onClick={() => {
+              setWorkspaceView((prev) => (prev === "hub" ? "chat" : "hub"));
+              setShowMobileSidebar(false);
+            }}
+            className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+              workspaceView === "hub"
+                ? "border-indigo-400 bg-indigo-600/25 text-white"
+                : "border-indigo-500/35 bg-indigo-500/10 text-indigo-200 hover:bg-indigo-500/20"
+            }`}
+          >
+            <span>🌐 Websites &amp; Writer Hub</span>
+            <span className="rounded bg-indigo-600/40 px-1.5 py-0.5 text-[10px] text-white">
+              {connectedWebsitesCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowToolsModal(true)}
             className="flex w-full items-center justify-between rounded-xl border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-300 hover:bg-blue-500/20 transition"
           >
@@ -1233,6 +1311,20 @@ export default function DoItAiDashboardClient() {
               92
             </span>
           </button>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Link
+              href="/studio"
+              className="flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:border-indigo-500/40 hover:text-white transition"
+            >
+              My DIY Studio
+            </Link>
+            <Link
+              href="/ai-content-writer"
+              className="flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:border-sky-500/40 hover:text-white transition"
+            >
+              Content Writer
+            </Link>
+          </div>
           <div className="grid grid-cols-2 gap-1.5">
             <Link
               href="/prompts"
@@ -1273,6 +1365,21 @@ export default function DoItAiDashboardClient() {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              onClick={() =>
+                setWorkspaceView((prev) => (prev === "hub" ? "chat" : "hub"))
+              }
+              className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                workspaceView === "hub"
+                  ? "border-indigo-400 bg-indigo-600/25 text-white"
+                  : "border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-200"
+              }`}
+            >
+              {workspaceView === "hub"
+                ? "💬 Back to Do It AI Chat"
+                : `🌐 Websites & Writer Hub (${connectedWebsitesCount})`}
+            </button>
+            <button
+              type="button"
               onClick={() => setShowToolsModal(true)}
               className="rounded-xl border border-slate-700 bg-slate-900 hover:border-blue-500/50 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:text-white transition"
             >
@@ -1293,9 +1400,17 @@ export default function DoItAiDashboardClient() {
           ref={chatScrollContainerRef}
           className="relative flex-1 overflow-y-auto px-4 py-4 sm:px-6"
         >
-          <div className="mx-auto max-w-4xl h-full">
-            {!activeSession || activeSession.messages.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center py-2 space-y-5">
+          <div className="mx-auto max-w-4xl min-h-full">
+            {workspaceView === "hub" ? (
+              <WorkspaceMasterHub
+                authenticated={Boolean(googleUser)}
+                userEmail={googleUser?.email}
+                onSignIn={() => workspace?.signIn()}
+                signingIn={workspace?.signingIn}
+                onWebsitesCountChange={setConnectedWebsitesCount}
+              />
+            ) : !activeSession || activeSession.messages.length === 0 ? (
+              <div className="flex min-h-full flex-col items-center justify-center py-2 space-y-5">
                 <div className="text-center max-w-2xl mx-auto space-y-2.5">
                   <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-[11px] font-semibold text-blue-300">
                     <span>
@@ -1316,6 +1431,16 @@ export default function DoItAiDashboardClient() {
                     or click a prompt below to send it directly to chat:
                   </p>
                 </div>
+
+                <WorkspaceMasterHub
+                  compact
+                  authenticated={Boolean(googleUser)}
+                  userEmail={googleUser?.email}
+                  onSignIn={() => workspace?.signIn()}
+                  signingIn={workspace?.signingIn}
+                  onOpenFullHub={() => setWorkspaceView("hub")}
+                  onWebsitesCountChange={setConnectedWebsitesCount}
+                />
 
                 {/* Frontier-Model (ChatGPT-Style) Single-Line Starter Prompt Pills */}
                 <div className="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1743,6 +1868,8 @@ export default function DoItAiDashboardClient() {
                             </div>
                           )}
 
+                          <AiFeedbackBar evalLogId={msg.evalLogId} compact />
+
                           {/* 7. Clickable Follow-Up Question Chips */}
                           {msg.followUpQuestions &&
                             msg.followUpQuestions.length > 0 && (
@@ -1773,19 +1900,12 @@ export default function DoItAiDashboardClient() {
               </div>
             )}
 
-            {isLoading && (
-              <div className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-[#0B132B]/90 p-4 max-w-xl">
-                <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-400 border-t-transparent" />
-                <div className="text-xs sm:text-sm font-medium text-slate-300">
-                  Do It AI is synthesizing your answer with live Sanity visuals,
-                  prompts, and connected tools...
-                </div>
-              </div>
-            )}
+            {isLoading && <DoItAiThinkingCard />}
           </div>
         </div>
 
         {/* PINNED BOTTOM INPUT BAR */}
+        {workspaceView === "chat" && (
         <div className="shrink-0 border-t border-slate-800/80 bg-[#080F23]/95 px-4 py-3 sm:px-6">
           <form
             onSubmit={(e) => {
@@ -1804,12 +1924,41 @@ export default function DoItAiDashboardClient() {
             <button
               type="submit"
               disabled={isLoading || !inputPrompt.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-md shadow-blue-600/30 transition shrink-0"
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-md shadow-blue-600/30 transition shrink-0"
             >
-              <span>➤ Do It</span>
+              {isLoading ? (
+                <>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4 shrink-0"
+                    style={{ animation: "doitAiSpin 0.85s linear infinite" }}
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="9"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.3)"
+                      strokeWidth="2.5"
+                    />
+                    <path
+                      d="M12 3 A9 9 0 0 1 21 12"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span>Thinking...</span>
+                </>
+              ) : (
+                <span>➤ Do It</span>
+              )}
             </button>
           </form>
         </div>
+        )}
       </main>
 
       {/* MODAL 1: 92-TOOL DIRECTORY DRAWER */}

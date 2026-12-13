@@ -1,6 +1,7 @@
 import { ExternalLink, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import type { SiteAssistantMessage } from "../types";
+import AiFeedbackBar from "@/features/studio/AiFeedbackBar";
 
 function renderInline(text: string) {
   const pattern =
@@ -136,6 +137,9 @@ export default function AssistantMessage({ message, onSourceClick }: Props) {
               </a>
             ))}
           </div>
+        )}
+        {isAssistant && message.evalLogId && (
+          <AiFeedbackBar evalLogId={message.evalLogId} compact />
         )}
       </div>
     </article>

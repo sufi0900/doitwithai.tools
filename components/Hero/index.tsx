@@ -1,406 +1,367 @@
-//homepage hero section component
-/*eslint-disable@next/next/no-img-element*/
-/*eslint-disable react/no-unescaped-entities*/
 "use client";
 
-import { useEffect, useRef,  useState } from 'react';
-import { SearchCheck, FilePenLine, Megaphone, UsersRound, PanelsTopLeft, Wrench, BookOpen, Download, ScanEye } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Pause, Play } from "lucide-react";
 import { homepage } from "@/features/homepage/content";
-import { useAnimationCleanup } from './useAnimationCleanup'; // Adjust path
+import { resolveR2AssetUrl } from "@/lib/asset-url";
+import { HeroStudioBackdrop3D } from "./HeroStudioBackdrop3D";
 
-// Key Changes for FCP Optimization (already implemented, retaining here for context):
-const criticalContentSelectors = {
-  mainHeading: '.ai-heading',
-  primarySubheading: '.primary-content',
-  primaryCTA: '.press-button',
-};
+const HERO_POSTER = resolveR2AssetUrl("/images/hero/studio-showcase-poster.webp");
+const HERO_VIDEO_MP4 = resolveR2AssetUrl("/images/hero/studio-showcase.mp4");
+const HERO_ALT =
+  "Do It With AI Studio workflow preview: Brand DNA sync, keyword intelligence, E-E-A-T content writer, live SEO audits, custom visuals, and 10-channel distribution.";
 
-const Hero = () => {
-  const heroRef = useRef<HTMLElement>(null);
-  const { addCleanup } = useAnimationCleanup();
- // 1. ADDED: State to track if the screen is small
-  const [isSmallScreen, setIsSmallScreen] = useState(false);
+export default function Hero() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const rafRef = useRef<number | null>(null);
 
-  // 2. ADDED: useEffect to check screen size on mount and resize
+  const [motionAllowed, setMotionAllowed] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
+  const [videoReadyToMount, setVideoReadyToMount] = useState(false);
+  const [hasVideoFrame, setHasVideoFrame] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+
+  // Respect prefers-reduced-motion without blocking initial FCP/LCP poster paint
   useEffect(() => {
-    const handleResize = () => {
-      // Use window.innerWidth for a more direct check
-      // Tailwind's 'sm' breakpoint is 640px. You can adjust this value.
-      setIsSmallScreen(window.innerWidth < 640);
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncMotion = () => {
+      const allowed = !motionQuery.matches;
+      setMotionAllowed(allowed);
+      if (!allowed) {
+        setHasVideoFrame(false);
+        setIsPlaying(false);
+      }
     };
-
-    // Set initial value
-    handleResize();
-
-    // Add event listener for window resize
-    window.addEventListener('resize', handleResize);
-
-    // Cleanup function
-    return () => window.removeEventListener('resize', handleResize);
+    syncMotion();
+    motionQuery.addEventListener("change", syncMotion);
+    return () => motionQuery.removeEventListener("change", syncMotion);
   }, []);
 
-// Replace the first useEffect (line ~20) with this:
-useEffect(() => {
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  
-  // CRITICAL: Ensure these elements are NEVER hidden by initial CSS animations
-  const criticalElements = document.querySelectorAll(`${criticalContentSelectors.mainHeading}, ${criticalContentSelectors.primarySubheading}, ${criticalContentSelectors.primaryCTA}`);
-  criticalElements.forEach(el => {
-    (el as HTMLElement).style.opacity = '1';
-    (el as HTMLElement).style.transform = 'none';
-  });
+  // Defer mounting the <video> slightly after initial paint so network/CPU prioritizes FCP & LCP
+  useEffect(() => {
+    if (!motionAllowed || videoReadyToMount) return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const idleId = win.requestIdleCallback(() => setVideoReadyToMount(true), {
+        timeout: 220,
+      });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+    const timer = window.setTimeout(() => setVideoReadyToMount(true), 160);
+    return () => window.clearTimeout(timer);
+  }, [motionAllowed, videoReadyToMount]);
 
-  // DEFER heavy animations until after FCP
-  const deferAnimations = () => {
-    if (heroRef.current) {
-      heroRef.current.classList.add('hero-animations-active');
-      
-      if (prefersReducedMotion) {
-        heroRef.current.classList.add('reduced-motion');
-        // Make all animated items instantly visible for reduced motion
-        document.querySelectorAll('.audience-badge, .ai-benefit-card, .value-indicator, .press-button-secondary, .background-svg-container').forEach(el => {
-          const htmlEl = el as HTMLElement;
-          htmlEl.style.opacity = '1';
-          htmlEl.style.transform = 'none';
+  // Pause offscreen hero animations & video playback when scrolled out of view
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setHeroVisible((entry?.intersectionRatio ?? 0) >= 0.15);
+      },
+      { threshold: [0, 0.15] },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Sync video playback cleanly with visibility, tab state, and manual Play/Pause control
+  useEffect(() => {
+    const player = videoRef.current;
+    if (!player || !videoReadyToMount) return;
+
+    let active = true;
+    const syncPlayback = () => {
+      const shouldPlay = heroVisible && !document.hidden && !userPaused;
+      if (shouldPlay) {
+        player.muted = true;
+        void player.play().catch((error: unknown) => {
+          if (active && !(error instanceof DOMException && error.name === "AbortError")) {
+            setIsPlaying(false);
+          }
         });
+      } else {
+        player.pause();
+        setIsPlaying(false);
       }
+    };
+
+    syncPlayback();
+    document.addEventListener("visibilitychange", syncPlayback);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", syncPlayback);
+      player.pause();
+    };
+  }, [heroVisible, userPaused, videoReadyToMount]);
+
+  // Cleanup any pending rAF on unmount
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
+  const handleTogglePlayback = () => {
+    // Allow users to play even if reduced-motion or idle mount hasn't fired yet
+    if (!videoReadyToMount) {
+      setUserPaused(false);
+      setVideoReadyToMount(true);
+      return;
+    }
+    const player = videoRef.current;
+    if (!player) return;
+
+    if (player.paused) {
+      setUserPaused(false);
+      player.muted = true;
+      void player
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+          setHasVideoFrame(true);
+        })
+        .catch(() => setIsPlaying(false));
+    } else {
+      setUserPaused(true);
+      player.pause();
+      setIsPlaying(false);
     }
   };
 
-  // Use requestIdleCallback for better performance, fallback to setTimeout
-  if ('requestIdleCallback' in window) {
-    (window as any).requestIdleCallback(deferAnimations, { timeout: 200 });
-  } else {
-    setTimeout(deferAnimations, 200);
-  }
+  // GPU-composited cursor parallax using CSS variables (0 React re-renders on mousemove)
+  const handleMouseMove = (event: React.MouseEvent<HTMLElement>) => {
+    if (!motionAllowed || !heroVisible || !sectionRef.current) return;
+    const el = sectionRef.current;
+    const clientX = event.clientX;
+    const clientY = event.clientY;
+    if (rafRef.current !== null) return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width - 0.5) * 2));
+      const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height - 0.5) * 2));
+      el.style.setProperty("--hero-px", nx.toFixed(3));
+      el.style.setProperty("--hero-py", ny.toFixed(3));
+    });
+  };
 
-}, [addCleanup]);
+  const handleMouseLeave = () => {
+    if (!sectionRef.current) return;
+    sectionRef.current.style.setProperty("--hero-px", "0");
+    sectionRef.current.style.setProperty("--hero-py", "0");
+  };
 
-  // IntersectionObserver for continuous background animations (SVGs, shimmer)
-  // This useEffect will now primarily *pause* and *resume* animations, not trigger initial render.
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) {
-      // In reduced motion, we want to ensure SVGs don't animate at all
-      document.querySelectorAll('svg circle, svg path, svg rect, svg polygon').forEach(el => {
-        el.classList.remove('animate-svg'); // Remove classes that apply animations
-        (el as HTMLElement).style.animation = 'none'; // Directly disable any inline animations
-      });
-      return;
-    }
+  const svgAnimPlayState = motionAllowed && heroVisible ? "running" : "paused";
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        const targetElement = entry.target as HTMLElement | SVGElement;
-        if (targetElement.classList.contains('ai-benefit-card')) {
-          // No direct style.animationPlayState here, as it's controlled by hover in CSS.
-        } else if (targetElement.classList.contains('svg-animated-element') || (targetElement instanceof HTMLElement || targetElement instanceof SVGElement) && (targetElement.style.animation || targetElement.classList.contains('animate-pulse') || targetElement.classList.contains('animate-shimmer-custom'))) {
-          // Only play animations if the `hero-animations-active` class is present on the hero section
-          // And the element is intersecting
-          if (heroRef.current?.classList.contains('hero-animations-active')) {
-            if (entry.isIntersecting) {
-              (targetElement as HTMLElement).style.animationPlayState = 'running';
-            } else {
-              (targetElement as HTMLElement).style.animationPlayState = 'paused';
-            }
-          } else {
-            // If hero-animations-active is not yet present, ensure they remain paused or unrendered
-            (targetElement as HTMLElement).style.animationPlayState = 'paused';
-          }
-        }
-      });
-    }, { threshold: 0.1 });
-
-    const elementsToObserve = document.querySelectorAll(
-      '.svg-animated-element,' +
-      '[style*="animation"],' +
-      '.animate-pulse,' +
-      '.animate-shimmer-custom,' +
-      '.ai-benefit-card'
-    );
-    elementsToObserve.forEach((el) => observer.observe(el));
-
-    addCleanup(() => observer.disconnect());
-    return () => observer.disconnect();
-  }, [addCleanup]);
-
-  // THIS useEffect for pausing animations when tab is not active (essential for continuous animations)
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      const animatedElements = document.querySelectorAll(
-        '[style*="animation"],.animate-pulse,.animate-shimmer-custom,.svg-animated-element,.ai-benefit-card'
-      );
-      animatedElements.forEach(el => {
-        const targetElement = el as HTMLElement;
-        if (document.hidden) {
-          if (targetElement.classList.contains('ai-benefit-card')) {
-            targetElement.style.setProperty('--animation-play-state', 'paused');
-          } else {
-            targetElement.style.animationPlayState = 'paused';
-          }
-        } else {
-          // Only resume if hero-animations-active is also present
-          if (heroRef.current?.classList.contains('hero-animations-active')) {
-            if (targetElement.classList.contains('ai-benefit-card')) {
-              targetElement.style.setProperty('--animation-play-state', 'running');
-            } else {
-              targetElement.style.animationPlayState = 'running';
-            }
-          }
-        }
-      });
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    addCleanup(() => document.removeEventListener('visibilitychange', handleVisibilityChange));
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [addCleanup]);
-
-
-  // --- MODIFIED JSX Structure - Add Specific Staggering Classes ---
   return (
     <section
+      ref={sectionRef}
       id="home"
-      className="relative herobg hero-animations-active z-10 mb-10 overflow-hidden bg-teal-50 dark:bg-gray-800 min-h-screen flex items-center justify-center pt-[135px]"
-      ref={heroRef}
       aria-labelledby="hero-heading"
       aria-describedby="hero-description"
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className="hero-section hero-animations-active relative z-10 flex min-h-[750px] items-center overflow-hidden border-b border-slate-200/90 bg-gradient-to-b from-[#F8FAFF] via-[#F4F7FF] to-[#EEF2FF]/80 pt-24 pb-36 sm:pt-28 sm:pb-40 lg:min-h-[820px] lg:pt-32 lg:pb-44 dark:border-slate-800/80 dark:bg-none dark:bg-[#090F1E]"
     >
-            {!isSmallScreen && (
+      {/* Modern Architectural AI Studio Gradient Mesh */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_70%_55%_at_82%_12%,rgba(82,113,255,0.16),transparent_62%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(56,189,248,0.12),transparent_60%)] dark:bg-[radial-gradient(ellipse_70%_55%_at_82%_12%,rgba(82,113,255,0.24),transparent_62%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(56,189,248,0.14),transparent_60%)]"
+      />
 
-       <div className="absolute inset-0 z-[-1] opacity-30 lg:opacity-100 background-svg-container top-left-svg"> {/* Left SVG */}
-        <svg width="100%" height="100%" viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg" className="scale-150 sm:scale-100" preserveAspectRatio="xMidYMid slice" style={{ transform: 'translateZ(0)', willChange: 'auto' }} role="img" aria-label="Abstract AI network background with pulsating nodes and dataflow lines">
-          {/* All SVG graphical elements are decorative and complex. Using aria-hidden="true" on the entire SVG or the main groups is the most appropriate way to prevent screen readers from announcing their individual complex paths/circles. The overall SVG element already has role="img" and aria-label. */}
-          <g aria-hidden="true">
-            {/* Replace the existing center sphere */}
-            {/* SEO growth lines with subtle flow animation */}
-        
-<circle r="3" fill="#3B82F6" opacity="0.8">
-  <animateMotion dur="6s" repeatCount="indefinite" 
-    path="M100 700 C300 600, 500 500, 700 450"/>
-</circle>
-            <path d="M100 700 C300 600, 500 500, 700 450" stroke="#3B82F6" strokeWidth="2" opacity="0.4" strokeDasharray="20 10" style={{ animation: 'svgDataFlowSlow 12s linear infinite' }} />
-            <path d="M150 750 C350 650, 550 550, 750 500" stroke="#A855F7" strokeWidth="2" opacity="0.4" strokeDasharray="15 8" style={{ animation: 'svgDataFlowSlow 15s linear infinite', animationDelay: '3s' }} />
-            {/* Animated smaller nodes (datapoints) */}
-            <circle cx="700" cy="700" r="18" fill="#4A6CF7" opacity="0.4" style={{ animation: 'svgGlowPulse 9s ease-in-out infinite', animationDelay: '3s' }} />
-          </g>
-        </svg>
-      </div> 
-)}
+      {/* Full Interactive Multi-Panel 3D Studio Dashboard Behind Hero Content */}
+      <HeroStudioBackdrop3D motionAllowed={motionAllowed} />
 
-      <div className="container mx-auto flex flex-col items-center justify-center px-2 lg:px-8 max-w-7xl">
-        <div className="hero-section w-full">
+      {/* Soft Contrast Veil Protecting Foreground Headline & CTAs (pointer-events-none so backdrop clicks pass through) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[2] bg-[radial-gradient(ellipse_54%_54%_at_25%_44%,rgba(248,250,255,0.84)_0%,rgba(248,250,255,0.52)_48%,transparent_76%)] dark:bg-[radial-gradient(ellipse_54%_54%_at_25%_44%,rgba(9,15,30,0.84)_0%,rgba(9,15,30,0.52)_48%,transparent_76%)]"
+      />
 
- <header className="text-center mb-8">
-  {/* SEO-Optimized H1: Brand + Value Proposition */}
-  <h1
-    id="hero-heading"
-    className="ai-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 text-gray-900 dark:text-white no-shift leading-tight"
-  >
-    <span className="block text-blue-600 dark:text-blue-400 transition-all duration-300 mb-2">
-      Do It With AI Tools {" "}
-    </span>
-    <span className="hero-value-heading block text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-semibold text-gray-800 dark:text-gray-100">
-      {homepage.headline}
-      {/* Animated AI Star Icon */}
-      <span className="inline-block ml-2 align-middle" aria-hidden="true">
-        <svg
-          width="1em"
-          height="1em"
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="ai-star-icon"
+      {/* Subtle Ambient AI Data-Stream Curves Behind Foreground Content */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 580"
+        fill="none"
+        preserveAspectRatio="xMidYMid slice"
+        className="pointer-events-none absolute inset-0 z-[2] h-full w-full opacity-[0.28] transition-transform duration-500 ease-out dark:opacity-[0.4] motion-reduce:opacity-20"
+        style={{
+          transform: motionAllowed
+            ? "translate3d(calc(var(--hero-px, 0) * 4px), calc(var(--hero-py, 0) * 3px), 0)"
+            : undefined,
+        }}
+      >
+        <defs>
+          <linearGradient id="heroLineGradA" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#5271FF" stopOpacity="0.1" />
+            <stop offset="45%" stopColor="#5271FF" stopOpacity="0.72" />
+            <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.16" />
+          </linearGradient>
+          <linearGradient id="heroLineGradB" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.1" />
+            <stop offset="50%" stopColor="#5271FF" stopOpacity="0.68" />
+            <stop offset="100%" stopColor="#637EFF" stopOpacity="0.14" />
+          </linearGradient>
+        </defs>
+
+        <path
+          d="M -60 112 C 210 38, 515 178, 870 86 S 1255 34, 1500 124"
+          stroke="url(#heroLineGradA)"
+          strokeWidth="1.2"
+          opacity="0.45"
+        />
+        <path
+          d="M -40 488 C 260 408, 595 548, 960 464 S 1275 384, 1500 462"
+          stroke="url(#heroLineGradB)"
+          strokeWidth="1.2"
+          opacity="0.42"
+        />
+        <path
+          d="M -60 112 C 210 38, 515 178, 870 86 S 1255 34, 1500 124"
+          stroke="#5271FF"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeDasharray="18 24"
           style={{
-            display: 'inline-block',
-            verticalAlign: 'middle',
-            // animation: 'sparkle 2s ease-in-out infinite'
+            animation: motionAllowed ? "svgDataFlowSlow 9s linear infinite" : "none",
+            animationPlayState: svgAnimPlayState,
           }}
-        >
-          {/* Main star shape */}
-          <path
-            d="M12 2L14.09 8.26L20 10L14.09 11.74L12 18L9.91 11.74L4 10L9.91 8.26L12 2Z"
-            fill="#5271ff"
-            className="star-main"
-          >
-            <animate
-              attributeName="opacity"
-              values="1;0.6;1"
-              dur="2s"
-              repeatCount="indefinite"
-            />
-          </path>
-          {/* Secondary sparkle */}
-          <path
-            d="M19 4L19.5 5.5L21 6L19.5 6.5L19 8L18.5 6.5L17 6L18.5 5.5L19 4Z"
-            fill="#5271ff"
-            className="star-secondary"
-          >
-            <animate
-              attributeName="opacity"
-              values="0.5;1;0.5"
-              dur="2s"
-              repeatCount="indefinite"
-              begin="0.3s"
-            />
-          </path>
-          {/* Tertiary sparkle */}
-          <path
-            d="M7 20L7.35 21L8.5 21.35L7.35 21.7L7 23L6.65 21.7L5.5 21.35L6.65 21L7 20Z"
-            fill="#5271ff"
-            className="star-tertiary"
-          >
-            <animate
-              attributeName="opacity"
-              values="0.4;1;0.4"
-              dur="2s"
-              repeatCount="indefinite"
-              begin="0.6s"
-            />
-          </path>
-        </svg>
-      </span>
-    </span>
-  </h1>
-  
-  <p id="hero-description" className="primary-content mb-6 text-lg font-medium leading-relaxed text-gray-600 dark:text-gray-200 sm:text-xl lg:text-lg xl:text-xl no-shift max-w-4xl mx-auto">
-    {homepage.heroDescription}
-  </p>
-</header>
+        />
+        <path
+          d="M -40 488 C 260 408, 595 548, 960 464 S 1275 384, 1500 462"
+          stroke="#38BDF8"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeDasharray="16 26"
+          style={{
+            animation: motionAllowed ? "neuralFlowReverse 10s linear infinite" : "none",
+            animationPlayState: svgAnimPlayState,
+          }}
+        />
+      </svg>
 
-          {/* --- AUDIENCE TARGETING BADGES SECTION START --- */}
-          {/* Removed conditional rendering as CSS handles initial state */}
-          <div className="flex flex-wrap justify-center gap-3 mb-8">
-            {/* Added badge-X classes */}
-           <span className="audience-badge badge-1 inline-flex items-center px-4 py-2 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-sm font-medium whitespace-nowrap shadow-sm no-shift">
-              <SearchCheck className="w-4 h-4 mr-1 shrink-0" aria-hidden="true" />
-              SEO specialists
-            </span>
+      {/* Foreground Hero Content (pointer-events-none on layout shell so exposed 3D Studio remains clickable; CTAs & Video are pointer-events-auto) */}
+      <div className="pointer-events-none relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          {/* Left 6 Columns: Editorial Value Proposition & Production CTAs */}
+          <div className="lg:col-span-6">
+            <div className="inline-flex items-center rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-1.5 text-[11px] font-bold tracking-[0.08em] text-[#3B5BDB] uppercase dark:border-[#5271FF]/35 dark:bg-[#5271FF]/15 dark:text-[#8CA3FF]">
+              {homepage.eyebrow}
+            </div>
 
-            <span className="audience-badge badge-2 inline-flex items-center px-4 py-2 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 text-sm font-medium whitespace-nowrap shadow-sm no-shift">
-              <FilePenLine className="w-4 h-4 mr-1 shrink-0" aria-hidden="true" />
-              Content writers
-            </span>
+            <h1
+              id="hero-heading"
+              className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[42px] lg:leading-[1.14] dark:text-white"
+              style={{ textWrap: "balance" }}
+            >
+              Write, optimize, and rank{" "}
+              <span className="text-[#5271FF]">high-authority content</span>{" "}
+              for Google and AI search.
+            </h1>
 
-            <span className="audience-badge badge-3 inline-flex items-center px-4 py-2 rounded-full bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 text-sm font-medium whitespace-nowrap shadow-sm no-shift">
-              <Megaphone className="w-4 h-4 mr-1 shrink-0" aria-hidden="true" />
-              Digital marketers
-            </span>
-            <span className="audience-badge badge-4 inline-flex items-center px-4 py-2 rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 text-sm font-medium whitespace-nowrap shadow-sm no-shift">
-              <UsersRound className="w-4 h-4 mr-1 shrink-0" aria-hidden="true" />
-              SEO teams
-            </span>
-            <span className="audience-badge badge-5 inline-flex items-center px-4 py-2 rounded-full bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 text-sm font-medium whitespace-nowrap shadow-sm no-shift">
-              <PanelsTopLeft className="w-4 h-4 mr-1 shrink-0" aria-hidden="true" />
-              Website owners
-            </span>
+            <p
+              id="hero-description"
+              className="mt-4 max-w-xl text-base leading-relaxed text-slate-700 sm:text-lg dark:text-slate-300"
+            >
+              {homepage.heroDescription}
+            </p>
+
+            {/* Protected Foreground CTAs (pointer-events-auto so hero CTAs always take priority) */}
+            <div className="pointer-events-auto relative z-20 mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+              <Link
+                href="/studio"
+                className="press-button inline-flex min-h-[48px] items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white"
+              >
+                <span>Open Studio Free</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </Link>
+
+              <Link
+                href="/tools"
+                className="press-button-secondary inline-flex min-h-[48px] items-center justify-center px-6 py-3 text-sm font-semibold text-slate-800 dark:text-white"
+              >
+                <span>Explore 100+ Free Tools</span>
+              </Link>
+            </div>
           </div>
 
-          <div className="max-w-6xl mx-auto text-center">
-            {/* BENEFITS SECTION - Animated */}
-<div className="mb-8">
-  <h2 className="text-2xl md:text-3xl font-bold mb-6 text-gray-800 dark:text-white">Three ways to improve your content workflow</h2>
-  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-    
-    {/* Benefit 1 - Efficiency & Practicality */}
-    <div className="ai-benefit-card card-1 group p-6 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/40 dark:to-blue-800/40 rounded-xl backdrop-blur-sm border border-blue-200 dark:border-blue-700 ring-blue-200 dark:ring-blue-700 no-shift shadow-sm hover:shadow-md hover:shadow-blue-100/50 dark:hover:shadow-none transition-all duration-300">
-      <div className="ai-icon-pulse flex items-center justify-center w-12 h-12 mb-3 bg-[#2563eb] dark:bg-blue-600 rounded-lg mx-auto">
-        <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-      </div>
-      <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors duration-200">{homepage.cards[0].title}</h3>
-      <p className="text-gray-700 dark:text-gray-300 text-base leading-7">{homepage.cards[0].body}</p>
-      <a href={homepage.cards[0].href} className="home-text-link mt-3">{homepage.cards[0].action}<span aria-hidden> →</span></a>
-    </div>
-
-    {/* Benefit 2 - Trust & Collaboration */}
-    <div className="ai-benefit-card card-2 card-purple group p-6 bg-white/80 dark:bg-gray-800/80 rounded-xl backdrop-blur-sm border border-gray-300 dark:border-gray-700 no-shift shadow-sm hover:shadow-md hover:shadow-purple-100/50 dark:hover:shadow-none transition-all duration-300">
-      <div className="ai-icon-pulse pulse-purple flex items-center justify-center w-12 h-12 mb-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg mx-auto">
-        <svg className="w-6 h-6 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10l3-3m0 0l-3-3m3 3H4"/></svg>
-      </div>
-      <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors duration-200">{homepage.cards[1].title}</h3>
-      <p className="text-gray-700 dark:text-gray-300 text-base leading-7">{homepage.cards[1].body}</p>
-      <a href={homepage.cards[1].href} className="home-text-link mt-3">{homepage.cards[1].action}<span aria-hidden> →</span></a>
-    </div>
-
-    {/* Benefit 3 - Access & Skill Levels */}
-    <div className="ai-benefit-card card-3 card-green group p-6 bg-white/80 dark:bg-gray-800/80 rounded-xl backdrop-blur-sm border border-gray-300 dark:border-gray-700 no-shift shadow-sm hover:shadow-md hover:shadow-green-100/50 dark:hover:shadow-none transition-all duration-300">
-      <div className="ai-icon-pulse pulse-green flex items-center justify-center w-12 h-12 mb-3 bg-green-100 dark:bg-green-900/30 rounded-lg mx-auto">
-        <svg className="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
-      </div>
-      <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white group-hover:text-green-700 dark:group-hover:text-green-300 transition-colors duration-200">{homepage.cards[2].title}</h3>
-      <p className="text-gray-700 dark:text-gray-300 text-base leading-7">{homepage.cards[2].body}</p>
-      <a href={homepage.cards[2].href} className="home-text-link mt-3">{homepage.cards[2].action}<span aria-hidden> →</span></a>
-    </div>
-  </div>
-</div>
-            {/* Call to Action with Original Closing Message */}
-            {/* Removed conditional rendering as CSS handles initial state */}
-            <div className="mb-8">
-              <div className="max-w-2xl mx-auto text-center mb-8">
-    <p className="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">Ready to put AI to work <span className="text-blue-600 dark:text-blue-400">on your content</span>?</p>
-                <p className="text-lg text-gray-700 dark:text-gray-300 mb-6">{homepage.closingDescription}</p>
-              </div>
-
-              {/* Enhanced value proposition */}
-              {/* Added value-X classes, removed p4-animate */}
-           <div className="flex flex-wrap justify-center gap-2 mb-6">
-          <span className="value-indicator value-1 inline-flex items-center px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-sm font-medium whitespace-nowrap no-shift">
-            <Wrench className="w-4 h-4 mr-1 shrink-0" aria-hidden="true" />
-            Practical SEO tools
-          </span>
-          <span className="value-indicator value-2 inline-flex items-center px-3 py-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 text-sm font-medium whitespace-nowrap no-shift">
-            <BookOpen className="w-4 h-4 mr-1 shrink-0" aria-hidden="true" />
-            Clear content guides
-          </span>
-          <span className="value-indicator value-3 inline-flex items-center px-3 py-1 rounded-full bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 text-sm font-medium whitespace-nowrap no-shift">
-            <Download className="w-4 h-4 mr-1 shrink-0" aria-hidden="true" />
-            Free AI resources
-          </span>
-          <span className="value-indicator value-4 inline-flex items-center px-3 py-1 rounded-full bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 text-sm font-medium whitespace-nowrap no-shift">
-            <ScanEye className="w-4 h-4 mr-1 shrink-0" aria-hidden="true" />
-            Human judgment
-          </span>
-        </div>
-
-              {/* CRITICAL FIX: Clear CTA hierarchy with primary/secondary structure */}
-              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center max-w-lg mx-auto">
-                {/* PRIMARY CTA - NO ANIMATION */}
-                
-                <a
-                  href="/tools"
-                  className="press-button  w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] px-8 py-4 bg-blue-600 text-white font-semibold rounded-lg no-shift"
-                  aria-label="Explore SEO tools"
-                  style={{    transition: 'all 0.3s ease',
-}}
+          {/* Right 6 Columns: Clean 3:2 Framed Studio Video Showcase with Play/Pause Control */}
+          <div className="pointer-events-auto relative z-20 lg:col-span-6">
+            <div className="group relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-slate-300/90 bg-[#0B1221] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.22)] dark:border-slate-800 dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)]">
+              {/* Keep a real high-priority LCP image in the first HTML response, independent of video loading. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={HERO_POSTER}
+                alt={HERO_ALT}
+                width={1440}
+                height={960}
+                decoding="async"
+                {...{ fetchpriority: "high" }}
+                className="block h-full w-full object-cover"
+              />
+              {videoReadyToMount && (
+                <video
+                  ref={videoRef}
+                  width={1440}
+                  height={960}
+                  loop
+                  muted
+                  playsInline
+                  preload="metadata"
+                  aria-label={HERO_ALT}
+                  onPlaying={() => {
+                    setHasVideoFrame(true);
+                    setIsPlaying(true);
+                  }}
+                  onPause={() => setIsPlaying(false)}
+                  onError={() => {
+                    setHasVideoFrame(false);
+                    setIsPlaying(false);
+                  }}
+                  className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${hasVideoFrame ? "opacity-100" : "opacity-0"}`}
                 >
-                  <Wrench className="w-5 h-5 mr-2 flex-shrink-0" aria-hidden="true" />
-                  Explore SEO tools
-                </a>
+                  <source src={HERO_VIDEO_MP4} type="video/mp4" />
+                </video>
+              )}
 
-                {/* SECONDARY CTA - Animated */}
-                {/* Removed conditional rendering for showCTA from this element */}
-                <a
-                  href="/ai-seo"
-                  className="press-button-secondary w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] px-8 py-4 border border-gray-400 dark:border-gray-600 bg-transparent text-gray-800 dark:text-white font-semibold rounded-lg no-shift"
-                  aria-label="Read SEO guides"
-                >
-                  <BookOpen className="w-5 h-5 mr-2 flex-shrink-0" aria-hidden="true" />
-                  Read SEO guides
-                </a>
-              </div>
-
-              {/* CRITICAL FIX: Enhanced trust indicator with social proof */}
-              <div className="mt-6 text-center">
-                <p className="trust-text text-xs text-gray-700 dark:text-gray-300 mb-2">Tools for the task. Guidance for the decisions. Resources to get started.</p>
-                <p className="trust-text text-xs text-gray-600 dark:text-gray-300">For marketers, SEO teams, and website owners doing SEO and content work.</p>
-              </div>
+              {/* Responsive Play / Pause Control Pill */}
+              <button
+                type="button"
+                onClick={handleTogglePlayback}
+                aria-label={
+                  isPlaying
+                    ? "Pause Studio workflow preview video"
+                    : "Play Studio workflow preview video"
+                }
+                aria-pressed={isPlaying}
+                className="absolute right-3 bottom-3 z-20 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/75 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition hover:border-[#5271FF]/70 hover:bg-slate-900/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5271FF] sm:right-4 sm:bottom-4"
+              >
+                {isPlaying ? (
+                  <>
+                    <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Pause</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
+                    <span>Play</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
       </div>
-      
-          </section>
-        );
-      };
-      
-export default Hero;
+    </section>
+  );
+}

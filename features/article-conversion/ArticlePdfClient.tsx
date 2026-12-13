@@ -1,4 +1,6 @@
 "use client";
+
+import { useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 import styles from "./article-preview.module.css";
 import dynamic from "next/dynamic";
 const Reader = dynamic(() => import("../read-aloud/Reader"), { ssr: false });
@@ -140,17 +142,18 @@ export default function ArticlePdfClient({
   const fileLabel = format === "docx" ? "DOCX" : "PDF";
   const isDocExport = format === "pdf" || format === "docx";
   const isRepurpose = !isDocExport && format !== "audio";
+  const workspaceOnly = Boolean(useTransferredToolRuntime()?.workspaceOnly);
 
   const [mode, setMode] = useState<"url" | "text" | "html">("url"),
     [source, setSource] = useState(""),
-    [content, setContent] = useState(exampleHtml),
-    [article, setArticle] = useState<Article | null>(INITIAL_SAMPLE_ARTICLE),
+    [content, setContent] = useState(workspaceOnly ? "" : exampleHtml),
+    [article, setArticle] = useState<Article | null>(workspaceOnly ? null : INITIAL_SAMPLE_ARTICLE),
     [settings, setSettings] = useState<Settings>(defaults),
     [editing, setEditing] = useState(false),
     [busy, setBusy] = useState<"" | "import" | "pdf">(""),
     [errors, setErrors] = useState<{ source?: string; content?: string }>({}),
     [message, setMessage] = useState(
-      `Sample article pre-loaded below so you can explore the ${label} studio right away, or import your own URL / text above.`,
+      workspaceOnly ? "" : `Sample article pre-loaded below so you can explore the ${label} studio right away, or import your own URL / text above.`,
     ),
     [result, setResult] = useState<Result | null>(null),
     [revision, setRevision] = useState(0),
@@ -166,7 +169,7 @@ export default function ArticlePdfClient({
     mounted.current = true;
     if (typeof window !== "undefined") {
       const qUrl = new URLSearchParams(window.location.search).get("url");
-      if (qUrl && /^https?:\/\//i.test(qUrl.trim())) {
+      if (!workspaceOnly && qUrl && /^https?:\/\//i.test(qUrl.trim())) {
         setMode("url");
         setSource(qUrl.trim());
       }
@@ -175,7 +178,7 @@ export default function ArticlePdfClient({
       mounted.current = false;
       abort.current?.abort();
     };
-  }, []);
+  }, [workspaceOnly]);
 
   useEffect(() => {
     if (!busy && revision)

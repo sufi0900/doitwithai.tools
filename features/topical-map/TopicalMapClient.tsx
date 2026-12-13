@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import ToolRunOverlay, { paintToolFeedback } from "@/features/tool-ui/ToolRunOverlay";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import { readToolResponse } from "@/lib/ai-tools/client-response";
@@ -459,7 +460,7 @@ export default function TopicalMapClient() {
               disabled={busy}
               onClick={() =>
                 action(() => {
-                  const saved = localStorage.getItem(storageKey);
+                  const saved = accountLocalStorage.getItem(storageKey);
                   if (!saved)
                     throw Error("No saved map exists in this browser.");
                   restore(parseProject(saved));
@@ -1116,7 +1117,7 @@ export default function TopicalMapClient() {
                 className={button}
                 onClick={() =>
                   action(() => {
-                    localStorage.setItem(
+                    accountLocalStorage.setItem(
                       storageKey,
                       serializeProject(project()),
                     );
@@ -1141,7 +1142,7 @@ export default function TopicalMapClient() {
                 className={button}
                 onClick={() =>
                   action(() => {
-                    localStorage.removeItem(storageKey);
+                    accountLocalStorage.removeItem(storageKey);
                     setStatus(
                       "Browser save removed. The open map is unchanged.",
                     );

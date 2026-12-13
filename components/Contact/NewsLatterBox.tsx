@@ -4,7 +4,15 @@ import React from "react";
 import { useTheme } from "next-themes";
 
 const NewsletterForm: React.FC = () => {
-  const { theme } = useTheme();
+  const { theme, resolvedTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const svgStopColor =
+    mounted && (resolvedTheme ?? theme) === "light" ? "#4A6CF7" : "#fff";
 
   return (
     <div className="wow fadeInUp relative z-10 rounded-xl bg-white p-8 shadow-three hover:shadow-lg transition-all duration-500 dark:bg-gray-dark sm:p-11 lg:p-8 xl:p-11 border border-transparent hover:border-primary/20 dark:hover:border-primary/30" data-wow-delay=".2s">
@@ -211,12 +219,12 @@ const NewsletterForm: React.FC = () => {
                 gradientUnits="userSpaceOnUse"
               >
                 <stop
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                   stopOpacity="0.4"
                 />
                 <stop
                   offset="1"
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                   stopOpacity="0"
                 />
               </linearGradient>
@@ -247,12 +255,12 @@ const NewsletterForm: React.FC = () => {
                 gradientUnits="userSpaceOnUse"
               >
                 <stop
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                   stopOpacity="0.4"
                 />
                 <stop
                   offset="1"
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                   stopOpacity="0"
                 />
               </linearGradient>
@@ -283,12 +291,12 @@ const NewsletterForm: React.FC = () => {
                 gradientUnits="userSpaceOnUse"
               >
                 <stop
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                   stopOpacity="0.3"
                 />
                 <stop
                   offset="1"
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                   stopOpacity="0"
                 />
               </linearGradient>
@@ -337,11 +345,11 @@ const NewsletterForm: React.FC = () => {
               >
                 <stop
                   offset="0.328125"
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                 />
                 <stop
                   offset="1"
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                   stopOpacity="0"
                 />
               </linearGradient>
@@ -355,11 +363,11 @@ const NewsletterForm: React.FC = () => {
               >
                 <stop
                   offset="0.328125"
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                 />
                 <stop
                   offset="1"
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                   stopOpacity="0"
                 />
               </linearGradient>
@@ -373,11 +381,11 @@ const NewsletterForm: React.FC = () => {
               >
                 <stop
                   offset="0.328125"
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                 />
                 <stop
                   offset="1"
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                   stopOpacity="0"
                 />
               </linearGradient>
@@ -391,11 +399,11 @@ const NewsletterForm: React.FC = () => {
               >
                 <stop
                   offset="0.328125"
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                 />
                 <stop
                   offset="1"
-                  stopColor={theme === "light" ? "#4A6CF7" : "#fff"}
+                  stopColor={svgStopColor}
                   stopOpacity="0"
                 />
               </linearGradient>

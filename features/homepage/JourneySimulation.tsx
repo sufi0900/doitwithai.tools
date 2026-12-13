@@ -23,12 +23,13 @@ function Thumbnail({ src, label }: { src?: string; label: string }) {
         <div className="journey-art">
           <Sparkles size={26} />
           <b>{label}</b>
-          <span>IDEA → CREATE → REFINE</span>
+          <span>LEARN → PREPARE → STUDIO</span>
         </div>
       )}
     </div>
   );
 }
+
 export default function JourneySimulation({
   stage,
   articles,
@@ -47,6 +48,7 @@ export default function JourneySimulation({
     ["pdf", "ebook", "guide", "document", "template"].includes(r.format || ""),
   );
   const video = resources.find((r) => r.format === "video");
+
   return (
     <div className={`journey-story story-${stage}`}>
       <div className="journey-window" key={stage}>
@@ -59,8 +61,8 @@ export default function JourneySimulation({
             {stage === 0 && article
               ? articlePath(article)
               : stage === 1
-                ? "/free-ai-resources"
-                : "/tools"}
+                ? "/prompts"
+                : "/studio"}
           </span>
         </div>
         <div className="journey-screen">
@@ -77,11 +79,11 @@ export default function JourneySimulation({
                   DO IT WITH AI TOOLS <span>AI SEO</span>
                 </div>
                 <small className="journey-eyebrow">
-                  SEO WITH AI · PRACTICAL GUIDE
+                  SEO &amp; AI SEARCH · PRACTICAL GUIDE
                 </small>
                 <h4>{article?.title || "Create better content with AI"}</h4>
                 <p className="journey-byline">
-                  By Sufian Mustafa · Step-by-step learning
+                  By Sufian Mustafa · Step-by-step playbook
                 </p>
                 <Thumbnail
                   src={article?.image}
@@ -89,7 +91,7 @@ export default function JourneySimulation({
                 />
                 <p>
                   {article?.overview ||
-                    "Explore our practical guides. Learn the steps, prepare your context, and review what AI creates."}
+                    "Explore our practical guides. Learn the strategy, prepare your brief, and publish search-backed work."}
                 </p>
                 {article?.previewBlocks?.length ? (
                   article.previewBlocks.map((block) =>
@@ -101,15 +103,15 @@ export default function JourneySimulation({
                   )
                 ) : (
                   <>
-                    <h5>Start with your reader</h5>
+                    <h5>Start with search intent</h5>
                     <p>
-                      Define your topic, audience, and goal. Use clear examples
-                      to give your draft direction.
+                      Define your topic, audience, and E-E-A-T angle. Use clear
+                      examples to give your draft real authority.
                     </p>
-                    <h5>Keep human judgment in the process</h5>
+                    <h5>Keep human judgment in the loop</h5>
                     <p>
-                      Review the facts and improve the wording before publishing
-                      your work.
+                      Verify facts, refine claims, and align every section
+                      before publishing your work.
                     </p>
                   </>
                 )}
@@ -131,11 +133,11 @@ export default function JourneySimulation({
               </div>
               <div className="journey-resources">
                 <div className="journey-resource resource-panel-0">
-                  <small className="journey-eyebrow">COPY AND ADAPT</small>
+                  <small className="journey-eyebrow">CUSTOMIZE &amp; COPY</small>
                   <h4>{prompt?.title || "Your next article brief"}</h4>
                   <div className="journey-prompt">
                     {prompt?.prompt?.slice(0, 440) ||
-                      "Act as a content editor. Create an outline for [topic]. Write for [audience]. Address their main questions. Include examples and useful next steps."}
+                      "Act as a content editor. Create an E-E-A-T outline for {{TOPIC}}. Write for {{AUDIENCE}}. Address search intent and include practical next steps."}
                   </div>
                   <div className="journey-save">
                     <Copy size={13} /> Copy prompt{" "}
@@ -209,12 +211,12 @@ export default function JourneySimulation({
           ) : (
             <>
               <div className="journey-tool-list">
-                <small className="journey-eyebrow">CHOOSE YOUR AI TOOL</small>
-                <h4>What will you create?</h4>
+                <small className="journey-eyebrow">STUDIO &amp; 100+ TOOLS</small>
+                <h4>Where will you execute?</h4>
                 {[
-                  "Meta title generator",
-                  "Article outline generator",
-                  "Readability rewriter",
+                  "SEO & Keyword Workbench",
+                  "AI Content Writer Studio",
+                  "100+ Free Browser Tools",
                 ].map((name, i) => (
                   <div key={name} className={i === 1 ? "chosen-tool" : ""}>
                     <WandSparkles size={18} />
@@ -223,9 +225,9 @@ export default function JourneySimulation({
                       <small>
                         {
                           [
-                            "Make your page easier to discover",
-                            "Turn a brief into a clear structure",
-                            "Make your writing easier to read",
+                            "Audit on-page, technical & keyword gaps",
+                            "Draft E-E-A-T articles with live Brand DNA",
+                            "Run instant free SEO, writing & schema checks",
                           ][i]
                         }
                       </small>
@@ -236,19 +238,19 @@ export default function JourneySimulation({
               </div>
               <div className="journey-tool-form">
                 <small className="journey-eyebrow">
-                  ARTICLE OUTLINE GENERATOR
+                  AI CONTENT WRITER STUDIO
                 </small>
-                <h4>Turn preparation into a draft</h4>
-                <label>Topic and context</label>
+                <h4>Turn your brief into an authority draft</h4>
+                <label>Topic and Brand DNA</label>
                 <div className="journey-type">
-                  <span>Writing a blog post with AI</span>
+                  <span>Authority SEO guide for AI search</span>
                 </div>
                 <div className="journey-context">
-                  <BookOpen size={12} /> Guide read <FileText size={12} /> Brief
-                  collected
+                  <BookOpen size={12} /> Guide read <FileText size={12} /> Prompt
+                  synced
                 </div>
                 <div className="journey-generate">
-                  <Sparkles size={14} /> Generate outline
+                  <Sparkles size={14} /> Generate draft
                 </div>
                 <div className="journey-working">
                   <i />
@@ -257,14 +259,14 @@ export default function JourneySimulation({
                 </div>
                 <div className="journey-output">
                   <small>
-                    <Check size={12} /> DRAFT GENERATED
+                    <Check size={12} /> STUDIO DRAFT READY
                   </small>
-                  <b>Write a useful blog post with AI</b>
-                  <p>01 · Define your audience and goal</p>
-                  <p>02 · Prepare your article brief</p>
-                  <p>03 · Generate and refine your draft</p>
-                  <p>04 · Review facts and add examples</p>
-                  <span>Review and make it your own</span>
+                  <b>Authority SEO guide for Google &amp; AI search</b>
+                  <p>01 · Search intent &amp; live SERP outline</p>
+                  <p>02 · Internal sitemap links injected</p>
+                  <p>03 · Custom visual &amp; schema attached</p>
+                  <p>04 · Ready to review &amp; distribute</p>
+                  <span>Review, refine, and publish</span>
                 </div>
               </div>
             </>
@@ -280,9 +282,9 @@ export default function JourneySimulation({
           <span>
             {
               [
-                "Reading a guide",
-                "Building your resource bag",
-                "From learning to creating",
+                "Learning the playbook",
+                "Customizing prompts & assets",
+                "Executing in Studio & tools",
               ][stage]
             }
           </span>

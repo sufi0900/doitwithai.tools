@@ -139,7 +139,7 @@ export async function POST(request: Request) {
     }
 
     const model =
-      getGeminiModel("CONVERSION") || getGeminiModel() || "gemini-2.5-flash";
+      getGeminiModel("CONVERSION") || getGeminiModel() || "gemini-flash-lite-latest";
     if (!isAiConfigured(model, false)) {
       return Response.json(
         { fallback: true },

@@ -12,21 +12,24 @@ import {
 
 const pageUrl = "https://doitwithai.tools/tools/downloadable-ai-tools";
 const title =
-  "90+ Free Downloadable & Embeddable AI SEO Tools (PC App, HTML5 & React)";
+  "125+ Free Downloadable & Embeddable AI SEO Tools (PC App, HTML5 & React Component)";
 const description =
-  "Download unified Next.js + HTML5 desktop and web app packages for 90+ AI SEO tools. Run on your PC with zero terminal setup, use our Default Cloud API or your own API key, customize any color, and embed on WordPress or Next.js.";
+  "Download unified Next.js + HTML5 desktop and web app packages for 125+ AI SEO tools. Run on your Windows or Mac PC with zero terminal setup, use our Default Cloud API or custom BYOK key, customize brand colors, and embed on WordPress, Webflow, or Shopify.";
 
 export const metadata: Metadata = {
   title,
   description,
   keywords: [
     "downloadable AI SEO tools",
-    "embeddable SEO widgets",
+    "embeddable SEO widgets for WordPress",
+    "offline SEO tools for PC",
     "free HTML5 SEO tools",
     "portable React SEO components",
-    "offline SEO tools for PC",
-    "white label SEO tools",
+    "standalone client side SEO calculator",
+    "white label SEO tools with BYOK",
     "vibe coding SEO tools",
+    "Next.js embeddable SEO widgets",
+    "zero install desktop SEO app",
     "Do It With AI Tools",
   ],
   alternates: { canonical: pageUrl },
@@ -49,7 +52,7 @@ const faqs = [
   {
     question: "How do I run a downloaded tool on my Windows or Mac PC without terminal commands?",
     answer:
-      "Click 'App + Manual' on any tool card below to save the unified .html app and User Manual (.md) to your PC. Simply double-click the .html file—it opens directly in Chrome, Edge, Brave, or Safari like a desktop app with zero terminal commands, npm installs, or coding required.",
+      "Click 'Download .ZIP' on any tool card below to save the unified .html app and User Manual (.md) to your PC. Simply double-click the .html file—it opens directly in Chrome, Edge, Brave, or Safari like a desktop app with zero terminal commands, npm installs, or coding required.",
   },
   {
     question: "Does the downloaded tool use your API key by default, or can I use my own API key?",
@@ -59,13 +62,20 @@ const faqs = [
   {
     question: "Can I edit the tool's content, colors, and branding before or after downloading?",
     answer:
-      "Yes. You can pick any custom brand color using the 'Custom Color' picker wheel, edit the tool's heading, subtitle, and brand label before downloading, or click 'Edit Content & Color' right inside the downloaded app. You can also click directly inside any generated result block to edit the text before exporting.",
+      "Yes. You can pick any custom brand color using the 'Exported Tool Accent Color' picker, edit the tool's heading, subtitle, and brand label before downloading, or click 'Edit Content & Color' right inside the downloaded app. You can also click directly inside any generated result block to edit the text before exporting.",
   },
   {
     question: "How do I embed these tools on WordPress, Webflow, Shopify, or Next.js?",
     answer:
-      "Click 'Edit & Embed' on any tool card and open Tab 2 ('Website Embed <iframe>') to copy a clean, chromeless iframe snippet styled with your exact accent and background colors, or open Tab 4 ('React .tsx') to download a ready-to-use Next.js component.",
+      "Click 'Customize' on any tool card and open Tab 2 ('Website Embed <iframe>') to copy a clean, chromeless iframe snippet styled with your exact accent and background colors, or open Tab 4 ('React .tsx') to download a ready-to-use Next.js component.",
   },
+];
+
+const INCLUDED_FORMATS = [
+  { code: "01", title: "Standalone .HTML", desc: "Double-click locally on Windows or Mac—zero install." },
+  { code: "02", title: "Website Embed", desc: "Responsive iframe snippet for WordPress, Webflow & Shopify." },
+  { code: "03", title: "React .TSX Widget", desc: "Clean component ready for Next.js, Cursor, or Bolt." },
+  { code: "04", title: "Vibe-Coding Prompts", desc: "Step-by-step AI customization blueprints included." },
 ];
 
 const section = "mx-auto max-w-6xl px-4 py-12 sm:px-6";
@@ -105,7 +115,7 @@ export default function DownloadableAiToolsPage() {
   };
 
   return (
-    <div className="bg-white text-slate-900 dark:bg-[#0F1523] dark:text-white">
+    <div className="bg-white text-slate-900 dark:bg-[#0B101D] dark:text-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -114,83 +124,61 @@ export default function DownloadableAiToolsPage() {
       />
 
       <header
-        className={`relative overflow-hidden ${toolHeroSurface} text-white`}
+        className={`relative overflow-hidden border-b border-white/10 ${toolHeroSurface} text-white`}
       >
         <ToolHeroBackground />
-        <div className="relative mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
           <nav
             aria-label="Breadcrumb"
-            className="mb-4 flex flex-wrap gap-2 text-xs text-slate-300"
+            className="mb-5 flex flex-wrap items-center gap-2 text-xs text-slate-400"
           >
-            <Link href="/">Home</Link>
+            <Link href="/" className="transition hover:text-white">
+              Home
+            </Link>
             <span>/</span>
-            <Link href="/tools">Tools</Link>
+            <Link href="/tools" className="transition hover:text-white">
+              Tools
+            </Link>
             <span>/</span>
-            <span aria-current="page">Downloadable AI Tools</span>
+            <span aria-current="page" className="text-slate-200">
+              Downloadable AI Tools
+            </span>
           </nav>
 
-          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#b4c3ff]">
-                Build with AI · Portable HTML, React &amp; Vibe-Coding Kit
-              </p>
-              <h1 className="mt-4 text-3xl font-black leading-tight sm:text-4xl lg:text-5xl">
-                Download &amp; Embed 90+{" "}
-                <span className={toolHeroHeading}>
-                  Portable AI &amp; SEO Tools
-                </span>
-              </h1>
-              <p className="mt-5 max-w-2xl text-base leading-8 text-slate-300">
-                Don&apos;t just use our tools online—download the self-contained
-                HTML5 or React (<code>.tsx</code>) code for any tool to run
-                locally on your PC, embed on your WordPress or Next.js website,
-                or customize using our Vibe-Coding prompt blueprints.
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3 text-xs font-semibold text-slate-200">
-                <span className="rounded-lg border border-white/15 px-3 py-2">
-                  Zero-install single-file .HTML for PC
-                </span>
-                <span className="rounded-lg border border-white/15 px-3 py-2">
-                  WordPress &lt;iframe&gt; &amp; React .TSX
-                </span>
-                <span className="rounded-lg border border-white/15 px-3 py-2">
-                  Vibe-coding customization prompts
-                </span>
-              </div>
-            </div>
+          <div className="max-w-3xl">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9aabff]">
+              Portable Tool Kit · HTML5, React &amp; Embeds
+            </p>
+            <h1 className="mt-3 text-3xl font-extrabold tracking-tight leading-tight sm:text-4xl lg:text-5xl">
+              Download &amp; Embed{" "}
+              <span className={toolHeroHeading}>
+                Portable AI &amp; SEO Tools
+              </span>
+            </h1>
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              Export any tool as a self-contained HTML5 desktop app, responsive
+              website embed, or clean React (<code>.tsx</code>) component—with
+              your brand label and custom accent color baked directly into the
+              downloaded package.
+            </p>
+          </div>
 
-            <div className="rounded-2xl border border-[#9aabff]/30 bg-[#101b30]/90 p-6 shadow-xl">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#b4c3ff]">
-                4 Formats Included for Every Tool
-              </p>
-              <ul className="mt-4 space-y-2.5 text-xs text-slate-300">
-                <li>
-                  <strong className="text-emerald-300">
-                    1. Standalone .HTML:
-                  </strong>{" "}
-                  Double-click on Windows or Mac to run offline in any browser.
-                </li>
-                <li>
-                  <strong className="text-indigo-300">
-                    2. Website Embed:
-                  </strong>{" "}
-                  Paste into WordPress, Webflow, or Shopify as an interactive
-                  lead magnet.
-                </li>
-                <li>
-                  <strong className="text-sky-300">3. React Component:</strong>{" "}
-                  Clean <code>.tsx</code> widget ready for Next.js, Cursor, or
-                  Bolt.
-                </li>
-                <li>
-                  <strong className="text-amber-300">
-                    4. Vibe-Coding Prompts:
-                  </strong>{" "}
-                  Step-by-step AI prompts explaining how we built it and how to
-                  customize it.
-                </li>
-              </ul>
-            </div>
+          {/* Clean Monochrome 4-Format Spec Strip */}
+          <div className="mt-8 grid grid-cols-1 gap-3 border-t border-white/10 pt-6 sm:grid-cols-2 lg:grid-cols-4">
+            {INCLUDED_FORMATS.map((fmt) => (
+              <div
+                key={fmt.code}
+                className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3"
+              >
+                <span className="font-mono text-[10px] font-semibold text-slate-400">
+                  {fmt.code}
+                </span>
+                <p className="mt-1 text-xs font-bold text-white">{fmt.title}</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300/85">
+                  {fmt.desc}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </header>
@@ -200,17 +188,17 @@ export default function DownloadableAiToolsPage() {
       <section
         className={`${section} border-t border-slate-200 dark:border-slate-800`}
       >
-        <p className="text-xs font-bold uppercase tracking-wider text-[#5271ff]">
-          Build &amp; Sell with AI — Without Writing Code
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5271ff]">
+          Build &amp; Ship Faster
         </p>
-        <h2 className="mt-3 text-3xl font-extrabold">
+        <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
           Three ways to use our portable tool packages
         </h2>
         <p className={prose}>
           Whether you want a fast offline utility on your desktop, an
           interactive calculator on your blog to attract backlinks, or a
-          starting template to learn AI vibe-coding, every package is ready to
-          run in one click.
+          starting template to customize with AI, every package is ready in one
+          click.
         </p>
 
         <div className="mt-8 grid gap-5 md:grid-cols-3">
@@ -235,11 +223,11 @@ export default function DownloadableAiToolsPage() {
             return (
               <div
                 key={String(heading)}
-                className="rounded-2xl border border-slate-200 p-6 dark:border-slate-700"
+                className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827]"
               >
-                <I aria-hidden className="text-[#5271ff]" size={22} />
-                <h3 className="mt-4 text-lg font-bold">{String(heading)}</h3>
-                <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
+                <I aria-hidden className="text-[#5271ff]" size={20} />
+                <h3 className="mt-4 text-base font-bold">{String(heading)}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
                   {String(body)}
                 </p>
               </div>

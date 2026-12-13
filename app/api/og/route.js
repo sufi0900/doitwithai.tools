@@ -43,7 +43,14 @@ export async function GET(request) {
             {title}
           </div>
         </div>,
-        { width: 1200, height: 630 },
+        {
+          width: 1200,
+          height: 630,
+          headers: {
+            'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
+            'CDN-Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+          },
+        },
       );
     }
 
@@ -302,6 +309,7 @@ export async function GET(request) {
         height: 630,
         headers: {
           'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
+          'CDN-Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
         },
       }
     );

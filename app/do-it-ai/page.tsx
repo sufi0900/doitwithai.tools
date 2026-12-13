@@ -52,7 +52,18 @@ export default function DoItAiPage() {
   };
 
   return (
-    <div className="h-full w-full overflow-hidden bg-[#060B19] text-white">
+    <div className="doit-ai-workspace h-full w-full overflow-hidden bg-[#060B19] text-white">
+      <style>{`
+        @keyframes doitAiPageSpin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        .doit-ai-workspace .animate-spin {
+          flex-shrink: 0 !important;
+          animation: doitAiPageSpin 0.85s linear infinite !important;
+          will-change: transform;
+        }
+      `}</style>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

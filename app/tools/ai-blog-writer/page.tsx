@@ -1,5 +1,2 @@
-import { permanentRedirect } from "next/navigation";
-
-export default function RedirectToolAiBlogWriterToRoot() {
-  permanentRedirect("/ai-content-writer");
-}
+﻿import { permanentRedirect } from "next/navigation";
+export default function RedirectToCanonical() { permanentRedirect("/ai-content-writer"); }

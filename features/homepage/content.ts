@@ -1,13 +1,16 @@
 export const homepage = {
-  brand: "Do It With AI Tools",
-  title: "Put AI to Work on Your SEO and Content | Do It With AI Tools",
+  brand: "Do It With AI",
+  title:
+    "AI Studio to Write Authority Content and Win SEO | Do It With AI",
   description:
-    "Plan and refine website content with AI tools, practical SEO guides, and free resources for marketers, SEO teams, and website owners.",
-  headline: "Put AI to work on your SEO and content",
+    "Meet the authority-first AI Studio built for 2027. Sync your Brand DNA to write E-E-A-T content that ranks on Google and earns AI citations. Start free.",
+  eyebrow: "AUTHORITY-FIRST AI CONTENT & SEO STUDIO",
+  headline:
+    "Write, optimize, and rank high-authority content for Google and AI search.",
   heroDescription:
-    "Plan and refine your website content with practical AI tools, clear guides, and free resources built for everyday marketing work.",
+    "Go beyond generic AI prompts. Connect your site and live search data to write E-E-A-T articles, run SEO audits, create visuals, and publish across 10+ channels.",
   closingDescription:
-    "Start with a practical guide, choose a relevant tool, and review the results for your audience before putting them to use.",
+    "Choose a focused SEO tool, launch the Flagship AI Content Writer, or build your own AI Tool & Blog website with complete manual control.",
   featuredToolSlugs: [
     "meta-title-generator",
     "meta-description-generator",
@@ -23,22 +26,22 @@ export const homepage = {
   ],
   cards: [
     {
-      title: "Find the right tool for the task",
-      body: "Compare title ideas, build article outlines, and refine your content with editable results you can review before publishing.",
+      title: "Write SEO articles with inline visuals",
+      body: "Draft complete, human-reviewed articles in the Flagship AI Content Writer with real internal/external links, Infographic Studio, and 1-click social packs.",
+      href: "/ai-content-writer",
+      action: "Open AI Content Writer",
+    },
+    {
+      title: "Run your all-in-one AI Content & SEO Studio",
+      body: "Connect your website once to audit pages, discover low-competition keywords, and organize briefs, articles, and social packs.",
+      href: "/studio",
+      action: "Open Studio Free",
+    },
+    {
+      title: "Audit & optimize with 100+ free AI SEO tools",
+      body: "Check SERP pixel widths, cluster keywords, validate JSON-LD schema, and copy 650+ structured prompts built for everyday SEO work.",
       href: "/tools",
-      action: "Explore tools",
-    },
-    {
-      title: "Learn the reasoning behind the work",
-      body: "Follow practical SEO and content guides with examples that help you make informed choices and apply AI with human judgment.",
-      href: "/ai-seo",
-      action: "Read SEO guides",
-    },
-    {
-      title: "Start with a useful resource",
-      body: "Find free prompts and learning resources, then adapt them to your audience, page purpose, and content task.",
-      href: "/free-ai-resources",
-      action: "Explore resources",
+      action: "Browse 100+ SEO Tools",
     },
   ],
 };

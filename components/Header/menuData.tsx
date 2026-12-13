@@ -2,9 +2,9 @@ import { Menu } from "@/types/menu";
 
 const menuData: Menu[] = [
   {
-    id: 1,
-    title: "Home",
-    path: "/",
+    id: 123,
+    title: "Features",
+    path: "/features",
     newTab: false,
   },
   {
@@ -14,15 +14,9 @@ const menuData: Menu[] = [
     newTab: false,
   },
   {
-    id: 108,
+    id: 118,
     title: "AI Content Writer",
     path: "/ai-content-writer",
-    newTab: false,
-  },
-  {
-    id: 107,
-    title: "AI Agents",
-    path: "/agents",
     newTab: false,
   },
   {
@@ -32,16 +26,34 @@ const menuData: Menu[] = [
     newTab: false,
   },
   {
-    id: 102,
-    title: "Prompts",
-    path: "/prompts",
-    newTab: false,
-  },
-  {
     id: 6,
     title: "Resources",
     newTab: false,
     submenu: [
+      {
+        id: 102,
+        title: "✦ 650+ SEO Prompt Packs",
+        path: "/prompts",
+        newTab: false,
+      },
+      {
+        id: 120,
+        title: "✦ Open Studio (/studio)",
+        path: "/studio",
+        newTab: false,
+      },
+      {
+        id: 122,
+        title: "✦ Brand Strategist AI Agent",
+        path: "/studio/do-it-ai",
+        newTab: false,
+      },
+      {
+        id: 114,
+        title: "Do It AI Command Workspace",
+        path: "/do-it-ai",
+        newTab: false,
+      },
       {
         id: 110,
         title: "What Our AI Tool Can Do",
@@ -49,24 +61,60 @@ const menuData: Menu[] = [
         newTab: false,
       },
       {
-        id: 3,
-        title: "Free AI Resources",
-        path: "/free-ai-resources",
+        id: 111,
+        title: "Download & Embed 90+ Tools",
+        path: "/tools/downloadable-ai-tools",
         newTab: false,
       },
       {
-        id: 4,
+        id: 49,
+        title: "Tool Categories",
+        path: "/tools/categories",
+        newTab: false,
+      },
+      {
+        id: 31,
+        title: "AiTools Hub",
+        path: "/ai-tools",
+        newTab: false,
+      },
+      {
+        id: 45,
         title: "AI Learn & Earn",
         path: "/ai-learn-earn",
         newTab: false,
       },
       {
-        id: 105,
-        title: "Chrome Extension",
-        path: "/chrome-extension",
+        id: 3,
+        title: "About Us",
+        path: "/about",
+        newTab: false,
+      },
+      {
+        id: 42,
+        title: "Contact Us",
+        path: "/contact",
+        newTab: false,
+      },
+      {
+        id: 46,
+        title: "FAQ",
+        path: "/faq",
+        newTab: false,
+      },
+      {
+        id: 47,
+        title: "Author",
+        path: "/author/sufian-mustafa",
         newTab: false,
       },
     ],
+  },
+  {
+    id: 121,
+    title: "Pricing",
+    path: "/pricing",
+    newTab: false,
   },
 ];
 

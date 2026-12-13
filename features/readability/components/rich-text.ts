@@ -1,14 +1,37 @@
 import { Mark, mergeAttributes } from "@tiptap/react";
 import { documentPosition, safeLink, type DocumentProjection } from "../engine/document";
 
+const ALLOWED_REL_QUALIFIERS = ["sponsored", "ugc", "nofollow"] as const;
+
+export function sanitizeLinkRel(rawRel?: string | null): string | null {
+  if (!rawRel) return null;
+  const tokens = new Set(rawRel.toLowerCase().split(/\s+/).filter(Boolean));
+  const kept = ALLOWED_REL_QUALIFIERS.filter((token) => tokens.has(token));
+  return kept.length ? kept.join(" ") : null;
+}
+
+export function composeLinkRel(rawRel?: string | null, isExternal = true): string {
+  const tokens: string[] = [];
+  if (isExternal) tokens.push("noopener", "noreferrer");
+  const qual = sanitizeLinkRel(rawRel);
+  if (qual) tokens.push(...qual.split(" "));
+  return tokens.join(" ");
+}
+
 export const SafeLink = Mark.create({
   name: "link",
   inclusive: false,
-  addAttributes() { return { href: { default: null, parseHTML: (el) => safeLink(el.getAttribute("href")) } }; },
+  addAttributes() {
+    return {
+      href: { default: null, parseHTML: (el) => safeLink(el.getAttribute("href")) },
+      rel: { default: null, parseHTML: (el) => sanitizeLinkRel(el.getAttribute("rel")) },
+    };
+  },
   parseHTML() { return [{ tag: "a[href]", getAttrs: (el) => safeLink((el as HTMLElement).getAttribute("href")) ? {} : false }]; },
   renderHTML({ HTMLAttributes }) {
     const href = safeLink(HTMLAttributes.href);
-    return ["a", mergeAttributes({ ...HTMLAttributes, href, target: "_blank", rel: "noopener noreferrer" }), 0];
+    const rel = composeLinkRel(typeof HTMLAttributes.rel === "string" ? HTMLAttributes.rel : null, true);
+    return ["a", mergeAttributes({ ...HTMLAttributes, href, target: "_blank", rel }), 0];
   },
 });
 

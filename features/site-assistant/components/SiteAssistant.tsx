@@ -1,5 +1,6 @@
 "use client";
 
+import { accountSessionStorage } from "@/lib/auth/session-isolation";
 import {
   Bot,
   ChevronDown,
@@ -19,6 +20,12 @@ import type { SiteAssistantMessage } from "../types";
 import AssistantMessage from "./AssistantMessage";
 
 const STORAGE_KEY = "doitwithai-site-assistant-v1";
+
+const ASSISTANT_THINKING_STAGES = [
+  "Thinking...",
+  "Searching tools, Studio & guides...",
+  "Drafting your answer...",
+];
 
 function messageId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -50,6 +57,7 @@ export default function SiteAssistant() {
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [thinkingStage, setThinkingStage] = useState(0);
   const [hydrated, setHydrated] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -57,7 +65,7 @@ export default function SiteAssistant() {
 
   useEffect(() => {
     try {
-      const stored = sessionStorage.getItem(STORAGE_KEY);
+      const stored = accountSessionStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored) as SiteAssistantMessage[];
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -65,14 +73,14 @@ export default function SiteAssistant() {
         }
       }
     } catch {
-      sessionStorage.removeItem(STORAGE_KEY);
+      accountSessionStorage.removeItem(STORAGE_KEY);
     }
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-20)));
+    accountSessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-20)));
   }, [hydrated, messages]);
 
   useEffect(() => {
@@ -83,7 +91,18 @@ export default function SiteAssistant() {
         behavior: "smooth",
       });
     });
-  }, [messages, loading, open]);
+  }, [messages, loading, thinkingStage, open]);
+
+  useEffect(() => {
+    if (!loading) {
+      setThinkingStage(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setThinkingStage((prev) => (prev + 1) % ASSISTANT_THINKING_STAGES.length);
+    }, 1600);
+    return () => window.clearInterval(timer);
+  }, [loading]);
 
   useEffect(() => {
     if (open) window.setTimeout(() => inputRef.current?.focus(), 120);
@@ -134,6 +153,7 @@ export default function SiteAssistant() {
           role: "assistant",
           content: result.answer,
           sources: result.sources,
+          evalLogId: result.evalLogId,
           createdAt: new Date().toISOString(),
         },
       ]);
@@ -162,17 +182,34 @@ export default function SiteAssistant() {
     setMessages([welcomeMessage()]);
     setInput("");
     setLoading(false);
-    sessionStorage.removeItem(STORAGE_KEY);
+    accountSessionStorage.removeItem(STORAGE_KEY);
     track("site_assistant_reset");
   }
 
   const showStarters = messages.length === 1 && !loading;
+  const activeStageLabel = ASSISTANT_THINKING_STAGES[thinkingStage];
 
   return (
     <div
       className="pointer-events-none fixed inset-0 z-[1400]"
       data-pathname={pathname}
     >
+      <style>{`
+        @keyframes siteAssistantSpin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        @keyframes siteAssistantDotWave {
+          0%, 60%, 100% {
+            transform: translateY(0px) scale(0.92);
+            opacity: 0.45;
+          }
+          30% {
+            transform: translateY(-6px) scale(1.12);
+            opacity: 1;
+          }
+        }
+      `}</style>
       {!open && (
         <div className="pointer-events-auto absolute bottom-[max(18px,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6">
           <button
@@ -188,7 +225,7 @@ export default function SiteAssistant() {
               AI
             </span>
             <MessageCircle className="h-7 w-7 transition group-hover:scale-110" />
-            <span className="pointer-events-none absolute right-[76px] hidden whitespace-nowrap rounded-xl bg-slate-950 px-3 py-2 text-xs font-bold text-white opacity-0 shadow-xl transition group-hover:opacity-100 sm:block">
+            <span className="pointer-events-none absolute right-[76px] hidden whitespace-nowrap rounded-xl bg-white dark:bg-slate-950 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white opacity-0 shadow-xl transition group-hover:opacity-100 sm:block">
               Ask Do It With AI Tools
             </span>
           </button>
@@ -223,7 +260,7 @@ export default function SiteAssistant() {
                 <button
                   type="button"
                   onClick={resetChat}
-                  className="rounded-xl p-2 text-white/75 transition hover:bg-white/15 hover:text-white"
+                  className="rounded-xl p-2 text-white/80 transition hover:bg-white/15 hover:text-white"
                   aria-label="Start a new chat"
                   title="Start a new chat"
                 >
@@ -232,7 +269,7 @@ export default function SiteAssistant() {
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-xl p-2 text-white/75 transition hover:bg-white/15 hover:text-white"
+                  className="rounded-xl p-2 text-white/80 transition hover:bg-white/15 hover:text-white"
                   aria-label="Minimize assistant"
                 >
                   <ChevronDown className="h-5 w-5" />
@@ -240,7 +277,7 @@ export default function SiteAssistant() {
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-xl p-2 text-white/75 transition hover:bg-white/15 hover:text-white"
+                  className="rounded-xl p-2 text-white/80 transition hover:bg-white/15 hover:text-white"
                   aria-label="Close assistant"
                 >
                   <X className="h-4 w-4" />
@@ -279,19 +316,32 @@ export default function SiteAssistant() {
               {loading && (
                 <div
                   className="flex items-start gap-2.5"
+                  role="status"
                   aria-label="Assistant is thinking"
                 >
                   <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#5271ff] to-[#7657ff] text-white">
                     <Sparkles className="h-3.5 w-3.5" />
                   </div>
-                  <div className="flex items-center gap-1 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                    {[0, 1, 2].map((dot) => (
-                      <span
-                        key={dot}
-                        className="animate-pulse h-1.5 w-1.5 rounded-full bg-[#5271ff]"
-                        style={{ animationDelay: `${dot * 160}ms` }}
-                      />
-                    ))}
+                  <div className="inline-flex items-center gap-3 rounded-2xl rounded-tl-md border border-[#5271ff]/30 bg-white px-4 py-3 shadow-sm dark:border-[#5271ff]/35 dark:bg-slate-900">
+                    {/* Smooth Gemini-style 3-dot wave bounce */}
+                    <span
+                      className="inline-flex h-4 items-center gap-1.5"
+                      aria-hidden="true"
+                    >
+                      {[0, 1, 2].map((dot) => (
+                        <span
+                          key={dot}
+                          className="h-2 w-2 rounded-full bg-[#5271ff] dark:bg-[#7c94ff]"
+                          style={{
+                            animation: "siteAssistantDotWave 1.2s ease-in-out infinite",
+                            animationDelay: `${dot * 160}ms`,
+                          }}
+                        />
+                      ))}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      {activeStageLabel}
+                    </span>
                   </div>
                 </div>
               )}
@@ -314,7 +364,7 @@ export default function SiteAssistant() {
                 }}
                 rows={1}
                 disabled={loading}
-                placeholder="Ask about AI SEO, tools, or resources…"
+                placeholder="Ask about AI SEO, Studio, prompts, or tools…"
                 className="max-h-28 min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2.5 text-[13px] leading-5 text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-60 dark:text-slate-100"
                 aria-label="Message Do It With AI Tools assistant"
               />
@@ -326,13 +376,18 @@ export default function SiteAssistant() {
                 aria-label="Send message"
               >
                 {loading ? (
-                  <LoaderCircle className="animate-spin h-4 w-4" />
+                  <LoaderCircle
+                    className="h-4 w-4 shrink-0"
+                    style={{
+                      animation: "siteAssistantSpin 0.85s linear infinite",
+                    }}
+                  />
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
               </button>
             </div>
-            <p className="mt-2 text-center text-[9.5px] font-medium text-slate-400">
+            <p className="mt-2 text-center text-[9.5px] font-medium text-slate-500 dark:text-slate-400">
               Answers from published site content · Verify important details
             </p>
           </footer>

@@ -66,7 +66,7 @@ export async function getHomepageData() {
       {},
       {
         next: {
-          revalidate: 600,
+          revalidate: 3600,
           tags: ["homepage", "seo", "aitool", "coding", "makemoney"],
         },
       },
@@ -74,7 +74,7 @@ export async function getHomepageData() {
     publicClient.fetch(
       resourcesQuery,
       {},
-      { next: { revalidate: 600, tags: ["homepage", "freeResource"] } },
+      { next: { revalidate: 3600, tags: ["homepage", "freeResource"] } },
     ),
   ]);
   const articles: HomeArticle[] =

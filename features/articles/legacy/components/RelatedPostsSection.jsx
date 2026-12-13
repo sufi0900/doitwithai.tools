@@ -2,19 +2,20 @@
 import Card from "@/components/Card/Page";
 import SkelCard from "@/components/Blog/Skeleton/Card";
 import { urlForImage } from "@/sanity/lib/image";
+import { resolveR2AssetUrl } from "@/lib/asset-url";
 import Link from "next/link";
 
 function resolvePostImage(mainImage) {
-  if (!mainImage) return "/images/blog/blog-01.jpg";
-  if (mainImage.localUrl) return mainImage.localUrl;
+  if (!mainImage) return resolveR2AssetUrl("/images/blog/blog-01.jpg");
+  if (mainImage.localUrl) return resolveR2AssetUrl(mainImage.localUrl);
   if (mainImage.asset) {
     try {
       return urlForImage(mainImage).url();
     } catch {
-      return "/images/blog/blog-01.jpg";
+      return resolveR2AssetUrl("/images/blog/blog-01.jpg");
     }
   }
-  return "/images/blog/blog-01.jpg";
+  return resolveR2AssetUrl("/images/blog/blog-01.jpg");
 }
 
 function resolveReadMinutes(post) {

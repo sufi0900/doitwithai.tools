@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  buildTrashMeta,
+  deleteWriterCloudCopy,
+  isProjectPermanentlyDeleted,
+  listWriterCloudCopies,
+  permanentlyDeleteWriterCloudCopy,
+  readWriterCloudCopy,
+  restoreWriterCloudCopy,
+  softDeleteWriterCloudCopy,
+} from "@/features/writer-workspace/writer-cloud";
+import { accountLocalStorage, accountStorageGeneration, accountStorageScope, onAccountStorageReset } from "@/lib/auth/session-isolation";
 /**
  * Phase 2 Core Deliverable: IndexedDB Multi-Project Workspace, Autosave History & Portable .JSON Backup Engine
  * File: lib/blog-writer/project-storage-db.ts
@@ -32,13 +43,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_FLAGSHIP_BLOG_PROJECT,
-  createEmptyBlogProjectState,
 } from "@/lib/blog-writer/canonical-state";
 import type { CanonicalBlogProjectState } from "@/lib/blog-writer/canonical-state";
 import {
   applyOneClickSeoAutoFixes,
-  runFullDeterministicSeoScorecard,
 } from "@/lib/blog-writer/deterministic-analyzers";
+
+import {
+  createNewBlogProjectState, deepClone, generateBlogProjectId, isPlainObject,
+  normalizeBlogProjectState, withFreshScorecard, type BlogStudioVariant, type CreateNewBlogProjectOptions,
+} from "./project-state";
+export { createNewBlogProjectState, generateBlogProjectId, normalizeBlogProjectState, withFreshScorecard } from "./project-state";
+export type { BlogStudioVariant, CreateNewBlogProjectOptions } from "./project-state";
 
 /* -------------------------------------------------------------------------- */
 /* Constants & public types                                                    */
@@ -47,14 +63,13 @@ import {
 export const BLOG_STUDIO_DB_NAME = "DoItWithAI_BlogStudio_DB";
 export const BLOG_STUDIO_DB_VERSION = 1;
 export const BLOG_STUDIO_PROJECTS_STORE = "projects";
+import { studioSiteKey } from "@/lib/studio/site-scope";
+
 export const BLOG_PROJECTS_INDEX_STORAGE_KEY = "doitwithai_blog_projects_index_v1";
 export const BLOG_ACTIVE_PROJECT_STORAGE_KEY = "doitwithai_blog_active_project_v1";
 export const BLOG_PROJECT_AUTOSAVE_DEBOUNCE_MS = 2500;
 export const BLOG_PROJECT_FILE_FORMAT = "doitwithai.blogproject";
 export const BLOG_PROJECT_FILE_VERSION = 1;
-
-/** The three keyword-tailored flagship routes that mount the same Studio (Phase 10). */
-export type BlogStudioVariant = "blog-writer" | "content-writer" | "article-writer";
 
 /** Lightweight sidebar record persisted in localStorage. */
 export interface BlogProjectMetaSummary {
@@ -64,6 +79,10 @@ export interface BlogProjectMetaSummary {
   updatedAtIso: string;
   overallScore: number;
   wordCount: number;
+  siteId?: string;
+  siteUrl?: string;
+  deletedAtIso?: string;
+  trashExpiresAtIso?: string;
 }
 
 /** Envelope written into every `<slug>.blogproject.json` backup file. */
@@ -73,15 +92,6 @@ export interface BlogProjectJsonEnvelope {
   exportedAtIso: string;
   exportedBy: string;
   project: CanonicalBlogProjectState;
-}
-
-export interface CreateNewBlogProjectOptions {
-  /** "blank" (default) starts with an empty outline; "flagship-demo" clones DEFAULT_FLAGSHIP_BLOG_PROJECT. */
-  template?: "blank" | "flagship-demo";
-  variant?: BlogStudioVariant;
-  /** Optional project title override (convenience alias for partial.projectTitle). */
-  title?: string;
-  partial?: Partial<CanonicalBlogProjectState>;
 }
 
 export type BlogProjectUpdater =
@@ -108,6 +118,8 @@ export interface BlogProjectWorkspaceApi {
   saveNow: () => Promise<void>;
   isSaving: boolean;
   isHydrated: boolean;
+  /** True while a different saved project is being resolved and activated. */
+  isSwitchingProject: boolean;
   hasUnsavedChanges: boolean;
   lastSavedIso: string | null;
   /** Alias of lastSavedIso (name used in the blueprint doc). */
@@ -119,37 +131,6 @@ export interface BlogProjectWorkspaceApi {
 /* -------------------------------------------------------------------------- */
 /* Pure helpers (SSR-safe, unit-testable)                                      */
 /* -------------------------------------------------------------------------- */
-
-const VARIANT_PRIMARY_KEYWORD: Record<BlogStudioVariant, string> = {
-  "blog-writer": "ai blog writer",
-  "content-writer": "ai content writer",
-  "article-writer": "ai article writer",
-};
-
-const SIGNED_BY_PHASE_2 = "Nova-Forge (Flagship Studio Persistence & Workspace Engineer)";
-
-function deepClone<T>(value: T): T {
-  if (typeof structuredClone === "function") {
-    try {
-      return structuredClone(value);
-    } catch {
-      /* fall through to JSON clone */
-    }
-  }
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-export function generateBlogProjectId(): string {
-  const rand =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID().slice(0, 8)
-      : Math.random().toString(36).slice(2, 10);
-  return `proj-${Date.now()}-${rand}`;
-}
 
 /** Counts words exactly like the Phase 1 scorecard falls back to when no scorecard exists yet. */
 function countProjectWords(project: CanonicalBlogProjectState): number {
@@ -166,140 +147,16 @@ export function buildBlogProjectMetaSummary(
   project: CanonicalBlogProjectState
 ): BlogProjectMetaSummary {
   return {
+    siteId: project.writerWorkspace?.studioWebsite?.id,
+    siteUrl: project.brandSiteUrl,
     projectId: project.projectId,
     projectTitle: project.projectTitle || project.metaPack.h1Title || "Untitled Blog Project",
     primaryKeyword: project.keywordCluster.primaryKeyword,
     updatedAtIso: project.updatedAtIso,
     overallScore: project.scorecard?.overallScore ?? 0,
     wordCount: project.scorecard?.totalWordCount ?? countProjectWords(project),
-  };
-}
-
-/** Recomputes the deterministic Phase 1 scorecard and stamps updatedAtIso (0 tokens, <10ms). */
-export function withFreshScorecard(
-  project: CanonicalBlogProjectState,
-  touchTimestamp = true
-): CanonicalBlogProjectState {
-  const next: CanonicalBlogProjectState = {
-    ...project,
-    updatedAtIso: touchTimestamp ? new Date().toISOString() : project.updatedAtIso,
-  };
-  next.scorecard = runFullDeterministicSeoScorecard(next);
-  return next;
-}
-
-/** Creates a brand-new project: either a blank outline or a clone of the flagship demo. */
-export function createNewBlogProjectState(
-  options: CreateNewBlogProjectOptions = {}
-): CanonicalBlogProjectState {
-  const { template = "blank", variant, title, partial } = options;
-  const base = createEmptyBlogProjectState({ projectId: generateBlogProjectId() });
-  const variantKeyword = variant ? VARIANT_PRIMARY_KEYWORD[variant] : undefined;
-  const mergedPartial = title
-    ? { projectTitle: title, ...partial }
-    : partial;
-
-  if (template === "flagship-demo") {
-    const demo = deepClone(base);
-    if (variantKeyword) {
-      demo.keywordCluster = {
-        ...demo.keywordCluster,
-        primaryKeyword: variantKeyword,
-        secondaryKeywords: [
-          ...Object.values(VARIANT_PRIMARY_KEYWORD).filter((k) => k !== variantKeyword),
-          ...demo.keywordCluster.secondaryKeywords.filter(
-            (k) => !Object.values(VARIANT_PRIMARY_KEYWORD).includes(k)
-          ),
-        ],
-      };
-    }
-    return withFreshScorecard({ ...demo, ...mergedPartial, projectId: mergedPartial?.projectId ?? demo.projectId });
-  }
-
-  const blank: CanonicalBlogProjectState = {
-    ...base,
-    projectTitle: title || "Untitled Blog Project",
-    activeStage: 1,
-    rawUserBriefOrSourceText: "",
-    customUserInstructions: "",
-    keywordCluster: {
-      ...base.keywordCluster,
-      primaryKeyword: variantKeyword ?? "",
-      secondaryKeywords: [],
-      lsiEntities: [],
-      questionKeywords: [],
-    },
-    metaPack: {
-      ...base.metaPack,
-      h1Title: "",
-      metaTitle: "",
-      metaTitlePixelWidth: 0,
-      metaDescription: "",
-      metaDescriptionPixelWidth: 0,
-      urlSlug: "",
-      canonicalUrl: "",
-      aeoDirectAnswer50Words: "",
-      tldrBullets: [],
-      titleVariations: [],
-    },
-    sections: [],
-    faqs: [],
-    quizQuestions: [],
-    internalLinks: [],
-    eeatCitations: [],
-    distributionPack: {
-      linkedinCarouselOutline: "",
-      linkedinLongFormPost: "",
-      twitterThreadPosts: [],
-      redditValuePost: "",
-      quoraAuthorityAnswer: "",
-      emailNewsletterDigest: "",
-      shortVideoScript60s: "",
-      utmCampaignLinks: [],
-    },
-    scorecard: undefined,
-    signedByArchitect: base.signedByArchitect,
-  };
-  return withFreshScorecard({ ...blank, ...partial, projectId: partial?.projectId ?? blank.projectId });
-}
-
-/**
- * Validates & normalizes an unknown value into a CanonicalBlogProjectState.
- * Missing nested fields are back-filled from DEFAULT_FLAGSHIP_BLOG_PROJECT so older backups keep working.
- */
-export function normalizeBlogProjectState(raw: unknown): CanonicalBlogProjectState {
-  if (!isPlainObject(raw)) {
-    throw new Error("Invalid blog project: expected a JSON object.");
-  }
-  if (!isPlainObject(raw.metaPack) || !isPlainObject(raw.keywordCluster) || !Array.isArray(raw.sections)) {
-    throw new Error(
-      "Invalid blog project: missing metaPack, keywordCluster, or sections. Is this a .blogproject.json file?"
-    );
-  }
-
-  const d = DEFAULT_FLAGSHIP_BLOG_PROJECT;
-  const r = raw as Partial<CanonicalBlogProjectState> & Record<string, unknown>;
-  const now = new Date().toISOString();
-  const stage = Number(r.activeStage);
-
-  return {
-    ...d,
-    ...r,
-    projectId: typeof r.projectId === "string" && r.projectId.trim() ? r.projectId : generateBlogProjectId(),
-    projectTitle: typeof r.projectTitle === "string" ? r.projectTitle : "Imported Blog Project",
-    createdAtIso: typeof r.createdAtIso === "string" ? r.createdAtIso : now,
-    updatedAtIso: typeof r.updatedAtIso === "string" ? r.updatedAtIso : now,
-    activeStage: (stage >= 1 && stage <= 6 ? stage : 1) as CanonicalBlogProjectState["activeStage"],
-    keywordCluster: { ...d.keywordCluster, ...(r.keywordCluster as object) },
-    metaPack: { ...d.metaPack, ...(r.metaPack as object) },
-    distributionPack: isPlainObject(r.distributionPack)
-      ? { ...d.distributionPack, ...(r.distributionPack as object) }
-      : deepClone(d.distributionPack),
-    sections: r.sections as CanonicalBlogProjectState["sections"],
-    faqs: Array.isArray(r.faqs) ? r.faqs : [],
-    quizQuestions: Array.isArray(r.quizQuestions) ? r.quizQuestions : [],
-    internalLinks: Array.isArray(r.internalLinks) ? r.internalLinks : [],
-    eeatCitations: Array.isArray(r.eeatCitations) ? r.eeatCitations : [],
+    deletedAtIso: project.trashMeta?.deletedAtIso,
+    trashExpiresAtIso: project.trashMeta?.trashExpiresAtIso,
   };
 }
 
@@ -368,10 +225,10 @@ function hasLocalStorage(): boolean {
   }
 }
 
-export function readBlogProjectIndex(): BlogProjectMetaSummary[] {
+export function readBlogProjectIndex(siteId?: string): BlogProjectMetaSummary[] {
   if (!hasLocalStorage()) return [];
   try {
-    const raw = window.localStorage.getItem(BLOG_PROJECTS_INDEX_STORAGE_KEY);
+    const raw = accountLocalStorage.getItem(siteId ? studioSiteKey(siteId, "writer:projectIndex") : BLOG_PROJECTS_INDEX_STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) return [];
     return parsed
@@ -382,30 +239,33 @@ export function readBlogProjectIndex(): BlogProjectMetaSummary[] {
   }
 }
 
-function writeBlogProjectIndex(list: BlogProjectMetaSummary[]): void {
+function writeBlogProjectIndex(list: BlogProjectMetaSummary[], siteId?: string): void {
   if (!hasLocalStorage()) return;
   try {
     const sorted = [...list].sort((a, b) => (b.updatedAtIso || "").localeCompare(a.updatedAtIso || ""));
-    window.localStorage.setItem(BLOG_PROJECTS_INDEX_STORAGE_KEY, JSON.stringify(sorted));
+    accountLocalStorage.setItem(siteId ? studioSiteKey(siteId, "writer:projectIndex") : BLOG_PROJECTS_INDEX_STORAGE_KEY, JSON.stringify(sorted));
   } catch {
     /* quota exceeded or storage blocked — IndexedDB remains the source of truth */
   }
 }
 
 function upsertIndexEntry(summary: BlogProjectMetaSummary): void {
-  const list = readBlogProjectIndex().filter((x) => x.projectId !== summary.projectId);
+  const list = readBlogProjectIndex(summary.siteId).filter((x) => x.projectId !== summary.projectId);
   list.push(summary);
-  writeBlogProjectIndex(list);
+  writeBlogProjectIndex(list, summary.siteId);
 }
 
-function removeIndexEntry(projectId: string): void {
-  writeBlogProjectIndex(readBlogProjectIndex().filter((x) => x.projectId !== projectId));
+function removeIndexEntry(projectId: string, siteId?: string): void {
+  if (siteId) {
+    writeBlogProjectIndex(readBlogProjectIndex(siteId).filter((x) => x.projectId !== projectId), siteId);
+  }
+  writeBlogProjectIndex(readBlogProjectIndex(undefined).filter((x) => x.projectId !== projectId), undefined);
 }
 
 function readActiveProjectId(): string | null {
   if (!hasLocalStorage()) return null;
   try {
-    return window.localStorage.getItem(BLOG_ACTIVE_PROJECT_STORAGE_KEY);
+    return accountLocalStorage.getItem(BLOG_ACTIVE_PROJECT_STORAGE_KEY);
   } catch {
     return null;
   }
@@ -414,7 +274,7 @@ function readActiveProjectId(): string | null {
 function writeActiveProjectId(projectId: string): void {
   if (!hasLocalStorage()) return;
   try {
-    window.localStorage.setItem(BLOG_ACTIVE_PROJECT_STORAGE_KEY, projectId);
+    accountLocalStorage.setItem(BLOG_ACTIVE_PROJECT_STORAGE_KEY, projectId);
   } catch {
     /* ignore */
   }
@@ -427,6 +287,13 @@ function writeActiveProjectId(projectId: string): void {
 const memoryStore = new Map<string, CanonicalBlogProjectState>();
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
+onAccountStorageReset(() => {
+  const previous = dbPromise;
+  dbPromise = null;
+  memoryStore.clear();
+  void previous?.then((db) => db?.close());
+});
+
 export function isIndexedDbAvailable(): boolean {
   try {
     return typeof window !== "undefined" && typeof window.indexedDB !== "undefined" && window.indexedDB !== null;
@@ -435,16 +302,33 @@ export function isIndexedDbAvailable(): boolean {
   }
 }
 
+const INDEXED_DB_OPEN_TIMEOUT_MS = 3_000;
+
 function openBlogStudioDb(): Promise<IDBDatabase | null> {
-  if (!isIndexedDbAvailable()) return Promise.resolve(null);
+  const scope = accountStorageScope();
+  const generation = accountStorageGeneration();
+  if (!scope || !isIndexedDbAvailable()) return Promise.resolve(null);
   if (dbPromise) return dbPromise;
 
   dbPromise = new Promise<IDBDatabase | null>((resolve) => {
+    let settled = false;
+    const finish = (db: IDBDatabase | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (!db && generation === accountStorageGeneration()) dbPromise = null;
+      resolve(db);
+    };
+
+    const timer = setTimeout(() => {
+      finish(null);
+    }, INDEXED_DB_OPEN_TIMEOUT_MS);
+
     let request: IDBOpenDBRequest;
     try {
-      request = window.indexedDB.open(BLOG_STUDIO_DB_NAME, BLOG_STUDIO_DB_VERSION);
+      request = window.indexedDB.open(`${BLOG_STUDIO_DB_NAME}:${scope}`, BLOG_STUDIO_DB_VERSION);
     } catch {
-      resolve(null);
+      finish(null);
       return;
     }
     request.onupgradeneeded = () => {
@@ -456,14 +340,21 @@ function openBlogStudioDb(): Promise<IDBDatabase | null> {
     };
     request.onsuccess = () => {
       const db = request.result;
+      if (settled || generation !== accountStorageGeneration()) {
+        db.close();
+        return;
+      }
       db.onversionchange = () => {
         db.close();
-        dbPromise = null;
+        if (generation === accountStorageGeneration()) dbPromise = null;
       };
-      resolve(db);
+      db.onclose = () => {
+        if (generation === accountStorageGeneration()) dbPromise = null;
+      };
+      finish(db);
     };
-    request.onerror = () => resolve(null);
-    request.onblocked = () => resolve(null);
+    request.onerror = () => finish(null);
+    request.onblocked = () => finish(null);
   });
 
   return dbPromise;
@@ -495,22 +386,90 @@ export async function getBlogStorageBackend(): Promise<"indexeddb" | "memory"> {
 /* Public async CRUD API                                                       */
 /* -------------------------------------------------------------------------- */
 
-/** Lists saved projects (newest first). Reconciles the localStorage index with IndexedDB. */
-export async function listSavedBlogProjects(): Promise<BlogProjectMetaSummary[]> {
-  const db = await openBlogStudioDb();
-  if (!db) {
-    const fromMemory = [...memoryStore.values()].map(buildBlogProjectMetaSummary);
-    return fromMemory.length ? fromMemory.sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso)) : readBlogProjectIndex();
-  }
+function isSummaryExpiredTrash(summary: BlogProjectMetaSummary, nowMs = Date.now()): boolean {
+  if (!summary.deletedAtIso) return false;
+  const expiresMs = Date.parse(summary.trashExpiresAtIso || "");
+  return Number.isFinite(expiresMs) && nowMs >= expiresMs;
+}
+
+/** Lists saved projects (newest first). By default returns only active (non-trashed) projects. */
+export async function listSavedBlogProjects(
+  options: { includeTrashed?: boolean } = {},
+): Promise<BlogProjectMetaSummary[]> {
+  const generation = accountStorageGeneration();
+  if (!accountStorageScope()) return [];
+  const includeTrashed = Boolean(options.includeTrashed);
+  const nowMs = Date.now();
+  const fromMemory = [...memoryStore.values()]
+    .filter((proj) => !isProjectPermanentlyDeleted(proj, nowMs))
+    .map(buildBlogProjectMetaSummary);
+
+  const mergeWithMemory = (items: BlogProjectMetaSummary[]): BlogProjectMetaSummary[] => {
+    const byId = new Map<string, BlogProjectMetaSummary>();
+    for (const item of items) {
+      if (isSummaryExpiredTrash(item, nowMs)) continue;
+      const current = byId.get(item.projectId);
+      if (
+        !current ||
+        current.updatedAtIso < item.updatedAtIso ||
+        (current.updatedAtIso === item.updatedAtIso && Boolean(item.deletedAtIso) !== Boolean(current.deletedAtIso))
+      ) {
+        byId.set(item.projectId, item);
+      }
+    }
+    for (const mem of fromMemory) {
+      if (isSummaryExpiredTrash(mem, nowMs)) continue;
+      const existing = byId.get(mem.projectId);
+      if (
+        !existing ||
+        (mem.updatedAtIso || "") >= (existing.updatedAtIso || "")
+      ) {
+        byId.set(mem.projectId, mem);
+      }
+    }
+    return [...byId.values()]
+      .filter((item) => includeTrashed || !item.deletedAtIso)
+      .sort((a, b) => (b.updatedAtIso || "").localeCompare(a.updatedAtIso || ""));
+  };
+
+  const [db, cloud] = await Promise.all([openBlogStudioDb(), listWriterCloudCopies()]);
+  if (generation !== accountStorageGeneration()) return [];
+  const cloudSummaries = cloud.flatMap((project) => {
+    try {
+      if (isProjectPermanentlyDeleted(project, nowMs)) return [];
+      const normalized = normalizeBlogProjectState(project);
+      // Reuse cloud payloads for the list's subsequent individual project loads.
+      const local = memoryStore.get(normalized.projectId);
+      if (!local || local.updatedAtIso < normalized.updatedAtIso) memoryStore.set(normalized.projectId, normalized);
+      return [buildBlogProjectMetaSummary(normalized)];
+    } catch {
+      return [];
+    }
+  });
+  if (!db) return mergeWithMemory([...readBlogProjectIndex(), ...cloudSummaries]);
   try {
     const all = await runStoreRequest<CanonicalBlogProjectState[]>(db, "readonly", (s) => s.getAll());
-    const summaries = all
-      .map(buildBlogProjectMetaSummary)
-      .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
-    writeBlogProjectIndex(summaries);
-    return summaries;
+    if (generation !== accountStorageGeneration()) return [];
+    const activeAndValidLocal = all.filter((proj) => !isProjectPermanentlyDeleted(proj, nowMs));
+    const allSummaries = mergeWithMemory([
+      ...activeAndValidLocal.map(buildBlogProjectMetaSummary),
+      ...cloudSummaries,
+    ]);
+    const fullMerged = new Map<string, BlogProjectMetaSummary>();
+    for (const s of [...activeAndValidLocal.map(buildBlogProjectMetaSummary), ...cloudSummaries, ...fromMemory]) {
+      if (isSummaryExpiredTrash(s, nowMs)) continue;
+      fullMerged.set(s.projectId, s);
+    }
+    const buckets = new Map<string | undefined, BlogProjectMetaSummary[]>([[undefined, []]]);
+    for (const summary of fullMerged.values()) {
+      const bucket = buckets.get(summary.siteId) || [];
+      bucket.push(summary);
+      buckets.set(summary.siteId, bucket);
+    }
+    for (const [siteId, bucket] of buckets) writeBlogProjectIndex(bucket, siteId);
+    return allSummaries;
   } catch {
-    return readBlogProjectIndex();
+    return generation === accountStorageGeneration() ? mergeWithMemory([...readBlogProjectIndex(), ...cloudSummaries]) : [];
   }
 }
 
@@ -519,6 +478,7 @@ export async function listSavedBlogProjects(): Promise<BlogProjectMetaSummary[]>
  * flagship demo id, otherwise rejects with a descriptive error.
  */
 export async function loadBlogProjectById(projectId: string): Promise<CanonicalBlogProjectState> {
+  const generation = accountStorageGeneration();
   const db = await openBlogStudioDb();
   let found: CanonicalBlogProjectState | undefined;
   if (db) {
@@ -529,9 +489,14 @@ export async function loadBlogProjectById(projectId: string): Promise<CanonicalB
     } catch {
       found = undefined;
     }
-  } else {
-    found = memoryStore.get(projectId);
   }
+  if (generation !== accountStorageGeneration()) throw new Error("The active account changed.");
+  const cached = memoryStore.get(projectId);
+  if (!found || (cached && found.updatedAtIso < cached.updatedAtIso)) found = cached;
+  if (!found && projectId !== DEFAULT_FLAGSHIP_BLOG_PROJECT.projectId) {
+    found = await readWriterCloudCopy(projectId);
+  }
+  if (generation !== accountStorageGeneration()) throw new Error("The active account changed.");
   if (found) return normalizeBlogProjectState(found);
   if (projectId === DEFAULT_FLAGSHIP_BLOG_PROJECT.projectId) {
     return withFreshScorecard(deepClone(DEFAULT_FLAGSHIP_BLOG_PROJECT), false);
@@ -544,34 +509,116 @@ export async function loadBlogProjectById(projectId: string): Promise<CanonicalB
  * and returns the exact object that was stored so callers can sync their state.
  */
 export async function saveBlogProject(
-  project: CanonicalBlogProjectState
+  project: CanonicalBlogProjectState,
+  options: { activate?: boolean; preserveUpdatedAt?: boolean } = {},
 ): Promise<CanonicalBlogProjectState> {
-  const scored = withFreshScorecard(project);
+  const generation = accountStorageGeneration();
+  if (!accountStorageScope()) throw new Error("The active account is not ready.");
+  const scored = withFreshScorecard(project, !options.preserveUpdatedAt);
+  memoryStore.set(scored.projectId, deepClone(scored));
   const db = await openBlogStudioDb();
   if (db) {
-    await runStoreRequest(db, "readwrite", (s) => s.put(scored));
-  } else {
-    memoryStore.set(scored.projectId, deepClone(scored));
+    try {
+      await runStoreRequest(db, "readwrite", (s) => s.put(scored));
+    } catch {
+      /* In-memory fallback retains the saved project when IndexedDB write fails. */
+    }
   }
+  if (generation !== accountStorageGeneration()) throw new Error("The active account changed.");
   upsertIndexEntry(buildBlogProjectMetaSummary(scored));
-  writeActiveProjectId(scored.projectId);
+  if (options.activate ?? !scored.writerWorkspace?.studioWebsite) writeActiveProjectId(scored.projectId);
   return scored;
 }
 
-export async function deleteBlogProject(projectId: string): Promise<void> {
-  const db = await openBlogStudioDb();
-  if (db) {
-    await runStoreRequest(db, "readwrite", (s) => s.delete(projectId));
+/** Moves a saved article to Trash for 7 days without altering its original updatedAtIso / createdAtIso. */
+export async function trashBlogProject(
+  projectId: string,
+  siteId?: string,
+): Promise<CanonicalBlogProjectState | null> {
+  const generation = accountStorageGeneration();
+  let project: CanonicalBlogProjectState;
+  try {
+    project = await loadBlogProjectById(projectId);
+  } catch {
+    await deleteBlogProject(projectId, siteId);
+    return null;
   }
-  memoryStore.delete(projectId);
-  removeIndexEntry(projectId);
+  if (generation !== accountStorageGeneration()) return null;
+
+  const trashed: CanonicalBlogProjectState = {
+    ...project,
+    trashMeta: buildTrashMeta(),
+  };
+  const saved = await saveBlogProject(trashed, { activate: false, preserveUpdatedAt: true });
+  void softDeleteWriterCloudCopy(saved);
+
   if (readActiveProjectId() === projectId && hasLocalStorage()) {
     try {
-      window.localStorage.removeItem(BLOG_ACTIVE_PROJECT_STORAGE_KEY);
+      accountLocalStorage.removeItem(BLOG_ACTIVE_PROJECT_STORAGE_KEY);
     } catch {
       /* ignore */
     }
   }
+  return saved;
+}
+
+/** Restores a trashed article back to its exact original timestamps, status, and position. */
+export async function restoreBlogProject(
+  projectId: string,
+): Promise<CanonicalBlogProjectState | null> {
+  const generation = accountStorageGeneration();
+  const project = await loadBlogProjectById(projectId);
+  if (generation !== accountStorageGeneration()) return null;
+
+  const restored: CanonicalBlogProjectState = { ...project };
+  delete restored.trashMeta;
+  const saved = await saveBlogProject(restored, { activate: false, preserveUpdatedAt: true });
+  void restoreWriterCloudCopy(saved);
+  return saved;
+}
+
+/**
+ * Permanently removes an article from the user's browser & Trash immediately,
+ * while recording a 3-day backend database retention tombstone before hard purge.
+ */
+export async function permanentlyDeleteBlogProject(
+  projectId: string,
+  siteId?: string,
+): Promise<void> {
+  const generation = accountStorageGeneration();
+  try {
+    const existing = await loadBlogProjectById(projectId);
+    await permanentlyDeleteWriterCloudCopy(existing);
+  } catch {
+    try {
+      await deleteWriterCloudCopy(projectId);
+    } catch {
+      /* best-effort cloud cleanup */
+    }
+  }
+  if (generation !== accountStorageGeneration()) return;
+  try {
+    const db = await openBlogStudioDb();
+    if (db) {
+      await runStoreRequest(db, "readwrite", (s) => s.delete(projectId));
+    }
+  } catch (err) {
+    console.warn("[project-storage-db] IndexedDB permanent delete fallback:", err instanceof Error ? err.message : err);
+  }
+  if (generation !== accountStorageGeneration()) return;
+  memoryStore.delete(projectId);
+  removeIndexEntry(projectId, siteId);
+  if (readActiveProjectId() === projectId && hasLocalStorage()) {
+    try {
+      accountLocalStorage.removeItem(BLOG_ACTIVE_PROJECT_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+export async function deleteBlogProject(projectId: string, siteId?: string): Promise<void> {
+  await permanentlyDeleteBlogProject(projectId, siteId);
 }
 
 /** Clones a saved project under a new id with a "(Copy)" title and persists it. */
@@ -642,6 +689,7 @@ export function useBlogProjectWorkspace(
   const [projectList, setProjectList] = useState<BlogProjectMetaSummary[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isSwitchingProject, setIsSwitchingProject] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [lastSavedIso, setLastSavedIso] = useState<string | null>(null);
   const [storageError, setStorageError] = useState<string | null>(null);
@@ -651,6 +699,7 @@ export function useBlogProjectWorkspace(
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirtyRef = useRef(false);
   const mountedRef = useRef(true);
+  const switchRequestRef = useRef(0);
 
   const refreshList = useCallback(async () => {
     const list = await listSavedBlogProjects();
@@ -820,14 +869,33 @@ export function useBlogProjectWorkspace(
 
   const switchProject = useCallback(
     async (projectId: string) => {
-      if (projectId === latestProjectRef.current.projectId) return;
-      await flushPendingSave();
+      // A newer selection always supersedes an older in-flight project read.
+      const requestId = ++switchRequestRef.current;
+      if (projectId === latestProjectRef.current.projectId) {
+        if (mountedRef.current) setIsSwitchingProject(false);
+        return;
+      }
+
+      setIsSwitchingProject(true);
       try {
-        activate(await loadBlogProjectById(projectId));
+        // Save the current project and fetch the selected project concurrently.
+        // They use different project IDs, so this avoids serial storage latency
+        // without risking the selected project's data.
+        const [, project] = await Promise.all([
+          flushPendingSave(),
+          loadBlogProjectById(projectId),
+        ]);
+        if (!mountedRef.current || requestId !== switchRequestRef.current) return;
+        activate(project);
         setStorageError(null);
       } catch (error) {
+        if (!mountedRef.current || requestId !== switchRequestRef.current) return;
         setStorageError(error instanceof Error ? error.message : "Could not load project.");
         await refreshList();
+      } finally {
+        if (mountedRef.current && requestId === switchRequestRef.current) {
+          setIsSwitchingProject(false);
+        }
       }
     },
     [activate, flushPendingSave, refreshList]
@@ -909,6 +977,7 @@ export function useBlogProjectWorkspace(
       saveNow: flushPendingSave,
       isSaving,
       isHydrated,
+      isSwitchingProject,
       hasUnsavedChanges,
       lastSavedIso,
       lastSavedAt: lastSavedIso,
@@ -929,6 +998,7 @@ export function useBlogProjectWorkspace(
       flushPendingSave,
       isSaving,
       isHydrated,
+      isSwitchingProject,
       hasUnsavedChanges,
       lastSavedIso,
       storageError,
@@ -938,4 +1008,5 @@ export function useBlogProjectWorkspace(
 }
 
 /** Signature for multi-AI provenance (rendered in /founder-hub). */
+const SIGNED_BY_PHASE_2 = "Nova-Forge (Flagship Studio Persistence & Workspace Engineer)";
 export const PROJECT_STORAGE_DB_SIGNED_BY = SIGNED_BY_PHASE_2;

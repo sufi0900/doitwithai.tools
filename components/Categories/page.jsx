@@ -29,13 +29,6 @@ const SubCategories = () => {
     {
       imageUrl:
         "https://t3.ftcdn.net/jpg/05/29/29/82/360_F_529298244_DuxHOeHrixTHREpexOvLpAk6opmRXAP0.jpg",
-      heading: "AI Website Builder",
-      link: "tools/ai-website-builder",
-      description:"Explore comprehensive list of blogs to find the best AI website builder! Launch your dream website quickly and easily with the power of artificial intelligence.",
-    },
-    {
-      imageUrl:
-        "https://t3.ftcdn.net/jpg/05/29/29/82/360_F_529298244_DuxHOeHrixTHREpexOvLpAk6opmRXAP0.jpg",
       heading: "AI Article Writer",
       link: "tools/ai-article-generator",
       description:"Explore our huge blog collection to find the best AI writing tools for producing interesting blogs, articles, and more. This will help you produce more content.",

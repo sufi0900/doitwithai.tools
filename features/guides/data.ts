@@ -21,6 +21,13 @@ export const getGuides = cache(async (page = 1) => {
   }`, {}, { next: { revalidate: 3600, tags: ["guide"] } });
 });
 
+export const getAllGuides = cache(async () => {
+  return publishedClient.fetch(groq`{
+    "items": *[${visible}] | order(publishedAt desc, _id asc)[0...100]{${fields}},
+    "total": count(*[${visible}])
+  }`, {}, { next: { revalidate: 3600, tags: ["guide"] } });
+});
+
 export const getGuide = cache(async (slug: string) => publishedClient.fetch(
   groq`*[${visible} && slug.current == $slug][0]{${fields}, content[]{..., _type == "image" => {asset->{_id, url, metadata{dimensions}}}}}`,
   { slug },

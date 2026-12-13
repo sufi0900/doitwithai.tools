@@ -1,6 +1,8 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import PromptAuthorBar from "./PromptAuthorBar";
+import PromptStudioPromoCard from "./PromptStudioPromoCard";
 import Library from "./KeywordPromptLibrary";
 import KeywordGuideCard, { keywordGuides } from "./KeywordGuideCard";
 
@@ -82,27 +84,7 @@ export default function KeywordPromptArticle({
             evidence, and decide what deserves a page. These prompts help you
             make specific research decisions.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <Link
-              href="/author/sufian-mustafa"
-              className="inline-flex min-w-0 items-center gap-3"
-            >
-              <Image
-                src="/prompts/sufian-mustafa-portrait.webp"
-                width={48}
-                height={48}
-                alt="Sufian Mustafa"
-                className="!h-12 !w-12 shrink-0 rounded-full object-cover object-[center_25%]"
-              />
-              <span className="min-w-0 text-sm leading-6">
-                <strong className="block">Sufian Mustafa</strong>Founder and
-                author · Do It With AI Tools
-              </span>
-            </Link>
-            <span className="text-sm text-slate-500 dark:text-slate-400">
-              Published October 25, 2026
-            </span>
-          </div>
+          <PromptAuthorBar publishedDate="October 25, 2026" />
           <div className="mt-7 flex flex-wrap gap-3">
             <a
               className={button + " bg-[#4058D0] text-white dark:text-white"}
@@ -209,6 +191,8 @@ export default function KeywordPromptArticle({
           </p>
         </section>
         <Library />
+
+        <PromptStudioPromoCard promptId="keyword-research" />
         <section className="my-14 rounded-2xl bg-[#101e43] p-6 text-white sm:p-8">
           <div className="mb-6 flex items-center gap-3 text-sm font-semibold text-blue-100">
             <Image

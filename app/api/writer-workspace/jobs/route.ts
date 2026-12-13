@@ -1,0 +1,255 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { normalizeBlogProjectState } from "@/lib/blog-writer/project-state";
+import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
+import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
+import { isWriterJobPending, resolveWriterJobsBinding } from "@/features/writer-workspace/background-writer";
+import type { WriterJobService } from "@/features/writer-workspace/background-writer-do";
+import { requireWriterAccount } from "@/features/writer-workspace/writer-auth.server";
+import { checkStudioModuleAccess, checkStudioQuotaAvailable, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
+
+export const dynamic = "force-dynamic";
+
+const projectId = z.string().regex(/^[\w-]{1,100}$/);
+const object = z.object({}).passthrough();
+const sectionShape = z.object({
+  id: z.string(),
+  h2Text: z.string(),
+  bodyMarkdown: z.string(),
+  subHeadings: z.array(z.object({ h3Text: z.string(), bodyMarkdown: z.string() }).passthrough()).max(8),
+  infographicConfig: object,
+}).passthrough();
+
+const startProject = z.object({
+  projectId,
+  brandSiteUrl: z.string().max(500),
+  rawUserBriefOrSourceText: z.string().max(16_000),
+  keywordCluster: z.object({ primaryKeyword: z.string().max(160) }).passthrough(),
+  metaPack: object,
+  sections: z.array(sectionShape).max(10),
+}).passthrough();
+
+const actionRequest = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("start"),
+    project: startProject,
+    prepareOutline: z.boolean().optional(),
+    scheduledFor: z.string().datetime().optional(),
+  }),
+  z.object({
+    action: z.literal("reschedule"),
+    id: projectId,
+    scheduledFor: z.string().datetime(),
+  }),
+  z.object({ action: z.literal("pause"), id: projectId }),
+  z.object({ action: z.literal("resume"), id: projectId }),
+  z.object({ action: z.literal("delete"), id: projectId }),
+]);
+
+const json = (value: unknown, status = 200) =>
+  NextResponse.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
+
+function writerJobs(owner: string): WriterJobService | undefined {
+  try {
+    const { env } = getCloudflareContext();
+    return resolveWriterJobsBinding<WriterJobService>(env as Record<string, unknown>, owner);
+  } catch {
+    return undefined;
+  }
+}
+
+function unavailable(action: string, message: string, error?: unknown) {
+  const reference = crypto.randomUUID();
+  globalThis.console.warn("Writer job request failed", {
+    action,
+    reference,
+    kind: error instanceof Error ? error.name : "Unavailable",
+    detail: error instanceof Error ? error.message.slice(0, 160) : String(error ?? ""),
+  });
+  return json({ code: "writer_jobs_unavailable", error: message, reference }, 503);
+}
+
+export const GET = requireWriterAccount(async (request, owner) => {
+  const id = request.nextUrl.searchParams.get("id");
+  if (id !== null && !projectId.safeParse(id).success) return json({ error: "Invalid article ID." }, 400);
+  try {
+    const jobs = writerJobs(owner);
+    if (!jobs) return unavailable("read", "Background writing is temporarily unavailable.");
+    return id ? json({ job: await jobs.get(id) }) : json({ jobs: await jobs.list() });
+  } catch (error) {
+    return unavailable("read", "Could not load writing progress. Try again in a moment.", error);
+  }
+});
+
+export const POST = requireWriterAccount(async (request, owner) => {
+  let action = "validate";
+  try {
+    const parsed = actionRequest.safeParse(await readBoundedJson(request, 1_400_000));
+    if (!parsed.success) return json({ code: "writer_job_invalid", error: "Review your brief or outline before starting. Use a valid article with up to ten sections and eight subheadings per section." }, 422);
+    const body = parsed.data;
+    action = body.action;
+    const jobs = writerJobs(owner);
+    if (!jobs) return unavailable(action, "Background writing is temporarily unavailable. You can retry this brief.");
+
+    const validateScheduledTimestamp = (iso: string | undefined) => {
+      if (!iso) return null;
+      const ms = Date.parse(iso);
+      const now = Date.now();
+      if (!Number.isFinite(ms) || ms < now + 60_000) {
+        return json(
+          {
+            code: "schedule_in_past",
+            error: "Choose a future date and time at least 5 minutes from now.",
+          },
+          422,
+        );
+      }
+      if (ms > now + 365 * 86_400_000) {
+        return json(
+          {
+            code: "schedule_too_far",
+            error: "Scheduled runs must be within the next 12 months.",
+          },
+          422,
+        );
+      }
+      return null;
+    };
+
+    if (body.action === "start") {
+      const scheduleErr = validateScheduledTimestamp(body.scheduledFor);
+      if (scheduleErr) return scheduleErr;
+      if (body.scheduledFor) {
+        const snap = await getStudioQuotaSnapshotForUser(owner);
+        if (snap.enforcementEnabled) {
+          const modCheck = checkStudioModuleAccess(snap.planTier, "editorial_planner");
+          if (!modCheck.allowed) {
+            return json({ code: "PLAN_UPGRADE_REQUIRED", error: modCheck.message, upgradeTarget: modCheck.requiredTier }, 403);
+          }
+        }
+      }
+      const project = normalizeBlogProjectState(body.project);
+      if (!project.keywordCluster.primaryKeyword.trim() && !project.rawUserBriefOrSourceText.trim() && !project.sections.length) {
+        return json({ error: "Add a keyword or brief before starting the article." }, 422);
+      }
+      const moderation = moderateStudioInput({
+        texts: [
+          project.keywordCluster.primaryKeyword,
+          project.rawUserBriefOrSourceText,
+          ...project.sections.map((s) => s.h2Text),
+        ],
+        route: "/api/writer-workspace/jobs",
+        userId: owner,
+      });
+      if (!moderation.allowed) {
+        return json({ code: moderation.code, error: moderation.message }, 422);
+      }
+      const existing = await jobs.get(project.projectId);
+      if (!existing || existing.status === "done") {
+        const userRequest = new Request(request.url, { headers: { "x-real-ip": `writer-job:${owner}` } });
+        const limit = await checkStudioRateLimit(userRequest, "writer-job-start", { dailyLimit: 25, burstLimit: 5 });
+        if (!limit.allowed) return json({ error: "You reached the background article limit. Try again later." }, 429);
+      }
+      // Read-only pre-flight quota check (actual 1-credit charge happens once inside
+      // WriterJobs DO when this article crosses >= 50% progress).
+      if (!existing?.quotaCharged) {
+        const quota = await checkStudioQuotaAvailable({
+          userId: owner,
+          action: "article",
+        });
+        if (!quota.allowed) {
+          return json(
+            {
+              code: quota.reason || "QUOTA_EXCEEDED",
+              error: quota.message,
+              quotaExceeded: true,
+              upgradeTarget: quota.upgradeTarget,
+              used: quota.used,
+              limit: quota.limit,
+              periodEnd: quota.periodEnd,
+            },
+            quota.httpStatus,
+          );
+        }
+        if (!quota.unlimited && quota.limit > 0) {
+          const allJobs = await jobs.list();
+          const pendingUncharged = allJobs.filter(
+            (j) =>
+              j.projectId !== project.projectId &&
+              isWriterJobPending(j.status) &&
+              !j.quotaCharged,
+          ).length;
+          if (pendingUncharged >= quota.remaining) {
+            return json(
+              {
+                code: "QUOTA_EXCEEDED",
+                error: `You already have ${pendingUncharged} article${pendingUncharged === 1 ? "" : "s"} in progress matching your remaining monthly quota (${quota.remaining}). Pause or finish an active article before starting another.`,
+                quotaExceeded: true,
+                upgradeTarget: quota.upgradeTarget,
+                used: quota.used,
+                limit: quota.limit,
+                periodEnd: quota.periodEnd,
+              },
+              429,
+            );
+          }
+        }
+      }
+      return json({
+        job: await jobs.start(
+          owner,
+          project,
+          body.prepareOutline === true,
+          body.scheduledFor ? { scheduledFor: body.scheduledFor } : undefined,
+        ),
+      }, 202);
+    }
+
+    if (body.action === "reschedule") {
+      const snap = await getStudioQuotaSnapshotForUser(owner);
+      if (snap.enforcementEnabled) {
+        const modCheck = checkStudioModuleAccess(snap.planTier, "editorial_planner");
+        if (!modCheck.allowed) {
+          return json({ code: "PLAN_UPGRADE_REQUIRED", error: modCheck.message, upgradeTarget: modCheck.requiredTier }, 403);
+        }
+      }
+      const scheduleErr = validateScheduledTimestamp(body.scheduledFor);
+      if (scheduleErr) return scheduleErr;
+      return json({ job: await jobs.change(body.id, "reschedule", { scheduledFor: body.scheduledFor }) });
+    }
+
+    if (body.action === "resume") {
+      const existing = await jobs.get(body.id);
+      if (existing && !existing.quotaCharged) {
+        const quota = await checkStudioQuotaAvailable({
+          userId: owner,
+          action: "article",
+        });
+        if (!quota.allowed) {
+          return json(
+            {
+              code: quota.reason || "QUOTA_EXCEEDED",
+              error: quota.message,
+              quotaExceeded: true,
+              upgradeTarget: quota.upgradeTarget,
+              used: quota.used,
+              limit: quota.limit,
+              periodEnd: quota.periodEnd,
+            },
+            quota.httpStatus,
+          );
+        }
+      }
+    }
+
+    return json({ job: await jobs.change(body.id, body.action) });
+  } catch (error) {
+    if (error instanceof BodyError) return json({ error: error.message }, error.status);
+    if (error instanceof Error && error.message.includes("is now locked")) return json({ code: "schedule_locked", error: error.message }, 423);
+    if (error instanceof Error && error.message.includes("already booked")) return json({ code: "schedule_slot_conflict", error: error.message }, 409);
+    if (error instanceof Error && (error.message.includes("queue three articles") || error.message.includes("scheduled articles"))) return json({ error: error.message }, 409);
+    return unavailable(action, "Studio couldn’t confirm this writing request. Try again in a moment.", error);
+  }
+});

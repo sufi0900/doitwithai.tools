@@ -1,4 +1,5 @@
 "use client";
+import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import React, { useEffect, useRef, useState } from "react";
 import {
   CheckCheck,
@@ -104,7 +105,7 @@ export default function BacklinkClient() {
   }, [busy, navigation]);
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(key);
+      const saved = accountLocalStorage.getItem(key);
       if (saved) setBaseline(readSavedRun(saved));
     } catch {
       /* Optional storage can be unavailable. */
@@ -246,7 +247,7 @@ export default function BacklinkClient() {
       savedAt: new Date().toISOString(),
     };
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      accountLocalStorage.setItem(key, JSON.stringify(value));
       setBaseline(value);
       setMessage(
         "Baseline saved in this browser. Run a new check to compare observed changes.",
@@ -259,7 +260,7 @@ export default function BacklinkClient() {
   }
   function clearBaseline() {
     try {
-      localStorage.removeItem(key);
+      accountLocalStorage.removeItem(key);
       setBaseline(null);
       setMessage("Saved baseline removed.");
     } catch {

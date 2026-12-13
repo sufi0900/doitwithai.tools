@@ -2,6 +2,7 @@
 
 "use client";
 import { urlForImage } from "@/sanity/lib/image";
+import { resolveR2AssetUrl } from "@/lib/asset-url";
 import Link from "next/link";
 import LocalOfferIcon from "@mui/icons-material/LocalOffer";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
@@ -9,6 +10,19 @@ import { CalendarMonth, ArrowForward } from "@mui/icons-material";
 import { Box, Card, CardContent } from "@mui/material";
 // import Image from "next/image";
 import OptimizedImage from "@/app/ai-seo/[slug]/OptimizedImage";
+
+function resolveCardImageSrc(mainImage) {
+  if (!mainImage) return "";
+  if (typeof mainImage === "string") return resolveR2AssetUrl(mainImage);
+  if (mainImage?.localUrl) return resolveR2AssetUrl(mainImage.localUrl);
+  try {
+    return resolveR2AssetUrl(
+      urlForImage(mainImage).width(800).height(600).fit("crop").auto("format").url()
+    );
+  } catch {
+    return "";
+  }
+}
 
 export default function CardComponent({
   publishedAt,
@@ -73,7 +87,7 @@ export default function CardComponent({
           <div className="w-full h-full">
             <div className="absolute inset-0 h-full w-full transition-all duration-500 ease-out group-hover:scale-110">
             <OptimizedImage
-  src={urlForImage(mainImage).width(800).height(600).fit("crop").auto("format").url()}
+  src={resolveCardImageSrc(mainImage)}
   alt={title}
     width={800}
      height={600}

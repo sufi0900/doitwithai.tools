@@ -1,0 +1,398 @@
+export type StudioPlanTier =
+  | "free"
+  | "starter"
+  | "pro"
+  | "agency"
+  | "unlimited";
+
+export type StudioQuotaAction =
+  | "article"
+  | "visual"
+  | "inline_edit"
+  | "keyword_run"
+  | "social_post"
+  | "newsletter"
+  | "seo_audit_onpage"
+  | "seo_audit_tech"
+  | "seo_audit_offpage"
+  | "copilot_msg"
+  | "prompt_run";
+
+export type StudioGatedModule =
+  | "editorial_planner"
+  | "email_newsletter"
+  | "seo_ai_fixes"
+  | "prompt_custom_saved";
+
+export interface StudioPlanPolicy {
+  tier: StudioPlanTier;
+  label: string;
+  tagline: string;
+  monthlyPriceUsd: number | null;
+  annualMonthlyPriceUsd: number | null;
+  annualTotalUsd: number | null;
+  isPublic: boolean;
+  isPopular?: boolean;
+  /** -1 represents unlimited */
+  limits: {
+    maxSites: number;
+    maxSitemapUrlsPerSite: number;
+    articles: number;
+    visuals: number;
+    inlineEdits: number;
+    keywordRuns: number;
+    keywordsVisibleRows: number;
+    socialChannelsMax: number;
+    socialPosts: number;
+    newsletters: number;
+    seoAuditsPerWorkbench: number;
+    seoIssuesVisibleCount: number;
+    promptsVisibleCount: number;
+    copilotMsgs: number;
+  };
+  features: {
+    editorialPlannerUnlocked: boolean;
+    emailNewsletterUnlocked: boolean;
+    seoAiFixesUnlocked: boolean;
+    keywordCsvExport: boolean;
+    promptOneClickRun: boolean;
+    promptCustomSaved: boolean;
+    bulkWriterQueue: boolean;
+  };
+  /** Internal safety caps (never shown to users as token counters) */
+  guardrails: {
+    softMonthlyCostUsd: number;
+    maxArticleOutputTokens: number;
+    maxCopilotOutputTokens: number;
+    maxSocialPostOutputTokens: number;
+  };
+}
+
+export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
+  free: {
+    tier: "free",
+    label: "Free",
+    tagline: "Test the complete Studio loop on 1 website — renews every month.",
+    monthlyPriceUsd: 0,
+    annualMonthlyPriceUsd: 0,
+    annualTotalUsd: 0,
+    isPublic: true,
+    limits: {
+      maxSites: 1,
+      maxSitemapUrlsPerSite: 200,
+      articles: 2,
+      visuals: 6,
+      inlineEdits: 10,
+      keywordRuns: 1,
+      keywordsVisibleRows: 5,
+      socialChannelsMax: 2,
+      socialPosts: 4,
+      newsletters: 0,
+      seoAuditsPerWorkbench: 1,
+      seoIssuesVisibleCount: 3,
+      promptsVisibleCount: 10,
+      copilotMsgs: 15,
+    },
+    features: {
+      editorialPlannerUnlocked: false,
+      emailNewsletterUnlocked: false,
+      seoAiFixesUnlocked: false,
+      keywordCsvExport: false,
+      promptOneClickRun: false,
+      promptCustomSaved: false,
+      bulkWriterQueue: false,
+    },
+    guardrails: {
+      softMonthlyCostUsd: 0.4,
+      maxArticleOutputTokens: 5500,
+      maxCopilotOutputTokens: 1200,
+      maxSocialPostOutputTokens: 700,
+    },
+  },
+  starter: {
+    tier: "starter",
+    label: "Starter",
+    tagline: "5x more writing, visuals, and unblurred keyword research for 1 website.",
+    monthlyPriceUsd: 9,
+    annualMonthlyPriceUsd: 7,
+    annualTotalUsd: 84,
+    isPublic: true,
+    limits: {
+      maxSites: 1,
+      maxSitemapUrlsPerSite: 1000,
+      articles: 10,
+      visuals: 30,
+      inlineEdits: 50,
+      keywordRuns: 15,
+      keywordsVisibleRows: -1,
+      socialChannelsMax: 3,
+      socialPosts: 30,
+      newsletters: 0,
+      seoAuditsPerWorkbench: 5,
+      seoIssuesVisibleCount: -1,
+      promptsVisibleCount: 50,
+      copilotMsgs: 125,
+    },
+    features: {
+      editorialPlannerUnlocked: false,
+      emailNewsletterUnlocked: false,
+      seoAiFixesUnlocked: false,
+      keywordCsvExport: true,
+      promptOneClickRun: false,
+      promptCustomSaved: false,
+      bulkWriterQueue: false,
+    },
+    guardrails: {
+      softMonthlyCostUsd: 2.5,
+      maxArticleOutputTokens: 6500,
+      maxCopilotOutputTokens: 1600,
+      maxSocialPostOutputTokens: 800,
+    },
+  },
+  pro: {
+    tier: "pro",
+    label: "Pro",
+    tagline: "Full Studio unlocked — Calendar, Email, all 10 Social channels, AI SEO Fixes & 3 sites.",
+    monthlyPriceUsd: 19,
+    annualMonthlyPriceUsd: 15,
+    annualTotalUsd: 180,
+    isPublic: true,
+    isPopular: true,
+    limits: {
+      maxSites: 3,
+      maxSitemapUrlsPerSite: 2500,
+      articles: 25,
+      visuals: 75,
+      inlineEdits: 125,
+      keywordRuns: 35,
+      keywordsVisibleRows: -1,
+      socialChannelsMax: 10,
+      socialPosts: 300,
+      newsletters: 25,
+      seoAuditsPerWorkbench: 15,
+      seoIssuesVisibleCount: -1,
+      promptsVisibleCount: -1,
+      copilotMsgs: 300,
+    },
+    features: {
+      editorialPlannerUnlocked: true,
+      emailNewsletterUnlocked: true,
+      seoAiFixesUnlocked: true,
+      keywordCsvExport: true,
+      promptOneClickRun: true,
+      promptCustomSaved: false,
+      bulkWriterQueue: false,
+    },
+    guardrails: {
+      softMonthlyCostUsd: 6.0,
+      maxArticleOutputTokens: 7500,
+      maxCopilotOutputTokens: 2000,
+      maxSocialPostOutputTokens: 900,
+    },
+  },
+  agency: {
+    tier: "agency",
+    label: "Agency",
+    tagline: "Multi-site scale for SEO agencies, content teams, and client portfolios.",
+    monthlyPriceUsd: 49,
+    annualMonthlyPriceUsd: 39,
+    annualTotalUsd: 468,
+    isPublic: true,
+    limits: {
+      maxSites: 15,
+      maxSitemapUrlsPerSite: -1,
+      articles: 75,
+      visuals: 225,
+      inlineEdits: 375,
+      keywordRuns: 125,
+      keywordsVisibleRows: -1,
+      socialChannelsMax: 10,
+      socialPosts: 900,
+      newsletters: 75,
+      seoAuditsPerWorkbench: 50,
+      seoIssuesVisibleCount: -1,
+      promptsVisibleCount: -1,
+      copilotMsgs: 1000,
+    },
+    features: {
+      editorialPlannerUnlocked: true,
+      emailNewsletterUnlocked: true,
+      seoAiFixesUnlocked: true,
+      keywordCsvExport: true,
+      promptOneClickRun: true,
+      promptCustomSaved: true,
+      bulkWriterQueue: true,
+    },
+    guardrails: {
+      softMonthlyCostUsd: 16.0,
+      maxArticleOutputTokens: 8500,
+      maxCopilotOutputTokens: 2400,
+      maxSocialPostOutputTokens: 1000,
+    },
+  },
+  unlimited: {
+    tier: "unlimited",
+    label: "Unlimited (Admin)",
+    tagline: "Internal unrestricted Studio access assigned via Admin Studio.",
+    monthlyPriceUsd: null,
+    annualMonthlyPriceUsd: null,
+    annualTotalUsd: null,
+    isPublic: false,
+    limits: {
+      maxSites: -1,
+      maxSitemapUrlsPerSite: -1,
+      articles: -1,
+      visuals: -1,
+      inlineEdits: -1,
+      keywordRuns: -1,
+      keywordsVisibleRows: -1,
+      socialChannelsMax: 10,
+      socialPosts: -1,
+      newsletters: -1,
+      seoAuditsPerWorkbench: -1,
+      seoIssuesVisibleCount: -1,
+      promptsVisibleCount: -1,
+      copilotMsgs: -1,
+    },
+    features: {
+      editorialPlannerUnlocked: true,
+      emailNewsletterUnlocked: true,
+      seoAiFixesUnlocked: true,
+      keywordCsvExport: true,
+      promptOneClickRun: true,
+      promptCustomSaved: true,
+      bulkWriterQueue: true,
+    },
+    guardrails: {
+      softMonthlyCostUsd: 999,
+      maxArticleOutputTokens: 10000,
+      maxCopilotOutputTokens: 3200,
+      maxSocialPostOutputTokens: 1200,
+    },
+  },
+};
+
+export const PUBLIC_STUDIO_PLANS: StudioPlanPolicy[] = [
+  STUDIO_PLAN_POLICIES.free,
+  STUDIO_PLAN_POLICIES.starter,
+  STUDIO_PLAN_POLICIES.pro,
+  STUDIO_PLAN_POLICIES.agency,
+];
+
+/** Monthly caps per normalized root domain across ALL Free accounts (anti-domain-recycling). */
+export const FREE_DOMAIN_MONTHLY_CAPS: Partial<Record<StudioQuotaAction, number>> = {
+  article: 2,
+  visual: 6,
+  keyword_run: 2,
+};
+
+export function normalizeStudioPlanTier(raw: unknown): StudioPlanTier {
+  if (typeof raw !== "string") return "free";
+  const value = raw.trim().toLowerCase();
+  if (value === "unlimited" || value === "admin_unlimited") return "unlimited";
+  if (value === "agency" || value === "agency-scale" || value === "scale") return "agency";
+  if (value === "pro" || value === "pro_creator" || value === "pro_plus" || value === "plus") {
+    return "pro";
+  }
+  if (value === "starter") return "starter";
+  return "free";
+}
+
+export function getStudioActionLimit(
+  tier: StudioPlanTier,
+  action: StudioQuotaAction,
+): number {
+  const limits = STUDIO_PLAN_POLICIES[tier].limits;
+  switch (action) {
+    case "article":
+      return limits.articles;
+    case "visual":
+      return limits.visuals;
+    case "inline_edit":
+      return limits.inlineEdits;
+    case "keyword_run":
+      return limits.keywordRuns;
+    case "social_post":
+      return limits.socialPosts;
+    case "newsletter":
+      return limits.newsletters;
+    case "seo_audit_onpage":
+    case "seo_audit_tech":
+    case "seo_audit_offpage":
+      return limits.seoAuditsPerWorkbench;
+    case "copilot_msg":
+      return limits.copilotMsgs;
+    case "prompt_run":
+      return tier === "free" ? 10 : tier === "starter" ? 50 : -1;
+    default:
+      return 0;
+  }
+}
+
+export function getNextUpgradeTier(tier: StudioPlanTier): StudioPlanTier | null {
+  switch (tier) {
+    case "free":
+      return "starter";
+    case "starter":
+      return "pro";
+    case "pro":
+      return "agency";
+    default:
+      return null;
+  }
+}
+
+export function isStudioModuleUnlocked(
+  tier: StudioPlanTier,
+  mod: StudioGatedModule,
+): boolean {
+  const f = STUDIO_PLAN_POLICIES[tier].features;
+  switch (mod) {
+    case "editorial_planner":
+      return f.editorialPlannerUnlocked;
+    case "email_newsletter":
+      return f.emailNewsletterUnlocked;
+    case "seo_ai_fixes":
+      return f.seoAiFixesUnlocked;
+    case "prompt_custom_saved":
+      return f.promptCustomSaved;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Server-side zero-trust redaction helper.
+ * Ensures locked items (e.g. Prompt Vault 11+/51+, Keywords 6+, SEO issues 4+)
+ * are stripped BEFORE JSON leaves the server so DevTools cannot un-blur them.
+ */
+export function partitionVisibleAndLocked<T, R>(
+  items: T[],
+  visibleLimit: number,
+  redact: (item: T, index: number) => R,
+): {
+  visible: T[];
+  locked: R[];
+  visibleCount: number;
+  lockedCount: number;
+  totalCount: number;
+} {
+  if (visibleLimit < 0 || items.length <= visibleLimit) {
+    return {
+      visible: items,
+      locked: [],
+      visibleCount: items.length,
+      lockedCount: 0,
+      totalCount: items.length,
+    };
+  }
+  const visible = items.slice(0, visibleLimit);
+  const locked = items.slice(visibleLimit).map((item, idx) => redact(item, visibleLimit + idx));
+  return {
+    visible,
+    locked,
+    visibleCount: visible.length,
+    lockedCount: locked.length,
+    totalCount: items.length,
+  };
+}

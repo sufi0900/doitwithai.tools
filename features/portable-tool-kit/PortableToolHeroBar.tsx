@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTransferredToolRuntime } from "@/lib/tools/TransferredToolRuntimeContext";
 import JSZip from "jszip";
 import {
   Archive,
@@ -641,7 +642,7 @@ export function buildStandaloneHtmlCode(
         if (customKey && navigator.onLine) {
           const prompt = "You are executing the SEO/AI tool '" + document.getElementById("localMainTitle").textContent + "'. Input: " + rawText + ". Target Audience: " + audience + ". Mode: " + mode + ". Return 5 high-impact, ready-to-publish variations or audit steps with character counts, estimated SERP pixel widths, and E-E-A-T verification notes.";
           if (provider === "gemini") {
-            const gemRes = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(customKey), {
+            const gemRes = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=" + encodeURIComponent(customKey), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
@@ -1780,8 +1781,20 @@ export default function PortableToolHeroBar({
   workspaceId?: string;
 }) {
   const pathname = usePathname();
+  const transferred = useTransferredToolRuntime();
   const [modalOpen, setModalOpen] = useState(false);
   const [downloadingZip, setDownloadingZip] = useState(false);
+  const [isEmbeddedView, setIsEmbeddedView] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    setIsEmbeddedView(
+      params.get("embed") === "1" ||
+        params.get("embed") === "true" ||
+        params.get("app") === "1",
+    );
+  }, [pathname]);
 
   const detectedSlug = useMemo(() => {
     if (slug) return slug;
@@ -1798,7 +1811,7 @@ export default function PortableToolHeroBar({
     [detectedSlug],
   );
 
-  if (!tool) return null;
+  if (!tool || isEmbeddedView || transferred?.isTransferredTool) return null;
 
   function handleUseToolNow() {
     if (typeof document === "undefined") return;

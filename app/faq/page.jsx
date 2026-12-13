@@ -1,21 +1,15 @@
-import React from 'react';
-import Script from 'next/script';
-import FAQComponent from './FAQClient';
-import { faqsData } from './faqs'; // Import the centralized data
+import React from "react";
+import FAQComponent from "./FAQClient";
+import { faqsData } from "./faqs";
 
-// Enhanced utility functions
 function getBaseUrl() {
-  // For production, always use your custom domain
-  if (process.env.NODE_ENV === 'production') {
-    return 'https://doitwithai.tools';  // Remove trailing slash
+  if (process.env.NODE_ENV === "production") {
+    return "https://doitwithai.tools";
   }
-  
-  // For development
   if (process.env.VERCEL_URL) {
     return `https://${process.env.VERCEL_URL}`;
   }
-  
-  return 'http://localhost:3000';
+  return "http://localhost:3000";
 }
 
 function generateOGImageURL(params) {
@@ -24,41 +18,47 @@ function generateOGImageURL(params) {
   return `${baseURL}?${searchParams.toString()}`;
 }
 
+const pageTitle =
+  "FAQ: AI SEO Studio, AEO/GEO, Brand DNA & 90+ Portable Tools | doitwithai.tools";
+const pageDescription =
+  "Clear answers to frequently asked questions about Do It With AI Tools: Brand DNA Studio, AI Content Writer, AEO & GEO citations, /llms.txt, @graph schema, and 90+ downloadable AI SEO tools.";
+
 export const metadata = {
-  title: "Frequently Asked Questions about Our AI Platform | doitwithai.tools",
-  description: "Find quick and clear answers to frequently asked questions about our AI tools, resources, and platform. Your AI inquiries, solved.",
+  title: pageTitle,
+  description: pageDescription,
   author: "Sufian Mustafa",
-  keywords: "AI FAQ, AI tools FAQ, artificial intelligence questions, AI SEO questions, AI resources FAQ, AI monetization FAQ",
+  keywords:
+    "Do It With AI FAQ, AI SEO Studio FAQ, AEO vs GEO, llms.txt FAQ, @graph JSON-LD schema, AI Content Writer Google penalty, portable AI SEO tools BYOK",
   openGraph: {
-    title: "Frequently Asked Questions about Our AI Platform | doitwithai.tools",
-    description: "Find clear and concise answers to the most common questions about our platform and AI tools.",
-    images: [{
-      url: generateOGImageURL({
-        title: 'Find quick, clear answers to your most common questions about our AI platform and tools.',
-        // description field is removed
-        category: 'FAQ',
-        ctaText: 'Explore the Answers',
-        features: 'Quick Answers,AI Tools,SEO,Resources',
-      }),
-      width: 1200,
-      height: 630,
-      alt: 'FAQ page with questions and answers',
-    }],
+    title: pageTitle,
+    description: pageDescription,
+    images: [
+      {
+        url: generateOGImageURL({
+          title: "Frequently Asked Questions — AI SEO Studio, AEO & GEO",
+          category: "FAQ",
+          ctaText: "Explore Answers",
+          features: "Studio,Brand DNA,AEO & GEO,90+ Tools",
+        }),
+        width: 1200,
+        height: 630,
+        alt: "Do It With AI Tools FAQ — AI SEO Studio, AEO/GEO & Portable Tools",
+      },
+    ],
     url: `${getBaseUrl()}/faq`,
-    type: 'website',
-    siteName: 'doitwithai.tools',
-    locale: 'en_US',
+    type: "website",
+    siteName: "doitwithai.tools",
+    locale: "en_US",
   },
   twitter: {
-    card: 'summary_large_image',
-    title: "Frequently Asked Questions about Our AI Platform | doitwithai.tools",
-    description: "Find quick and clear answers to frequently asked questions about our AI tools, resources, and platform.",
+    card: "summary_large_image",
+    title: pageTitle,
+    description: pageDescription,
     image: generateOGImageURL({
-      title: 'Find quick, clear answers to your most common questions about our AI platform and tools.',
-      // description field is removed
-      category: 'FAQ',
-      ctaText: 'Explore the Answers',
-      features: 'Quick Answers,AI Tools,SEO,Resources',
+      title: "Frequently Asked Questions — AI SEO Studio, AEO & GEO",
+      category: "FAQ",
+      ctaText: "Explore Answers",
+      features: "Studio,Brand DNA,AEO & GEO,90+ Tools",
     }),
   },
   robots: "index, follow",
@@ -67,68 +67,55 @@ export const metadata = {
   },
 };
 
-// Schema JSON-LD
-function faqSchemaMarkup() {
-  const mainEntity = faqsData.map(faq => ({
-    "@type": "Question",
-    "name": faq.question,
-    "acceptedAnswer": {
-      "@type": "Answer",
-      "text": faq.answer
-    }
-  }));
-
-  return {
-    __html: JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": mainEntity
-    }, null, 2)
-  };
-}
-
-function breadcrumbSchema() {
-  return {
-    __html: JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": `${getBaseUrl()}/`
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "FAQ",
-          "item": `${getBaseUrl()}/faq`
-        }
-      ]
-    }, null, 2)
-  };
-}
-
 export default function FAQPage() {
+  const baseUrl = getBaseUrl();
+  const graphSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "FAQPage",
+        "@id": `${baseUrl}/faq#faqpage`,
+        url: `${baseUrl}/faq`,
+        name: pageTitle,
+        description: pageDescription,
+        mainEntity: faqsData.map((faq) => ({
+          "@type": "Question",
+          name: faq.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: faq.answer,
+          },
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${baseUrl}/faq#breadcrumb`,
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${baseUrl}/`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "FAQ",
+            item: `${baseUrl}/faq`,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <>
-      {/* JSON-LD Schema */}
-      <Script
-        id="faq-schema"
+      <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={faqSchemaMarkup()}
-        strategy="afterInteractive"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(graphSchema).replace(/</g, "\\u003c"),
+        }}
       />
-
-      <Script
-        id="breadcrumb-schema"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={breadcrumbSchema()}
-        strategy="afterInteractive"
-      />
-
-      {/* Client Component with all interactivity */}
       <FAQComponent />
     </>
   );

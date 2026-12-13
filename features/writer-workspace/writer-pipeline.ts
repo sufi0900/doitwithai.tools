@@ -1,0 +1,1031 @@
+import type {
+  PipelineStageId,
+  PipelineStageRecord,
+  Plan,
+  Project,
+  ResearchPacket,
+} from "./types";
+import {
+  applyPlan,
+  articleMarkdown,
+  articleRevision,
+  bodyOf,
+  defaultFeaturedBanner,
+  evaluateAltText,
+  id,
+  inputRevision,
+  parseBrief,
+  parseBriefDirectives,
+  patchWorkspace,
+  resolveCompetitorDomains,
+  safeUrl,
+  synthesizeGroundedFaqs,
+  workspace,
+} from "./model";
+import { canApplyResponse, draftPendingSections, pendingSections } from "./jobs";
+import {
+  normalizeUrlKey,
+  sanitizeProjectInternalLinks,
+} from "./internal-link-rules";
+import { inferWorkspaceExternalPolicy } from "./external-linking-engine";
+import { mergeStudioInternalLinks, writerSiteContains } from "./studio-website";
+import {
+  allocateRoleWeightedSectionBudgets,
+  auditAndRepairArticleFactualIntegrity,
+  matchSectionLinksByCapability,
+} from "./niche-policies";
+
+export const INITIAL_PIPELINE_STAGES: PipelineStageRecord[] = [
+  { id: "analyze", label: "Deep Brief & Prompt Analyzer", status: "pending" },
+  { id: "internal_links", label: "Website Internal Link Discovery", status: "pending" },
+  { id: "web_research", label: "Live Web & Authority Source Research", status: "pending" },
+  { id: "keywords", label: "Keyword, Intent & Entity Strategist", status: "pending" },
+  { id: "serp_meta", label: "SERP Meta Titles, Descriptions & Slug", status: "pending" },
+  { id: "outline", label: "Semantic Outline & 50-Word AEO Box", status: "pending" },
+  { id: "featured_image", label: "16:9 Featured Banner + Alt Text Agent", status: "pending" },
+  { id: "sections", label: "Section-by-Section Content Writer", status: "pending" },
+  { id: "infographics", label: "Visual Infographics + WCAG Alt Text", status: "pending" },
+  { id: "readability_eeat", label: "Readability, FAQ & E-E-A-T Reviewer", status: "pending" },
+  { id: "social_video", label: "Omnichannel Social & Video Scripts", status: "pending" },
+];
+
+function buildStageList(
+  current: PipelineStageRecord[] | undefined,
+  updates: Partial<Record<PipelineStageId, { status: PipelineStageRecord["status"]; detail?: string }>>,
+): PipelineStageRecord[] {
+  const base = current?.length ? current : INITIAL_PIPELINE_STAGES;
+  return base.map((s) => (updates[s.id] ? { ...s, ...updates[s.id] } : s));
+}
+
+export function generationContext(p: Project) {
+  const w = workspace(p);
+  const research = w.research;
+  const linkMetaByUrl = new Map<string, string>();
+  for (const rl of research?.internalLinks || []) {
+    if (rl.snippet) linkMetaByUrl.set(rl.url, rl.snippet);
+  }
+  const scoped = w.studioWebsite;
+  const inScope = (url: string) => !scoped || writerSiteContains(scoped.url, url);
+  const internalFromProject = (p.internalLinks || []).filter((l) => inScope(l.targetUrl)).slice(0, 6).map((l) => ({
+    url: l.targetUrl,
+    title: l.targetTitle || l.anchorText,
+    kind: "internal" as const,
+    ...(linkMetaByUrl.get(l.targetUrl)
+      ? { snippet: linkMetaByUrl.get(l.targetUrl)!.slice(0, 220) }
+      : {}),
+  }));
+  const internalFromResearch = (research?.internalLinks || []).filter((l) => inScope(l.url)).slice(0, 6).map((l) => ({
+    url: l.url,
+    title: l.title,
+    kind: "internal" as const,
+    ...(l.snippet ? { snippet: l.snippet.slice(0, 220) } : {}),
+  }));
+  const verifiedLinks = [
+    ...(internalFromProject.length ? internalFromProject : internalFromResearch),
+    ...(research?.externalLinks || []).slice(0, 4).map((l) => ({
+      url: l.url,
+      title: l.title,
+      kind: "external" as const,
+      ...(l.snippet ? { snippet: l.snippet.slice(0, 220) } : {}),
+    })),
+  ].filter((l) => Boolean(safeUrl(l.url)));
+
+  const sampledBrandVoice = p.brandSiteUrl.trim()
+    ? w.brandVoiceOverride?.voiceSummary ||
+      research?.brandVoice?.voiceSummary
+      ? [
+          w.brandVoiceOverride?.voiceSummary ||
+            research?.brandVoice?.voiceSummary ||
+            "",
+          w.brandVoiceOverride?.pointOfView ||
+            research?.brandVoice?.pointOfView ||
+            "",
+          w.brandVoiceOverride?.sentenceRhythm ||
+            research?.brandVoice?.sentenceRhythm ||
+            "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+          .slice(0, 800)
+      : ""
+    : "";
+
+  const brandVoice = [scoped?.brandDna, sampledBrandVoice].filter(Boolean).join("\n").slice(0, 800);
+  const contract = research?.briefContract;
+  const resolvedTargetWords =
+    w.lengthMode !== "custom" && contract
+      ? contract.recommendedTargetWords
+      : w.targetWords;
+  const resolvedTone =
+    w.toneMode !== "custom" && contract
+      ? contract.resolvedTone
+      : p.keywordCluster.toneOfVoice;
+
+  const briefContractSummary = contract
+    ? `Format: ${contract.archetypeLabel} | Niche: ${contract.nicheLabel} (${contract.editorialStrictness} accuracy) | Auto Length: ${contract.targetWordsMin}-${contract.targetWordsMax}w | Tone: ${resolvedTone} | Qualifiers: ${contract.requiredQualifiers.join("; ")} | Avoid: ${contract.prohibitedClaims.join("; ")}`
+    : "";
+
+  const evidenceLines = (research?.evidencePassages || [])
+    .slice(0, 8)
+    .map((ev) => `- ${ev.claimOrFact} (${ev.sourceTitle})`)
+    .join("\n");
+
+  const researchSummary = [
+    research?.analyzedIntent || "",
+    research?.groundedSummary
+      ? `Live Web Findings:\n${research.groundedSummary.slice(0, 2800)}`
+      : "",
+    evidenceLines ? `Extracted Source Passages:\n${evidenceLines}` : "",
+    research?.competitorAngles?.length
+      ? `Information Gain Angles: ${research.competitorAngles.slice(0, 5).join(" | ")}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, 6000);
+
+  const refreshSource = w.briefMode === "refresh" ? w.refreshSource : undefined;
+
+  // Prioritize external/primary evidence first so internal site links never crowd out research
+  const prioritizedSources = [
+    ...w.references.filter(
+      (r) => r.purpose !== "voice" && (
+        !p.brandSiteUrl || !r.url.startsWith(p.brandSiteUrl.replace(/\/+$/, ""))
+      ),
+    ),
+    ...w.references.filter(
+      (r) =>
+        r.purpose !== "voice" && Boolean(p.brandSiteUrl) &&
+        r.url.startsWith(p.brandSiteUrl.replace(/\/+$/, "")),
+    ),
+  ].filter((reference) => reference.url !== refreshSource?.url);
+
+  const competitorDomains = resolveCompetitorDomains(w).slice(0, 10);
+  return {
+    brief:
+      p.rawUserBriefOrSourceText ||
+      `Write an article titled ${p.metaPack.h1Title || p.projectTitle}.`,
+    keyword: p.keywordCluster.primaryKeyword,
+    audience: p.keywordCluster.targetAudience,
+    tone: resolvedTone,
+    language: w.language,
+    targetWords: resolvedTargetWords,
+    outline: p.sections.slice(0, 10).map((s) => ({
+      id: s.id,
+      heading: s.h2Text,
+      subheadings: s.subHeadings
+        .map((h) => h.h3Text.trim())
+        .filter(Boolean)
+        .slice(0, 8),
+      words: Math.max(100, Math.min(800, s.targetWordCount || 300)),
+    })),
+    refreshUrl: refreshSource?.url,
+    sources: (refreshSource ? [refreshSource, ...prioritizedSources] : prioritizedSources).slice(0, 8).map((r) => ({
+      url: r.url,
+      title: r.title,
+      text: r.text.slice(0, 8000),
+    })),
+    verifiedLinks,
+    researchSummary,
+    briefContractSummary,
+    archetype: contract?.archetype || "",
+    semanticTerms: (research?.semanticTerms || []).map((t) => t.term).slice(0, 20),
+    brandVoiceSummary: brandVoice,
+    ...(competitorDomains.length
+      ? { declaredCompetitorDomains: competitorDomains }
+      : {}),
+    ...(scoped
+      ? {
+          websiteUrl: scoped.url,
+          brandName: scoped.brandName,
+        }
+      : {}),
+    instruction: p.customUserInstructions.slice(0, 2000),
+  };
+}
+
+async function request(
+  transport: WriterTransport,
+  p: Project,
+  operation: "plan" | "section" | "rewrite" | "enrichment",
+  signal: AbortSignal,
+  extra: Record<string, unknown> = {},
+) {
+  const requestId = id();
+  const res = await transport("/api/writer-workspace/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.any([signal, AbortSignal.timeout(55000)]),
+    body: JSON.stringify({
+      ...generationContext(p),
+      operation,
+      requestId,
+      ...extra,
+    }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.ok || data.requestId !== requestId) {
+    const err = new Error(
+      data?.error ||
+        "The writing service did not return a valid response. Retry this step.",
+    ) as Error & { errorCode?: string; diagnosticReason?: string };
+    if (typeof data?.errorCode === "string" && data.errorCode) {
+      err.errorCode = data.errorCode;
+    }
+    if (typeof data?.diagnosticReason === "string" && data.diagnosticReason) {
+      err.diagnosticReason = data.diagnosticReason;
+    }
+    throw err;
+  }
+  return data;
+}
+
+async function requestWithAutoRetry(
+  transport: WriterTransport,
+  retries: boolean,
+  p: Project,
+  operation: "plan" | "section" | "rewrite" | "enrichment",
+  signal: AbortSignal,
+  extra: Record<string, unknown> = {},
+  onRetryNotice?: (attempt: number, maxAttempts: number) => void,
+) {
+  const maxAttempts = retries ? 3 : 1;
+  const retryDelaysMs = [2200, 3800];
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await request(transport, p, operation, signal, {
+        ...extra,
+        ...(operation === "section" && attempt > 1 ? { sectionRetry: true } : {}),
+      });
+    } catch (err) {
+      lastError = err;
+      if (!retries || signal.aborted || attempt >= maxAttempts) throw err;
+      const msg = err instanceof Error ? err.message : "";
+      if (/not configured|usage limit|sign in with Google/i.test(msg)) throw err;
+      onRetryNotice?.(attempt + 1, maxAttempts);
+      const pauseMs = retryDelaysMs[attempt - 1] ?? 2500;
+      await new Promise((r) => setTimeout(r, pauseMs));
+      if (signal.aborted) throw err;
+    }
+  }
+  throw lastError;
+}
+
+export type WriterTransport = (path: string, init: RequestInit) => Promise<Response>;
+
+export function createWriterPipeline(
+  store: {
+    current: { current: Project };
+    update: (patch: Project | ((project: Project) => Project)) => Project;
+    save: (project: Project) => Promise<unknown>;
+  },
+  transport: WriterTransport,
+  epoch: () => number,
+  retries = true,
+) {
+  const { current, update, save } = store;
+  const status = (patch: Partial<ReturnType<typeof workspace>["run"]>) =>
+    update((p) =>
+      patchWorkspace(p, { run: { ...workspace(p).run, ...patch } }),
+    );
+
+  const runResearchStep = async (
+    abort: AbortController,
+    ticket: number,
+    strict = false,
+  ) => {
+    const p = current.current;
+    const directives = parseBriefDirectives(p.rawUserBriefOrSourceText);
+    const wCurrent = workspace(p);
+    const targetSite = (wCurrent.studioWebsite?.url || directives.websiteUrl || p.brandSiteUrl || "").trim();
+    status({
+      status: "planning",
+      stage: "analyze",
+      stageLabel: "Classifying intent, checking primary sources & matching internal tool capabilities...",
+      stages: buildStageList(INITIAL_PIPELINE_STAGES, {
+        analyze: { status: "active", detail: "Classifying format & niche policy" },
+        keywords: { status: "active", detail: "Mapping primary & LSI entities" },
+        web_research: { status: "active", detail: "Gathering live grounded web sources" },
+        internal_links: {
+          status: "active",
+          detail: targetSite ? `Scanning ${targetSite}` : "No website supplied",
+        },
+      }),
+    });
+
+    try {
+      const requestId = id();
+      const res = await transport("/api/writer-workspace/research", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.any([abort.signal, AbortSignal.timeout(42000)]),
+        body: JSON.stringify({
+          requestId,
+          brief:
+            p.rawUserBriefOrSourceText ||
+            `Write an article titled ${p.metaPack.h1Title || p.projectTitle}.`,
+          keyword: p.keywordCluster.primaryKeyword,
+          websiteUrl: targetSite,
+          ...(wCurrent.studioWebsite ? { workspaceSiteLocked: true } : {}),
+          ...(resolveCompetitorDomains(wCurrent).length
+            ? { declaredCompetitorDomains: resolveCompetitorDomains(wCurrent).slice(0, 10) }
+            : {}),
+          audience: p.keywordCluster.targetAudience,
+          tone:
+            wCurrent.toneMode === "custom"
+              ? p.keywordCluster.toneOfVoice
+              : "auto",
+          language: wCurrent.language,
+          targetWords: wCurrent.targetWords,
+          lengthMode: wCurrent.lengthMode || "auto",
+          toneMode: wCurrent.toneMode || "auto",
+          includeWebResearch: true,
+          refreshSource: wCurrent.briefMode === "refresh" ? wCurrent.refreshSource : undefined,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (ticket !== epoch()) return false;
+      if (!res.ok || !json?.ok || !json.packet) {
+        throw new Error("Research unavailable");
+      }
+      if (json.packet) {
+        const packet = json.packet as ResearchPacket;
+        update((now) => {
+          const w = workspace(now);
+          const mergedRefs = [...w.references];
+          for (const ext of packet.externalLinks || []) {
+            const validUrl = safeUrl(ext.url);
+            if (validUrl && !mergedRefs.some((r) => r.url === validUrl)) {
+              const richText = ext.snippet || "";
+              mergedRefs.push({
+                id: id(),
+                url: validUrl,
+                title: ext.title || validUrl,
+                text: richText,
+              });
+            }
+          }
+          const isLive =
+            packet.researchMode === "live-google-grounding" ||
+            packet.researchMode === "live-serp-api";
+          const nextTargetWords =
+            w.lengthMode !== "custom" && packet.briefContract
+              ? packet.briefContract.recommendedTargetWords
+              : w.targetWords;
+          const foundInternalLinks = (packet.internalLinks || []).map((l) => ({
+            id: id(), anchorText: l.anchorText || l.title, targetTitle: l.title,
+            targetUrl: l.url, category: "pillar-guide" as const,
+          }));
+          return {
+            ...now,
+            brandSiteUrl: w.studioWebsite?.url || targetSite || now.brandSiteUrl || packet.siteScanned || "",
+            keywordCluster: {
+              ...now.keywordCluster,
+              primaryKeyword:
+                now.keywordCluster.primaryKeyword || packet.primaryKeyword || "",
+              secondaryKeywords: now.keywordCluster.secondaryKeywords.length
+                ? now.keywordCluster.secondaryKeywords
+                : packet.secondaryKeywords || [],
+              lsiEntities: now.keywordCluster.lsiEntities.length
+                ? now.keywordCluster.lsiEntities
+                : packet.lsiEntities || [],
+            },
+            internalLinks: w.studioWebsite
+              ? mergeStudioInternalLinks(w.studioWebsite.url, foundInternalLinks, now.internalLinks)
+              : foundInternalLinks,
+            writerWorkspace: {
+              ...w,
+              targetWords: nextTargetWords,
+              research: packet,
+              references: mergedRefs.slice(0, 10),
+              run: {
+                ...w.run,
+                stages: buildStageList(w.run.stages, {
+                  analyze: {
+                    status: "done",
+                    detail: packet.briefContract
+                      ? `${packet.briefContract.archetypeLabel} · ${packet.briefContract.nicheLabel}`
+                      : packet.searchIntent,
+                  },
+                  keywords: {
+                    status: "done",
+                    detail: `${packet.secondaryKeywords.length} related keywords`,
+                  },
+                  web_research: {
+                    status: isLive ? "done" : packet.externalLinks.length ? "done" : "skipped",
+                    detail: isLive
+                      ? `${packet.externalLinks.length} live web sources · ${(packet.evidencePassages || []).length} passages`
+                      : packet.externalLinks.length
+                        ? `${packet.externalLinks.length} public fallback refs (verify facts)`
+                        : "Brief-only mode (no live web search)",
+                  },
+                  internal_links: {
+                    status: targetSite ? "done" : "skipped",
+                    detail: targetSite ? `${packet.internalLinks.length} site links indexed` : "No website supplied",
+                  },
+                }),
+              },
+            },
+          };
+        });
+        await save(current.current);
+      }
+    } catch (error) {
+      if (ticket !== epoch()) return false;
+      if (strict) throw error;
+      status({
+        stages: buildStageList(workspace(current.current).run.stages, {
+          analyze: { status: "done", detail: "Brief parsed" },
+          keywords: { status: "done", detail: "Focus keyword active" },
+          web_research: { status: "skipped", detail: "Offline fallback" },
+          internal_links: { status: "skipped", detail: "Offline fallback" },
+        }),
+      });
+    }
+    return true;
+  };
+
+  const runPlanStep = async (
+    abort: AbortController,
+    ticket: number,
+    pid: string,
+  ) => {
+    const p = current.current,
+      fingerprint = inputRevision(p),
+      revision = articleRevision(p);
+    status({
+      status: "planning",
+      inputHash: fingerprint,
+      error: undefined,
+      completed: [],
+      stage: "serp_meta",
+      stageLabel: "Designing SERP titles, featured banner & semantic outline...",
+      stages: buildStageList(workspace(p).run.stages, {
+        analyze: { status: "done" },
+        keywords: { status: "done" },
+        serp_meta: { status: "active", detail: "Generating 4 title & 3 description options" },
+        featured_image: { status: "active", detail: "Preparing 16:9 horizontal hero" },
+        outline: { status: "active", detail: "Structuring H2/H3 flow & AEO box" },
+      }),
+    });
+    const supplied = p.sections.length
+      ? generationContext(p).outline
+      : parseBrief(p.rawUserBriefOrSourceText).outline;
+    const res = await requestWithAutoRetry(
+      transport,
+      retries,
+      p,
+      "plan",
+      abort.signal,
+      {
+        outline: supplied,
+      },
+      (nextAttempt, total) => {
+        status({
+          stageLabel: `Retrying automatically (attempt ${nextAttempt}/${total})...`,
+          error: undefined,
+        });
+      },
+    );
+    if (ticket !== epoch()) return false;
+    if (!canApplyResponse(current.current, pid, fingerprint, revision))
+      throw new Error(
+        "Your brief or article changed while planning. The response was left unapplied; review your changes and retry.",
+      );
+    const planPayload = res.data as Plan;
+    const next = applyPlan(current.current, planPayload, supplied);
+    const wApplied = workspace(next);
+    const planWordTarget =
+      wApplied.lengthMode !== "custom" && wApplied.research?.briefContract
+        ? wApplied.research.briefContract.recommendedTargetWords
+        : wApplied.targetWords;
+    next.sections = allocateRoleWeightedSectionBudgets(
+      next.sections,
+      planWordTarget,
+    );
+    const wNext = workspace(next);
+    const banner = defaultFeaturedBanner(next);
+    const bannerAltCheck = evaluateAltText(banner.altText, banner.headline);
+    const withMeta = patchWorkspace(next, {
+      serpTitles: planPayload.titles,
+      quickAnswerBox: planPayload.introduction || next.metaPack.aeoDirectAnswer50Words,
+      featuredBanner: {
+        ...banner,
+        altScore: bannerAltCheck.score,
+        altVerdict: bannerAltCheck.verdict,
+      },
+      run: {
+        ...wNext.run,
+        stage: "sections",
+        stageLabel: `Outlined ${next.sections.length} sections — starting section writer...`,
+        stages: buildStageList(wNext.run.stages, {
+          serp_meta: { status: "done", detail: `${planPayload.titles.length} title variations` },
+          featured_image: { status: "done", detail: "1200×630 banner drafted" },
+          outline: { status: "done", detail: `${next.sections.length} sections` },
+        }),
+      },
+    });
+    update(withMeta);
+    await save(current.current);
+    return true;
+  };
+
+  const runDraftStep = async (abort: AbortController, ticket: number, limit?: number) => {
+    update((now) => ({
+      ...now,
+      sections: now.sections.map((s) => ({
+        ...s,
+        h2Text: s.h2Text.trim(),
+        subHeadings: s.subHeadings
+          .map((h) => ({ ...h, h3Text: h.h3Text.trim() }))
+          .filter((h) => h.h3Text),
+      })),
+    }));
+    const fingerprint = inputRevision(current.current);
+    status({
+      status: "drafting",
+      inputHash: fingerprint,
+      error: undefined,
+      stage: "sections",
+      stageLabel: "Writing sections & designing inline infographics...",
+      stages: buildStageList(workspace(current.current).run.stages, {
+        sections: { status: "active", detail: `${current.current.sections.length - pendingSections(current.current).length} / ${current.current.sections.length} sections` },
+      }),
+      completed: current.current.sections
+        .filter(
+          (s) =>
+            s.bodyMarkdown.trim() ||
+            s.subHeadings.some((h) => h.bodyMarkdown.trim()),
+        )
+        .map((s) => s.id),
+    });
+    await draftPendingSections({
+      limit,
+      get: () => current.current,
+      commit: update,
+      save,
+      signal: abort.signal,
+      active: () => ticket === epoch(),
+      request: (p, section, previousEnding) => {
+        const wNow = workspace(p);
+        const secIdx = Math.max(0, p.sections.findIndex((x) => x.id === section.id));
+        const livePersistedLinks = p.sections
+          .filter((ps) => ps.id !== section.id)
+          .flatMap((ps) =>
+            [...bodyOf(ps).matchAll(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/g)].flatMap(
+              (match) => [match[1], normalizeUrlKey(match[1])],
+            ),
+          );
+        const usedInternalUrls = new Set(livePersistedLinks);
+        const usedExternalUrls = new Set(livePersistedLinks);
+
+        const projectInternal = p.internalLinks.map((link) => ({
+          url: link.targetUrl, title: link.targetTitle || link.anchorText,
+          anchorText: link.anchorText, sourceKind: "internal" as const,
+        }));
+        const siteResearchLinks = wNow.research?.internalLinks || [];
+        const scopedUrl = wNow.studioWebsite?.url;
+        const researchInternal = (
+          scopedUrl
+            ? [...siteResearchLinks, ...projectInternal].filter((item, index, links) =>
+                writerSiteContains(scopedUrl, item.url) && links.findIndex((other) => other.url === item.url) === index)
+            : siteResearchLinks.length ? siteResearchLinks : projectInternal
+        ).filter(
+          (item) =>
+            !usedInternalUrls.has(item.url) &&
+            !usedInternalUrls.has(normalizeUrlKey(item.url)),
+        );
+        const researchExternal = (wNow.research?.externalLinks || []).filter(
+          (item) =>
+            !usedExternalUrls.has(item.url) &&
+            !usedExternalUrls.has(normalizeUrlKey(item.url)),
+        );
+        const sectionExternalPolicy = inferWorkspaceExternalPolicy({
+          archetype: wNow.research?.briefContract?.archetype,
+          topic: `${p.keywordCluster.primaryKeyword} ${p.projectTitle}`,
+        });
+
+        const rawSectionLinks = matchSectionLinksByCapability({
+          sectionHeading: section.h2Text,
+          subheadings: section.subHeadings.map((h) => h.h3Text),
+          topicText: `${p.keywordCluster.primaryKeyword} ${p.rawUserBriefOrSourceText.slice(0, 400)}`,
+          internalPool: researchInternal,
+          externalPool: researchExternal,
+          usedInternalUrls,
+          usedExternalUrls,
+          externalPolicy: sectionExternalPolicy,
+        });
+        const sectionLinks = rawSectionLinks.filter((matched) => {
+          const norm = normalizeUrlKey(matched.url);
+          if (matched.kind === "internal") {
+            return !usedInternalUrls.has(matched.url) && !usedInternalUrls.has(norm);
+          }
+          return !usedExternalUrls.has(matched.url) && !usedExternalUrls.has(norm);
+        });
+
+        const openingStyles = [
+          "Open with a direct, plain-language explanation of the core mechanism or decision.",
+          "Open with a concrete real-world scenario or operational trade-off readers actually face.",
+          "Open by clarifying an important distinction or common mistake before explaining what works.",
+          "Open directly with the first actionable premise and why sequence matters.",
+          "Open with a verified technical or practical cause-and-effect observation.",
+        ];
+        const priorSecs = p.sections
+          .slice(0, secIdx)
+          .filter((ps) => ps.bodyMarkdown.trim() || ps.subHeadings.some((h) => h.bodyMarkdown.trim()))
+          .map((ps) => {
+            const fullSecText = [
+              ps.bodyMarkdown,
+              ...ps.subHeadings.map((h) => `${h.h3Text}\n${h.bodyMarkdown}`),
+            ]
+              .filter(Boolean)
+              .join("\n");
+            const linksInserted = Array.from(
+              fullSecText.matchAll(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/g),
+            )
+              .map((m) => m[1])
+              .slice(0, 6);
+            const rawBody = fullSecText
+              .replace(/[#*_`>]/g, "")
+              .replace(/\s+/g, " ")
+              .trim();
+            const firstSent = rawBody.match(/^[^.!?]{12,240}[.!?]/)?.[0] || rawBody.slice(0, 180);
+            return {
+              heading: ps.h2Text,
+              openingSentence: firstSent.slice(0, 280),
+              summary: rawBody.slice(0, 360),
+              coveredConcepts: ps.subHeadings.map((h) => h.h3Text).slice(0, 5),
+              linksInserted,
+            };
+          });
+
+        const contract = wNow.research?.briefContract;
+        const secLower = `${section.h2Text} ${section.subHeadings.map((h) => h.h3Text).join(" ")}`.toLowerCase();
+        const sectionAssetDirective = contract
+          ? /\b(workflow|step|prompt|export|diagnos|setup|audit|how to)\b/i.test(secLower)
+            ? `Include concrete exact input schemas/column requirements or copyable templates/prompts where genuinely useful (${contract.requiredAssets[0] || ""}).`
+            : /\b(matrix|compare|decision|merge|vs\.|trade|keep)\b/i.test(secLower)
+              ? `Include explicit decision criteria and a worked counterexample showing when NOT to merge or act.`
+              : /\b(checklist|verify|monitor|measure)\b/i.test(secLower)
+                ? `Provide a verifiable pre/post check so readers measure the real impact rather than vanity fluctuations.`
+                : contract.requiredAssets[secIdx % contract.requiredAssets.length] || ""
+          : "";
+
+        const primaryKwLower = p.keywordCluster.primaryKeyword.trim().toLowerCase();
+        const writtenBefore = [
+          p.metaPack.aeoDirectAnswer50Words,
+          ...p.sections.slice(0, secIdx).map((s) => `${s.h2Text}\n${s.bodyMarkdown}\n${s.subHeadings.map((h) => `${h.h3Text}\n${h.bodyMarkdown}`).join("\n")}`),
+        ]
+          .join("\n")
+          .toLowerCase();
+        let primaryKeywordUsesSoFar = 0;
+        if (primaryKwLower.length >= 3) {
+          let idx = 0;
+          while ((idx = writtenBefore.indexOf(primaryKwLower, idx)) !== -1) {
+            primaryKeywordUsesSoFar++;
+            idx += primaryKwLower.length;
+          }
+        }
+
+        return requestWithAutoRetry(
+          transport,
+          retries,
+          p,
+          "section",
+          abort.signal,
+          {
+            section: {
+              id: section.id,
+              heading: section.h2Text,
+              subheadings: section.subHeadings.map((h) => h.h3Text),
+              words: Math.max(120, Math.min(800, section.targetWordCount)),
+            },
+            previousEnding,
+            verifiedLinks: sectionLinks,
+            priorSections: priorSecs,
+            ...(secIdx === 0
+              ? {
+                  introduction: (
+                    p.metaPack.aeoDirectAnswer50Words ||
+                    wNow.quickAnswerBox ||
+                    ""
+                  ).slice(0, 2500),
+                }
+              : {}),
+            openingStyle: openingStyles[secIdx % openingStyles.length]!,
+            primaryKeywordUsesSoFar,
+            sectionAssetDirective,
+          },
+          (nextAttempt, total) => {
+            status({
+              stageLabel: `Retrying automatically (attempt ${nextAttempt}/${total})...`,
+              error: undefined,
+            });
+          },
+        );
+      },
+    });
+    if (ticket === epoch() && !pendingSections(current.current).length) {
+      const linkSanitized = sanitizeProjectInternalLinks(current.current);
+      if (linkSanitized.strippedCount > 0) {
+        update((now) => ({
+          ...now,
+          sections: linkSanitized.sections,
+        }));
+      }
+      status({
+        stage: "infographics",
+        stageLabel: "Scoring readability, alt texts & social distribution kit...",
+        stages: buildStageList(workspace(current.current).run.stages, {
+          sections: {
+            status: "done",
+            detail: `${current.current.sections.length} sections written`,
+          },
+          infographics: { status: "done", detail: "Section visuals synchronized" },
+          readability_eeat: { status: "active", detail: "Generating FAQs & alt texts" },
+          social_video: { status: "active", detail: "Adapting 9 social & video angles" },
+        }),
+      });
+      if (linkSanitized.strippedCount > 0) {
+        await save(current.current);
+      }
+    }
+  };
+
+  const runEnrichmentStep = async (abort: AbortController, ticket: number, strict = false) => {
+    const initialP = current.current;
+    const mode = workspace(initialP).research?.researchMode || "brief-only";
+    const researchStatus =
+      mode === "live-google-grounding" || mode === "live-serp-api"
+        ? ("live-verified" as const)
+        : mode === "public-reference"
+          ? ("partial-web" as const)
+          : ("brief-only" as const);
+    const hasPending = initialP.sections.some(
+      (s) =>
+        !s.bodyMarkdown.trim() &&
+        !s.subHeadings.some((h) => h.bodyMarkdown.trim()),
+    );
+    const draftStatus = hasPending ? ("partial" as const) : ("complete" as const);
+
+    // Small pacing delay before enrichment so section_drafts & enrichment never collide on burst limits
+    if (retries) {
+      await new Promise((r) => setTimeout(r, 400));
+      abort.signal.throwIfAborted();
+      if (ticket !== epoch()) return;
+    }
+
+    // Whole-article factual verification & surgical auto-repair across 100% of sections (no 14k slicing!)
+    const preLinkSanitize = sanitizeProjectInternalLinks(initialP);
+    const projectForAudit =
+      preLinkSanitize.strippedCount > 0
+        ? { ...initialP, sections: preLinkSanitize.sections }
+        : initialP;
+    const auditResult = auditAndRepairArticleFactualIntegrity({
+      project: projectForAudit,
+      researchStatus,
+      draftStatus,
+      enrichmentStatus: "complete",
+    });
+
+    if (auditResult.repairedCount > 0 || preLinkSanitize.strippedCount > 0) {
+      update((now) => ({
+        ...now,
+        sections:
+          auditResult.repairedCount > 0
+            ? auditResult.updatedSections
+            : preLinkSanitize.sections,
+        writerWorkspace: {
+          ...workspace(now),
+          verificationLog: auditResult.report,
+        },
+      }));
+    } else {
+      update((now) => ({
+        ...now,
+        writerWorkspace: {
+          ...workspace(now),
+          verificationLog: auditResult.report,
+        },
+      }));
+    }
+
+    const p = current.current;
+    try {
+      const fullMd = articleMarkdown(p);
+      const res = await requestWithAutoRetry(
+        transport,
+        retries,
+        p,
+        "enrichment",
+        abort.signal,
+        {
+          selection: fullMd.slice(0, 28000),
+        },
+        (nextAttempt, total) => {
+          status({
+            stageLabel: `Retrying automatically (attempt ${nextAttempt}/${total})...`,
+            error: undefined,
+          });
+        },
+      );
+      if (ticket !== epoch()) return;
+      const data = res.data as {
+        quickAnswer50Words?: string;
+        featuredBanner?: {
+          headline: string;
+          subheadline: string;
+          badge: string;
+          altText: string;
+        };
+        faqs?: Array<{ question: string; answer: string }>;
+        sectionAltTexts?: Array<{ heading: string; altText: string }>;
+        socialPack?: {
+          hook: string;
+          keyTakeaway: string;
+          discussionPrompt: string;
+          thumbnailHeadline: string;
+          shortVideoScript: string;
+          youtubeLongOutline: string;
+        };
+      };
+      update((now) => {
+        const w = workspace(now);
+        const rev = articleRevision(now);
+        const bannerAlt =
+          data.featuredBanner?.altText || defaultFeaturedBanner(now).altText;
+        const altEval = evaluateAltText(
+          bannerAlt,
+          data.featuredBanner?.headline || now.metaPack.h1Title,
+        );
+        const sectionAltTexts = { ...(w.sectionAltTexts || {}) };
+        const updatedSections = now.sections.map((sec) => {
+          const match = data.sectionAltTexts?.find(
+            (x) => x.heading.toLowerCase() === sec.h2Text.toLowerCase(),
+          );
+          const candidateAlt =
+            match?.altText ||
+            sec.infographicConfig.altText ||
+            `Visual diagram illustrating ${sec.h2Text}`;
+          const secEval = evaluateAltText(candidateAlt, sec.h2Text);
+          sectionAltTexts[sec.id] = {
+            altText: candidateAlt,
+            score: secEval.score,
+            verdict: secEval.verdict,
+          };
+          return {
+            ...sec,
+            infographicConfig: {
+              ...sec.infographicConfig,
+              altText: candidateAlt,
+            },
+          };
+        });
+
+        const nextSocial = { ...w.social };
+        if (data.socialPack?.hook && !nextSocial.X?.caption) {
+          nextSocial.X = {
+            ...(nextSocial.X || {}),
+            headline: now.metaPack.h1Title || now.projectTitle,
+            caption: `${data.socialPack.hook}\n\n${data.socialPack.keyTakeaway}`,
+            sourceRevision: rev,
+          };
+        }
+        if (data.socialPack?.discussionPrompt && !nextSocial.LinkedIn?.caption) {
+          nextSocial.LinkedIn = {
+            ...(nextSocial.LinkedIn || {}),
+            headline: now.metaPack.h1Title || now.projectTitle,
+            caption: `${data.socialPack.keyTakeaway}\n\n${data.socialPack.discussionPrompt}`,
+            sourceRevision: rev,
+          };
+        }
+
+        const mergedFaqs = (() => {
+          const fromAi = (data.faqs || [])
+            .filter((f) => f.question?.trim() && f.answer?.trim())
+            .map((f) => ({
+              id: id(),
+              question: f.question.trim(),
+              answer: f.answer.trim(),
+            }));
+          const base = fromAi.length ? fromAi : now.faqs;
+          if (base.length >= 3) return base;
+          return synthesizeGroundedFaqs({ ...now, faqs: base, sections: updatedSections }, 4);
+        })();
+
+        return {
+          ...now,
+          sections: updatedSections,
+          metaPack: {
+            ...now.metaPack,
+            aeoDirectAnswer50Words:
+              data.quickAnswer50Words || now.metaPack.aeoDirectAnswer50Words,
+          },
+          faqs: mergedFaqs,
+          writerWorkspace: {
+            ...w,
+            studioUnlocked: true,
+            quickAnswerBox: data.quickAnswer50Words || w.quickAnswerBox,
+            featuredBanner: {
+              ...defaultFeaturedBanner(now),
+              headline:
+                data.featuredBanner?.headline ||
+                defaultFeaturedBanner(now).headline,
+              subheadline:
+                data.featuredBanner?.subheadline ||
+                defaultFeaturedBanner(now).subheadline,
+              badge:
+                data.featuredBanner?.badge || defaultFeaturedBanner(now).badge,
+              altText: bannerAlt,
+              altScore: altEval.score,
+              altVerdict: altEval.verdict,
+              sourceRevision: rev,
+            },
+            sectionAltTexts,
+            social: nextSocial,
+            videoScripts: data.socialPack
+              ? {
+                  thumbnailHeadline: data.socialPack.thumbnailHeadline,
+                  shortForm: data.socialPack.shortVideoScript,
+                  youtubeLong: data.socialPack.youtubeLongOutline,
+                }
+              : w.videoScripts,
+            run: {
+              ...w.run,
+              status: "done",
+              current: undefined,
+              error: undefined,
+              stage: "social_video",
+              stageLabel:
+                auditResult.repairedCount > 0
+                  ? `Reviewed & repaired ${auditResult.repairedCount} factual check(s) — article ready for final human review.`
+                  : auditResult.report.status === "needs-review"
+                    ? "Draft ready — inspect flagged verification items in Brief & Log."
+                    : "Reviewed draft complete — inspect Research Brief & Log before publishing.",
+              stages: buildStageList(w.run.stages, {
+                infographics: { status: "done", detail: "All visuals + WCAG alt text scored" },
+                readability_eeat: {
+                  status: "done",
+                  detail: `${(auditResult.report.fullTextCharsAudited).toLocaleString()} chars audited · ${auditResult.repairedCount} auto-repairs · ${mergedFaqs.length} FAQs`,
+                },
+                social_video: { status: "done", detail: "All 9 channels + video ready" },
+              }),
+            },
+          },
+        };
+      });
+      await save(current.current);
+    } catch (error) {
+      if (ticket !== epoch()) return;
+      if (strict) throw error;
+      const failedAudit = auditAndRepairArticleFactualIntegrity({
+        project: current.current,
+        researchStatus,
+        draftStatus,
+        enrichmentStatus: "failed",
+      });
+      const doneProject = status({
+        status: "done",
+        current: undefined,
+        error: "Social/FAQ enrichment could not complete; your drafted article was verified locally and saved.",
+        stage: "readability_eeat",
+        stageLabel: "Draft saved & locally verified — optional enrichment step failed.",
+        stages: buildStageList(workspace(current.current).run.stages, {
+          infographics: { status: "done", detail: "Section diagrams ready" },
+          readability_eeat: {
+            status: "done",
+            detail: `${failedAudit.report.fullTextCharsAudited.toLocaleString()} chars audited · ${failedAudit.repairedCount} auto-repairs`,
+          },
+          social_video: { status: "skipped", detail: "Enrichment failed — using offline channel templates" },
+        }),
+      });
+      const unlockedBase = patchWorkspace(
+        {
+          ...doneProject,
+          sections:
+            failedAudit.repairedCount > 0
+              ? failedAudit.updatedSections
+              : doneProject.sections,
+        },
+        {
+          studioUnlocked: true,
+          verificationLog: failedAudit.report,
+        },
+      );
+      const linkChecked = sanitizeProjectInternalLinks(unlockedBase);
+      const withSections =
+        linkChecked.strippedCount > 0
+          ? { ...unlockedBase, sections: linkChecked.sections }
+          : unlockedBase;
+      const unlocked =
+        withSections.faqs.length < 3
+          ? { ...withSections, faqs: synthesizeGroundedFaqs(withSections, 4) }
+          : withSections;
+      update(unlocked);
+      await save(unlocked);
+    }
+  };
+
+  return { status, runResearchStep, runPlanStep, runDraftStep, runEnrichmentStep };
+}

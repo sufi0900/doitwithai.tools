@@ -45,7 +45,6 @@ export default function UtmLinkBuilderClient() {
     val: UtmBuilderInput[K],
   ) {
     setCustomUrlOverride(null);
-                void triggerRunFeedback();
     setInput((prev) => ({ ...prev, [key]: val }));
   }
 
@@ -78,7 +77,7 @@ export default function UtmLinkBuilderClient() {
   return (
     <section
       aria-label="UTM Campaign Link Builder and QR Studio Workspace"
-      className="mx-auto w-full max-w-6xl overflow-x-clip px-4 py-10 sm:px-6"
+      className="w-full overflow-x-clip"
     >
       <ToolRunOverlay
         active={running}
@@ -103,6 +102,7 @@ export default function UtmLinkBuilderClient() {
               type="button"
               onClick={() => {
                 setCustomUrlOverride(null);
+                void triggerRunFeedback();
                 setInput((prev) => ({
                   ...prev,
                   utmSource: p.utmSource,
@@ -249,7 +249,7 @@ export default function UtmLinkBuilderClient() {
               <button
                 type="button"
                 onClick={downloadCsvMatrix}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#3452d1] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#2842b5]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-[#4361EE]"
               >
                 <Download size={14} />
                 Export All 6 Links (.CSV)
@@ -319,7 +319,7 @@ export default function UtmLinkBuilderClient() {
                   await navigator.clipboard.writeText(activeUrl);
                   notify("Copied tracked UTM URL to clipboard!");
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#3b63fb] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#294fe0]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#4361EE]"
               >
                 <Copy size={14} />
                 Copy Tracked URL

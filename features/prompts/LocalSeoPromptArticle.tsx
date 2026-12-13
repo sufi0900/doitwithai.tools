@@ -1,6 +1,8 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import PromptAuthorBar from "./PromptAuthorBar";
+import PromptStudioPromoCard from "./PromptStudioPromoCard";
 import LocalSeoPromptLibrary from "./LocalSeoPromptLibrary";
 import { localSeoPromoGuides } from "./LocalSeoPromoGuides";
 import KeywordGuideCard from "./KeywordGuideCard";
@@ -88,27 +90,7 @@ export default function LocalSeoPromptArticle({
             generate valid LocalBusiness JSON-LD schema.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <Link
-              href="/author/sufian-mustafa"
-              className="inline-flex min-w-0 items-center gap-3"
-            >
-              <Image
-                src="/prompts/sufian-mustafa-portrait.webp"
-                width={48}
-                height={48}
-                alt="Sufian Mustafa"
-                className="!h-12 !w-12 shrink-0 rounded-full object-cover object-[center_25%]"
-              />
-              <span className="min-w-0 text-sm leading-6">
-                <strong className="block">Sufian Mustafa</strong>Founder and
-                author · Do It With AI Tools
-              </span>
-            </Link>
-            <span className="text-sm text-slate-500 dark:text-slate-400">
-              Published November 1, 2026
-            </span>
-          </div>
+          <PromptAuthorBar publishedDate="November 1, 2026" />
 
           <div className="mt-7 flex flex-wrap gap-3">
             <a
@@ -225,6 +207,8 @@ export default function LocalSeoPromptArticle({
 
         {/* Main Interactive 79-Prompt Workbench */}
         <LocalSeoPromptLibrary />
+
+        <PromptStudioPromoCard promptId="local-seo-gbp" />
 
         {/* Bottom Interactive Local SEO Studios Banner */}
         <section className="my-14 rounded-2xl bg-[#101e43] p-6 text-white sm:p-8">
