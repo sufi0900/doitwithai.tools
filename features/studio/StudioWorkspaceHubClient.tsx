@@ -16,6 +16,7 @@ import {
   Link2,
   Loader2,
   Mail,
+  PlugZap,
   Plus,
   Share2,
   ShieldCheck,
@@ -31,7 +32,6 @@ import {
   StudioPipelineProgressCard,
   type StudioPipelineStep,
 } from "./ui";
-import { StudioSiteIntegrationsPanel } from "./ui/StudioSiteIntegrationsPanel";
 import {
   studioApiPost,
   type StudioApiClientError,
@@ -105,11 +105,6 @@ export default function StudioWorkspaceHubClient() {
     setStudio(loadStudioState());
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
-
-  const activeSite =
-    studio.sites.find((s) => s.id === studio.activeSiteId) ||
-    studio.sites[0] ||
-    null;
 
   const handleOpenSiteDashboard = (
     siteId: string,
@@ -369,14 +364,6 @@ export default function StudioWorkspaceHubClient() {
         </section>
       )}
 
-      {activeSite && (
-        <StudioSiteIntegrationsPanel
-          siteId={activeSite.id}
-          siteName={activeSite.name}
-          siteUrl={activeSite.url}
-        />
-      )}
-
       {/* SECTION 1: CONNECTED WORKSPACES */}
       <section aria-labelledby="connected-websites-heading">
         <div className="mb-4 flex items-center justify-between gap-2">
@@ -388,7 +375,7 @@ export default function StudioWorkspaceHubClient() {
               Connected Websites &amp; Custom Workspaces
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Click a workspace to enter its Content Writer, Keyword, Planner, Social, Email, and SEO tools.
+              Click a workspace to enter its Content Writer, Keyword, Planner, Social, Email, SEO, and Integrations tools.
             </p>
           </div>
           <span className="tabular-nums rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-300">
@@ -768,6 +755,15 @@ export default function StudioWorkspaceHubClient() {
                             className={STUDIO_TOKENS.ghostBtn}
                           >
                             <Link2 size={11} /> Off-Page
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleOpenSiteDashboard(site.id, "/studio/integrations")
+                            }
+                            className={STUDIO_TOKENS.ghostBtn}
+                          >
+                            <PlugZap size={11} /> Integrations
                           </button>
                         </>
                       )}
