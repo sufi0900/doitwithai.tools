@@ -5,6 +5,7 @@ import "../styles/index.css";
 import { Inter } from "next/font/google";
 import Script from "next/script";
 import ClientLayoutShell from "./ClientLayoutShell";
+import AdSenseRouteGate from "../components/AdSenseRouteGate";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -49,14 +50,6 @@ export default function RootLayout({ children }) {
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#000000" />
 
-        {/* Google AdSense — loaded via lazyOnload so main-thread hydration & LCP are never blocked */}
-        <Script
-          id="google-adsense-lib"
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1402360917878288"
-          crossOrigin="anonymous"
-          strategy="lazyOnload"
-        />
-
         {/* Ahrefs Web Analytics — deferred to lazyOnload to preserve 0ms TBT during FCP/LCP */}
         <Script
           id="ahrefs-analytics"
@@ -87,6 +80,7 @@ export default function RootLayout({ children }) {
         <noscript>
           JavaScript is required for this app to work properly.
         </noscript>
+        <AdSenseRouteGate />
         <ClientLayoutShell>{children}</ClientLayoutShell>
       </body>
     </html>

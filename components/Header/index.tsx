@@ -418,11 +418,12 @@ const Header = () => {
         <div className="container">
           <div className="relative -mx-4 flex items-center justify-between">
             <div className="w-30 mt-2 max-w-full px-4 xl:mr-6">
-              <div className="group relative cursor-pointer">
+              <a
+                href="/"
+                aria-label="Go to DoItWithAI.tools homepage"
+                className="group relative block cursor-pointer"
+              >
                 <Avatar
-                  onClick={() => {
-                    window.location.href = "/";
-                  }}
                   sx={{
                     width: 62,
                     height: 62,
@@ -447,8 +448,8 @@ const Header = () => {
                     className="hidden w-full transition-all duration-300 dark:block"
                   />
                 </Avatar>
-                <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#5271FF]/0 via-[#5271FF]/10 to-[#5271FF]/0 opacity-0 blur-sm transition-opacity duration-300 group-hover:opacity-100"></div>
-              </div>
+                <div className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-r from-[#5271FF]/0 via-[#5271FF]/10 to-[#5271FF]/0 opacity-0 blur-sm transition-opacity duration-300 group-hover:opacity-100"></div>
+              </a>
             </div>
 
             <div className="hidden xl:flex xl:flex-1 xl:justify-center">
