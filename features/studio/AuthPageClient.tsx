@@ -30,7 +30,7 @@ export default function AuthPageClient() {
             Welcome back, {workspace.user.email || "Creator"}
           </h1>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            Your DIY SEO, Content Writer &amp; Website Builder workspace is ready.
+            Your SEO, Content Writer &amp; Social Distribution workspace is ready.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
@@ -61,12 +61,12 @@ export default function AuthPageClient() {
         </div>
 
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-          Sign in to your DIY SEO &amp; Content Studio
+          Sign in or create your free Studio account
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-          Connect your website for a 1-click SEO snapshot, save keyword backlogs,
-          draft full articles with Infographic Studio V5, and manage isolated
-          Tool/Blog websites.
+          Connect your website for a 1-click SEO snapshot, organize keyword backlogs,
+          draft E-E-A-T articles with custom AI visuals, and repurpose across 10
+          social channels.
         </p>
 
         <div className="mt-7 space-y-3">
@@ -109,11 +109,11 @@ export default function AuthPageClient() {
         <ul className="mt-5 space-y-2 border-t border-slate-200/80 pt-5 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
           <li className="flex items-center gap-2">
             <CheckCircle2 size={14} className="shrink-0 text-emerald-500" />
-            <span>Path A: Connect an existing URL &amp; run a combined site snapshot</span>
+            <span>Connect an existing website or start a website-free Brand Profile</span>
           </li>
           <li className="flex items-center gap-2">
             <CheckCircle2 size={14} className="shrink-0 text-emerald-500" />
-            <span>Path B: Launch a new AI Tool or Blog site on an isolated subdomain</span>
+            <span>Free monthly starter quota included — no credit card required</span>
           </li>
           <li className="flex items-center gap-2">
             <CheckCircle2 size={14} className="shrink-0 text-emerald-500" />

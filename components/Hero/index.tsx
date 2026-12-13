@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Pause, Play } from "lucide-react";
 import { homepage } from "@/features/homepage/content";
 import { resolveR2AssetUrl } from "@/lib/asset-url";
 import { HeroStudioBackdrop3D } from "./HeroStudioBackdrop3D";
@@ -15,75 +15,153 @@ const HERO_ALT =
 export default function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [motionAllowed, setMotionAllowed] = useState(false);
-  const [hasVideoFrame, setHasVideoFrame] = useState(false);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const rafRef = useRef<number | null>(null);
 
+  const [motionAllowed, setMotionAllowed] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
+  const [videoReadyToMount, setVideoReadyToMount] = useState(false);
+  const [hasVideoFrame, setHasVideoFrame] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+
+  // Respect prefers-reduced-motion without blocking initial FCP/LCP poster paint
   useEffect(() => {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const syncMotion = () => {
-      setMotionAllowed(!motionQuery.matches);
-      if (motionQuery.matches) setHasVideoFrame(false);
+      const allowed = !motionQuery.matches;
+      setMotionAllowed(allowed);
+      if (!allowed) {
+        setHasVideoFrame(false);
+        setIsPlaying(false);
+      }
     };
     syncMotion();
     motionQuery.addEventListener("change", syncMotion);
     return () => motionQuery.removeEventListener("change", syncMotion);
   }, []);
 
+  // Defer mounting the <video> slightly after initial paint so network/CPU prioritizes FCP & LCP
+  useEffect(() => {
+    if (!motionAllowed || videoReadyToMount) return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const idleId = win.requestIdleCallback(() => setVideoReadyToMount(true), {
+        timeout: 220,
+      });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+    const timer = window.setTimeout(() => setVideoReadyToMount(true), 160);
+    return () => window.clearTimeout(timer);
+  }, [motionAllowed, videoReadyToMount]);
+
+  // Pause offscreen hero animations & video playback when scrolled out of view
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setHeroVisible((entry?.intersectionRatio ?? 0) >= 0.15);
+      },
+      { threshold: [0, 0.15] },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Sync video playback cleanly with visibility, tab state, and manual Play/Pause control
   useEffect(() => {
     const player = videoRef.current;
-    if (!player || !motionAllowed) return;
+    if (!player || !videoReadyToMount) return;
 
     let active = true;
-    let isVisible = typeof IntersectionObserver === "undefined";
     const syncPlayback = () => {
-      if (isVisible && !document.hidden) {
-        // Set the live property before requesting playback for muted autoplay.
+      const shouldPlay = heroVisible && !document.hidden && !userPaused;
+      if (shouldPlay) {
         player.muted = true;
         void player.play().catch((error: unknown) => {
           if (active && !(error instanceof DOMException && error.name === "AbortError")) {
-            setHasVideoFrame(false);
+            setIsPlaying(false);
           }
         });
       } else {
         player.pause();
+        setIsPlaying(false);
       }
     };
-    const observer = typeof IntersectionObserver === "undefined"
-      ? null
-      : new IntersectionObserver(
-          ([entry]) => {
-            isVisible = (entry?.intersectionRatio ?? 0) >= 0.2;
-            syncPlayback();
-          },
-          { threshold: 0.2 },
-        );
-    observer?.observe(player);
-    if (!observer) syncPlayback();
+
+    syncPlayback();
     document.addEventListener("visibilitychange", syncPlayback);
     return () => {
       active = false;
-      observer?.disconnect();
       document.removeEventListener("visibilitychange", syncPlayback);
       player.pause();
     };
-  }, [motionAllowed]);
+  }, [heroVisible, userPaused, videoReadyToMount]);
 
+  // Cleanup any pending rAF on unmount
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
+  const handleTogglePlayback = () => {
+    // Allow users to play even if reduced-motion or idle mount hasn't fired yet
+    if (!videoReadyToMount) {
+      setUserPaused(false);
+      setVideoReadyToMount(true);
+      return;
+    }
+    const player = videoRef.current;
+    if (!player) return;
+
+    if (player.paused) {
+      setUserPaused(false);
+      player.muted = true;
+      void player
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+          setHasVideoFrame(true);
+        })
+        .catch(() => setIsPlaying(false));
+    } else {
+      setUserPaused(true);
+      player.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  // GPU-composited cursor parallax using CSS variables (0 React re-renders on mousemove)
   const handleMouseMove = (event: React.MouseEvent<HTMLElement>) => {
-    if (!motionAllowed || !sectionRef.current) return;
-    const rect = sectionRef.current.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-    const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
-    setPointer({
-      x: Math.max(-1, Math.min(1, nx)),
-      y: Math.max(-1, Math.min(1, ny)),
+    if (!motionAllowed || !heroVisible || !sectionRef.current) return;
+    const el = sectionRef.current;
+    const clientX = event.clientX;
+    const clientY = event.clientY;
+    if (rafRef.current !== null) return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width - 0.5) * 2));
+      const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height - 0.5) * 2));
+      el.style.setProperty("--hero-px", nx.toFixed(3));
+      el.style.setProperty("--hero-py", ny.toFixed(3));
     });
   };
 
   const handleMouseLeave = () => {
-    setPointer({ x: 0, y: 0 });
+    if (!sectionRef.current) return;
+    sectionRef.current.style.setProperty("--hero-px", "0");
+    sectionRef.current.style.setProperty("--hero-py", "0");
   };
+
+  const svgAnimPlayState = motionAllowed && heroVisible ? "running" : "paused";
 
   return (
     <section
@@ -102,7 +180,7 @@ export default function Hero() {
       />
 
       {/* Full Multi-Panel 3D Studio Dashboard Mockup Behind Hero Content */}
-      <HeroStudioBackdrop3D motionAllowed={motionAllowed} pointer={pointer} />
+      <HeroStudioBackdrop3D motionAllowed={motionAllowed} />
 
       {/* Soft Contrast Veil Protecting Foreground Headline & CTAs in Light & Dark Mode */}
       <div
@@ -119,7 +197,7 @@ export default function Hero() {
         className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-[0.3] transition-transform duration-500 ease-out dark:opacity-[0.42] motion-reduce:opacity-20"
         style={{
           transform: motionAllowed
-            ? `translate3d(${(pointer.x * 4).toFixed(1)}px, ${(pointer.y * 3).toFixed(1)}px, 0)`
+            ? "translate3d(calc(var(--hero-px, 0) * 4px), calc(var(--hero-py, 0) * 3px), 0)"
             : undefined,
         }}
       >
@@ -155,9 +233,8 @@ export default function Hero() {
           strokeLinecap="round"
           strokeDasharray="18 24"
           style={{
-            animation: motionAllowed
-              ? "svgDataFlowSlow 9s linear infinite"
-              : "none",
+            animation: motionAllowed ? "svgDataFlowSlow 9s linear infinite" : "none",
+            animationPlayState: svgAnimPlayState,
           }}
         />
         <path
@@ -167,9 +244,8 @@ export default function Hero() {
           strokeLinecap="round"
           strokeDasharray="16 26"
           style={{
-            animation: motionAllowed
-              ? "neuralFlowReverse 10s linear infinite"
-              : "none",
+            animation: motionAllowed ? "neuralFlowReverse 10s linear infinite" : "none",
+            animationPlayState: svgAnimPlayState,
           }}
         />
       </svg>
@@ -219,20 +295,21 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* Right 6 Columns: Clean 3:2 Framed Studio Video Showcase */}
+          {/* Right 6 Columns: Clean 3:2 Framed Studio Video Showcase with Play/Pause Control */}
           <div className="lg:col-span-6">
-            <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-slate-300/90 bg-[#0B1221] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.22)] dark:border-slate-800 dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)]">
-              {/* Keep a real image in the first HTML response, independent of video loading. */}
+            <div className="group relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-slate-300/90 bg-[#0B1221] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.22)] dark:border-slate-800 dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)]">
+              {/* Keep a real high-priority LCP image in the first HTML response, independent of video loading. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={HERO_POSTER}
                 alt={HERO_ALT}
                 width={1440}
                 height={960}
+                decoding="async"
                 {...{ fetchpriority: "high" }}
                 className="block h-full w-full object-cover"
               />
-              {motionAllowed && (
+              {videoReadyToMount && (
                 <video
                   ref={videoRef}
                   width={1440}
@@ -242,13 +319,45 @@ export default function Hero() {
                   playsInline
                   preload="metadata"
                   aria-label={HERO_ALT}
-                  onPlaying={() => setHasVideoFrame(true)}
-                  onError={() => setHasVideoFrame(false)}
-                  className={`pointer-events-none absolute inset-0 h-full w-full object-cover motion-reduce:hidden ${hasVideoFrame ? "opacity-100" : "opacity-0"}`}
+                  onPlaying={() => {
+                    setHasVideoFrame(true);
+                    setIsPlaying(true);
+                  }}
+                  onPause={() => setIsPlaying(false)}
+                  onError={() => {
+                    setHasVideoFrame(false);
+                    setIsPlaying(false);
+                  }}
+                  className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${hasVideoFrame ? "opacity-100" : "opacity-0"}`}
                 >
                   <source src={HERO_VIDEO_MP4} type="video/mp4" />
                 </video>
               )}
+
+              {/* Responsive Play / Pause Control Pill */}
+              <button
+                type="button"
+                onClick={handleTogglePlayback}
+                aria-label={
+                  isPlaying
+                    ? "Pause Studio workflow preview video"
+                    : "Play Studio workflow preview video"
+                }
+                aria-pressed={isPlaying}
+                className="absolute right-3 bottom-3 z-20 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/75 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition hover:border-[#5271FF]/70 hover:bg-slate-900/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5271FF] sm:right-4 sm:bottom-4"
+              >
+                {isPlaying ? (
+                  <>
+                    <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Pause</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
+                    <span>Play</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>

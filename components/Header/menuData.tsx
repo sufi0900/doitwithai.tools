@@ -2,9 +2,9 @@ import { Menu } from "@/types/menu";
 
 const menuData: Menu[] = [
   {
-    id: 1,
-    title: "Home",
-    path: "/",
+    id: 123,
+    title: "Features",
+    path: "/features",
     newTab: false,
   },
   {
@@ -26,26 +26,20 @@ const menuData: Menu[] = [
     newTab: false,
   },
   {
-    id: 102,
-    title: "Prompts",
-    path: "/prompts",
-    newTab: false,
-  },
-  {
     id: 6,
     title: "Resources",
     newTab: false,
     submenu: [
       {
-        id: 120,
-        title: "✦ My DIY Studio (/studio)",
-        path: "/studio",
+        id: 102,
+        title: "✦ 650+ SEO Prompt Packs",
+        path: "/prompts",
         newTab: false,
       },
       {
-        id: 123,
-        title: "✦ Studio Features",
-        path: "/features",
+        id: 120,
+        title: "✦ My DIY Studio (/studio)",
+        path: "/studio",
         newTab: false,
       },
       {
@@ -55,21 +49,9 @@ const menuData: Menu[] = [
         newTab: false,
       },
       {
-        id: 121,
-        title: "Plans & Pricing",
-        path: "/pricing",
-        newTab: false,
-      },
-      {
         id: 114,
         title: "Do It AI Command Workspace",
         path: "/do-it-ai",
-        newTab: false,
-      },
-      {
-        id: 102,
-        title: "650+ SEO Prompt Packs",
-        path: "/prompts",
         newTab: false,
       },
       {
@@ -127,6 +109,12 @@ const menuData: Menu[] = [
         newTab: false,
       },
     ],
+  },
+  {
+    id: 121,
+    title: "Pricing",
+    path: "/pricing",
+    newTab: false,
   },
 ];
 

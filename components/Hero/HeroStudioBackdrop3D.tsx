@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import {
   BarChart3,
   Bot,
@@ -81,25 +82,23 @@ const SOCIAL_PILLS = [
 
 interface HeroStudioBackdrop3DProps {
   motionAllowed: boolean;
-  pointer: { x: number; y: number };
 }
 
-export function HeroStudioBackdrop3D({
+export const HeroStudioBackdrop3D = memo(function HeroStudioBackdrop3D({
   motionAllowed,
-  pointer,
 }: HeroStudioBackdrop3DProps) {
-  // Calm, grounded 3D perspective tilt with subtle cursor parallax
-  const rotateX = motionAllowed ? 15 - pointer.y * 2.2 : 15;
-  const rotateY = motionAllowed ? -7 + pointer.x * 2.6 : -7;
-  const rotateZ = motionAllowed ? -1.4 + pointer.x * 0.45 : -1.4;
-  const translateX = motionAllowed ? pointer.x * -6 : 0;
-  const translateY = motionAllowed ? pointer.y * -7 : 0;
+  // Calm, grounded 3D perspective tilt driven by CSS custom properties (--hero-px, --hero-py)
+  // so cursor parallax stays 100% GPU-composited with zero React re-renders.
+  const transformStyle = motionAllowed
+    ? "perspective(1650px) rotateX(calc(15deg - var(--hero-py, 0) * 2.2deg)) rotateY(calc(-7deg + var(--hero-px, 0) * 2.6deg)) rotateZ(calc(-1.4deg + var(--hero-px, 0) * 0.45deg)) translate3d(calc(var(--hero-px, 0) * -6px), calc(var(--hero-py, 0) * -7px), 0) scale(1.03)"
+    : "perspective(1650px) rotateX(15deg) rotateY(-7deg) rotateZ(-1.4deg) translate3d(0px, 0px, 0) scale(1.03)";
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none absolute inset-x-0 top-8 -bottom-24 z-0 overflow-hidden select-none sm:top-10"
       style={{
+        contain: "layout style paint",
         maskImage:
           "radial-gradient(ellipse 96% 88% at 54% 44%, rgba(0,0,0,0.96) 36%, rgba(0,0,0,0.5) 74%, transparent 100%)",
         WebkitMaskImage:
@@ -110,7 +109,7 @@ export function HeroStudioBackdrop3D({
         <div
           className="relative w-full max-w-[1320px] opacity-[0.38] blur-[0.45px] transition-transform duration-500 ease-out will-change-transform dark:opacity-[0.42] dark:blur-[0.45px] motion-reduce:transition-none"
           style={{
-            transform: `perspective(1650px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) rotateZ(${rotateZ.toFixed(2)}deg) translate3d(${translateX.toFixed(1)}px, ${translateY.toFixed(1)}px, 0) scale(1.03)`,
+            transform: transformStyle,
             transformOrigin: "center top",
             transformStyle: "preserve-3d",
           }}
@@ -302,7 +301,7 @@ export function HeroStudioBackdrop3D({
                     </div>
                   </div>
 
-                  {/* Right: Content Writer, E-E-A-T & Infographic Studio V5 Panel */}
+                  {/* Right: Content Writer, E-E-A-T & AI Visual Studio Panel */}
                   <div className="col-span-12 rounded-xl border border-slate-200/90 bg-slate-50/75 p-3.5 md:col-span-5 dark:border-slate-800 dark:bg-[#111A2E]/85">
                     <div className="flex items-center justify-between">
                       <div className="text-xs font-extrabold text-slate-900 dark:text-white">
@@ -333,13 +332,13 @@ export function HeroStudioBackdrop3D({
 
                     <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-200/80 pt-2.5 dark:border-slate-800/80">
                       <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[9px] font-bold text-[#4361EE] dark:text-[#93B4FF]">
-                        Infographic Studio V5
+                        AI Visual Studio
                       </span>
                       <span className="rounded-md bg-emerald-500/12 px-2 py-0.5 text-[9px] font-bold text-emerald-700 dark:text-emerald-300">
                         8 Sitemap Links
                       </span>
                       <span className="rounded-md bg-sky-500/12 px-2 py-0.5 text-[9px] font-bold text-sky-700 dark:text-sky-300">
-                        Article AI Diff
+                        Inline AI Edits
                       </span>
                     </div>
                   </div>
@@ -409,4 +408,4 @@ export function HeroStudioBackdrop3D({
       </div>
     </div>
   );
-}
+});
