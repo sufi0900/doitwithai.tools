@@ -1,3 +1,4 @@
+import { getStudioPlanPolicy } from "@/lib/billing/studio-plans";
 import { withHardTimeout } from "@/lib/studio/writer-kv-resilience.server";
 import {
   defaultFeaturedBanner,
@@ -148,7 +149,30 @@ export function createAtomicRunner(
         throw new Error(json?.error || `Atomic research stage "${subStep}" unavailable`);
       }
 
-      const packet = json.packet as ResearchPacket;
+      const rawPacket = json.packet as ResearchPacket;
+      const tierPolicy = wCurrent.planTier ? getStudioPlanPolicy(wCurrent.planTier) : null;
+      const packet: ResearchPacket =
+        tierPolicy && rawPacket.briefContract
+          ? {
+              ...rawPacket,
+              briefContract: (() => {
+                const bc = rawPacket.briefContract;
+                const tierMin = tierPolicy.limits.articleWordsMin;
+                const tierMax = tierPolicy.limits.articleWordsMax;
+                const clampedRec = Math.max(tierMin, Math.min(tierMax, bc.recommendedTargetWords));
+                const wasClamped = clampedRec !== bc.recommendedTargetWords || bc.targetWordsMax > tierMax;
+                return {
+                  ...bc,
+                  targetWordsMin: wasClamped ? Math.max(600, Math.min(tierMin, clampedRec)) : bc.targetWordsMin,
+                  targetWordsMax: wasClamped ? tierMax : bc.targetWordsMax,
+                  recommendedTargetWords: clampedRec,
+                  lengthRationale: wasClamped
+                    ? `Scope-calibrated to your ${tierPolicy.label} plan (${tierMin.toLocaleString()}–${tierMax.toLocaleString()} words, up to ${tierPolicy.limits.maxArticleSections} sections) for a complete, publication-grade article.`
+                    : bc.lengthRationale,
+                };
+              })(),
+            }
+          : rawPacket;
       update((now) => {
         const w = workspace(now);
         const mergedRefs = [...w.references];

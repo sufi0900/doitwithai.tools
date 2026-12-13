@@ -1,4 +1,5 @@
 import type { CanonicalBlogProjectState } from "@/lib/blog-writer/canonical-state";
+import type { StudioPlanTier } from "@/lib/billing/studio-plans";
 import type { AuthorAuthorityProfile } from "@/lib/studio/types";
 import type { WriterAiImageRecord } from "./ai-images/types";
 import type { WriterRefreshSource } from "./refresh-source";
@@ -272,6 +273,7 @@ export interface WriterWorkspaceState {
   studioWebsite?: StudioWriterWebsite;
   competitorDomains?: string[];
   version: 1;
+  planTier?: StudioPlanTier;
   studioUnlocked?: boolean;
   document?: RichNode;
   trackedTerms?: string[];

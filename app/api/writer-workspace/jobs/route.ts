@@ -8,6 +8,7 @@ import { isWriterJobPending, resolveWriterJobsBinding } from "@/features/writer-
 import type { WriterJobService } from "@/features/writer-workspace/background-writer-do";
 import { requireWriterAccount } from "@/features/writer-workspace/writer-auth.server";
 import { checkStudioModuleAccess, checkStudioQuotaAvailable, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { getStudioPlanPolicy } from "@/lib/billing/studio-plans";
 import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 
 export const dynamic = "force-dynamic";
@@ -121,16 +122,38 @@ export const POST = requireWriterAccount(async (request, owner) => {
     if (body.action === "start") {
       const scheduleErr = validateScheduledTimestamp(body.scheduledFor);
       if (scheduleErr) return scheduleErr;
-      if (body.scheduledFor) {
-        const snap = await getStudioQuotaSnapshotForUser(owner);
-        if (snap.enforcementEnabled) {
-          const modCheck = checkStudioModuleAccess(snap.planTier, "editorial_planner");
-          if (!modCheck.allowed) {
-            return json({ code: "PLAN_UPGRADE_REQUIRED", error: modCheck.message, upgradeTarget: modCheck.requiredTier }, 403);
-          }
+      const ownerSnap = await getStudioQuotaSnapshotForUser(owner);
+      if (body.scheduledFor && ownerSnap.enforcementEnabled) {
+        const modCheck = checkStudioModuleAccess(ownerSnap.planTier, "editorial_planner");
+        if (!modCheck.allowed) {
+          return json({ code: "PLAN_UPGRADE_REQUIRED", error: modCheck.message, upgradeTarget: modCheck.requiredTier }, 403);
         }
       }
-      const project = normalizeBlogProjectState(body.project);
+      const tierPolicy = getStudioPlanPolicy(ownerSnap.planTier);
+      const rawProject = normalizeBlogProjectState(body.project);
+      const maxSecs = tierPolicy.limits.maxArticleSections;
+      const maxSubs = tierPolicy.limits.maxSubheadingsPerSection;
+      const clampedSections = rawProject.sections.length > maxSecs
+        ? [...rawProject.sections.slice(0, Math.max(1, maxSecs - 1)), rawProject.sections[rawProject.sections.length - 1]!]
+        : rawProject.sections;
+      const existingWs = rawProject.writerWorkspace;
+      const clampedTargetWords = existingWs?.targetWords
+        ? Math.max(600, Math.min(tierPolicy.limits.articleWordsMax, existingWs.targetWords))
+        : tierPolicy.limits.articleWordsMax;
+      const project = {
+        ...rawProject,
+        sections: clampedSections.map((sec) => ({
+          ...sec,
+          subHeadings: sec.subHeadings.slice(0, maxSubs),
+        })),
+        writerWorkspace: existingWs
+          ? {
+              ...existingWs,
+              planTier: ownerSnap.planTier,
+              targetWords: clampedTargetWords,
+            }
+          : undefined,
+      };
       if (!project.keywordCluster.primaryKeyword.trim() && !project.rawUserBriefOrSourceText.trim() && !project.sections.length) {
         return json({ error: "Add a keyword or brief before starting the article." }, 422);
       }
