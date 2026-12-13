@@ -27,6 +27,9 @@ interface ComparisonRow {
 const COMPARISON_ROWS: ComparisonRow[] = [
   { label: "Connected Websites / Brand Profiles", free: "1 site (200 URLs)", starter: "1 site (1,000 URLs)", pro: "3 sites (2,500 URLs)", agency: "15 sites (Unlimited)" },
   { label: "Content Writer (Full E-E-A-T Articles)", free: "2 / mo (renews)", starter: "10 / mo", pro: "25 / mo", agency: "75 / mo" },
+  { label: "Article Depth & Section Budget", free: "Up to 1,200w (4 sections)", starter: "Up to 2,000w (6 sections)", pro: "Up to 3,500w (9 sections)", agency: "Up to 4,500w+ (10 sections)" },
+  { label: "WordPress 1-Click Gutenberg + Media Upload", free: "1 site (Unlocked)", starter: "1 site (Unlocked)", pro: "3 sites (Unlocked)", agency: "15 sites (Unlocked)" },
+  { label: "Google Search Console Live Sync", free: "1 site (Top 5 queries)", starter: "1 site (Full Insights)", pro: "3 sites (Full Insights)", agency: "15 sites (Full Insights)" },
   { label: "AI Images & Infographic Studio", free: "6 visuals / mo", starter: "30 visuals / mo", pro: "75 visuals / mo", agency: "225 visuals / mo" },
   { label: "Article AI Inline Edits", free: "10 / mo", starter: "50 / mo", pro: "125 / mo", agency: "375 / mo" },
   { label: "Keyword Research & Topic Clusters", free: "1 run (Top 5 visible)", starter: "15 runs (Full + CSV)", pro: "35 runs (+ Queue)", agency: "125 runs (+ Bulk)" },
@@ -40,16 +43,16 @@ const COMPARISON_ROWS: ComparisonRow[] = [
 
 const PRICING_FAQS = [
   {
-    q: "Does the Free plan really renew every month?",
-    a: "Yes. Free accounts receive 2 complete articles, 6 AI visuals, 4 social posts across 2 chosen channels, 1 keyword run, and 15 Copilot messages every single month—no credit card required.",
+    q: "Does the Free plan really include WordPress publishing and Search Console?",
+    a: "Yes. Free accounts get 2 complete articles (up to 1,200 words & 4 focused sections each), 1-click WordPress Gutenberg publishing with auto-uploaded visuals, and Google Search Console connection (top 5 live queries/pages) on 1 website — renewing every month with no credit card.",
+  },
+  {
+    q: "How do article length and section budgets work across plans?",
+    a: "Every plan writes complete, publication-grade articles with a proper conclusion — never cut off mid-sentence. Free plans scope outlines to 1,000–1,200 words (up to 4 H2 sections), Starter unlocks 1,500–2,000 words (6 sections), Pro unlocks 2,200–3,500 words (9 sections), and Agency unlocks 3,000–4,500+ word pillar guides (10 sections).",
   },
   {
     q: "How are payments and global cards processed?",
     a: "All paid subscriptions are processed securely by Creem, our Merchant of Record, supporting global Visa/Mastercard debit & credit cards, Apple Pay, Google Pay, and automatic tax/VAT invoicing.",
-  },
-  {
-    q: "How do shared quotas work across multiple websites?",
-    a: "Your monthly article, visual, social, and audit allowances live in one shared account pool so you can allocate them freely across any of your connected websites or custom Brand Profiles.",
   },
   {
     q: "Can I cancel or request a refund?",
@@ -128,15 +131,16 @@ export function PricingPageClient() {
       <div className="mx-auto max-w-3xl text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-1 text-xs font-bold text-[#5271FF] dark:text-[#9aabff]">
           <Sparkles size={13} />
-          Transparent Action-Based Pricing · Zero Token Confusion
+          Transparent Action-Based Pricing · WordPress &amp; GSC Included Free
         </span>
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
           Simple Plans Built for Real{" "}
           <span className="text-[#5271FF]">Content Velocity</span>
         </h1>
         <p className="mt-4 text-base text-slate-600 dark:text-slate-300">
-          Start free with 2 complete articles renewing every month. Upgrade only when you need
-          full-channel distribution, Editorial Planner automation, AI SEO fixes, and multi-site scale.
+          Start free with 2 complete articles renewing every month, 1-click WordPress Gutenberg publishing,
+          and live Google Search Console sync. Upgrade when you need deeper 2,000–4,500+ word guides,
+          full GSC insights, Editorial Planner automation, and multi-site scale.
         </p>
 
         {/* Billing Toggle */}
@@ -233,7 +237,22 @@ export function PricingPageClient() {
                   <li className="flex items-center gap-2">
                     <Check size={14} className="shrink-0 text-emerald-500" />
                     <span>
-                      <strong>{plan.limits.articles}</strong> complete articles / month
+                      <strong>{plan.limits.articles}</strong> articles/mo · up to{" "}
+                      <strong>{plan.limits.articleWordsMax.toLocaleString()}w</strong> (
+                      {plan.limits.maxArticleSections} sections)
+                    </span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check size={14} className="shrink-0 text-emerald-500" />
+                    <span>
+                      <strong>WordPress 1-Click</strong> Gutenberg + Media Upload
+                    </span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check size={14} className="shrink-0 text-emerald-500" />
+                    <span>
+                      <strong>Search Console</strong>{" "}
+                      {plan.features.gscFullInsightsUnlocked ? "(Full Insights)" : "(Top 5 Live Queries)"}
                     </span>
                   </li>
                   <li className="flex items-center gap-2">
@@ -247,17 +266,6 @@ export function PricingPageClient() {
                     <span>
                       <strong>{plan.limits.socialChannelsMax}</strong> Social channels (
                       {plan.limits.socialPosts} posts)
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check size={14} className="shrink-0 text-emerald-500" />
-                    <span>
-                      <strong>
-                        {plan.limits.promptsVisibleCount < 0
-                          ? "All 650+"
-                          : plan.limits.promptsVisibleCount}
-                      </strong>{" "}
-                      Prompt Vault cards
                     </span>
                   </li>
                   <li className="flex items-center gap-2">

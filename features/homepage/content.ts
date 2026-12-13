@@ -3,14 +3,14 @@ export const homepage = {
   title:
     "AI Studio to Write Authority Content and Win SEO | Do It With AI",
   description:
-    "Meet the authority-first AI Studio built for 2027. Sync your Brand DNA to write E-E-A-T content that ranks on Google and earns AI citations. Start free.",
+    "Meet the authority-first AI Studio built for 2027. Sync your Brand DNA and Google Search Console, write E-E-A-T articles with inline visuals, and publish to WordPress in 1 click. Start free.",
   eyebrow: "AUTHORITY-FIRST AI CONTENT & SEO STUDIO",
   headline:
-    "Write, optimize, and rank high-authority content for Google and AI search.",
+    "Write, optimize, and publish high-authority content for Google and AI search.",
   heroDescription:
-    "Go beyond generic AI prompts. Connect your site and live search data to write E-E-A-T articles, run SEO audits, create visuals, and publish across 10+ channels.",
+    "Go beyond generic AI prompts. Connect your site, Google Search Console, and WordPress to write E-E-A-T articles with auto-uploaded visuals, run SEO audits, and distribute across 10+ channels.",
   closingDescription:
-    "Choose a focused SEO tool, launch the Flagship AI Content Writer, or build your own AI Tool & Blog website with complete manual control.",
+    "Start free with 2 monthly articles, 1-click WordPress Gutenberg publishing, and live Search Console sync — or explore 100+ free SEO tools.",
   featuredToolSlugs: [
     "meta-title-generator",
     "meta-description-generator",
@@ -26,14 +26,14 @@ export const homepage = {
   ],
   cards: [
     {
-      title: "Write SEO articles with inline visuals",
-      body: "Draft complete, human-reviewed articles in the Flagship AI Content Writer with real internal/external links, Infographic Studio, and 1-click social packs.",
+      title: "Write SEO articles & publish to WordPress in 1 click",
+      body: "Draft complete, human-reviewed articles with native Gutenberg blocks, auto-uploaded Featured Banners & infographics, verified links, and 1-click social packs.",
       href: "/ai-content-writer",
       action: "Open AI Content Writer",
     },
     {
-      title: "Run your all-in-one AI Content & SEO Studio",
-      body: "Connect your website once to audit pages, discover low-competition keywords, and organize briefs, articles, and social packs.",
+      title: "Sync Google Search Console & Brand DNA in Studio",
+      body: "Connect your website once to pull live Search Console queries, discover low-competition keywords, run SEO audits, and organize your entire editorial workflow.",
       href: "/studio",
       action: "Open Studio Free",
     },
