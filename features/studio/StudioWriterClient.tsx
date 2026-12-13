@@ -238,6 +238,7 @@ export default function StudioWriterClient() {
   const mode = params.get("mode");
   const articleId = params.get("articleId") || null;
   const from = params.get("from");
+  const subtopicsParam = params.get("subtopics") || "";
   const source = from === "keywords" || from === "planner" ? from : undefined;
   const backTarget = source ? studioOrigins[source] : { href: articleListUrl, label: "Articles" };
   const newArticleTopic = mode === "new" ? standaloneTopic(params.get("topic") || undefined) : "";
@@ -2262,6 +2263,63 @@ export default function StudioWriterClient() {
                   <span>Upgrade to {nextTierLabel}</span>
                 </Link>
               </div>
+            );
+          })()}
+
+          {/* Target Secondary Queries Checklist (from CSV Clustering / GSC Page Gaps) */}
+          {selected?.project && (() => {
+            const urlSubtopics = subtopicsParam
+              .split("|")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const secondaryList = Array.from(
+              new Set([
+                ...(selected.project.keywordCluster.secondaryKeywords || []),
+                ...urlSubtopics,
+              ]),
+            ).filter(Boolean);
+            if (secondaryList.length === 0) return null;
+            const draftHaystack = [
+              selected.project.metaPack.h1Title,
+              ...selected.project.sections.flatMap((sec) => [sec.h2Text, sec.bodyMarkdown]),
+              ...selected.project.faqs.flatMap((f) => [f.question, f.answer]),
+            ]
+              .join(" ")
+              .toLowerCase();
+            return (
+              <details
+                open
+                className="rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-3 text-xs shadow-xs dark:border-white/[0.08] dark:bg-[#131720]"
+              >
+                <summary className="cursor-pointer select-none font-semibold text-slate-800 dark:text-slate-100">
+                  Target Secondary Queries ({secondaryList.length}) — weave naturally into H2s &amp; FAQs
+                </summary>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {secondaryList.map((query) => {
+                    const covered = draftHaystack.includes(query.toLowerCase());
+                    return (
+                      <button
+                        key={query}
+                        type="button"
+                        title="Click to copy secondary query"
+                        onClick={() => void navigator.clipboard?.writeText(query)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                          covered
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                            : "border-slate-200 bg-slate-50 text-slate-700 hover:border-[#4F6BFF] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200"
+                        }`}
+                      >
+                        <CheckCircle2
+                          size={11}
+                          className={covered ? "text-emerald-500" : "text-slate-400"}
+                        />
+                        <span>{query}</span>
+                        <Copy size={10} className="opacity-60" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
             );
           })()}
 

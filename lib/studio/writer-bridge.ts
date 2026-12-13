@@ -39,6 +39,7 @@ function pickRelevantInternalLinks(
 export function buildStudioArticleBrief(params: {
   title: string;
   keyword: string;
+  secondaryKeywords?: string[];
   articleAngle?: string;
   customBrief?: string;
   site?: ConnectedStudioSite | null;
@@ -90,6 +91,11 @@ export function buildStudioArticleBrief(params: {
     ...(site?.authorAuthorityProfile?.voiceStance
       ? [`Preferred Editorial Stance: ${site.authorAuthorityProfile.voiceStance}`]
       : []),
+    ...(params.secondaryKeywords && params.secondaryKeywords.length > 0
+      ? [
+          `Target Secondary Queries (weave naturally into H2s and FAQs): ${params.secondaryKeywords.join(", ")}`,
+        ]
+      : []),
     ...(params.articleAngle
       ? [`Strategic Angle & Value Add: ${params.articleAngle}`]
       : []),
@@ -101,6 +107,7 @@ export function buildStudioArticleBrief(params: {
 
 export async function seedKeywordIntoWriterStudio(params: {
   keyword: string;
+  secondaryKeywords?: string[];
   suggestedTitle?: string;
   suggestedSlug?: string;
   articleAngle?: string;
@@ -131,9 +138,18 @@ export async function seedKeywordIntoWriterStudio(params: {
     category: "pillar-guide" as const,
   }));
 
+  const cleanSecondary = Array.from(
+    new Set(
+      (params.secondaryKeywords || [])
+        .map((q) => q.trim())
+        .filter((q) => q.length >= 2 && q.toLowerCase() !== cleanKw.toLowerCase()),
+    ),
+  ).slice(0, 15);
+
   const briefText = buildStudioArticleBrief({
     title,
     keyword: cleanKw,
+    secondaryKeywords: cleanSecondary,
     articleAngle: params.articleAngle,
     customBrief: params.customBrief,
     site,
@@ -149,6 +165,7 @@ export async function seedKeywordIntoWriterStudio(params: {
       keywordCluster: {
         ...base.keywordCluster,
         primaryKeyword: cleanKw,
+        secondaryKeywords: cleanSecondary,
         targetAudience:
           site?.audience || "Search-driven readers and practitioners",
         toneOfVoice: "Authoritative & Human",

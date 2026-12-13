@@ -97,6 +97,9 @@ export interface SavedKeywordItem {
   status: "backlog" | "planned" | "drafting" | "written" | "published";
   articleProjectId?: string;
   funnelStage?: "tofu" | "mofu" | "bofu";
+  secondaryKeywords?: string[];
+  brandFitScore?: number;
+  searchVolume?: number | null;
   articleAngle?: string;
   internalLinkTargets?: Array<{ url: string; title: string }>;
   cannibalizationStatus?: "clear" | "overlap-review" | "optimize-existing";

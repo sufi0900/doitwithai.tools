@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ExternalLink,
   FileSearch,
+  FileSpreadsheet,
   FileText,
   Loader2,
   Lock,
@@ -64,6 +65,11 @@ import {
   type StudioArticleEntry,
 } from "@/lib/studio/article-library";
 import QuotaUpgradeModal from "./QuotaUpgradeModal";
+import {
+  StudioCsvImportModal,
+  type AnalyzedKeywordIdeaClient,
+} from "./ui/StudioCsvImportModal";
+import { StudioGscPageGapsPanel } from "./ui/StudioGscPageGapsPanel";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import type { EditorialPlannerItem, PlannerClusterRole, SavedKeywordItem, StudioWorkspaceState } from "@/lib/studio/types";
 import {
@@ -108,6 +114,7 @@ export default function StudioKeywordsClient() {
   const [bulkInput, setBulkInput] = useState("");
   const [showAiDiscovery, setShowAiDiscovery] = useState(false);
   const [showManualAdd, setShowManualAdd] = useState(false);
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
   const [keywordSearch, setKeywordSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<
     "to-write" | "in-progress" | "completed" | "all"
@@ -717,6 +724,103 @@ export default function StudioKeywordsClient() {
     setShowManualAdd(false);
   };
 
+  const handleSaveCsvIdeas = async (ideas: AnalyzedKeywordIdeaClient[]) => {
+    if (ideas.length === 0) return;
+    const siteId = activeSite?.id || "general";
+    const nowIso = new Date().toISOString();
+    let addedKeywords: SavedKeywordItem[] = [];
+
+    saveStudioStateOptimistic((prev) => {
+      const existing = new Set(
+        prev.keywords
+          .filter((k) => k.siteId === siteId)
+          .map((k) => k.keyword.toLowerCase()),
+      );
+      const additions: SavedKeywordItem[] = [];
+      ideas.forEach((idea, idx) => {
+        const cleanKw = idea.keyword.trim().toLowerCase();
+        if (!cleanKw || existing.has(cleanKw)) return;
+        existing.add(cleanKw);
+        const mappedIntent: SavedKeywordItem["intent"] =
+          idea.intent === "commercial" ||
+          idea.intent === "transactional" ||
+          idea.intent === "informational"
+            ? idea.intent
+            : "informational";
+        const mappedFunnel: SavedKeywordItem["funnelStage"] =
+          idea.funnelStage === "BOFU"
+            ? "bofu"
+            : idea.funnelStage === "MOFU"
+              ? "mofu"
+              : "tofu";
+        additions.push({
+          id: `kw-csv-${Date.now()}-${idx}`,
+          siteId,
+          keyword: cleanKw,
+          clusterName: idea.clusterName || "CSV Import",
+          intent: mappedIntent,
+          kdEstimate: idea.kdEstimate ?? undefined,
+          suggestedTitle: idea.suggestedTitle,
+          suggestedSlug: idea.suggestedSlug,
+          funnelStage: mappedFunnel,
+          secondaryKeywords: idea.secondaryKeywords,
+          brandFitScore: idea.brandFitScore,
+          searchVolume: idea.searchVolume,
+          status: "backlog",
+          createdAtIso: nowIso,
+        });
+      });
+      addedKeywords = additions;
+      return {
+        ...prev,
+        keywords: [...additions, ...prev.keywords],
+      };
+    });
+
+    if (activeSite && addedKeywords.length > 0) {
+      await syncSiteToCloud(activeSite)
+        .then(({ cloudSiteId }) =>
+          cloudSiteId ? syncKeywordsToCloud(cloudSiteId, addedKeywords) : undefined,
+        )
+        .catch(() => {});
+    }
+    setDiscoveryNote(
+      `Saved ${addedKeywords.length} clustered keyword idea${addedKeywords.length === 1 ? "" : "s"} from CSV to New Ideas.`,
+    );
+  };
+
+  const handleAddSingleKeywordIdea = (rawKw: string) => {
+    const cleanKw = rawKw.replace(/\s+/g, " ").trim().toLowerCase();
+    if (cleanKw.length < 2) return;
+    const siteId = activeSite?.id || "general";
+    const nowIso = new Date().toISOString();
+    let created: SavedKeywordItem | null = null;
+    saveStudioStateOptimistic((prev) => {
+      const exists = prev.keywords.some(
+        (k) => k.siteId === siteId && k.keyword.toLowerCase() === cleanKw,
+      );
+      if (exists) return prev;
+      const meta = classifyManualKeyword(cleanKw);
+      created = {
+        id: `kw-gsc-${Date.now()}`,
+        siteId,
+        keyword: cleanKw,
+        ...meta,
+        status: "backlog",
+        createdAtIso: nowIso,
+      };
+      return { ...prev, keywords: [created, ...prev.keywords] };
+    });
+    if (activeSite && created) {
+      const itemToSync = created;
+      void syncSiteToCloud(activeSite)
+        .then(({ cloudSiteId }) =>
+          cloudSiteId ? syncKeywordsToCloud(cloudSiteId, [itemToSync]) : undefined,
+        )
+        .catch(() => {});
+    }
+  };
+
   const handleSendToWriter = async (item: SavedKeywordItem) => {
     if (liveQuota.isExhausted("article")) {
       const used = liveQuota.usedFor("article");
@@ -731,6 +835,7 @@ export default function StudioKeywordsClient() {
     try {
       const projectId = await seedKeywordIntoWriterStudio({
         keyword: item.keyword,
+        secondaryKeywords: item.secondaryKeywords,
         suggestedTitle: item.suggestedTitle,
         suggestedSlug: item.suggestedSlug,
         articleAngle: item.articleAngle,
@@ -910,6 +1015,18 @@ export default function StudioKeywordsClient() {
             >
               <Plus size={13} />
               <span>Manual Paste</span>
+            </button>
+            <button
+              type="button"
+              disabled={!activeSite}
+              onClick={() => {
+                setActiveTab("new-ideas");
+                setCsvModalOpen(true);
+              }}
+              className={STUDIO_TOKENS.secondaryBtn}
+            >
+              <FileSpreadsheet size={13} />
+              <span>Import CSV</span>
             </button>
             <button
               type="button"
@@ -1728,6 +1845,19 @@ export default function StudioKeywordsClient() {
         )
       ) : (
         <div className="space-y-4">
+          <StudioGscPageGapsPanel
+            siteId={activeSite?.id}
+            siteArticles={articles}
+            onAddNewIdea={handleAddSingleKeywordIdea}
+            onOpenInWriterWithSubtopics={(articleProjectId, missingQueries) => {
+              const qp = new URLSearchParams({ articleId: articleProjectId });
+              if (missingQueries.length > 0) {
+                qp.set("subtopics", missingQueries.slice(0, 6).join(" | "));
+              }
+              router.push(`/studio/writer?${qp.toString()}`);
+            }}
+          />
+
           <div className={`${STUDIO_TOKENS.card} p-5`}>
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
               Existing Page Keyword Gap &amp; Optimization Plans
@@ -2339,6 +2469,14 @@ export default function StudioKeywordsClient() {
           </div>
         );
       })()}
+
+      <StudioCsvImportModal
+        open={csvModalOpen}
+        onClose={() => setCsvModalOpen(false)}
+        siteId={activeSite?.id}
+        siteName={activeSite?.name}
+        onSaveIdeas={handleSaveCsvIdeas}
+      />
 
       {upgradeReason && (
         <QuotaUpgradeModal
