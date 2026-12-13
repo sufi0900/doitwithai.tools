@@ -87,15 +87,15 @@ const SOCIAL_PLATFORM_SUBLINKS: Array<{ channel: string; label: string }> = [
 
 const SIDEBAR_ITEMS: SidebarNavItem[] = [
   {
-    href: "/studio/keywords",
-    label: "Keyword Research",
-    icon: KeyRound,
-    group: "brand",
-  },
-  {
     href: "/studio/overview",
     label: "Overview & Brand DNA",
     icon: LayoutDashboard,
+    group: "brand",
+  },
+  {
+    href: "/studio/keywords",
+    label: "Keyword Research",
+    icon: KeyRound,
     group: "brand",
   },
   {
