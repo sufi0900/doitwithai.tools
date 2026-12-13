@@ -180,36 +180,20 @@ export function StudioModuleGate({
   children: React.ReactNode;
 }) {
   const { loading, isModuleLocked } = useStudioQuota();
+  const isLocked = !loading && isModuleLocked(module);
 
-  if (!loading && isModuleLocked(module)) {
-    return (
-      <div className="relative">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none opacity-25 blur-[5px] saturate-50"
-        >
-          <div className="grid gap-4 sm:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-32 rounded-2xl border border-slate-200 bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900/70"
-              />
-            ))}
-          </div>
-        </div>
-        <div className="mt-[-160px] flex justify-center pb-8">
-          <StudioUpgradeCard
-            variant="full-lock"
-            requiredTier="pro"
-            title={title}
-            description={description}
-            highlights={highlights}
-            className="w-full max-w-2xl"
-          />
-        </div>
-      </div>
-    );
-  }
-
-  return <>{children}</>;
+  return (
+    <div className="space-y-4">
+      {isLocked && (
+        <StudioUpgradeCard
+          variant="soft-gate"
+          requiredTier="pro"
+          title={`${title} (View-Only on Current Plan)`}
+          description={`${description} Any items you previously created remain fully visible and readable here—upgrade to Pro to run new generations or automated scheduling.`}
+          highlights={highlights}
+        />
+      )}
+      {children}
+    </div>
+  );
 }

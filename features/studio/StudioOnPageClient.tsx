@@ -1,5 +1,7 @@
 "use client";
 
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
+
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -26,6 +28,10 @@ const ONPAGE_DRAWER_TOOLS = [
 ];
 
 export default function StudioOnPageClient() {
+  const liveQuota = useStudioQuota();
+  const seoAiFixesLocked = !liveQuota.loading && liveQuota.isModuleLocked("seo_ai_fixes");
+  const resolvedSeoTier = seoAiFixesLocked ? "free" : liveQuota.planTier === "agency" ? "agency" : "pro_creator";
+
   const router = useRouter();
   const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
   const [initialAuditUrl, setInitialAuditUrl] = useState<string>("");
@@ -78,6 +84,8 @@ export default function StudioOnPageClient() {
         currentSectionPath="/studio/on-page"
       >
         <StudioOnPageV3Workspace
+          userTier={resolvedSeoTier}
+          billingEnforced={seoAiFixesLocked}
           connectedSiteUrl={activeSite?.url || ""}
           siteId={activeSite?.id}
           siteName={activeSite?.name}

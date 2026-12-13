@@ -57,8 +57,35 @@ interface QuotaApiPayload {
 }
 
 const STALE_TTL_MS = 10_000;
+const SESSION_CACHE_KEY = "doitwithai_studio_quota_cache_v1";
+const QUOTA_BROADCAST_CHANNEL = "doitwithai-studio-quota-sync";
 
-let cachedPayload: QuotaApiPayload | null = null;
+function readSessionQuotaCache(): QuotaApiPayload | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as QuotaApiPayload;
+    return parsed && parsed.authenticated ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionQuotaCache(payload: QuotaApiPayload | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (payload && payload.authenticated) {
+      window.sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(payload));
+    } else {
+      window.sessionStorage.removeItem(SESSION_CACHE_KEY);
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+let cachedPayload: QuotaApiPayload | null = readSessionQuotaCache();
 let lastFetchedAt = 0;
 let inflightRequest: Promise<QuotaApiPayload | null> | null = null;
 let globalListenersAttached = false;
@@ -93,9 +120,11 @@ async function fetchQuotaOnce(force = false): Promise<QuotaApiPayload | null> {
         if (data.authenticated) {
           cachedPayload = data;
           lastFetchedAt = Date.now();
-        } else if (!cachedPayload) {
+          writeSessionQuotaCache(data);
+        } else {
           cachedPayload = data;
           lastFetchedAt = 0;
+          writeSessionQuotaCache(null);
         }
         notifyListeners();
       }
@@ -123,11 +152,36 @@ function attachGlobalQuotaListeners() {
   window.addEventListener("focus", refreshIfStale);
   document.addEventListener("visibilitychange", refreshIfStale);
 
+  if (typeof BroadcastChannel !== "undefined") {
+    try {
+      const bc = new BroadcastChannel(QUOTA_BROADCAST_CHANNEL);
+      bc.onmessage = (event) => {
+        if (event?.data === "invalidate") {
+          cachedPayload = null;
+          lastFetchedAt = 0;
+          writeSessionQuotaCache(null);
+          void fetchQuotaOnce(true);
+        }
+      };
+    } catch {
+      // ignore BroadcastChannel failures
+    }
+  }
 }
 
 export function invalidateStudioQuotaCache() {
   cachedPayload = null;
   lastFetchedAt = 0;
+  writeSessionQuotaCache(null);
+  if (typeof BroadcastChannel !== "undefined") {
+    try {
+      const bc = new BroadcastChannel(QUOTA_BROADCAST_CHANNEL);
+      bc.postMessage("invalidate");
+      bc.close();
+    } catch {
+      // ignore
+    }
+  }
   void fetchQuotaOnce(true);
 }
 

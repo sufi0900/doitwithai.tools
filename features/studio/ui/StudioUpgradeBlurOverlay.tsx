@@ -25,7 +25,7 @@ export interface StudioUpgradeBlurOverlayProps {
 export function StudioUpgradeBlurOverlay({
   title,
   description,
-  ctaLabel = "Upgrade to Pro Creator",
+  ctaLabel = "Upgrade to Pro",
   ctaHref = "/pricing",
   badgeText = "Pro Feature",
   lockedCount,

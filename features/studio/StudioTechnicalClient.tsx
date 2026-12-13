@@ -1,5 +1,7 @@
 "use client";
 
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
+
 import React, { useEffect, useState } from "react";
 import {
   StudioPageCanvas,
@@ -26,6 +28,10 @@ const TECHNICAL_DRAWER_TOOLS = [
 ];
 
 export default function StudioTechnicalClient() {
+  const liveQuota = useStudioQuota();
+  const seoAiFixesLocked = !liveQuota.loading && liveQuota.isModuleLocked("seo_ai_fixes");
+  const resolvedSeoTier = seoAiFixesLocked ? "free" : liveQuota.planTier === "agency" ? "agency" : "pro_creator";
+
   const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
 
   useEffect(() => {
@@ -68,6 +74,8 @@ export default function StudioTechnicalClient() {
         currentSectionPath="/studio/technical"
       >
         <StudioTechnicalV3Workspace
+          userTier={resolvedSeoTier}
+          billingEnforced={seoAiFixesLocked}
           connectedSiteUrl={activeSite?.url || ""}
           siteId={activeSite?.id}
           sitemapUrls={activeSite?.sitemapUrls || []}
