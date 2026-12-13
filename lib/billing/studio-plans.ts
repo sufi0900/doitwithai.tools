@@ -38,6 +38,11 @@ export interface StudioPlanPolicy {
     maxSites: number;
     maxSitemapUrlsPerSite: number;
     articles: number;
+    maxArticleSections: number;
+    maxSubheadingsPerSection: number;
+    articleWordsMin: number;
+    articleWordsMax: number;
+    articleWordsSoftCeiling: number;
     visuals: number;
     inlineEdits: number;
     keywordRuns: number;
@@ -58,6 +63,9 @@ export interface StudioPlanPolicy {
     promptOneClickRun: boolean;
     promptCustomSaved: boolean;
     bulkWriterQueue: boolean;
+    wordpressDirectPublish: boolean;
+    gscConnectUnlocked: boolean;
+    gscFullInsightsUnlocked: boolean;
   };
   /** Internal safety caps (never shown to users as token counters) */
   guardrails: {
@@ -81,6 +89,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       maxSites: 1,
       maxSitemapUrlsPerSite: 200,
       articles: 2,
+      maxArticleSections: 4,
+      maxSubheadingsPerSection: 2,
+      articleWordsMin: 1000,
+      articleWordsMax: 1200,
+      articleWordsSoftCeiling: 1300,
       visuals: 6,
       inlineEdits: 10,
       keywordRuns: 1,
@@ -101,6 +114,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       promptOneClickRun: false,
       promptCustomSaved: false,
       bulkWriterQueue: false,
+      wordpressDirectPublish: true,
+      gscConnectUnlocked: true,
+      gscFullInsightsUnlocked: false,
     },
     guardrails: {
       softMonthlyCostUsd: 0.4,
@@ -121,6 +137,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       maxSites: 1,
       maxSitemapUrlsPerSite: 1000,
       articles: 10,
+      maxArticleSections: 6,
+      maxSubheadingsPerSection: 3,
+      articleWordsMin: 1500,
+      articleWordsMax: 2000,
+      articleWordsSoftCeiling: 2150,
       visuals: 30,
       inlineEdits: 50,
       keywordRuns: 15,
@@ -141,6 +162,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       promptOneClickRun: false,
       promptCustomSaved: false,
       bulkWriterQueue: false,
+      wordpressDirectPublish: true,
+      gscConnectUnlocked: true,
+      gscFullInsightsUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 2.5,
@@ -162,6 +186,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       maxSites: 3,
       maxSitemapUrlsPerSite: 2500,
       articles: 25,
+      maxArticleSections: 9,
+      maxSubheadingsPerSection: 4,
+      articleWordsMin: 2200,
+      articleWordsMax: 3500,
+      articleWordsSoftCeiling: 3700,
       visuals: 75,
       inlineEdits: 125,
       keywordRuns: 35,
@@ -182,6 +211,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       promptOneClickRun: true,
       promptCustomSaved: false,
       bulkWriterQueue: false,
+      wordpressDirectPublish: true,
+      gscConnectUnlocked: true,
+      gscFullInsightsUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 6.0,
@@ -202,6 +234,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       maxSites: 15,
       maxSitemapUrlsPerSite: -1,
       articles: 75,
+      maxArticleSections: 10,
+      maxSubheadingsPerSection: 5,
+      articleWordsMin: 3000,
+      articleWordsMax: 4500,
+      articleWordsSoftCeiling: 5000,
       visuals: 225,
       inlineEdits: 375,
       keywordRuns: 125,
@@ -222,6 +259,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       promptOneClickRun: true,
       promptCustomSaved: true,
       bulkWriterQueue: true,
+      wordpressDirectPublish: true,
+      gscConnectUnlocked: true,
+      gscFullInsightsUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 16.0,
@@ -242,6 +282,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       maxSites: -1,
       maxSitemapUrlsPerSite: -1,
       articles: -1,
+      maxArticleSections: 10,
+      maxSubheadingsPerSection: 5,
+      articleWordsMin: 3000,
+      articleWordsMax: 4500,
+      articleWordsSoftCeiling: 5000,
       visuals: -1,
       inlineEdits: -1,
       keywordRuns: -1,
@@ -262,6 +307,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       promptOneClickRun: true,
       promptCustomSaved: true,
       bulkWriterQueue: true,
+      wordpressDirectPublish: true,
+      gscConnectUnlocked: true,
+      gscFullInsightsUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 999,
