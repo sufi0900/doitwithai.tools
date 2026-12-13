@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   loadStudioArticleLibrary,
-  STUDIO_ARTICLES_CHANGED_EVENT,
+  subscribeStudioArticlesChanged,
 } from "@/lib/studio/article-library";
 import { loadStudioState, subscribeStudioState } from "@/lib/studio/store";
 
@@ -61,33 +61,19 @@ export default function StudioDynamicTitle() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const updateTitle = () => {
-      const normalizedPath = pathname.replace(/\/$/, "") || "/studio";
-      const baseTitle = ROUTE_TITLES[normalizedPath] || "Workspace";
+    let cancelled = false;
+    let runSeq = 0;
 
-      const articleId = (searchParams.get("articleId") || "").trim();
-      const topic = (searchParams.get("topic") || "").trim();
-      const keyword = (searchParams.get("keyword") || "").trim();
-      const channel = (searchParams.get("channel") || "").trim();
-      const targetUrl = (searchParams.get("url") || "").trim();
-
-      const studio = loadStudioState();
-      const activeSite =
-        studio.sites.find((s) => s.id === studio.activeSiteId) ||
-        studio.sites[0] ||
-        null;
-      const siteDomain = cleanDomain(activeSite?.url || activeSite?.name);
-
-      // Look up active article label when articleId is present
-      let articleLabel = "";
-      if (articleId) {
-        const articles = loadStudioArticleLibrary();
-        const found = articles.find((a) => a.projectId === articleId);
-        if (found) {
-          articleLabel = truncateLabel(found.primaryKeyword || found.title || "");
-        }
-      }
-
+    const applyTitle = (
+      normalizedPath: string,
+      baseTitle: string,
+      siteDomain: string,
+      articleLabel: string,
+      topic: string,
+      keyword: string,
+      channel: string,
+      targetUrl: string,
+    ) => {
       if (normalizedPath === "/studio/writer") {
         const subject = articleLabel || truncateLabel(topic || keyword);
         if (subject) {
@@ -155,13 +141,73 @@ export default function StudioDynamicTitle() {
           : `${baseTitle} | ${BRAND_SUFFIX}`;
     };
 
+    const updateTitle = () => {
+      const currentRun = ++runSeq;
+      const normalizedPath = pathname.replace(/\/$/, "") || "/studio";
+      const baseTitle = ROUTE_TITLES[normalizedPath] || "Workspace";
+
+      const articleId = (searchParams?.get("articleId") || "").trim();
+      const topic = (searchParams?.get("topic") || "").trim();
+      const keyword = (searchParams?.get("keyword") || "").trim();
+      const channel = (searchParams?.get("channel") || "").trim();
+      const targetUrl = (searchParams?.get("url") || "").trim();
+
+      const studio = loadStudioState();
+      const activeSite =
+        studio.sites.find((s) => s.id === studio.activeSiteId) ||
+        studio.sites[0] ||
+        null;
+      const siteDomain = cleanDomain(activeSite?.url || activeSite?.name);
+
+      applyTitle(
+        normalizedPath,
+        baseTitle,
+        siteDomain,
+        "",
+        topic,
+        keyword,
+        channel,
+        targetUrl,
+      );
+
+      if (articleId) {
+        void loadStudioArticleLibrary(activeSite, studio.sites, {
+          includeTrashed: true,
+        })
+          .then((articles) => {
+            if (cancelled || currentRun !== runSeq) return;
+            const found = articles.find((a) => a.projectId === articleId);
+            if (!found) return;
+            const articleLabel = truncateLabel(
+              found.primaryKeyword || found.title || "",
+            );
+            if (articleLabel) {
+              applyTitle(
+                normalizedPath,
+                baseTitle,
+                siteDomain,
+                articleLabel,
+                topic,
+                keyword,
+                channel,
+                targetUrl,
+              );
+            }
+          })
+          .catch(() => {
+            /* ignore IndexedDB lookup failures */
+          });
+      }
+    };
+
     updateTitle();
 
     const unsubStore = subscribeStudioState(updateTitle);
-    window.addEventListener(STUDIO_ARTICLES_CHANGED_EVENT, updateTitle);
+    const unsubArticles = subscribeStudioArticlesChanged(updateTitle);
     return () => {
+      cancelled = true;
       unsubStore();
-      window.removeEventListener(STUDIO_ARTICLES_CHANGED_EVENT, updateTitle);
+      unsubArticles();
     };
   }, [pathname, searchParams]);
 
