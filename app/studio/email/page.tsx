@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import React, { Suspense } from "react";
 import StudioEmailClient from "@/features/studio/StudioEmailClient";
 import { StudioModuleGate } from "@/features/studio/ui/StudioUpgradeCard";
+
+export const metadata: Metadata = {
+  title: "Email Newsletter Studio",
+  description: "Transform published articles into high-open-rate email newsletters with A/B subject lines and preview text.",
+};
 
 export default function StudioEmailPage() {
   return (

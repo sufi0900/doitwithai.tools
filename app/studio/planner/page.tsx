@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import StudioPlannerClient from "@/features/studio/StudioPlannerClient";
 import { StudioModuleGate } from "@/features/studio/ui/StudioUpgradeCard";
+
+export const metadata: Metadata = {
+  title: "Editorial Planner & Schedule",
+  description: "Plan multi-month publishing schedules, auto-space topic clusters, and track content velocity.",
+};
 
 export default function StudioPlannerPage() {
   return (
