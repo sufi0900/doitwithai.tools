@@ -171,7 +171,7 @@ export default function Hero() {
       aria-describedby="hero-description"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="hero-section hero-animations-active relative z-10 flex min-h-[640px] items-center overflow-hidden border-b border-slate-200/90 bg-gradient-to-b from-[#F8FAFF] via-[#F4F7FF] to-[#EEF2FF]/80 pt-24 pb-24 sm:pt-28 sm:pb-28 lg:min-h-[690px] lg:pt-32 lg:pb-32 dark:border-slate-800/80 dark:bg-none dark:bg-[#090F1E]"
+      className="hero-section hero-animations-active relative z-10 flex min-h-[750px] items-center overflow-hidden border-b border-slate-200/90 bg-gradient-to-b from-[#F8FAFF] via-[#F4F7FF] to-[#EEF2FF]/80 pt-24 pb-36 sm:pt-28 sm:pb-40 lg:min-h-[820px] lg:pt-32 lg:pb-44 dark:border-slate-800/80 dark:bg-none dark:bg-[#090F1E]"
     >
       {/* Modern Architectural AI Studio Gradient Mesh */}
       <div

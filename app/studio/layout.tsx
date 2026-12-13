@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import StudioShell from "@/features/studio/StudioShell";
+import StudioDynamicTitle from "@/features/studio/StudioDynamicTitle";
 import styles from "@/features/studio/studio-shell.module.css";
 
 export const metadata: Metadata = {
@@ -25,6 +26,9 @@ export const metadata: Metadata = {
 export default function StudioLayout({ children }: { children: ReactNode }) {
   return (
     <div className={styles.viewport}>
+      <Suspense fallback={null}>
+        <StudioDynamicTitle />
+      </Suspense>
       <StudioShell>{children}</StudioShell>
     </div>
   );
