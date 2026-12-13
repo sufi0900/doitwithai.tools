@@ -1,6 +1,7 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { checkStudioModuleAccess, consumeStudioQuotaOrReject, enforceSocialChannelAllowance, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 import { studioErrorResponse } from "@/lib/studio/security-guard.server";
+import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -777,6 +778,18 @@ export async function POST(request: Request) {
     }
 
     const input = requestSchema.parse(await request.json());
+
+    const moderation = moderateStudioInput({
+      texts: [input.title, input.primaryKeyword, input.summary, input.angleNote],
+      route: "/api/studio/social-generate",
+      userId: auth.userId,
+    });
+    if (!moderation.allowed) {
+      return NextResponse.json(
+        { ok: false, code: moderation.code, error: moderation.message },
+        { status: 422 },
+      );
+    }
 
     if (input.platform === "Email") {
       const snap = await getStudioQuotaSnapshotForUser(auth.userId);
