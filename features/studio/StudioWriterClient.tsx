@@ -106,7 +106,7 @@ import {
 } from "@/lib/studio/store";
 import type { StudioWorkspaceState } from "@/lib/studio/types";
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
-import { cmsArticleHtml } from "@/features/writer-workspace/assets";
+import { publishProjectToWordPressGutenberg, type WordPressPublishV2Result } from "./wordpress-publish-client";
 import {
   WordPressQuickConnectForm,
   type StudioSiteIntegration,
@@ -920,12 +920,19 @@ export default function StudioWriterClient() {
   const [wpPublishStatus, setWpPublishStatus] = useState<"draft" | "publish">("draft");
   const [wpSelectedCategories, setWpSelectedCategories] = useState<number[]>([]);
   const [wpPublishing, setWpPublishing] = useState(false);
+  const [wpProgress, setWpProgress] = useState("");
   const [wpError, setWpError] = useState("");
-  const [wpResult, setWpResult] = useState<{
-    postUrl?: string;
-    editUrl?: string;
-    status?: string;
-  } | null>(null);
+  const [wpCopiedField, setWpCopiedField] = useState<string | null>(null);
+  const [wpResult, setWpResult] = useState<WordPressPublishV2Result | null>(null);
+
+  const handleCopyWpField = (field: string, value: string) => {
+    if (!value) return;
+    void navigator.clipboard?.writeText(value);
+    setWpCopiedField(field);
+    setTimeout(() => {
+      setWpCopiedField((prev) => (prev === field ? null : prev));
+    }, 1800);
+  };
 
   const handleOpenWpModal = async () => {
     setWpModalOpen(true);
@@ -959,59 +966,34 @@ export default function StudioWriterClient() {
   const handlePublishToWordPress = async () => {
     if (!activeSite?.id || !selected?.project || wpPublishing) return;
     setWpPublishing(true);
+    setWpProgress("Preparing Gutenberg blocks & visuals...");
     setWpError("");
     setWpResult(null);
     try {
       const latestProject =
         (await loadBlogProjectById(selected.id).catch(() => null)) ??
         selected.project;
-      const contentHtml = cmsArticleHtml(latestProject);
-      const title =
-        latestProject.metaPack.h1Title ||
-        latestProject.metaPack.metaTitle ||
-        latestProject.projectTitle ||
-        latestProject.keywordCluster.primaryKeyword ||
-        "Untitled Article";
-      const res = await authorizedWebsiteFetch(
-        "/api/studio/integrations/wordpress/publish",
-        {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            siteId: activeSite.id,
-            title,
-            contentHtml,
-            excerpt: latestProject.metaPack.metaDescription || undefined,
-            slug: latestProject.metaPack.urlSlug || undefined,
-            status: wpPublishStatus,
-            categories:
-              wpSelectedCategories.length > 0 ? wpSelectedCategories : undefined,
-          }),
-        },
-      );
-      const data = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        error?: string;
-        postUrl?: string;
-        editUrl?: string;
-        status?: string;
-      };
-      if (!res.ok || !data.ok) {
+      const result = await publishProjectToWordPressGutenberg({
+        siteId: activeSite.id,
+        project: latestProject,
+        status: wpPublishStatus,
+        categories:
+          wpSelectedCategories.length > 0 ? wpSelectedCategories : undefined,
+        onProgress: (label) => setWpProgress(label),
+      });
+      if (!result.ok) {
         setWpError(
-          data.error || "Could not publish article to WordPress. Please try again.",
+          result.error ||
+            "Could not publish article to WordPress. Please try again.",
         );
         return;
       }
-      setWpResult({
-        postUrl: data.postUrl,
-        editUrl: data.editUrl,
-        status: data.status,
-      });
+      setWpResult(result);
     } catch {
       setWpError("Network error while publishing to WordPress.");
     } finally {
       setWpPublishing(false);
+      setWpProgress("");
     }
   };
 
@@ -2484,14 +2466,27 @@ export default function StudioWriterClient() {
                   </p>
                 )}
 
+                {wpPublishing && wpProgress && (
+                  <div className="flex items-center gap-2 rounded-xl border border-[#4F6BFF]/25 bg-[#4F6BFF]/8 px-3 py-2 text-xs text-[#3B5BDB] dark:text-[#9CB0FF]">
+                    <Loader2 size={13} className="shrink-0 animate-spin" />
+                    <span>{wpProgress}</span>
+                  </div>
+                )}
+
                 {wpResult && (
-                  <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-200">
-                    <p className="flex items-center gap-1.5 font-semibold">
-                      <CheckCircle2 size={14} />
-                      <span>
-                        Sent to WordPress ({wpResult.status || wpPublishStatus})
+                  <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="flex items-center gap-1.5 font-semibold">
+                        <CheckCircle2 size={14} />
+                        <span>
+                          Sent to WordPress ({wpResult.status || wpPublishStatus})
+                        </span>
+                      </p>
+                      <span className="rounded-full bg-emerald-600/15 px-2 py-0.5 text-[11px] font-medium">
+                        {wpResult.featuredUploaded ? "Featured Banner + " : ""}
+                        {wpResult.visualsUploaded} visual{wpResult.visualsUploaded === 1 ? "" : "s"} uploaded
                       </span>
-                    </p>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {wpResult.editUrl && (
                         <a
@@ -2516,6 +2511,41 @@ export default function StudioWriterClient() {
                         </a>
                       )}
                     </div>
+                    <div className="space-y-1.5 border-t border-emerald-600/20 pt-2">
+                      <p className="text-[11px] font-medium opacity-85">
+                        SEO Meta &amp; Schema (1-click copy for Yoast / RankMath if needed)
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyWpField("metaTitle", wpResult.metaTitle)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-600/25 bg-white/80 px-2 py-1 text-[11px] font-medium text-emerald-800 hover:bg-white dark:bg-emerald-950/50 dark:text-emerald-100"
+                        >
+                          <Copy size={11} />
+                          <span>{wpCopiedField === "metaTitle" ? "Copied Title" : "Copy Meta Title"}</span>
+                        </button>
+                        {wpResult.metaDescription && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyWpField("metaDesc", wpResult.metaDescription)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-600/25 bg-white/80 px-2 py-1 text-[11px] font-medium text-emerald-800 hover:bg-white dark:bg-emerald-950/50 dark:text-emerald-100"
+                          >
+                            <Copy size={11} />
+                            <span>{wpCopiedField === "metaDesc" ? "Copied Description" : "Copy Meta Description"}</span>
+                          </button>
+                        )}
+                        {wpResult.faqSchemaJsonLd && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyWpField("schema", wpResult.faqSchemaJsonLd)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-600/25 bg-white/80 px-2 py-1 text-[11px] font-medium text-emerald-800 hover:bg-white dark:bg-emerald-950/50 dark:text-emerald-100"
+                          >
+                            <Copy size={11} />
+                            <span>{wpCopiedField === "schema" ? "Copied JSON-LD" : "Copy FAQ JSON-LD"}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -2534,7 +2564,7 @@ export default function StudioWriterClient() {
                     className={STUDIO_TOKENS.primaryBtn}
                   >
                     {wpPublishing && <Loader2 size={13} className="animate-spin" />}
-                    <span>{wpPublishing ? "Sending..." : "Send to WordPress"}</span>
+                    <span>{wpPublishing ? "Publishing..." : "Send to WordPress"}</span>
                   </button>
                 </div>
               </div>
