@@ -29,12 +29,12 @@ export const PLATFORM_UPDATES_DEC_2026_META = {
     "Platform Updates, Admin Studio Telemetry, AI Evals, Studio UX & 121-Tool Ecosystem Log (Dec 4–12, 2026)",
   subtitle:
     "Sprints 20–37 shipped across preview & Studio Admin: Platform-scoped Social Studio pre-generation, Keyword-to-Social multi-platform generator with per-platform locks & 3-dot row menu, cross-bundle WAE telemetry attribution fix + Admin Console per-platform Social & Public Tools tables, Complete 121/121 standalone tool design & SEO/AEO/GEO upgrade, standalone Studio Admin console redesign with 4-level Cloudflare Analytics Engine V2 telemetry, privacy-safe AI Agent evaluations + 👍/👎 feedback & opt-out governance, Studio Keywords/On-Page deep-links & Social Studio render guards, Homepage HomeJourney + Prompt Vault showcase, Custom Workspaces, 7-day Trash, Smart Scheduling, Internal Linking V2, Writer V4, and ~250 MB R2 CDN offload.",
-  lastUpdated: "2026-12-12",
+  lastUpdated: "2026-12-13",
   branch: "codex/infographic-studio-redesign",
   productionBranchPolicy: "production-cloudflare untouched",
   docPath: "docs/PLATFORM_UPDATES_LOG_DEC_2026.md",
   kpis: [
-    { label: "Sprints Shipped", value: "Sprints 20–37", note: "Dec 4 – Dec 12, 2026" },
+    { label: "Sprints Shipped", value: "Sprints 20–38", note: "Dec 4 – Dec 13, 2026" },
     { label: "Standalone Tools Upgraded", value: "121 / 121", note: "116 full + 5 redirects · 100% done" },
     { label: "Admin Telemetry & AI QA", value: "4-Level + Evals", note: "WAE V2 · 👍/👎 feedback · opt-out" },
     { label: "Scale & Infrastructure", value: "10K+ / 250 MB", note: "Postgres GIN FTS · R2 CDN · DO Alarms" },
@@ -42,6 +42,33 @@ export const PLATFORM_UPDATES_DEC_2026_META = {
 };
 
 export const DEC_2026_SPRINTS: Dec2026SprintItem[] = [
+  {
+    sprintNumber: 38,
+    date: "2026-12-13",
+    title:
+      "Legal Compliance Pages, Paddle Customer Portal, Content Moderation Guard & Founder Playbook",
+    category: "Compliance, Billing UX & AI Safety",
+    status: "Completed & Live",
+    summary:
+      "Rewrote /terms-and-conditions, /privacy, and /refund-policy for Paddle Merchant of Record & GDPR/CCPA readiness, added 1-click Paddle Customer Portal billing/invoice management on /studio/usage, linked /refund-policy in site footer, wired pre-flight content moderation across core Studio AI routes, and documented the full Founder Compliance Playbook.",
+    highlights: [
+      "Paddle MoR & GDPR/CCPA Legal Suite: Rewrote Terms of Service (solo founder Sufian Mustafa, Paddle MoR, Acceptable Use Policy, AI output disclaimer, DMCA notice), Privacy Policy (Workspace Contract Storage vs. 30-day opt-out AI Quality Debugging logs, no foundational model training, full sub-processor list, transactional vs. opt-in marketing email rules), and Refund Policy (14-day window + Customer Portal).",
+      "1-Click Paddle Customer Portal: Added POST /api/billing/portal + Manage Billing & Invoices button on /studio/usage so paid users can download PDF invoices, update payment cards, and self-cancel subscriptions.",
+      "Pre-Flight Content Moderation Guard: Added lib/safety/content-moderation.server.ts wired before quota consumption into /api/studio/copilot, /api/studio/social-generate, /api/studio/discover-keywords, and /api/writer-workspace/jobs (HTTP 422 without charging quota), plus Terms/Privacy notice on AuthPageClient and full Founder Playbook in docs/FOUNDER_COMPLIANCE_LEGAL_AND_BILLING_PLAYBOOK.md.",
+    ],
+    commits: ["codex/infographic-studio-redesign (Sprint 38)"],
+    filesTouched: [
+      "app/terms-and-conditions/page.jsx",
+      "app/privacy/page.jsx",
+      "app/refund-policy/page.tsx",
+      "components/Footer/index.tsx",
+      "features/studio/AuthPageClient.tsx",
+      "app/api/billing/portal/route.ts",
+      "features/studio/StudioUsageClient.tsx",
+      "lib/safety/content-moderation.server.ts",
+      "docs/FOUNDER_COMPLIANCE_LEGAL_AND_BILLING_PLAYBOOK.md",
+    ],
+  },
   {
     sprintNumber: 37,
     date: "2026-12-12",
@@ -443,6 +470,14 @@ export const DEC_2026_SPRINTS: Dec2026SprintItem[] = [
 ];
 
 export const DEC_2026_DECISIONS: Dec2026DecisionItem[] = [
+  {
+    date: "2026-12-13",
+    area: "Founder Compliance, Paddle MoR, GDPR & AI Safety",
+    decision:
+      "Lock 4-layer compliance architecture: Paddle MoR + Customer Portal (/api/billing/portal), solo founder legal identity (Sufian Mustafa) strictly separated from marketing copy, Workspace Contract Storage vs. 30-day opt-out AI Quality Debugging logs (zero foundational model training), transactional-only signup emails (strict opt-in for marketing), and pre-flight backend AUP moderation before quota charges.",
+    rationale:
+      "Satisfies Paddle Domain Review & <0.65% chargeback hygiene, aligns with GDPR/EDPB Opinion 28/2024 and UK PECR email rules, protects against illegal user-generated content without charging quotas on blocked prompts, and keeps legal pages cleanly transferable if Stripe is ever added later. Full reference in docs/FOUNDER_COMPLIANCE_LEGAL_AND_BILLING_PLAYBOOK.md.",
+  },
   {
     date: "2026-12-13",
     area: "Public SaaS Copywriting Standard (Zero Internal Jargon)",
