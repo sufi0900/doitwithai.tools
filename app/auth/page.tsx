@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import AuthPageClient from "@/features/studio/AuthPageClient";
 
 export const metadata: Metadata = {
-  title: "Sign In to Studio | DoItWithAI.tools",
+  title: "Sign In or Create Free Account | Do It With AI Studio",
   description:
-    "Access your unified DIY AI SEO, Content Writer, Keyword Backlog, and Tool/Blog Website Builder Studio.",
+    "Sign in or create your free Do It With AI Studio account for E-E-A-T content writing, keyword clustering, SEO audits, and 10-channel social distribution.",
   robots: {
     index: false,
     follow: false,

@@ -32,16 +32,16 @@ export const homepage = {
       action: "Open AI Content Writer",
     },
     {
-      title: "Run your all-in-one DIY SEO Studio",
+      title: "Run your all-in-one AI Content & SEO Studio",
       body: "Connect your website once to audit pages, discover low-competition keywords, and organize briefs, articles, and social packs.",
       href: "/studio",
-      action: "Open My DIY Studio",
+      action: "Open Studio Free",
     },
     {
-      title: "Audit & optimize with 90+ DIY SEO tools",
+      title: "Audit & optimize with 100+ free AI SEO tools",
       body: "Check SERP pixel widths, cluster keywords, validate JSON-LD schema, and copy 650+ structured prompts built for everyday SEO work.",
       href: "/tools",
-      action: "Browse 90+ SEO Tools",
+      action: "Browse 100+ SEO Tools",
     },
   ],
 };

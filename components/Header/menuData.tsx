@@ -38,7 +38,7 @@ const menuData: Menu[] = [
       },
       {
         id: 120,
-        title: "✦ My DIY Studio (/studio)",
+        title: "✦ Open Studio (/studio)",
         path: "/studio",
         newTab: false,
       },

@@ -27,7 +27,25 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  robots: { index: true, follow: true },
+  keywords: [
+    "AI SEO Studio Features",
+    "E-E-A-T Content Writer",
+    "Brand DNA Sitemap Sync",
+    "Cannibalization-Free Keyword Research",
+    "10-Channel Social Distribution Studio",
+    "On-Page Technical Off-Page SEO Workbenches",
+    "Do It With AI Studio",
+  ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   alternates: { canonical: pageUrl },
   openGraph: {
     title,

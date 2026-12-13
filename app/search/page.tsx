@@ -5,7 +5,7 @@ import SearchPageClient from "./SearchPageClient";
 export const metadata: Metadata = {
   title: "Search Tools, Studio, Articles & Free Resources | Do It With AI Tools",
   description:
-    "Search across 90+ AI & SEO tools, My DIY Studio workbenches, SEO/AEO/GEO guides, prompt packs, and free downloadable AI resources.",
+    "Search across 100+ AI & SEO tools, Do It With AI Studio workbenches, SEO/AEO/GEO guides, prompt packs, and free downloadable AI resources.",
   alternates: {
     canonical: "https://doitwithai.tools/search",
   },

@@ -29,14 +29,32 @@ import s from "@/features/writer-landing/writer-landing.module.css";
 export const revalidate = 3600;
 
 const pageUrl = "https://doitwithai.tools/ai-content-writer";
-const title = "AI SEO Content Writer for Google E-E-A-T & Human-Backed Authority | Do It With AI";
+const title = "AI SEO Content Writer for Google E-E-A-T & AI Search Visibility | Do It With AI";
 const description =
   "Draft E-E-A-T-ready SEO articles—not generic AI text. Built-in internal linking, authoritative external citations, native-language Author Prompts, and live E-E-A-T scoring free.";
 
 export const metadata: Metadata = {
   title,
   description,
-  robots: { index: true, follow: true },
+  keywords: [
+    "AI SEO Content Writer",
+    "Google E-E-A-T Content Writer",
+    "AI Search Visibility",
+    "AEO Content Optimization",
+    "GEO AI Writing Tool",
+    "Automated Internal Linking",
+    "Do It With AI Studio",
+  ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   alternates: { canonical: pageUrl },
   openGraph: {
     title,
@@ -120,13 +138,37 @@ function WriterSchema() {
         url: pageUrl,
         description,
         applicationCategory: "BusinessApplication",
+        applicationSubCategory: "AI SEO Content Writing Software",
         operatingSystem: "Web browser",
+        featureList: [
+          "Live XML Sitemap Internal Linking",
+          "Verified Authoritative External Citations",
+          "4-Pillar Google E-E-A-T & AEO Live Scoring",
+          "Brand DNA & Native-Language Author Prompts",
+          "Inline Article AI Diff Editor & Custom Visual Studio",
+          "50+ Publishing Languages with RTL Support",
+        ],
         offers: {
           "@type": "Offer",
           name: "Free AI Content Writer Studio",
           url: pageUrl,
           price: 0,
           priceCurrency: "USD",
+        },
+      },
+      {
+        "@type": "WebPage",
+        "@id": pageUrl + "#webpage",
+        url: pageUrl,
+        name: title,
+        description,
+        isPartOf: { "@id": "https://doitwithai.tools/#website" },
+        breadcrumb: { "@id": pageUrl + "#breadcrumbs" },
+        inLanguage: "en-US",
+        dateModified: "2026-12-13",
+        speakable: {
+          "@type": "SpeakableSpecification",
+          cssSelector: ["#writer-title"],
         },
       },
       {
@@ -173,7 +215,7 @@ export default function AiContentWriterPage() {
           <div className={s.heroBody}>
             <h1 id="writer-title">
               AI Content Writer Built for{" "}
-              <span className={s.heroBrandAccent}>Google E-E-A-T &amp; Real Authority</span>
+              <span className={s.heroBrandAccent}>Google E-E-A-T &amp; AI Search Visibility</span>
             </h1>
             <p>
               Automatically weaves sitemap internal links, authoritative external citations, and

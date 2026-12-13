@@ -10,6 +10,25 @@ export const metadata: Metadata = {
   title:
     "Free AI SEO, Content Writing & Digital Marketing Tools | Do It With AI Tools",
   description: `Explore ${tools.length}+ free AI tools for SEO, keyword research, content writing, technical schema, and social media marketing. Built for practical workflows and human review.`,
+  keywords: [
+    "Free AI SEO Tools",
+    "AI Content Writing Tools",
+    "Keyword Clustering Tool",
+    "Schema Markup Generator",
+    "AEO GEO Readiness Checker",
+    "Core Web Vitals Checker",
+    "Do It With AI Tools",
+  ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   alternates: { canonical: "https://doitwithai.tools/tools" },
   openGraph: {
     title: "Free AI SEO, Content Writing & Digital Marketing Tools",
@@ -17,6 +36,14 @@ export const metadata: Metadata = {
       "Practical AI tools for On-Page SEO, Technical SEO, Content Writing, Keyword Research, and Social Media workflows.",
     url: "https://doitwithai.tools/tools",
     type: "website",
+    images: ["https://doitwithai.tools/ogimage.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Free AI SEO, Content Writing & Digital Marketing Tools",
+    description:
+      "Practical AI tools for On-Page SEO, Technical SEO, Content Writing, Keyword Research, and Social Media workflows.",
+    images: ["https://doitwithai.tools/ogimage.png"],
   },
 };
 
@@ -44,6 +71,14 @@ export default function ToolsPage() {
     "@context": "https://schema.org",
     "@graph": [
       collectionSchema("AI & Productivity Tools Directory", "/tools", tools),
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://doitwithai.tools/tools#breadcrumbs",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "https://doitwithai.tools/" },
+          { "@type": "ListItem", position: 2, name: "Free AI & SEO Tools", item: "https://doitwithai.tools/tools" },
+        ],
+      },
       {
         "@type": "FAQPage",
         "@id": "https://doitwithai.tools/tools#faq",
@@ -139,7 +174,7 @@ export default function ToolsPage() {
                   href="/studio"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#4361EE] sm:text-sm"
                 >
-                  Open My DIY Studio
+                  Open Studio Free
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
