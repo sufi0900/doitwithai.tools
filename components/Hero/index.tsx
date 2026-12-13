@@ -171,7 +171,7 @@ export default function Hero() {
       aria-describedby="hero-description"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="hero-section hero-animations-active relative z-10 overflow-hidden border-b border-slate-200/90 bg-gradient-to-b from-[#F8FAFF] via-[#F4F7FF] to-[#EEF2FF]/80 pt-24 pb-16 sm:pt-28 sm:pb-20 lg:pt-32 lg:pb-24 dark:border-slate-800/80 dark:bg-none dark:bg-[#090F1E]"
+      className="hero-section hero-animations-active relative z-10 overflow-hidden border-b border-slate-200/90 bg-gradient-to-b from-[#F8FAFF] via-[#F4F7FF] to-[#EEF2FF]/80 pt-24 pb-20 sm:pt-28 sm:pb-24 lg:pt-32 lg:pb-28 dark:border-slate-800/80 dark:bg-none dark:bg-[#090F1E]"
     >
       {/* Modern Architectural AI Studio Gradient Mesh */}
       <div
@@ -179,13 +179,13 @@ export default function Hero() {
         className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_70%_55%_at_82%_12%,rgba(82,113,255,0.16),transparent_62%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(56,189,248,0.12),transparent_60%)] dark:bg-[radial-gradient(ellipse_70%_55%_at_82%_12%,rgba(82,113,255,0.24),transparent_62%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(56,189,248,0.14),transparent_60%)]"
       />
 
-      {/* Full Multi-Panel 3D Studio Dashboard Mockup Behind Hero Content */}
+      {/* Full Interactive Multi-Panel 3D Studio Dashboard Behind Hero Content */}
       <HeroStudioBackdrop3D motionAllowed={motionAllowed} />
 
-      {/* Soft Contrast Veil Protecting Foreground Headline & CTAs in Light & Dark Mode */}
+      {/* Soft Contrast Veil Protecting Foreground Headline & CTAs (pointer-events-none so backdrop clicks pass through) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_58%_58%_at_26%_46%,rgba(248,250,255,0.88)_0%,rgba(248,250,255,0.62)_48%,transparent_80%)] dark:bg-[radial-gradient(ellipse_58%_58%_at_26%_46%,rgba(9,15,30,0.88)_0%,rgba(9,15,30,0.6)_48%,transparent_80%)]"
+        className="pointer-events-none absolute inset-0 z-[2] bg-[radial-gradient(ellipse_54%_54%_at_25%_44%,rgba(248,250,255,0.84)_0%,rgba(248,250,255,0.52)_48%,transparent_76%)] dark:bg-[radial-gradient(ellipse_54%_54%_at_25%_44%,rgba(9,15,30,0.84)_0%,rgba(9,15,30,0.52)_48%,transparent_76%)]"
       />
 
       {/* Subtle Ambient AI Data-Stream Curves Behind Foreground Content */}
@@ -194,7 +194,7 @@ export default function Hero() {
         viewBox="0 0 1440 580"
         fill="none"
         preserveAspectRatio="xMidYMid slice"
-        className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-[0.3] transition-transform duration-500 ease-out dark:opacity-[0.42] motion-reduce:opacity-20"
+        className="pointer-events-none absolute inset-0 z-[2] h-full w-full opacity-[0.28] transition-transform duration-500 ease-out dark:opacity-[0.4] motion-reduce:opacity-20"
         style={{
           transform: motionAllowed
             ? "translate3d(calc(var(--hero-px, 0) * 4px), calc(var(--hero-py, 0) * 3px), 0)"
@@ -250,8 +250,8 @@ export default function Hero() {
         />
       </svg>
 
-      {/* Foreground Hero Content */}
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {/* Foreground Hero Content (pointer-events-none on layout shell so exposed 3D Studio remains clickable; CTAs & Video are pointer-events-auto) */}
+      <div className="pointer-events-none relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
           {/* Left 6 Columns: Editorial Value Proposition & Production CTAs */}
           <div className="lg:col-span-6">
@@ -276,8 +276,8 @@ export default function Hero() {
               {homepage.heroDescription}
             </p>
 
-            {/* Primary (.press-button) and Secondary (.press-button-secondary) CTAs */}
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            {/* Protected Foreground CTAs (pointer-events-auto so hero CTAs always take priority) */}
+            <div className="pointer-events-auto relative z-20 mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
               <Link
                 href="/studio"
                 className="press-button inline-flex min-h-[48px] items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white"
@@ -296,7 +296,7 @@ export default function Hero() {
           </div>
 
           {/* Right 6 Columns: Clean 3:2 Framed Studio Video Showcase with Play/Pause Control */}
-          <div className="lg:col-span-6">
+          <div className="pointer-events-auto relative z-20 lg:col-span-6">
             <div className="group relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-slate-300/90 bg-[#0B1221] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.22)] dark:border-slate-800 dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)]">
               {/* Keep a real high-priority LCP image in the first HTML response, independent of video loading. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
