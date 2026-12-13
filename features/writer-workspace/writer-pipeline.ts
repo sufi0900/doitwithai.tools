@@ -1,3 +1,4 @@
+import { getStudioPlanPolicy } from "@/lib/billing/studio-plans";
 import type {
   PipelineStageId,
   PipelineStageRecord,
@@ -469,9 +470,17 @@ export function createWriterPipeline(
         outline: { status: "active", detail: "Structuring H2/H3 flow & AEO box" },
       }),
     });
-    const supplied = p.sections.length
+    const wPlan = workspace(p);
+    const tierPolicy = wPlan.planTier ? getStudioPlanPolicy(wPlan.planTier) : null;
+    const rawSupplied = p.sections.length
       ? generationContext(p).outline
       : parseBrief(p.rawUserBriefOrSourceText).outline;
+    const supplied = tierPolicy && rawSupplied.length > tierPolicy.limits.maxArticleSections
+      ? [
+          ...rawSupplied.slice(0, Math.max(1, tierPolicy.limits.maxArticleSections - 1)),
+          rawSupplied[rawSupplied.length - 1]!,
+        ]
+      : rawSupplied;
     const res = await requestWithAutoRetry(
       transport,
       retries,
@@ -480,6 +489,15 @@ export function createWriterPipeline(
       abort.signal,
       {
         outline: supplied,
+        ...(tierPolicy
+          ? {
+              maxSections: tierPolicy.limits.maxArticleSections,
+              maxSubheadingsPerSection: tierPolicy.limits.maxSubheadingsPerSection,
+              tierWordsMin: tierPolicy.limits.articleWordsMin,
+              tierWordsMax: tierPolicy.limits.articleWordsMax,
+              tierWordsSoftCeiling: tierPolicy.limits.articleWordsSoftCeiling,
+            }
+          : {}),
       },
       (nextAttempt, total) => {
         status({
@@ -496,10 +514,31 @@ export function createWriterPipeline(
     const planPayload = res.data as Plan;
     const next = applyPlan(current.current, planPayload, supplied);
     const wApplied = workspace(next);
-    const planWordTarget =
+    const appliedTierPolicy = wApplied.planTier ? getStudioPlanPolicy(wApplied.planTier) : null;
+    if (appliedTierPolicy) {
+      const cap = appliedTierPolicy.limits.maxArticleSections;
+      const subCap = appliedTierPolicy.limits.maxSubheadingsPerSection;
+      if (next.sections.length > cap) {
+        next.sections = [
+          ...next.sections.slice(0, Math.max(1, cap - 1)),
+          next.sections[next.sections.length - 1]!,
+        ];
+      }
+      next.sections = next.sections.map((s) => ({
+        ...s,
+        subHeadings: s.subHeadings.slice(0, subCap),
+      }));
+    }
+    const rawPlanWordTarget =
       wApplied.lengthMode !== "custom" && wApplied.research?.briefContract
         ? wApplied.research.briefContract.recommendedTargetWords
         : wApplied.targetWords;
+    const planWordTarget = appliedTierPolicy
+      ? Math.max(
+          appliedTierPolicy.limits.articleWordsMin,
+          Math.min(appliedTierPolicy.limits.articleWordsMax, rawPlanWordTarget),
+        )
+      : rawPlanWordTarget;
     next.sections = allocateRoleWeightedSectionBudgets(
       next.sections,
       planWordTarget,
@@ -688,6 +727,11 @@ export function createWriterPipeline(
           }
         }
 
+        const sectionTierPolicy = wNow.planTier ? getStudioPlanPolicy(wNow.planTier) : null;
+        const wordsWrittenSoFar = writtenBefore
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean).length;
         return requestWithAutoRetry(
           transport,
           retries,
@@ -701,6 +745,16 @@ export function createWriterPipeline(
               subheadings: section.subHeadings.map((h) => h.h3Text),
               words: Math.max(120, Math.min(800, section.targetWordCount)),
             },
+            wordsWrittenSoFar,
+            ...(sectionTierPolicy
+              ? {
+                  maxSections: sectionTierPolicy.limits.maxArticleSections,
+                  maxSubheadingsPerSection: sectionTierPolicy.limits.maxSubheadingsPerSection,
+                  tierWordsMin: sectionTierPolicy.limits.articleWordsMin,
+                  tierWordsMax: sectionTierPolicy.limits.articleWordsMax,
+                  tierWordsSoftCeiling: sectionTierPolicy.limits.articleWordsSoftCeiling,
+                }
+              : {}),
             previousEnding,
             verifiedLinks: sectionLinks,
             priorSections: priorSecs,
@@ -988,7 +1042,7 @@ export function createWriterPipeline(
       const doneProject = status({
         status: "done",
         current: undefined,
-        error: "Social/FAQ enrichment could not complete; your drafted article was verified locally and saved.",
+        error: "FAQs & social pack enrichment timed out; your article and visuals were saved safely. Click Retry step to populate FAQs & social angles.",
         stage: "readability_eeat",
         stageLabel: "Draft saved & locally verified — optional enrichment step failed.",
         stages: buildStageList(workspace(current.current).run.stages, {
