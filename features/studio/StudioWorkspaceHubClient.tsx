@@ -31,6 +31,7 @@ import {
   StudioPipelineProgressCard,
   type StudioPipelineStep,
 } from "./ui";
+import { StudioSiteIntegrationsPanel } from "./ui/StudioSiteIntegrationsPanel";
 import {
   studioApiPost,
   type StudioApiClientError,
@@ -104,6 +105,11 @@ export default function StudioWorkspaceHubClient() {
     setStudio(loadStudioState());
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
+
+  const activeSite =
+    studio.sites.find((s) => s.id === studio.activeSiteId) ||
+    studio.sites[0] ||
+    null;
 
   const handleOpenSiteDashboard = (
     siteId: string,
@@ -361,6 +367,14 @@ export default function StudioWorkspaceHubClient() {
             </div>
           </div>
         </section>
+      )}
+
+      {activeSite && (
+        <StudioSiteIntegrationsPanel
+          siteId={activeSite.id}
+          siteName={activeSite.name}
+          siteUrl={activeSite.url}
+        />
       )}
 
       {/* SECTION 1: CONNECTED WORKSPACES */}

@@ -11,6 +11,7 @@ import {
   StudioWebsiteRequiredGate,
 } from "./ui";
 import { StudioOnPageV3Workspace } from "./StudioOnPageV3Workspace";
+import { StudioGscPerformanceCard } from "./ui/StudioGscPerformanceCard";
 import { hasConnectedWebsite } from "@/lib/studio/site-scope";
 import {
   dispatchStudioDrawer,
@@ -83,6 +84,7 @@ export default function StudioOnPageClient() {
         sites={studio.sites}
         currentSectionPath="/studio/on-page"
       >
+        <StudioGscPerformanceCard siteId={activeSite?.id} />
         <StudioOnPageV3Workspace
           userTier={resolvedSeoTier}
           billingEnforced={seoAiFixesLocked}

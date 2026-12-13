@@ -12,9 +12,11 @@ import {
   ArrowUpRight,
   CalendarClock,
   CalendarPlus,
+  CheckCircle2,
   Clock,
   Copy,
   Crown,
+  ExternalLink,
   FileText,
   Globe,
   Link2,
@@ -103,6 +105,12 @@ import {
   subscribeStudioState,
 } from "@/lib/studio/store";
 import type { StudioWorkspaceState } from "@/lib/studio/types";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { cmsArticleHtml } from "@/features/writer-workspace/assets";
+import {
+  WordPressQuickConnectForm,
+  type StudioSiteIntegration,
+} from "./ui/StudioSiteIntegrationsPanel";
 import { bindStudioWriterWebsite } from "@/features/writer-workspace/studio-website";
 
 type ResizableWriterCol = "title" | "keyword" | "length" | "status" | "updated";
@@ -905,6 +913,106 @@ export default function StudioWriterClient() {
 
   const creatingRef = useRef(false);
   const [quotaUpgradeReason, setQuotaUpgradeReason] = useState<string | null>(null);
+  const [wpModalOpen, setWpModalOpen] = useState(false);
+  const [wpLoading, setWpLoading] = useState(false);
+  const [wpIntegration, setWpIntegration] = useState<StudioSiteIntegration | null>(null);
+  const [wpPublishStatus, setWpPublishStatus] = useState<"draft" | "publish">("draft");
+  const [wpSelectedCategories, setWpSelectedCategories] = useState<number[]>([]);
+  const [wpPublishing, setWpPublishing] = useState(false);
+  const [wpError, setWpError] = useState("");
+  const [wpResult, setWpResult] = useState<{
+    postUrl?: string;
+    editUrl?: string;
+    status?: string;
+  } | null>(null);
+
+  const handleOpenWpModal = async () => {
+    setWpModalOpen(true);
+    setWpError("");
+    setWpResult(null);
+    if (!activeSite?.id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(activeSite.id)) {
+      setWpIntegration(null);
+      return;
+    }
+    setWpLoading(true);
+    try {
+      const res = await authorizedWebsiteFetch(
+        `/api/studio/integrations?siteId=${encodeURIComponent(activeSite.id)}`,
+        { credentials: "include", cache: "no-store" },
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        integrations?: StudioSiteIntegration[];
+      };
+      if (res.ok && data.ok && Array.isArray(data.integrations)) {
+        const wp = data.integrations.find((item) => item.provider === "wordpress") || null;
+        setWpIntegration(wp);
+      }
+    } catch {
+      // Keep modal open
+    } finally {
+      setWpLoading(false);
+    }
+  };
+
+  const handlePublishToWordPress = async () => {
+    if (!activeSite?.id || !selected?.project || wpPublishing) return;
+    setWpPublishing(true);
+    setWpError("");
+    setWpResult(null);
+    try {
+      const latestProject =
+        (await loadBlogProjectById(selected.id).catch(() => null)) ??
+        selected.project;
+      const contentHtml = cmsArticleHtml(latestProject);
+      const title =
+        latestProject.metaPack.h1Title ||
+        latestProject.metaPack.metaTitle ||
+        latestProject.projectTitle ||
+        latestProject.keywordCluster.primaryKeyword ||
+        "Untitled Article";
+      const res = await authorizedWebsiteFetch(
+        "/api/studio/integrations/wordpress/publish",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            siteId: activeSite.id,
+            title,
+            contentHtml,
+            excerpt: latestProject.metaPack.metaDescription || undefined,
+            slug: latestProject.metaPack.urlSlug || undefined,
+            status: wpPublishStatus,
+            categories:
+              wpSelectedCategories.length > 0 ? wpSelectedCategories : undefined,
+          }),
+        },
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        postUrl?: string;
+        editUrl?: string;
+        status?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setWpError(
+          data.error || "Could not publish article to WordPress. Please try again.",
+        );
+        return;
+      }
+      setWpResult({
+        postUrl: data.postUrl,
+        editUrl: data.editUrl,
+        status: data.status,
+      });
+    } catch {
+      setWpError("Network error while publishing to WordPress.");
+    } finally {
+      setWpPublishing(false);
+    }
+  };
 
   const handleStartNewArticle = async () => {
     if (liveQuota.isExhausted("article")) {
@@ -1119,9 +1227,21 @@ export default function StudioWriterClient() {
   }
 
   const documentNavigation = (
-    <button type="button" className={writerStyles.documentBack} onClick={backFromArticle} aria-label={`Back to ${backTarget.label.toLowerCase()}`}>
-      <ArrowLeft size={16} /> <span>{backTarget.label}</span>
-    </button>
+    <div className="flex items-center gap-2">
+      <button type="button" className={writerStyles.documentBack} onClick={backFromArticle} aria-label={`Back to ${backTarget.label.toLowerCase()}`}>
+        <ArrowLeft size={16} /> <span>{backTarget.label}</span>
+      </button>
+      {selected?.project && activeSite && (
+        <button
+          type="button"
+          className={writerStyles.documentBack}
+          onClick={() => void handleOpenWpModal()}
+          aria-label="Publish to WordPress"
+        >
+          <Globe size={15} /> <span>Publish to WordPress</span>
+        </button>
+      )}
+    </div>
   );
 
   if (articleId && currentOpening && "kind" in currentOpening && currentOpening.kind === "wrong_site") {
@@ -2168,6 +2288,9 @@ export default function StudioWriterClient() {
               }
               repurposeActions={
                 <>
+                  {selected?.project && activeSite && (
+                    <button type="button" onClick={() => void handleOpenWpModal()}><Globe size={14} /> Publish to WordPress</button>
+                  )}
                   <Link href={`/studio/social${activeProjectId ? `?articleId=${encodeURIComponent(activeProjectId)}&mode=workbench` : ""}`}><Share2 size={14} /> Social &amp; Video Studio</Link>
                   <Link href={`/studio/email${activeProjectId ? `?articleId=${encodeURIComponent(activeProjectId)}&mode=workbench` : ""}`}><Mail size={14} /> Email Newsletter</Link>
                   <button type="button" onClick={handleLogToPlanner}><CalendarPlus size={14} /> Save to Planner</button>
@@ -2176,6 +2299,192 @@ export default function StudioWriterClient() {
             />
         </div>
       )}
+      {wpModalOpen && activeSite && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
+          onClick={() => !wpPublishing && setWpModalOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Publish to WordPress"
+        >
+          <div
+            className={`${STUDIO_TOKENS.card} w-full max-w-lg space-y-4 p-5 shadow-2xl`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/[0.08]">
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                  <Globe size={15} className="text-[#4F6BFF]" />
+                  <span>Publish to WordPress</span>
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {activeSite.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={wpPublishing}
+                onClick={() => setWpModalOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[0.06] dark:hover:text-white"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {wpLoading ? (
+              <div className="flex items-center gap-2 py-6 text-xs text-slate-500">
+                <Loader2 size={14} className="animate-spin" />
+                <span>Checking WordPress connection...</span>
+              </div>
+            ) : !wpIntegration ? (
+              <div className="space-y-3">
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Connect WordPress for <strong>{activeSite.name}</strong> once to push articles directly as drafts or live posts.
+                </p>
+                <WordPressQuickConnectForm
+                  siteId={activeSite.id}
+                  defaultSiteUrl={activeSite.url}
+                  onConnected={(saved) => setWpIntegration(saved)}
+                />
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 text-xs dark:border-white/[0.08] dark:bg-white/[0.03]">
+                  <span className="text-slate-500 dark:text-slate-400">Connected site: </span>
+                  <strong className="text-slate-900 dark:text-white">
+                    {wpIntegration.account_label || wpIntegration.site_url}
+                  </strong>
+                </div>
+
+                <div>
+                  <p className="mb-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
+                    Post Status
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setWpPublishStatus("draft")}
+                      className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                        wpPublishStatus === "draft"
+                          ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-[#3B5BDB] dark:text-[#9CB0FF]"
+                          : "border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#131720] dark:text-slate-300"
+                      }`}
+                    >
+                      Save as Draft
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWpPublishStatus("publish")}
+                      className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                        wpPublishStatus === "publish"
+                          ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-[#3B5BDB] dark:text-[#9CB0FF]"
+                          : "border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#131720] dark:text-slate-300"
+                      }`}
+                    >
+                      Publish Live
+                    </button>
+                  </div>
+                </div>
+
+                {Array.isArray(wpIntegration.metadata?.categories) &&
+                  wpIntegration.metadata.categories.length > 0 && (
+                    <div>
+                      <p className="mb-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
+                        WordPress Categories (optional)
+                      </p>
+                      <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+                        {wpIntegration.metadata.categories.map((cat) => {
+                          const checked = wpSelectedCategories.includes(cat.id);
+                          return (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() =>
+                                setWpSelectedCategories((prev) =>
+                                  checked
+                                    ? prev.filter((id) => id !== cat.id)
+                                    : [...prev, cat.id],
+                                )
+                              }
+                              className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                                checked
+                                  ? "border-[#4F6BFF] bg-[#4F6BFF] text-white"
+                                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-white/10 dark:bg-[#131720] dark:text-slate-300"
+                              }`}
+                            >
+                              {cat.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                {wpError && (
+                  <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+                    {wpError}
+                  </p>
+                )}
+
+                {wpResult && (
+                  <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-200">
+                    <p className="flex items-center gap-1.5 font-semibold">
+                      <CheckCircle2 size={14} />
+                      <span>
+                        Sent to WordPress ({wpResult.status || wpPublishStatus})
+                      </span>
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {wpResult.editUrl && (
+                        <a
+                          href={wpResult.editUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-600/30 bg-white px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-200"
+                        >
+                          <span>Open in WP Editor</span>
+                          <ExternalLink size={11} />
+                        </a>
+                      )}
+                      {wpResult.postUrl && (
+                        <a
+                          href={wpResult.postUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-600/30 bg-white px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-200"
+                        >
+                          <span>View Post</span>
+                          <ExternalLink size={11} />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setWpModalOpen(false)}
+                    className={STUDIO_TOKENS.secondaryBtn}
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    disabled={wpPublishing}
+                    onClick={() => void handlePublishToWordPress()}
+                    className={STUDIO_TOKENS.primaryBtn}
+                  >
+                    {wpPublishing && <Loader2 size={13} className="animate-spin" />}
+                    <span>{wpPublishing ? "Sending..." : "Send to WordPress"}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <QuotaUpgradeModal
         open={Boolean(quotaUpgradeReason)}
         reason={quotaUpgradeReason || ""}

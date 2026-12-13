@@ -182,6 +182,7 @@ export async function safePublicFetch(
 export type StudioErrorCode =
   | "UNAUTHORIZED"
   | "FORBIDDEN"
+  | "NOT_FOUND"
   | "INVALID_INPUT"
   | "CONTENT_POLICY_VIOLATION"
   | "SSRF_BLOCKED"
