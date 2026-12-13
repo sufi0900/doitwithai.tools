@@ -1016,21 +1016,28 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         }
       } else {
         const enrichAbort = new AbortController();
+        const isFirstEnrichAttempt = job.attempts <= 1;
         try {
           await withHardTimeout(
-            engine!.runEnrichmentStep(enrichAbort, revision, false),
-            18_000,
+            engine!.runEnrichmentStep(enrichAbort, revision, isFirstEnrichAttempt),
+            45_000,
             "editorial_review",
           );
-        } catch {
+          nextStep = "review";
+          nextSubStep = "editorial_review";
+          status = "done";
+        } catch (err) {
           enrichAbort.abort();
+          if (isFirstEnrichAttempt) {
+            throw err;
+          }
           const fallback = advancePastNonBlockingStep(job, current.current, "editorial_review");
           current.current = fallback.project;
           providerUsed = "graceful-fallback";
+          nextStep = "review";
+          nextSubStep = "editorial_review";
+          status = "done";
         }
-        nextStep = "review";
-        nextSubStep = "editorial_review";
-        status = "done";
       }
 
       if (timedOutByWatchdog) {
