@@ -17,14 +17,12 @@ export type ModerationCategory =
   | "financial_card_fraud"
   | "non_consensual_intimate";
 
-export type ModerationResult =
-  | { allowed: true }
-  | {
-      allowed: false;
-      code: "CONTENT_POLICY_VIOLATION";
-      category: ModerationCategory;
-      message: string;
-    };
+export interface ModerationResult {
+  allowed: boolean;
+  code?: "CONTENT_POLICY_VIOLATION";
+  category?: ModerationCategory;
+  message?: string;
+}
 
 interface ModerationRule {
   category: ModerationCategory;
