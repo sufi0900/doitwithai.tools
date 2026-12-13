@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Award, Plus, Trash2, Upload, X, RefreshCw } from "lucide-react";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
 import { id, makeSection, workspace } from "./model";
 import type { Project } from "./types";
 import { BrandVoiceDnaCard } from "./competitor-tools/BrandVoiceDnaCard";
@@ -45,8 +46,11 @@ export function BriefSettingsModal({
   busy: boolean;
 }) {
   const [activeVoiceId, setActiveVoiceId] = useState<string | null>(null);
+  const liveQuota = useStudioQuota();
   if (!open || typeof document === "undefined") return null;
   const w = workspace(project);
+  const maxPlanWords = liveQuota.policy.limits.articleWordsMax;
+  const maxPlanSections = liveQuota.policy.limits.maxArticleSections;
 
   const handleSelectBrandVoice = (profile: DnaVoiceProfile | null) => {
     setActiveVoiceId(profile?.id ?? null);
@@ -243,12 +247,23 @@ export function BriefSettingsModal({
                       }
                     }}
                   >
-                    <option value="auto">Auto length</option>
+                    <option value="auto">
+                      Auto ({liveQuota.policy.label}: up to {maxPlanWords.toLocaleString()}w · {maxPlanSections} sections)
+                    </option>
                     <option value="900">Short (~900w)</option>
-                    <option value="1400">Standard (~1,400w)</option>
-                    <option value="1800">Deep (~1,800w)</option>
-                    <option value="2600">Pillar (~2,600w)</option>
-                    <option value="3200">Comprehensive (~3,200w)</option>
+                    <option value="1150">Focused (~1,150w · Free max)</option>
+                    <option value="1800" disabled={maxPlanWords < 1800}>
+                      Standard (~1,800w){maxPlanWords < 1800 ? " — Starter+" : ""}
+                    </option>
+                    <option value="2600" disabled={maxPlanWords < 2600}>
+                      Deep Pillar (~2,600w){maxPlanWords < 2600 ? " — Pro+" : ""}
+                    </option>
+                    <option value="3400" disabled={maxPlanWords < 3400}>
+                      Authority Pillar (~3,400w){maxPlanWords < 3400 ? " — Pro+" : ""}
+                    </option>
+                    <option value="4200" disabled={maxPlanWords < 4200}>
+                      Flagship Guide (~4,200w){maxPlanWords < 4200 ? " — Agency" : ""}
+                    </option>
                   </select>
                 </div>
               </div>
@@ -276,13 +291,21 @@ export function BriefSettingsModal({
 
             <div className={s.briefModalSectionBlock}>
               <div className={s.seoBlockHeader}>
-                <strong>Outline H2 Sections ({project.sections.length})</strong>
+                <strong>
+                  Outline H2 Sections ({project.sections.length}/{maxPlanSections} max on {liveQuota.policy.label})
+                </strong>
                 <div className={s.inlineBtnRow}>
                   <button
                     type="button"
                     className={s.inlineToggleBtn}
-                    disabled={busy}
+                    disabled={busy || project.sections.length >= maxPlanSections}
+                    title={
+                      project.sections.length >= maxPlanSections
+                        ? `Your ${liveQuota.policy.label} plan supports up to ${maxPlanSections} H2 sections per article. Upgrade for deeper outlines.`
+                        : undefined
+                    }
                     onClick={() => {
+                      if (project.sections.length >= maxPlanSections) return;
                       onPatchProject({
                         sections: [
                           ...project.sections,
