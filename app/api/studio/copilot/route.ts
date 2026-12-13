@@ -1,6 +1,7 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
 import { studioErrorResponse } from "@/lib/studio/security-guard.server";
+import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import { NextResponse } from "next/server";
 import { logAiAgentTurn } from "@/lib/studio/ai-eval-logger.server";
 import { z } from "zod";
@@ -217,6 +218,17 @@ export async function POST(request: Request) {
     };
     const body = requestSchema.parse(sanitizedPayload);
     capturedQuery = body.message;
+    const moderation = moderateStudioInput({
+      texts: [body.message, body.selectedItemContext?.content],
+      route: "/api/studio/copilot",
+      userId: auth.userId,
+    });
+    if (!moderation.allowed) {
+      return NextResponse.json(
+        { ok: false, code: moderation.code, error: moderation.message },
+        { status: 422 },
+      );
+    }
     const copilotQuota = await consumeStudioQuotaOrReject({
       userId: auth.userId,
       action: "copilot_msg",
