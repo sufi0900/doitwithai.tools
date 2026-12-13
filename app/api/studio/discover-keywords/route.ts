@@ -1,6 +1,7 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { STUDIO_PLAN_POLICIES, partitionVisibleAndLocked } from "@/lib/billing/studio-plans";
 import { consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
@@ -78,6 +79,15 @@ export async function POST(request: Request) {
 
     const raw = await request.json();
     const body = requestSchema.parse(raw);
+
+    const moderation = moderateStudioInput({
+      texts: [body.siteName, body.niche, body.coreOfferSummary, body.primaryGoal, body.focusTopic],
+      route: "/api/studio/discover-keywords",
+      userId: auth.userId,
+    });
+    if (!moderation.allowed) {
+      return studioErrorResponse(moderation.code, moderation.message, 422, { retryable: false });
+    }
 
     const isBrandProfile = body.workspaceType === "brand_profile" || !body.siteUrl.trim();
     let safeSiteUrl: URL | null = null;

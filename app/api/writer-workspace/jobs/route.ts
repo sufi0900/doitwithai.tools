@@ -8,6 +8,7 @@ import { isWriterJobPending, resolveWriterJobsBinding } from "@/features/writer-
 import type { WriterJobService } from "@/features/writer-workspace/background-writer-do";
 import { requireWriterAccount } from "@/features/writer-workspace/writer-auth.server";
 import { checkStudioModuleAccess, checkStudioQuotaAvailable, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 
 export const dynamic = "force-dynamic";
 
@@ -132,6 +133,18 @@ export const POST = requireWriterAccount(async (request, owner) => {
       const project = normalizeBlogProjectState(body.project);
       if (!project.keywordCluster.primaryKeyword.trim() && !project.rawUserBriefOrSourceText.trim() && !project.sections.length) {
         return json({ error: "Add a keyword or brief before starting the article." }, 422);
+      }
+      const moderation = moderateStudioInput({
+        texts: [
+          project.keywordCluster.primaryKeyword,
+          project.rawUserBriefOrSourceText,
+          ...project.sections.map((s) => s.h2Text),
+        ],
+        route: "/api/writer-workspace/jobs",
+        userId: owner,
+      });
+      if (!moderation.allowed) {
+        return json({ code: moderation.code, error: moderation.message }, 422);
       }
       const existing = await jobs.get(project.projectId);
       if (!existing || existing.status === "done") {
