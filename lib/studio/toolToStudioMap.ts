@@ -14,12 +14,12 @@ export interface StudioWorkbenchTarget {
 const DEFAULT_STUDIO_TARGET: StudioWorkbenchTarget = {
   href: "/studio",
   shortLabel: "Open Studio",
-  workbenchName: "My DIY Studio",
+  workbenchName: "Do It With AI Studio",
   badge: "All-in-One Workspace",
   headline: "Turn one-off checks into a saved, repeatable AI workflow",
   description:
     "Run SEO audits, draft content, plan campaigns, and save every project history inside one unified browser studio.",
-  ctaLabel: "Launch My DIY Studio",
+  ctaLabel: "Launch Do It With AI Studio",
   highlights: ["Saved Project History", "Multi-Tool Workflows", "Free to Start"],
 };
 

@@ -55,7 +55,7 @@ export default function StudioPromoBanner({
           <div className="inline-flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-0.5 text-[11px] font-bold tracking-wider text-[#4361EE] uppercase dark:border-[#5271FF]/40 dark:bg-[#5271FF]/20 dark:text-[#b5c2ff]">
               <Sparkles className="h-3 w-3" aria-hidden="true" />
-              My DIY Studio
+              Do It With AI Studio
             </span>
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               {target.badge}

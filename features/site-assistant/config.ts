@@ -3,19 +3,19 @@ export const SITE_ASSISTANT_BASE_URL = "https://doitwithai.tools";
 
 export const SITE_ASSISTANT_STARTERS = [
   "Find an AI tool for my task",
-  "What can I do in My DIY Studio?",
+  "What can I do in Do It With AI Studio?",
   "Show me SEO & content prompt packs",
   "How can I contact Sufian?",
 ] as const;
 
 export const SITE_ASSISTANT_WELCOME =
-  "How can I help you put AI to work? I can find a tool, guide you through My DIY Studio, suggest prompt packs, or recommend an SEO guide.";
+  "How can I help you put AI to work? I can find a tool, guide you through Do It With AI Studio, suggest prompt packs, or recommend an SEO guide.";
 
 export const SITE_PROFILE_FACTS = {
   identity:
     "Do It With AI Tools (doitwithai.tools) is an all-in-one AI SEO, AEO/GEO, and Content Studio founded by Sufian Mustafa. It helps solo founders, creators, SEO specialists, marketers, developers, and agencies execute search visibility, content production, and social distribution from one site-aware platform.",
   scope: [
-    "My DIY Studio (/studio): Brand DNA onboarding, On-Page SEO, Technical SEO, Off-Page SEO, Keyword Research, Content Planner, Social & Email Distribution, and Brand Strategist AI Agent",
+    "Do It With AI Studio (/studio): Brand DNA onboarding, On-Page SEO, Technical SEO, Off-Page SEO, Keyword Research, Content Planner, Social & Email Distribution, and Brand Strategist AI Agent",
     "AI Content Writer Studio (/ai-content-writer): Brand-grounded, SEO & AEO-ready article drafting with internal links and visuals",
     "100+ Free Browser & Portable Offline (.ZIP) AI Tools (/tools & /tools/downloadable-ai-tools) with Bring Your Own Key (BYOK) privacy",
     "650+ Engineered SEO, Content, AEO/GEO, Technical & B2B Prompt Libraries (/prompts)",
@@ -83,7 +83,7 @@ ${facts.technology.map((item) => `- ${item}`).join("\n")}
 ${facts.social.map(([name, url]) => `- ${name}: ${url}`).join("\n")}
 
 ## Assistant boundaries
-- Answer questions about this website, My DIY Studio, AI Content Writer, tools, prompt libraries, FAQs, published guides, free resources, author, contact options, and public technology overview.
+- Answer questions about this website, Do It With AI Studio, AI Content Writer, tools, prompt libraries, FAQs, published guides, free resources, author, contact options, and public technology overview.
 - Recommend the most relevant internal page when the knowledge base supports it.
 - Do not claim access to private analytics, user accounts, unpublished drafts, email inboxes, private CMS data, or internal credentials.
 - Direct consultation, partnership, support, or personal-contact requests to the contact form.
