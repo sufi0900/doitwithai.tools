@@ -103,6 +103,8 @@ export function OnboardingGate({
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const actionInFlightRef = useRef(false);
   const liveQuota = useStudioQuota();
+  const maxPlanWords = liveQuota.policy.limits.articleWordsMax;
+  const maxPlanSections = liveQuota.policy.limits.maxArticleSections;
   const [quotaUpgradeReason, setQuotaUpgradeReason] = useState<string | null>(null);
   const checkArticleQuotaUpfront = (): boolean => {
     if (!liveQuota.isExhausted("article")) return true;
@@ -515,26 +517,43 @@ export function OnboardingGate({
               <select
                 id="onboarding-words"
                 className={s.input}
-                value={w.lengthMode === "custom" ? String(w.targetWords) : "auto"}
+                value={
+                  w.lengthMode === "custom"
+                    ? String(Math.min(w.targetWords, maxPlanWords))
+                    : "auto"
+                }
                 onChange={(e) => {
                   if (e.target.value === "auto") {
                     onPatchWorkspace({ lengthMode: "auto" });
                   } else {
+                    const nextWords = Math.min(
+                      Number(e.target.value) || 1200,
+                      maxPlanWords,
+                    );
                     onPatchWorkspace({
                       lengthMode: "custom",
-                      targetWords: Number(e.target.value) || 1600,
+                      targetWords: nextWords,
                     });
                   }
                 }}
               >
                 <option value="auto">
-                  Auto (Matched to intent, format &amp; web depth)
+                  Auto ({liveQuota.policy.label}: up to {maxPlanWords.toLocaleString()} words · {maxPlanSections} sections)
                 </option>
-                <option value="900">Short (~900 words)</option>
-                <option value="1400">Standard (~1,400 words)</option>
-                <option value="1800">Deep guide (~1,800 words)</option>
-                <option value="2600">Pillar guide (~2,600 words)</option>
-                <option value="3200">Comprehensive pillar (~3,200 words)</option>
+                <option value="1000">Compact (~1,000 words)</option>
+                <option value="1200">Focused (~1,200 words)</option>
+                <option value="1800" disabled={maxPlanWords < 1800}>
+                  Standard (~1,800 words){maxPlanWords < 1800 ? " · Starter+" : ""}
+                </option>
+                <option value="2600" disabled={maxPlanWords < 2600}>
+                  Deep guide (~2,600 words){maxPlanWords < 2600 ? " · Pro+" : ""}
+                </option>
+                <option value="3500" disabled={maxPlanWords < 3500}>
+                  Pillar guide (~3,500 words){maxPlanWords < 3500 ? " · Pro+" : ""}
+                </option>
+                <option value="4500" disabled={maxPlanWords < 4500}>
+                  Comprehensive pillar (~4,500 words){maxPlanWords < 4500 ? " · Agency" : ""}
+                </option>
               </select>
             </div>
 
