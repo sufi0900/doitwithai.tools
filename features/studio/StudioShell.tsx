@@ -22,6 +22,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  PlugZap,
   Plus,
   Share2,
   ShieldCheck,
@@ -147,6 +148,13 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
     label: "Prompts",
     icon: BookOpen,
     group: "resources",
+  },
+  {
+    href: "/studio/integrations",
+    label: "Integrations",
+    icon: PlugZap,
+    group: "resources",
+    requiresWebsite: true,
   },
   {
     href: "/studio/do-it-ai",
@@ -962,17 +970,30 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
               const Icon = item.icon;
               const active =
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const lockedForProfile = Boolean(
+                item.requiresWebsite && activeSite && !hasConnectedWebsite(activeSite),
+              );
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   prefetch={false}
                   onClick={() => setInlineWorkspaceItem(null)}
-                  title={compact ? item.label : undefined}
+                  title={
+                    lockedForProfile
+                      ? `${item.label} — Requires a connected website`
+                      : compact
+                        ? item.label
+                        : undefined
+                  }
                   className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                    compact ? "justify-center px-2" : ""
+                  } ${
                     active
                       ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
+                      : lockedForProfile
+                        ? "text-slate-400 hover:bg-slate-100/80 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800/40 dark:hover:text-slate-300"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
                   }`}
                 >
                   <Icon
@@ -986,6 +1007,13 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                     }`}
                   />
                   {!compact && <span className="truncate">{item.label}</span>}
+                  {!compact && lockedForProfile && (
+                    <Lock
+                      size={11}
+                      className="ml-auto shrink-0 text-amber-500/85 dark:text-amber-400/85"
+                      aria-label="Requires a website"
+                    />
+                  )}
                 </Link>
               );
             })}
