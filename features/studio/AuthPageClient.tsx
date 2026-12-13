@@ -94,7 +94,19 @@ export default function AuthPageClient() {
           </Link>
         </div>
 
-        <ul className="mt-6 space-y-2 border-t border-slate-200/80 pt-5 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+        <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+          By continuing, you agree to our{" "}
+          <Link href="/terms-and-conditions" className="font-semibold text-[#5271FF] underline">
+            Terms of Service
+          </Link>{" "}
+          (including Acceptable Use) and{" "}
+          <Link href="/privacy" className="font-semibold text-[#5271FF] underline">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+
+        <ul className="mt-5 space-y-2 border-t border-slate-200/80 pt-5 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
           <li className="flex items-center gap-2">
             <CheckCircle2 size={14} className="shrink-0 text-emerald-500" />
             <span>Path A: Connect an existing URL &amp; run a combined site snapshot</span>

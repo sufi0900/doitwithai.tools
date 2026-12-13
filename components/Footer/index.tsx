@@ -355,6 +355,13 @@ const Footer = () => {
             >
               Terms of Service
             </Link>
+            <Link
+              prefetch={false}
+              href="/refund-policy"
+              className="transition hover:text-[#4361EE] dark:hover:text-[#9aabff]"
+            >
+              Refund Policy
+            </Link>
             <a
               href="/sitemap.xml"
               className="transition hover:text-[#4361EE] dark:hover:text-[#9aabff]"

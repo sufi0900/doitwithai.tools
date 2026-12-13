@@ -6,7 +6,9 @@ import {
   ArrowRight,
   CalendarClock,
   CheckCircle2,
+  CreditCard,
   Crown,
+  ExternalLink,
   Globe,
   Infinity as InfinityIcon,
   Lock,
@@ -110,11 +112,40 @@ export function StudioUsageClient() {
   const { loading, snapshot, planTier, policy, isUnlimited, refresh } = useStudioQuota();
   const [annual, setAnnual] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [openingPortal, setOpeningPortal] = useState(false);
+  const [portalNotice, setPortalNotice] = useState<string | null>(null);
 
   const handleRefresh = async () => {
     setRefreshing(true);
     await refresh();
     setRefreshing(false);
+  };
+
+  const handleOpenBillingPortal = async () => {
+    setOpeningPortal(true);
+    setPortalNotice(null);
+    try {
+      const res = await fetch("/api/billing/portal", { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        url?: string;
+        error?: string;
+      };
+      if (res.ok && data.ok && data.url) {
+        window.open(data.url, "_blank", "noopener,noreferrer");
+      } else {
+        setPortalNotice(
+          data.error ||
+            "Could not open the billing portal right now. Use the billing link in your Paddle receipt email or contact support@doitwithai.tools.",
+        );
+      }
+    } catch {
+      setPortalNotice(
+        "Network error while opening the billing portal. Please try again shortly.",
+      );
+    } finally {
+      setOpeningPortal(false);
+    }
   };
 
   const usage = snapshot?.usage ?? {
@@ -163,6 +194,18 @@ export function StudioUsageClient() {
               <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />
               Refresh
             </button>
+            {planTier !== "free" && (
+              <button
+                type="button"
+                onClick={handleOpenBillingPortal}
+                disabled={openingPortal}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#5271FF] hover:text-[#5271FF] disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#5271FF]"
+              >
+                <CreditCard size={13} />
+                {openingPortal ? "Opening Portal..." : "Manage Billing & Invoices"}
+                <ExternalLink size={11} />
+              </button>
+            )}
             <Link
               href="/pricing"
               className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-amber-400"
@@ -173,6 +216,12 @@ export function StudioUsageClient() {
           </div>
         }
       />
+
+      {portalNotice && (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-900 dark:text-amber-200">
+          {portalNotice}
+        </div>
+      )}
 
       {/* Top Active Plan Summary Banner */}
       <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900/70">
