@@ -6,6 +6,10 @@ import {
   sanitizeReturnPath,
   verifySignedOAuthState,
 } from "@/lib/studio/integrations/crypto-state.server";
+import {
+  doesPropertyMatchSiteDomain,
+  extractNormalizedRootDomain,
+} from "@/lib/studio/integrations/domain-match";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 25;
@@ -25,39 +29,23 @@ interface GscSiteEntry {
   permissionLevel: string;
 }
 
-function normalizeHost(rawUrl: string): string {
-  try {
-    const cleaned = rawUrl.startsWith("sc-domain:")
-      ? `https://${rawUrl.slice("sc-domain:".length)}`
-      : /^https?:\/\//i.test(rawUrl)
-        ? rawUrl
-        : `https://${rawUrl}`;
-    return new URL(cleaned).hostname.replace(/^www\./i, "").toLowerCase();
-  } catch {
-    return "";
-  }
-}
-
-function pickBestProperty(
-  properties: GscSiteEntry[],
+function pickBestMatchingProperty(
+  matchingProperties: GscSiteEntry[],
   studioSiteUrl: string,
 ): string {
-  if (!properties.length) return "";
-  const targetHost = normalizeHost(studioSiteUrl);
-  if (targetHost) {
-    const domainMatch = properties.find(
-      (p) => p.siteUrl.toLowerCase() === `sc-domain:${targetHost}`,
+  if (!matchingProperties.length) return "";
+  const rootDomain = extractNormalizedRootDomain(studioSiteUrl);
+  if (rootDomain) {
+    const exactDomainProp = matchingProperties.find(
+      (p) => p.siteUrl.toLowerCase() === `sc-domain:${rootDomain}`,
     );
-    if (domainMatch) return domainMatch.siteUrl;
-
-    const hostMatch = properties.find((p) => normalizeHost(p.siteUrl) === targetHost);
-    if (hostMatch) return hostMatch.siteUrl;
+    if (exactDomainProp) return exactDomainProp.siteUrl;
   }
-  return properties[0].siteUrl;
+  return matchingProperties[0].siteUrl;
 }
 
 function redirectWithStatus(origin: string, returnTo: string, status: string, detail?: string) {
-  const safePath = sanitizeReturnPath(returnTo, "/studio/on-page");
+  const safePath = sanitizeReturnPath(returnTo, "/studio/integrations");
   const url = new URL(safePath, origin);
   url.searchParams.set("gsc", status);
   if (detail) {
@@ -78,7 +66,7 @@ export async function GET(request: Request) {
 
   const verifiedState = await verifySignedOAuthState(stateToken);
   if (!verifiedState) {
-    return redirectWithStatus(origin, "/studio/on-page", "error", "invalid_or_expired_state");
+    return redirectWithStatus(origin, "/studio/integrations", "error", "invalid_or_expired_state");
   }
 
   if (oauthError || !code) {
@@ -94,7 +82,6 @@ export async function GET(request: Request) {
     return redirectWithStatus(origin, verifiedState.returnTo, "error", "server_not_configured");
   }
 
-  // Exchange authorization code for tokens
   let tokenData: GoogleTokenResponse;
   try {
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
@@ -123,8 +110,7 @@ export async function GET(request: Request) {
     return redirectWithStatus(origin, verifiedState.returnTo, "error", "token_exchange_network");
   }
 
-  // Fetch verified Search Console properties
-  let properties: GscSiteEntry[] = [];
+  let allVerifiedProperties: GscSiteEntry[] = [];
   try {
     const sitesRes = await fetch("https://www.googleapis.com/webmasters/v3/sites", {
       headers: {
@@ -135,14 +121,14 @@ export async function GET(request: Request) {
     });
     if (sitesRes.ok) {
       const payload = (await sitesRes.json()) as { siteEntry?: GscSiteEntry[] };
-      properties = (payload.siteEntry ?? []).filter(
+      allVerifiedProperties = (payload.siteEntry ?? []).filter(
         (entry) =>
           typeof entry.siteUrl === "string" &&
           entry.permissionLevel !== "siteUnverifiedUser",
       );
     }
   } catch {
-    // Continue and save tokens even if property fetch transiently fails
+    return redirectWithStatus(origin, verifiedState.returnTo, "error", "gsc_sites_fetch_failed");
   }
 
   const serviceClient = getStudioServiceRoleClient();
@@ -157,7 +143,29 @@ export async function GET(request: Request) {
     .eq("user_id", verifiedState.userId)
     .maybeSingle();
 
-  const selectedProperty = pickBestProperty(properties, studioSite?.url || "");
+  const studioSiteUrl = (studioSite?.url || "").trim();
+  const studioRootDomain = extractNormalizedRootDomain(studioSiteUrl);
+
+  if (!studioRootDomain) {
+    return redirectWithStatus(origin, verifiedState.returnTo, "error", "site_missing_domain");
+  }
+
+  // Strictly keep ONLY verified website properties matching this Studio site's root domain
+  // (automatically excludes sc-creator-profile:* and unrelated client websites).
+  const matchingProperties = allVerifiedProperties.filter((entry) =>
+    doesPropertyMatchSiteDomain(entry.siteUrl, studioSiteUrl),
+  );
+
+  if (matchingProperties.length === 0) {
+    return redirectWithStatus(
+      origin,
+      verifiedState.returnTo,
+      "domain_mismatch",
+      studioRootDomain,
+    );
+  }
+
+  const selectedProperty = pickBestMatchingProperty(matchingProperties, studioSiteUrl);
   const expiresAt = Date.now() + (tokenData.expires_in ?? 3500) * 1000;
 
   const encryptedCredentials = await encryptIntegrationJson({
@@ -175,12 +183,13 @@ export async function GET(request: Request) {
         site_id: verifiedState.siteId,
         provider: "gsc",
         status: "connected",
-        account_label: selectedProperty || "Google Search Console",
+        account_label: selectedProperty,
         site_url: selectedProperty,
         encrypted_credentials: encryptedCredentials,
         metadata: {
-          properties: properties.slice(0, 100),
+          properties: matchingProperties.slice(0, 25),
           selectedProperty,
+          matchedRootDomain: studioRootDomain,
         },
         last_synced_at: new Date().toISOString(),
       },

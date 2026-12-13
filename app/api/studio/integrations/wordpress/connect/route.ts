@@ -3,6 +3,10 @@ import { z } from "zod";
 import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
 import { encryptIntegrationJson } from "@/lib/studio/integrations/crypto-state.server";
 import {
+  doesPropertyMatchSiteDomain,
+  extractNormalizedRootDomain,
+} from "@/lib/studio/integrations/domain-match";
+import {
   STUDIO_SECURITY_HEADERS,
   assertSafePublicUrl,
   studioErrorResponse,
@@ -67,10 +71,9 @@ export async function POST(request: Request) {
 
   const { siteId, wpUrl, username, appPassword } = parsed.data;
 
-  // Verify the site belongs to this user
   const { data: siteRow, error: siteErr } = await auth.supabase
     .from("studio_sites")
-    .select("id, name")
+    .select("id, name, url")
     .eq("id", siteId)
     .eq("user_id", auth.userId)
     .maybeSingle();
@@ -91,9 +94,18 @@ export async function POST(request: Request) {
     );
   }
 
+  const studioSiteUrl = (siteRow.url || "").trim();
+  if (studioSiteUrl && !doesPropertyMatchSiteDomain(baseUrl, studioSiteUrl)) {
+    const expectedRoot = extractNormalizedRootDomain(studioSiteUrl) || studioSiteUrl;
+    return studioErrorResponse(
+      "INVALID_INPUT",
+      `WordPress Site URL must belong to ${expectedRoot}. Switch to that website's workspace to connect a different domain.`,
+      400,
+    );
+  }
+
   const authHeader = buildBasicAuthHeader(username, appPassword);
 
-  // Verify credentials against WordPress REST API
   let wpUser: { id?: number; name?: string; slug?: string; roles?: string[] } = {};
   try {
     const verifyRes = await fetch(`${baseUrl}/wp-json/wp/v2/users/me?context=edit`, {
@@ -137,7 +149,6 @@ export async function POST(request: Request) {
     );
   }
 
-  // Fetch WordPress categories (best-effort)
   let categories: Array<{ id: number; name: string; slug: string }> = [];
   try {
     const catRes = await fetch(`${baseUrl}/wp-json/wp/v2/categories?per_page=50`, {

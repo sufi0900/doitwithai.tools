@@ -7,6 +7,10 @@ import {
   getGoogleGscOAuthConfig,
 } from "@/lib/studio/integrations/crypto-state.server";
 import {
+  doesPropertyMatchSiteDomain,
+  extractNormalizedRootDomain,
+} from "@/lib/studio/integrations/domain-match";
+import {
   STUDIO_SECURITY_HEADERS,
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
@@ -43,7 +47,6 @@ async function ensureFreshAccessToken(
   requestUrl: string,
   tokens: StoredGscTokens,
 ): Promise<{ accessToken: string; updatedTokens: StoredGscTokens | null }> {
-  // Reuse token if >2 minutes remaining
   if (tokens.accessToken && tokens.expiresAt > Date.now() + 120_000) {
     return { accessToken: tokens.accessToken, updatedTokens: null };
   }
@@ -141,30 +144,55 @@ export async function GET(request: Request) {
     return studioErrorResponse("INVALID_INPUT", "siteId is required.", 400);
   }
 
-  const { data: integration, error: intErr } = await auth.supabase
-    .from("studio_site_integrations")
-    .select("id, site_url, encrypted_credentials, metadata, last_synced_at")
-    .eq("user_id", auth.userId)
-    .eq("site_id", siteId)
-    .eq("provider", "gsc")
-    .eq("status", "connected")
-    .maybeSingle();
+  const [integrationRes, siteRes] = await Promise.all([
+    auth.supabase
+      .from("studio_site_integrations")
+      .select("id, site_url, encrypted_credentials, metadata, last_synced_at")
+      .eq("user_id", auth.userId)
+      .eq("site_id", siteId)
+      .eq("provider", "gsc")
+      .eq("status", "connected")
+      .maybeSingle(),
+    auth.supabase
+      .from("studio_sites")
+      .select("url")
+      .eq("id", siteId)
+      .eq("user_id", auth.userId)
+      .maybeSingle(),
+  ]);
 
-  if (intErr || !integration) {
+  const integration = integrationRes.data;
+  if (integrationRes.error || !integration) {
     return NextResponse.json(
       { ok: true, connected: false },
       { headers: STUDIO_SECURITY_HEADERS },
     );
   }
 
+  const studioSiteUrl = (siteRes.data?.url || "").trim();
+  const rawMetadata = (integration.metadata ?? {}) as Record<string, unknown>;
+  const filteredProperties = Array.isArray(rawMetadata.properties)
+    ? (rawMetadata.properties as Array<string | { siteUrl: string; permissionLevel?: string }>).filter(
+        (entry) => {
+          const propUrl = typeof entry === "string" ? entry : entry?.siteUrl || "";
+          return studioSiteUrl ? doesPropertyMatchSiteDomain(propUrl, studioSiteUrl) : true;
+        },
+      )
+    : [];
+
+  const sanitizedMetadata = {
+    ...rawMetadata,
+    properties: filteredProperties,
+  };
+
   const propertyUrl = (integration.site_url || "").trim();
-  if (!propertyUrl) {
+  if (!propertyUrl || (studioSiteUrl && !doesPropertyMatchSiteDomain(propertyUrl, studioSiteUrl))) {
     return NextResponse.json(
       {
         ok: true,
         connected: true,
         propertyUrl: "",
-        metadata: integration.metadata ?? {},
+        metadata: sanitizedMetadata,
         totals: { clicks: 0, impressions: 0, ctr: 0, position: 0 },
         queries: [],
         pages: [],
@@ -202,7 +230,7 @@ export async function GET(request: Request) {
   }
 
   const endDate = new Date();
-  endDate.setDate(endDate.getDate() - 2); // GSC data typically lags ~2 days
+  endDate.setDate(endDate.getDate() - 2);
   const startDate = new Date(endDate);
   startDate.setDate(startDate.getDate() - days);
 
@@ -250,7 +278,7 @@ export async function GET(request: Request) {
         connected: true,
         propertyUrl,
         range,
-        metadata: integration.metadata ?? {},
+        metadata: sanitizedMetadata,
         totals,
         queries: queryRows.map((r) => ({
           query: r.keys?.[0] ?? "",
@@ -307,6 +335,23 @@ export async function PATCH(request: Request) {
   const parsed = updatePropertySchema.safeParse(body);
   if (!parsed.success) {
     return studioErrorResponse("INVALID_INPUT", "Valid siteId and propertyUrl are required.", 400);
+  }
+
+  const { data: siteRow } = await auth.supabase
+    .from("studio_sites")
+    .select("url")
+    .eq("id", parsed.data.siteId)
+    .eq("user_id", auth.userId)
+    .maybeSingle();
+
+  const studioSiteUrl = (siteRow?.url || "").trim();
+  if (!studioSiteUrl || !doesPropertyMatchSiteDomain(parsed.data.propertyUrl, studioSiteUrl)) {
+    const expectedRoot = extractNormalizedRootDomain(studioSiteUrl) || "your connected website";
+    return studioErrorResponse(
+      "FORBIDDEN",
+      `Search Console property must belong to ${expectedRoot}.`,
+      403,
+    );
   }
 
   const { error } = await auth.supabase

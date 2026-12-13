@@ -8,9 +8,14 @@ import {
   Link2,
   Loader2,
   PlugZap,
+  ShieldCheck,
   Unlink,
 } from "lucide-react";
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import {
+  doesPropertyMatchSiteDomain,
+  extractNormalizedRootDomain,
+} from "@/lib/studio/integrations/domain-match";
 import { STUDIO_TOKENS } from "./StudioPrimitives";
 
 export interface WordPressCategory {
@@ -56,10 +61,10 @@ export function WordPressQuickConnectForm({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!wpUrl && defaultSiteUrl) {
+    if (defaultSiteUrl) {
       setWpUrl(defaultSiteUrl);
     }
-  }, [defaultSiteUrl, wpUrl]);
+  }, [defaultSiteUrl]);
 
   const handleConnect = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,6 +74,11 @@ export function WordPressQuickConnectForm({
     }
     if (!wpUrl.trim() || !username.trim() || appPassword.trim().length < 8) {
       setError("Enter your WordPress Site URL, Username, and Application Password.");
+      return;
+    }
+    if (defaultSiteUrl && !doesPropertyMatchSiteDomain(wpUrl.trim(), defaultSiteUrl)) {
+      const expectedRoot = extractNormalizedRootDomain(defaultSiteUrl) || defaultSiteUrl;
+      setError(`WordPress URL must belong to ${expectedRoot}.`);
       return;
     }
     setSubmitting(true);
@@ -176,27 +186,32 @@ export function WordPressQuickConnectForm({
   );
 }
 
-function normalizePropertyOptions(
+function normalizeMatchingPropertyOptions(
   raw: Array<string | { siteUrl: string; permissionLevel?: string }> | undefined,
+  studioSiteUrl?: string,
 ): Array<{ siteUrl: string; permissionLevel?: string }> {
   if (!Array.isArray(raw)) return [];
   return raw
-    .map((entry) =>
-      typeof entry === "string" ? { siteUrl: entry } : entry,
-    )
-    .filter((entry) => Boolean(entry?.siteUrl));
+    .map((entry) => (typeof entry === "string" ? { siteUrl: entry } : entry))
+    .filter((entry) => {
+      if (!entry?.siteUrl) return false;
+      return studioSiteUrl ? doesPropertyMatchSiteDomain(entry.siteUrl, studioSiteUrl) : true;
+    });
 }
 
 export function StudioSiteIntegrationsPanel({
   siteId,
   siteName,
   siteUrl,
+  returnTo = "/studio/integrations",
 }: {
   siteId: string;
   siteName?: string;
   siteUrl?: string;
+  returnTo?: string;
 }) {
   const validUuid = UUID_RE.test(siteId);
+  const matchedRootDomain = extractNormalizedRootDomain(siteUrl || "");
   const [loading, setLoading] = useState(validUuid);
   const [integrations, setIntegrations] = useState<StudioSiteIntegration[]>([]);
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
@@ -282,7 +297,7 @@ export function StudioSiteIntegrationsPanel({
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ siteId, returnTo: "/studio" }),
+          body: JSON.stringify({ siteId, returnTo }),
         },
       );
       const data = (await res.json().catch(() => ({}))) as {
@@ -349,7 +364,10 @@ export function StudioSiteIntegrationsPanel({
 
   if (!validUuid) return null;
 
-  const gscProperties = normalizePropertyOptions(gscIntegration?.metadata?.properties);
+  const gscProperties = normalizeMatchingPropertyOptions(
+    gscIntegration?.metadata?.properties,
+    siteUrl,
+  );
   const selectedGscProperty =
     gscIntegration?.site_url ||
     gscIntegration?.metadata?.selectedProperty ||
@@ -367,10 +385,18 @@ export function StudioSiteIntegrationsPanel({
             Site Integrations{siteName ? ` · ${siteName}` : ""}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Connect WordPress for 1-click article publishing and Google Search Console for live SEO performance.
+            Connect WordPress and Google Search Console strictly for this website.
           </p>
         </div>
-        {loading && <Loader2 size={14} className="animate-spin text-slate-400" />}
+        <div className="flex items-center gap-2">
+          {matchedRootDomain && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
+              <ShieldCheck size={12} className="text-[#4F6BFF]" />
+              <span>Domain lock: {matchedRootDomain}</span>
+            </span>
+          )}
+          {loading && <Loader2 size={14} className="animate-spin text-slate-400" />}
+        </div>
       </div>
 
       {panelError && (
@@ -522,7 +548,11 @@ export function StudioSiteIntegrationsPanel({
           ) : (
             <div className="space-y-3">
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                Authorize read-only access to pull real Search Console clicks, CTR, and top queries directly into On-Page SEO.
+                Authorize read-only access for{" "}
+                <strong className="text-slate-900 dark:text-white">
+                  {matchedRootDomain || "this website"}
+                </strong>{" "}
+                to sync live Search Console clicks, CTR, and page opportunities into Keyword Research and On-Page SEO.
               </p>
               <button
                 type="button"
