@@ -918,6 +918,7 @@ export default function StudioWriterClient() {
   const [wpLoading, setWpLoading] = useState(false);
   const [wpIntegration, setWpIntegration] = useState<StudioSiteIntegration | null>(null);
   const [wpPublishStatus, setWpPublishStatus] = useState<"draft" | "publish">("draft");
+  const [wpTitleSource, setWpTitleSource] = useState<"h1" | "meta">("h1");
   const [wpSelectedCategories, setWpSelectedCategories] = useState<number[]>([]);
   const [wpPublishing, setWpPublishing] = useState(false);
   const [wpProgress, setWpProgress] = useState("");
@@ -977,6 +978,7 @@ export default function StudioWriterClient() {
         siteId: activeSite.id,
         project: latestProject,
         status: wpPublishStatus,
+        titleSource: wpTitleSource,
         categories:
           wpSelectedCategories.length > 0 ? wpSelectedCategories : undefined,
         onProgress: (label) => setWpProgress(label),
@@ -1210,21 +1212,9 @@ export default function StudioWriterClient() {
   }
 
   const documentNavigation = (
-    <div className="flex items-center gap-2">
-      <button type="button" className={writerStyles.documentBack} onClick={backFromArticle} aria-label={`Back to ${backTarget.label.toLowerCase()}`}>
-        <ArrowLeft size={16} /> <span>{backTarget.label}</span>
-      </button>
-      {selected?.project && activeSite && (
-        <button
-          type="button"
-          className={writerStyles.documentBack}
-          onClick={() => void handleOpenWpModal()}
-          aria-label="Publish to WordPress"
-        >
-          <Globe size={15} /> <span>Publish to WordPress</span>
-        </button>
-      )}
-    </div>
+    <button type="button" className={writerStyles.documentBack} onClick={backFromArticle} aria-label={`Back to ${backTarget.label.toLowerCase()}`}>
+      <ArrowLeft size={16} /> <span>{backTarget.label}</span>
+    </button>
   );
 
   if (articleId && currentOpening && "kind" in currentOpening && currentOpening.kind === "wrong_site") {
@@ -2314,6 +2304,20 @@ export default function StudioWriterClient() {
               initialProject={selected?.project}
               initialJob={selected?.job}
               documentNavigation={documentNavigation}
+              primaryPublishAction={
+                selected?.project && activeSite ? (
+                  <button
+                    type="button"
+                    className={writerStyles.publishingAction}
+                    onClick={() => void handleOpenWpModal()}
+                    title="Publish to WordPress"
+                    aria-label="Publish to WordPress"
+                  >
+                    <Globe size={15} />
+                    <span>Publish to WordPress</span>
+                  </button>
+                ) : undefined
+              }
               articleSwitcher={
                 <>
                   {articles.map((article) => (
@@ -2394,6 +2398,39 @@ export default function StudioWriterClient() {
                   <strong className="text-slate-900 dark:text-white">
                     {wpIntegration.account_label || wpIntegration.site_url}
                   </strong>
+                </div>
+
+                <div>
+                  <p className="mb-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
+                    WordPress Post Title
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setWpTitleSource("h1")}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                        wpTitleSource === "h1"
+                          ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-[#3B5BDB] dark:text-[#9CB0FF]"
+                          : "border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#131720] dark:text-slate-300"
+                      }`}
+                    >
+                      Use H1 Title
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWpTitleSource("meta")}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                        wpTitleSource === "meta"
+                          ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-[#3B5BDB] dark:text-[#9CB0FF]"
+                          : "border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#131720] dark:text-slate-300"
+                      }`}
+                    >
+                      Use SEO Meta Title
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    WordPress uses Post Title for the browser &lt;title&gt; unless Yoast, Rank Math, or AIOSEO REST meta is enabled.
+                  </p>
                 </div>
 
                 <div>
