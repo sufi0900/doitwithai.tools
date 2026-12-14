@@ -346,6 +346,11 @@ export function normalizeStudioPlanTier(raw: unknown): StudioPlanTier {
   return "free";
 }
 
+/** Return the StudioPlanPolicy for any raw plan tier string. */
+export function getStudioPlanPolicy(raw: unknown): StudioPlanPolicy {
+  return STUDIO_PLAN_POLICIES[normalizeStudioPlanTier(raw)];
+}
+
 export function getStudioActionLimit(
   tier: StudioPlanTier,
   action: StudioQuotaAction,

@@ -126,21 +126,41 @@ export function collectWordPressVisualTasks(project: Project): WordPressVisualUp
 
   // 1. Featured Image (AI featured image or 1200x630 editorial banner SVG)
   const featuredAi = w.featuredAiImage;
+  const featuredAiSrc = featuredAi?.imageDataUrl
+    ? safeImageSrc(featuredAi.imageDataUrl)
+    : "";
   const banner = w.featuredBanner?.headline ? w.featuredBanner : defaultFeaturedBanner(project);
-  if (featuredAi?.imageUrl && /^https?:\/\//i.test(featuredAi.imageUrl)) {
+  const featuredAlt =
+    featuredAi?.overlay?.altText ||
+    banner.altText ||
+    project.metaPack.h1Title ||
+    project.projectTitle;
+  if (
+    featuredAiSrc &&
+    featuredAiSrc.startsWith("data:image/") &&
+    !featuredAiSrc.startsWith("data:image/svg")
+  ) {
     tasks.push({
       key: "featured",
       kind: "featured",
       filename: `${slugBase}-featured.png`,
-      altText: featuredAi.altText || banner.altText || project.metaPack.h1Title || project.projectTitle,
-      imageUrl: featuredAi.imageUrl,
+      altText: featuredAlt,
+      dataUrl: featuredAiSrc,
+    });
+  } else if (featuredAiSrc && /^https?:\/\//i.test(featuredAiSrc)) {
+    tasks.push({
+      key: "featured",
+      kind: "featured",
+      filename: `${slugBase}-featured.png`,
+      altText: featuredAlt,
+      imageUrl: featuredAiSrc,
     });
   } else {
     tasks.push({
       key: "featured",
       kind: "featured",
       filename: `${slugBase}-featured.png`,
-      altText: banner.altText || project.metaPack.h1Title || project.projectTitle,
+      altText: featuredAlt,
       svg: buildWordPressFeaturedBannerSvg(project),
     });
   }
@@ -159,9 +179,10 @@ export function collectWordPressVisualTasks(project: Project): WordPressVisualUp
           const override = w.sectionVisualOverrides?.[sec.id];
           const overrideSrc = override?.dataUrl ? safeImageSrc(override.dataUrl) : "";
           const aiImg = w.sectionAiImages?.[sec.id];
+          const aiSrc = aiImg?.imageDataUrl ? safeImageSrc(aiImg.imageDataUrl) : "";
           const altText =
             override?.altText ||
-            aiImg?.altText ||
+            aiImg?.overlay?.altText ||
             w.sectionAltTexts?.[sec.id]?.altText ||
             sec.infographicConfig?.altText ||
             `Visual diagram for ${sec.h2Text}`;
@@ -174,13 +195,21 @@ export function collectWordPressVisualTasks(project: Project): WordPressVisualUp
               caption: override?.caption,
               dataUrl: overrideSrc,
             });
-          } else if (aiImg?.imageUrl && /^https?:\/\//i.test(aiImg.imageUrl)) {
+          } else if (aiSrc && aiSrc.startsWith("data:image/") && !aiSrc.startsWith("data:image/svg")) {
             tasks.push({
               key,
               kind: "section",
               filename: `${slugBase}-section-${tasks.length}.png`,
               altText,
-              imageUrl: aiImg.imageUrl,
+              dataUrl: aiSrc,
+            });
+          } else if (aiSrc && /^https?:\/\//i.test(aiSrc)) {
+            tasks.push({
+              key,
+              kind: "section",
+              filename: `${slugBase}-section-${tasks.length}.png`,
+              altText,
+              imageUrl: aiSrc,
             });
           } else if (sec.infographicConfig) {
             try {
