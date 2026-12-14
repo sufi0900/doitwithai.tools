@@ -462,7 +462,7 @@ export default function Dashboard() {
               <div className="panel-heading">
                 <div>
                   <h2>Signed-In Users &amp; Plan Manager</h2>
-                  <p>View every signed-in account and change plans via confirmation modal (sets <code>source = &apos;admin_override&apos;</code> so Paddle never overwrites manual grants)</p>
+                  <p>View every signed-in account, verify Creem vs. Admin source badges, upgrade plans, or revoke abusive accounts to Free (sends an instant in-Studio notification)</p>
                 </div>
                 <div className="panel-actions">
                   <button type="button" id="refresh-monetization" className="top-btn">Refresh</button>
@@ -487,6 +487,23 @@ export default function Dashboard() {
               <p id="monetization-users-status" className="monetization-status" role="status"></p>
               <div id="monetization-users-list"></div>
               <div id="monetization-users-pager" className="monetization-pagination"></div>
+            </section>
+
+            <section className="panel monetization-billing-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Payment Analytics &amp; Plan-Change History</h2>
+                  <p>Live Creem checkouts, upgrades, discount codes, renewals, cancellations, and Admin Studio overrides with exact timestamps</p>
+                </div>
+                <div className="panel-actions">
+                  <select id="monetization-events-filter" aria-label="Filter billing history" defaultValue="all">
+                    <option value="all">All Events</option>
+                    <option value="creem">Creem Payments Only</option>
+                    <option value="admin_override">Admin Overrides Only</option>
+                  </select>
+                </div>
+              </div>
+              <div id="monetization-billing-events"></div>
             </section>
 
             <div className="monetization-grid">
@@ -663,6 +680,10 @@ export default function Dashboard() {
           <label className="plan-dialog-checkbox">
             <input id="plan-dialog-reset" name="resetMonthly" type="checkbox" />
             <span>Also reset monthly usage counters to 0</span>
+          </label>
+          <label className="plan-dialog-checkbox" id="plan-dialog-cancel-creem-wrap" hidden>
+            <input id="plan-dialog-cancel-creem" name="cancelCreemSub" type="checkbox" />
+            <span>Also cancel user&apos;s active Creem subscription immediately (prevents auto-renewal billing)</span>
           </label>
           <p id="plan-dialog-status" className="monetization-status" role="status"></p>
           <div className="plan-dialog-actions">

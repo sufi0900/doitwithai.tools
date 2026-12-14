@@ -1,6 +1,6 @@
 export const monetizationUuidPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 export const allowedPlanTiers = new Set(["free", "starter", "pro", "agency", "unlimited"]);
-export const allowedEntitlementStatuses = new Set(["active", "trialing", "past_due", "paused", "canceled"]);
+export const allowedEntitlementStatuses = new Set(["active", "trialing", "past_due", "paused", "canceled", "scheduled_cancel", "revoked"]);
 export const allowedAiProviders = new Set(["gemini", "openai", "anthropic", "openrouter", "cloudflare", "fal", "other"]);
 export const allowedAiLanes = new Set(["free_lane", "paid_lane", "fallback"]);
 export const allowedAiKeyStatuses = new Set(["active", "paused", "disabled"]);
@@ -118,12 +118,38 @@ export async function fetchLiveUserBilling(env, userId, fetcher = globalThis.fet
   return res.json();
 }
 
+export async function cancelCreemSubscriptionIfConfigured(env, subscriptionId, fetcher = globalThis.fetch) {
+  const apiKey = typeof env?.CREEM_API_KEY === "string" ? env.CREEM_API_KEY.trim() : "";
+  const subId = typeof subscriptionId === "string" ? subscriptionId.trim() : "";
+  if (!apiKey || !subId) {
+    return { attempted: false, cancelled: false, reason: !apiKey ? "CREEM_API_KEY_NOT_CONFIGURED" : "NO_SUBSCRIPTION_ID" };
+  }
+  const baseUrl = String(env?.CREEM_TEST_MODE ?? "").toLowerCase() === "true"
+    ? "https://test-api.creem.io"
+    : "https://api.creem.io";
+  try {
+    const res = await fetcher(`${baseUrl}/v1/subscriptions/${encodeURIComponent(subId)}/cancel`, {
+      method: "POST",
+      headers: {
+        "x-api-key": apiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ mode: "immediate" }),
+      signal: AbortSignal.timeout(7000),
+    });
+    return { attempted: true, cancelled: res.ok, status: res.status };
+  } catch {
+    return { attempted: true, cancelled: false, reason: "NETWORK_ERROR" };
+  }
+}
+
 export async function setLiveUserPlan(env, payload, fetcher = globalThis.fetch) {
   const userId = typeof payload?.userId === "string" ? payload.userId.trim().toLowerCase() : "";
   const planTier = typeof payload?.planTier === "string" ? payload.planTier.trim().toLowerCase() : "";
   const status = typeof payload?.status === "string" ? payload.status.trim().toLowerCase() : "active";
   const note = typeof payload?.note === "string" ? payload.note.trim().slice(0, 400) : null;
   const clearOverride = payload?.clearOverride === true;
+  const cancelCreemSub = payload?.cancelCreemSub === true;
 
   if (!monetizationUuidPattern.test(userId) || !allowedPlanTiers.has(planTier) || !allowedEntitlementStatuses.has(status)) {
     throw new Error("Invalid plan override payload.");
@@ -143,7 +169,13 @@ export async function setLiveUserPlan(env, payload, fetcher = globalThis.fetch) 
     fetcher,
   );
   if (!res.ok) throw new Error("Could not update user plan.");
-  return res.json();
+  const data = await res.json();
+
+  if (cancelCreemSub && data?.provider_subscription_id) {
+    const creemCancel = await cancelCreemSubscriptionIfConfigured(env, data.provider_subscription_id, fetcher);
+    return { ...data, creemCancel };
+  }
+  return data;
 }
 
 export async function adjustLiveUserQuota(env, payload, fetcher = globalThis.fetch) {

@@ -16,6 +16,9 @@ const state = {
   totalMatches: 0,
   selectedUser: null,
   planOverrides: new Map(),
+  recentBillingEvents: [],
+  eventsFilter: "all",
+  dialogRevokeMode: false,
 };
 
 function escapeHtml(value) {
@@ -53,6 +56,102 @@ function formatShortDate(iso) {
   return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+function formatDateTime(iso) {
+  if (!iso) return "—";
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return "—";
+  return new Date(ts).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatAmountUsd(cents, currency = "USD") {
+  if (typeof cents !== "number" || !Number.isFinite(cents)) return "—";
+  return `${(cents / 100).toFixed(2)} ${String(currency || "USD").toUpperCase()}`;
+}
+
+function renderSourceBadge(planSource, planStatus, hasCreemSub, tier) {
+  if (planSource === "creem") {
+    const extra = planStatus === "scheduled_cancel" ? " · Cancels Soon" : "";
+    return `<span class="source-badge source-badge-creem">Paid · Creem${extra}</span>`;
+  }
+  if (planSource === "admin_override") {
+    if (hasCreemSub && tier !== "free") {
+      return `<span class="source-badge source-badge-warn" title="User also has a linked Creem subscription">Admin + Creem Sub</span>`;
+    }
+    if (planStatus === "revoked") {
+      return `<span class="source-badge source-badge-warn">Revoked (Admin)</span>`;
+    }
+    return `<span class="source-badge source-badge-admin">Admin Assigned</span>`;
+  }
+  return `<span class="source-badge source-badge-free">Free</span>`;
+}
+
+function renderBillingEventsTable() {
+  const container = document.getElementById("monetization-billing-events");
+  if (!container) return;
+  const all = Array.isArray(state.recentBillingEvents) ? state.recentBillingEvents : [];
+  const rows = state.eventsFilter === "all"
+    ? all
+    : all.filter((e) => e.eventSource === state.eventsFilter);
+
+  if (rows.length === 0) {
+    container.innerHTML = `<p class="muted">No payment or plan-change events recorded for this filter yet.</p>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date &amp; Time</th>
+            <th>User</th>
+            <th>Source</th>
+            <th>Event</th>
+            <th>Plan Transition</th>
+            <th>Amount / Discount</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows
+            .map((ev) => {
+              const srcBadge = ev.eventSource === "creem"
+                ? `<span class="source-badge source-badge-creem">Creem Payment</span>`
+                : `<span class="source-badge source-badge-admin">Admin Studio</span>`;
+              const fromLbl = ev.fromPlan ? planDisplayLabel(ev.fromPlan) : "—";
+              const toLbl = ev.toPlan ? planDisplayLabel(ev.toPlan) : "—";
+              const amt = typeof ev.amountCents === "number" ? formatAmountUsd(ev.amountCents, ev.currency) : "—";
+              const disc = ev.discountCode ? ` · Code: ${escapeHtml(ev.discountCode)}` : "";
+              return `
+                <tr>
+                  <td><span class="monetization-user-meta">${escapeHtml(formatDateTime(ev.createdAt))}</span></td>
+                  <td>
+                    <div class="monetization-user-cell">
+                      <span class="monetization-user-name">${escapeHtml(ev.userName || ev.userEmail || ev.userId)}</span>
+                      ${ev.userEmail ? `<span class="monetization-user-email">${escapeHtml(ev.userEmail)}</span>` : ""}
+                    </div>
+                  </td>
+                  <td>${srcBadge}</td>
+                  <td><code>${escapeHtml(ev.eventType)}</code></td>
+                  <td>${escapeHtml(fromLbl)} → <strong>${escapeHtml(toLbl)}</strong></td>
+                  <td>${escapeHtml(amt)}${disc}</td>
+                  <td><span class="monetization-user-meta">${escapeHtml(ev.note || "—")}</span></td>
+                </tr>
+              `;
+            })
+            .join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
 function setStatus(el, message, isError = false) {
   if (!el) return;
   el.textContent = message;
@@ -80,12 +179,14 @@ function renderKpiCards(container, data) {
     ? data.aiKeys.filter((k) => k.status === "active").length
     : 0;
 
+  const pa = data.paymentAnalytics ?? {};
+  const grossUsd = typeof pa.grossRevenueCents === "number" ? `$${(pa.grossRevenueCents / 100).toFixed(2)}` : "$0.00";
   const cards = [
-    { label: "Total Users", value: t.totalUsers ?? 0, sub: `${t.freeUsers ?? 0} Free · ${t.paidActive ?? 0} Paid` },
-    { label: "Est. Active MRR", value: `$${t.estimatedMrrUsd ?? 0}`, sub: `Starter ${t.starter ?? 0} · Pro ${t.pro ?? 0} · Agency ${t.agency ?? 0}` },
-    { label: "Admin Overrides", value: t.adminOverrides ?? 0, sub: `${t.unlimited ?? 0} Unlimited · ${t.paddleActive ?? 0} Paddle` },
-    { label: "Monthly Output", value: `${u.articles ?? 0} art`, sub: `${u.visuals ?? 0} visuals · ${u.socialPosts ?? 0} social` },
-    { label: "Active AI Keys", value: activeKeys, sub: `${(data.aiKeys ?? []).length} total pooled keys` },
+    { label: "Total Users", value: t.totalUsers ?? 0, sub: `${t.freeUsers ?? 0} Free · ${t.creemActive ?? 0} Paid (Creem) · ${t.adminCompPaid ?? 0} Admin Comp` },
+    { label: "Paid Creem MRR", value: `$${t.paidCreemMrrUsd ?? t.estimatedMrrUsd ?? 0}`, sub: `Starter ${t.starter ?? 0} · Pro ${t.pro ?? 0} · Agency ${t.agency ?? 0}` },
+    { label: "Payment Activity", value: `${pa.totalCreemCheckouts ?? 0} checkouts`, sub: `${pa.totalCreemUpgrades ?? 0} upgrades · ${pa.totalCreemCancels ?? 0} cancels · ${grossUsd} gross` },
+    { label: "Admin Overrides", value: t.adminOverrides ?? 0, sub: `${t.unlimited ?? 0} Unlimited · ${pa.totalAdminChanges ?? 0} logged changes` },
+    { label: "Active Cycle Output", value: `${u.articles ?? 0} art`, sub: `${u.visuals ?? 0} visuals · ${u.socialPosts ?? 0} social · ${activeKeys} AI keys` },
   ];
 
   container.innerHTML = cards
@@ -239,9 +340,37 @@ async function inspectUserById(userId) {
     const liveTier = normalizePlanTier(ent.planTier ?? "free");
     state.planOverrides.set(userId, liveTier);
     if (userSummaryEl) {
+      const snap = data.snapshot ?? {};
+      const bonus = snap.bonus ?? {};
+      const stats = data.billingStats ?? {};
+      const history = Array.isArray(data.history) ? data.history : [];
+      const historyHtml = history.length === 0
+        ? `<p class="muted" style="margin-top:0.5rem;">No payment or admin plan-change history recorded for this user yet.</p>`
+        : `<div class="billing-history-list">${history
+            .map((h) => {
+              const badge = h.eventSource === "creem"
+                ? `<span class="source-badge source-badge-creem">Creem</span>`
+                : `<span class="source-badge source-badge-admin">Admin</span>`;
+              const amt = typeof h.amountCents === "number" ? ` · ${formatAmountUsd(h.amountCents, h.currency)}` : "";
+              const disc = h.discountCode ? ` · Code ${escapeHtml(h.discountCode)}` : "";
+              return `
+                <div class="billing-history-item">
+                  <div class="billing-history-head">
+                    <span>${badge} ${escapeHtml(h.eventType)} (${escapeHtml(planDisplayLabel(h.fromPlan || "free"))} → ${escapeHtml(planDisplayLabel(h.toPlan || "free"))})</span>
+                    <span>${escapeHtml(formatDateTime(h.createdAt))}</span>
+                  </div>
+                  <div class="billing-history-meta">${escapeHtml(h.note || "No note")}${amt}${disc}</div>
+                </div>
+              `;
+            })
+            .join("")}</div>`;
+
       userSummaryEl.innerHTML = `
-        <p><strong>Plan:</strong> ${escapeHtml(planDisplayLabel(liveTier))} · <strong>Source:</strong> ${escapeHtml(ent.source ?? "system_default")} · <strong>Status:</strong> ${escapeHtml(ent.status ?? "active")}</p>
-        <p class="muted">Usage this month: ${escapeHtml(usage.articles ?? 0)} articles · ${escapeHtml(usage.visuals ?? 0)} visuals · ${escapeHtml(usage.social_posts ?? 0)} social · ${escapeHtml(usage.copilot_msgs ?? 0)} copilot</p>
+        <p><strong>Plan:</strong> ${escapeHtml(planDisplayLabel(liveTier))} ${renderSourceBadge(ent.source, ent.status, Boolean(ent.providerSubscriptionId), liveTier)} · <strong>Status:</strong> ${escapeHtml(ent.status ?? "active")}</p>
+        <p><strong>Purchases:</strong> ${escapeHtml(stats.purchaseCount ?? 0)} · <strong>Lifetime Spend:</strong> ${escapeHtml(formatAmountUsd(stats.lifetimeSpendCents ?? 0))} · <strong>Last Paid:</strong> ${escapeHtml(formatDateTime(stats.lastPaidAt))}</p>
+        ${ent.providerSubscriptionId ? `<p><strong>Creem Sub:</strong> <code>${escapeHtml(ent.providerSubscriptionId)}</code> · <strong>Cycle Ends:</strong> ${escapeHtml(formatShortDate(ent.periodEnd))}</p>` : ""}
+        <p class="muted">Cycle (${escapeHtml(snap.period_key ?? "—")}): ${escapeHtml(usage.articles ?? 0)} articles (+${escapeHtml(bonus.articles ?? 0)} bonus) · ${escapeHtml(usage.visuals ?? 0)} visuals (+${escapeHtml(bonus.visuals ?? 0)} bonus) · ${escapeHtml(usage.social_posts ?? 0)} social · ${escapeHtml(usage.copilot_msgs ?? 0)} copilot</p>
+        ${historyHtml}
       `;
     }
     updateSelectedUserBanner();
@@ -254,28 +383,38 @@ async function inspectUserById(userId) {
 
 let activeModalAccount = null;
 
-function openPlanChangeModal(acc) {
+function openPlanChangeModal(acc, { revokeToFree = false } = {}) {
   const dialog = document.getElementById("plan-change-dialog");
   const userBox = document.getElementById("plan-dialog-user");
   const tierSelect = document.getElementById("plan-dialog-tier");
   const noteInput = document.getElementById("plan-dialog-note");
   const resetCheckbox = document.getElementById("plan-dialog-reset");
+  const cancelCreemWrap = document.getElementById("plan-dialog-cancel-creem-wrap");
+  const cancelCreemCheckbox = document.getElementById("plan-dialog-cancel-creem");
   const statusEl = document.getElementById("plan-dialog-status");
   if (!dialog || !userBox || !tierSelect) return;
 
   activeModalAccount = acc;
+  state.dialogRevokeMode = Boolean(revokeToFree);
   const currentTier = effectivePlanForAccount(acc);
   userBox.innerHTML = `
     <div class="monetization-user-cell">
       <span class="monetization-user-name">${escapeHtml(acc.name || acc.email || "Signed-In User")}</span>
       ${acc.email ? `<span class="monetization-user-email">${escapeHtml(acc.email)}</span>` : ""}
     </div>
-    <span class="plan-badge plan-badge-${escapeHtml(currentTier)}">Current: ${escapeHtml(planDisplayLabel(currentTier))}</span>
+    <div>
+      <span class="plan-badge plan-badge-${escapeHtml(currentTier)}">Current: ${escapeHtml(planDisplayLabel(currentTier))}</span>
+      ${renderSourceBadge(acc.planSource, acc.planStatus, acc.hasCreemSub, currentTier)}
+    </div>
   `;
-  tierSelect.value = currentTier;
-  if (noteInput) noteInput.value = "";
+  tierSelect.value = revokeToFree ? "free" : currentTier;
+  if (noteInput) noteInput.value = revokeToFree ? "Admin emergency revoke to Free (abuse protection)" : "";
   if (resetCheckbox) resetCheckbox.checked = false;
-  if (statusEl) setStatus(statusEl, "");
+  if (cancelCreemWrap) cancelCreemWrap.hidden = !acc.hasCreemSub;
+  if (cancelCreemCheckbox) cancelCreemCheckbox.checked = Boolean(revokeToFree && acc.hasCreemSub);
+  if (statusEl) {
+    setStatus(statusEl, revokeToFree ? "Confirm emergency downgrade to Free. The user will receive a status notice." : "");
+  }
   if (typeof dialog.showModal === "function") {
     dialog.showModal();
   } else {
@@ -307,6 +446,9 @@ function bindPlanChangeModal() {
     const planTier = tierSelect.value;
     const note = noteInput?.value.trim() || `Admin Studio switch to ${planTier}`;
     const resetMonthly = Boolean(resetCheckbox?.checked);
+    const cancelCreemCheckbox = document.getElementById("plan-dialog-cancel-creem");
+    const cancelCreemSub = Boolean(cancelCreemCheckbox?.checked);
+    const isRevoke = state.dialogRevokeMode && planTier === "free";
     const label = acc.email || acc.name || acc.id;
 
     if (confirmBtn) confirmBtn.disabled = true;
@@ -317,8 +459,9 @@ function bindPlanChangeModal() {
         body: JSON.stringify({
           userId: acc.id,
           planTier,
-          status: "active",
+          status: isRevoke ? "revoked" : "active",
           note,
+          cancelCreemSub,
         }),
       });
       if (resetMonthly) {
@@ -441,15 +584,22 @@ function renderUsersTable() {
                       </div>
                     </td>
                     <td>
-                      <span class="plan-badge plan-badge-${escapeHtml(currentTier)}">${escapeHtml(planDisplayLabel(currentTier))}</span>
+                      <div>
+                        <span class="plan-badge plan-badge-${escapeHtml(currentTier)}">${escapeHtml(planDisplayLabel(currentTier))}</span>
+                        ${renderSourceBadge(acc.planSource, acc.planStatus, acc.hasCreemSub, currentTier)}
+                      </div>
+                      ${(acc.purchaseCount ?? 0) > 0 ? `<span class="monetization-user-meta">${escapeHtml(acc.purchaseCount)} purchase${acc.purchaseCount === 1 ? "" : "s"} · Last: ${escapeHtml(formatShortDate(acc.lastPaidAt))}</span>` : ""}
                     </td>
                     <td>
                       <span class="monetization-user-meta">${escapeHtml(sites)} sites · ${escapeHtml(acc.articlesCount ?? 0)} art · ${escapeHtml(acc.socialPostsCount ?? 0)} social</span>
                     </td>
                     <td>
-                      <button type="button" class="tier-btn change-plan-btn" data-open-plan-modal="${escapeHtml(acc.id)}">
-                        Change Plan
-                      </button>
+                      <div class="monetization-row-actions">
+                        <button type="button" class="tier-btn change-plan-btn" data-open-plan-modal="${escapeHtml(acc.id)}">
+                          Change Plan
+                        </button>
+                        ${currentTier !== "free" ? `<button type="button" class="tier-btn tier-btn-danger" data-revoke-free="${escapeHtml(acc.id)}" title="Emergency revoke back to Free plan">Revoke Free</button>` : ""}
+                      </div>
                     </td>
                     <td>
                       <div class="monetization-row-actions">
@@ -471,7 +621,16 @@ function renderUsersTable() {
         const uid = btn.getAttribute("data-open-plan-modal");
         const acc = state.accounts.find((a) => a.id === uid);
         if (!acc) return;
-        openPlanChangeModal(acc);
+        openPlanChangeModal(acc, { revokeToFree: false });
+      });
+    });
+
+    host.querySelectorAll("[data-revoke-free]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const uid = btn.getAttribute("data-revoke-free");
+        const acc = state.accounts.find((a) => a.id === uid);
+        if (!acc) return;
+        openPlanChangeModal(acc, { revokeToFree: true });
       });
     });
 
@@ -567,7 +726,9 @@ async function loadMonetizationOverview() {
     if (noticeEl) {
       noticeEl.hidden = !data.migrationRequired;
     }
+    state.recentBillingEvents = Array.isArray(data.recentBillingEvents) ? data.recentBillingEvents : [];
     renderKpiCards(kpisEl, data);
+    renderBillingEventsTable();
     renderAiKeysTable(keysEl, data.aiKeys, loadMonetizationPanel);
     renderDomainWatchlist(watchEl, data.domainWatchlist);
   } catch (err) {
@@ -617,6 +778,14 @@ function bindMonetizationControls() {
     filterSelect.addEventListener("change", () => {
       state.planFilter = filterSelect.value || "all";
       renderUsersTable();
+    });
+  }
+
+  const eventsFilterSelect = document.getElementById("monetization-events-filter");
+  if (eventsFilterSelect) {
+    eventsFilterSelect.addEventListener("change", () => {
+      state.eventsFilter = eventsFilterSelect.value || "all";
+      renderBillingEventsTable();
     });
   }
 

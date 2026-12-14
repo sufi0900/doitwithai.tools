@@ -321,3 +321,71 @@
   gap: 0.55rem;
   padding-top: 0.35rem;
 }
+
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.35rem;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  vertical-align: middle;
+}
+.source-badge-creem {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.32);
+}
+.source-badge-admin {
+  background: rgba(82, 113, 255, 0.14);
+  color: #4361ee;
+  border: 1px solid rgba(82, 113, 255, 0.3);
+}
+.source-badge-warn {
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+.source-badge-free {
+  background: rgba(100, 116, 139, 0.12);
+  color: #64748b;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+}
+.tier-btn-danger {
+  border-color: rgba(225, 29, 72, 0.35) !important;
+  color: #e11d48 !important;
+  background: rgba(225, 29, 72, 0.06) !important;
+}
+.tier-btn-danger:hover {
+  background: rgba(225, 29, 72, 0.14) !important;
+}
+.billing-history-list {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.billing-history-item {
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.6rem;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(148, 163, 184, 0.05);
+  font-size: 0.78rem;
+}
+.billing-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.billing-history-meta {
+  margin-top: 0.2rem;
+  opacity: 0.78;
+  font-size: 0.72rem;
+}
