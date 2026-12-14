@@ -289,7 +289,7 @@ function normalizeHeadingForCompare(value: string): string {
     .toLowerCase()
     .replace(/\p{Cf}/gu, "")
     .replace(/\p{P}/gu, " ")
-    .replace(/\s+/gu, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -780,6 +780,27 @@ export function createGenerationHandler(deps: Deps = {}) {
         4096,
         Math.max(700, Math.ceil(data.selection.length / 2.2) + 600),
       );
+      const baseFormat = geminiTextFormat(schema, `writer_${data.operation}`);
+      const textFormat =
+        data.operation === "enrichment"
+          ? {
+              ...baseFormat,
+              parse: (value: unknown) =>
+                enrichmentSchema.parse(normalizeEnrichmentCandidate(value)),
+            }
+          : data.operation === "plan"
+            ? {
+                ...baseFormat,
+                parse: (value: unknown) =>
+                  planSchema.parse(
+                    normalizePlanCandidate(
+                      value,
+                      data.maxSections,
+                      data.maxSubheadingsPerSection,
+                    ),
+                  ),
+              }
+            : baseFormat;
       const result = await (deps.generate || getGeminiClient)().generate(
         {
           model,
@@ -790,7 +811,7 @@ export function createGenerationHandler(deps: Deps = {}) {
               : data.operation === "section"
                 ? 4200
                 : data.operation === "enrichment"
-                  ? 2600
+                  ? 4096
                   : 2600,
           store: false,
           input: [
@@ -820,12 +841,23 @@ export function createGenerationHandler(deps: Deps = {}) {
                         ? { brandVoice: data.brandVoiceSummary.slice(0, 400) }
                         : {}),
                     }
-                  : context,
+                  : data.operation === "enrichment"
+                    ? {
+                        operation: "enrichment",
+                        keyword: data.keyword,
+                        audience: data.audience,
+                        tone: data.tone,
+                        language: data.language,
+                        ...(data.brandName ? { brandName: data.brandName } : {}),
+                        sectionHeadings: data.outline.map((sec) => sec.heading),
+                        articleDigest: data.selection.slice(0, 6500),
+                      }
+                    : context,
               ),
             },
           ],
           text: {
-            format: geminiTextFormat(schema, `writer_${data.operation}`),
+            format: textFormat,
           },
         },
         {
