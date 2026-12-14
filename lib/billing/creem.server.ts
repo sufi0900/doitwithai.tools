@@ -261,3 +261,117 @@ export async function createCreemCustomerPortalLink(
     };
   }
 }
+
+export interface CreemCheckoutSessionResult {
+  ok: boolean;
+  status: number;
+  checkout?: Record<string, unknown>;
+  error?: string;
+}
+
+export async function getCreemCheckoutSession(
+  checkoutId: string,
+): Promise<CreemCheckoutSessionResult> {
+  const apiKey = getCreemApiKey();
+  if (!apiKey) {
+    return { ok: false, status: 503, error: "Creem API key is not configured." };
+  }
+
+  try {
+    const url = `${getCreemBaseUrl()}/checkouts?checkout_id=${encodeURIComponent(checkoutId)}`;
+    const res = await fetch(url, {
+      method: "GET",
+      headers: { "x-api-key": apiKey },
+    });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status || 502,
+        error: String(data.message ?? data.error ?? "Unable to retrieve Creem checkout."),
+      };
+    }
+    return { ok: true, status: 200, checkout: data };
+  } catch {
+    return { ok: false, status: 502, error: "Network error contacting Creem." };
+  }
+}
+
+export interface CreemSubscriptionResult {
+  ok: boolean;
+  status: number;
+  subscription?: Record<string, unknown>;
+  error?: string;
+}
+
+export async function getCreemSubscription(
+  subscriptionId: string,
+): Promise<CreemSubscriptionResult> {
+  const apiKey = getCreemApiKey();
+  if (!apiKey) {
+    return { ok: false, status: 503, error: "Creem API key is not configured." };
+  }
+
+  try {
+    const url = `${getCreemBaseUrl()}/subscriptions?subscription_id=${encodeURIComponent(subscriptionId)}`;
+    const res = await fetch(url, {
+      method: "GET",
+      headers: { "x-api-key": apiKey },
+    });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status || 502,
+        error: String(data.message ?? data.error ?? "Unable to retrieve Creem subscription."),
+      };
+    }
+    return { ok: true, status: 200, subscription: data };
+  } catch {
+    return { ok: false, status: 502, error: "Network error contacting Creem." };
+  }
+}
+
+export async function upgradeCreemSubscription(params: {
+  subscriptionId: string;
+  productId: string;
+  updateBehavior?: "proration-charge-immediately" | "proration-none";
+}): Promise<CreemSubscriptionResult> {
+  const apiKey = getCreemApiKey();
+  if (!apiKey) {
+    return { ok: false, status: 503, error: "Creem API key is not configured." };
+  }
+
+  try {
+    const res = await fetch(
+      `${getCreemBaseUrl()}/subscriptions/${encodeURIComponent(params.subscriptionId)}/upgrade`,
+      {
+        method: "POST",
+        headers: {
+          "x-api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          product_id: params.productId,
+          update_behavior: params.updateBehavior ?? "proration-charge-immediately",
+        }),
+      },
+    );
+
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      const msg = Array.isArray(data.message)
+        ? data.message.join(", ")
+        : String(data.message ?? data.error ?? "Creem could not update the subscription.");
+      return { ok: false, status: res.status || 502, error: msg };
+    }
+
+    return { ok: true, status: 200, subscription: data };
+  } catch {
+    return {
+      ok: false,
+      status: 502,
+      error: "Network error while updating Creem subscription. Please retry in a moment.",
+    };
+  }
+}

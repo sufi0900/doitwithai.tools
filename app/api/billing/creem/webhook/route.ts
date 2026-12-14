@@ -10,6 +10,14 @@ import { normalizeStudioPlanTier, type StudioPlanTier } from "@/lib/billing/stud
 
 export const dynamic = "force-dynamic";
 
+const TIER_RANK: Record<StudioPlanTier, number> = {
+  free: 0,
+  starter: 1,
+  pro: 2,
+  agency: 3,
+  unlimited: 4,
+};
+
 function asRecord(val: unknown): Record<string, unknown> {
   return val && typeof val === "object" && !Array.isArray(val)
     ? (val as Record<string, unknown>)
@@ -147,16 +155,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, ignored: "NO_USER_ID", eventType });
   }
 
-  // Protect Admin Studio manual overrides — never clobber source='admin_override'
   const { data: currentEnt } = await admin
     .from("studio_user_entitlements")
     .select("source, plan_tier, billing_cycle, provider_customer_id, provider_subscription_id")
     .eq("user_id", userId)
     .maybeSingle();
-
-  if (currentEnt?.source === "admin_override") {
-    return NextResponse.json({ ok: true, skipped: "ADMIN_OVERRIDE_PROTECTED" });
-  }
 
   const resolvedFromProduct = resolvePlanFromCreemProductId(productId);
   const metaTierRaw = typeof metadata.plan_tier === "string" ? metadata.plan_tier : "";
@@ -173,6 +176,27 @@ export async function POST(request: Request) {
       : currentEnt?.billing_cycle === "yearly"
         ? "yearly"
         : "monthly");
+
+  // Protect Admin Studio overrides ONLY for `unlimited` or an equal/higher admin-assigned tier.
+  // If an admin previously switched an account to `free` (or a lower tier) and the user
+  // completed a paid Creem checkout for a higher tier, let the paid subscription take over.
+  if (currentEnt?.source === "admin_override") {
+    const currentAdminTier = normalizeStudioPlanTier(currentEnt.plan_tier);
+    const isPaidActivationEvent =
+      eventType === "checkout.completed" ||
+      eventType === "subscription.active" ||
+      eventType === "subscription.paid" ||
+      eventType === "subscription.trialing" ||
+      eventType === "subscription.update";
+
+    if (
+      currentAdminTier === "unlimited" ||
+      !isPaidActivationEvent ||
+      TIER_RANK[resolvedTier] <= TIER_RANK[currentAdminTier]
+    ) {
+      return NextResponse.json({ ok: true, skipped: "ADMIN_OVERRIDE_PROTECTED" });
+    }
+  }
 
   const nowIso = new Date().toISOString();
   const periodStart =
@@ -198,13 +222,15 @@ export async function POST(request: Request) {
     const mappedStatus =
       eventType === "subscription.trialing" || rawStatus === "trialing"
         ? "trialing"
-        : rawStatus === "canceled" || rawStatus === "cancelled" || rawStatus === "expired"
-          ? "canceled"
-          : rawStatus === "past_due" || rawStatus === "unpaid"
-            ? "past_due"
-            : rawStatus === "paused"
-              ? "paused"
-              : "active";
+        : rawStatus === "scheduled_cancel"
+          ? "scheduled_cancel"
+          : rawStatus === "canceled" || rawStatus === "cancelled" || rawStatus === "expired"
+            ? "canceled"
+            : rawStatus === "past_due" || rawStatus === "unpaid"
+              ? "past_due"
+              : rawStatus === "paused"
+                ? "paused"
+                : "active";
 
     await admin.from("studio_user_entitlements").upsert(
       {
@@ -218,6 +244,8 @@ export async function POST(request: Request) {
         provider_subscription_id: resolvedSubscriptionId,
         period_start: periodStart,
         period_end: periodEnd,
+        admin_note: "",
+        admin_updated_by: null,
       },
       { onConflict: "user_id" },
     );
@@ -231,6 +259,7 @@ export async function POST(request: Request) {
       .from("studio_user_entitlements")
       .update({
         source: "creem",
+        status: "scheduled_cancel",
         provider: "creem",
         provider_customer_id: resolvedCustomerId,
         provider_subscription_id: resolvedSubscriptionId,

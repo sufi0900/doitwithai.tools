@@ -4,6 +4,7 @@ import {
   createCreemCheckoutSession,
   getCreemProductIdForPlan,
 } from "@/lib/billing/creem.server";
+import { getStudioServiceRoleClient } from "@/lib/billing/studio-entitlements.server";
 import {
   STUDIO_PLAN_POLICIES,
   normalizeStudioPlanTier,
@@ -53,8 +54,68 @@ export async function POST(request: Request) {
     }
 
     const cycle = body.billingCycle === "yearly" ? "yearly" : "monthly";
-    const { productId, missingYearly } = getCreemProductIdForPlan(tier, cycle);
     const policy = STUDIO_PLAN_POLICIES[tier];
+
+    // Duplicate-subscription & active-plan guard
+    const admin = getStudioServiceRoleClient();
+    if (admin) {
+      const { data: currentEnt } = await admin
+        .from("studio_user_entitlements")
+        .select("plan_tier, billing_cycle, source, status, period_end, provider_subscription_id")
+        .eq("user_id", auth.userId)
+        .maybeSingle();
+
+      if (currentEnt) {
+        const currentTier = normalizeStudioPlanTier(currentEnt.plan_tier);
+        const currentCycle = currentEnt.billing_cycle === "yearly" ? "yearly" : "monthly";
+        const periodValid =
+          !currentEnt.period_end || Date.parse(String(currentEnt.period_end)) > Date.now();
+        const isActivePaidCreem =
+          currentEnt.source === "creem" &&
+          currentTier !== "free" &&
+          Boolean(currentEnt.provider_subscription_id) &&
+          periodValid &&
+          ["active", "trialing", "scheduled_cancel"].includes(String(currentEnt.status ?? "active"));
+
+        if (currentEnt.source === "admin_override" && currentTier === "unlimited") {
+          return NextResponse.json(
+            {
+              ok: false,
+              code: "ADMIN_UNLIMITED_ACTIVE",
+              error: "Your account already has Unlimited Admin access.",
+            },
+            { status: 409, headers: privateResponseHeaders },
+          );
+        }
+
+        if (isActivePaidCreem) {
+          if (currentTier === tier && currentCycle === cycle) {
+            return NextResponse.json(
+              {
+                ok: false,
+                code: "ALREADY_ON_PLAN",
+                error: `You are already subscribed to ${policy.label} (${cycle}). Use Manage Billing to view invoices or cancel.`,
+              },
+              { status: 409, headers: privateResponseHeaders },
+            );
+          }
+
+          return NextResponse.json(
+            {
+              ok: false,
+              code: "ACTIVE_SUBSCRIPTION_EXISTS",
+              currentTier,
+              targetTier: tier,
+              billingCycle: cycle,
+              error: "You already have an active Creem subscription. Switch plans in-place instead of creating a duplicate checkout.",
+            },
+            { status: 409, headers: privateResponseHeaders },
+          );
+        }
+      }
+    }
+
+    const { productId, missingYearly } = getCreemProductIdForPlan(tier, cycle);
 
     if (!productId) {
       const errorMessage = missingYearly
