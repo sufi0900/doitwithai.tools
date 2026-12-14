@@ -20,9 +20,9 @@ export const revalidate = 3600;
 
 const pageUrl = "https://doitwithai.tools/features";
 const title =
-  "Do It With AI Studio Features — AI SEO, E-E-A-T Content Writer & 10-Channel Social Suite";
+  "Do It With AI Studio Features — AI SEO, WordPress 1-Click Publishing & Search Console Sync";
 const description =
-  "Explore every feature inside Do It With AI Studio: Brand DNA & Sitemap Sync, Cannibalization-Free Keyword Research, E-E-A-T Content Writer, Infographic Studio, 10 Social & Video Channels, Email Newsletter, On-Page/Technical/Off-Page SEO Workbenches, Editorial Planner, Prompt Vault, and DoIt AI.";
+  "Explore every feature inside Do It With AI Studio: Brand DNA & Sitemap Sync, Live Google Search Console Sync, Cannibalization-Free Keyword Research, E-E-A-T Content Writer with 1-Click WordPress Gutenberg Publishing, Infographic Studio, 10 Social & Video Channels, Email Newsletter, SEO Workbenches, Editorial Planner, Prompt Vault, and DoIt AI.";
 
 export const metadata: Metadata = {
   title,
@@ -30,6 +30,8 @@ export const metadata: Metadata = {
   keywords: [
     "AI SEO Studio Features",
     "E-E-A-T Content Writer",
+    "WordPress 1-Click Gutenberg Publishing",
+    "Google Search Console AI SEO Sync",
     "Brand DNA Sitemap Sync",
     "Cannibalization-Free Keyword Research",
     "10-Channel Social Distribution Studio",
@@ -75,7 +77,8 @@ function StudioFeaturesSchema() {
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web browser",
         featureList: [
-          "Overview, Brand DNA & Live XML Sitemap Sync",
+          "Overview, Brand DNA, Live XML Sitemap & Google Search Console OAuth Sync",
+          "1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads & SEO Meta Sync",
           "Cannibalization-Free Keyword Research & Semantic Topic Clusters",
           "Flagship Google E-E-A-T Content Writer with 0-100 Content Score",
           "Automatic Sitemap Internal Linking & Verified External Citations",

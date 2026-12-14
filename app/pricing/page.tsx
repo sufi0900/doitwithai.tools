@@ -4,7 +4,7 @@ import { PricingPageClient } from "@/features/pricing/PricingPageClient";
 const pageUrl = "https://doitwithai.tools/pricing";
 const title = "Pricing | Do It With AI Studio — Free, Starter, Pro & Agency Plans";
 const description =
-  "Compare Do It With AI Studio plans: Free ($0/mo with 2 monthly E-E-A-T articles), Starter ($9/mo), Pro ($19/mo with full 10-channel Studio unlocked), and Agency ($49/mo for 15 sites).";
+  "Compare Do It With AI Studio plans: Free ($0/mo with 2 articles, WordPress 1-click publishing & Google Search Console sync), Starter ($9/mo, 20,000 words), Pro ($19/mo, 87,500 words & 10 social channels), and Agency ($49/mo, 337,500 words across 15 sites).";
 
 export const metadata: Metadata = {
   title,
@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   keywords: [
     "Do It With AI Pricing",
     "AI SEO Writer Pricing",
+    "WordPress AI Auto Publisher Plans",
+    "Google Search Console AI SEO Tool",
     "AI Content Studio Plans",
     "Free AI SEO Content Writer",
     "Agency AI Content Suite",
@@ -56,7 +58,7 @@ function PricingSchema() {
         isPartOf: { "@id": "https://doitwithai.tools/#website" },
         breadcrumb: { "@id": `${pageUrl}#breadcrumbs` },
         inLanguage: "en-US",
-        dateModified: "2026-12-13",
+        dateModified: "2026-12-14",
       },
       {
         "@type": "BreadcrumbList",
@@ -81,7 +83,8 @@ function PricingSchema() {
             priceCurrency: "USD",
             availability: "https://schema.org/InStock",
             url: pageUrl,
-            description: "2 E-E-A-T articles/month, 1 connected website, core SEO audits, and 100+ free tools.",
+            description:
+              "2 articles/month (up to 2,400 words total), 1-click WordPress Gutenberg publishing, Google Search Console live sync (top 5 queries), 1 connected website, and 100+ free SEO tools.",
           },
           {
             "@type": "Offer",
@@ -90,7 +93,8 @@ function PricingSchema() {
             priceCurrency: "USD",
             availability: "https://schema.org/InStock",
             url: pageUrl,
-            description: "10 E-E-A-T articles/month, AI visuals, keyword clustering, and live SEO workbenches.",
+            description:
+              "10 articles/month (up to 20,000 words total), 1-click WordPress publishing, full Google Search Console insights, 30 AI visuals, keyword clustering, and live SEO audits.",
           },
           {
             "@type": "Offer",
@@ -99,7 +103,8 @@ function PricingSchema() {
             priceCurrency: "USD",
             availability: "https://schema.org/InStock",
             url: pageUrl,
-            description: "25 E-E-A-T articles/month, 3 websites, 10-channel Social Studio, Email Newsletter, and Editorial Planner.",
+            description:
+              "25 articles/month (up to 87,500 words total), 3 connected websites, 1-click WordPress publishing, full Google Search Console insights, 10-channel Social Studio, Email Newsletter, AI SEO fixes, and Editorial Planner.",
           },
           {
             "@type": "Offer",
@@ -108,7 +113,8 @@ function PricingSchema() {
             priceCurrency: "USD",
             availability: "https://schema.org/InStock",
             url: pageUrl,
-            description: "75 E-E-A-T articles/month, 15 client websites, full distribution suite, and priority quotas.",
+            description:
+              "75 articles/month (up to 337,500 words total), 15 client websites, 1-click WordPress publishing, full Google Search Console insights, 10-channel distribution suite, and priority quotas.",
           },
         ],
       },
@@ -118,18 +124,18 @@ function PricingSchema() {
         mainEntity: [
           {
             "@type": "Question",
-            name: "Can I use Do It With AI Studio for free?",
+            name: "Does the Free plan really include WordPress publishing and Search Console?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes. The Free plan ($0/month) includes 2 complete E-E-A-T articles renewing every month, Brand DNA sync for 1 website, and access to 100+ free browser-based SEO and AI tools with no credit card required.",
+              text: "Yes. Free accounts get 2 complete articles per month (up to 2,400 words total), 1-click WordPress Gutenberg publishing with automatic Media Library image uploads, and Google Search Console sync (top 5 live queries and pages) on 1 website — renewing every month with no credit card.",
             },
           },
           {
             "@type": "Question",
-            name: "Are there confusing AI token limits or hidden fees?",
+            name: "How does monthly word capacity work across plans?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "No. Every plan uses clear, transparent action-based monthly quotas for articles, visuals, social packs, and SEO audits, with no token math required.",
+              text: "Free covers up to 2,400 words/month (2 articles), Starter covers up to 20,000 words/month (10 articles), Pro covers up to 87,500 words/month (25 in-depth articles), and Agency covers up to 337,500 words/month (75 pillar guides).",
             },
           },
           {
@@ -137,7 +143,7 @@ function PricingSchema() {
             name: "Can I cancel or switch plans anytime?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes. Subscriptions are processed securely via Creem (Merchant of Record) and can be upgraded, downgraded, or canceled anytime from your Studio Usage & Billing portal.",
+              text: "Yes. Subscriptions are processed securely via Creem (Merchant of Record) and can be upgraded, downgraded, or canceled anytime from your Studio Usage & Billing portal, backed by our 14-day refund policy.",
             },
           },
         ],

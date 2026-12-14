@@ -16,13 +16,13 @@ const ogImageUrl = generateOGImageURL({
     "About Do It With AI — Authority-First AI Content, SEO Studio & 90+ Free Tools",
   category: "Our Mission",
   ctaText: "Explore Our Story",
-  features: "Brand DNA Studio,Full SEO Suite,10+ Social Channels",
+  features: "Brand DNA Studio,WordPress 1-Click,Search Console Sync",
 });
 
 export const metadata = {
   title: "About Do It With AI — Our Story, Mission & All-in-One SEO Studio",
   description:
-    "Discover the mission behind Do It With AI: replacing generic AI content with an all-in-one Authority Content Studio, connected-site On-Page/Technical/Off-Page SEO, and 90+ free local tools.",
+    "Discover the mission behind Do It With AI: an all-in-one Authority Content & SEO Studio with 1-click WordPress publishing, live Google Search Console sync, connected-site SEO audits, and 90+ free browser tools.",
   authors: [{ name: "Sufian Mustafa", url: `${BASE_URL}/author/sufian-mustafa` }],
   alternates: {
     canonical: PAGE_URL,
@@ -30,7 +30,7 @@ export const metadata = {
   openGraph: {
     title: "About Do It With AI — Our Story, Mission & All-in-One SEO Studio",
     description:
-      "Meet the creator and mission behind Do It With AI: high-authority E-E-A-T content writing, connected-site Technical & Off-Page SEO, 10+ channel distribution, and 90+ portable tools.",
+      "Meet the creator and mission behind Do It With AI: high-authority E-E-A-T content writing, 1-click WordPress publishing, live Google Search Console sync, connected-site SEO audits, and 90+ free tools.",
     images: [
       {
         url: ogImageUrl,
@@ -47,7 +47,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "About Do It With AI — Our Story, Mission & All-in-One SEO Studio",
     description:
-      "Replacing generic AI content with Brand-DNA authority writing, connected-site SEO workbenches, and 90+ local-first tools.",
+      "Authority-first AI content writing, 1-click WordPress Gutenberg publishing, live Google Search Console sync, connected-site SEO audits, and 90+ free browser tools.",
     images: [ogImageUrl],
   },
   robots: {
@@ -66,7 +66,7 @@ export default function AboutPage() {
         name: "About Do It With AI",
         url: PAGE_URL,
         description:
-          "The story, mission, and editorial standards behind Do It With AI — an all-in-one Authority Content Studio, On-Page/Technical/Off-Page SEO platform, Do It AI agent, and 90+ free portable tools.",
+          "The story, mission, and editorial standards behind Do It With AI — an all-in-one Authority Content Studio with 1-click WordPress publishing, live Google Search Console sync, On-Page/Technical/Off-Page SEO, Do It AI, and 90+ free browser tools.",
         mainEntity: { "@id": `${BASE_URL}/#organization` },
         breadcrumb: { "@id": `${PAGE_URL}#breadcrumb` },
       },
@@ -78,7 +78,7 @@ export default function AboutPage() {
         url: BASE_URL,
         logo: `${BASE_URL}/logoForHeader.png`,
         description:
-          "Authority-first AI Content & SEO Studio uniting Brand DNA authoring, On-Page, Technical, Off-Page, and Keyword SEO workbenches, 10+ channel social distribution, Do It AI, and 90+ local-first SEO tools.",
+          "Authority-first AI Content & SEO Studio uniting Brand DNA authoring, 1-click WordPress Gutenberg publishing, live Google Search Console sync, On-Page/Technical/Off-Page SEO workbenches, 10+ channel social distribution, Do It AI, and 90+ free browser SEO tools.",
         founder: {
           "@type": "Person",
           name: "Sufian Mustafa",
@@ -129,7 +129,7 @@ export default function AboutPage() {
             name: "What is Do It With AI?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Do It With AI is an all-in-one Authority Content & SEO Studio built for Google and AI search. It combines Brand-DNA-grounded E-E-A-T content writing, connected-site On-Page, Technical, Off-Page, and Keyword SEO workbenches, 10+ channel social distribution, the Do It AI strategist agent, and 90+ free downloadable local SEO tools.",
+              text: "Do It With AI is an all-in-one Authority Content & SEO Studio built for Google and AI search. It combines Brand-DNA-grounded E-E-A-T content writing, 1-click WordPress Gutenberg publishing with auto-uploaded visuals, live Google Search Console sync, connected-site On-Page/Technical/Off-Page and Keyword SEO workbenches, 10+ channel social distribution, the Do It AI strategist agent, and 90+ free browser SEO tools.",
             },
           },
           {
@@ -137,7 +137,7 @@ export default function AboutPage() {
             name: "How is Do It With AI different from generic AI writing tools?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Instead of generating thin, generic drafts from blank prompts, Do It With AI syncs your Brand DNA, product facts, and live sitemap to score articles on 90-point Core SEO + 10-point E-E-A-T signals, pairs writing with deterministic Technical and Off-Page SEO workbenches, and repurposes published pieces natively across 10+ social and email channels.",
+              text: "Instead of generating thin, generic drafts from blank prompts, Do It With AI syncs your Brand DNA, product facts, live sitemap, and Google Search Console queries to score articles on 90-point Core SEO + 10-point E-E-A-T signals, publishes directly to WordPress in 1 click, and repurposes published pieces natively across 10+ social and email channels.",
             },
           },
           {
@@ -145,7 +145,7 @@ export default function AboutPage() {
             name: "Can I use Do It With AI tools for free or run them locally?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes. You can start free in the AI Studio and access our library of 90+ portable SEO tools, templates, and prompts—many downloadable as standalone .ZIP packages that run privately and offline directly inside your browser.",
+              text: "Yes. Start free in Do It With AI Studio with 2 monthly articles, 1-click WordPress publishing, and live Google Search Console sync—plus access 90+ free browser SEO tools, many downloadable as portable offline .ZIP packages.",
             },
           },
         ],

@@ -111,7 +111,8 @@ export function homepageSchema(
         browserRequirements: "Requires JavaScript. Modern web browser.",
         screenshot: heroPosterUrl,
         featureList: [
-          "Brand DNA & Sitemap Synchronization",
+          "Brand DNA, Sitemap & Live Google Search Console Sync",
+          "1-Click WordPress Gutenberg Publishing with Auto Media Library Uploads",
           "E-E-A-T Authority Content Writer",
           "Live SEO & Core Web Vitals Audits",
           "Custom AI Photography & Editable SVG Infographics",
@@ -170,7 +171,7 @@ export function homepageSchema(
         video: { "@id": heroVideo },
         breadcrumb: { "@id": breadcrumb },
         inLanguage: "en-US",
-        dateModified: "2026-12-13",
+        dateModified: "2026-12-14",
         speakable: {
           "@type": "SpeakableSpecification",
           cssSelector: ["#hero-heading", "#hero-description"],

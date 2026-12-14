@@ -16,9 +16,7 @@ import {
   PUBLIC_STUDIO_PLANS,
   type StudioPlanTier,
 } from "@/lib/billing/studio-plans";
-import {
-  useStudioQuota,
-} from "@/lib/billing/use-studio-quota";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
 
 interface ComparisonRow {
   label: string;
@@ -29,38 +27,122 @@ interface ComparisonRow {
 }
 
 const COMPARISON_ROWS: ComparisonRow[] = [
-  { label: "Connected Websites / Brand Profiles", free: "1 site (200 URLs)", starter: "1 site (1,000 URLs)", pro: "3 sites (2,500 URLs)", agency: "15 sites (Unlimited)" },
-  { label: "Content Writer (Full E-E-A-T Articles)", free: "2 / mo (renews)", starter: "10 / mo", pro: "25 / mo", agency: "75 / mo" },
-  { label: "Article Depth & Section Budget", free: "Up to 1,200w (4 sections)", starter: "Up to 2,000w (6 sections)", pro: "Up to 3,500w (9 sections)", agency: "Up to 4,500w+ (10 sections)" },
-  { label: "WordPress 1-Click Gutenberg + Media Upload", free: "1 site (Unlocked)", starter: "1 site (Unlocked)", pro: "3 sites (Unlocked)", agency: "15 sites (Unlocked)" },
-  { label: "Google Search Console Live Sync", free: "1 site (Top 5 queries)", starter: "1 site (Full Insights)", pro: "3 sites (Full Insights)", agency: "15 sites (Full Insights)" },
-  { label: "AI Images & Infographic Studio", free: "6 visuals / mo", starter: "30 visuals / mo", pro: "75 visuals / mo", agency: "225 visuals / mo" },
-  { label: "Article AI Inline Edits", free: "10 / mo", starter: "50 / mo", pro: "125 / mo", agency: "375 / mo" },
-  { label: "Keyword Research & Topic Clusters", free: "1 run (Top 5 visible)", starter: "15 runs (Full + CSV)", pro: "35 runs (+ Queue)", agency: "125 runs (+ Bulk)" },
-  { label: "Social & Video Studio (10 Channels)", free: "Pick 2 (4 posts)", starter: "Pick 3 (30 posts)", pro: "All 10 (300 posts)", agency: "All 10 (900 posts)" },
-  { label: "Email Newsletter Studio", free: false, starter: false, pro: "25 / mo", agency: "75 / mo" },
-  { label: "Editorial Planner Calendar", free: false, starter: false, pro: "3 sites", agency: "15 sites" },
-  { label: "On-Page, Technical & Off-Page SEO", free: "1/bench (Top 3 issues)", starter: "5/bench (Full issues)", pro: "15/bench + AI Fixes", agency: "50/bench + AI Fixes" },
-  { label: "650+ Prompt Vault", free: "10 prompts visible", starter: "50 prompts visible", pro: "All 650+ unlocked", agency: "All 650+ + Custom" },
-  { label: "DoIt AI Copilot", free: "15 msgs / mo", starter: "125 msgs / mo", pro: "300 msgs / mo", agency: "1,000 msgs / mo" },
+  {
+    label: "Connected Websites & Brand Profiles",
+    free: "1 site (200 URLs)",
+    starter: "1 site (1,000 URLs)",
+    pro: "3 sites (2,500 URLs)",
+    agency: "15 sites (Unlimited URLs)",
+  },
+  {
+    label: "AI SEO Articles per Month",
+    free: "2 / mo (renews monthly)",
+    starter: "10 / mo",
+    pro: "25 / mo",
+    agency: "75 / mo",
+  },
+  {
+    label: "Total Monthly Word Capacity",
+    free: "Up to 2,400 words",
+    starter: "Up to 20,000 words",
+    pro: "Up to 87,500 words",
+    agency: "Up to 337,500 words",
+  },
+  {
+    label: "WordPress 1-Click Gutenberg + Media Upload",
+    free: "1 site (Included)",
+    starter: "1 site (Included)",
+    pro: "3 sites (Included)",
+    agency: "15 sites (Included)",
+  },
+  {
+    label: "Google Search Console Live Sync",
+    free: "1 site (Top 5 queries)",
+    starter: "1 site (Full Insights)",
+    pro: "3 sites (Full Insights)",
+    agency: "15 sites (Full Insights)",
+  },
+  {
+    label: "AI Images & Custom Infographics",
+    free: "6 visuals / mo",
+    starter: "30 visuals / mo",
+    pro: "75 visuals / mo",
+    agency: "225 visuals / mo",
+  },
+  {
+    label: "Inline Article AI Edits",
+    free: "10 / mo",
+    starter: "50 / mo",
+    pro: "125 / mo",
+    agency: "375 / mo",
+  },
+  {
+    label: "Keyword Research & Topic Clusters",
+    free: "1 run (Top 5 keywords)",
+    starter: "15 runs (Full + CSV)",
+    pro: "35 runs (+ Queue)",
+    agency: "125 runs (+ Bulk Queue)",
+  },
+  {
+    label: "Social & Video Studio (10 Channels)",
+    free: "2 channels (4 posts)",
+    starter: "3 channels (30 posts)",
+    pro: "All 10 (300 posts)",
+    agency: "All 10 (900 posts)",
+  },
+  {
+    label: "Email Newsletter Studio",
+    free: false,
+    starter: false,
+    pro: "25 issues / mo",
+    agency: "75 issues / mo",
+  },
+  {
+    label: "Editorial Planner Calendar",
+    free: false,
+    starter: false,
+    pro: "3 sites",
+    agency: "15 sites",
+  },
+  {
+    label: "On-Page, Technical & Off-Page SEO Audits",
+    free: "1/mo per tool (Top 3 fixes)",
+    starter: "5/mo per tool (Full report)",
+    pro: "15/mo per tool + AI Fixes",
+    agency: "50/mo per tool + AI Fixes",
+  },
+  {
+    label: "650+ SEO Prompt Vault",
+    free: "10 prompts",
+    starter: "50 prompts",
+    pro: "All 650+ unlocked",
+    agency: "All 650+ + Custom Saved",
+  },
+  {
+    label: "DoIt AI Brand Copilot",
+    free: "15 messages / mo",
+    starter: "125 messages / mo",
+    pro: "300 messages / mo",
+    agency: "1,000 messages / mo",
+  },
 ];
 
 const PRICING_FAQS = [
   {
     q: "Does the Free plan really include WordPress publishing and Search Console?",
-    a: "Yes. Free accounts get 2 complete articles (up to 1,200 words & 4 focused sections each), 1-click WordPress Gutenberg publishing with auto-uploaded visuals, and Google Search Console connection (top 5 live queries/pages) on 1 website — renewing every month with no credit card.",
+    a: "Yes. Free accounts get 2 complete articles per month (up to 2,400 words total), 1-click WordPress Gutenberg publishing with automatic Media Library image uploads, and Google Search Console sync (top 5 live queries and pages) on 1 website — renewing every month with no credit card.",
   },
   {
-    q: "How do article length and section budgets work across plans?",
-    a: "Every plan writes complete, publication-grade articles with a proper conclusion — never cut off mid-sentence. Free plans scope outlines to 1,000–1,200 words (up to 4 H2 sections), Starter unlocks 1,500–2,000 words (6 sections), Pro unlocks 2,200–3,500 words (9 sections), and Agency unlocks 3,000–4,500+ word pillar guides (10 sections).",
+    q: "How does monthly word capacity work across plans?",
+    a: "Every plan writes complete, publication-ready articles with full introductions, structured headings, and proper conclusions — never cut off mid-sentence. Free covers up to 2,400 words/month (2 articles), Starter covers up to 20,000 words/month (10 articles), Pro covers up to 87,500 words/month (25 in-depth articles), and Agency covers up to 337,500 words/month (75 pillar guides).",
   },
   {
     q: "How are payments and global cards processed?",
-    a: "All paid subscriptions are processed securely by Creem, our Merchant of Record, supporting global Visa/Mastercard debit & credit cards, Apple Pay, Google Pay, and automatic tax/VAT invoicing.",
+    a: "All paid subscriptions are processed securely by Creem, our Merchant of Record, supporting global Visa and Mastercard debit and credit cards, Apple Pay, Google Pay, and automatic tax and VAT invoices.",
   },
   {
-    q: "Can I cancel or request a refund?",
-    a: "You can cancel anytime in one click from your billing portal, and all paid subscriptions are covered by our transparent 14-day refund policy.",
+    q: "Can I upgrade, cancel, or request a refund?",
+    a: "Yes. You can upgrade, switch billing cycles, or cancel anytime in one click from your billing portal, and all paid subscriptions are backed by our transparent 14-day refund policy.",
   },
 ];
 
@@ -82,7 +164,12 @@ export function PricingPageClient() {
       window.location.href = "/studio";
       return;
     }
-    if (authenticated && tier === planTier && (!hasActiveCreemSub || (annual ? "yearly" : "monthly") === snapshot?.billingCycle)) {
+    if (
+      authenticated &&
+      tier === planTier &&
+      (!hasActiveCreemSub ||
+        (annual ? "yearly" : "monthly") === snapshot?.billingCycle)
+    ) {
       router.push("/studio/usage");
       return;
     }
@@ -94,291 +181,369 @@ export function PricingPageClient() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-28 sm:px-6 lg:px-8">
-      {/* Hero */}
-      <div className="mx-auto max-w-3xl text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-1 text-xs font-bold text-[#5271FF] dark:text-[#9aabff]">
-          <Sparkles size={13} />
-          Transparent Action-Based Pricing · WordPress &amp; GSC Included Free
-        </span>
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
-          Simple Plans Built for Real{" "}
-          <span className="text-[#5271FF]">Content Velocity</span>
-        </h1>
-        <p className="mt-4 text-base text-slate-600 dark:text-slate-300">
-          Start free with 2 complete articles renewing every month, 1-click WordPress Gutenberg publishing,
-          and live Google Search Console sync. Upgrade when you need deeper 2,000–4,500+ word guides,
-          full GSC insights, Editorial Planner automation, and multi-site scale.
-        </p>
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50/70 dark:from-[#090D16] dark:via-[#0B101B] dark:to-[#090D16]">
+      <style>{`
+        @keyframes proBorderPulse {
+          0%, 100% {
+            box-shadow: 0 12px 34px -10px rgba(82, 113, 255, 0.24), 0 0 0 1px rgba(82, 113, 255, 0.55);
+          }
+          50% {
+            box-shadow: 0 16px 42px -8px rgba(82, 113, 255, 0.42), 0 0 0 3px rgba(82, 113, 255, 0.28);
+          }
+        }
+        .pricing-pro-card {
+          animation: proBorderPulse 3.2s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .pricing-pro-card {
+            animation: none;
+          }
+        }
+      `}</style>
 
-        {/* Billing Toggle */}
-        <div className="mt-8 inline-flex items-center rounded-2xl border border-slate-200 bg-slate-100/90 p-1.5 dark:border-slate-800 dark:bg-slate-900">
-          <button
-            type="button"
-            onClick={() => setAnnual(false)}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-              !annual
-                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white"
-                : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
-            }`}
-          >
-            Monthly
-          </button>
-          <button
-            type="button"
-            onClick={() => setAnnual(true)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
-              annual
-                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white"
-                : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
-            }`}
-          >
-            Annual
-            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
-              Save ~20%
-            </span>
-          </button>
-        </div>
-      </div>
+      <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-28 sm:px-6 lg:px-8">
+        {/* Hero */}
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-4 py-1.5 text-xs font-bold text-[#3B5BDB] dark:border-[#5271FF]/40 dark:bg-[#5271FF]/15 dark:text-[#A5B8FF]">
+            <Sparkles size={14} />
+            Simple, Transparent Pricing · WordPress &amp; Search Console Included Free
+          </span>
+          <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
+            Simple Plans Built for Real{" "}
+            <span className="text-[#5271FF]">Content Velocity</span>
+          </h1>
+          <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
+            Start free with 2 complete articles every month, 1-click WordPress Gutenberg publishing,
+            and live Google Search Console sync. Upgrade anytime for higher monthly word capacity,
+            full Search Console insights, automated scheduling, and multi-site scale.
+          </p>
 
-      {notice && (
-        <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-center text-xs font-medium text-amber-800 dark:text-amber-200">
-          {notice}
-        </div>
-      )}
-
-      {/* 4-Column Pricing Cards */}
-      <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-        {PUBLIC_STUDIO_PLANS.map((plan) => {
-          const price = annual ? plan.annualMonthlyPriceUsd : plan.monthlyPriceUsd;
-          const isPro = Boolean(plan.isPopular);
-          const isCurrent = authenticated && plan.tier === planTier;
-          return (
-            <div
-              key={plan.tier}
-              className={`relative flex flex-col justify-between rounded-3xl border p-6 transition ${
-                isCurrent
-                  ? "border-[#5271FF] bg-[#5271FF]/[0.04] shadow-md dark:border-[#5271FF]/70"
-                  : isPro
-                    ? "border-amber-500/60 bg-gradient-to-b from-amber-500/[0.08] via-white to-white shadow-xl dark:border-amber-400/50 dark:from-amber-500/[0.12] dark:via-slate-950 dark:to-slate-950"
-                    : "border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/70"
+          {/* Billing Toggle */}
+          <div className="mt-8 inline-flex items-center rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <button
+              type="button"
+              onClick={() => setAnnual(false)}
+              className={`rounded-xl px-5 py-2.5 text-sm font-bold transition ${
+                !annual
+                  ? "bg-slate-900 text-white shadow-sm dark:bg-[#5271FF] dark:text-white"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
               }`}
             >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
-                    {plan.label}
-                  </h2>
-                  {isCurrent ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">
-                      Current Plan
-                    </span>
-                  ) : (
-                    isPro && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-slate-950">
-                        <Crown size={11} />
-                        Most Popular
-                      </span>
-                    )
-                  )}
-                </div>
-                <p className="mt-2 min-h-[40px] text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                  {plan.tagline}
-                </p>
+              Monthly
+            </button>
+            <button
+              type="button"
+              onClick={() => setAnnual(true)}
+              className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition ${
+                annual
+                  ? "bg-slate-900 text-white shadow-sm dark:bg-[#5271FF] dark:text-white"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+              }`}
+            >
+              Annual
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                Save 20%
+              </span>
+            </button>
+          </div>
+        </div>
 
-                <div className="mt-5 flex items-baseline gap-1">
-                  <span className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                    ${price}
-                  </span>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    /month
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                  {plan.tier === "free"
-                    ? "Free forever · No credit card"
-                    : annual
-                      ? `Billed $${plan.annualTotalUsd}/year via Creem`
-                      : "Billed monthly · Cancel anytime"}
-                </p>
+        {notice && (
+          <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-amber-500/35 bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+            {notice}
+          </div>
+        )}
 
-                <ul className="mt-6 space-y-2.5 text-xs text-slate-700 dark:text-slate-200">
-                  <li className="flex items-center gap-2">
-                    <Check size={14} className="shrink-0 text-emerald-500" />
-                    <span>
-                      <strong>{plan.limits.maxSites}</strong> website
-                      {plan.limits.maxSites === 1 ? "" : "s"} / Brand Profile
-                      {plan.limits.maxSites === 1 ? "" : "s"}
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check size={14} className="shrink-0 text-emerald-500" />
-                    <span>
-                      <strong>{plan.limits.articles}</strong> articles/mo · up to{" "}
-                      <strong>{plan.limits.articleWordsMax.toLocaleString()}w</strong> (
-                      {plan.limits.maxArticleSections} sections)
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check size={14} className="shrink-0 text-emerald-500" />
-                    <span>
-                      <strong>WordPress 1-Click</strong> Gutenberg + Media Upload
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check size={14} className="shrink-0 text-emerald-500" />
-                    <span>
-                      <strong>Search Console</strong>{" "}
-                      {plan.features.gscFullInsightsUnlocked ? "(Full Insights)" : "(Top 5 Live Queries)"}
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check size={14} className="shrink-0 text-emerald-500" />
-                    <span>
-                      <strong>{plan.limits.visuals}</strong> AI images &amp; Infographics
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check size={14} className="shrink-0 text-emerald-500" />
-                    <span>
-                      <strong>{plan.limits.socialChannelsMax}</strong> Social channels (
-                      {plan.limits.socialPosts} posts)
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    {plan.features.editorialPlannerUnlocked ? (
-                      <Check size={14} className="shrink-0 text-amber-500" />
-                    ) : (
-                      <Lock size={13} className="shrink-0 text-slate-400" />
-                    )}
-                    <span className={!plan.features.editorialPlannerUnlocked ? "text-slate-400" : ""}>
-                      Editorial Planner &amp; Email Studio
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    {plan.features.seoAiFixesUnlocked ? (
-                      <Check size={14} className="shrink-0 text-amber-500" />
-                    ) : (
-                      <Lock size={13} className="shrink-0 text-slate-400" />
-                    )}
-                    <span className={!plan.features.seoAiFixesUnlocked ? "text-slate-400" : ""}>
-                      AI 1-Click SEO Fix Patches
-                    </span>
-                  </li>
-                </ul>
-              </div>
+        {/* 4-Column Pricing Cards */}
+        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          {PUBLIC_STUDIO_PLANS.map((plan) => {
+            const price = annual ? plan.annualMonthlyPriceUsd : plan.monthlyPriceUsd;
+            const isPro = Boolean(plan.isPopular);
+            const isCurrent = authenticated && plan.tier === planTier;
+            const totalWords = plan.limits.articles * plan.limits.articleWordsMax;
 
-              <button
-                type="button"
-                disabled={busyTier !== null}
-                onClick={() => handleCheckout(plan.tier)}
-                className={`mt-7 inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-xs font-extrabold transition disabled:opacity-60 ${
-                  isCurrent
-                    ? "border border-[#5271FF]/40 bg-[#5271FF]/10 text-[#5271FF] hover:bg-[#5271FF]/15"
-                    : isPro
-                      ? "bg-amber-500 text-slate-950 shadow-md hover:bg-amber-400"
-                      : plan.tier === "free"
-                        ? "border border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700"
-                        : "bg-[#5271FF] text-white shadow-sm hover:bg-[#415ce0]"
-                }`}
+            const cardClass = isCurrent
+              ? "border-[#5271FF] bg-white shadow-lg ring-2 ring-[#5271FF]/25 dark:border-[#5271FF]/80 dark:bg-[#111827]"
+              : isPro
+                ? "pricing-pro-card border-[#5271FF] bg-gradient-to-b from-[#5271FF]/[0.06] via-white to-white dark:border-[#5271FF]/80 dark:from-[#5271FF]/[0.16] dark:via-[#111827] dark:to-[#0F1523]"
+                : "border-slate-200/90 bg-white shadow-sm hover:border-[#5271FF]/45 hover:shadow-xl dark:border-slate-800 dark:bg-[#111827]/90 dark:hover:border-[#5271FF]/55";
+
+            const ctaClass = isCurrent
+              ? "border border-[#5271FF]/40 bg-[#5271FF]/10 text-[#3B5BDB] hover:bg-[#5271FF]/15 dark:text-[#A5B8FF]"
+              : isPro
+                ? "bg-[#5271FF] text-white shadow-md shadow-[#5271FF]/25 hover:bg-[#415ce0]"
+                : plan.tier === "agency"
+                  ? "bg-slate-900 text-white shadow-sm hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
+                  : plan.tier === "starter"
+                    ? "border border-[#5271FF]/45 bg-[#5271FF]/10 text-[#3B5BDB] hover:bg-[#5271FF] hover:text-white dark:border-[#5271FF]/55 dark:bg-[#5271FF]/15 dark:text-[#A5B8FF] dark:hover:bg-[#5271FF] dark:hover:text-white"
+                    : "border border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/90 dark:text-white dark:hover:bg-slate-700";
+
+            return (
+              <div
+                key={plan.tier}
+                className={`group relative flex flex-col justify-between rounded-3xl border p-7 transition-all duration-200 hover:-translate-y-1 ${cardClass}`}
               >
-                {busyTier === plan.tier
-                  ? "Opening Checkout..."
-                  : isCurrent
-                    ? "Manage in Studio"
-                    : hasActiveCreemSub && plan.tier !== "free"
-                      ? `Switch to ${plan.label}`
-                      : plan.tier === "free"
-                        ? "Start Free in Studio"
-                        : `Get ${plan.label}`}
-                <ArrowRight size={14} />
-              </button>
-            </div>
-          );
-        })}
-      </div>
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                      {plan.label}
+                    </h2>
+                    {isCurrent ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white">
+                        Current Plan
+                      </span>
+                    ) : (
+                      isPro && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white shadow-sm">
+                          <Crown size={12} />
+                          Most Popular
+                        </span>
+                      )
+                    )}
+                  </div>
 
-      {/* Creem Trust Bar */}
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-500 dark:text-slate-400">
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <ShieldCheck size={15} className="text-emerald-500" />
-          Secured by Creem (Merchant of Record)
-        </span>
-        <span>Global Debit/Credit Cards · Apple Pay · Google Pay</span>
-        <Link href="/refund-policy" className="underline hover:text-slate-900 dark:hover:text-white">
-          14-Day Refund Policy
-        </Link>
-        <Link href="/features" className="underline hover:text-slate-900 dark:hover:text-white">
-          Explore All Studio Features
-        </Link>
-      </div>
+                  <p className="mt-2.5 min-h-[44px] text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+                    {plan.tagline}
+                  </p>
 
-      {/* Full Feature Comparison Table */}
-      <section className="mt-20">
-        <h2 className="text-center text-2xl font-extrabold text-slate-900 dark:text-white">
-          Complete Feature &amp; Monthly Quota Comparison
-        </h2>
-        <div className="mt-8 overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/70">
-          <table className="w-full min-w-[680px] text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
-                <th className="px-5 py-4">Studio Module</th>
-                <th className="px-4 py-4">Free ($0)</th>
-                <th className="px-4 py-4">Starter ($9)</th>
-                <th className="px-4 py-4 text-amber-600 dark:text-amber-400">Pro ($19) ★</th>
-                <th className="px-4 py-4">Agency ($49)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-              {COMPARISON_ROWS.map((row) => {
-                const renderVal = (val: string | boolean) => {
-                  if (val === false) {
+                  <div className="mt-6 flex items-baseline gap-1.5">
+                    <span className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                      ${price}
+                    </span>
+                    <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                      /month
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    {plan.tier === "free"
+                      ? "Free forever · No credit card required"
+                      : annual
+                        ? `Billed $${plan.annualTotalUsd}/year · Save 20%`
+                        : "Billed monthly · Cancel anytime"}
+                  </p>
+
+                  <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6 text-sm leading-snug text-slate-700 dark:border-slate-800/90 dark:text-slate-200">
+                    <li className="flex items-start gap-2.5">
+                      <Check size={16} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span>
+                        <strong className="font-semibold text-slate-900 dark:text-white">
+                          {plan.limits.maxSites}
+                        </strong>{" "}
+                        connected website{plan.limits.maxSites === 1 ? "" : "s"} &amp; Brand Profile
+                        {plan.limits.maxSites === 1 ? "" : "s"}
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Check size={16} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span>
+                        <strong className="font-semibold text-slate-900 dark:text-white">
+                          {plan.limits.articles} articles/mo
+                        </strong>{" "}
+                        · up to{" "}
+                        <strong className="font-semibold text-slate-900 dark:text-white">
+                          {totalWords.toLocaleString()} words
+                        </strong>{" "}
+                        total
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Check size={16} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span>
+                        <strong className="font-semibold text-slate-900 dark:text-white">
+                          WordPress 1-Click
+                        </strong>{" "}
+                        Gutenberg &amp; Media Upload
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Check size={16} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span>
+                        <strong className="font-semibold text-slate-900 dark:text-white">
+                          Google Search Console
+                        </strong>{" "}
+                        {plan.features.gscFullInsightsUnlocked
+                          ? "(Full Insights)"
+                          : "(Top 5 Live Queries)"}
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Check size={16} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span>
+                        <strong className="font-semibold text-slate-900 dark:text-white">
+                          {plan.limits.visuals}
+                        </strong>{" "}
+                        AI images &amp; custom infographics
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Check size={16} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span>
+                        <strong className="font-semibold text-slate-900 dark:text-white">
+                          {plan.limits.socialChannelsMax}
+                        </strong>{" "}
+                        Social channels ({plan.limits.socialPosts} posts/mo)
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      {plan.features.editorialPlannerUnlocked ? (
+                        <Check size={16} className="mt-0.5 shrink-0 text-[#5271FF] dark:text-[#8BA3FF]" />
+                      ) : (
+                        <Lock size={15} className="mt-0.5 shrink-0 text-slate-400 dark:text-slate-500" />
+                      )}
+                      <span
+                        className={
+                          !plan.features.editorialPlannerUnlocked
+                            ? "text-slate-500 line-through decoration-slate-300 dark:text-slate-500 dark:decoration-slate-700"
+                            : ""
+                        }
+                      >
+                        Editorial Planner &amp; Email Studio
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      {plan.features.seoAiFixesUnlocked ? (
+                        <Check size={16} className="mt-0.5 shrink-0 text-[#5271FF] dark:text-[#8BA3FF]" />
+                      ) : (
+                        <Lock size={15} className="mt-0.5 shrink-0 text-slate-400 dark:text-slate-500" />
+                      )}
+                      <span
+                        className={
+                          !plan.features.seoAiFixesUnlocked
+                            ? "text-slate-500 line-through decoration-slate-300 dark:text-slate-500 dark:decoration-slate-700"
+                            : ""
+                        }
+                      >
+                        AI 1-Click SEO Fix Patches
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={busyTier !== null}
+                  onClick={() => handleCheckout(plan.tier)}
+                  className={`mt-8 inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-bold transition disabled:opacity-60 ${ctaClass}`}
+                >
+                  {busyTier === plan.tier
+                    ? "Opening Checkout..."
+                    : isCurrent
+                      ? "Manage in Studio"
+                      : hasActiveCreemSub && plan.tier !== "free"
+                        ? `Switch to ${plan.label}`
+                        : plan.tier === "free"
+                          ? "Start Free in Studio"
+                          : `Get ${plan.label}`}
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Creem Trust Bar */}
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-600 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+            <ShieldCheck size={16} className="text-emerald-600 dark:text-emerald-400" />
+            Secured by Creem (Merchant of Record)
+          </span>
+          <span>Global Debit &amp; Credit Cards · Apple Pay · Google Pay</span>
+          <Link
+            href="/refund-policy"
+            className="font-medium underline decoration-slate-300 underline-offset-4 hover:text-slate-900 dark:decoration-slate-700 dark:hover:text-white"
+          >
+            14-Day Refund Policy
+          </Link>
+          <Link
+            href="/features"
+            className="font-medium underline decoration-slate-300 underline-offset-4 hover:text-slate-900 dark:decoration-slate-700 dark:hover:text-white"
+          >
+            Explore All Studio Features
+          </Link>
+        </div>
+
+        {/* Full Feature Comparison Table */}
+        <section className="mt-24">
+          <h2 className="text-center text-2xl font-extrabold text-slate-900 sm:text-3xl dark:text-white">
+            Complete Feature &amp; Monthly Quota Comparison
+          </h2>
+          <div className="mt-8 overflow-x-auto rounded-3xl border border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111827]/90">
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-300">
+                  <th className="px-6 py-4">Studio Capability</th>
+                  <th className="px-4 py-4">Free ($0)</th>
+                  <th className="px-4 py-4">Starter ($9)</th>
+                  <th className="px-4 py-4 text-[#3B5BDB] dark:text-[#93A8FF]">
+                    Pro ($19) ★
+                  </th>
+                  <th className="px-4 py-4">Agency ($49)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                {COMPARISON_ROWS.map((row) => {
+                  const renderVal = (val: string | boolean) => {
+                    if (val === false) {
+                      return (
+                        <span className="inline-flex items-center gap-1 text-slate-400 dark:text-slate-500">
+                          <X size={14} />
+                          Not included
+                        </span>
+                      );
+                    }
+                    if (val === true) {
+                      return <Check size={16} className="text-emerald-600 dark:text-emerald-400" />;
+                    }
                     return (
-                      <span className="inline-flex items-center gap-1 text-slate-400">
-                        <X size={13} />
-                        Locked
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {val}
                       </span>
                     );
-                  }
-                  if (val === true) return <Check size={14} className="text-emerald-500" />;
-                  return <span className="font-semibold text-slate-800 dark:text-slate-200">{val}</span>;
-                };
-                return (
-                  <tr key={row.label} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
-                    <td className="px-5 py-3.5 font-bold text-slate-900 dark:text-white">
-                      {row.label}
-                    </td>
-                    <td className="px-4 py-3.5">{renderVal(row.free)}</td>
-                    <td className="px-4 py-3.5">{renderVal(row.starter)}</td>
-                    <td className="bg-amber-500/[0.03] px-4 py-3.5">{renderVal(row.pro)}</td>
-                    <td className="px-4 py-3.5">{renderVal(row.agency)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                  };
+                  return (
+                    <tr
+                      key={row.label}
+                      className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/35"
+                    >
+                      <td className="px-6 py-4 font-bold text-slate-900 dark:text-white">
+                        {row.label}
+                      </td>
+                      <td className="px-4 py-4">{renderVal(row.free)}</td>
+                      <td className="px-4 py-4">{renderVal(row.starter)}</td>
+                      <td className="bg-[#5271FF]/[0.04] px-4 py-4 dark:bg-[#5271FF]/[0.08]">
+                        {renderVal(row.pro)}
+                      </td>
+                      <td className="px-4 py-4">{renderVal(row.agency)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      {/* FAQ */}
-      <section className="mx-auto mt-20 max-w-4xl">
-        <h2 className="text-center text-2xl font-extrabold text-slate-900 dark:text-white">
-          Billing &amp; Plan FAQs
-        </h2>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          {PRICING_FAQS.map((item) => (
-            <div
-              key={item.q}
-              className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/70"
-            >
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">{item.q}</h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                {item.a}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+        {/* FAQ */}
+        <section className="mx-auto mt-24 max-w-4xl">
+          <h2 className="text-center text-2xl font-extrabold text-slate-900 sm:text-3xl dark:text-white">
+            Billing &amp; Plan FAQs
+          </h2>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2">
+            {PRICING_FAQS.map((item) => (
+              <div
+                key={item.q}
+                className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm transition hover:border-[#5271FF]/35 dark:border-slate-800 dark:bg-[#111827]/90"
+              >
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  {item.q}
+                </h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  {item.a}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
