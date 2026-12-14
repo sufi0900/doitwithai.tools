@@ -17,6 +17,7 @@ export interface WordPressPublishV2Result {
   postUrl?: string;
   editUrl?: string;
   status?: string;
+  updatedExisting?: boolean;
   visualsUploaded: number;
   featuredUploaded: boolean;
   metaTitle: string;
@@ -29,7 +30,7 @@ export interface WordPressPublishV2Result {
  * 1. Rasterizes Featured Banner (1200x630) + Section Infographics to PNG via svgRaster().
  * 2. Uploads every visual directly to the user's WordPress Media Library (/wp-json/wp/v2/media) with WCAG alt text.
  * 3. Serializes the article into native Gutenberg blocks (zero double H1, responsive wp-block-table, native wp-block-code/quote/image/details).
- * 4. Publishes with featured_media + best-effort Yoast/RankMath/AIOSEO meta tags.
+ * 4. Publishes (or updates an existing WP post when existingPostId is passed) with featured_media + best-effort Yoast/RankMath/AIOSEO meta tags.
  */
 export async function publishProjectToWordPressGutenberg(params: {
   siteId: string;
@@ -37,9 +38,18 @@ export async function publishProjectToWordPressGutenberg(params: {
   status: "draft" | "publish";
   titleSource?: "h1" | "meta";
   categories?: number[];
-  onProgress?: (label: string) => void;
+  existingPostId?: number;
+  onProgress?: (label: string, percent?: number) => void;
 }): Promise<WordPressPublishV2Result> {
-  const { siteId, project, status, titleSource = "h1", categories, onProgress } = params;
+  const {
+    siteId,
+    project,
+    status,
+    titleSource = "h1",
+    categories,
+    existingPostId,
+    onProgress,
+  } = params;
   const h1Fallback =
     project.metaPack.h1Title ||
     project.metaPack.metaTitle ||
@@ -52,6 +62,8 @@ export async function publishProjectToWordPressGutenberg(params: {
   const schemaGraph = buildArticleSchemaJsonLd(project);
   const faqSchemaJsonLd = JSON.stringify(schemaGraph.combinedGraph, null, 2);
 
+  onProgress?.("Preparing Gutenberg blocks & visuals...", 6);
+
   const tasks = collectWordPressVisualTasks(project);
   const uploadedMedia: Record<string, WordPressUploadedMedia> = {};
   let featuredMediaId: number | undefined;
@@ -59,10 +71,12 @@ export async function publishProjectToWordPressGutenberg(params: {
 
   for (let i = 0; i < tasks.length; i++) {
     const task = tasks[i]!;
+    const pct = Math.min(82, Math.round(10 + ((i + 0.5) / Math.max(1, tasks.length)) * 72));
     onProgress?.(
       task.kind === "featured"
         ? `Uploading Featured Banner to WordPress (${i + 1}/${tasks.length})...`
         : `Uploading section visual to WordPress (${i + 1}/${tasks.length})...`,
+      pct,
     );
     try {
       let dataUrl = task.dataUrl;
@@ -113,7 +127,12 @@ export async function publishProjectToWordPressGutenberg(params: {
     }
   }
 
-  onProgress?.("Publishing native Gutenberg blocks to WordPress...");
+  onProgress?.(
+    existingPostId
+      ? `Updating WordPress post #${existingPostId}...`
+      : "Publishing native Gutenberg blocks to WordPress...",
+    88,
+  );
   const contentHtml = serializeWordPressGutenbergBlocks(project, uploadedMedia);
 
   const res = await authorizedWebsiteFetch(
@@ -131,6 +150,7 @@ export async function publishProjectToWordPressGutenberg(params: {
         status,
         categories: categories && categories.length > 0 ? categories : undefined,
         ...(featuredMediaId ? { featuredMediaId } : {}),
+        ...(existingPostId ? { existingPostId } : {}),
         seoMeta: {
           metaTitle,
           metaDescription,
@@ -162,12 +182,15 @@ export async function publishProjectToWordPressGutenberg(params: {
     };
   }
 
+  onProgress?.("Published to WordPress!", 100);
+
   return {
     ok: true,
     postId: data.postId ?? null,
     postUrl: data.postUrl,
     editUrl: data.editUrl,
     status: data.status || status,
+    updatedExisting: Boolean(existingPostId),
     visualsUploaded,
     featuredUploaded: Boolean(featuredMediaId),
     metaTitle,

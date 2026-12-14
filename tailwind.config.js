@@ -4,8 +4,7 @@ module.exports = {
     "./app/**/*.{js,ts,jsx,tsx}",
     "./pages/**/*.{js,ts,jsx,tsx}",
     "./components/**/*.{js,ts,jsx,tsx}",
-      "./features/**/*.{js,ts,jsx,tsx}", // Add this
-
+    "./features/**/*.{js,ts,jsx,tsx}",
   ],
   darkMode: "class",
   theme: {
@@ -13,25 +12,6 @@ module.exports = {
       center: true,
       padding: "1rem",
     },
-    keyframes: {
-      skeletonPulse: {
-        '0%, 100%': { opacity: 1 },
-        '50%': { opacity: 0.4 },
-      },
-    },
-    animation: {
-      skeletonPulse: 'skeletonPulse 1.5s ease-in-out infinite',
-    },
-    keyframes: {
-      'ping-star': {
-        '0%, 100%': { transform: 'scale(1)', opacity: '0.6' },
-        '50%': { transform: 'scale(1.3)', opacity: '1' },
-      },
-    },
-    animation: {
-      'ping-star': 'ping-star 1.6s infinite ease-in-out',
-    },
-  
     screens: {
       xs: "450px",
       // => @media (min-width: 450px) { ... }
@@ -52,18 +32,32 @@ module.exports = {
       // => @media (min-width: 1400px) { ... }
     },
     extend: {
+      keyframes: {
+        skeletonPulse: {
+          "0%, 100%": { opacity: "1" },
+          "50%": { opacity: "0.4" },
+        },
+        "ping-star": {
+          "0%, 100%": { transform: "scale(1)", opacity: "0.6" },
+          "50%": { transform: "scale(1.3)", opacity: "1" },
+        },
+      },
+      animation: {
+        skeletonPulse: "skeletonPulse 1.5s ease-in-out infinite",
+        "ping-star": "ping-star 1.6s infinite ease-in-out",
+      },
       colors: {
         current: "currentColor",
         transparent: "transparent",
         white: "#FFFFFF",
         black: "#121723",
         dark: "#1D2430",
-        textColor: ['first-letter'],
-        fontSize: ['first-letter'],
-        fontWeight: ['first-letter'],
-        typography: ['first-letter', 'first-line'],
-        margin: ['first-letter'],
-        float: ['first-letter'],  
+        textColor: ["first-letter"],
+        fontSize: ["first-letter"],
+        fontWeight: ["first-letter"],
+        typography: ["first-letter", "first-line"],
+        margin: ["first-letter"],
+        float: ["first-letter"],
         primary: "#4A6CF7",
         yellow: "#FBB040",
         "body-color": "#788293",
