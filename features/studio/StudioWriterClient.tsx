@@ -922,9 +922,15 @@ export default function StudioWriterClient() {
   const [wpSelectedCategories, setWpSelectedCategories] = useState<number[]>([]);
   const [wpPublishing, setWpPublishing] = useState(false);
   const [wpProgress, setWpProgress] = useState("");
+  const [wpProgressPercent, setWpProgressPercent] = useState(0);
+  const [wpExistingPostId, setWpExistingPostId] = useState<number | null>(null);
+  const [wpPublishMode, setWpPublishMode] = useState<"new" | "update">("new");
   const [wpError, setWpError] = useState("");
   const [wpCopiedField, setWpCopiedField] = useState<string | null>(null);
   const [wpResult, setWpResult] = useState<WordPressPublishV2Result | null>(null);
+
+  const wpPostStorageKey = (siteId: string, projectId: string) =>
+    `diwa_wp_last_post:${siteId}:${projectId}`;
 
   const handleCopyWpField = (field: string, value: string) => {
     if (!value) return;
@@ -939,6 +945,22 @@ export default function StudioWriterClient() {
     setWpModalOpen(true);
     setWpError("");
     setWpResult(null);
+    setWpProgress("");
+    setWpProgressPercent(0);
+    setWpPublishMode("new");
+    if (activeSite?.id && selected?.id && typeof window !== "undefined") {
+      try {
+        const storedId = window.localStorage.getItem(
+          wpPostStorageKey(activeSite.id, selected.id),
+        );
+        const parsedId = storedId ? Number.parseInt(storedId, 10) : NaN;
+        setWpExistingPostId(Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null);
+      } catch {
+        setWpExistingPostId(null);
+      }
+    } else {
+      setWpExistingPostId(null);
+    }
     if (!activeSite?.id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(activeSite.id)) {
       setWpIntegration(null);
       return;
@@ -968,6 +990,7 @@ export default function StudioWriterClient() {
     if (!activeSite?.id || !selected?.project || wpPublishing) return;
     setWpPublishing(true);
     setWpProgress("Preparing Gutenberg blocks & visuals...");
+    setWpProgressPercent(6);
     setWpError("");
     setWpResult(null);
     try {
@@ -981,7 +1004,14 @@ export default function StudioWriterClient() {
         titleSource: wpTitleSource,
         categories:
           wpSelectedCategories.length > 0 ? wpSelectedCategories : undefined,
-        onProgress: (label) => setWpProgress(label),
+        existingPostId:
+          wpPublishMode === "update" && wpExistingPostId
+            ? wpExistingPostId
+            : undefined,
+        onProgress: (label, percent) => {
+          setWpProgress(label);
+          if (typeof percent === "number") setWpProgressPercent(percent);
+        },
       });
       if (!result.ok) {
         setWpError(
@@ -990,6 +1020,18 @@ export default function StudioWriterClient() {
         );
         return;
       }
+      if (typeof result.postId === "number" && result.postId > 0) {
+        try {
+          window.localStorage.setItem(
+            wpPostStorageKey(activeSite.id, selected.id),
+            String(result.postId),
+          );
+        } catch {
+          // Non-blocking storage fallback
+        }
+        setWpExistingPostId(result.postId);
+      }
+      setWpProgressPercent(100);
       setWpResult(result);
     } catch {
       setWpError("Network error while publishing to WordPress.");
@@ -2400,6 +2442,40 @@ export default function StudioWriterClient() {
                   </strong>
                 </div>
 
+                {wpExistingPostId && !wpResult && (
+                  <div>
+                    <p className="mb-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
+                      Publish Destination
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={wpPublishing}
+                        onClick={() => setWpPublishMode("update")}
+                        className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                          wpPublishMode === "update"
+                            ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-[#3B5BDB] dark:text-[#9CB0FF]"
+                            : "border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#131720] dark:text-slate-300"
+                        }`}
+                      >
+                        Update Post #{wpExistingPostId}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={wpPublishing}
+                        onClick={() => setWpPublishMode("new")}
+                        className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                          wpPublishMode === "new"
+                            ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-[#3B5BDB] dark:text-[#9CB0FF]"
+                            : "border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#131720] dark:text-slate-300"
+                        }`}
+                      >
+                        Create New Post
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <p className="mb-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
                     WordPress Post Title
@@ -2407,8 +2483,9 @@ export default function StudioWriterClient() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
+                      disabled={wpPublishing}
                       onClick={() => setWpTitleSource("h1")}
-                      className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                      className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                         wpTitleSource === "h1"
                           ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-[#3B5BDB] dark:text-[#9CB0FF]"
                           : "border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#131720] dark:text-slate-300"
@@ -2418,8 +2495,9 @@ export default function StudioWriterClient() {
                     </button>
                     <button
                       type="button"
+                      disabled={wpPublishing}
                       onClick={() => setWpTitleSource("meta")}
-                      className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                      className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                         wpTitleSource === "meta"
                           ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-[#3B5BDB] dark:text-[#9CB0FF]"
                           : "border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#131720] dark:text-slate-300"
@@ -2440,8 +2518,9 @@ export default function StudioWriterClient() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
+                      disabled={wpPublishing}
                       onClick={() => setWpPublishStatus("draft")}
-                      className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                      className={`rounded-xl border px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                         wpPublishStatus === "draft"
                           ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-[#3B5BDB] dark:text-[#9CB0FF]"
                           : "border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#131720] dark:text-slate-300"
@@ -2451,8 +2530,9 @@ export default function StudioWriterClient() {
                     </button>
                     <button
                       type="button"
+                      disabled={wpPublishing}
                       onClick={() => setWpPublishStatus("publish")}
-                      className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                      className={`rounded-xl border px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                         wpPublishStatus === "publish"
                           ? "border-[#4F6BFF] bg-[#4F6BFF]/10 text-[#3B5BDB] dark:text-[#9CB0FF]"
                           : "border-slate-200 bg-white text-slate-700 dark:border-white/[0.08] dark:bg-[#131720] dark:text-slate-300"
@@ -2476,6 +2556,7 @@ export default function StudioWriterClient() {
                             <button
                               key={cat.id}
                               type="button"
+                              disabled={wpPublishing}
                               onClick={() =>
                                 setWpSelectedCategories((prev) =>
                                   checked
@@ -2483,7 +2564,7 @@ export default function StudioWriterClient() {
                                     : [...prev, cat.id],
                                 )
                               }
-                              className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                              className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
                                 checked
                                   ? "border-[#4F6BFF] bg-[#4F6BFF] text-white"
                                   : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-white/10 dark:bg-[#131720] dark:text-slate-300"
@@ -2503,12 +2584,34 @@ export default function StudioWriterClient() {
                   </p>
                 )}
 
-                {wpPublishing && wpProgress && (
-                  <div className="flex items-center gap-2 rounded-xl border border-[#4F6BFF]/25 bg-[#4F6BFF]/8 px-3 py-2 text-xs text-[#3B5BDB] dark:text-[#9CB0FF]">
-                    <Loader2 size={13} className="shrink-0 animate-spin" />
-                    <span>{wpProgress}</span>
-                  </div>
-                )}
+                {wpPublishing && (() => {
+                  const pct = Math.max(5, Math.min(99, wpProgressPercent));
+                  return (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="space-y-2 rounded-xl border border-[#4F6BFF]/25 bg-[#4F6BFF]/8 px-3.5 py-2.5 text-xs text-[#3B5BDB] dark:text-[#9CB0FF]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-2 font-medium">
+                          <Loader2 size={14} className="shrink-0 animate-spin" />
+                          <span className="truncate">
+                            {wpProgress || "Publishing to WordPress..."}
+                          </span>
+                        </span>
+                        <span className="shrink-0 tabular-nums font-semibold">
+                          {pct}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#4F6BFF]/20">
+                        <div
+                          className="h-full rounded-full bg-[#4F6BFF] transition-all duration-300 ease-out"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {wpResult && (
                   <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-200">
@@ -2587,22 +2690,42 @@ export default function StudioWriterClient() {
                 )}
 
                 <div className="flex items-center justify-end gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setWpModalOpen(false)}
-                    className={STUDIO_TOKENS.secondaryBtn}
-                  >
-                    Close
-                  </button>
-                  <button
-                    type="button"
-                    disabled={wpPublishing}
-                    onClick={() => void handlePublishToWordPress()}
-                    className={STUDIO_TOKENS.primaryBtn}
-                  >
-                    {wpPublishing && <Loader2 size={13} className="animate-spin" />}
-                    <span>{wpPublishing ? "Publishing..." : "Send to WordPress"}</span>
-                  </button>
+                  {wpResult?.ok ? (
+                    <button
+                      type="button"
+                      onClick={() => setWpModalOpen(false)}
+                      className={STUDIO_TOKENS.primaryBtn}
+                    >
+                      <CheckCircle2 size={14} />
+                      <span>Done</span>
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={wpPublishing}
+                        onClick={() => setWpModalOpen(false)}
+                        className={STUDIO_TOKENS.secondaryBtn}
+                      >
+                        Close
+                      </button>
+                      <button
+                        type="button"
+                        disabled={wpPublishing}
+                        onClick={() => void handlePublishToWordPress()}
+                        className={STUDIO_TOKENS.primaryBtn}
+                      >
+                        {wpPublishing && <Loader2 size={13} className="animate-spin" />}
+                        <span>
+                          {wpPublishing
+                            ? "Publishing..."
+                            : wpPublishMode === "update" && wpExistingPostId
+                              ? `Update Post #${wpExistingPostId}`
+                              : "Send to WordPress"}
+                        </span>
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             )}
