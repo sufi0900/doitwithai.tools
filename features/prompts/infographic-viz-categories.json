@@ -6,7 +6,7 @@
     "tool": "blog-to-infographic-generator",
     "toolName": "AI Blog to Visual Infographic Studio",
     "showToolLink": true,
-    "rangeLabel": "Prompts 1\u201310"
+    "rangeLabel": "Prompts 1–10"
   },
   {
     "id": "data-charts",
@@ -15,34 +15,34 @@
     "tool": "data-to-chart-visual-card-maker",
     "toolName": "AI Data & Stat to Visual Chart Card Maker",
     "showToolLink": true,
-    "rangeLabel": "Prompts 11\u201320"
+    "rangeLabel": "Prompts 11–20"
   },
   {
     "id": "matrices-swot",
-    "name": "2\u00d72 Strategy Matrices, SWOT grids & quadrant positioning diagrams",
+    "name": "2×2 Strategy Matrices, SWOT grids & quadrant positioning diagrams",
     "intro": "Map complex trade-offs (Impact vs. Effort, Cost vs. Speed, SWOT, and market positioning) into balanced 4-quadrant visual frameworks.",
     "tool": "framework-matrix-diagram-builder",
-    "toolName": "AI 2\u00d72 Matrix, SWOT & Diagram Builder",
+    "toolName": "AI 2×2 Matrix, SWOT & Diagram Builder",
     "showToolLink": true,
-    "rangeLabel": "Prompts 21\u201330"
+    "rangeLabel": "Prompts 21–30"
   },
   {
     "id": "flywheels-architecture",
     "name": "Circular flywheels, 3-pillar architectures, hub-and-spoke & process flows",
     "intro": "Visualize compounding growth loops, 3-pillar foundations, topical hub-and-spoke graphs, and sequential step-by-step workflows.",
     "tool": "framework-matrix-diagram-builder",
-    "toolName": "AI 2\u00d72 Matrix, SWOT & Diagram Builder",
+    "toolName": "AI 2×2 Matrix, SWOT & Diagram Builder",
     "showToolLink": true,
-    "rangeLabel": "Prompts 31\u201340"
+    "rangeLabel": "Prompts 31–40"
   },
   {
     "id": "pinterest-tall-pins",
-    "name": "Tall Pinterest 2:3 infographic pins (1000\u00d71500) & 5-slide Idea Pins",
-    "intro": "Design scroll-stopping 1000\u00d71500 vertical checklist pins, step-by-step recipe/how-to pins, and Pinterest SEO Title/Description/Board packs.",
+    "name": "Tall Pinterest 2:3 infographic pins (1000×1500) & 5-slide Idea Pins",
+    "intro": "Design scroll-stopping 1000×1500 vertical checklist pins, step-by-step recipe/how-to pins, and Pinterest SEO Title/Description/Board packs.",
     "tool": "pinterest-pin-visual-generator",
-    "toolName": "AI Blog to Pinterest Tall Pin Studio (1000\u00d71500)",
+    "toolName": "AI Blog to Pinterest Tall Pin Studio (1000×1500)",
     "showToolLink": true,
-    "rangeLabel": "Prompts 41\u201350"
+    "rangeLabel": "Prompts 41–50"
   },
   {
     "id": "quote-stat-cards",
@@ -51,7 +51,7 @@
     "tool": "quote-stat-testimonial-card-studio",
     "toolName": "AI Quote, Founder Memo & Testimonial Card Studio",
     "showToolLink": true,
-    "rangeLabel": "Prompts 51\u201359"
+    "rangeLabel": "Prompts 51–59"
   },
   {
     "id": "html-cheatsheets",
@@ -60,7 +60,7 @@
     "tool": "article-to-html-cheatsheet",
     "toolName": "Article to HTML Infographic & Cheatsheet Studio",
     "showToolLink": true,
-    "rangeLabel": "Prompts 60\u201368"
+    "rangeLabel": "Prompts 60–68"
   },
   {
     "id": "accessibility-embeds",
@@ -69,6 +69,15 @@
     "tool": "image-alt-text-generator",
     "toolName": "Image Alt Text & Accessibility Studio",
     "showToolLink": true,
-    "rangeLabel": "Prompts 69\u201377"
+    "rangeLabel": "Prompts 69–77"
+  },
+  {
+    "id": "nano-banana-posters",
+    "name": "Nano Banana 2.1, Nano Banana Pro, ChatGPT & Infographic Poster Prompts",
+    "intro": "Generate text-accurate infographic posters, Search-Grounded 2026 vertical charts, horizontal timelines, modular cards, multi-reference series, and 2K/4K surgical text repairs across Nano Banana 2.1, Nano Banana Pro, and ChatGPT.",
+    "tool": "blog-to-infographic-generator",
+    "toolName": "AI Blog to Visual Infographic Studio",
+    "showToolLink": true,
+    "rangeLabel": "Prompts 78–87"
   }
 ]

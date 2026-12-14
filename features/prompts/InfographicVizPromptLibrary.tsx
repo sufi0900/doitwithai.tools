@@ -100,10 +100,10 @@ export default function InfographicVizPromptLibrary() {
     const href = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = href;
-    a.download = "77-infographic-data-visualization-and-diagram-prompts.txt";
+    a.download = "87-infographic-data-visualization-and-diagram-prompts.txt";
     a.click();
     URL.revokeObjectURL(href);
-    setNotice("Downloaded all 77 Infographic & Data Visualization prompts.");
+    setNotice("Downloaded all 87 Infographic & Data Visualization prompts.");
   }
 
   return (
@@ -113,7 +113,7 @@ export default function InfographicVizPromptLibrary() {
       aria-labelledby="infoviz-library-title"
     >
       <h2 id="infoviz-library-title" className="text-3xl font-bold">
-        77 Infographic, data chart &amp; diagram prompts by workflow
+        87 Infographic, poster, data chart &amp; diagram prompts by workflow
       </h2>
       <p className="mt-4 text-lg leading-8 text-slate-600 dark:text-slate-300">
         Choose the visual format you want to create—from 8-node blog
@@ -158,11 +158,11 @@ export default function InfographicVizPromptLibrary() {
         aria-labelledby="infoviz-brief-title"
       >
         <h3 id="infoviz-brief-title" className="text-xl font-bold">
-          Customize your shared visual design brief (Updates all 77 prompts)
+          Customize your shared visual design brief (Updates all 87 prompts)
         </h3>
         <p className="mt-3 text-base leading-8">
           Enter your source article or dataset, target visual format, and viewer
-          channel once below to pre-fill all 77 prompts. Paste specific paragraphs,
+          channel once below to pre-fill all 87 prompts. Paste specific paragraphs,
           CSV numbers, or step lists inside any individual prompt card.
         </p>
         <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-3">
@@ -213,7 +213,7 @@ export default function InfographicVizPromptLibrary() {
               });
               setCopied("");
               setNotice(
-                "Loaded sample visual design brief across all 77 prompts.",
+                "Loaded sample visual design brief across all 87 prompts.",
               );
             }}
           >
@@ -231,7 +231,7 @@ export default function InfographicVizPromptLibrary() {
             Clear all inputs
           </button>
           <button className={button} onClick={download}>
-            Download all 77 prompts (.TXT)
+            Download all 87 prompts (.TXT)
           </button>
         </div>
       </section>
@@ -255,7 +255,7 @@ export default function InfographicVizPromptLibrary() {
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
-            <option value="all">All 8 workflows (77 prompts)</option>
+            <option value="all">All 9 workflows (87 prompts)</option>
             {categories.map((c) => (
               <option value={c.id} key={c.id}>
                 {c.name} ({c.rangeLabel})
@@ -271,7 +271,7 @@ export default function InfographicVizPromptLibrary() {
         className="mb-4 text-sm leading-7 text-blue-800 dark:text-blue-200"
       >
         {notice ||
-          `${shown.length} of 77 prompts shown. Click any prompt card to customize, copy, or open it in ChatGPT.`}
+          `${shown.length} of 87 prompts shown. Click any prompt card to customize, copy, or open it in ChatGPT.`}
       </p>
 
       <textarea

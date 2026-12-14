@@ -77,9 +77,9 @@ export const promptPreviews: PromptPreview[] = [
   {
     id: "infographic-data-visualization",
     category: "content",
-    title: "77 infographic, data visualization, chart & diagram prompts",
+    title: "87 infographic, poster, data visualization, chart & diagram prompts",
     description:
-      "Eight visual workflows for 8-node blog infographics, Bar/Line/Donut chart cards, 2×2 strategy matrices, SWOT grids, circular flywheels, 1000×1500 Tall Pinterest Pins, and 1-page HTML cheat sheets.",
+      "Nine visual workflows for 8-node blog infographics, infographic posters (Nano Banana 2.1, Nano Banana Pro & ChatGPT), timelines, Bar/Line/Donut chart cards, 2×2 strategy matrices, SWOT grids, circular flywheels, 1000×1500 Tall Pinterest Pins, and 1-page HTML cheat sheets.",
     outcome: "Structured 8-node infographics, chart cards & 2×2 diagrams",
     tags: [
       "Infographics",

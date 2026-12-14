@@ -12,7 +12,74 @@ const body = "mt-4 text-lg leading-9 text-slate-600 dark:text-slate-300";
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5271FF] dark:border-slate-600 dark:text-blue-200";
 
+const VISUAL_GALLERY_OUTPUTS = [
+  {
+    src: "/prompts/infographic-8-step-seo-checklist.webp",
+    contentUrl:
+      "https://assets.doitwithai.tools/prompts/infographic-8-step-seo-checklist.webp",
+    width: 1200,
+    height: 1600,
+    title: "8-Step SEO Checklist Vertical Infographic",
+    caption:
+      "Generated with Prompt #1 (8-Node Blog Infographic Storyboard) on a crisp 3:4 / 1200×1600 canvas.",
+    href: "#infoviz-prompt-001",
+    promptLabel: "Jump to Prompt #1",
+  },
+  {
+    src: "/prompts/infographic-poster-5-ai-rules.webp",
+    contentUrl:
+      "https://assets.doitwithai.tools/prompts/infographic-poster-5-ai-rules.webp",
+    width: 1066,
+    height: 1599,
+    title: "Text-Accurate Infographic Poster (5 AI Rules)",
+    caption:
+      "Generated with Prompt #78 using Quoted Text Rules, Thinking Mode ON, and 2K/4K resolution.",
+    href: "#infoviz-prompt-078",
+    promptLabel: "Jump to Prompt #78",
+  },
+  {
+    src: "/prompts/infographic-2x2-seo-priority-matrix.webp",
+    contentUrl:
+      "https://assets.doitwithai.tools/prompts/infographic-2x2-seo-priority-matrix.webp",
+    width: 1600,
+    height: 900,
+    title: "2×2 Impact vs. Effort SEO Priority Matrix",
+    caption:
+      "Generated with Prompt #21 (2×2 Strategy Matrix) framing Quick Wins, Big Bets, Fill-Ins & Reconsider.",
+    href: "#infoviz-prompt-021",
+    promptLabel: "Jump to Prompt #21",
+  },
+  {
+    src: "/prompts/infographic-5-step-visual-workflow.webp",
+    contentUrl:
+      "https://assets.doitwithai.tools/prompts/infographic-5-step-visual-workflow.webp",
+    width: 1600,
+    height: 900,
+    title: "16:9 Horizontal Evolution & Workflow Timeline",
+    caption:
+      "Generated with Prompt #80 showing a 5-stage horizontal directional spine with zero text smudging.",
+    href: "#infoviz-prompt-080",
+    promptLabel: "Jump to Prompt #80",
+  },
+] as const;
+
 export const infographicVizFaqs = [
+  [
+    "Can ChatGPT make infographics?",
+    "Yes. ChatGPT (GPT Image) can render clean explainer infographics when you enforce a strict 60–75 total word cap, place labels inside solid `#FFFFFF` cards, ban rotated/curved text, and enclose every visible label in double quotes (Prompt #83).",
+  ],
+  [
+    "Can AI create simple diagrams and infographics without garbled text?",
+    "Yes. Garbled letters happen when prompts pack too many paragraphs into small canvases. Combining quoted verbatim strings, short 4-to-12 word node copy, Thinking Mode ON, and native 2K or 4K output—plus surgical multi-turn text repair (Prompt #86)—produces crisp, legible diagrams.",
+  ],
+  [
+    "Which AI model is best for infographic posters in 2026: Nano Banana 2.1, Nano Banana Pro, or ChatGPT?",
+    "Google Nano Banana 2.1 with Thinking Mode ON leads 2026 benchmarks for factual precision (~0.52 accuracy vs. ~0.27 Pro and ~0.18 NB 2) and supports Web Search Grounding plus up to 14 brand reference images (Prompts #78–#87). ChatGPT excels at structured copy distillation and simple 4–5 step beginner explainers (Prompt #83).",
+  ],
+  [
+    "How do I write a prompt for an infographic poster that actually looks clean?",
+    "Follow four rules: (1) put every visible title, stat badge, and caption inside double quotes, (2) generate at 2K/4K with generous card margins, (3) cap nodes at 4-word headers + 12-word summaries, and (4) use Prompt #78 for Nano Banana or Prompt #81 for Notion/Linear Bento posters.",
+  ],
   [
     "How many words should each node in an infographic contain?",
     "Keep each infographic node to a 3-to-5 word bold title, a 12-to-15 word action description, and a 2-to-4 word metric or rule badge. If a node exceeds 20 words, it turns into a dense paragraph that mobile readers skip (Prompts 1–10).",
@@ -30,8 +97,8 @@ export const infographicVizFaqs = [
     "Original charts, 2×2 matrices, and summary infographics increase human dwell time, earn 'Graphic Guest Post' backlinks when bloggers embed your chart with a credit link, and provide structured `<figcaption>` + `ImageObject` context for search engines (Prompts 69–77).",
   ],
   [
-    "Can I render the outputs of these 77 prompts directly into PNG and SVG graphics?",
-    "Yes. Every prompt on this page is paired directly with our 5 interactive Visual & Infographic Studios (Blog to Infographic, Data to Chart, 2×2 Matrix & Diagram Builder, Pinterest Tall Pin Studio, and Quote/Testimonial Card Studio) where you can edit text inline and export crisp PNG/SVG files.",
+    "Can I render the outputs of these 87 prompts directly into PNG and SVG graphics?",
+    "Yes. Prompts in workflows 1–8 pair directly with our interactive SVG/PNG Visual & Infographic Studios (Blog to Infographic, Data to Chart, 2×2 Matrix & Diagram Builder, Pinterest Tall Pin Studio, and Quote/Testimonial Card Studio), while Prompts 78–87 are ready for Nano Banana 2.1, Nano Banana Pro, ChatGPT, and our AI Art Prompt Studio.",
   ],
 ];
 
@@ -49,6 +116,14 @@ export default function InfographicVizPromptArticle({
             ...schema,
             "@graph": [
               ...(schema["@graph"] as unknown[]),
+              ...VISUAL_GALLERY_OUTPUTS.map((img) => ({
+                "@type": "ImageObject",
+                contentUrl: img.contentUrl,
+                name: img.title,
+                description: img.caption,
+                width: img.width,
+                height: img.height,
+              })),
               {
                 "@type": "FAQPage",
                 mainEntity: infographicVizFaqs.map(([name, text]) => ({
@@ -78,27 +153,31 @@ export default function InfographicVizPromptArticle({
 
         <header className="py-10">
           <p className="text-sm font-semibold tracking-wider text-blue-700 dark:text-blue-200">
-            77 PROMPTS · EIGHT INFOGRAPHIC, CHART &amp; DIAGRAM WORKFLOWS
+            87 PROMPTS · NINE INFOGRAPHIC, POSTER &amp; DATA VISUALIZATION WORKFLOWS
           </p>
           <h1 className="mt-4 max-w-4xl text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            77 AI Prompts for Infographics, Data Visualization, Charts &amp;
-            Strategy Diagrams
+            87 AI Prompts for Infographics, Posters, Data Visualization, Charts
+            &amp; Strategy Diagrams
           </h1>
           <p className={body + " max-w-3xl"}>
             Convert long blog posts, raw statistics, and frameworks into 8-node
-            visual infographics, Bar/Line/Donut chart cards, 2×2 strategy
+            visual infographics, Nano Banana 2.1 &amp; ChatGPT infographic
+            posters, timelines, Bar/Line/Donut chart cards, 2×2 strategy
             matrices, circular flywheels, 1000×1500 Pinterest pins, and 1-page
             HTML cheat sheets.
           </p>
 
-          <PromptAuthorBar publishedDate="November 1, 2026" />
+          <PromptAuthorBar publishedDate="November 1, 2026 · Updated December 15, 2026" />
 
           <div className="mt-7 flex flex-wrap gap-3">
             <a
               className={button + " bg-[#4058D0] text-white dark:text-white"}
               href="#infographic-viz-prompt-library"
             >
-              Explore all 77 prompts
+              Explore all 87 prompts
+            </a>
+            <a className={button} href="#visual-prompt-outputs">
+              See real prompt outputs
             </a>
             <a className={button} href="#infographic-viz-prompt-brief">
               Customize visual design brief
@@ -115,14 +194,15 @@ export default function InfographicVizPromptArticle({
             src="/prompts/infographic-data-visualization-prompts-hero-v2.webp"
             width={1600}
             height={900}
-            alt="77 AI prompts for infographics, data visualization charts, 2x2 strategy matrices, and tall Pinterest pins."
+            alt="87 AI prompts for infographics, Nano Banana posters, data visualization charts, timelines, 2x2 strategy matrices, and tall Pinterest pins."
             priority
             sizes="(max-width: 1200px) 100vw, 1152px"
             className="h-auto w-full rounded-2xl shadow-lg"
           />
           <figcaption className="mt-3 text-sm leading-7 text-slate-500 dark:text-slate-400">
-            Visual content suite: Storyboard 8-node infographics, quantitative
-            charts, 2×2 matrices, tall Pinterest pins, and quote cards.
+            Visual content suite: Storyboard 8-node infographics, Nano Banana
+            2.1 &amp; ChatGPT posters, timelines, quantitative charts, 2×2
+            matrices, tall Pinterest pins, and quote cards.
           </figcaption>
         </figure>
 
@@ -132,16 +212,17 @@ export default function InfographicVizPromptArticle({
             Turn walls of text into scannable, citable visual assets
           </h2>
           <p className={body}>
-            The hardest part of creating an infographic, data chart, or 2×2
-            strategy diagram is not picking colors—it is distilling 2,000 words
-            of prose into crisp 12-word visual nodes, insight-led chart titles,
-            and balanced quadrant labels without losing accuracy.
+            The hardest part of creating an infographic, poster, data chart, or
+            2×2 strategy diagram is not picking colors—it is distilling 2,000
+            words of prose into crisp 12-word visual nodes, quoted labels,
+            insight-led chart titles, and balanced quadrant labels without
+            garbled text.
           </p>
           <p className={body}>
-            These 77 prompts handle the information architecture first, giving
-            you structured node maps, chart tables, and diagram specs that you
-            can render immediately inside our 5 interactive Visual &amp;
-            Infographic Studios.
+            These 87 prompts handle information architecture and Nano Banana
+            2.1 / Nano Banana Pro / ChatGPT anti-garble rules first, giving you
+            structured node maps, chart tables, and poster specs ready for our
+            interactive Visual &amp; Infographic Studios.
           </p>
           <p className={body}>
             <strong>Fast Visual Creation Path:</strong> Start with{" "}
@@ -172,6 +253,101 @@ export default function InfographicVizPromptArticle({
         <KeywordGuideCard
           guide={infographicVizPromoGuides.blogInfographicStudio}
         />
+
+        {/* Real Prompt-to-Output Visual Gallery */}
+        <section
+          id="visual-prompt-outputs"
+          className="my-12 scroll-mt-32"
+          aria-labelledby="visual-gallery-title"
+        >
+          <div className="mb-6">
+            <p className="text-sm font-semibold tracking-wider text-blue-700 dark:text-blue-200">
+              REAL PROMPT-TO-OUTPUT VISUAL GALLERY
+            </p>
+            <h2 id="visual-gallery-title" className="mt-2 text-3xl font-bold">
+              Real infographics, posters, matrices &amp; timelines built from these prompts
+            </h2>
+            <p className={body}>
+              Inspect four real outputs rendered directly from Prompts #1, #21, #78, and #80—with crisp 2K/4K typography and zero text overlap.
+            </p>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2">
+            {VISUAL_GALLERY_OUTPUTS.map((item) => (
+              <figure
+                key={item.src}
+                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                <div className="overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-950">
+                  <Image
+                    src={item.src}
+                    width={item.width}
+                    height={item.height}
+                    alt={item.title}
+                    sizes="(max-width: 768px) 100vw, 540px"
+                    className="h-auto w-full object-contain"
+                  />
+                </div>
+                <figcaption className="mt-4 flex flex-wrap items-end justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                      {item.caption}
+                    </p>
+                  </div>
+                  <a
+                    href={item.href}
+                    className="inline-flex min-h-10 shrink-0 items-center rounded-xl border border-[#5271FF]/40 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-semibold text-blue-800 transition hover:bg-[#5271FF]/20 dark:text-blue-200"
+                  >
+                    {item.promptLabel} →
+                  </a>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+
+        {/* 2026 Data & Model Benchmarks */}
+        <section
+          className="mb-12"
+          aria-labelledby="infoviz-benchmarks-title"
+        >
+          <p className="text-sm font-semibold tracking-wider text-blue-700 dark:text-blue-200">
+            2026 DATA &amp; MODEL BENCHMARKS
+          </p>
+          <h2 id="infoviz-benchmarks-title" className="mt-2 text-3xl font-bold">
+            Why quoted prompts, Thinking Mode ON &amp; modular infographics win in 2026
+          </h2>
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {[
+              [
+                "Venngage 2026 Visual Content Survey",
+                "69% of marketers rate visuals essential to strategy, 56% include a graphic in nearly every post, and 38% rely on modular micro-infographics to boost scanability and social shares.",
+              ],
+              [
+                "Nano Banana 2.1 Thinking Mode (+58% Factual Lift)",
+                "Turning Thinking Mode ON lifts Nano Banana 2.1 infographic factual accuracy from ~0.33 to ~0.52—more than doubling Nano Banana 2 (~0.18) and beating Nano Banana Pro (~0.27).",
+              ],
+              [
+                "2K/4K + Quoted Text Stops Garble & Tiling",
+                "Enclosing exact labels in double quotes and locking native 2K/4K resolution eliminates fine-print smudging and stops ultra-tall 1:4 / 1:8 infographics from splitting into tiled collages.",
+              ],
+            ].map(([title, detail]) => (
+              <div
+                key={title}
+                className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900/90"
+              >
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                  {title}
+                </h3>
+                <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
+                  {detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* 3-Step Visual Design Process */}
         <section className="mb-12">
@@ -207,7 +383,7 @@ export default function InfographicVizPromptArticle({
           </ol>
         </section>
 
-        {/* Main Interactive 77-Prompt Workbench */}
+        {/* Main Interactive 87-Prompt Workbench */}
         <InfographicVizPromptLibrary />
 
         <PromptStudioPromoCard promptId="infographic-data-visualization" />
@@ -262,6 +438,10 @@ export default function InfographicVizPromptArticle({
               ["article-to-html-cheatsheet", "1-Page HTML Cheatsheet Studio"],
               ["blog-to-linkedin-carousel", "LinkedIn Carousel Studio"],
               ["image-alt-text-generator", "Chart & Image Alt Text Generator"],
+              [
+                "ai-art-image-prompt-generator",
+                "AI Art & 8K Photo Prompt Generator",
+              ],
             ].map(([slug, label]) => (
               <Link
                 className="inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200/40 px-4 py-3 text-sm font-semibold hover:bg-white/10"

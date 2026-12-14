@@ -55,18 +55,18 @@ export const promptDetails: Record<string, PromptDetail> = {
   "infographic-data-visualization": {
     slug: "infographic-data-visualization-prompts",
     ready: true,
-    publishedAt: "2026-11-01",
-    promptCount: 77,
-    title: "77 AI Prompts for Infographics, Data Visualization, Charts & Strategy Diagrams",
+    publishedAt: "2026-12-15",
+    promptCount: 87,
+    title: "87 AI Prompts for Infographics, Posters, Data Visualization & Strategy Diagrams",
     description:
-      "Use 77 copy-paste AI prompts for infographics and data visualization: 8-node blog infographics, Bar/Line/Donut charts, 2×2 strategy matrices, SWOT grids, circular flywheels, and 1000×1500 Pinterest pins.",
+      "Use 87 copy-paste AI prompts for infographics and data visualization: 8-node blog infographics, infographic posters for Nano Banana 2.1, Nano Banana Pro & ChatGPT, timelines, Bar/Line/Donut charts, 2×2 strategy matrices, SWOT grids, circular flywheels, and 1000×1500 Pinterest pins.",
     overview:
-      "Convert long articles and raw data into 8-node visual infographics, quantitative chart cards, 2×2 strategy matrices, circular flywheels, 1000×1500 Pinterest pins, and 1-page HTML cheat sheets.",
+      "Convert long articles and raw data into 8-node visual infographics, Nano Banana 2.1 / Pro & ChatGPT infographic posters, timelines, quantitative chart cards, 2×2 strategy matrices, circular flywheels, 1000×1500 Pinterest pins, and 1-page HTML cheat sheets.",
     cover: {
       src: "/prompts/infographic-data-visualization-prompts-hero-v2.webp",
       width: 1600,
       height: 900,
-      alt: "77 AI prompts for infographics, data visualization charts, 2x2 strategy matrices, and tall Pinterest pins.",
+      alt: "87 AI prompts for infographics, Nano Banana posters, data visualization charts, timelines, 2x2 strategy matrices, and tall Pinterest pins.",
     },
     example: {
       Source: "Complete guide to On-Page SEO & AI Search Citations (8 core checks + 50-word passage benchmarks)",

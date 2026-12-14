@@ -4,10 +4,10 @@
     "number": 1,
     "category": "blog-infographics",
     "title": "Convert a 2,000-word blog post into an 8-Node Vertical Infographic blueprint",
-    "task": "Distill the supplied article into 8 sequential infographic nodes\u2014giving each node a Number (`01`\u2013`08`), a 3-to-5 word Bold Title, a 12-to-15 word Explanation, a 3-word KPI/Takeaway Badge, and an Icon suggestion.",
+    "task": "Distill the supplied article into 8 sequential infographic nodes—giving each node a Number (`01`–`08`), a 3-to-5 word Bold Title, a 12-to-15 word Explanation, a 3-word KPI/Takeaway Badge, and an Icon suggestion.",
     "inputs": "Full blog post text or H2 outline",
     "output": "Structured 8-node infographic specification ready to render in our Blog to Infographic Studio.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Full blog post text or H2 outline: paste here]\n\nTask\nDistill the supplied article into 8 sequential infographic nodes\u2014giving each node a Number (`01`\u2013`08`), a 3-to-5 word Bold Title, a 12-to-15 word Explanation, a 3-word KPI/Takeaway Badge, and an Icon suggestion.\n\nOutput\nReturn Structured 8-node infographic specification ready to render in our Blog to Infographic Studio.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Full blog post text or H2 outline: paste here]\n\nTask\nDistill the supplied article into 8 sequential infographic nodes—giving each node a Number (`01`–`08`), a 3-to-5 word Bold Title, a 12-to-15 word Explanation, a 3-word KPI/Takeaway Badge, and an Icon suggestion.\n\nOutput\nReturn Structured 8-node infographic specification ready to render in our Blog to Infographic Studio.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "blog-to-infographic-generator"
   },
   {
@@ -70,10 +70,10 @@
     "number": 7,
     "category": "blog-infographics",
     "title": "Storyboard a 'Do This / Not That' Visual Checklist Infographic",
-    "task": "Create 6 paired rows where the left side shows a specific mistake (`\u2717 Don't...`) and the right side shows the exact fix (`\u2713 Do...`).",
+    "task": "Create 6 paired rows where the left side shows a specific mistake (`✗ Don't...`) and the right side shows the exact fix (`✓ Do...`).",
     "inputs": "6 mistakes and their fixes",
     "output": "6-row Do This / Not That visual script.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [6 mistakes and their fixes: paste here]\n\nTask\nCreate 6 paired rows where the left side shows a specific mistake (`\u2717 Don't...`) and the right side shows the exact fix (`\u2713 Do...`).\n\nOutput\nReturn 6-row Do This / Not That visual script.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [6 mistakes and their fixes: paste here]\n\nTask\nCreate 6 paired rows where the left side shows a specific mistake (`✗ Don't...`) and the right side shows the exact fix (`✓ Do...`).\n\nOutput\nReturn 6-row Do This / Not That visual script.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "blog-to-infographic-generator"
   },
   {
@@ -82,9 +82,9 @@
     "category": "blog-infographics",
     "title": "Design a 'Quick-Start Decision Tree' Infographic (Yes / No Branches)",
     "task": "Turn a multi-variable troubleshooting or buying decision into a 5-question Yes/No flowchart that leads the reader to the right recommendation.",
-    "inputs": "Decision criteria and 4\u20135 final recommendations",
+    "inputs": "Decision criteria and 4–5 final recommendations",
     "output": "Yes/No decision tree node map.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Decision criteria and 4\u20135 final recommendations: paste here]\n\nTask\nTurn a multi-variable troubleshooting or buying decision into a 5-question Yes/No flowchart that leads the reader to the right recommendation.\n\nOutput\nReturn Yes/No decision tree node map.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Decision criteria and 4–5 final recommendations: paste here]\n\nTask\nTurn a multi-variable troubleshooting or buying decision into a 5-question Yes/No flowchart that leads the reader to the right recommendation.\n\nOutput\nReturn Yes/No decision tree node map.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "blog-to-infographic-generator"
   },
   {
@@ -92,10 +92,10 @@
     "number": 9,
     "category": "blog-infographics",
     "title": "Extract 'Icon + Metric Badge' pairs for each section of an infographic",
-    "task": "Assign a specific, recognizable visual icon concept and a 2-to-4 word numeric or rule badge (`45\u201355 Words`, `< 2.5s LCP`, `140c Max`) to every node in your outline.",
+    "task": "Assign a specific, recognizable visual icon concept and a 2-to-4 word numeric or rule badge (`45–55 Words`, `< 2.5s LCP`, `140c Max`) to every node in your outline.",
     "inputs": "Infographic node list",
     "output": "Node-by-node Icon + Metric Badge table.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Infographic node list: paste here]\n\nTask\nAssign a specific, recognizable visual icon concept and a 2-to-4 word numeric or rule badge (`45\u201355 Words`, `< 2.5s LCP`, `140c Max`) to every node in your outline.\n\nOutput\nReturn Node-by-node Icon + Metric Badge table.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Infographic node list: paste here]\n\nTask\nAssign a specific, recognizable visual icon concept and a 2-to-4 word numeric or rule badge (`45–55 Words`, `< 2.5s LCP`, `140c Max`) to every node in your outline.\n\nOutput\nReturn Node-by-node Icon + Metric Badge table.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "blog-to-infographic-generator"
   },
   {
@@ -125,10 +125,10 @@
     "number": 12,
     "category": "data-charts",
     "title": "Write 'Insight-First Chart Titles' instead of generic axis labels",
-    "task": "Replace boring descriptive chart titles ('Q1\u2013Q4 Conversion Rates by Channel') with active takeaway headlines ('Organic Search Drives 58% of Demo Signups at Half the CAC') plus a neutral subtitle.",
+    "task": "Replace boring descriptive chart titles ('Q1–Q4 Conversion Rates by Channel') with active takeaway headlines ('Organic Search Drives 58% of Demo Signups at Half the CAC') plus a neutral subtitle.",
     "inputs": "Chart metric, axis labels, and key finding",
     "output": "5 Insight-First Chart Title + Subtitle pairs.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Chart metric, axis labels, and key finding: paste here]\n\nTask\nReplace boring descriptive chart titles ('Q1\u2013Q4 Conversion Rates by Channel') with active takeaway headlines ('Organic Search Drives 58% of Demo Signups at Half the CAC') plus a neutral subtitle.\n\nOutput\nReturn 5 Insight-First Chart Title + Subtitle pairs.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Chart metric, axis labels, and key finding: paste here]\n\nTask\nReplace boring descriptive chart titles ('Q1–Q4 Conversion Rates by Channel') with active takeaway headlines ('Organic Search Drives 58% of Demo Signups at Half the CAC') plus a neutral subtitle.\n\nOutput\nReturn 5 Insight-First Chart Title + Subtitle pairs.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "data-to-chart-visual-card-maker"
   },
   {
@@ -147,10 +147,10 @@
     "number": 14,
     "category": "data-charts",
     "title": "Design a 'Part-to-Whole Donut / Stacked Bar' breakdown card (Max 5 Slices)",
-    "task": "Group a percentage breakdown into 4\u20135 clean segments (rolling tiny tail categories into 'Other') so the chart remains legible on mobile screens.",
+    "task": "Group a percentage breakdown into 4–5 clean segments (rolling tiny tail categories into 'Other') so the chart remains legible on mobile screens.",
     "inputs": "Category percentage breakdown totaling 100%",
     "output": "5-slice grouped dataset + callout annotation.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Category percentage breakdown totaling 100%: paste here]\n\nTask\nGroup a percentage breakdown into 4\u20135 clean segments (rolling tiny tail categories into 'Other') so the chart remains legible on mobile screens.\n\nOutput\nReturn 5-slice grouped dataset + callout annotation.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Category percentage breakdown totaling 100%: paste here]\n\nTask\nGroup a percentage breakdown into 4–5 clean segments (rolling tiny tail categories into 'Other') so the chart remains legible on mobile screens.\n\nOutput\nReturn 5-slice grouped dataset + callout annotation.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "data-to-chart-visual-card-maker"
   },
   {
@@ -223,22 +223,22 @@
     "id": "infoviz-prompt-021",
     "number": 21,
     "category": "matrices-swot",
-    "title": "Build a 2\u00d72 Prioritization Matrix (`Impact` vs. `Implementation Effort`)",
-    "task": "Plot 8\u201312 candidate initiatives or SEO/content tasks into four clear quadrants: (1) Quick Wins, (2) Major Strategic Projects, (3) Fill-Ins, and (4) Skip/Defer.",
-    "inputs": "List of 8\u201312 candidate tasks or features",
-    "output": "4-quadrant 2\u00d72 Matrix specification ready for our 2\u00d72 Matrix Studio.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [List of 8\u201312 candidate tasks or features: paste here]\n\nTask\nPlot 8\u201312 candidate initiatives or SEO/content tasks into four clear quadrants: (1) Quick Wins, (2) Major Strategic Projects, (3) Fill-Ins, and (4) Skip/Defer.\n\nOutput\nReturn 4-quadrant 2\u00d72 Matrix specification ready for our 2\u00d72 Matrix Studio.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "title": "Build a 2×2 Prioritization Matrix (`Impact` vs. `Implementation Effort`)",
+    "task": "Plot 8–12 candidate initiatives or SEO/content tasks into four clear quadrants: (1) Quick Wins, (2) Major Strategic Projects, (3) Fill-Ins, and (4) Skip/Defer.",
+    "inputs": "List of 8–12 candidate tasks or features",
+    "output": "4-quadrant 2×2 Matrix specification ready for our 2×2 Matrix Studio.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [List of 8–12 candidate tasks or features: paste here]\n\nTask\nPlot 8–12 candidate initiatives or SEO/content tasks into four clear quadrants: (1) Quick Wins, (2) Major Strategic Projects, (3) Fill-Ins, and (4) Skip/Defer.\n\nOutput\nReturn 4-quadrant 2×2 Matrix specification ready for our 2×2 Matrix Studio.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "framework-matrix-diagram-builder"
   },
   {
     "id": "infoviz-prompt-022",
     "number": 22,
     "category": "matrices-swot",
-    "title": "Design a Competitive Positioning 2\u00d72 Landscape Grid",
+    "title": "Design a Competitive Positioning 2×2 Landscape Grid",
     "task": "Choose two honest, non-gimmicky axes (e.g., 'Self-Serve Speed vs. Enterprise Customization' or 'Single-Point Tool vs. All-in-One Suite') and map 4 archetypes across the quadrants.",
     "inputs": "Your product/approach and 3 alternative approaches",
-    "output": "Competitive 2\u00d72 matrix with axis labels and quadrant takeaways.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Your product/approach and 3 alternative approaches: paste here]\n\nTask\nChoose two honest, non-gimmicky axes (e.g., 'Self-Serve Speed vs. Enterprise Customization' or 'Single-Point Tool vs. All-in-One Suite') and map 4 archetypes across the quadrants.\n\nOutput\nReturn Competitive 2\u00d72 matrix with axis labels and quadrant takeaways.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "output": "Competitive 2×2 matrix with axis labels and quadrant takeaways.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Your product/approach and 3 alternative approaches: paste here]\n\nTask\nChoose two honest, non-gimmicky axes (e.g., 'Self-Serve Speed vs. Enterprise Customization' or 'Single-Point Tool vs. All-in-One Suite') and map 4 archetypes across the quadrants.\n\nOutput\nReturn Competitive 2×2 matrix with axis labels and quadrant takeaways.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "framework-matrix-diagram-builder"
   },
   {
@@ -246,10 +246,10 @@
     "number": 23,
     "category": "matrices-swot",
     "title": "Create a Strategic SWOT Analysis Grid (Strengths, Weaknesses, Opportunities, Threats)",
-    "task": "Populate a 4-quadrant SWOT diagram with 3 concrete, evidence-backed bullet points (under 10 words each) per quadrant\u2014zero generic filler.",
+    "task": "Populate a 4-quadrant SWOT diagram with 3 concrete, evidence-backed bullet points (under 10 words each) per quadrant—zero generic filler.",
     "inputs": "Business, product, or campaign context",
     "output": "Balanced 4-quadrant SWOT grid specification.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Business, product, or campaign context: paste here]\n\nTask\nPopulate a 4-quadrant SWOT diagram with 3 concrete, evidence-backed bullet points (under 10 words each) per quadrant\u2014zero generic filler.\n\nOutput\nReturn Balanced 4-quadrant SWOT grid specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Business, product, or campaign context: paste here]\n\nTask\nPopulate a 4-quadrant SWOT diagram with 3 concrete, evidence-backed bullet points (under 10 words each) per quadrant—zero generic filler.\n\nOutput\nReturn Balanced 4-quadrant SWOT grid specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "framework-matrix-diagram-builder"
   },
   {
@@ -257,17 +257,17 @@
     "number": 24,
     "category": "matrices-swot",
     "title": "Build a Content Format Matrix (`Production Effort` vs. `Long-Term Compounding Value`)",
-    "task": "Plot content formats (Shorts, LinkedIn posts, Pillar Guides, Interactive Tools, Original Data Studies) onto a 2\u00d72 grid to explain portfolio allocation.",
+    "task": "Plot content formats (Shorts, LinkedIn posts, Pillar Guides, Interactive Tools, Original Data Studies) onto a 2×2 grid to explain portfolio allocation.",
     "inputs": "Content formats your team produces",
-    "output": "2\u00d72 Content Portfolio Matrix specification.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Content formats your team produces: paste here]\n\nTask\nPlot content formats (Shorts, LinkedIn posts, Pillar Guides, Interactive Tools, Original Data Studies) onto a 2\u00d72 grid to explain portfolio allocation.\n\nOutput\nReturn 2\u00d72 Content Portfolio Matrix specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "output": "2×2 Content Portfolio Matrix specification.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Content formats your team produces: paste here]\n\nTask\nPlot content formats (Shorts, LinkedIn posts, Pillar Guides, Interactive Tools, Original Data Studies) onto a 2×2 grid to explain portfolio allocation.\n\nOutput\nReturn 2×2 Content Portfolio Matrix specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "framework-matrix-diagram-builder"
   },
   {
     "id": "infoviz-prompt-025",
     "number": 25,
     "category": "matrices-swot",
-    "title": "Build an AI Automation vs. Human Editorial Judgment 2\u00d72 Matrix",
+    "title": "Build an AI Automation vs. Human Editorial Judgment 2×2 Matrix",
     "task": "Map workflow tasks by `Risk of Hallucination` vs. `Repetitive Structure` to show exactly what to automate with prompts vs. what requires human sign-off.",
     "inputs": "Workflow tasks in your department",
     "output": "4-quadrant AI vs. Human Governance Matrix.",
@@ -289,29 +289,29 @@
     "id": "infoviz-prompt-027",
     "number": 27,
     "category": "matrices-swot",
-    "title": "Create a 'Buyer Readiness vs. Problem Awareness' 2\u00d72 Messaging Grid",
+    "title": "Create a 'Buyer Readiness vs. Problem Awareness' 2×2 Messaging Grid",
     "task": "Map how your hook, proof, and CTA change across 4 buyer states (Unaware, Problem-Aware, Solution-Comparing, Ready to Act).",
     "inputs": "Product/service and buyer personas",
-    "output": "2\u00d72 Buyer Messaging Matrix.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Product/service and buyer personas: paste here]\n\nTask\nMap how your hook, proof, and CTA change across 4 buyer states (Unaware, Problem-Aware, Solution-Comparing, Ready to Act).\n\nOutput\nReturn 2\u00d72 Buyer Messaging Matrix.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "output": "2×2 Buyer Messaging Matrix.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Product/service and buyer personas: paste here]\n\nTask\nMap how your hook, proof, and CTA change across 4 buyer states (Unaware, Problem-Aware, Solution-Comparing, Ready to Act).\n\nOutput\nReturn 2×2 Buyer Messaging Matrix.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "framework-matrix-diagram-builder"
   },
   {
     "id": "infoviz-prompt-028",
     "number": 28,
     "category": "matrices-swot",
-    "title": "Design a 'Risk vs. Reversibility' (Type 1 vs. Type 2 Decisions) 2\u00d72 Grid",
+    "title": "Design a 'Risk vs. Reversibility' (Type 1 vs. Type 2 Decisions) 2×2 Grid",
     "task": "Classify technical or marketing experiments by how easy they are to reverse vs. their upside potential.",
     "inputs": "Proposed experiments or changes",
-    "output": "2\u00d72 Decision Reversibility Matrix.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Proposed experiments or changes: paste here]\n\nTask\nClassify technical or marketing experiments by how easy they are to reverse vs. their upside potential.\n\nOutput\nReturn 2\u00d72 Decision Reversibility Matrix.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "output": "2×2 Decision Reversibility Matrix.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Proposed experiments or changes: paste here]\n\nTask\nClassify technical or marketing experiments by how easy they are to reverse vs. their upside potential.\n\nOutput\nReturn 2×2 Decision Reversibility Matrix.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "framework-matrix-diagram-builder"
   },
   {
     "id": "infoviz-prompt-029",
     "number": 29,
     "category": "matrices-swot",
-    "title": "Write punchy 2-to-3 word Quadrant Archetype Names for your 2\u00d72 Matrix",
+    "title": "Write punchy 2-to-3 word Quadrant Archetype Names for your 2×2 Matrix",
     "task": "Create memorable, intuitive names for each of the 4 quadrants in your matrix so readers remember and quote your framework.",
     "inputs": "X-axis, Y-axis, and meaning of each quadrant",
     "output": "5 sets of memorable 4-quadrant names.",
@@ -322,11 +322,11 @@
     "id": "infoviz-prompt-030",
     "number": 30,
     "category": "matrices-swot",
-    "title": "Write the 100-word analytical explanation to place directly beneath a 2\u00d72 Matrix",
+    "title": "Write the 100-word analytical explanation to place directly beneath a 2×2 Matrix",
     "task": "Draft a clear paragraph explaining how to read the axes, why the top-right quadrant wins, and the #1 mistake teams make in the bottom-right quadrant.",
-    "inputs": "Your 2\u00d72 matrix details",
+    "inputs": "Your 2×2 matrix details",
     "output": "100-word matrix walkthrough paragraph.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Your 2\u00d72 matrix details: paste here]\n\nTask\nDraft a clear paragraph explaining how to read the axes, why the top-right quadrant wins, and the #1 mistake teams make in the bottom-right quadrant.\n\nOutput\nReturn 100-word matrix walkthrough paragraph.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Your 2×2 matrix details: paste here]\n\nTask\nDraft a clear paragraph explaining how to read the axes, why the top-right quadrant wins, and the #1 mistake teams make in the bottom-right quadrant.\n\nOutput\nReturn 100-word matrix walkthrough paragraph.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "framework-matrix-diagram-builder"
   },
   {
@@ -336,8 +336,8 @@
     "title": "Design a 4-or-5 Stage Circular Growth Flywheel diagram",
     "task": "Map a self-reinforcing loop where Stage 1 feeds Stage 2, Stage 2 drives Stage 3, Stage 3 accelerates Stage 4, and Stage 4 compounds Stage 1.",
     "inputs": "Your growth, content, or product loop",
-    "output": "Circular Flywheel specification (Central Goal + 4\u20135 Stage Nodes + Connector Verbs).",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Your growth, content, or product loop: paste here]\n\nTask\nMap a self-reinforcing loop where Stage 1 feeds Stage 2, Stage 2 drives Stage 3, Stage 3 accelerates Stage 4, and Stage 4 compounds Stage 1.\n\nOutput\nReturn Circular Flywheel specification (Central Goal + 4\u20135 Stage Nodes + Connector Verbs).\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "output": "Circular Flywheel specification (Central Goal + 4–5 Stage Nodes + Connector Verbs).",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Your growth, content, or product loop: paste here]\n\nTask\nMap a self-reinforcing loop where Stage 1 feeds Stage 2, Stage 2 drives Stage 3, Stage 3 accelerates Stage 4, and Stage 4 compounds Stage 1.\n\nOutput\nReturn Circular Flywheel specification (Central Goal + 4–5 Stage Nodes + Connector Verbs).\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "framework-matrix-diagram-builder"
   },
   {
@@ -443,11 +443,11 @@
     "id": "infoviz-prompt-041",
     "number": 41,
     "category": "pinterest-tall-pins",
-    "title": "Design a 1000\u00d71500 Tall Pinterest Infographic Pin (2:3 Aspect Ratio)",
-    "task": "Extract a 6-step vertical visual layout for a `1000\u00d71500` Pinterest Pin with a bold 6-word top banner, 6 numbered visual steps (under 10 words each), and a bottom domain footer.",
+    "title": "Design a 1000×1500 Tall Pinterest Infographic Pin (2:3 Aspect Ratio)",
+    "task": "Extract a 6-step vertical visual layout for a `1000×1500` Pinterest Pin with a bold 6-word top banner, 6 numbered visual steps (under 10 words each), and a bottom domain footer.",
     "inputs": "Blog post topic and key steps",
-    "output": "1000\u00d71500 Tall Pin specification ready for our Pinterest Pin Visual Studio.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Blog post topic and key steps: paste here]\n\nTask\nExtract a 6-step vertical visual layout for a `1000\u00d71500` Pinterest Pin with a bold 6-word top banner, 6 numbered visual steps (under 10 words each), and a bottom domain footer.\n\nOutput\nReturn 1000\u00d71500 Tall Pin specification ready for our Pinterest Pin Visual Studio.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "output": "1000×1500 Tall Pin specification ready for our Pinterest Pin Visual Studio.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Blog post topic and key steps: paste here]\n\nTask\nExtract a 6-step vertical visual layout for a `1000×1500` Pinterest Pin with a bold 6-word top banner, 6 numbered visual steps (under 10 words each), and a bottom domain footer.\n\nOutput\nReturn 1000×1500 Tall Pin specification ready for our Pinterest Pin Visual Studio.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "pinterest-pin-visual-generator"
   },
   {
@@ -465,11 +465,11 @@
     "id": "infoviz-prompt-043",
     "number": 43,
     "category": "pinterest-tall-pins",
-    "title": "Storyboard a 5-Slide Pinterest Idea Pin / Carousel (`1000\u00d71500` Deck)",
-    "task": "Structure a 5-card vertical Pin deck (Card 1: Scroll-Stopping Cover, Cards 2\u20134: 3 Actionable Steps/Tips, Card 5: Checklist Recap + Save Reminder).",
+    "title": "Storyboard a 5-Slide Pinterest Idea Pin / Carousel (`1000×1500` Deck)",
+    "task": "Structure a 5-card vertical Pin deck (Card 1: Scroll-Stopping Cover, Cards 2–4: 3 Actionable Steps/Tips, Card 5: Checklist Recap + Save Reminder).",
     "inputs": "Topic and 3 core tips",
     "output": "5-card Pinterest carousel storyboard.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Topic and 3 core tips: paste here]\n\nTask\nStructure a 5-card vertical Pin deck (Card 1: Scroll-Stopping Cover, Cards 2\u20134: 3 Actionable Steps/Tips, Card 5: Checklist Recap + Save Reminder).\n\nOutput\nReturn 5-card Pinterest carousel storyboard.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Topic and 3 core tips: paste here]\n\nTask\nStructure a 5-card vertical Pin deck (Card 1: Scroll-Stopping Cover, Cards 2–4: 3 Actionable Steps/Tips, Card 5: Checklist Recap + Save Reminder).\n\nOutput\nReturn 5-card Pinterest carousel storyboard.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "pinterest-pin-visual-generator"
   },
   {
@@ -499,10 +499,10 @@
     "number": 46,
     "category": "pinterest-tall-pins",
     "title": "Design a 'Before & After Transformation / Comparison' Tall Pin",
-    "task": "Split a `1000\u00d71500` vertical canvas into a Top 'Before / Common Mistake' half and a Bottom 'After / Pro Fix' half with clear callout labels.",
+    "task": "Split a `1000×1500` vertical canvas into a Top 'Before / Common Mistake' half and a Bottom 'After / Pro Fix' half with clear callout labels.",
     "inputs": "Before state and After fix",
     "output": "Top/Bottom Split Tall Pin specification.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Before state and After fix: paste here]\n\nTask\nSplit a `1000\u00d71500` vertical canvas into a Top 'Before / Common Mistake' half and a Bottom 'After / Pro Fix' half with clear callout labels.\n\nOutput\nReturn Top/Bottom Split Tall Pin specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Before state and After fix: paste here]\n\nTask\nSplit a `1000×1500` vertical canvas into a Top 'Before / Common Mistake' half and a Bottom 'After / Pro Fix' half with clear callout labels.\n\nOutput\nReturn Top/Bottom Split Tall Pin specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "pinterest-pin-visual-generator"
   },
   {
@@ -510,10 +510,10 @@
     "number": 47,
     "category": "pinterest-tall-pins",
     "title": "Design a 'Step-by-Step Formula / Template' Tall Pin",
-    "task": "Present a fill-in-the-blank template or 4-part formula inside a high-contrast `1000\u00d71500` card that writers, marketers, or creators save to their reference boards.",
+    "task": "Present a fill-in-the-blank template or 4-part formula inside a high-contrast `1000×1500` card that writers, marketers, or creators save to their reference boards.",
     "inputs": "Template or formula steps",
     "output": "Formula Tall Pin visual specification.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Template or formula steps: paste here]\n\nTask\nPresent a fill-in-the-blank template or 4-part formula inside a high-contrast `1000\u00d71500` card that writers, marketers, or creators save to their reference boards.\n\nOutput\nReturn Formula Tall Pin visual specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Template or formula steps: paste here]\n\nTask\nPresent a fill-in-the-blank template or 4-part formula inside a high-contrast `1000×1500` card that writers, marketers, or creators save to their reference boards.\n\nOutput\nReturn Formula Tall Pin visual specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "pinterest-pin-visual-generator"
   },
   {
@@ -521,10 +521,10 @@
     "number": 48,
     "category": "pinterest-tall-pins",
     "title": "Design a 'Numbered Listicle (`7 Ways to...`)' Mini-Infographic Pin",
-    "task": "Condense a 7-point listicle into a two-column or staggered vertical `1000\u00d71500` grid where all 7 titles are legible in the mobile feed.",
+    "task": "Condense a 7-point listicle into a two-column or staggered vertical `1000×1500` grid where all 7 titles are legible in the mobile feed.",
     "inputs": "7 listicle points",
     "output": "7-point Mini-Infographic Pin specification.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [7 listicle points: paste here]\n\nTask\nCondense a 7-point listicle into a two-column or staggered vertical `1000\u00d71500` grid where all 7 titles are legible in the mobile feed.\n\nOutput\nReturn 7-point Mini-Infographic Pin specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [7 listicle points: paste here]\n\nTask\nCondense a 7-point listicle into a two-column or staggered vertical `1000×1500` grid where all 7 titles are legible in the mobile feed.\n\nOutput\nReturn 7-point Mini-Infographic Pin specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "pinterest-pin-visual-generator"
   },
   {
@@ -554,10 +554,10 @@
     "number": 51,
     "category": "quote-stat-cards",
     "title": "Extract 5 standalone Viral Quote Cards from an article or interview",
-    "task": "Pull five self-contained, punchy 15-to-25 word quotes from your text, specifying the exact 3\u20134 words to highlight in accent color on the visual card.",
+    "task": "Pull five self-contained, punchy 15-to-25 word quotes from your text, specifying the exact 3–4 words to highlight in accent color on the visual card.",
     "inputs": "Article text or interview transcript",
     "output": "5 Quote Card scripts with accent-highlight markers.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Article text or interview transcript: paste here]\n\nTask\nPull five self-contained, punchy 15-to-25 word quotes from your text, specifying the exact 3\u20134 words to highlight in accent color on the visual card.\n\nOutput\nReturn 5 Quote Card scripts with accent-highlight markers.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Article text or interview transcript: paste here]\n\nTask\nPull five self-contained, punchy 15-to-25 word quotes from your text, specifying the exact 3–4 words to highlight in accent color on the visual card.\n\nOutput\nReturn 5 Quote Card scripts with accent-highlight markers.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "quote-stat-testimonial-card-studio"
   },
   {
@@ -576,10 +576,10 @@
     "number": 53,
     "category": "quote-stat-cards",
     "title": "Design an 'Apple Notes / Founder Memo' checklist card",
-    "task": "Write a 5-line founder memo with a bold header and checkmarks (`\u2713`) that looks personal, immediate, and native in social feeds.",
-    "inputs": "Topic and 4\u20135 key reminders",
+    "task": "Write a 5-line founder memo with a bold header and checkmarks (`✓`) that looks personal, immediate, and native in social feeds.",
+    "inputs": "Topic and 4–5 key reminders",
     "output": "Founder Memo card specification.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Topic and 4\u20135 key reminders: paste here]\n\nTask\nWrite a 5-line founder memo with a bold header and checkmarks (`\u2713`) that looks personal, immediate, and native in social feeds.\n\nOutput\nReturn Founder Memo card specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Topic and 4–5 key reminders: paste here]\n\nTask\nWrite a 5-line founder memo with a bold header and checkmarks (`✓`) that looks personal, immediate, and native in social feeds.\n\nOutput\nReturn Founder Memo card specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "quote-stat-testimonial-card-studio"
   },
   {
@@ -587,10 +587,10 @@
     "number": 54,
     "category": "quote-stat-cards",
     "title": "Design a 'Big Stat Callout + Source' visual card",
-    "task": "Format one dramatic statistic (`79%`, `2.4\u00d7`, `$14.2K`) with a bold 7-word headline, 18-word context line, and verified source badge.",
+    "task": "Format one dramatic statistic (`79%`, `2.4×`, `$14.2K`) with a bold 7-word headline, 18-word context line, and verified source badge.",
     "inputs": "Statistic, context, and source",
     "output": "Stat Callout visual card specification.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Statistic, context, and source: paste here]\n\nTask\nFormat one dramatic statistic (`79%`, `2.4\u00d7`, `$14.2K`) with a bold 7-word headline, 18-word context line, and verified source badge.\n\nOutput\nReturn Stat Callout visual card specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Statistic, context, and source: paste here]\n\nTask\nFormat one dramatic statistic (`79%`, `2.4×`, `$14.2K`) with a bold 7-word headline, 18-word context line, and verified source badge.\n\nOutput\nReturn Stat Callout visual card specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "quote-stat-testimonial-card-studio"
   },
   {
@@ -642,10 +642,10 @@
     "number": 59,
     "category": "quote-stat-cards",
     "title": "Write the 3-word Accent Highlight selection rule for quote graphics",
-    "task": "Review 5 drafted quotes and mark the exact 3\u20135 words in each quote that carry the emotional or numeric punch so the eye lands on them first.",
+    "task": "Review 5 drafted quotes and mark the exact 3–5 words in each quote that carry the emotional or numeric punch so the eye lands on them first.",
     "inputs": "5 quotes",
     "output": "Highlighted quote markup (`==accent words==`) with visual rationale.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [5 quotes: paste here]\n\nTask\nReview 5 drafted quotes and mark the exact 3\u20135 words in each quote that carry the emotional or numeric punch so the eye lands on them first.\n\nOutput\nReturn Highlighted quote markup (`==accent words==`) with visual rationale.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [5 quotes: paste here]\n\nTask\nReview 5 drafted quotes and mark the exact 3–5 words in each quote that carry the emotional or numeric punch so the eye lands on them first.\n\nOutput\nReturn Highlighted quote markup (`==accent words==`) with visual rationale.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "quote-stat-testimonial-card-studio"
   },
   {
@@ -675,10 +675,10 @@
     "number": 62,
     "category": "html-cheatsheets",
     "title": "Create a 'Keyboard Shortcuts / Command / Syntax Reference Sheet'",
-    "task": "Group 12\u201316 commands, formulas, or search operators into 4 logical categories for a printable desk reference graphic.",
+    "task": "Group 12–16 commands, formulas, or search operators into 4 logical categories for a printable desk reference graphic.",
     "inputs": "List of commands, operators, or formulas",
     "output": "4-category reference sheet layout.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [List of commands, operators, or formulas: paste here]\n\nTask\nGroup 12\u201316 commands, formulas, or search operators into 4 logical categories for a printable desk reference graphic.\n\nOutput\nReturn 4-category reference sheet layout.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [List of commands, operators, or formulas: paste here]\n\nTask\nGroup 12–16 commands, formulas, or search operators into 4 logical categories for a printable desk reference graphic.\n\nOutput\nReturn 4-category reference sheet layout.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "article-to-html-cheatsheet"
   },
   {
@@ -708,10 +708,10 @@
     "number": 65,
     "category": "html-cheatsheets",
     "title": "Design a 'Pricing Tier / Package Comparison' visual summary card",
-    "task": "Present 3 service tiers or project scopes clearly\u2014highlighting who each tier is built for, core deliverables, and turnaround time.",
+    "task": "Present 3 service tiers or project scopes clearly—highlighting who each tier is built for, core deliverables, and turnaround time.",
     "inputs": "3 tiers or options",
     "output": "3-column visual tier comparison spec.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [3 tiers or options: paste here]\n\nTask\nPresent 3 service tiers or project scopes clearly\u2014highlighting who each tier is built for, core deliverables, and turnaround time.\n\nOutput\nReturn 3-column visual tier comparison spec.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [3 tiers or options: paste here]\n\nTask\nPresent 3 service tiers or project scopes clearly—highlighting who each tier is built for, core deliverables, and turnaround time.\n\nOutput\nReturn 3-column visual tier comparison spec.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "comparison-page-generator"
   },
   {
@@ -730,10 +730,10 @@
     "number": 67,
     "category": "html-cheatsheets",
     "title": "Create a 'Periodic Table / Taxonomy Grid' of industry concepts",
-    "task": "Organize 16\u201320 related tactics, metrics, or tools into 4 color-coded families for a high-save reference graphic.",
-    "inputs": "List of 16\u201320 concepts or tactics",
+    "task": "Organize 16–20 related tactics, metrics, or tools into 4 color-coded families for a high-save reference graphic.",
+    "inputs": "List of 16–20 concepts or tactics",
     "output": "4-family taxonomy grid specification.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [List of 16\u201320 concepts or tactics: paste here]\n\nTask\nOrganize 16\u201320 related tactics, metrics, or tools into 4 color-coded families for a high-save reference graphic.\n\nOutput\nReturn 4-family taxonomy grid specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [List of 16–20 concepts or tactics: paste here]\n\nTask\nOrganize 16–20 related tactics, metrics, or tools into 4 color-coded families for a high-save reference graphic.\n\nOutput\nReturn 4-family taxonomy grid specification.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "article-to-html-cheatsheet"
   },
   {
@@ -807,10 +807,10 @@
     "number": 74,
     "category": "accessibility-embeds",
     "title": "Slice a tall 8-Node Infographic into 4 individual 4:5 Carousel Slides",
-    "task": "Repackage a tall vertical blog infographic into four `1080\u00d71350` slides (Cover + Nodes 1\u20133 + Nodes 4\u20136 + Nodes 7\u20138 & Summary) for LinkedIn and Instagram.",
+    "task": "Repackage a tall vertical blog infographic into four `1080×1350` slides (Cover + Nodes 1–3 + Nodes 4–6 + Nodes 7–8 & Summary) for LinkedIn and Instagram.",
     "inputs": "8-node infographic copy",
-    "output": "4-slide 1080\u00d71350 slicing map.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [8-node infographic copy: paste here]\n\nTask\nRepackage a tall vertical blog infographic into four `1080\u00d71350` slides (Cover + Nodes 1\u20133 + Nodes 4\u20136 + Nodes 7\u20138 & Summary) for LinkedIn and Instagram.\n\nOutput\nReturn 4-slide 1080\u00d71350 slicing map.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "output": "4-slide 1080×1350 slicing map.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [8-node infographic copy: paste here]\n\nTask\nRepackage a tall vertical blog infographic into four `1080×1350` slides (Cover + Nodes 1–3 + Nodes 4–6 + Nodes 7–8 & Summary) for LinkedIn and Instagram.\n\nOutput\nReturn 4-slide 1080×1350 slicing map.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
     "tool": "blog-to-linkedin-carousel"
   },
   {
@@ -840,10 +840,120 @@
     "number": 77,
     "category": "accessibility-embeds",
     "title": "Build a repeatable '1 Article = 3 Visuals' production checklist",
-    "task": "Create a 15-minute publishing checklist to add (1) an 8-node summary infographic, (2) one data chart or 2\u00d72 matrix, and (3) a `1000\u00d71500` Pinterest pin to every pillar post.",
+    "task": "Create a 15-minute publishing checklist to add (1) an 8-node summary infographic, (2) one data chart or 2×2 matrix, and (3) a `1000×1500` Pinterest pin to every pillar post.",
     "inputs": "Editorial publishing workflow",
     "output": "15-minute visual production SOP.",
-    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Editorial publishing workflow: paste here]\n\nTask\nCreate a 15-minute publishing checklist to add (1) an 8-node summary infographic, (2) one data chart or 2\u00d72 matrix, and (3) a `1000\u00d71500` Pinterest pin to every pillar post.\n\nOutput\nReturn 15-minute visual production SOP.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "template": "Act as a Principal Information Designer and Data Visualization Strategist. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Editorial publishing workflow: paste here]\n\nTask\nCreate a 15-minute publishing checklist to add (1) an 8-node summary infographic, (2) one data chart or 2×2 matrix, and (3) a `1000×1500` Pinterest pin to every pillar post.\n\nOutput\nReturn 15-minute visual production SOP.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.",
+    "tool": "blog-to-infographic-generator"
+  },
+  {
+    "id": "infoviz-prompt-078",
+    "number": 78,
+    "category": "nano-banana-posters",
+    "title": "Render a text-accurate Infographic Poster with Nano Banana Pro & 2.1 (Quoted Text + Thinking Mode ON + 2K/4K)",
+    "task": "Build a production-ready AI image-generation prompt using strict Quoted Text Rules, Thinking Mode ON, and native 2K/4K output so every poster headline, rule badge, and caption renders spell-checked and sharp on a 2:3 or 4:5 canvas.",
+    "inputs": "Poster headline, 5 rules or numbered steps, color palette, and target aspect ratio",
+    "output": "Copy-paste Nano Banana Pro / 2.1 infographic poster prompt with verbatim quoted labels.",
+    "template": "Act as a Principal Information Designer and AI Visual Prompt Engineer. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Poster headline, 5 rules or numbered steps, color palette, and target aspect ratio: paste here]\n\nTask\nBuild a production-ready AI image-generation prompt using strict Quoted Text Rules, Thinking Mode ON, and native 2K/4K output so every poster headline, rule badge, and caption renders spell-checked and sharp on a 2:3 or 4:5 canvas.\n\nOutput\nCopy-paste Nano Banana Pro / 2.1 infographic poster prompt with verbatim quoted labels.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.\n- Enclose every rendered headline, rule label, badge, and footer string in double quotes verbatim (\"exact label\").\n- Enable Thinking Mode ON and 2K/4K output to prevent fine-print smudging or watermarks.",
+    "tool": "blog-to-infographic-generator"
+  },
+  {
+    "id": "infoviz-prompt-079",
+    "number": 79,
+    "category": "nano-banana-posters",
+    "title": "Build a Search-Grounded 9:16 Vertical Infographic from live 2026 statistics",
+    "task": "Draft a Web Search Grounding–prefixed prompt for Nano Banana 2.1 (Thinking Mode ON) that verifies 2026 statistics before compositing a vertical 9:16 social/mobile infographic with explicit source attribution.",
+    "inputs": "2026 industry topic, target metrics to verify via Search Grounding, and brand palette",
+    "output": "Search-Grounded 9:16 vertical infographic prompt with source footer.",
+    "template": "Act as a Principal Information Designer and AI Visual Prompt Engineer. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [2026 industry topic, target metrics to verify via Search Grounding, and brand palette: paste here]\n\nTask\nDraft a Web Search Grounding–prefixed prompt for Nano Banana 2.1 (Thinking Mode ON) that verifies 2026 statistics before compositing a vertical 9:16 social/mobile infographic with explicit source attribution.\n\nOutput\nSearch-Grounded 9:16 vertical infographic prompt with source footer.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.\n- Begin with [WEB SEARCH GROUNDING + THINKING MODE ON] so metrics are fact-checked before rendering.\n- Stack 9:16 KPI blocks with source citation and sample year in the footer.",
+    "tool": "blog-to-infographic-generator"
+  },
+  {
+    "id": "infoviz-prompt-080",
+    "number": 80,
+    "category": "nano-banana-posters",
+    "title": "Design a clean 16:9 Horizontal Evolution Timeline Infographic (5–8 milestones)",
+    "task": "Structure a widescreen 16:9 horizontal evolution timeline with 5 to 8 milestones alternating above and below a crisp directional spine, engineered for zero text smudging at 2K/4K.",
+    "inputs": "Historical or product milestones (5–8 dates, 3-word titles, and 10-word takeaways)",
+    "output": "16:9 horizontal timeline infographic specification + AI image prompt.",
+    "template": "Act as a Principal Information Designer and AI Visual Prompt Engineer. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Historical or product milestones (5–8 dates, 3-word titles, and 10-word takeaways): paste here]\n\nTask\nStructure a widescreen 16:9 horizontal evolution timeline with 5 to 8 milestones alternating above and below a crisp directional spine, engineered for zero text smudging at 2K/4K.\n\nOutput\n16:9 horizontal timeline infographic specification + AI image prompt.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.\n- Cap to 5–8 milestones with alternating top/bottom callout cards and generous margins.\n- Require 2K/4K resolution and quoted date badges so horizontal labels never collide.",
+    "tool": "blog-to-infographic-generator"
+  },
+  {
+    "id": "infoviz-prompt-081",
+    "number": 81,
+    "category": "nano-banana-posters",
+    "title": "Create a Notion/Linear-Style Modular Card Infographic Poster for LinkedIn & GitHub",
+    "task": "Compose a clean SaaS-grade Bento/modular grid poster styled like Notion and Linear—using crisp 1px borders, high-contrast neutral surfaces, #5271FF accents, and quoted 12-word micro-cards.",
+    "inputs": "4 to 6 product pillars, architecture blocks, or engineering rules",
+    "output": "Modular Notion/Linear-style Bento infographic poster prompt (4:5 or 16:9).",
+    "template": "Act as a Principal Information Designer and AI Visual Prompt Engineer. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [4 to 6 product pillars, architecture blocks, or engineering rules: paste here]\n\nTask\nCompose a clean SaaS-grade Bento/modular grid poster styled like Notion and Linear—using crisp 1px borders, high-contrast neutral surfaces, #5271FF accents, and quoted 12-word micro-cards.\n\nOutput\nModular Notion/Linear-style Bento infographic poster prompt (4:5 or 16:9).\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.\n- Limit each Bento card to 1 eyebrow tag, 1 short title, and 12 words on solid flat fills (no busy gradients behind small text).",
+    "tool": "blog-to-infographic-generator"
+  },
+  {
+    "id": "infoviz-prompt-082",
+    "number": 82,
+    "category": "nano-banana-posters",
+    "title": "Design a 5-Stage Marketing/Sales Funnel Drop-Off Infographic",
+    "task": "Turn conversion funnel metrics across 5 stages into a proportionate inverted funnel diagram displaying stage counts, step-to-step conversion %, drop-off callouts, and bottleneck fixes.",
+    "inputs": "5 funnel stage names, visitor/lead counts, and conversion percentages",
+    "output": "5-stage funnel drop-off visual spec + quoted-label poster prompt.",
+    "template": "Act as a Principal Information Designer and AI Visual Prompt Engineer. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [5 funnel stage names, visitor/lead counts, and conversion percentages: paste here]\n\nTask\nTurn conversion funnel metrics across 5 stages into a proportionate inverted funnel diagram displaying stage counts, step-to-step conversion %, drop-off callouts, and bottleneck fixes.\n\nOutput\n5-stage funnel drop-off visual spec + quoted-label poster prompt.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.\n- Place stage names and totals inside proportional solid tiers and conversion drop-off % in an aligned right-hand column.",
+    "tool": "blog-to-infographic-generator"
+  },
+  {
+    "id": "infoviz-prompt-083",
+    "number": 83,
+    "category": "nano-banana-posters",
+    "title": "Generate a ChatGPT / GPT Image Beginner Explainer Infographic (60–75 Word Anti-Garble Rules)",
+    "task": "Write a strictly word-budgeted ChatGPT / GPT Image infographic prompt capped at 60–75 total words across solid white cards, plain geometric icons, and zero diagonal or curved text to avoid AI garbling.",
+    "inputs": "Beginner topic and 4–5 simple explainer steps",
+    "output": "Word-capped ChatGPT / GPT Image explainer infographic prompt.",
+    "template": "Act as a Principal Information Designer and AI Visual Prompt Engineer. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Beginner topic and 4–5 simple explainer steps: paste here]\n\nTask\nWrite a strictly word-budgeted ChatGPT / GPT Image infographic prompt capped at 60–75 total words across solid white cards, plain geometric icons, and zero diagonal or curved text to avoid AI garbling.\n\nOutput\nWord-capped ChatGPT / GPT Image explainer infographic prompt.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.\n- Cap total rendered text at 60–75 words on solid #FFFFFF rectangular cards with horizontal sans-serif typography only.",
+    "tool": "blog-to-infographic-generator"
+  },
+  {
+    "id": "infoviz-prompt-084",
+    "number": 84,
+    "category": "nano-banana-posters",
+    "title": "Build a Multi-Reference Consistent Brand Infographic Series (Up to 14 References on Nano Banana 2.1)",
+    "task": "Create a master template prompt + reference-image anchoring spec (supporting up to 14 brand reference assets on Nano Banana 2.1) so an entire 5-to-10 infographic series shares identical typography, card radii, palette, and mascot/icon style.",
+    "inputs": "Reference asset roles (style sheet, color swatch, icon set, brand logo) and topic list",
+    "output": "Multi-reference consistency prompt and slot-swap system.",
+    "template": "Act as a Principal Information Designer and AI Visual Prompt Engineer. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Reference asset roles (style sheet, color swatch, icon set, brand logo) and topic list: paste here]\n\nTask\nCreate a master template prompt + reference-image anchoring spec (supporting up to 14 brand reference assets on Nano Banana 2.1) so an entire 5-to-10 infographic series shares identical typography, card radii, palette, and mascot/icon style.\n\nOutput\nMulti-reference consistency prompt and slot-swap system.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.\n- Separate LOCKED visual style tokens & Slots 1–14 reference mappings from SWAP-ONLY quoted text content.",
+    "tool": "blog-to-infographic-generator"
+  },
+  {
+    "id": "infoviz-prompt-085",
+    "number": 85,
+    "category": "nano-banana-posters",
+    "title": "Design a Side-by-Side \"Option A vs. Option B\" 4:5 Comparison Poster",
+    "task": "Turn a head-to-head choice into a balanced 4:5 split-column poster with muted friction cues on the left and Brand Blue #5271FF advantages on the right.",
+    "inputs": "Option A name & 4–5 drawbacks vs. Option B name & 4–5 advantages",
+    "output": "4:5 Option A vs. Option B comparison poster prompt.",
+    "template": "Act as a Principal Information Designer and AI Visual Prompt Engineer. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Option A name & 4–5 drawbacks vs. Option B name & 4–5 advantages: paste here]\n\nTask\nTurn a head-to-head choice into a balanced 4:5 split-column poster with muted friction cues on the left and Brand Blue #5271FF advantages on the right.\n\nOutput\n4:5 Option A vs. Option B comparison poster prompt.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.\n- Align Row 1..N horizontally at identical heights with × vs. ✓ status indicators and max 10 words per cell.",
+    "tool": "blog-to-infographic-generator"
+  },
+  {
+    "id": "infoviz-prompt-086",
+    "number": 86,
+    "category": "nano-banana-posters",
+    "title": "Run a Surgical Multi-Turn Text Repair Prompt at 2K/4K (Zero Layout Drift)",
+    "task": "Fix a single misspelled headline, blurry fine-print caption, or garbled chart number inside an already-generated infographic poster without changing composition, colors, icons, or surrounding cards.",
+    "inputs": "Target image description + exact misspelled/blurry string -> exact replacement string",
+    "output": "Surgical multi-turn text-repair prompt for 2K/4K editing.",
+    "template": "Act as a Principal Information Designer and AI Visual Prompt Engineer. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [Target image description + exact misspelled/blurry string -> exact replacement string: paste here]\n\nTask\nFix a single misspelled headline, blurry fine-print caption, or garbled chart number inside an already-generated infographic poster without changing composition, colors, icons, or surrounding cards.\n\nOutput\nSurgical multi-turn text-repair prompt for 2K/4K editing.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.\n- Lock background, colors, icons, and untouched cards 100% identically; isolate only old-to-new quoted replacements at 2K/4K.",
+    "tool": "blog-to-infographic-generator"
+  },
+  {
+    "id": "infoviz-prompt-087",
+    "number": 87,
+    "category": "nano-banana-posters",
+    "title": "Design an Ultra-Tall 1:4 Process Infographic Without Tiling Artifacts (Continuous Vertical Spine)",
+    "task": "Structure an ultra-tall 1:4 longform process infographic with a single continuous vertical guide spine, unified top-to-bottom background, and numbered milestone nodes at 2K/4K so tall generation never splits into tiled panels.",
+    "inputs": "7 to 10 sequential workflow stages with numbered labels and short action copy",
+    "output": "Anti-tiling 1:4 vertical process infographic prompt.",
+    "template": "Act as a Principal Information Designer and AI Visual Prompt Engineer. Work on this specific task using only the supplied material.\n\nSource article, dataset or concept: {{Source}}\nTarget visual format & canvas dimensions: {{Format}}\nTarget viewer & publishing channel: {{Audience}}\nSpecific inputs: [7 to 10 sequential workflow stages with numbered labels and short action copy: paste here]\n\nTask\nStructure an ultra-tall 1:4 longform process infographic with a single continuous vertical guide spine, unified top-to-bottom background, and numbered milestone nodes at 2K/4K so tall generation never splits into tiled panels.\n\nOutput\nAnti-tiling 1:4 vertical process infographic prompt.\n\nInformation design & data accuracy boundaries\n- Keep visual micro-copy ultra-concise (4-word node headers, 12-to-15 word descriptions) so cards remain legible on mobile screens.\n- Never invent numbers, percentages, or benchmarks; preserve exact source values, sample sizes, and units.\n- Enforce WCAG AA contrast, honest non-truncated bar chart baselines, and descriptive screen-reader alt text.\n- Enforce ONE continuous vertical backbone connecting Step 1 through the final step over a single unified canvas at 2K/4K (no horizontal breaks or collage tiles).",
     "tool": "blog-to-infographic-generator"
   }
 ]
