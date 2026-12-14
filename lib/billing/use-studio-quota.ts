@@ -48,12 +48,25 @@ export interface ClientStudioQuotaSnapshot {
   enforcementEnabled: boolean;
 }
 
+export interface StudioPlanNotificationItem {
+  id: string;
+  type: string;
+  source: string;
+  title: string;
+  message: string;
+  fromPlan: string | null;
+  toPlan: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
 interface QuotaApiPayload {
   authenticated?: boolean;
   tier?: StudioPlanTier;
   unlimitedTesting?: boolean;
   plans?: StudioPlanPolicy[];
   studioSnapshot?: ClientStudioQuotaSnapshot | null;
+  unreadNotifications?: StudioPlanNotificationItem[];
 }
 
 const STALE_TTL_MS = 10_000;
@@ -151,6 +164,11 @@ function attachGlobalQuotaListeners() {
 
   window.addEventListener("focus", refreshIfStale);
   document.addEventListener("visibilitychange", refreshIfStale);
+  window.setInterval(() => {
+    if (document.visibilityState === "visible" && cachedPayload?.authenticated) {
+      void fetchQuotaOnce(true);
+    }
+  }, 60_000);
 
   if (typeof BroadcastChannel !== "undefined") {
     try {
@@ -319,6 +337,29 @@ export function useStudioQuota() {
     maxSocialChannels < 10 &&
     selectedSocialChannels.length < maxSocialChannels;
 
+  const unreadNotifications = data?.unreadNotifications ?? [];
+
+  const dismissNotification = useCallback(async (notificationId?: string) => {
+    if (cachedPayload) {
+      const filtered = notificationId
+        ? (cachedPayload.unreadNotifications ?? []).filter((n) => n.id !== notificationId)
+        : [];
+      cachedPayload = { ...cachedPayload, unreadNotifications: filtered };
+      writeSessionQuotaCache(cachedPayload);
+      notifyListeners();
+    }
+    try {
+      await authorizedWebsiteFetch("/api/billing/notifications/dismiss", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(notificationId ? { notificationId } : {}),
+      });
+    } catch {
+      // ignore dismiss network errors
+    }
+  }, []);
+
   return {
     loading,
     authenticated: Boolean(data?.authenticated),
@@ -328,6 +369,8 @@ export function useStudioQuota() {
     enforcementEnabled,
     isUnlimited,
     plans: data?.plans ?? [],
+    unreadNotifications,
+    dismissNotification,
     isModuleLocked,
     limitFor,
     usedFor,

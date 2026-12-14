@@ -56,6 +56,7 @@ import { StudioSiteNavigation } from "./site-navigation";
 import StudioWebsiteSwitcher from "./StudioWebsiteSwitcher";
 import StudioGlobalDrawer from "./StudioGlobalDrawer";
 import StudioTopBar from "./StudioTopBar";
+import StudioPlanNotificationBanner from "./StudioPlanNotificationBanner";
 import styles from "./studio-shell.module.css";
 import StudioInlineEmbedPanel, {
   resolveStudioToolPath,
@@ -1126,6 +1127,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
 
         <div ref={workspaceScroll} data-studio-scroll className={styles.scrollArea}>
           <div className={`mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 ${isWriter ? styles.writerContainer : ""}`}>
+              <StudioPlanNotificationBanner />
               {renderWorkspace(inlineWorkspaceItem ? (
                 <StudioInlineEmbedPanel
                   item={inlineWorkspaceItem}
