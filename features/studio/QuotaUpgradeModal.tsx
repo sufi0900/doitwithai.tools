@@ -35,10 +35,16 @@ export default function QuotaUpgradeModal({
 
   const handleCheckout = async (tier: PaidPlanId) => {
     if (tier === planTier) return;
+    if (!hasActiveCreemSub) {
+      const cycle = snapshot?.billingCycle === "yearly" ? "yearly" : "monthly";
+      onClose();
+      router.push(`/studio/checkout?plan=${tier}&cycle=${cycle}`);
+      return;
+    }
     setUpgradingTier(tier);
     setNotice(null);
     try {
-      const endpoint = hasActiveCreemSub ? "/api/billing/upgrade" : "/api/billing/checkout";
+      const endpoint = "/api/billing/upgrade";
       const res = await authorizedWebsiteFetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

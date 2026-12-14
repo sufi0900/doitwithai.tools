@@ -12,13 +12,11 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import {
   PUBLIC_STUDIO_PLANS,
   type StudioPlanTier,
 } from "@/lib/billing/studio-plans";
 import {
-  invalidateStudioQuotaCache,
   useStudioQuota,
 } from "@/lib/billing/use-studio-quota";
 
@@ -91,47 +89,8 @@ export function PricingPageClient() {
 
     setBusyTier(tier);
     setNotice(null);
-    try {
-      if (hasActiveCreemSub) {
-        router.push("/studio/usage");
-        return;
-      }
-
-      const res = await authorizedWebsiteFetch("/api/billing/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          planTier: tier,
-          billingCycle: annual ? "yearly" : "monthly",
-        }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        mode?: string;
-        code?: string;
-        checkoutUrl?: string;
-        error?: string;
-      };
-      if (res.status === 401) {
-        window.location.href = `/studio?next=/pricing&plan=${tier}`;
-        return;
-      }
-      if (data.code === "ACTIVE_SUBSCRIPTION_EXISTS" || data.code === "ALREADY_ON_PLAN") {
-        invalidateStudioQuotaCache();
-        router.push("/studio/usage");
-        return;
-      }
-      if (data.ok && data.mode === "external-checkout" && data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-        return;
-      }
-      setNotice(data.error || "Could not open Creem checkout right now. Please try again shortly.");
-    } catch {
-      setNotice("Could not open checkout right now. Please try again shortly.");
-    } finally {
-      setBusyTier(null);
-    }
+    const cycle = annual ? "yearly" : "monthly";
+    router.push(`/studio/checkout?plan=${tier}&cycle=${cycle}`);
   };
 
   return (

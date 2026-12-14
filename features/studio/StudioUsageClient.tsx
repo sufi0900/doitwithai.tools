@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -172,6 +173,7 @@ function QuotaMeterCard({
 }
 
 export function StudioUsageClient() {
+  const router = useRouter();
   const { loading, snapshot, planTier, policy, isUnlimited, refresh } = useStudioQuota();
   const [annual, setAnnual] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -268,37 +270,8 @@ export function StudioUsageClient() {
   const startNewCreemCheckout = async (tier: StudioPlanTier) => {
     setUpgradingTier(tier);
     setPortalNotice(null);
-    try {
-      const res = await authorizedWebsiteFetch("/api/billing/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          planTier: tier,
-          billingCycle: annual ? "yearly" : "monthly",
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        mode?: string;
-        code?: string;
-        checkoutUrl?: string;
-        error?: string;
-      };
-      if (res.ok && data.ok && data.mode === "external-checkout" && data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-        return;
-      }
-      if (data.code === "ACTIVE_SUBSCRIPTION_EXISTS") {
-        setConfirmSwitchTier(tier);
-        return;
-      }
-      setPortalNotice(data.error || "Could not open Creem checkout right now. Please try again.");
-    } catch {
-      setPortalNotice("Network error while opening checkout. Please try again shortly.");
-    } finally {
-      setUpgradingTier(null);
-    }
+    const cycle = annual ? "yearly" : "monthly";
+    router.push(`/studio/checkout?plan=${tier}&cycle=${cycle}`);
   };
 
   const handleConfirmInPlaceSwitch = async () => {
