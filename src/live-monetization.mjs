@@ -1,7 +1,7 @@
 export const monetizationUuidPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 export const allowedPlanTiers = new Set(["free", "starter", "pro", "agency", "unlimited"]);
 export const allowedEntitlementStatuses = new Set(["active", "trialing", "past_due", "paused", "canceled", "scheduled_cancel", "revoked"]);
-export const allowedAiProviders = new Set(["gemini", "openai", "anthropic", "openrouter", "cloudflare", "fal", "other"]);
+export const allowedAiProviders = new Set(["gemini", "openai", "bedrock", "anthropic", "openrouter", "cloudflare", "fal", "other"]);
 export const allowedAiLanes = new Set(["free_lane", "paid_lane", "fallback"]);
 export const allowedAiKeyStatuses = new Set(["active", "paused", "disabled"]);
 

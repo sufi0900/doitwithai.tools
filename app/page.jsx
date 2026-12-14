@@ -295,6 +295,7 @@ export default function Dashboard() {
                     <span>Provider</span>
                     <select id="api-quota-provider" defaultValue="all">
                       <option value="all">All providers</option>
+                      <option value="bedrock">AWS Bedrock (Nova)</option>
                       <option value="gemini">Google Gemini</option>
                       <option value="groq">Groq</option>
                       <option value="openrouter">OpenRouter</option>
@@ -307,6 +308,7 @@ export default function Dashboard() {
                 <div id="api-quota-cards" className="quota-grid"></div>
                 <div className="quota-footer-links">
                   <span>Verify official account limits:</span>
+                  <a href="https://us-east-1.console.aws.amazon.com/bedrock/home?region=us-east-1" target="_blank" rel="noreferrer">AWS Bedrock Console ↗</a>
                   <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noreferrer">Google AI Studio Rate Limits ↗</a>
                   <a href="https://console.groq.com/settings/limits" target="_blank" rel="noreferrer">Groq Console Limits ↗</a>
                   <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">OpenRouter Keys ↗</a>
@@ -573,6 +575,7 @@ export default function Dashboard() {
                       <select name="provider" defaultValue="gemini">
                         <option value="gemini">Google Gemini</option>
                         <option value="openai">OpenAI</option>
+                        <option value="bedrock">AWS Bedrock</option>
                         <option value="anthropic">Anthropic</option>
                         <option value="openrouter">OpenRouter</option>
                         <option value="cloudflare">Cloudflare</option>

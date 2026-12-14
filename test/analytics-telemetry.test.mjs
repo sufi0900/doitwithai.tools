@@ -352,4 +352,13 @@ test("buildProviderRateLimits seeds default Free models and merges live 1m, dail
   assert.equal(groq.rateLimited, true);
   assert.equal(groq.defaultLimits.rpd, 100);
   assert.equal(groq.defaultLimits.tpm, 8000);
+
+  const novaPro = rl.models.find((m) => m.provider === "bedrock" && m.model === "us.amazon.nova-pro-v1:0");
+  assert.ok(novaPro);
+  assert.equal(novaPro.defaultLimits.rpm, 200);
+  assert.equal(novaPro.defaultLimits.tpm, 800000);
+  const novaLite = rl.models.find((m) => m.provider === "bedrock" && m.model === "us.amazon.nova-lite-v1:0");
+  assert.ok(novaLite);
+  assert.equal(novaLite.defaultLimits.rpm, 400);
+  assert.equal(novaLite.defaultLimits.tpm, 2000000);
 });

@@ -370,6 +370,20 @@ async function fetchEdgeWorkerRequests(cfg, fetchImpl = fetch, fresh = false) {
 
 export const DEFAULT_FREE_QUOTA_MODELS = [
   {
+    provider: "bedrock",
+    model: "us.amazon.nova-pro-v1:0",
+    label: "AWS Bedrock Nova Pro (Primary Editorial)",
+    tierNote: "Paid AWS Credits · 200 RPM / 800K TPM · No RPD cap",
+    defaultLimits: { rpm: 200, tpm: 800_000, rpd: null, tpd: null },
+  },
+  {
+    provider: "bedrock",
+    model: "us.amazon.nova-lite-v1:0",
+    label: "AWS Bedrock Nova Lite (Primary Fast)",
+    tierNote: "Paid AWS Credits · 400 RPM / 2M TPM · No RPD cap",
+    defaultLimits: { rpm: 400, tpm: 2_000_000, rpd: null, tpd: null },
+  },
+  {
     provider: "gemini",
     model: "gemini-flash-lite-latest",
     label: "Gemini Flash-Lite (Primary)",
@@ -439,6 +453,12 @@ export function getPacificDayBounds(nowInput = new Date()) {
 function inferDefaultLimits(provider, model) {
   const p = String(provider || "").toLowerCase();
   const m = String(model || "").toLowerCase();
+  if (p.includes("bedrock") || m.includes("amazon.nova")) {
+    if (m.includes("nova-lite") || m.includes("nova-micro")) {
+      return { rpm: 400, tpm: 2_000_000, rpd: null, tpd: null };
+    }
+    return { rpm: 200, tpm: 800_000, rpd: null, tpd: null };
+  }
   if (p.includes("gemini") || m.includes("gemini")) {
     if (m.includes("lite")) return { rpm: 15, tpm: 250_000, rpd: 1_000, tpd: null };
     if (m.includes("pro")) return { rpm: 5, tpm: 250_000, rpd: 100, tpd: null };

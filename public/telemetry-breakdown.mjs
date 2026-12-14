@@ -442,6 +442,7 @@ function getEffectiveLimits(modelRow, customMap) {
 
 function normalizeProviderBucket(provider) {
   const p = String(provider || "").toLowerCase();
+  if (p.includes("bedrock") || p.includes("amazon") || p.includes("aws")) return "bedrock";
   if (p.includes("gemini") || p.includes("google")) return "gemini";
   if (p.includes("groq")) return "groq";
   if (p.includes("openrouter")) return "openrouter";
