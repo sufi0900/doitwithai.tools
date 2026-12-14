@@ -31,7 +31,7 @@ export const revalidate = 3600;
 const pageUrl = "https://doitwithai.tools/ai-content-writer";
 const title = "AI SEO Content Writer for Google E-E-A-T & AI Search Visibility | Do It With AI";
 const description =
-  "Draft E-E-A-T-ready SEO articles—not generic AI text. Built-in internal linking, authoritative external citations, native-language Author Prompts, and live E-E-A-T scoring free.";
+  "Draft E-E-A-T-ready SEO articles—not generic AI text. Built-in internal linking, authoritative external citations, 1-Click WordPress Gutenberg Publishing with Media Library uploads & Yoast/Rank Math/AIOSEO meta sync, native-language Author Prompts, and live E-E-A-T scoring free.";
 
 export const metadata: Metadata = {
   title,
@@ -39,6 +39,7 @@ export const metadata: Metadata = {
   keywords: [
     "AI SEO Content Writer",
     "Google E-E-A-T Content Writer",
+    "1-Click WordPress Gutenberg Publishing",
     "AI Search Visibility",
     "AEO Content Optimization",
     "GEO AI Writing Tool",
@@ -113,7 +114,7 @@ const faqs = [
   {
     question: "Can I export my article and repurpose it for other channels?",
     answer:
-      "Yes. Export clean HTML, Markdown, DOCX, PDF, or Article JSON, download your 1200×630 PNG cover, or push straight to your CMS via webhook. Then open Social & Video Studio and the Newsletter kit to turn every post into multi-channel campaigns.",
+      "Yes. Publish straight to WordPress with 1-Click WordPress Gutenberg Publishing (Draft or Live) including automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync, or export clean HTML, Markdown, DOCX, PDF, and Article JSON plus your 1200×630 PNG cover. Then open Social & Video Studio and the Newsletter kit to turn every post into multi-channel campaigns.",
   },
   {
     question: "Can I write in a language other than English?",
@@ -143,6 +144,7 @@ function WriterSchema() {
         featureList: [
           "Live XML Sitemap Internal Linking",
           "Verified Authoritative External Citations",
+          "1-Click WordPress Gutenberg Publishing with Media Library & Yoast/Rank Math/AIOSEO Meta Sync",
           "4-Pillar Google E-E-A-T & AEO Live Scoring",
           "Brand DNA & Native-Language Author Prompts",
           "Inline Article AI Diff Editor & Custom Visual Studio",
@@ -165,7 +167,7 @@ function WriterSchema() {
         isPartOf: { "@id": "https://doitwithai.tools/#website" },
         breadcrumb: { "@id": pageUrl + "#breadcrumbs" },
         inLanguage: "en-US",
-        dateModified: "2026-12-13",
+        dateModified: "2026-12-14",
         speakable: {
           "@type": "SpeakableSpecification",
           cssSelector: ["#writer-title"],

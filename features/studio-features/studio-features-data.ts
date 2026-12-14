@@ -88,27 +88,27 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
   {
     id: "brand-dna",
     badge: "Foundation",
-    title: "Overview, Brand DNA & Sitemap Sync",
+    title: "Overview, Brand DNA, Sitemap & Search Console Sync",
     tagline: "Connect your website once so every Studio module speaks in your real voice.",
     description:
-      "Studio crawls your domain, extracts your Brand DNA—positioning, audience, tone, and editorial guardrails—and indexes every live URL from your XML sitemap so keyword ideation, internal linking, and social copy stay 100% aligned with your site.",
+      "Studio crawls your domain, extracts your Brand DNA—positioning, audience, tone, and editorial guardrails—indexes every live URL from your XML sitemap, and connects via Google Search Console OAuth so keyword ideation, internal linking, real queries, clicks, and cannibalization checks stay 100% grounded in live site data.",
     href: "/studio/overview",
     ctaLabel: "Open Overview & Brand DNA",
     highlights: [
       "Multi-website workspace hub with clean per-site isolation",
       "Automatic Brand DNA & Author Authority Profile extraction",
-      "Live XML sitemap sync for internal linking and cannibalization checks",
+      "Live XML Sitemap & Google Search Console OAuth sync for real queries, clicks, and cannibalization checks",
       "Works with a connected website or in Quick Article mode",
     ],
     workflowSteps: [
-      { label: "1. Connect Domain", detail: "Enter your URL or start with a brand profile." },
-      { label: "2. Sync Sitemap & Voice", detail: "Studio maps existing pages, tone, and author expertise." },
-      { label: "3. Shared Context Everywhere", detail: "Writer, Keywords, Social, and DoIt AI inherit your Brand DNA." },
+      { label: "1. Connect Domain", detail: "Enter your URL or connect Google Search Console OAuth." },
+      { label: "2. Sync Sitemap & GSC", detail: "Studio maps existing pages, real Search Console queries, clicks, and voice." },
+      { label: "3. Shared Context Everywhere", detail: "Writer, Keywords, Social, and DoIt AI inherit your Brand DNA and live data." },
     ],
     metrics: [
       { label: "Context Scope", value: "Site-Wide" },
-      { label: "Multi-Site", value: "Supported" },
-      { label: "Sync Source", value: "Live Sitemap" },
+      { label: "GSC Sync", value: "OAuth Live" },
+      { label: "Sync Source", value: "Sitemap + GSC" },
     ],
   },
   {
@@ -143,22 +143,22 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
     title: "E-E-A-T Content Writer & Infographic Studio",
     tagline: "Research-backed long-form articles built for Google Search and AI Overviews.",
     description:
-      "Draft complete, publication-ready articles with SERP-informed briefs, automatic sitemap internal links, verified external citations, inline Article AI diff edits, 25 editable SVG infographic templates, AI editorial photography, and a live 0–100 SEO & 4-pillar E-E-A-T score.",
+      "Draft complete, publication-ready articles with SERP-informed briefs, automatic sitemap internal links, verified external citations, inline Article AI diff edits, 25 editable SVG infographic templates, AI editorial photography, live 0–100 SEO & 4-pillar E-E-A-T scoring, and 1-Click WordPress Gutenberg Publishing (Draft or Live) with automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync.",
     href: "/studio/writer",
     ctaLabel: "Open Content Writer",
     highlights: [
       "Automatic internal links from your sitemap + authoritative external citations",
       "Live 0–100 Content Score blending SEO, NLP coverage, readability & 4-pillar E-E-A-T",
       "Built-in Infographic Studio (25 vector templates) + 1152×640 AI photos + 1200×630 covers",
-      "Native-language Author Prompts (50+ languages, full RTL) & inline Article AI diff editor",
+      "1-Click WordPress Gutenberg Publishing (Draft or Live) with automatic Media Library image uploads & Yoast/Rank Math/AIOSEO meta sync, plus HTML/MD/DOCX/PDF exports",
     ],
     workflowSteps: [
       { label: "1. Brief & Outline", detail: "Lock search intent, headings, and Human Edge directives." },
       { label: "2. Draft & Visuals", detail: "Generate E-E-A-T copy, verified links, photos, and SVG infographics." },
-      { label: "3. Audit & Export", detail: "Check live score and export HTML, Markdown, DOCX, PDF, or JSON." },
+      { label: "3. Publish or Export", detail: "Push 1-Click to WordPress (Draft or Live) with Media & SEO meta, or export HTML, MD, DOCX, or PDF." },
     ],
     metrics: [
-      { label: "Infographics", value: "25 Templates" },
+      { label: "WordPress Push", value: "1-Click Blocks" },
       { label: "Export Formats", value: "HTML/MD/DOCX/PDF" },
       { label: "Languages", value: "50+ (RTL)" },
     ],
@@ -329,14 +329,14 @@ export const WRITER_CAPABILITIES: WriterCapability[] = [
   },
   {
     id: "visuals-exports",
-    eyebrow: "06 · Visuals & Portability",
-    title: "Infographic Studio, AI Photos & Portable Exports",
+    eyebrow: "06 · Visuals & Publishing",
+    title: "1-Click WordPress Gutenberg, Visuals & Portable Exports",
     description:
-      "Pair your prose with custom visuals and ship anywhere. Build editable vector infographics, bespoke section photography, and Discover-ready covers, then export in any format.",
+      "Pair your prose with bespoke infographics and ship anywhere in seconds. Publish directly with 1-Click WordPress Gutenberg Publishing (Draft or Live) with automatic Media Library image uploads and Yoast/Rank Math/AIOSEO meta sync, or export clean files.",
     bullets: [
-      "25 editable SVG infographic templates with brand color palettes",
-      "1152×640 AI editorial photography + 1200×630 Google Discover cover banners",
-      "Auto-scored WCAG alt text + HTML, Markdown, DOCX, PDF, JSON & CMS webhook exports",
+      "1-Click WordPress Gutenberg Publishing (Draft or Live) with automatic Media Library uploads & Yoast/Rank Math/AIOSEO meta sync",
+      "25 editable SVG infographic templates + 1152×640 AI editorial photography + 1200×630 Discover covers",
+      "Auto-scored WCAG alt text alongside clean HTML, Markdown, DOCX, PDF, and JSON exports",
     ],
   },
 ];
@@ -606,6 +606,20 @@ export const WORKSPACE_OPS_CARDS: WorkspaceOpsCard[] = [
     ],
   },
   {
+    id: "integrations",
+    eyebrow: "Integrations",
+    title: "1-Click WordPress Publishing & Google Search Console Sync",
+    description:
+      "Connect your WordPress site and Google Search Console OAuth per domain to push native Gutenberg posts with auto-uploaded visuals and pull real clicks, queries, and page gap data.",
+    href: "/studio/integrations",
+    ctaLabel: "Open Integrations",
+    points: [
+      "1-Click WordPress Gutenberg push (Draft or Live) with automatic Media Library uploads",
+      "Automatic Yoast, Rank Math, and AIOSEO meta title & description synchronization",
+      "Google Search Console OAuth sync for real queries, clicks, CTR, and page-gap detection",
+    ],
+  },
+  {
     id: "standalone-tools",
     eyebrow: "Open Ecosystem",
     title: "90+ Free Browser Tools & Offline .ZIP Packs",
@@ -658,8 +672,13 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
       "Yes. The Workspace Hub and top website switcher let you maintain dedicated Brand DNA profiles, synced XML sitemaps, keyword clusters, article libraries, 10-channel social packs, and saved SEO audit histories per website with strict site-level isolation across every Studio module.",
   },
   {
+    question: "Can I publish directly to WordPress and connect Google Search Console?",
+    answer:
+      "Yes — both 1-Click WordPress Gutenberg Publishing and Google Search Console OAuth sync are included starting on the Free plan. Connect WordPress to push Draft or Live posts with automatic Media Library image uploads and Yoast/Rank Math/AIOSEO meta sync, and connect Google Search Console to pull real queries, clicks, CTR, and page-level cannibalization checks.",
+  },
+  {
     question: "What export formats are available across Writer and Visual Studios?",
     answer:
-      "Export clean HTML, Markdown, DOCX, PDF, and Article JSON from Content Writer (plus CMS webhook delivery), editable vector SVGs and high-res PNGs from Infographic Studio, multi-slide .ZIP carousel packs from Social Studio, and ready-to-send HTML issues from Email Newsletters.",
+      "Publish directly via 1-Click WordPress Gutenberg (Draft or Live with automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync), or export clean HTML, Markdown, DOCX, PDF, and Article JSON from Content Writer, editable vector SVGs and high-res PNGs from Infographic Studio, multi-slide .ZIP carousel packs from Social Studio, and ready-to-send HTML issues from Email Newsletters.",
   },
 ];

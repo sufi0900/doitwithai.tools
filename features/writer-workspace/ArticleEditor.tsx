@@ -17,7 +17,11 @@ import {
   useEditor,
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Plugin } from "@tiptap/pm/state";
+import Table from "@tiptap/extension-table";
+import TableRow from "@tiptap/extension-table-row";
+import TableHeader from "@tiptap/extension-table-header";
+import TableCell from "@tiptap/extension-table-cell";
+import { Plugin, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import {
   ArrowDown,
@@ -74,7 +78,7 @@ import { normalizeAiMarkdown } from "./instant-edits";
 import type { ReadabilityHighlightToggles } from "./LeftStudioPanel";
 import { FeaturedBannerArtwork } from "./FeaturedBannerArtwork";
 import { TableControlsBar } from "./TableControlsBar";
-import { insertCustomTable } from "./table-commands";
+import { exitTableBelow, insertCustomTable } from "./table-commands";
 import type { Project, RichNode } from "./types";
 import styles from "./workspace.module.css";
 
@@ -414,28 +418,83 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
     const editorRef = useRef<ReturnType<typeof useEditor>>(null);
 
     const extensions = useMemo(() => {
-      const table = Node.create({
-        name: "table",
-        group: "block",
-        content: "tableRow+",
-        isolating: true,
-        parseHTML: () => [{ tag: "table" }],
-        renderHTML: () => ["table", {}, ["tbody", 0]],
+      const writerTableKeyboard = Extension.create({
+        name: "writerTableKeyboard",
+        priority: 200,
+        addKeyboardShortcuts() {
+          return {
+            Tab: () => {
+              if (!this.editor.isActive("table")) return false;
+              if (this.editor.commands.goToNextCell()) return true;
+              if (!this.editor.can().addRowAfter()) return false;
+              return this.editor.chain().addRowAfter().goToNextCell().run();
+            },
+            "Shift-Tab": () => {
+              if (!this.editor.isActive("table")) return false;
+              return this.editor.commands.goToPreviousCell();
+            },
+            "Mod-Enter": () => {
+              if (!this.editor.isActive("table")) return false;
+              return exitTableBelow(this.editor);
+            },
+            Backspace: () => {
+              const { state, view } = this.editor;
+              const sel = state.selection;
+              // Allow native prosemirror-tables handling for CellSelection (drag-selected cells)
+              if (!sel.empty || "$anchorCell" in sel || !this.editor.isActive("table")) {
+                return false;
+              }
+              const { $from } = sel;
+              let cellDepth = -1;
+              let rowDepth = -1;
+              let tableDepth = -1;
+              for (let d = $from.depth; d > 0; d--) {
+                const name = $from.node(d).type.name;
+                if (cellDepth === -1 && (name === "tableCell" || name === "tableHeader")) {
+                  cellDepth = d;
+                } else if (rowDepth === -1 && name === "tableRow") {
+                  rowDepth = d;
+                } else if (tableDepth === -1 && name === "table") {
+                  tableDepth = d;
+                  break;
+                }
+              }
+              if (cellDepth === -1 || rowDepth === -1 || tableDepth === -1) return false;
+              // Must be at start of first block inside the cell
+              if ($from.parentOffset !== 0 || $from.index(cellDepth) !== 0) return false;
+
+              const rowNode = $from.node(rowDepth);
+              const tableNode = $from.node(tableDepth);
+              if (tableNode.childCount <= 1 || rowNode.textContent.trim() !== "") {
+                return false;
+              }
+
+              const rowIndex = $from.index(tableDepth);
+              const colIndex = $from.index(rowDepth);
+              const rowFrom = $from.before(rowDepth);
+              const rowTo = $from.after(rowDepth);
+              const tr = state.tr.delete(rowFrom, rowTo);
+
+              const tablePos = $from.before(tableDepth);
+              const nextTable = tr.doc.nodeAt(tablePos);
+              if (nextTable && nextTable.type.name === "table" && nextTable.childCount > 0) {
+                const targetRowIdx = Math.max(0, Math.min(rowIndex - 1, nextTable.childCount - 1));
+                let pos = tablePos + 1;
+                for (let r = 0; r < targetRowIdx; r++) pos += nextTable.child(r).nodeSize;
+                const targetRow = nextTable.child(targetRowIdx);
+                const safeCol = Math.max(0, Math.min(colIndex, targetRow.childCount - 1));
+                pos += 1;
+                for (let c = 0; c < safeCol; c++) pos += targetRow.child(c).nodeSize;
+                const targetCell = targetRow.child(safeCol);
+                const innerPos = Math.min(pos + Math.max(2, targetCell.nodeSize - 2), tr.doc.content.size);
+                tr.setSelection(TextSelection.near(tr.doc.resolve(innerPos), -1));
+              }
+              view.dispatch(tr.scrollIntoView());
+              return true;
+            },
+          };
+        },
       });
-      const row = Node.create({
-        name: "tableRow",
-        content: "(tableCell|tableHeader)+",
-        parseHTML: () => [{ tag: "tr" }],
-        renderHTML: () => ["tr", {}, 0],
-      });
-      const cell = (name: string, tag: string) =>
-        Node.create({
-          name,
-          content: "block+",
-          isolating: true,
-          parseHTML: () => [{ tag }],
-          renderHTML: () => [tag, {}, 0],
-        });
       const headingIDs = Extension.create({
         name: "writerSectionIds",
         addGlobalAttributes() {
@@ -1002,10 +1061,14 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
         StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] } }),
         SafeLink,
         headingIDs,
-        table,
-        row,
-        cell("tableCell", "td"),
-        cell("tableHeader", "th"),
+        Table.configure({
+          resizable: true,
+          HTMLAttributes: { class: "studio-editable-table" },
+        }),
+        TableRow,
+        TableHeader,
+        TableCell,
+        writerTableKeyboard,
         visual,
         articleImage,
         hints,
@@ -1831,7 +1894,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
           {props.toolbarEnd}
         </div>
 
-        <TableControlsBar editor={editor} />
+        <TableControlsBar editor={editor} containerRef={surfaceRef} />
 
         {termNavigation && (
           <div className={styles.termNavigator} aria-label="Find in draft">

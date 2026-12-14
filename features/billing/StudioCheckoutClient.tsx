@@ -37,19 +37,19 @@ const PAID_TIERS: PaidPlanTier[] = ["starter", "pro", "agency"];
 const PLAN_HIGHLIGHTS: Record<PaidPlanTier, string[]> = {
   starter: [
     "1 connected website (1,000 sitemap URLs)",
-    "10 full SEO articles / mo (up to 2,000 words)",
+    "10 full SEO articles / mo · Up to 20,000 words total",
     "30 AI images & infographics + 50 inline edits",
     "Full Search Console insights & 1-click WordPress",
   ],
   pro: [
     "3 connected websites (2,500 sitemap URLs)",
-    "25 full SEO articles / mo (up to 3,500 words)",
+    "25 full SEO articles / mo · Up to 87,500 words total",
     "75 AI visuals · All 10 social channels (300 posts)",
     "Editorial Planner, Email Newsletter & 650+ Prompts",
   ],
   agency: [
     "15 connected websites (Unlimited sitemap URLs)",
-    "75 pillar articles / mo (up to 4,500+ words)",
+    "75 pillar articles / mo · Up to 337,500 words total",
     "225 AI visuals · 900 social posts · 1,000 Copilot msgs",
     "Bulk Writer Queue + Custom Saved Prompts",
   ],
