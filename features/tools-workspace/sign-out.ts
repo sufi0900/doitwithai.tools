@@ -8,9 +8,7 @@ export function isPrivateWorkspaceRoute(pathname: string): boolean {
     pathname === "/studio" ||
     pathname.startsWith("/studio/") ||
     pathname === "/do-it-ai" ||
-    pathname.startsWith("/do-it-ai/") ||
-    pathname === "/founder-hub" ||
-    pathname.startsWith("/founder-hub/")
+    pathname.startsWith("/do-it-ai/")
   );
 }
 

@@ -38,8 +38,6 @@ export function middleware(request: NextRequest) {
   }
 
   if (
-    pathname.startsWith("/founder-hub") ||
-    pathname.startsWith("/api/founder-hub") ||
     pathname === "/studio" ||
     pathname.startsWith("/studio/") ||
     pathname.startsWith("/api/studio") ||
@@ -78,9 +76,6 @@ export const config = {
     "/api/writer-workspace/:path*",
     "/auth",
     "/auth/:path*",
-    "/founder-hub",
-    "/founder-hub/:path*",
-    "/api/founder-hub/:path*",
     "/api/ai-tools/:path*",
     "/api/tools/:path*",
     "/api/indexnow/:path*",

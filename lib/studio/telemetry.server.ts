@@ -420,7 +420,6 @@ export function classifyScopeAndCategory(
   // 8. System / Billing / Webhooks / Public Counters
   if (
     pathname.startsWith("/api/billing/") ||
-    pathname.startsWith("/api/founder-hub/") ||
     pathname.startsWith("/api/sanity-") ||
     pathname.startsWith("/api/cache") ||
     pathname.startsWith("/api/unified-cache") ||
