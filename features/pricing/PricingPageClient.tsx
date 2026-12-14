@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import {
   ArrowRight,
@@ -16,6 +17,10 @@ import {
   PUBLIC_STUDIO_PLANS,
   type StudioPlanTier,
 } from "@/lib/billing/studio-plans";
+import {
+  invalidateStudioQuotaCache,
+  useStudioQuota,
+} from "@/lib/billing/use-studio-quota";
 
 interface ComparisonRow {
   label: string;
@@ -62,18 +67,36 @@ const PRICING_FAQS = [
 ];
 
 export function PricingPageClient() {
+  const router = useRouter();
+  const { authenticated, planTier, snapshot } = useStudioQuota();
   const [annual, setAnnual] = useState(false);
   const [busyTier, setBusyTier] = useState<StudioPlanTier | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const hasActiveCreemSub =
+    authenticated &&
+    snapshot?.source === "creem" &&
+    planTier !== "free" &&
+    ["active", "trialing", "scheduled_cancel"].includes(snapshot?.status ?? "active");
 
   const handleCheckout = async (tier: StudioPlanTier) => {
     if (tier === "free") {
       window.location.href = "/studio";
       return;
     }
+    if (authenticated && tier === planTier && (!hasActiveCreemSub || (annual ? "yearly" : "monthly") === snapshot?.billingCycle)) {
+      router.push("/studio/usage");
+      return;
+    }
+
     setBusyTier(tier);
     setNotice(null);
     try {
+      if (hasActiveCreemSub) {
+        router.push("/studio/usage");
+        return;
+      }
+
       const res = await authorizedWebsiteFetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -86,11 +109,17 @@ export function PricingPageClient() {
       const data = (await res.json()) as {
         ok?: boolean;
         mode?: string;
+        code?: string;
         checkoutUrl?: string;
         error?: string;
       };
       if (res.status === 401) {
         window.location.href = `/studio?next=/pricing&plan=${tier}`;
+        return;
+      }
+      if (data.code === "ACTIVE_SUBSCRIPTION_EXISTS" || data.code === "ALREADY_ON_PLAN") {
+        invalidateStudioQuotaCache();
+        router.push("/studio/usage");
         return;
       }
       if (data.ok && data.mode === "external-checkout" && data.checkoutUrl) {
@@ -164,13 +193,16 @@ export function PricingPageClient() {
         {PUBLIC_STUDIO_PLANS.map((plan) => {
           const price = annual ? plan.annualMonthlyPriceUsd : plan.monthlyPriceUsd;
           const isPro = Boolean(plan.isPopular);
+          const isCurrent = authenticated && plan.tier === planTier;
           return (
             <div
               key={plan.tier}
               className={`relative flex flex-col justify-between rounded-3xl border p-6 transition ${
-                isPro
-                  ? "border-amber-500/60 bg-gradient-to-b from-amber-500/[0.08] via-white to-white shadow-xl dark:border-amber-400/50 dark:from-amber-500/[0.12] dark:via-slate-950 dark:to-slate-950"
-                  : "border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/70"
+                isCurrent
+                  ? "border-[#5271FF] bg-[#5271FF]/[0.04] shadow-md dark:border-[#5271FF]/70"
+                  : isPro
+                    ? "border-amber-500/60 bg-gradient-to-b from-amber-500/[0.08] via-white to-white shadow-xl dark:border-amber-400/50 dark:from-amber-500/[0.12] dark:via-slate-950 dark:to-slate-950"
+                    : "border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/70"
               }`}
             >
               <div>
@@ -178,11 +210,17 @@ export function PricingPageClient() {
                   <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
                     {plan.label}
                   </h2>
-                  {isPro && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-slate-950">
-                      <Crown size={11} />
-                      Most Popular
+                  {isCurrent ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">
+                      Current Plan
                     </span>
+                  ) : (
+                    isPro && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-slate-950">
+                        <Crown size={11} />
+                        Most Popular
+                      </span>
+                    )
                   )}
                 </div>
                 <p className="mt-2 min-h-[40px] text-xs leading-relaxed text-slate-600 dark:text-slate-300">
@@ -273,21 +311,27 @@ export function PricingPageClient() {
 
               <button
                 type="button"
-                disabled={busyTier === plan.tier}
+                disabled={busyTier !== null}
                 onClick={() => handleCheckout(plan.tier)}
                 className={`mt-7 inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-xs font-extrabold transition disabled:opacity-60 ${
-                  isPro
-                    ? "bg-amber-500 text-slate-950 shadow-md hover:bg-amber-400"
-                    : plan.tier === "free"
-                      ? "border border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700"
-                      : "bg-[#5271FF] text-white shadow-sm hover:bg-[#415ce0]"
+                  isCurrent
+                    ? "border border-[#5271FF]/40 bg-[#5271FF]/10 text-[#5271FF] hover:bg-[#5271FF]/15"
+                    : isPro
+                      ? "bg-amber-500 text-slate-950 shadow-md hover:bg-amber-400"
+                      : plan.tier === "free"
+                        ? "border border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700"
+                        : "bg-[#5271FF] text-white shadow-sm hover:bg-[#415ce0]"
                 }`}
               >
                 {busyTier === plan.tier
                   ? "Opening Checkout..."
-                  : plan.tier === "free"
-                    ? "Start Free in Studio"
-                    : `Get ${plan.label}`}
+                  : isCurrent
+                    ? "Manage in Studio"
+                    : hasActiveCreemSub && plan.tier !== "free"
+                      ? `Switch to ${plan.label}`
+                      : plan.tier === "free"
+                        ? "Start Free in Studio"
+                        : `Get ${plan.label}`}
                 <ArrowRight size={14} />
               </button>
             </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CalendarClock,
@@ -11,10 +11,12 @@ import {
   ExternalLink,
   Globe,
   Infinity as InfinityIcon,
+  Loader2,
   Lock,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  X,
 } from "lucide-react";
 import {
   PUBLIC_STUDIO_PLANS,
@@ -28,14 +30,54 @@ import {
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import { StudioPageCanvas, StudioPageHeader } from "./ui";
 
+const TIER_RANK: Record<StudioPlanTier, number> = {
+  free: 0,
+  starter: 1,
+  pro: 2,
+  agency: 3,
+  unlimited: 4,
+};
+
+function AnimatedNumber({ value }: { value: number }) {
+  const [display, setDisplay] = useState(value);
+  const prevRef = useRef(value);
+
+  useEffect(() => {
+    const start = prevRef.current;
+    const end = value;
+    if (start === end) {
+      setDisplay(end);
+      return;
+    }
+    const duration = 550;
+    const startedAt = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(start + (end - start) * eased));
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        prevRef.current = end;
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [value]);
+
+  return <>{display}</>;
+}
+
 interface MeterCardProps {
   label: string;
   used: number;
   limit: number;
   bonus?: number;
   helper?: string;
-  locked?: boolean;
-  lockedLabel?: string;
+  celebrating?: boolean;
 }
 
 function QuotaMeterCard({
@@ -44,6 +86,7 @@ function QuotaMeterCard({
   limit,
   bonus = 0,
   helper,
+  celebrating = false,
 }: MeterCardProps) {
   const isUnlimited = limit < 0;
   const effectiveLimit = isUnlimited ? -1 : limit + bonus;
@@ -59,22 +102,28 @@ function QuotaMeterCard({
     ? "bg-rose-500"
     : isWarning
       ? "bg-amber-500"
-      : "bg-[#5271FF]";
+      : celebrating
+        ? "bg-emerald-500"
+        : "bg-[#5271FF]";
 
   const countColor = isFull
     ? "text-rose-600 dark:text-rose-400"
     : isWarning
       ? "text-amber-600 dark:text-amber-400"
-      : "text-slate-700 dark:text-slate-200";
+      : celebrating
+        ? "text-emerald-600 dark:text-emerald-400"
+        : "text-slate-700 dark:text-slate-200";
 
-  const cardBorder = isFull
-    ? "border-rose-500/40 bg-rose-500/[0.04] dark:border-rose-500/35 dark:bg-rose-500/[0.06]"
-    : isWarning
-      ? "border-amber-500/40 bg-amber-500/[0.04] dark:border-amber-400/30 dark:bg-amber-500/[0.06]"
-      : "border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/70";
+  const cardBorder = celebrating
+    ? "border-emerald-500/60 bg-emerald-500/[0.06] ring-2 ring-emerald-500/20 dark:border-emerald-400/50 dark:bg-emerald-500/[0.08]"
+    : isFull
+      ? "border-rose-500/40 bg-rose-500/[0.04] dark:border-rose-500/35 dark:bg-rose-500/[0.06]"
+      : isWarning
+        ? "border-amber-500/40 bg-amber-500/[0.04] dark:border-amber-400/30 dark:bg-amber-500/[0.06]"
+        : "border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/70";
 
   return (
-    <div className={`rounded-2xl border p-4 transition ${cardBorder}`}>
+    <div className={`rounded-2xl border p-4 transition-all duration-500 ${cardBorder}`}>
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{label}</p>
         {isUnlimited ? (
@@ -84,7 +133,7 @@ function QuotaMeterCard({
           </span>
         ) : (
           <span className={`text-xs font-extrabold tabular-nums ${countColor}`}>
-            {used} / {effectiveLimit}
+            <AnimatedNumber value={used} /> / <AnimatedNumber value={effectiveLimit} />
           </span>
         )}
       </div>
@@ -92,14 +141,24 @@ function QuotaMeterCard({
       {!isUnlimited && (
         <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+            className={`h-full rounded-full transition-all duration-700 ease-out ${barColor}`}
             style={{ width: `${pct}%` }}
           />
         </div>
       )}
 
       <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-        <span className={isFull ? "font-semibold text-rose-600 dark:text-rose-400" : isWarning ? "font-semibold text-amber-600 dark:text-amber-400" : ""}>
+        <span
+          className={
+            isFull
+              ? "font-semibold text-rose-600 dark:text-rose-400"
+              : isWarning
+                ? "font-semibold text-amber-600 dark:text-amber-400"
+                : celebrating
+                  ? "font-semibold text-emerald-600 dark:text-emerald-400"
+                  : ""
+          }
+        >
           {isUnlimited
             ? `${used} used this cycle`
             : isFull
@@ -119,34 +178,94 @@ export function StudioUsageClient() {
   const [openingPortal, setOpeningPortal] = useState(false);
   const [portalNotice, setPortalNotice] = useState<string | null>(null);
   const [checkoutSuccessBanner, setCheckoutSuccessBanner] = useState<string | null>(null);
+  const [celebrating, setCelebrating] = useState(false);
   const [upgradingTier, setUpgradingTier] = useState<StudioPlanTier | null>(null);
+  const [confirmSwitchTier, setConfirmSwitchTier] = useState<StudioPlanTier | null>(null);
 
   const showSkeleton = loading && !snapshot;
+  const hasActiveCreemSub =
+    snapshot?.source === "creem" &&
+    planTier !== "free" &&
+    ["active", "trialing", "scheduled_cancel"].includes(snapshot?.status ?? "active");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("checkout") === "success") {
-      const planParam = params.get("plan");
-      setCheckoutSuccessBanner(
-        planParam
-          ? `Payment confirmed! Your ${planParam.charAt(0).toUpperCase() + planParam.slice(1)} plan is activating now.`
-          : "Payment confirmed! Your upgraded Studio plan is now active.",
-      );
+    const isCheckoutSuccess = params.get("checkout") === "success";
+    const isUpgraded = params.get("upgraded") === "1";
+
+    if (!isCheckoutSuccess && !isUpgraded) return;
+
+    const planParam = params.get("plan");
+    const checkoutId = params.get("checkout_id") || "";
+    const subscriptionId = params.get("subscription_id") || "";
+
+    setCheckoutSuccessBanner(
+      planParam
+        ? `Plan activated! Your ${planParam.charAt(0).toUpperCase() + planParam.slice(1)} plan & refreshed credits are now live.`
+        : "Plan activated! Your upgraded Studio plan & refreshed credits are now live.",
+    );
+    setCelebrating(true);
+
+    const runSync = async () => {
+      if (isCheckoutSuccess && (checkoutId || subscriptionId)) {
+        try {
+          await authorizedWebsiteFetch("/api/billing/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({
+              ...(checkoutId ? { checkoutId } : {}),
+              ...(subscriptionId ? { subscriptionId } : {}),
+            }),
+          });
+        } catch {
+          // Webhook or fallback refresh still handles activation
+        }
+      }
+      invalidateStudioQuotaCache();
+      await refresh();
+    };
+
+    void runSync();
+
+    const retryTimer = window.setTimeout(() => {
       invalidateStudioQuotaCache();
       void refresh();
-      const timer = window.setTimeout(() => {
-        invalidateStudioQuotaCache();
-        void refresh();
-      }, 2500);
-      const cleanUrl = window.location.pathname;
-      window.history.replaceState({}, "", cleanUrl);
-      return () => window.clearTimeout(timer);
-    }
+    }, 2000);
+
+    const celebrateTimer = window.setTimeout(() => {
+      setCelebrating(false);
+    }, 4500);
+
+    window.history.replaceState({}, "", window.location.pathname);
+
+    return () => {
+      window.clearTimeout(retryTimer);
+      window.clearTimeout(celebrateTimer);
+    };
   }, [refresh]);
 
-  const handleDirectCheckout = async (tier: StudioPlanTier) => {
-    if (tier === "free" || tier === planTier) return;
+  const handlePlanAction = async (tier: StudioPlanTier) => {
+    if (tier === "free") {
+      if (hasActiveCreemSub) {
+        await handleOpenBillingPortal();
+      }
+      return;
+    }
+    if (tier === planTier && (!hasActiveCreemSub || (annual ? "yearly" : "monthly") === snapshot?.billingCycle)) {
+      return;
+    }
+
+    if (hasActiveCreemSub) {
+      setConfirmSwitchTier(tier);
+      return;
+    }
+
+    await startNewCreemCheckout(tier);
+  };
+
+  const startNewCreemCheckout = async (tier: StudioPlanTier) => {
     setUpgradingTier(tier);
     setPortalNotice(null);
     try {
@@ -162,6 +281,7 @@ export function StudioUsageClient() {
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         mode?: string;
+        code?: string;
         checkoutUrl?: string;
         error?: string;
       };
@@ -169,9 +289,53 @@ export function StudioUsageClient() {
         window.location.href = data.checkoutUrl;
         return;
       }
+      if (data.code === "ACTIVE_SUBSCRIPTION_EXISTS") {
+        setConfirmSwitchTier(tier);
+        return;
+      }
       setPortalNotice(data.error || "Could not open Creem checkout right now. Please try again.");
     } catch {
       setPortalNotice("Network error while opening checkout. Please try again shortly.");
+    } finally {
+      setUpgradingTier(null);
+    }
+  };
+
+  const handleConfirmInPlaceSwitch = async () => {
+    if (!confirmSwitchTier) return;
+    const targetTier = confirmSwitchTier;
+    setUpgradingTier(targetTier);
+    setPortalNotice(null);
+    try {
+      const res = await authorizedWebsiteFetch("/api/billing/upgrade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          planTier: targetTier,
+          billingCycle: annual ? "yearly" : "monthly",
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setPortalNotice(data.error || "Could not switch your plan right now.");
+        setConfirmSwitchTier(null);
+        return;
+      }
+      setConfirmSwitchTier(null);
+      invalidateStudioQuotaCache();
+      await refresh();
+      const label = STUDIO_PLAN_POLICIES[targetTier].label;
+      setCheckoutSuccessBanner(
+        `Switched to ${label}! Your updated plan limits and unlocked features are active immediately.`,
+      );
+      setCelebrating(true);
+      window.setTimeout(() => setCelebrating(false), 4500);
+    } catch {
+      setPortalNotice("Network error while switching plans. Please try again.");
     } finally {
       setUpgradingTier(null);
     }
@@ -188,7 +352,10 @@ export function StudioUsageClient() {
     setOpeningPortal(true);
     setPortalNotice(null);
     try {
-      const res = await authorizedWebsiteFetch("/api/billing/portal", { method: "POST", credentials: "include" });
+      const res = await authorizedWebsiteFetch("/api/billing/portal", {
+        method: "POST",
+        credentials: "include",
+      });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         url?: string;
@@ -241,6 +408,10 @@ export function StudioUsageClient() {
     unlimited: "bg-emerald-500/20 text-emerald-800 dark:text-emerald-300",
   };
 
+  const confirmTargetPolicy = confirmSwitchTier ? STUDIO_PLAN_POLICIES[confirmSwitchTier] : null;
+  const isConfirmUpgrade =
+    confirmSwitchTier ? TIER_RANK[confirmSwitchTier] > TIER_RANK[planTier] : true;
+
   return (
     <StudioPageCanvas>
       <StudioPageHeader
@@ -281,17 +452,40 @@ export function StudioUsageClient() {
       />
 
       {checkoutSuccessBanner && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
-          <span className="inline-flex items-center gap-2">
-            <CheckCircle2 size={15} className="shrink-0 text-emerald-500" />
-            {checkoutSuccessBanner}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+          <div className="flex flex-wrap items-center gap-2">
+            <CheckCircle2 size={16} className="shrink-0 text-emerald-500" />
+            <span>{checkoutSuccessBanner}</span>
+            <Link
+              href="/studio/writer"
+              className="ml-2 inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500"
+            >
+              Open Content Writer
+              <ArrowRight size={11} />
+            </Link>
+          </div>
           <button
             type="button"
             onClick={() => setCheckoutSuccessBanner(null)}
             className="rounded-lg px-2 py-1 text-[11px] font-bold hover:bg-emerald-500/20"
           >
             Dismiss
+          </button>
+        </div>
+      )}
+
+      {snapshot?.status === "scheduled_cancel" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-900 dark:text-amber-200">
+          <span>
+            Your {policy.label} subscription is scheduled to cancel on{" "}
+            <strong>{resetDateFormatted}</strong>. You retain full {policy.label} access until then.
+          </span>
+          <button
+            type="button"
+            onClick={handleOpenBillingPortal}
+            className="rounded-lg bg-amber-500 px-3 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400"
+          >
+            Resume in Billing Portal
           </button>
         </div>
       )}
@@ -317,7 +511,13 @@ export function StudioUsageClient() {
           </div>
         </section>
       ) : (
-        <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900/70">
+        <section
+          className={`rounded-3xl border p-5 shadow-sm transition-all duration-500 sm:p-6 ${
+            celebrating
+              ? "border-emerald-500/60 bg-emerald-500/[0.04] ring-2 ring-emerald-500/20 dark:border-emerald-400/50 dark:bg-slate-900/80"
+              : "border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/70"
+          }`}
+        >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -331,6 +531,12 @@ export function StudioUsageClient() {
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                     <ShieldCheck size={12} />
                     Admin Assigned
+                  </span>
+                )}
+                {snapshot?.source === "creem" && snapshot?.status === "active" && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    <CheckCircle2 size={12} />
+                    Active Subscription ({snapshot.billingCycle})
                   </span>
                 )}
               </div>
@@ -383,79 +589,89 @@ export function StudioUsageClient() {
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <QuotaMeterCard
-            label="Content Writer Articles"
-            used={usage.articles}
-            limit={isUnlimited ? -1 : policy.limits.articles}
-            bonus={snapshot?.bonus.articles ?? 0}
-            helper="Renews monthly"
-          />
-          <QuotaMeterCard
-            label="AI Images & Infographic V5"
-            used={usage.visuals}
-            limit={isUnlimited ? -1 : policy.limits.visuals}
-            bonus={snapshot?.bonus.visuals ?? 0}
-            helper="Featured + in-article"
-          />
-          <QuotaMeterCard
-            label="Social & Video Studio Posts"
-            used={usage.social_posts}
-            limit={isUnlimited ? -1 : policy.limits.socialPosts}
-            helper={
-              policy.limits.socialChannelsMax >= 10
-                ? "All 10 channels"
-                : `${snapshot?.selectedSocialChannels.length ?? 0}/${policy.limits.socialChannelsMax} channels picked`
-            }
-          />
-          <QuotaMeterCard
-            label="Keyword Discovery Runs"
-            used={usage.keyword_runs}
-            limit={isUnlimited ? -1 : policy.limits.keywordRuns}
-            helper={
-              policy.limits.keywordsVisibleRows > 0
-                ? `Top ${policy.limits.keywordsVisibleRows} rows visible`
-                : "Full table + CSV"
-            }
-          />
-          <QuotaMeterCard
-            label="Article AI Inline Edits"
-            used={usage.inline_edits}
-            limit={isUnlimited ? -1 : policy.limits.inlineEdits}
-          />
-          <QuotaMeterCard
-            label="DoIt AI Copilot Messages"
-            used={usage.copilot_msgs}
-            limit={isUnlimited ? -1 : policy.limits.copilotMsgs}
-          />
-          <QuotaMeterCard
-            label="On-Page SEO Audits"
-            used={usage.seo_audits_onpage}
-            limit={isUnlimited ? -1 : policy.limits.seoAuditsPerWorkbench}
-            helper={policy.features.seoAiFixesUnlocked ? "AI Fixes unlocked" : "AI Fixes on Pro+"}
-          />
-          <QuotaMeterCard
-            label="Technical SEO Audits"
-            used={usage.seo_audits_tech}
-            limit={isUnlimited ? -1 : policy.limits.seoAuditsPerWorkbench}
-          />
-          <QuotaMeterCard
-            label="Off-Page SEO Audits"
-            used={usage.seo_audits_offpage}
-            limit={isUnlimited ? -1 : policy.limits.seoAuditsPerWorkbench}
-            helper={policy.features.seoAiFixesUnlocked ? "PR Outreach unlocked" : "PR Outreach on Pro+"}
-          />
-          {(isUnlimited || (policy.features.emailNewsletterUnlocked && policy.limits.newsletters !== 0)) && (
             <QuotaMeterCard
-              label="Email Newsletters"
-              used={usage.newsletters}
-              limit={isUnlimited ? -1 : policy.limits.newsletters}
+              label="Content Writer Articles"
+              used={usage.articles}
+              limit={isUnlimited ? -1 : policy.limits.articles}
+              bonus={snapshot?.bonus.articles ?? 0}
               helper="Renews monthly"
+              celebrating={celebrating}
             />
-          )}
+            <QuotaMeterCard
+              label="AI Images & Infographic V5"
+              used={usage.visuals}
+              limit={isUnlimited ? -1 : policy.limits.visuals}
+              bonus={snapshot?.bonus.visuals ?? 0}
+              helper="Featured + in-article"
+              celebrating={celebrating}
+            />
+            <QuotaMeterCard
+              label="Social & Video Studio Posts"
+              used={usage.social_posts}
+              limit={isUnlimited ? -1 : policy.limits.socialPosts}
+              helper={
+                policy.limits.socialChannelsMax >= 10
+                  ? "All 10 channels"
+                  : `${snapshot?.selectedSocialChannels.length ?? 0}/${policy.limits.socialChannelsMax} channels picked`
+              }
+              celebrating={celebrating}
+            />
+            <QuotaMeterCard
+              label="Keyword Discovery Runs"
+              used={usage.keyword_runs}
+              limit={isUnlimited ? -1 : policy.limits.keywordRuns}
+              helper={
+                policy.limits.keywordsVisibleRows > 0
+                  ? `Top ${policy.limits.keywordsVisibleRows} rows visible`
+                  : "Full table + CSV"
+              }
+              celebrating={celebrating}
+            />
+            <QuotaMeterCard
+              label="Article AI Inline Edits"
+              used={usage.inline_edits}
+              limit={isUnlimited ? -1 : policy.limits.inlineEdits}
+              celebrating={celebrating}
+            />
+            <QuotaMeterCard
+              label="DoIt AI Copilot Messages"
+              used={usage.copilot_msgs}
+              limit={isUnlimited ? -1 : policy.limits.copilotMsgs}
+              celebrating={celebrating}
+            />
+            <QuotaMeterCard
+              label="On-Page SEO Audits"
+              used={usage.seo_audits_onpage}
+              limit={isUnlimited ? -1 : policy.limits.seoAuditsPerWorkbench}
+              helper={policy.features.seoAiFixesUnlocked ? "AI Fixes unlocked" : "AI Fixes on Pro+"}
+              celebrating={celebrating}
+            />
+            <QuotaMeterCard
+              label="Technical SEO Audits"
+              used={usage.seo_audits_tech}
+              limit={isUnlimited ? -1 : policy.limits.seoAuditsPerWorkbench}
+              celebrating={celebrating}
+            />
+            <QuotaMeterCard
+              label="Off-Page SEO Audits"
+              used={usage.seo_audits_offpage}
+              limit={isUnlimited ? -1 : policy.limits.seoAuditsPerWorkbench}
+              helper={policy.features.seoAiFixesUnlocked ? "PR Outreach unlocked" : "PR Outreach on Pro+"}
+              celebrating={celebrating}
+            />
+            {(isUnlimited || (policy.features.emailNewsletterUnlocked && policy.limits.newsletters !== 0)) && (
+              <QuotaMeterCard
+                label="Email Newsletters"
+                used={usage.newsletters}
+                limit={isUnlimited ? -1 : policy.limits.newsletters}
+                helper="Renews monthly"
+                celebrating={celebrating}
+              />
+            )}
           </div>
         )}
 
-        {/* Non-Meter Plan Entitlements (no misleading progress bars) */}
+        {/* Non-Meter Plan Entitlements */}
         <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1 font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
             <CheckCircle2 size={12} className="text-emerald-500" />
@@ -482,7 +698,7 @@ export function StudioUsageClient() {
         </div>
       </section>
 
-      {/* Per-Site Usage Breakdown (when multi-site usage exists) */}
+      {/* Per-Site Usage Breakdown */}
       {snapshot && snapshot.siteBreakdown.length > 0 && (
         <section className="rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/70">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
@@ -527,7 +743,9 @@ export function StudioUsageClient() {
               Available Studio Plans
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Upgrade anytime via Creem (global cards, Apple Pay, Google Pay).
+              {hasActiveCreemSub
+                ? "Switch tiers anytime — upgrades apply immediately with prorated Creem billing."
+                : "Upgrade anytime via Creem (global cards, Apple Pay, Google Pay)."}
             </p>
           </div>
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-semibold dark:border-slate-800 dark:bg-slate-900">
@@ -559,14 +777,33 @@ export function StudioUsageClient() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {PUBLIC_STUDIO_PLANS.map((plan) => {
             const isCurrent = plan.tier === planTier;
+            const isHigher = TIER_RANK[plan.tier] > TIER_RANK[planTier];
             const displayPrice = annual ? plan.annualMonthlyPriceUsd : plan.monthlyPriceUsd;
+            const buttonLabel = isCurrent
+              ? "Current Plan"
+              : plan.tier === "free"
+                ? hasActiveCreemSub
+                  ? "Cancel in Billing Portal"
+                  : "Included Free"
+                : upgradingTier === plan.tier
+                  ? hasActiveCreemSub
+                    ? "Switching Plan..."
+                    : "Opening Checkout..."
+                  : hasActiveCreemSub
+                    ? isHigher
+                      ? `Upgrade to ${plan.label}`
+                      : `Downgrade to ${plan.label}`
+                    : `Choose ${plan.label}`;
+
             return (
               <div
                 key={plan.tier}
-                className={`flex flex-col justify-between rounded-2xl border p-5 ${
-                  plan.isPopular
-                    ? "border-amber-500/50 bg-amber-500/[0.04] shadow-md dark:border-amber-400/40"
-                    : "border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/70"
+                className={`flex flex-col justify-between rounded-2xl border p-5 transition ${
+                  isCurrent
+                    ? "border-[#5271FF]/60 bg-[#5271FF]/[0.04] dark:border-[#5271FF]/50"
+                    : plan.isPopular
+                      ? "border-amber-500/50 bg-amber-500/[0.04] shadow-md dark:border-amber-400/40"
+                      : "border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/70"
                 }`}
               >
                 <div>
@@ -574,10 +811,16 @@ export function StudioUsageClient() {
                     <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                       {plan.label}
                     </h3>
-                    {plan.isPopular && (
-                      <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-slate-950">
-                        Most Popular
+                    {isCurrent ? (
+                      <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold text-[#5271FF]">
+                        Active
                       </span>
+                    ) : (
+                      plan.isPopular && (
+                        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-slate-950">
+                          Most Popular
+                        </span>
+                      )
                     )}
                   </div>
                   <div className="mt-2 flex items-baseline gap-1">
@@ -613,25 +856,28 @@ export function StudioUsageClient() {
                   </ul>
                 </div>
 
-                {isCurrent || plan.tier === "free" ? (
-                  <Link
-                    href="/pricing"
-                    className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                {isCurrent || (plan.tier === "free" && !hasActiveCreemSub) ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="mt-5 inline-flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
                   >
-                    {isCurrent ? "Current Plan" : "Compare Plans"}
-                  </Link>
+                    {buttonLabel}
+                  </button>
                 ) : (
                   <button
                     type="button"
-                    disabled={upgradingTier !== null}
-                    onClick={() => void handleDirectCheckout(plan.tier)}
+                    disabled={upgradingTier !== null || openingPortal}
+                    onClick={() => void handlePlanAction(plan.tier)}
                     className={`mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-60 ${
-                      plan.isPopular
-                        ? "bg-amber-500 text-slate-950 hover:bg-amber-400"
-                        : "bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
+                      plan.tier === "free"
+                        ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                        : plan.isPopular
+                          ? "bg-amber-500 text-slate-950 hover:bg-amber-400"
+                          : "bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
                     }`}
                   >
-                    {upgradingTier === plan.tier ? "Opening Checkout..." : `Choose ${plan.label}`}
+                    {buttonLabel}
                     {upgradingTier !== plan.tier && <ArrowRight size={13} />}
                   </button>
                 )}
@@ -640,6 +886,64 @@ export function StudioUsageClient() {
           })}
         </div>
       </section>
+
+      {/* In-Place Upgrade / Downgrade Confirmation Modal */}
+      {confirmSwitchTier && confirmTargetPolicy && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+        >
+          <div className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-[#0F172A]">
+            <button
+              type="button"
+              onClick={() => setConfirmSwitchTier(null)}
+              disabled={upgradingTier !== null}
+              aria-label="Close plan switch dialog"
+              className="absolute right-4 top-4 rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <X size={16} />
+            </button>
+
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#5271FF]/15 px-3 py-1 text-[11px] font-bold text-[#5271FF]">
+              <Crown size={12} />
+              {isConfirmUpgrade ? "Confirm Plan Upgrade" : "Confirm Plan Downgrade"}
+            </span>
+
+            <h3 className="mt-3 text-lg font-extrabold text-slate-900 dark:text-white">
+              Switch from {policy.label} to {confirmTargetPolicy.label}?
+            </h3>
+
+            <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              {isConfirmUpgrade
+                ? `Your subscription switches immediately to ${confirmTargetPolicy.label} ($${annual ? confirmTargetPolicy.annualMonthlyPriceUsd : confirmTargetPolicy.monthlyPriceUsd}/mo) with Creem prorated billing. Current-cycle usage is preserved against your higher ${confirmTargetPolicy.limits.articles}-article ceiling, and all new features unlock right away.`
+                : `Your subscription switches to ${confirmTargetPolicy.label} ($${annual ? confirmTargetPolicy.annualMonthlyPriceUsd : confirmTargetPolicy.monthlyPriceUsd}/mo). Existing articles and sites remain safe, though creating new items above the lower cap will be locked.`}
+            </p>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={upgradingTier !== null}
+                onClick={() => setConfirmSwitchTier(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={upgradingTier !== null}
+                onClick={() => void handleConfirmInPlaceSwitch()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#415ce0] disabled:opacity-60"
+              >
+                {upgradingTier && <Loader2 size={13} className="animate-spin" />}
+                {isConfirmUpgrade
+                  ? `Upgrade to ${confirmTargetPolicy.label}`
+                  : `Switch to ${confirmTargetPolicy.label}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </StudioPageCanvas>
   );
 }
