@@ -35,17 +35,19 @@ export async function publishProjectToWordPressGutenberg(params: {
   siteId: string;
   project: Project;
   status: "draft" | "publish";
+  titleSource?: "h1" | "meta";
   categories?: number[];
   onProgress?: (label: string) => void;
 }): Promise<WordPressPublishV2Result> {
-  const { siteId, project, status, categories, onProgress } = params;
-  const title =
+  const { siteId, project, status, titleSource = "h1", categories, onProgress } = params;
+  const h1Fallback =
     project.metaPack.h1Title ||
     project.metaPack.metaTitle ||
     project.projectTitle ||
     project.keywordCluster.primaryKeyword ||
     "Untitled Article";
-  const metaTitle = project.metaPack.metaTitle || title;
+  const metaTitle = project.metaPack.metaTitle || h1Fallback;
+  const title = titleSource === "meta" ? metaTitle : h1Fallback;
   const metaDescription = project.metaPack.metaDescription || "";
   const schemaGraph = buildArticleSchemaJsonLd(project);
   const faqSchemaJsonLd = JSON.stringify(schemaGraph.combinedGraph, null, 2);

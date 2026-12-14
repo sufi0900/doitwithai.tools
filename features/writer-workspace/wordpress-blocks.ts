@@ -1,8 +1,9 @@
 import { generateBlogInfographicSvg } from "@/lib/blog-infographic-studio/canvas-renderer";
-import { cmsDocument, cmsFaqs } from "./cms-export";
+import { cmsFaqs } from "./cms-export";
 import {
   defaultFeaturedBanner,
   escapeHtml,
+  projectDocument,
   safeImageSrc,
   safeUrl,
   textOf,
@@ -166,7 +167,7 @@ export function collectWordPressVisualTasks(project: Project): WordPressVisualUp
   }
 
   // 2. Walk document nodes for sectionVisual & articleImage
-  const doc = cmsDocument(project);
+  const doc = projectDocument(project);
   const seenKeys = new Set<string>();
   const walk = (node: RichNode) => {
     if (node.type === "sectionVisual") {
@@ -351,7 +352,7 @@ export function serializeWordPressGutenbergBlocks(
   project: Project,
   uploadedMedia: Record<string, WordPressUploadedMedia> = {},
 ): string {
-  const doc = cmsDocument(project);
+  const doc = projectDocument(project);
   const w = workspace(project);
   const blocks: string[] = [];
   let strippedLeadingH1 = false;
