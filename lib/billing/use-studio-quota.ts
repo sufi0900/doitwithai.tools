@@ -14,7 +14,7 @@ import {
 export interface ClientStudioQuotaSnapshot {
   userId: string;
   planTier: StudioPlanTier;
-  source: "default_free" | "paddle" | "admin_override";
+  source: "default_free" | "paddle" | "creem" | "admin_override";
   status: string;
   billingCycle: "monthly" | "yearly";
   periodKey: string;

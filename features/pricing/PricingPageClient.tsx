@@ -11,6 +11,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import {
   PUBLIC_STUDIO_PLANS,
   type StudioPlanTier,
@@ -61,7 +62,7 @@ const PRICING_FAQS = [
 ];
 
 export function PricingPageClient() {
-  const [annual, setAnnual] = useState(true);
+  const [annual, setAnnual] = useState(false);
   const [busyTier, setBusyTier] = useState<StudioPlanTier | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -73,7 +74,7 @@ export function PricingPageClient() {
     setBusyTier(tier);
     setNotice(null);
     try {
-      const res = await fetch("/api/billing/checkout", {
+      const res = await authorizedWebsiteFetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -85,39 +86,18 @@ export function PricingPageClient() {
       const data = (await res.json()) as {
         ok?: boolean;
         mode?: string;
-        priceId?: string;
-        clientToken?: string;
-        environment?: "sandbox" | "production";
-        customerEmail?: string;
-        customData?: Record<string, string>;
+        checkoutUrl?: string;
         error?: string;
       };
       if (res.status === 401) {
         window.location.href = `/studio?next=/pricing&plan=${tier}`;
         return;
       }
-      if (data.ok && data.mode === "paddle-overlay" && data.priceId && data.clientToken) {
-        const w = window as unknown as {
-          Paddle?: {
-            Environment?: { set: (env: string) => void };
-            Initialize?: (cfg: { token: string }) => void;
-            Checkout?: {
-              open: (opts: Record<string, unknown>) => void;
-            };
-          };
-        };
-        if (w.Paddle?.Checkout?.open) {
-          if (data.environment === "sandbox") w.Paddle.Environment?.set("sandbox");
-          w.Paddle.Initialize?.({ token: data.clientToken });
-          w.Paddle.Checkout.open({
-            items: [{ priceId: data.priceId, quantity: 1 }],
-            customer: data.customerEmail ? { email: data.customerEmail } : undefined,
-            customData: data.customData,
-          });
-          return;
-        }
+      if (data.ok && data.mode === "external-checkout" && data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
       }
-      setNotice(data.error || "Checkout is being finalized. Sign in to Studio to view your live usage.");
+      setNotice(data.error || "Could not open Creem checkout right now. Please try again shortly.");
     } catch {
       setNotice("Could not open checkout right now. Please try again shortly.");
     } finally {

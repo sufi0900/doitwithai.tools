@@ -42,7 +42,7 @@ export interface StudioSiteBreakdownRow {
 export interface StudioEntitlementSnapshot {
   userId: string;
   planTier: StudioPlanTier;
-  source: "default_free" | "paddle" | "admin_override";
+  source: "default_free" | "paddle" | "creem" | "admin_override";
   status: string;
   billingCycle: "monthly" | "yearly";
   periodKey: string;
@@ -205,7 +205,7 @@ export async function getStudioQuotaSnapshotForUser(
     userId,
     planTier,
     source:
-      row.source === "paddle" || row.source === "admin_override"
+      row.source === "creem" || row.source === "paddle" || row.source === "admin_override"
         ? row.source
         : "default_free",
     status: typeof row.status === "string" ? row.status : "active",

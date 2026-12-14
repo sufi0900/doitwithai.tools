@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowRight,
   CalendarClock,
@@ -25,6 +25,7 @@ import {
   invalidateStudioQuotaCache,
   useStudioQuota,
 } from "@/lib/billing/use-studio-quota";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import { StudioPageCanvas, StudioPageHeader } from "./ui";
 
 interface MeterCardProps {
@@ -117,8 +118,64 @@ export function StudioUsageClient() {
   const [refreshing, setRefreshing] = useState(false);
   const [openingPortal, setOpeningPortal] = useState(false);
   const [portalNotice, setPortalNotice] = useState<string | null>(null);
+  const [checkoutSuccessBanner, setCheckoutSuccessBanner] = useState<string | null>(null);
+  const [upgradingTier, setUpgradingTier] = useState<StudioPlanTier | null>(null);
 
   const showSkeleton = loading && !snapshot;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("checkout") === "success") {
+      const planParam = params.get("plan");
+      setCheckoutSuccessBanner(
+        planParam
+          ? `Payment confirmed! Your ${planParam.charAt(0).toUpperCase() + planParam.slice(1)} plan is activating now.`
+          : "Payment confirmed! Your upgraded Studio plan is now active.",
+      );
+      invalidateStudioQuotaCache();
+      void refresh();
+      const timer = window.setTimeout(() => {
+        invalidateStudioQuotaCache();
+        void refresh();
+      }, 2500);
+      const cleanUrl = window.location.pathname;
+      window.history.replaceState({}, "", cleanUrl);
+      return () => window.clearTimeout(timer);
+    }
+  }, [refresh]);
+
+  const handleDirectCheckout = async (tier: StudioPlanTier) => {
+    if (tier === "free" || tier === planTier) return;
+    setUpgradingTier(tier);
+    setPortalNotice(null);
+    try {
+      const res = await authorizedWebsiteFetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          planTier: tier,
+          billingCycle: annual ? "yearly" : "monthly",
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        mode?: string;
+        checkoutUrl?: string;
+        error?: string;
+      };
+      if (res.ok && data.ok && data.mode === "external-checkout" && data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
+      setPortalNotice(data.error || "Could not open Creem checkout right now. Please try again.");
+    } catch {
+      setPortalNotice("Network error while opening checkout. Please try again shortly.");
+    } finally {
+      setUpgradingTier(null);
+    }
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -131,7 +188,7 @@ export function StudioUsageClient() {
     setOpeningPortal(true);
     setPortalNotice(null);
     try {
-      const res = await fetch("/api/billing/portal", { method: "POST" });
+      const res = await authorizedWebsiteFetch("/api/billing/portal", { method: "POST", credentials: "include" });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         url?: string;
@@ -222,6 +279,22 @@ export function StudioUsageClient() {
           </div>
         }
       />
+
+      {checkoutSuccessBanner && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+          <span className="inline-flex items-center gap-2">
+            <CheckCircle2 size={15} className="shrink-0 text-emerald-500" />
+            {checkoutSuccessBanner}
+          </span>
+          <button
+            type="button"
+            onClick={() => setCheckoutSuccessBanner(null)}
+            className="rounded-lg px-2 py-1 text-[11px] font-bold hover:bg-emerald-500/20"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {portalNotice && (
         <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-900 dark:text-amber-200">
@@ -540,19 +613,28 @@ export function StudioUsageClient() {
                   </ul>
                 </div>
 
-                <Link
-                  href="/pricing"
-                  className={`mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition ${
-                    isCurrent
-                      ? "border border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                      : plan.isPopular
+                {isCurrent || plan.tier === "free" ? (
+                  <Link
+                    href="/pricing"
+                    className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  >
+                    {isCurrent ? "Current Plan" : "Compare Plans"}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={upgradingTier !== null}
+                    onClick={() => void handleDirectCheckout(plan.tier)}
+                    className={`mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-60 ${
+                      plan.isPopular
                         ? "bg-amber-500 text-slate-950 hover:bg-amber-400"
                         : "bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
-                  }`}
-                >
-                  {isCurrent ? "Current Plan" : `Choose ${plan.label}`}
-                  {!isCurrent && <ArrowRight size={13} />}
-                </Link>
+                    }`}
+                  >
+                    {upgradingTier === plan.tier ? "Opening Checkout..." : `Choose ${plan.label}`}
+                    {upgradingTier !== plan.tier && <ArrowRight size={13} />}
+                  </button>
+                )}
               </div>
             );
           })}
