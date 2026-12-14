@@ -1,12 +1,33 @@
 import { NextResponse } from "next/server";
 import { privateResponseHeaders } from "@/lib/auth/private-response";
 import {
+  createCreemCheckoutSession,
+  getCreemProductIdForPlan,
+} from "@/lib/billing/creem.server";
+import {
   STUDIO_PLAN_POLICIES,
   normalizeStudioPlanTier,
 } from "@/lib/billing/studio-plans";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 
 export const dynamic = "force-dynamic";
+
+function resolveSuccessOrigin(request: Request): string {
+  try {
+    const parsed = new URL(request.url);
+    if (
+      parsed.hostname === "doitwithai.tools" ||
+      parsed.hostname === "www.doitwithai.tools" ||
+      parsed.hostname === "localhost" ||
+      parsed.hostname === "127.0.0.1"
+    ) {
+      return parsed.origin;
+    }
+  } catch {
+    // fallback below
+  }
+  return "https://doitwithai.tools";
+}
 
 export async function POST(request: Request) {
   const auth = await getAuthenticatedStudioSupabase(request);
@@ -32,47 +53,65 @@ export async function POST(request: Request) {
     }
 
     const cycle = body.billingCycle === "yearly" ? "yearly" : "monthly";
-    const priceIdMap: Record<string, string | undefined> = {
-      "starter:monthly": process.env.PADDLE_PRICE_STARTER_MONTHLY,
-      "starter:yearly": process.env.PADDLE_PRICE_STARTER_YEARLY,
-      "pro:monthly": process.env.PADDLE_PRICE_PRO_MONTHLY,
-      "pro:yearly": process.env.PADDLE_PRICE_PRO_YEARLY,
-      "agency:monthly": process.env.PADDLE_PRICE_AGENCY_MONTHLY,
-      "agency:yearly": process.env.PADDLE_PRICE_AGENCY_YEARLY,
-    };
+    const { productId, missingYearly } = getCreemProductIdForPlan(tier, cycle);
+    const policy = STUDIO_PLAN_POLICIES[tier];
 
-    const priceId = priceIdMap[`${tier}:${cycle}`]?.trim() || "";
-    const clientToken = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN?.trim() || "";
-    const environment =
-      process.env.NEXT_PUBLIC_PADDLE_ENV === "sandbox" ? "sandbox" : "production";
-
-    if (priceId && clientToken) {
+    if (!productId) {
+      const errorMessage = missingYearly
+        ? `Annual billing for ${policy.label} is coming soon. Switch to Monthly billing to upgrade right now.`
+        : `Checkout product for ${policy.label} (${cycle}) is not configured yet.`;
       return NextResponse.json(
         {
-          ok: true,
-          mode: "paddle-overlay",
-          environment,
-          clientToken,
-          priceId,
+          ok: false,
+          mode: "creem-pending-config",
           planTier: tier,
           billingCycle: cycle,
-          customerEmail: auth.email ?? undefined,
-          customData: { user_id: auth.userId, plan_tier: tier, billing_cycle: cycle },
+          error: errorMessage,
         },
-        { headers: privateResponseHeaders },
+        { status: missingYearly ? 400 : 503, headers: privateResponseHeaders },
       );
     }
 
-    const policy = STUDIO_PLAN_POLICIES[tier];
+    const origin = resolveSuccessOrigin(request);
+    const successUrl = `${origin}/studio/usage?checkout=success&plan=${tier}`;
+    const requestId = `studio_${auth.userId}_${tier}_${Date.now()}`;
+
+    const session = await createCreemCheckoutSession({
+      productId,
+      requestId,
+      customerEmail: auth.email ?? undefined,
+      successUrl,
+      metadata: {
+        user_id: auth.userId,
+        plan_tier: tier,
+        billing_cycle: cycle,
+      },
+    });
+
+    if (!session.ok || !session.checkoutUrl) {
+      return NextResponse.json(
+        {
+          ok: false,
+          mode: "creem-error",
+          planTier: tier,
+          billingCycle: cycle,
+          error: session.error || "Could not start Creem checkout right now. Please try again.",
+        },
+        { status: session.status >= 400 ? session.status : 502, headers: privateResponseHeaders },
+      );
+    }
+
     return NextResponse.json(
       {
-        ok: false,
-        mode: "paddle-pending-config",
+        ok: true,
+        mode: "external-checkout",
+        provider: "creem",
+        checkoutUrl: session.checkoutUrl,
+        checkoutId: session.checkoutId ?? null,
         planTier: tier,
         billingCycle: cycle,
-        error: `Paddle checkout for ${policy.label} (${cycle}) is ready — attach PADDLE_PRICE_${tier.toUpperCase()}_${cycle.toUpperCase()} and NEXT_PUBLIC_PADDLE_CLIENT_TOKEN once your Paddle domain approval completes.`,
       },
-      { status: 503, headers: privateResponseHeaders },
+      { headers: privateResponseHeaders },
     );
   } catch {
     return NextResponse.json(

@@ -1,0 +1,294 @@
+import { NextResponse } from "next/server";
+import {
+  getCreemWebhookSecret,
+  resolvePlanFromCreemProductId,
+  verifyCreemWebhookSignature,
+  type CreemBillingCycle,
+} from "@/lib/billing/creem.server";
+import { getStudioServiceRoleClient } from "@/lib/billing/studio-entitlements.server";
+import { normalizeStudioPlanTier, type StudioPlanTier } from "@/lib/billing/studio-plans";
+
+export const dynamic = "force-dynamic";
+
+function asRecord(val: unknown): Record<string, unknown> {
+  return val && typeof val === "object" && !Array.isArray(val)
+    ? (val as Record<string, unknown>)
+    : {};
+}
+
+function extractId(val: unknown): string {
+  if (typeof val === "string") return val.trim();
+  const rec = asRecord(val);
+  return typeof rec.id === "string" ? rec.id.trim() : "";
+}
+
+function parseIsoOrNull(val: unknown): string | null {
+  if (typeof val !== "string" || !val.trim()) return null;
+  const d = new Date(val);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+function fallbackPeriodEnd(startIso: string, cycle: CreemBillingCycle): string {
+  const start = new Date(startIso);
+  const days = cycle === "yearly" ? 365 : 31;
+  return new Date(start.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+export async function POST(request: Request) {
+  const webhookSecret = getCreemWebhookSecret();
+  if (!webhookSecret) {
+    return NextResponse.json(
+      { ok: false, error: "Creem webhook secret not configured." },
+      { status: 503 },
+    );
+  }
+
+  const rawBody = await request.text();
+  const signature = request.headers.get("creem-signature");
+  const isValid = await verifyCreemWebhookSignature(rawBody, signature, webhookSecret);
+  if (!isValid) {
+    return NextResponse.json(
+      { ok: false, error: "Invalid Creem webhook signature." },
+      { status: 401 },
+    );
+  }
+
+  let event: Record<string, unknown>;
+  try {
+    event = JSON.parse(rawBody) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ ok: false, error: "Malformed JSON." }, { status: 400 });
+  }
+
+  const eventId = String(event.id ?? "").trim();
+  const eventType = String(event.eventType ?? event.event_type ?? "").trim();
+  const obj = asRecord(event.object);
+
+  if (!eventId || !eventType) {
+    return NextResponse.json({ ok: false, error: "Missing event metadata." }, { status: 400 });
+  }
+
+  const admin = getStudioServiceRoleClient();
+  if (!admin) {
+    return NextResponse.json(
+      { ok: false, error: "Supabase service client unavailable." },
+      { status: 503 },
+    );
+  }
+
+  // Idempotency guard (Creem retries keep the same event id)
+  const { error: idempErr } = await admin
+    .from("studio_creem_webhook_events")
+    .insert({ event_id: eventId, event_type: eventType, payload: event });
+
+  if (idempErr) {
+    if (idempErr.code === "23505") {
+      return NextResponse.json({ ok: true, duplicate: true });
+    }
+    return NextResponse.json(
+      { ok: false, error: "Could not record webhook event." },
+      { status: 500 },
+    );
+  }
+
+  const orderObj = asRecord(obj.order);
+  const subObj = asRecord(obj.subscription);
+  const txObj = asRecord(obj.transaction);
+
+  const metadata = {
+    ...asRecord(orderObj.metadata),
+    ...asRecord(subObj.metadata),
+    ...asRecord(obj.metadata),
+  };
+
+  let userId =
+    typeof metadata.user_id === "string"
+      ? metadata.user_id.trim()
+      : typeof metadata.userId === "string"
+        ? metadata.userId.trim()
+        : "";
+
+  const isSubscriptionObj = obj.object === "subscription";
+  const subscriptionId =
+    (isSubscriptionObj ? extractId(obj.id) : extractId(obj.subscription)) ||
+    extractId(txObj.subscription);
+
+  const customerId =
+    extractId(obj.customer) ||
+    extractId(subObj.customer) ||
+    extractId(orderObj.customer) ||
+    extractId(txObj.customer);
+
+  const productId =
+    extractId(obj.product) ||
+    extractId(subObj.product) ||
+    extractId(orderObj.product);
+
+  // Fallback user resolution for renewals, cancellations, refunds, or disputes without metadata
+  if (!userId && subscriptionId) {
+    const { data: bySub } = await admin
+      .from("studio_user_entitlements")
+      .select("user_id")
+      .eq("provider_subscription_id", subscriptionId)
+      .maybeSingle();
+    if (bySub?.user_id) userId = String(bySub.user_id);
+  }
+
+  if (!userId && customerId) {
+    const { data: byCust } = await admin
+      .from("studio_user_entitlements")
+      .select("user_id")
+      .eq("provider_customer_id", customerId)
+      .maybeSingle();
+    if (byCust?.user_id) userId = String(byCust.user_id);
+  }
+
+  if (!userId) {
+    return NextResponse.json({ ok: true, ignored: "NO_USER_ID", eventType });
+  }
+
+  // Protect Admin Studio manual overrides — never clobber source='admin_override'
+  const { data: currentEnt } = await admin
+    .from("studio_user_entitlements")
+    .select("source, plan_tier, billing_cycle, provider_customer_id, provider_subscription_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (currentEnt?.source === "admin_override") {
+    return NextResponse.json({ ok: true, skipped: "ADMIN_OVERRIDE_PROTECTED" });
+  }
+
+  const resolvedFromProduct = resolvePlanFromCreemProductId(productId);
+  const metaTierRaw = typeof metadata.plan_tier === "string" ? metadata.plan_tier : "";
+  const metaTier = metaTierRaw ? normalizeStudioPlanTier(metaTierRaw) : null;
+  const resolvedTier: StudioPlanTier =
+    resolvedFromProduct?.tier ??
+    (metaTier && metaTier !== "free" && metaTier !== "unlimited" ? metaTier : null) ??
+    normalizeStudioPlanTier(currentEnt?.plan_tier ?? "starter");
+
+  const resolvedCycle: CreemBillingCycle =
+    resolvedFromProduct?.billingCycle ??
+    (metadata.billing_cycle === "yearly"
+      ? "yearly"
+      : currentEnt?.billing_cycle === "yearly"
+        ? "yearly"
+        : "monthly");
+
+  const nowIso = new Date().toISOString();
+  const periodStart =
+    parseIsoOrNull(obj.current_period_start_date) ||
+    parseIsoOrNull(subObj.current_period_start_date) ||
+    nowIso;
+  const periodEnd =
+    parseIsoOrNull(obj.current_period_end_date) ||
+    parseIsoOrNull(subObj.current_period_end_date) ||
+    fallbackPeriodEnd(periodStart, resolvedCycle);
+
+  const resolvedCustomerId = customerId || currentEnt?.provider_customer_id || null;
+  const resolvedSubscriptionId = subscriptionId || currentEnt?.provider_subscription_id || null;
+
+  if (
+    eventType === "checkout.completed" ||
+    eventType === "subscription.active" ||
+    eventType === "subscription.paid" ||
+    eventType === "subscription.trialing" ||
+    eventType === "subscription.update"
+  ) {
+    const rawStatus = String(obj.status ?? subObj.status ?? "active").toLowerCase();
+    const mappedStatus =
+      eventType === "subscription.trialing" || rawStatus === "trialing"
+        ? "trialing"
+        : rawStatus === "canceled" || rawStatus === "cancelled" || rawStatus === "expired"
+          ? "canceled"
+          : rawStatus === "past_due" || rawStatus === "unpaid"
+            ? "past_due"
+            : rawStatus === "paused"
+              ? "paused"
+              : "active";
+
+    await admin.from("studio_user_entitlements").upsert(
+      {
+        user_id: userId,
+        plan_tier: mappedStatus === "canceled" ? "free" : resolvedTier,
+        billing_cycle: resolvedCycle,
+        source: "creem",
+        status: mappedStatus,
+        provider: "creem",
+        provider_customer_id: resolvedCustomerId,
+        provider_subscription_id: resolvedSubscriptionId,
+        period_start: periodStart,
+        period_end: periodEnd,
+      },
+      { onConflict: "user_id" },
+    );
+
+    return NextResponse.json({ ok: true, processed: eventType, planTier: resolvedTier });
+  }
+
+  if (eventType === "subscription.scheduled_cancel") {
+    // Keep paid access active through the end of the already-paid billing period
+    await admin
+      .from("studio_user_entitlements")
+      .update({
+        source: "creem",
+        provider: "creem",
+        provider_customer_id: resolvedCustomerId,
+        provider_subscription_id: resolvedSubscriptionId,
+        period_end: periodEnd,
+      })
+      .eq("user_id", userId);
+
+    return NextResponse.json({ ok: true, processed: eventType });
+  }
+
+  if (
+    eventType === "subscription.canceled" ||
+    eventType === "subscription.expired" ||
+    eventType === "refund.created" ||
+    eventType === "dispute.created"
+  ) {
+    await admin
+      .from("studio_user_entitlements")
+      .update({
+        plan_tier: "free",
+        status: "canceled",
+        source: "creem",
+        provider: "creem",
+        provider_customer_id: resolvedCustomerId,
+        provider_subscription_id: resolvedSubscriptionId,
+        period_end: nowIso,
+      })
+      .eq("user_id", userId);
+
+    return NextResponse.json({ ok: true, processed: eventType, planTier: "free" });
+  }
+
+  if (eventType === "subscription.past_due" || eventType === "subscription.unpaid") {
+    await admin
+      .from("studio_user_entitlements")
+      .update({
+        status: "past_due",
+        provider_customer_id: resolvedCustomerId,
+        provider_subscription_id: resolvedSubscriptionId,
+      })
+      .eq("user_id", userId);
+
+    return NextResponse.json({ ok: true, processed: eventType });
+  }
+
+  if (eventType === "subscription.paused") {
+    await admin
+      .from("studio_user_entitlements")
+      .update({
+        status: "paused",
+        provider_customer_id: resolvedCustomerId,
+        provider_subscription_id: resolvedSubscriptionId,
+      })
+      .eq("user_id", userId);
+
+    return NextResponse.json({ ok: true, processed: eventType });
+  }
+
+  // Acknowledge all other Creem webhook events cleanly with 200 OK
+  return NextResponse.json({ ok: true, ignored: eventType });
+}
