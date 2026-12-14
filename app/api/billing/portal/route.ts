@@ -41,7 +41,12 @@ export async function POST(request: Request) {
     );
   }
 
-  if (entitlement.source === "admin_override") {
+  const customerId =
+    typeof entitlement.provider_customer_id === "string"
+      ? entitlement.provider_customer_id.trim()
+      : "";
+
+  if (entitlement.source === "admin_override" && !customerId) {
     return NextResponse.json(
       {
         ok: false,
@@ -52,11 +57,6 @@ export async function POST(request: Request) {
       { status: 400, headers: privateResponseHeaders },
     );
   }
-
-  const customerId =
-    typeof entitlement.provider_customer_id === "string"
-      ? entitlement.provider_customer_id.trim()
-      : "";
 
   if (!customerId) {
     return NextResponse.json(

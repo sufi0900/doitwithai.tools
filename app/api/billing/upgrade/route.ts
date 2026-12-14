@@ -6,6 +6,7 @@ import {
   type CreemBillingCycle,
 } from "@/lib/billing/creem.server";
 import { getStudioServiceRoleClient } from "@/lib/billing/studio-entitlements.server";
+import { recordBillingEntitlementEvent } from "@/lib/billing/entitlement-events.server";
 import {
   STUDIO_PLAN_POLICIES,
   normalizeStudioPlanTier,
@@ -145,6 +146,19 @@ export async function POST(request: Request) {
         admin_updated_by: null,
       })
       .eq("user_id", auth.userId);
+
+    await recordBillingEntitlementEvent(admin, {
+      userId: auth.userId,
+      eventSource: "creem",
+      eventType: "subscription_upgraded",
+      fromPlan: currentTier,
+      toPlan: targetTier,
+      billingCycle: cycle,
+      creemSubscriptionId: currentEnt.provider_subscription_id,
+      creemCustomerId: currentEnt.provider_customer_id ?? null,
+      creemProductId: productId,
+      note: `In-place plan switch ${currentTier} -> ${targetTier} (${cycle})`,
+    });
 
     return NextResponse.json(
       {

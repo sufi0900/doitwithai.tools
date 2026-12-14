@@ -7,6 +7,7 @@ import {
   type CreemBillingCycle,
 } from "@/lib/billing/creem.server";
 import { getStudioServiceRoleClient } from "@/lib/billing/studio-entitlements.server";
+import { recordBillingEntitlementEvent } from "@/lib/billing/entitlement-events.server";
 import { normalizeStudioPlanTier, type StudioPlanTier } from "@/lib/billing/studio-plans";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 
@@ -175,6 +176,20 @@ export async function POST(request: Request) {
       },
       { onConflict: "user_id" },
     );
+
+    await recordBillingEntitlementEvent(admin, {
+      userId: auth.userId,
+      eventSource: "creem",
+      eventType: "checkout_completed",
+      fromPlan: currentEnt?.plan_tier ?? "free",
+      toPlan: resolvedTier,
+      billingCycle: resolvedCycle,
+      creemEventId: checkoutId ? `sync_checkout_${checkoutId}` : null,
+      creemSubscriptionId: subscriptionId || currentEnt?.provider_subscription_id || null,
+      creemCustomerId: customerId || currentEnt?.provider_customer_id || null,
+      creemProductId: productId || null,
+      note: "Synced immediately on return from Creem checkout",
+    });
 
     return NextResponse.json(
       {

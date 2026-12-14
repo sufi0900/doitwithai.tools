@@ -13,7 +13,9 @@ import {
 import {
   consumeStudioQuotaOrReject,
   getStudioQuotaSnapshotForUser,
+  getStudioServiceRoleClient,
 } from "@/lib/billing/studio-entitlements.server";
+import { getUnreadStudioNotifications } from "@/lib/billing/entitlement-events.server";
 import {
   getAuthenticatedStudioSupabase,
   getVerifiedStudioPlan,
@@ -58,7 +60,11 @@ export async function GET(request: Request) {
     );
   }
 
-  const snapshot = await getStudioQuotaSnapshotForUser(auth.userId);
+  const admin = getStudioServiceRoleClient();
+  const [snapshot, unreadNotifications] = await Promise.all([
+    getStudioQuotaSnapshotForUser(auth.userId),
+    admin ? getUnreadStudioNotifications(admin, auth.userId) : Promise.resolve([]),
+  ]);
   const effectiveUnlimited =
     snapshot.planTier === "unlimited" || (!snapshot.enforcementEnabled && unlimitedTesting);
 
@@ -91,6 +97,7 @@ export async function GET(request: Request) {
           },
       plans: PUBLIC_STUDIO_PLANS,
       studioSnapshot: snapshot,
+      unreadNotifications,
       composableCredits: {
         planTier: composablePolicy.tier,
         label: composablePolicy.label,

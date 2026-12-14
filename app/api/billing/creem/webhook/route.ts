@@ -6,6 +6,7 @@ import {
   type CreemBillingCycle,
 } from "@/lib/billing/creem.server";
 import { getStudioServiceRoleClient } from "@/lib/billing/studio-entitlements.server";
+import { recordBillingEntitlementEvent } from "@/lib/billing/entitlement-events.server";
 import { normalizeStudioPlanTier, type StudioPlanTier } from "@/lib/billing/studio-plans";
 
 export const dynamic = "force-dynamic";
@@ -250,6 +251,55 @@ export async function POST(request: Request) {
       { onConflict: "user_id" },
     );
 
+    const productObj = asRecord(obj.product);
+    const rawAmount =
+      typeof orderObj.amount === "number"
+        ? orderObj.amount
+        : typeof obj.amount === "number"
+          ? obj.amount
+          : typeof productObj.price === "number"
+            ? productObj.price
+            : null;
+    const rawCurrency =
+      typeof orderObj.currency === "string"
+        ? orderObj.currency
+        : typeof obj.currency === "string"
+          ? obj.currency
+          : "USD";
+    const rawDiscount =
+      typeof orderObj.discount_code === "string"
+        ? orderObj.discount_code
+        : typeof obj.discount_code === "string"
+          ? obj.discount_code
+          : null;
+    const rawOrderId = typeof orderObj.id === "string" ? orderObj.id : null;
+    const normalizedEventType =
+      eventType === "checkout.completed"
+        ? "checkout_completed"
+        : eventType === "subscription.paid"
+          ? "subscription_paid"
+          : eventType === "subscription.update"
+            ? "subscription_upgraded"
+            : eventType.replaceAll(".", "_");
+
+    await recordBillingEntitlementEvent(admin, {
+      userId,
+      eventSource: "creem",
+      eventType: normalizedEventType,
+      fromPlan: currentEnt?.plan_tier ?? "free",
+      toPlan: mappedStatus === "canceled" ? "free" : resolvedTier,
+      billingCycle: resolvedCycle,
+      amountCents: rawAmount,
+      currency: rawCurrency,
+      discountCode: rawDiscount,
+      creemEventId: eventId || null,
+      creemOrderId: rawOrderId,
+      creemSubscriptionId: resolvedSubscriptionId,
+      creemCustomerId: resolvedCustomerId,
+      creemProductId: productId || null,
+      note: `Creem ${eventType}`,
+    });
+
     return NextResponse.json({ ok: true, processed: eventType, planTier: resolvedTier });
   }
 
@@ -266,6 +316,20 @@ export async function POST(request: Request) {
         period_end: periodEnd,
       })
       .eq("user_id", userId);
+
+    await recordBillingEntitlementEvent(admin, {
+      userId,
+      eventSource: "creem",
+      eventType: "subscription_scheduled_cancel",
+      fromPlan: currentEnt?.plan_tier ?? resolvedTier,
+      toPlan: currentEnt?.plan_tier ?? resolvedTier,
+      billingCycle: resolvedCycle,
+      creemEventId: eventId || null,
+      creemSubscriptionId: resolvedSubscriptionId,
+      creemCustomerId: resolvedCustomerId,
+      creemProductId: productId || null,
+      note: "Subscription scheduled to cancel at end of billing period",
+    });
 
     return NextResponse.json({ ok: true, processed: eventType });
   }
@@ -288,6 +352,20 @@ export async function POST(request: Request) {
         period_end: nowIso,
       })
       .eq("user_id", userId);
+
+    await recordBillingEntitlementEvent(admin, {
+      userId,
+      eventSource: "creem",
+      eventType: eventType.replaceAll(".", "_"),
+      fromPlan: currentEnt?.plan_tier ?? resolvedTier,
+      toPlan: "free",
+      billingCycle: resolvedCycle,
+      creemEventId: eventId || null,
+      creemSubscriptionId: resolvedSubscriptionId,
+      creemCustomerId: resolvedCustomerId,
+      creemProductId: productId || null,
+      note: `Creem ${eventType}`,
+    });
 
     return NextResponse.json({ ok: true, processed: eventType, planTier: "free" });
   }
