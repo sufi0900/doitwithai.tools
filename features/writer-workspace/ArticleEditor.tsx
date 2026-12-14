@@ -315,6 +315,10 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
     const [linkTargetRange, setLinkTargetRange] = useState<{ from: number; to: number } | null>(null);
 
     const [imageModalOpen, setImageModalOpen] = useState(false);
+    const [tablePopoverOpen, setTablePopoverOpen] = useState(false);
+    const [tableHover, setTableHover] = useState<{ rows: number; cols: number }>({ rows: 3, cols: 3 });
+    const [tableRowsDraft, setTableRowsDraft] = useState(3);
+    const [tableColsDraft, setTableColsDraft] = useState(3);
     const [imgUrlDraft, setImgUrlDraft] = useState("");
     const [imgAltDraft, setImgAltDraft] = useState("");
     const [imgCaptionDraft, setImgCaptionDraft] = useState("");
@@ -1796,9 +1800,16 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
             },
             editor?.isActive("link"),
           )}
-          {action("Insert table", <Table2 size={16} />, () =>
-            insertCustomTable(editor, 3, 3),
-          )}
+          {action("Insert table", <Table2 size={16} />, () => {
+            if (editor) {
+              const { from, to } = editor.state.selection;
+              savedSelectionRef.current = { from, to };
+            }
+            dismissFloating();
+            setLinkPopoverOpen(false);
+            setImageModalOpen(false);
+            setTablePopoverOpen((prev) => !prev);
+          }, tablePopoverOpen)}
           {action("Insert image", <ImagePlus size={16} />, () => {
             if (editor) {
               const { from, to } = editor.state.selection;
@@ -1833,6 +1844,118 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
             <button type="button" aria-label="Close term navigation" onClick={clearTermNavigation}><X size={14} /></button>
           </div>
         )}
+
+        {/* Interactive Table Size Picker Popover */}
+        {tablePopoverOpen ? (
+          <div className={styles.toolbarInlinePopover} role="dialog" aria-label="Insert table size picker" style={{ flexWrap: "wrap", alignItems: "flex-start", gap: "12px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "12px", fontWeight: 600 }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                  <Table2 size={14} />
+                  {tableHover.rows} rows × {tableHover.cols} columns
+                </span>
+              </div>
+              <div
+                style={{ display: "grid", gridTemplateColumns: "repeat(6, 20px)", gap: "4px" }}
+                onMouseLeave={() => setTableHover({ rows: tableRowsDraft, cols: tableColsDraft })}
+              >
+                {Array.from({ length: 36 }, (_, idx) => {
+                  const r = Math.floor(idx / 6) + 1;
+                  const c = (idx % 6) + 1;
+                  const active = r <= tableHover.rows && c <= tableHover.cols;
+                  return (
+                    <button
+                      key={`${r}-${c}`}
+                      type="button"
+                      aria-label={`Insert ${Math.max(2, r)} by ${Math.max(2, c)} table`}
+                      onMouseEnter={() => {
+                        const nr = Math.max(2, r);
+                        const nc = Math.max(2, c);
+                        setTableHover({ rows: nr, cols: nc });
+                        setTableRowsDraft(nr);
+                        setTableColsDraft(nc);
+                      }}
+                      onClick={() => {
+                        const nr = Math.max(2, r);
+                        const nc = Math.max(2, c);
+                        if (editor && savedSelectionRef.current) {
+                          editor.commands.setTextSelection(savedSelectionRef.current);
+                        }
+                        insertCustomTable(editor, nr, nc);
+                        setTablePopoverOpen(false);
+                      }}
+                      style={{
+                        width: "20px",
+                        height: "20px",
+                        padding: 0,
+                        borderRadius: "4px",
+                        border: active ? "1px solid #4f6bff" : "1px solid rgba(148, 163, 184, 0.45)",
+                        background: active ? "rgba(79, 107, 255, 0.28)" : "transparent",
+                        cursor: "pointer",
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px", minWidth: "170px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px" }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                  Rows
+                  <input
+                    type="number"
+                    min={2}
+                    max={15}
+                    value={tableRowsDraft}
+                    onChange={(e) => {
+                      const val = Math.max(2, Math.min(15, Number(e.target.value) || 2));
+                      setTableRowsDraft(val);
+                      setTableHover({ rows: Math.min(6, val), cols: Math.min(6, tableColsDraft) });
+                    }}
+                    style={{ width: "52px", padding: "3px 6px", borderRadius: "6px" }}
+                  />
+                </label>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                  Cols
+                  <input
+                    type="number"
+                    min={2}
+                    max={8}
+                    value={tableColsDraft}
+                    onChange={(e) => {
+                      const val = Math.max(2, Math.min(8, Number(e.target.value) || 2));
+                      setTableColsDraft(val);
+                      setTableHover({ rows: Math.min(6, tableRowsDraft), cols: Math.min(6, val) });
+                    }}
+                    style={{ width: "52px", padding: "3px 6px", borderRadius: "6px" }}
+                  />
+                </label>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <button
+                  type="button"
+                  className={styles.primary}
+                  onClick={() => {
+                    if (editor && savedSelectionRef.current) {
+                      editor.commands.setTextSelection(savedSelectionRef.current);
+                    }
+                    insertCustomTable(editor, tableRowsDraft, tableColsDraft);
+                    setTablePopoverOpen(false);
+                  }}
+                >
+                  Insert {tableRowsDraft}×{tableColsDraft}
+                </button>
+                <button
+                  type="button"
+                  aria-label="Close table picker"
+                  onClick={() => setTablePopoverOpen(false)}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         {/* Inline Toolbar Link Popover */}
         {linkPopoverOpen && !floating ? (
@@ -2048,7 +2171,13 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setPlusMenuOpen(false);
-                    insertCustomTable(editor, 3, 3);
+                    if (editor) {
+                      const { from, to } = editor.state.selection;
+                      savedSelectionRef.current = { from, to };
+                    }
+                    setLinkPopoverOpen(false);
+                    setImageModalOpen(false);
+                    setTablePopoverOpen(true);
                   }}
                 >
                   <Table2 size={13} /> Table
