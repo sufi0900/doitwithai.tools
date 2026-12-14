@@ -486,6 +486,27 @@ export function estimateLlmUsdMicros(
   if (prov === "cloudflare-ai" || prov === "cloudflare-free") {
     inRate = 0;
     outRate = 0;
+  } else if (
+    prov === "bedrock" ||
+    prov === "aws-bedrock" ||
+    m.includes("amazon.nova")
+  ) {
+    if (m.includes("nova-micro")) {
+      inRate = 0.035;
+      outRate = 0.14;
+    } else if (m.includes("nova-lite")) {
+      inRate = 0.06;
+      outRate = 0.24;
+    } else if (m.includes("nova-pro")) {
+      inRate = 0.8;
+      outRate = 3.2;
+    } else if (m.includes("claude")) {
+      inRate = 3.0;
+      outRate = 15.0;
+    } else {
+      inRate = 0.4;
+      outRate = 1.6;
+    }
   } else if (prov === "openrouter" && m.includes(":free")) {
     inRate = 0;
     outRate = 0;
@@ -673,6 +694,7 @@ export interface LlmTelemetryInput {
   completionTokens?: number;
   durationMs?: number;
   ok?: boolean;
+  errorCode?: string;
   routeGroup?: string;
   action?: string;
   userId?: string;

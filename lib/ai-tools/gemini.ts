@@ -402,7 +402,7 @@ export function isAiConfigured(model: string, image = false) {
 
 type GenerationResult<T> = {
   output_parsed: T;
-  provider?: "gemini" | "groq" | "openrouter";
+  provider?: "gemini" | "groq" | "openrouter" | "bedrock";
   model?: string;
 };
 async function generate<T>(

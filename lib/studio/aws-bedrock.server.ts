@@ -1,0 +1,325 @@
+import { extractJsonText } from "@/lib/ai-tools/request-body";
+import { recordLlmTelemetry } from "@/lib/studio/telemetry.server";
+import {
+  isModelInCooldown,
+  markModelCooldown,
+} from "./writer-kv-resilience.server";
+
+export const STUDIO_BEDROCK_EDITORIAL_CASCADE = [
+  "us.amazon.nova-pro-v1:0",
+  "us.amazon.nova-lite-v1:0",
+] as const;
+
+export const STUDIO_BEDROCK_FAST_CASCADE = [
+  "us.amazon.nova-lite-v1:0",
+  "us.amazon.nova-pro-v1:0",
+] as const;
+
+function cleanSecret(raw: string | undefined | null): string {
+  const trimmed = String(raw || "").trim();
+  if (trimmed.length < 12 || trimmed.includes("***") || trimmed.includes("...")) {
+    return "";
+  }
+  return trimmed;
+}
+
+function splitSecretList(raw: string | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((item) => cleanSecret(item))
+    .filter(Boolean);
+}
+
+/**
+ * Resolves Bedrock API keys / bearer tokens from Cloudflare Worker environment variables.
+ */
+export function getStudioBedrockKeys(): string[] {
+  const keys: string[] = [];
+  const add = (candidate: string | undefined) => {
+    const clean = cleanSecret(candidate);
+    if (clean && !keys.includes(clean)) keys.push(clean);
+  };
+
+  if (typeof process !== "undefined" && process.env) {
+    add(process.env.AWS_BEARER_TOKEN_BEDROCK);
+    add(process.env.STUDIO_AWS_BEDROCK_API_KEY);
+    add(process.env.AWS_BEDROCK_API_KEY);
+    for (const k of splitSecretList(process.env.AWS_BEDROCK_API_KEYS)) {
+      add(k);
+    }
+  }
+  return keys;
+}
+
+/**
+ * Resolves AWS region for Amazon Bedrock Converse runtime calls.
+ */
+export function getStudioBedrockRegion(): string {
+  if (typeof process !== "undefined" && process.env) {
+    const raw = (process.env.AWS_BEDROCK_REGION || process.env.AWS_REGION || "").trim();
+    if (raw && /^[a-z]{2}(-[a-z]+)+-\d+$/.test(raw)) return raw;
+  }
+  return "us-east-1";
+}
+
+/**
+ * Returns "primary" when AWS_BEDROCK_PRIORITY enables primary routing, otherwise "fallback".
+ */
+export function getStudioBedrockPriority(): "primary" | "fallback" {
+  if (typeof process !== "undefined" && process.env) {
+    const raw = String(process.env.AWS_BEDROCK_PRIORITY || "")
+      .trim()
+      .toLowerCase();
+    if (raw === "primary" || raw === "first" || raw === "1" || raw === "true") {
+      return "primary";
+    }
+  }
+  return "fallback";
+}
+
+/**
+ * Returns prioritized Bedrock model IDs for editorial or fast Studio workloads.
+ */
+export function getStudioBedrockModels(isEditorial: boolean): string[] {
+  const env: Record<string, string | undefined> =
+    typeof process !== "undefined" && process.env ? process.env : {};
+  const specific = isEditorial
+    ? String(env.AWS_BEDROCK_EDITORIAL_MODEL || "").trim()
+    : String(env.AWS_BEDROCK_FAST_MODEL || "").trim();
+  const shared = String(env.AWS_BEDROCK_MODEL || "").trim();
+  const baseCascade = isEditorial
+    ? STUDIO_BEDROCK_EDITORIAL_CASCADE
+    : STUDIO_BEDROCK_FAST_CASCADE;
+
+  return Array.from(new Set([specific, shared, ...baseCascade])).filter(Boolean);
+}
+
+export interface StudioBedrockCascadeParams<T> {
+  systemText: string;
+  userText: string;
+  jsonSchema?: unknown;
+  parseOutput: (parsedJson: unknown, rawText: string) => T;
+  isEditorial?: boolean;
+  maxTokens?: number;
+  temperature?: number;
+  timeoutMs?: number;
+  deadline?: AbortSignal;
+  attemptTrace?: string[];
+}
+
+export type StudioBedrockCascadeResult<T> =
+  | {
+      ok: true;
+      data: T;
+      model: string;
+      keyIndex: number;
+      latencyMs: number;
+    }
+  | {
+      ok: false;
+      error: Error;
+    };
+
+/**
+ * Executes structured JSON generation against Amazon Bedrock Converse REST API
+ * using zero-dependency `fetch` (Cloudflare Worker compatible).
+ */
+export async function runStudioBedrockJsonCascade<T>(
+  params: StudioBedrockCascadeParams<T>,
+): Promise<StudioBedrockCascadeResult<T>> {
+  const keys = getStudioBedrockKeys();
+  if (keys.length === 0) {
+    return { ok: false, error: new Error("STUDIO_BEDROCK_NOT_CONFIGURED") };
+  }
+
+  const region = getStudioBedrockRegion();
+  const isEditorial = Boolean(params.isEditorial);
+  const models = getStudioBedrockModels(isEditorial);
+  const maxTokens = Math.min(Math.max(params.maxTokens || 2600, 256), 5120);
+  const temperature = Math.min(
+    Math.max(params.temperature ?? (isEditorial ? 0.58 : 0.35), 0),
+    1,
+  );
+  const timeoutMs = Math.min(Math.max(params.timeoutMs ?? 28_000, 8_000), 50_000);
+
+  const schemaClause = params.jsonSchema
+    ? ` matching this JSON Schema: ${JSON.stringify(params.jsonSchema)}`
+    : "";
+  const systemContract = `${params.systemText}\n\nCRITICAL OUTPUT CONTRACT: Return ONLY valid raw JSON (no markdown code fences, no prose outside JSON)${schemaClause}`;
+
+  let lastError: Error = new Error("STUDIO_BEDROCK_UNAVAILABLE");
+
+  for (let keyIdx = 0; keyIdx < keys.length; keyIdx++) {
+    const apiKey = keys[keyIdx]!;
+    for (let modelIdx = 0; modelIdx < models.length; modelIdx++) {
+      params.deadline?.throwIfAborted();
+      const modelId = models[modelIdx]!;
+      const hasMoreCandidates =
+        modelIdx < models.length - 1 || keyIdx < keys.length - 1;
+
+      if (hasMoreCandidates && (await isModelInCooldown("bedrock", modelId))) {
+        params.attemptTrace?.push(`bedrock:${modelId}:cooldown`);
+        continue;
+      }
+
+      const startedAt = Date.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const signal = params.deadline
+        ? AbortSignal.any([params.deadline, controller.signal])
+        : controller.signal;
+
+      try {
+        const endpoint = `https://bedrock-runtime.${region}.amazonaws.com/model/${encodeURIComponent(
+          modelId,
+        )}/converse`;
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          cache: "no-store",
+          signal,
+          body: JSON.stringify({
+            system: [{ text: systemContract }],
+            messages: [
+              {
+                role: "user",
+                content: [{ text: params.userText }],
+              },
+            ],
+            inferenceConfig: {
+              maxTokens,
+              temperature,
+            },
+          }),
+        });
+
+        const durationMs = Date.now() - startedAt;
+
+        if (!response.ok) {
+          const errorCode =
+            response.status === 429
+              ? "RATE_LIMIT_429"
+              : response.status === 401 || response.status === 403
+                ? `AUTH_${response.status}`
+                : `HTTP_${response.status}`;
+
+          params.attemptTrace?.push(`bedrock:${modelId}:${errorCode}`);
+          recordLlmTelemetry({
+            provider: "bedrock",
+            model: modelId,
+            durationMs,
+            ok: false,
+            errorCode,
+          });
+          lastError = new Error(`STUDIO_BEDROCK_${errorCode}_${modelId}`);
+
+          if (response.status === 401 || response.status === 403) {
+            break;
+          }
+          if (
+            response.status === 429 ||
+            response.status === 500 ||
+            response.status === 503
+          ) {
+            void markModelCooldown("bedrock", modelId, errorCode, 60);
+          }
+          continue;
+        }
+
+        const payload = (await response.json()) as {
+          output?: {
+            message?: {
+              content?: Array<{ text?: string }>;
+            };
+          };
+          usage?: {
+            inputTokens?: number;
+            outputTokens?: number;
+          };
+        };
+
+        const rawText = (payload.output?.message?.content || [])
+          .map((part) => (typeof part?.text === "string" ? part.text : ""))
+          .join("")
+          .trim();
+
+        if (!rawText) {
+          params.attemptTrace?.push(`bedrock:${modelId}:empty`);
+          recordLlmTelemetry({
+            provider: "bedrock",
+            model: modelId,
+            promptTokens: payload.usage?.inputTokens,
+            completionTokens: payload.usage?.outputTokens,
+            durationMs,
+            ok: false,
+            errorCode: "EMPTY_RESPONSE",
+          });
+          lastError = new Error(`STUDIO_BEDROCK_EMPTY_${modelId}`);
+          continue;
+        }
+
+        try {
+          const parsedJson = JSON.parse(extractJsonText(rawText));
+          const validated = params.parseOutput(parsedJson, rawText);
+          recordLlmTelemetry({
+            provider: "bedrock",
+            model: modelId,
+            promptTokens: payload.usage?.inputTokens,
+            completionTokens: payload.usage?.outputTokens,
+            durationMs,
+            ok: true,
+          });
+          return {
+            ok: true,
+            data: validated,
+            model: modelId,
+            keyIndex: keyIdx,
+            latencyMs: durationMs,
+          };
+        } catch (parseErr) {
+          params.attemptTrace?.push(`bedrock:${modelId}:json_invalid`);
+          recordLlmTelemetry({
+            provider: "bedrock",
+            model: modelId,
+            promptTokens: payload.usage?.inputTokens,
+            completionTokens: payload.usage?.outputTokens,
+            durationMs,
+            ok: false,
+            errorCode: "JSON_VALIDATION_FAILED",
+          });
+          lastError =
+            parseErr instanceof Error
+              ? new Error(`STUDIO_BEDROCK_JSON_INVALID: ${parseErr.message}`)
+              : new Error("STUDIO_BEDROCK_JSON_INVALID");
+          continue;
+        }
+      } catch (err) {
+        if (params.deadline?.aborted) throw err;
+        const durationMs = Date.now() - startedAt;
+        const errorCode = controller.signal.aborted
+          ? "TIMEOUT"
+          : "NETWORK_ERROR";
+        params.attemptTrace?.push(`bedrock:${modelId}:${errorCode}`);
+        recordLlmTelemetry({
+          provider: "bedrock",
+          model: modelId,
+          durationMs,
+          ok: false,
+          errorCode,
+        });
+        lastError =
+          err instanceof Error ? err : new Error("STUDIO_BEDROCK_FETCH_FAILED");
+        continue;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  }
+
+  return { ok: false, error: lastError };
+}

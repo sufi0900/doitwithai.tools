@@ -21,10 +21,29 @@ import {
   isModelInCooldown,
   markModelCooldown,
 } from "./writer-kv-resilience.server";
+import {
+  STUDIO_BEDROCK_EDITORIAL_CASCADE,
+  STUDIO_BEDROCK_FAST_CASCADE,
+  getStudioBedrockKeys,
+  getStudioBedrockRegion,
+  getStudioBedrockPriority,
+  getStudioBedrockModels,
+  runStudioBedrockJsonCascade,
+} from "./aws-bedrock.server";
 import type {
   MultiModelFailoverOptions,
   MultiModelFailoverResult,
 } from "@/lib/ai/multi-model-router";
+
+export {
+  STUDIO_BEDROCK_EDITORIAL_CASCADE,
+  STUDIO_BEDROCK_FAST_CASCADE,
+  getStudioBedrockKeys,
+  getStudioBedrockRegion,
+  getStudioBedrockPriority,
+  getStudioBedrockModels,
+  runStudioBedrockJsonCascade,
+};
 
 export const STUDIO_GEMINI_MODEL_CASCADE = [
   "gemini-flash-lite-latest",
@@ -179,6 +198,7 @@ export function getPreferredStudioGeminiModel(): string {
 
 export function isStudioAiConfigured(_model?: string): boolean {
   return (
+    getStudioBedrockKeys().length > 0 ||
     getStudioGeminiKeys().length > 0 ||
     getStudioGroqKeys().length > 0 ||
     getStudioOpenRouterKeys().length > 0
@@ -186,26 +206,42 @@ export function isStudioAiConfigured(_model?: string): boolean {
 }
 
 export function getStudioRuntimeDiagnostics() {
+  const bedrockKeys = getStudioBedrockKeys();
+  const bedrockPriority = getStudioBedrockPriority();
+  const bedrockRegion = getStudioBedrockRegion();
   const geminiKeys = getStudioGeminiKeys();
   const groqKeys = getStudioGroqKeys();
   const openRouterKeys = getStudioOpenRouterKeys();
   const unlimitedTesting = isStudioUnlimitedTesting();
+  const bedrockIsPrimary =
+    bedrockKeys.length > 0 && bedrockPriority === "primary";
   return {
     unlimitedTesting,
     studioAiConfigured:
-      geminiKeys.length > 0 || groqKeys.length > 0 || openRouterKeys.length > 0,
+      bedrockKeys.length > 0 ||
+      geminiKeys.length > 0 ||
+      groqKeys.length > 0 ||
+      openRouterKeys.length > 0,
+    bedrockKeyCount: bedrockKeys.length,
+    bedrockPriority,
+    bedrockRegion,
     geminiKeyCount: geminiKeys.length,
     groqKeyCount: groqKeys.length,
     openRouterKeyCount: openRouterKeys.length,
-    primaryModel: getPreferredStudioGeminiModel(),
-    providerLabel:
-      geminiKeys.length > 0
+    primaryModel: bedrockIsPrimary
+      ? getStudioBedrockModels(true)[0] || STUDIO_BEDROCK_EDITORIAL_CASCADE[0]
+      : getPreferredStudioGeminiModel(),
+    providerLabel: bedrockIsPrimary
+      ? "Dedicated Studio AWS Bedrock Gateway (Primary)"
+      : geminiKeys.length > 0
         ? "Dedicated Studio Gemini Gateway"
         : groqKeys.length > 0
           ? "Dedicated Studio Groq Gateway"
           : openRouterKeys.length > 0
             ? "Dedicated Studio OpenRouter Gateway"
-            : "Deterministic Fallback Mode",
+            : bedrockKeys.length > 0
+              ? "Dedicated Studio AWS Bedrock Gateway"
+              : "Deterministic Fallback Mode",
   };
 }
 
@@ -496,14 +532,17 @@ async function executeStudioGeneration<T>(
 ): Promise<{
   output_parsed: T;
   model: string;
-  provider: "gemini" | "groq" | "openrouter";
+  provider: "bedrock" | "gemini" | "groq" | "openrouter";
 }> {
   const startedAt = Date.now();
+  const bedrockKeys = getStudioBedrockKeys();
+  const bedrockPriority = getStudioBedrockPriority();
   const geminiKeys = getStudioGeminiKeys();
   const groqKeys = getStudioGroqKeys();
   const openRouterKeys = getStudioOpenRouterKeys();
 
   if (
+    bedrockKeys.length === 0 &&
     geminiKeys.length === 0 &&
     groqKeys.length === 0 &&
     openRouterKeys.length === 0
@@ -538,6 +577,49 @@ async function executeStudioGeneration<T>(
   let lastError: Error | null = null;
   const attemptTrace: string[] = [];
 
+  const extractRoleTextForBedrock = (role: "system" | "user") =>
+    params.input
+      .filter((item) => item.role === role)
+      .map((item) =>
+        typeof item.content === "string"
+          ? item.content
+          : item.content
+              .map((p) => (p.type === "input_text" ? p.text : ""))
+              .join("\n"),
+      )
+      .filter(Boolean)
+      .join("\n\n");
+
+  const runBedrockLayer = async () => {
+    const bedrockRes = await runStudioBedrockJsonCascade<T>({
+      systemText: extractRoleTextForBedrock("system"),
+      userText: extractRoleTextForBedrock("user"),
+      jsonSchema: params.text.format.schema,
+      parseOutput: (parsedJson) => params.text.format.parse(parsedJson),
+      isEditorial,
+      maxTokens: effectiveMaxTokens,
+      temperature,
+      timeoutMs,
+      deadline: options.deadline,
+      attemptTrace,
+    });
+    if (!bedrockRes.ok) {
+      if ("error" in bedrockRes) lastError = bedrockRes.error;
+      return null;
+    }
+    return {
+      output_parsed: bedrockRes.data,
+      model: bedrockRes.model,
+      provider: "bedrock" as const,
+    };
+  };
+
+  // Layer 0: Dedicated AWS Bedrock Primary Gateway (when AWS_BEDROCK_PRIORITY=primary)
+  if (bedrockKeys.length > 0 && bedrockPriority === "primary") {
+    const out = await runBedrockLayer();
+    if (out) return out;
+  }
+
   // 1. Dedicated Gemini Key Pool + Model Cascade
   for (let keyIdx = 0; keyIdx < geminiKeys.length; keyIdx++) {
     const activeKey = geminiKeys[keyIdx]!;
@@ -547,7 +629,9 @@ async function executeStudioGeneration<T>(
       const hasFallbackRemaining =
         modelIdx < candidateModels.length - 1 ||
         keyIdx < geminiKeys.length - 1 ||
-        groqKeys.length > 0;
+        groqKeys.length > 0 ||
+        openRouterKeys.length > 0 ||
+        (bedrockKeys.length > 0 && bedrockPriority !== "primary");
       if (hasFallbackRemaining && (await isModelInCooldown("gemini", targetModel))) {
         attemptTrace.push(`${targetModel}:cooldown`);
         continue;
@@ -853,6 +937,12 @@ async function executeStudioGeneration<T>(
       clearTimeout(timer);
     }
   };
+
+  // Layer 1b: AWS Bedrock Fallback (when not configured as primary)
+  if (bedrockKeys.length > 0 && bedrockPriority !== "primary") {
+    const out = await runBedrockLayer();
+    if (out) return out;
+  }
 
   // 2. Groq LPU Fallback (uses STUDIO_GROQ_API_KEY / AUTONOMOUS_AUTOMATION_GROQ_KEY / GROQ_API_KEY)
   const groqModels = Array.from(
@@ -1376,12 +1466,38 @@ export async function runStudioModelFailover<T>(
     options.parseJson ??
     ((rawText: string) => JSON.parse(extractJsonText(rawText)) as T);
 
+  const bedrockKeys = getStudioBedrockKeys();
+  const bedrockPriority = getStudioBedrockPriority();
   const geminiKeys = getStudioGeminiKeys();
   const candidateModels = Array.from(
     new Set([getPreferredStudioGeminiModel(), ...STUDIO_GEMINI_MODEL_CASCADE]),
   ).filter(Boolean);
 
   const sysInstruction = `${options.systemPrompt}\n\nIMPORTANT: Return ONLY valid raw JSON. Do not wrap in markdown fences or add commentary.`;
+
+  const runBedrockFailover = async (isPrimaryTier: boolean): Promise<MultiModelFailoverResult<T> | null> => {
+    const res = await runStudioBedrockJsonCascade<T>({
+      systemText: options.systemPrompt,
+      userText: options.userPrompt,
+      parseOutput: (_parsedJson, rawText) => parseFn(rawText),
+      isEditorial: true,
+      maxTokens,
+      temperature: 0.4,
+      timeoutMs,
+    });
+    if (!res.ok) return null;
+    return {
+      data: res.data,
+      providerUsed: `Studio AWS Bedrock (${res.model}, Key #${res.keyIndex + 1})`,
+      tierUsed: isPrimaryTier ? 1 : 2,
+      latencyMs: Date.now() - startedAt,
+    };
+  };
+
+  if (bedrockKeys.length > 0 && bedrockPriority === "primary") {
+    const bedrockPrimary = await runBedrockFailover(true);
+    if (bedrockPrimary) return bedrockPrimary;
+  }
 
   for (let i = 0; i < geminiKeys.length; i++) {
     const apiKey = geminiKeys[i]!;
@@ -1465,6 +1581,11 @@ export async function runStudioModelFailover<T>(
         clearTimeout(timer);
       }
     }
+  }
+
+  if (bedrockKeys.length > 0 && bedrockPriority !== "primary") {
+    const bedrockFallback = await runBedrockFailover(false);
+    if (bedrockFallback) return bedrockFallback;
   }
 
   const groqKeys = getStudioGroqKeys();

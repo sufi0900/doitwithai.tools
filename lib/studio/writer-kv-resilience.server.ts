@@ -110,7 +110,7 @@ function cooldownKey(provider: string, model: string): string {
 }
 
 export async function isModelInCooldown(
-  provider: "gemini" | "groq",
+  provider: "gemini" | "groq" | "bedrock",
   model: string,
   explicitKv?: StudioKvBinding | null,
 ): Promise<boolean> {
@@ -135,7 +135,7 @@ export async function isModelInCooldown(
 }
 
 export async function markModelCooldown(
-  provider: "gemini" | "groq",
+  provider: "gemini" | "groq" | "bedrock",
   model: string,
   reason: string,
   cooldownSeconds = 75,
