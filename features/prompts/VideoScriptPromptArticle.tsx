@@ -12,6 +12,33 @@ const body = "mt-4 text-lg leading-9 text-slate-600 dark:text-slate-300";
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5271FF] dark:border-slate-600 dark:text-blue-200";
 
+const SHORTS_VISUAL_BLUEPRINTS = [
+  {
+    src: "/prompts/youtube-shorts-retention-blueprint.webp",
+    contentUrl:
+      "https://assets.doitwithai.tools/prompts/youtube-shorts-retention-blueprint.webp",
+    width: 1600,
+    height: 900,
+    title: "2026 YouTube Shorts 0–3s Hook & Stayed-to-Watch Blueprint",
+    caption:
+      "Generated from Prompt #96 mapping frame-1 visual pattern interrupts, sub-30% swipe-away pacing, and retention curves.",
+    href: "#video-prompt-096",
+    promptLabel: "Jump to Prompt #96",
+  },
+  {
+    src: "/prompts/youtube-shorts-faceless-storyboard.webp",
+    contentUrl:
+      "https://assets.doitwithai.tools/prompts/youtube-shorts-faceless-storyboard.webp",
+    width: 1600,
+    height: 900,
+    title: "4-Beat Faceless YouTube Short Script & B-Roll Shot Storyboard",
+    caption:
+      "Built with Prompt #94 aligning 112-word (150-WPM) voiceover narration with timestamped [SHOT TYPE] + [CAMERA] B-roll prompts.",
+    href: "#video-prompt-094",
+    promptLabel: "Jump to Prompt #94",
+  },
+] as const;
+
 export const videoScriptFaqs = [
   [
     "Why should I write the YouTube Title and Thumbnail before the script?",
@@ -33,6 +60,18 @@ export const videoScriptFaqs = [
     "Can I turn an existing YouTube video into a blog post, infographic, and Shorts?",
     "Yes. Use Prompts 76–84 alongside our YouTube Transcript Generator and Blog to Infographic Studio to pull the transcript (including auto-captions) and turn it into an SEO article, 8-node visual infographic, and 5 standalone Shorts.",
   ],
+  [
+    "What is a good Swipe-Away Rate and APV for YouTube Shorts in 2026?",
+    "Aim for under 30% Swipe-Away Rate (70%+ Stayed to Watch) and above 70% Average Percentage Viewed—or >100% APV on sub-25-second replay loops. Since YouTube separated Engaged Views from raw views in March 2025, holding viewers past the 0–3 second frame is the primary distribution lever (Prompts 95–99).",
+  ],
+  [
+    "What is the best AI prompt formula for faceless YouTube Shorts?",
+    "Pair a strict word-budget voiceover at 150 WPM (4 retention beats) with a shot-by-shot B-roll prompt using `[SHOT TYPE] + [SUBJECT] + [ACTION] + [STYLE] + [CAMERA] + [AUDIO]` so every 5–7 seconds switches visual frames cleanly (Prompt 94).",
+  ],
+  [
+    "How long should a YouTube Shorts AI script be for maximum replays?",
+    "Scripts under 25 seconds (~52 to 62 spoken words at 150 WPM) drive roughly 68% of Shorts views and trigger >100% loop replays when the final phrase connects syntactically into the 0:00 opener (Prompts 95 and 98). Story-driven faceless breakdowns perform best around 45 seconds (~112 spoken words).",
+  ],
 ];
 
 export default function VideoScriptPromptArticle({
@@ -49,6 +88,14 @@ export default function VideoScriptPromptArticle({
             ...schema,
             "@graph": [
               ...(schema["@graph"] as unknown[]),
+              ...SHORTS_VISUAL_BLUEPRINTS.map((img) => ({
+                "@type": "ImageObject",
+                contentUrl: img.contentUrl,
+                name: img.title,
+                description: img.caption,
+                width: img.width,
+                height: img.height,
+              })),
               {
                 "@type": "FAQPage",
                 mainEntity: videoScriptFaqs.map(([name, text]) => ({
@@ -78,26 +125,30 @@ export default function VideoScriptPromptArticle({
 
         <header className="py-10">
           <p className="text-sm font-semibold tracking-wider text-blue-700 dark:text-blue-200">
-            93 PROMPTS · NINE VIDEO PACKAGING, SCRIPTING &amp; RETENTION WORKFLOWS
+            103 PROMPTS · TEN YOUTUBE SHORTS, VIDEO SCRIPT &amp; RETENTION WORKFLOWS
           </p>
           <h1 className="mt-4 max-w-4xl text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            93 AI prompts for YouTube scripts, Shorts, Reels &amp; TikTok
-            retention hooks
+            103 AI Prompts for YouTube Scripts, Shorts, Reels &amp; TikTok
+            Retention Hooks
           </h1>
           <p className={body + " max-w-3xl"}>
             Package high-CTR titles and thumbnails, engineer 0–3 second visual
-            scroll-stoppers, write 150-WPM connected teleprompter scripts, and
-            repurpose video transcripts into SEO articles and infographics.
+            scroll-stoppers, script faceless YouTube Shorts with shot-by-shot
+            B-roll prompts, write 150-WPM teleprompter voiceovers, and repurpose
+            video transcripts into SEO articles and infographics.
           </p>
 
-          <PromptAuthorBar publishedDate="November 1, 2026" />
+          <PromptAuthorBar publishedDate="November 1, 2026 · Updated December 15, 2026" />
 
           <div className="mt-7 flex flex-wrap gap-3">
             <a
               className={button + " bg-[#4058D0] text-white dark:text-white"}
               href="#video-script-prompt-library"
             >
-              Explore all 93 prompts
+              Explore all 103 prompts
+            </a>
+            <a className={button} href="#shorts-visual-blueprints">
+              See Shorts retention blueprints
             </a>
             <a className={button} href="#video-script-prompt-brief">
               Customize shared video brief
@@ -117,7 +168,7 @@ export default function VideoScriptPromptArticle({
             src="/prompts/youtube-shorts-video-script-prompts-hero-v2.webp"
             width={1600}
             height={900}
-            alt="93 AI prompts for YouTube scripts, Shorts, Reels, and TikTok hooks beside an interactive teleprompter and video packaging workbench."
+            alt="103 AI prompts for YouTube scripts, Shorts, Reels, and TikTok hooks beside an interactive teleprompter and video packaging workbench."
             priority
             sizes="(max-width: 1200px) 100vw, 1152px"
             className="h-auto w-full rounded-2xl shadow-lg"
@@ -141,9 +192,10 @@ export default function VideoScriptPromptArticle({
             or swipe within 2.5 seconds.
           </p>
           <p className={body}>
-            This 93-prompt library is engineered around real video retention
+            This 103-prompt library is engineered around real video retention
             mechanics: <strong>Title + Thumbnail curiosity packaging</strong>,{" "}
             <strong>0–3s visual + verbal pattern interrupts</strong>,{" "}
+            <strong>faceless B-roll shot lists &amp; replay loops</strong>,{" "}
             <strong>150-WPM breathable teleprompter prose</strong>, and{" "}
             <strong>TikTok 3-layer search SEO</strong>.
           </p>
@@ -176,6 +228,138 @@ export default function VideoScriptPromptArticle({
         <KeywordGuideCard
           guide={videoScriptPromoGuides.shortsAndTeleprompter}
         />
+
+        {/* Real Visual Blueprints & Faceless Storyboard Outputs */}
+        <section
+          id="shorts-visual-blueprints"
+          className="my-12 scroll-mt-32"
+          aria-labelledby="shorts-visuals-title"
+        >
+          <div className="mb-6">
+            <p className="text-sm font-semibold tracking-wider text-blue-700 dark:text-blue-200">
+              REAL VISUAL BLUEPRINTS &amp; FACELESS STORYBOARD OUTPUTS
+            </p>
+            <h2 id="shorts-visuals-title" className="mt-2 text-3xl font-bold">
+              See how Prompts #94 &amp; #96 structure high-retention YouTube Shorts
+            </h2>
+            <p className={body}>
+              Inspect two visual production blueprints showing 0–3s pattern-interrupt framing and a 4-beat faceless AI B-roll storyboard built directly from this library.
+            </p>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2">
+            {SHORTS_VISUAL_BLUEPRINTS.map((item) => (
+              <figure
+                key={item.src}
+                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                <div className="overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-950">
+                  <Image
+                    src={item.src}
+                    width={item.width}
+                    height={item.height}
+                    alt={item.title}
+                    sizes="(max-width: 768px) 100vw, 540px"
+                    className="h-auto w-full object-contain"
+                  />
+                </div>
+                <figcaption className="mt-4 flex flex-wrap items-end justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                      {item.caption}
+                    </p>
+                  </div>
+                  <a
+                    href={item.href}
+                    className="inline-flex min-h-10 shrink-0 items-center rounded-xl border border-[#5271FF]/40 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-semibold text-blue-800 transition hover:bg-[#5271FF]/20 dark:text-blue-200"
+                  >
+                    {item.promptLabel} →
+                  </a>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+
+        {/* 2026 YouTube Shorts Retention & Algorithm Benchmarks */}
+        <section
+          className="mb-12"
+          aria-labelledby="shorts-benchmarks-title"
+        >
+          <p className="text-sm font-semibold tracking-wider text-blue-700 dark:text-blue-200">
+            2026 YOUTUBE SHORTS RETENTION &amp; ALGORITHM BENCHMARKS
+          </p>
+          <h2 id="shorts-benchmarks-title" className="mt-2 text-3xl font-bold">
+            Key YouTube Shorts metrics driving Engaged Views &amp; distribution
+          </h2>
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {[
+              [
+                "<30% Swipe-Away Rate (~4× Reach)",
+                "Shorts under a 30% swipe-away rate earn roughly 4× the sustained distribution of Shorts above 50%. YouTube's March 2025 update separated public Views from Engaged Views and Stayed-to-Watch signals.",
+              ],
+              [
+                ">70% APV & >100% Replay Loops",
+                "Crossing 70% Average Percentage Viewed signals strong retention, while >100% indicates loop replays. Videos under 25 seconds (~62 words) account for ~68% of all YouTube Shorts views.",
+              ],
+              [
+                "+0.30% YoY Growth & 172K Faceless Avg",
+                "Socialinsider's 69M-video 2026 study shows Shorts is the only short-form format with rising YoY engagement, and tight faceless Shorts consistently outperform bloated 3–5 minute mid-length videos.",
+              ],
+            ].map(([title, detail]) => (
+              <div
+                key={title}
+                className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900/90"
+              >
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                  {title}
+                </h3>
+                <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
+                  {detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Before vs. After YouTube Shorts Script Example */}
+        <section
+          className="mb-12 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-700 dark:bg-slate-900/70 sm:p-8"
+          aria-labelledby="shorts-before-after-title"
+        >
+          <h2 id="shorts-before-after-title" className="text-2xl font-bold sm:text-3xl">
+            AI Prompts for YouTube Shorts Scripts (0–3s Hooks &amp; Faceless Channels)
+          </h2>
+          <p className={body}>
+            Generic prompts produce slow greetings and vague visuals that spike your 0–3s swipe-away rate. Compare how adding a strict 150-WPM word cap and 4-beat storyboard contract transforms output quality:
+          </p>
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            <div className="rounded-xl border border-rose-300/70 bg-white p-5 dark:border-rose-500/30 dark:bg-slate-950">
+              <span className="inline-block rounded-md bg-rose-500/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                Before · Weak Generic Prompt
+              </span>
+              <p className="mt-3 font-mono text-sm leading-6 text-slate-700 dark:text-slate-300">
+                &ldquo;Write a YouTube Short script about why websites lose Google rankings and make it engaging.&rdquo;
+              </p>
+              <p className="mt-3 text-xs leading-6 text-slate-500 dark:text-slate-400">
+                Result: Opens with &ldquo;Hey guys! Have you ever wondered about SEO?&rdquo;, rambles for 180 words with zero B-roll cues, and loses 60% of viewers before 0:03.
+              </p>
+            </div>
+            <div className="rounded-xl border border-emerald-400/60 bg-white p-5 dark:border-emerald-500/35 dark:bg-slate-950">
+              <span className="inline-block rounded-md bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                After · Structured 4-Beat Retention Prompt (#94)
+              </span>
+              <p className="mt-3 font-mono text-sm leading-6 text-slate-700 dark:text-slate-300">
+                &ldquo;Write a 45s faceless Short (112 spoken words, 150 WPM) with a 0–3s pattern-interrupt opener, 4 beats, infinite loop bridge, and [SHOT TYPE] + [SUBJECT] + [ACTION] + [STYLE] + [CAMERA] + [AUDIO] B-roll cues.&rdquo;
+              </p>
+              <p className="mt-3 text-xs leading-6 text-slate-500 dark:text-slate-400">
+                Result: Tight spoken voiceover synced to 6-second visual cuts that locks Stayed-to-Watch above 70% and replays seamlessly.
+              </p>
+            </div>
+          </div>
+        </section>
 
         {/* 3-Step Production System */}
         <section className="mb-12">
@@ -211,7 +395,7 @@ export default function VideoScriptPromptArticle({
           </ol>
         </section>
 
-        {/* Main Interactive 93-Prompt Workbench */}
+        {/* Main Interactive 103-Prompt Workbench */}
         <VideoScriptPromptLibrary />
 
         <PromptStudioPromoCard promptId="youtube-video-scripts" />
@@ -236,7 +420,7 @@ export default function VideoScriptPromptArticle({
             thumbnails
           </h2>
           <p className="mt-4 max-w-3xl text-lg leading-9 text-slate-200">
-            Pair these 93 prompts with our interactive creator tools to generate
+            Pair these 103 prompts with our interactive creator tools to generate
             connected voiceover scripts, extract YouTube auto-captions, download
             4K thumbnails, and repurpose videos into blog posts and
             infographics.

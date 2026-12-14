@@ -4,10 +4,10 @@
     "number": 1,
     "category": "packaging",
     "title": "Build a Title + Thumbnail + Hook alignment matrix (3 concepts)",
-    "task": "Develop three distinct packaging concepts for the supplied video topic before writing the script. For each concept, align: (1) a <55-char YouTube title, (2) a 2-to-4 word thumbnail text overlay that complements\u2014never repeats\u2014the title, (3) the visual subject of the thumbnail, and (4) the exact first sentence spoken at 0:00.",
+    "task": "Develop three distinct packaging concepts for the supplied video topic before writing the script. For each concept, align: (1) a <55-char YouTube title, (2) a 2-to-4 word thumbnail text overlay that complements—never repeats—the title, (3) the visual subject of the thumbnail, and (4) the exact first sentence spoken at 0:00.",
     "inputs": "Video topic, core proof point, and target viewer",
     "output": "A 3-concept packaging table showing Title, Thumbnail Visual, 3-Word Thumbnail Text, and 0:00 Opening Line.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Video topic, core proof point, and target viewer: paste here]\n\nTask\nDevelop three distinct packaging concepts for the supplied video topic before writing the script. For each concept, align: (1) a <55-char YouTube title, (2) a 2-to-4 word thumbnail text overlay that complements\u2014never repeats\u2014the title, (3) the visual subject of the thumbnail, and (4) the exact first sentence spoken at 0:00.\n\nOutput\nReturn a 3-concept packaging table showing Title, Thumbnail Visual, 3-Word Thumbnail Text, and 0:00 Opening Line.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Video topic, core proof point, and target viewer: paste here]\n\nTask\nDevelop three distinct packaging concepts for the supplied video topic before writing the script. For each concept, align: (1) a <55-char YouTube title, (2) a 2-to-4 word thumbnail text overlay that complements—never repeats—the title, (3) the visual subject of the thumbnail, and (4) the exact first sentence spoken at 0:00.\n\nOutput\nReturn a 3-concept packaging table showing Title, Thumbnail Visual, 3-Word Thumbnail Text, and 0:00 Opening Line.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "youtube-title-thumbnail-optimizer"
   },
   {
@@ -61,8 +61,8 @@
     "title": "Write 6 '3-Word Thumbnail Text' overlays that create an open loop",
     "task": "Draft six ultra-short (2 to 4 word) thumbnail text badges that trigger a question in the viewer's mind when read alongside your video title.",
     "inputs": "Drafted video title and core reveal",
-    "output": "Six 2\u20134 word thumbnail text overlays with color-contrast recommendations.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Drafted video title and core reveal: paste here]\n\nTask\nDraft six ultra-short (2 to 4 word) thumbnail text badges that trigger a question in the viewer's mind when read alongside your video title.\n\nOutput\nReturn six 2\u20134 word thumbnail text overlays with color-contrast recommendations.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "output": "Six 2–4 word thumbnail text overlays with color-contrast recommendations.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Drafted video title and core reveal: paste here]\n\nTask\nDraft six ultra-short (2 to 4 word) thumbnail text badges that trigger a question in the viewer's mind when read alongside your video title.\n\nOutput\nReturn six 2–4 word thumbnail text overlays with color-contrast recommendations.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "youtube-title-thumbnail-optimizer"
   },
   {
@@ -82,9 +82,9 @@
     "category": "packaging",
     "title": "Spy on competitor video titles to find an uncrowded angle",
     "task": "Analyze the supplied list of competitor video titles on your topic and identify the format, timeframe, or audience level they all ignored.",
-    "inputs": "5\u201310 competitor video titles in your niche",
+    "inputs": "5–10 competitor video titles in your niche",
     "output": "Competitor pattern breakdown plus 4 differentiated 'Blue Ocean' title + thumbnail packages.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [5\u201310 competitor video titles in your niche: paste here]\n\nTask\nAnalyze the supplied list of competitor video titles on your topic and identify the format, timeframe, or audience level they all ignored.\n\nOutput\nReturn competitor pattern breakdown plus 4 differentiated 'Blue Ocean' title + thumbnail packages.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [5–10 competitor video titles in your niche: paste here]\n\nTask\nAnalyze the supplied list of competitor video titles on your topic and identify the format, timeframe, or audience level they all ignored.\n\nOutput\nReturn competitor pattern breakdown plus 4 differentiated 'Blue Ocean' title + thumbnail packages.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "youtube-title-thumbnail-optimizer"
   },
   {
@@ -124,11 +124,11 @@
     "id": "video-prompt-012",
     "number": 12,
     "category": "hooks",
-    "title": "Write 3 interchangeable 0\u20133s Vertical Hooks (Record All 3 for A/B Testing)",
-    "task": "Draft three distinct opening 3-second sentences for a Short, Reel, or TikTok\u2014(1) Contrarian Stop-Hook, (2) Proof / Number Hook, and (3) Mistake Callout\u2014so you can record all three in 30 seconds.",
+    "title": "Write 3 interchangeable 0–3s Vertical Hooks (Record All 3 for A/B Testing)",
+    "task": "Draft three distinct opening 3-second sentences for a Short, Reel, or TikTok—(1) Contrarian Stop-Hook, (2) Proof / Number Hook, and (3) Mistake Callout—so you can record all three in 30 seconds.",
     "inputs": "Short video topic and core takeaway",
-    "output": "Three 0\u20133s spoken hooks (max 12 words each), 4-word on-screen text captions, and physical camera action.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Short video topic and core takeaway: paste here]\n\nTask\nDraft three distinct opening 3-second sentences for a Short, Reel, or TikTok\u2014(1) Contrarian Stop-Hook, (2) Proof / Number Hook, and (3) Mistake Callout\u2014so you can record all three in 30 seconds.\n\nOutput\nReturn three 0\u20133s spoken hooks (max 12 words each), 4-word on-screen text captions, and physical camera action.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "output": "Three 0–3s spoken hooks (max 12 words each), 4-word on-screen text captions, and physical camera action.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Short video topic and core takeaway: paste here]\n\nTask\nDraft three distinct opening 3-second sentences for a Short, Reel, or TikTok—(1) Contrarian Stop-Hook, (2) Proof / Number Hook, and (3) Mistake Callout—so you can record all three in 30 seconds.\n\nOutput\nReturn three 0–3s spoken hooks (max 12 words each), 4-word on-screen text captions, and physical camera action.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "short-form-video-script-generator"
   },
   {
@@ -138,8 +138,8 @@
     "title": "Script a 30-second Long-Form YouTube Intro (Click Confirmation + Stakes)",
     "task": "Write the first 30 seconds (~75 words) of a long-form YouTube video using the 4-part retention formula: (1) Confirm the thumbnail promise in sentence 1, (2) Show visual proof of the end result, (3) Agitate what happens if they skip a step, and (4) Launch straight into Step 1.",
     "inputs": "Video title, thumbnail promise, and Step 1",
-    "output": "A 75-word 0:00\u20130:30 spoken script with second-by-second visual and B-roll cues.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Video title, thumbnail promise, and Step 1: paste here]\n\nTask\nWrite the first 30 seconds (~75 words) of a long-form YouTube video using the 4-part retention formula: (1) Confirm the thumbnail promise in sentence 1, (2) Show visual proof of the end result, (3) Agitate what happens if they skip a step, and (4) Launch straight into Step 1.\n\nOutput\nReturn a 75-word 0:00\u20130:30 spoken script with second-by-second visual and B-roll cues.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "output": "A 75-word 0:00–0:30 spoken script with second-by-second visual and B-roll cues.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Video title, thumbnail promise, and Step 1: paste here]\n\nTask\nWrite the first 30 seconds (~75 words) of a long-form YouTube video using the 4-part retention formula: (1) Confirm the thumbnail promise in sentence 1, (2) Show visual proof of the end result, (3) Agitate what happens if they skip a step, and (4) Launch straight into Step 1.\n\nOutput\nReturn a 75-word 0:00–0:30 spoken script with second-by-second visual and B-roll cues.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "blog-to-video-script"
   },
   {
@@ -257,10 +257,10 @@
     "number": 24,
     "category": "shorts-reels",
     "title": "Write a 30-second 'Fast Single-Tip' YouTube Short (~75 spoken words)",
-    "task": "Condense one actionable tip into a tight 30-second script: 0\u20133s (Hook), 3\u201312s (The Bottleneck), 12\u201324s (The Exact Fix), and 24\u201330s (Payoff + Loop).",
+    "task": "Condense one actionable tip into a tight 30-second script: 0–3s (Hook), 3–12s (The Bottleneck), 12–24s (The Exact Fix), and 24–30s (Payoff + Loop).",
     "inputs": "One actionable tip or shortcut",
     "output": "A 75-word spoken script with 4-word on-screen text captions for every beat.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [One actionable tip or shortcut: paste here]\n\nTask\nCondense one actionable tip into a tight 30-second script: 0\u20133s (Hook), 3\u201312s (The Bottleneck), 12\u201324s (The Exact Fix), and 24\u201330s (Payoff + Loop).\n\nOutput\nReturn a 75-word spoken script with 4-word on-screen text captions for every beat.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [One actionable tip or shortcut: paste here]\n\nTask\nCondense one actionable tip into a tight 30-second script: 0–3s (Hook), 3–12s (The Bottleneck), 12–24s (The Exact Fix), and 24–30s (Payoff + Loop).\n\nOutput\nReturn a 75-word spoken script with 4-word on-screen text captions for every beat.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "short-form-video-script-generator"
   },
   {
@@ -290,10 +290,10 @@
     "number": 27,
     "category": "shorts-reels",
     "title": "Turn a 1,500-word blog post into 3 standalone 45s Shorts scripts",
-    "task": "Slice a long-form article into three independent 45-second vertical video scripts\u2014each covering a different sub-topic so you get 3 videos from 1 article.",
+    "task": "Slice a long-form article into three independent 45-second vertical video scripts—each covering a different sub-topic so you get 3 videos from 1 article.",
     "inputs": "Blog post text or H2 sections",
     "output": "Three complete 45-second spoken scripts with distinct hooks and captions.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Blog post text or H2 sections: paste here]\n\nTask\nSlice a long-form article into three independent 45-second vertical video scripts\u2014each covering a different sub-topic so you get 3 videos from 1 article.\n\nOutput\nReturn three complete 45-second spoken scripts with distinct hooks and captions.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Blog post text or H2 sections: paste here]\n\nTask\nSlice a long-form article into three independent 45-second vertical video scripts—each covering a different sub-topic so you get 3 videos from 1 article.\n\nOutput\nReturn three complete 45-second spoken scripts with distinct hooks and captions.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "short-form-video-script-generator"
   },
   {
@@ -322,7 +322,7 @@
     "id": "video-prompt-030",
     "number": 30,
     "category": "shorts-reels",
-    "title": "Script a 'ManyChat / Comment-Keyword Trigger' Reel CTA (0:38\u20130:45)",
+    "title": "Script a 'ManyChat / Comment-Keyword Trigger' Reel CTA (0:38–0:45)",
     "task": "Write a natural 6-second closing call to action that invites viewers to comment a specific 1-word keyword to receive the full template, link, or checklist.",
     "inputs": "Free resource/guide and comment trigger word",
     "output": "Four high-converting comment-trigger CTAs that feel helpful rather than pushy.",
@@ -334,10 +334,10 @@
     "number": 31,
     "category": "shorts-reels",
     "title": "Rewrite a robotic AI script into punchy 8-word spoken sentences",
-    "task": "Edit a stiff, written-style script into conversational spoken rhythm\u2014replacing multi-clause sentences with short, breathable 6-to-10 word phrases.",
+    "task": "Edit a stiff, written-style script into conversational spoken rhythm—replacing multi-clause sentences with short, breathable 6-to-10 word phrases.",
     "inputs": "Stiff or overly formal script draft",
     "output": "A natural spoken-rhythm script with breath pause markers (`/`) and emphasized words.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Stiff or overly formal script draft: paste here]\n\nTask\nEdit a stiff, written-style script into conversational spoken rhythm\u2014replacing multi-clause sentences with short, breathable 6-to-10 word phrases.\n\nOutput\nReturn a natural spoken-rhythm script with breath pause markers (`/`) and emphasized words.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Stiff or overly formal script draft: paste here]\n\nTask\nEdit a stiff, written-style script into conversational spoken rhythm—replacing multi-clause sentences with short, breathable 6-to-10 word phrases.\n\nOutput\nReturn a natural spoken-rhythm script with breath pause markers (`/`) and emphasized words.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "short-form-video-script-generator"
   },
   {
@@ -367,10 +367,10 @@
     "number": 34,
     "category": "tiktok-seo",
     "title": "Build a TikTok Search Engine Optimization (SEO) 3-Layer Script",
-    "task": "Embed the target search keyword across all three TikTok indexing layers: (1) Spoken out loud in seconds 0\u20133, (2) Placed as native on-screen text at 0:00, and (3) Included in the first line of the caption.",
+    "task": "Embed the target search keyword across all three TikTok indexing layers: (1) Spoken out loud in seconds 0–3, (2) Placed as native on-screen text at 0:00, and (3) Included in the first line of the caption.",
     "inputs": "Target TikTok search query and tutorial steps",
     "output": "A 30-second TikTok SEO script, on-screen keyword banner, 300-char SEO caption, and 5 search hashtags.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Target TikTok search query and tutorial steps: paste here]\n\nTask\nEmbed the target search keyword across all three TikTok indexing layers: (1) Spoken out loud in seconds 0\u20133, (2) Placed as native on-screen text at 0:00, and (3) Included in the first line of the caption.\n\nOutput\nReturn a 30-second TikTok SEO script, on-screen keyword banner, 300-char SEO caption, and 5 search hashtags.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Target TikTok search query and tutorial steps: paste here]\n\nTask\nEmbed the target search keyword across all three TikTok indexing layers: (1) Spoken out loud in seconds 0–3, (2) Placed as native on-screen text at 0:00, and (3) Included in the first line of the caption.\n\nOutput\nReturn a 30-second TikTok SEO script, on-screen keyword banner, 300-char SEO caption, and 5 search hashtags.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "tiktok-script-caption-generator"
   },
   {
@@ -391,8 +391,8 @@
     "title": "Discover 10 'How to / Best / Tutorial' TikTok Search Bar queries",
     "task": "Generate ten long-tail conversational search queries that Gen Z and Millennial users type into the TikTok search bar for your topic.",
     "inputs": "Niche topic and audience pain point",
-    "output": "Ten TikTok search queries with matching 0\u20133s spoken keyword hooks.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Niche topic and audience pain point: paste here]\n\nTask\nGenerate ten long-tail conversational search queries that Gen Z and Millennial users type into the TikTok search bar for your topic.\n\nOutput\nReturn ten TikTok search queries with matching 0\u20133s spoken keyword hooks.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "output": "Ten TikTok search queries with matching 0–3s spoken keyword hooks.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Niche topic and audience pain point: paste here]\n\nTask\nGenerate ten long-tail conversational search queries that Gen Z and Millennial users type into the TikTok search bar for your topic.\n\nOutput\nReturn ten TikTok search queries with matching 0–3s spoken keyword hooks.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "tiktok-script-caption-generator"
   },
   {
@@ -509,7 +509,7 @@
     "id": "video-prompt-047",
     "number": 47,
     "category": "longform-scripts",
-    "title": "Write 'Mid-Video Re-Hooks' to eliminate the 3:00\u20135:00 retention dip",
+    "title": "Write 'Mid-Video Re-Hooks' to eliminate the 3:00–5:00 retention dip",
     "task": "Draft four transition bridges between video sections ('Now that Step 1 is running, here is the trap that breaks 80% of setups in Step 2...') so viewers don't click away after the first tip.",
     "inputs": "List of chapters or steps in your video",
     "output": "Four tension-building inter-chapter bridge scripts.",
@@ -586,7 +586,7 @@
     "id": "video-prompt-054",
     "number": 54,
     "category": "longform-scripts",
-    "title": "Script the final 20 seconds: No 'In Conclusion'\u2014Bridge to Next Video",
+    "title": "Script the final 20 seconds: No 'In Conclusion'—Bridge to Next Video",
     "task": "Never say 'Well guys, that wraps up today's video' (which triggers instant drop-off). Instead, deliver the final tip and immediately open a loop for the End-Screen video.",
     "inputs": "Final tip of current video + topic of your next related video",
     "output": "Three high-retention end-screen handoff scripts.",
@@ -631,10 +631,10 @@
     "number": 58,
     "category": "broll-visuals",
     "title": "Storyboard a 2x2 Matrix or Circular Flywheel animation for your video",
-    "task": "Turn a conceptual section of your script into a 4-part visual diagram reveal (Quadrant 1 \u2192 2 \u2192 3 \u2192 4) so viewers can see the mental model.",
+    "task": "Turn a conceptual section of your script into a 4-part visual diagram reveal (Quadrant 1 → 2 → 3 → 4) so viewers can see the mental model.",
     "inputs": "Conceptual framework in your script",
     "output": "A 4-step diagram reveal storyboard ready for the 2x2 Matrix & Diagram Builder.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Conceptual framework in your script: paste here]\n\nTask\nTurn a conceptual section of your script into a 4-part visual diagram reveal (Quadrant 1 \u2192 2 \u2192 3 \u2192 4) so viewers can see the mental model.\n\nOutput\nReturn a 4-step diagram reveal storyboard ready for the 2x2 Matrix & Diagram Builder.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Conceptual framework in your script: paste here]\n\nTask\nTurn a conceptual section of your script into a 4-part visual diagram reveal (Quadrant 1 → 2 → 3 → 4) so viewers can see the mental model.\n\nOutput\nReturn a 4-step diagram reveal storyboard ready for the 2x2 Matrix & Diagram Builder.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "framework-matrix-diagram-builder"
   },
   {
@@ -764,9 +764,9 @@
     "category": "video-seo",
     "title": "Write a YouTube Playlist Title & SEO Description for session watch time",
     "task": "Optimize a playlist container so it ranks in YouTube Search and guides viewers through your videos in a logical learning order.",
-    "inputs": "List of 4\u20138 videos in your playlist",
+    "inputs": "List of 4–8 videos in your playlist",
     "output": "Search-optimized Playlist Title, 150-word description, and recommended video ordering.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [List of 4\u20138 videos in your playlist: paste here]\n\nTask\nOptimize a playlist container so it ranks in YouTube Search and guides viewers through your videos in a logical learning order.\n\nOutput\nReturn search-optimized Playlist Title, 150-word description, and recommended video ordering.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [List of 4–8 videos in your playlist: paste here]\n\nTask\nOptimize a playlist container so it ranks in YouTube Search and guides viewers through your videos in a logical learning order.\n\nOutput\nReturn search-optimized Playlist Title, 150-word description, and recommended video ordering.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "youtube-title-thumbnail-optimizer"
   },
   {
@@ -842,8 +842,8 @@
     "title": "Slice a long-form transcript into 5 standalone 45-second Shorts clips",
     "task": "Scan a 10-to-30 minute video transcript to find the 5 highest-impact 45-second moments that work as standalone vertical Shorts, adding a fresh 3-second hook for each.",
     "inputs": "Long-form video transcript with timestamps",
-    "output": "Five Shorts clip briefs with start/end timestamps, new 0\u20133s hook, and on-screen title.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Long-form video transcript with timestamps: paste here]\n\nTask\nScan a 10-to-30 minute video transcript to find the 5 highest-impact 45-second moments that work as standalone vertical Shorts, adding a fresh 3-second hook for each.\n\nOutput\nReturn five Shorts clip briefs with start/end timestamps, new 0\u20133s hook, and on-screen title.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "output": "Five Shorts clip briefs with start/end timestamps, new 0–3s hook, and on-screen title.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Long-form video transcript with timestamps: paste here]\n\nTask\nScan a 10-to-30 minute video transcript to find the 5 highest-impact 45-second moments that work as standalone vertical Shorts, adding a fresh 3-second hook for each.\n\nOutput\nReturn five Shorts clip briefs with start/end timestamps, new 0–3s hook, and on-screen title.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "short-form-video-script-generator"
   },
   {
@@ -851,10 +851,10 @@
     "number": 78,
     "category": "video-repurposing",
     "title": "Distill a video transcript into an 8-Node Visual Infographic Poster",
-    "task": "Extract the core steps and numbers from your video transcript and format them into 6\u20138 concise visual cards for the Blog to Infographic Studio.",
+    "task": "Extract the core steps and numbers from your video transcript and format them into 6–8 concise visual cards for the Blog to Infographic Studio.",
     "inputs": "Video transcript",
     "output": "An 8-node visual infographic blueprint (Badge, 5-Word Title, 15-Word Body, Metric).",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Video transcript: paste here]\n\nTask\nExtract the core steps and numbers from your video transcript and format them into 6\u20138 concise visual cards for the Blog to Infographic Studio.\n\nOutput\nReturn an 8-node visual infographic blueprint (Badge, 5-Word Title, 15-Word Body, Metric).\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Video transcript: paste here]\n\nTask\nExtract the core steps and numbers from your video transcript and format them into 6–8 concise visual cards for the Blog to Infographic Studio.\n\nOutput\nReturn an 8-node visual infographic blueprint (Badge, 5-Word Title, 15-Word Body, Metric).\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "blog-to-infographic-generator"
   },
   {
@@ -960,7 +960,7 @@
     "id": "video-prompt-088",
     "number": 88,
     "category": "analytics-community",
-    "title": "Diagnose a 0:00\u20130:30 Audience Retention drop-off",
+    "title": "Diagnose a 0:00–0:30 Audience Retention drop-off",
     "task": "Compare your video's Title, Thumbnail, and first 45 seconds of transcript to diagnose why viewers clicked away early and rewrite the intro.",
     "inputs": "Title, thumbnail description, and first 45s of transcript",
     "output": "Retention drop-off diagnosis + rewritten 30-second intro.",
@@ -984,9 +984,9 @@
     "category": "analytics-community",
     "title": "Mine competitor YouTube comment sections for 'Unanswered Viewer Pain'",
     "task": "Analyze a pasted batch of viewer comments from a competitor's video to uncover the exact questions, frustrations, and missing steps viewers are begging for.",
-    "inputs": "20\u201350 pasted comments from a competitor video",
+    "inputs": "20–50 pasted comments from a competitor video",
     "output": "Top 5 unanswered viewer questions + 3 high-demand video briefs.",
-    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [20\u201350 pasted comments from a competitor video: paste here]\n\nTask\nAnalyze a pasted batch of viewer comments from a competitor's video to uncover the exact questions, frustrations, and missing steps viewers are begging for.\n\nOutput\nReturn top 5 unanswered viewer questions + 3 high-demand video briefs.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [20–50 pasted comments from a competitor video: paste here]\n\nTask\nAnalyze a pasted batch of viewer comments from a competitor's video to uncover the exact questions, frustrations, and missing steps viewers are begging for.\n\nOutput\nReturn top 5 unanswered viewer questions + 3 high-demand video briefs.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
     "tool": "youtube-transcript-generator"
   },
   {
@@ -1020,6 +1020,116 @@
     "inputs": "Channel niche and 4 pillar video topics",
     "output": "A 4-week YouTube + Shorts publishing calendar with cross-link bridges.",
     "template": "Act as a senior YouTube Retention Producer and Short-Form Video Scriptwriter. Work on this specific task using only the supplied material.\n\nVideo topic or premise: {{Topic}}\nTarget viewer and skill level: {{Viewer}}\nTarget platform and duration: {{Format}}\nSpecific inputs: [Channel niche and 4 pillar video topics: paste here]\n\nTask\nPlan a sustainable 30-day publishing cadence pairing 4 pillar long-form videos with 12 repurposed Shorts/Reels/TikToks that funnel viewers back to the long-form videos.\n\nOutput\nReturn a 4-week YouTube + Shorts publishing calendar with cross-link bridges.\n\nProduction & retention boundaries\n- Pace all spoken dialogue at ~150 words per minute using short, breathable sentences that never cut off mid-word.\n- Eliminate slow channel introductions ('Hey guys, welcome back to the channel') and confirm the click promise within the first 3 seconds.\n- Preserve all supplied metrics, tool names, and factual caveats intact; never invent benchmark numbers or fake case studies.",
+    "tool": "short-form-video-script-generator"
+  },
+  {
+    "id": "video-prompt-094",
+    "number": 94,
+    "category": "faceless-ai-shorts",
+    "title": "4-Beat Faceless YouTube Short Script & Shot-by-Shot B-Roll Storyboard",
+    "task": "Write a 45-second (~112 spoken words at 150 WPM) 4-beat faceless YouTube Short script paired with an exact shot-by-shot AI B-roll prompt storyboard.",
+    "inputs": "Topic, target viewer, key takeaway, and optional channel niche",
+    "output": "112-word voiceover script split into 4 beats + [SHOT TYPE] + [SUBJECT] + [ACTION] + [STYLE] + [CAMERA] + [AUDIO] specs per beat",
+    "template": "Act as an Executive Faceless YouTube Shorts Producer.\n\nWrite a 45-second faceless Short script (strictly 105–118 spoken words paced at 150 WPM) for {{Topic}} aimed at {{Viewer}} in {{Format}}.\n\nStructure into 4 tight beats:\n1. Beat 1 (0:00–0:03): Visual + spoken pattern interrupt that confirms the click promise immediately.\n2. Beat 2 (0:03–0:14): The tension, costly mistake, or overlooked mechanism.\n3. Beat 3 (0:14–0:36): Concrete 3-part demonstration or step-by-step proof.\n4. Beat 4 (0:36–0:45): Punchy payoff + seamless bridge back to 0:00.\n\nFor EACH beat, output a matched storyboard row using this exact syntax:\n[SHOT TYPE] + [SUBJECT] + [ACTION] + [STYLE] + [CAMERA] + [AUDIO]\n\nContext / Angle: [Topic, key takeaway, and niche: paste here]",
+    "tool": "short-form-video-script-generator"
+  },
+  {
+    "id": "video-prompt-095",
+    "number": 95,
+    "category": "faceless-ai-shorts",
+    "title": "Under-25-Second High-Replay Loop Short Script (>100% APV Target)",
+    "task": "Compress an insight into an ultra-tight under-25-second YouTube Short (<62 spoken words) engineered for >100% Average Percentage Viewed.",
+    "inputs": "Single surprising fact, tool tip, or visual comparison",
+    "output": "22-to-24-second script (<62 words), dense 3-second visual changes, and an instant replay trigger",
+    "template": "Act as a YouTube Shorts Retention Strategist optimizing for >100% Average Percentage Viewed.\n\nCompress {{Topic}} for {{Viewer}} in {{Format}} into a 22-to-24-second micro-Short (strictly 52–62 spoken words at 150 WPM).\n\nRules:\n- Zero greeting or throat-clearing at 0:00.\n- Pack 1 micro-payoff every 5 seconds so viewers rewatch to catch every detail.\n- Add [ON-SCREEN TEXT] cues capped at 4 words per cut so reading reinforces retention without clutter.\n- End mid-thought on a seamless syntactic bridge into the first word of 0:00.\n\nSource tip or insight: [Surprising fact or comparison: paste here]",
+    "tool": "short-form-video-script-generator"
+  },
+  {
+    "id": "video-prompt-096",
+    "number": 96,
+    "category": "faceless-ai-shorts",
+    "title": "\"Stayed to Watch\" 0–3s Visual + Spoken Pattern Interrupt Rewriter",
+    "task": "Rewrite weak Shorts intros to drive Swipe-Away Rate under 30% using synchronized visual motion and spoken contrast hooks.",
+    "inputs": "Draft opening 2 lines or slow video hook",
+    "output": "5 upgraded 0–3s hook pairs (spoken line + Frame-1 visual action + 3-word caption)",
+    "template": "Act as a YouTube Shorts Hook Doctor targeting YouTube's Stayed-to-Watch signal (<30% Swipe-Away Rate).\n\nRewrite the opening 3 seconds for {{Topic}} targeting {{Viewer}} in {{Format}}.\n\nDeliver 5 distinct 0–3s opener combinations across these angles:\n1. Instant Visual Proof / Before-After\n2. Contrarian Belief Flip\n3. Costly Hidden Mistake\n4. Speed / Compression Challenge\n5. Hyper-Specific Outcome Number\n\nFor each hook provide:\n- Spoken Hook (<10 words, first 2.5 seconds)\n- Frame-1 Visual Action (motion within 0.4s)\n- On-Screen Text Banner (max 4 bold words)\n\nWeak hook or topic draft: [Draft opening lines: paste here]",
+    "tool": "short-form-video-script-generator"
+  },
+  {
+    "id": "video-prompt-097",
+    "number": 97,
+    "category": "faceless-ai-shorts",
+    "title": "Faceless Documentary / History / Finance 45-Second Narrative Arc",
+    "task": "Script a cinematic 45-second faceless mini-documentary Short with rising stakes, archival/AI visual cues, and crisp sound design markers.",
+    "inputs": "Historical event, business case study, or finance anomaly",
+    "output": "110-word narrative voiceover + 7 timestamped visual & SFX cues",
+    "template": "Act as a Faceless Documentary Shorts Showrunner.\n\nCraft a 45-second cinematic narrative script (108–115 spoken words at 150 WPM) on {{Topic}} for {{Viewer}} in {{Format}}.\n\nInclude:\n- 0:00–0:04 Mystery/Contrast Opener (state the anomaly before naming the year or entity)\n- 0:04–0:22 Escalating Conflict (2 concrete numbers or turning points)\n- 0:22–0:38 Climax Reveal (the hidden decision or mechanism)\n- 0:38–0:45 Lingering Takeaway + Loop Lead-In\n- Paired [VISUAL PROMPT] + [SFX: riser / camera shutter / low boom] timestamps every 6 seconds.\n\nCase study or event details: [Event or finance story: paste here]",
+    "tool": "short-form-video-script-generator"
+  },
+  {
+    "id": "video-prompt-098",
+    "number": 98,
+    "category": "faceless-ai-shorts",
+    "title": "Seamless Infinite-Loop Ending Bridge (Final Word Flows Into 0:00)",
+    "task": "Re-engineer the last sentence and first sentence of a Short script so the audio and visual cut loops invisibly without an outro drop-off.",
+    "inputs": "Existing Shorts script draft",
+    "output": "3 seamless loop ending + opening pairs with exact breath-cut timing",
+    "template": "Act as a Short-Form Retention Editor specializing in infinite-loop audio editing.\n\nRewrite the final 10 words and first 10 words of this Short script on {{Topic}} for {{Viewer}} in {{Format}} so that viewers hear zero conclusion cue and naturally watch Beat 1 again.\n\nRules:\n- Ban \"Follow for more\", \"Like and subscribe\", and \"That's why...\".\n- Use a cause-and-effect connector (\"because\", \"unless\", \"which is exactly why\") ending directly into the opening word at 0:00.\n- Provide 3 variations (Question Loop, Consequence Loop, Step-1 Restart) plus visual match-cut instructions.\n\nDraft script: [Existing Shorts script: paste here]",
+    "tool": "short-form-video-script-generator"
+  },
+  {
+    "id": "video-prompt-099",
+    "number": 99,
+    "category": "faceless-ai-shorts",
+    "title": "Before-vs-After Retention Drop-Off Script Auditor",
+    "task": "Diagnose why viewers swipe away at 0:02 or drop mid-video and output a tightened, faster-paced script revision.",
+    "inputs": "Original script + optional YouTube Studio Stayed-to-Watch % / APV %",
+    "output": "Line-by-line retention diagnosis + rewritten script + visual re-hook insertions",
+    "template": "Act as a YouTube Analytics Retention Auditor.\n\nAudit this draft script for {{Topic}} ({{Viewer}}, {{Format}}) and fix both 0:02 swipe-away friction and mid-video sag.\n\nDeliver:\n1. Retention Diagnosis: flag passive sentences, delayed payoffs, slow setups, and dead-air transitions.\n2. Rewritten Script (same target duration, strictly paced at 150 WPM) cutting filler words by >=25%.\n3. Every-6-Seconds Pattern Interrupt Plan: specify exact camera pushes, UI overlays, or B-roll swaps at 0:03, 0:09, 0:15, 0:21, and 0:28.\n\nScript and metrics: [Script + optional Stayed-to-Watch % / APV %: paste here]",
+    "tool": "short-form-video-script-generator"
+  },
+  {
+    "id": "video-prompt-100",
+    "number": 100,
+    "category": "faceless-ai-shorts",
+    "title": "Engaged-Views Satisfaction & Comment-Trigger Payoff Script",
+    "task": "Write a value-dense Short that maximizes Engaged Views satisfaction while prompting genuine debate or question comments without engagement bait.",
+    "inputs": "Polarizing industry trade-off, workflow comparison, or tool verdict",
+    "output": "35-second script + subtle comment catalyst + pinned follow-up comment",
+    "template": "Act as a Creator Growth Strategist focused on Engaged Views and high-intent comment threads.\n\nWrite a 35-second Short (~88 spoken words at 150 WPM) on {{Topic}} for {{Viewer}} in {{Format}}.\n\nInclude:\n- Clear 0:00 thesis + real-world trade-off breakdown\n- Authentic viewer-choice ending (e.g., Option A speed vs. Option B control) instead of cheesy \"Comment YES below\" bait\n- 1 Pinned Comment prompt extending the takeaway or linking to the companion long-form guide.\n\nTopic trade-off: [Comparison or verdict: paste here]",
+    "tool": "short-form-video-script-generator"
+  },
+  {
+    "id": "video-prompt-101",
+    "number": 101,
+    "category": "faceless-ai-shorts",
+    "title": "JSON Reverse-Engineering Prompt for Viral Shorts Structure",
+    "task": "Deconstruct any winning Short's transcript and shot pacing into a reusable JSON blueprint for generating original scripts in the same cadence.",
+    "inputs": "Transcript or beat notes from a high-performing reference Short",
+    "output": "Strict JSON blueprint mapping hook mechanics, sentence word counts, cut cadence, and retention loops",
+    "template": "Act as a Creative Systems Engineer.\n\nAnalyze the reference Short below and extract its structural DNA into clean JSON (WITHOUT copying its topic or phrasing) so I can adapt the cadence for {{Topic}} and {{Viewer}} in {{Format}}.\n\nOutput JSON keys:\n- hook_archetype\n- opening_word_count\n- beat_durations_sec\n- visual_cut_interval_sec\n- tension_device\n- payoff_delivery\n- loop_transition_type\n- reusable_outline_for_my_topic\n\nReference transcript or notes: [Reference Short transcript: paste here]",
+    "tool": "short-form-video-script-generator"
+  },
+  {
+    "id": "video-prompt-102",
+    "number": 102,
+    "category": "faceless-ai-shorts",
+    "title": "150-WPM Teleprompter Voiceover & Breath-Pause Formatter",
+    "task": "Format any finished video script into clean, word-boundary-safe teleprompter lines with emphasis bolding, breath marks, and cumulative timecodes.",
+    "inputs": "Finished spoken Short or Reel script",
+    "output": "Breath-paced teleprompter cues (max 8 words/line) with exact 0:00 cumulative timestamps",
+    "template": "Act as a Voiceover Director preparing a teleprompter script for ElevenLabs / studio recording.\n\nFormat the script below for {{Topic}} ({{Viewer}}, {{Format}}) at exactly 150 spoken words per minute (2.5 words/sec).\n\nRules:\n- Max 7–8 words per line; NEVER split mid-word.\n- Mark micro-pauses with `/` (0.25s) and beat shifts with `//` (0.5s).\n- **Bold** the 1 emphasis word per line.\n- Prefix every 2 lines with cumulative `[0:00]` timestamps and report final exact word count + estimated runtime.\n\nFinal script text: [Spoken script to format: paste here]",
+    "tool": "short-form-video-script-generator"
+  },
+  {
+    "id": "video-prompt-103",
+    "number": 103,
+    "category": "faceless-ai-shorts",
+    "title": "Multi-Angle Shorts A/B Hook Pack (Contrarian, Curiosity Gap, Immediate Proof)",
+    "task": "Generate 3 complete opening-10-second test variants sharing the same body script so creators can test which hook minimizes early swipe-aways.",
+    "inputs": "Core video body (0:10 to 0:45) + main transformation",
+    "output": "3 distinct 0:00–0:10 opener blocks + shared 0:10–0:40 body + matched visual first-frame prompts",
+    "template": "Act as a Performance Creative Director.\n\nKeep one shared high-retention body (0:10–0:40) for {{Topic}} aimed at {{Viewer}} in {{Format}}, and engineer 3 drop-in 0:00–0:10 opening variations for rapid testing:\n- Variant A (Contrarian Callout)\n- Variant B (Curiosity Gap / Hidden Mechanism)\n- Variant C (Immediate Visual Result First)\n\nFor each variant give:\n- Exact spoken words (first 25 words)\n- Frame-1 AI visual prompt + 3-word on-screen headline\n- Transition bridge into the shared 0:10 body.\n\nCore body or main transformation: [Video body or key transformation: paste here]",
     "tool": "short-form-video-script-generator"
   }
 ]

@@ -1,24 +1,29 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
 import ToolSupportSections from "@/features/tool-ui/ToolSupportSections";
 import AiArtImagePromptClient from "@/features/ai-art-image-prompt-generator/AiArtImagePromptClient";
+import CopyPromptButton from "@/features/ai-art-image-prompt-generator/CopyPromptButton";
 
 const pageUrl = "https://doitwithai.tools/tools/ai-art-image-prompt-generator";
 const title =
-  "Free AI Art & 8K Photo Prompt Generator | Midjourney, Flux, Grok & Upscaling";
+  "Free AI Art & 8K Photo Prompt Generator | Nano Banana 2.1, Midjourney, Flux & Upscaling";
 const description =
-  "Build structured, photorealistic 8K camera prompts, photo restoration upscaling prompts, and model-tuned art prompts for Midjourney, Flux.2 Pro, Grok Aurora, and Ideogram—or click Random Art Prompt for instant ideas.";
+  "Free 8K photo prompt generator for Nano Banana 2.1, ChatGPT, Midjourney, Flux.2 Pro, Grok Aurora, and Ideogram—build photorealistic 8K camera optics prompts and 8K photo restoration upscaling prompts, or click Random Art Prompt for instant ideas.";
 const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
   title: "AI Art & 8K Photo Prompt Generator",
   category: "Visual & Image Prompts · Multi-Model",
   ctaText: "Imagine. Shoot in 8K. Upscale.",
-  features: "8K Photo & Camera Optics,Midjourney / Flux / Grok,8K Restoration Prompts",
+  features: "8K Photo & Camera Optics,Nano Banana 2.1 / Midjourney / Flux,8K Restoration Prompts",
 })}`;
 
 export const metadata: Metadata = {
   title,
   description,
   keywords: [
+    "8k photo prompt generator",
+    "nano banana 2.1 8k photo prompt",
+    "chatgpt 8k photorealistic prompt",
     "ai art prompt generator free",
     "8k photorealistic image prompt generator",
     "midjourney flux grok prompt builder 2026",
@@ -97,7 +102,135 @@ const faqs = [
     answer:
       "Compress the exported image to lightweight WebP or AVIF, give it a descriptive hyphenated filename, and generate an accessible, context-specific alt attribute using our Image Alt Text Generator.",
   },
+  {
+    question: "How do I write an 8K photorealistic photo prompt without AI gloss?",
+    answer:
+      "Replace generic buzzwords like 'hyperrealistic masterpiece' with real photographic physics: name a full-frame body and prime lens (such as Hasselblad X2D 85mm f/1.8 or Leica M11 35mm f/2.0), specify directional natural lighting and subtle film grain, describe imperfect organic textures (natural skin pores, woven linen fibers, surface dust), and explicitly include negative guardrails against plastic airbrushed skin.",
+  },
+  {
+    question: "Which camera lens and lighting keywords work best in Nano Banana 2.1, Midjourney, and Flux?",
+    answer:
+      "For Nano Banana 2.1, ChatGPT, and Flux, use full-sentence optical briefs pairing 85mm f/1.4–f/1.8 (portraits), 35mm f/2.0 (documentary street), or 90mm–120mm f/2.8 macro (products) with directional lighting ('golden hour rim light', 'diffused overcast window light', 'softbox key with crisp shadow falloff'). For Midjourney v6.1, keep descriptors tight and append '--style raw --ar [ratio]'.",
+  },
 ];
+
+const PHOTO_GALLERY_8K = [
+  {
+    src: "/prompts/8k-photo-editorial-portrait.webp",
+    contentUrl:
+      "https://assets.doitwithai.tools/prompts/8k-photo-editorial-portrait.webp",
+    width: 1200,
+    height: 1600,
+    title: "Hasselblad X2D 85mm f/1.8 Editorial Portrait",
+    badge: "3:4 / 4:5 · Portrait",
+    caption:
+      "Natural skin pores, delicate stray eyelash catchlights, and zero waxy AI gloss rendered from structured camera optics.",
+    prompt:
+      "[SUBJECT]: Close-up editorial portrait of an architectural designer in her early 30s wearing a charcoal wool coat, unretouched authentic skin pores and fine freckles — [COMPOSITION & LENS]: Hasselblad X2D 100C medium format, 85mm f/1.8 prime lens, shallow depth of field focused tack-sharp on eye catchlights — [LIGHTING]: Soft directional late-afternoon north window light with subtle bounce fill and natural shadow roll-off — [ENVIRONMENT]: Minimal muted plaster studio wall softly out of focus — [TECHNICAL SPECS]: Native 8K UHD clarity, 3:4 portrait aspect ratio, Kodak Portra 400 grain, zero AI gloss, zero plastic airbrushing.",
+  },
+  {
+    src: "/prompts/8k-photo-luxury-product.webp",
+    contentUrl:
+      "https://assets.doitwithai.tools/prompts/8k-photo-luxury-product.webp",
+    width: 1600,
+    height: 900,
+    title: "Phase One 120mm Macro Luxury Product Shot",
+    badge: "16:9 · Commercial",
+    caption:
+      "Razor-sharp brushed metal threads, glass refraction caustics, and travertine stone micro-pores for high-converting product pages.",
+    prompt:
+      "[SUBJECT]: Matte obsidian glass botanical serum bottle with brushed champagne-gold dropper cap resting on carved dark travertine stone, subtle water condensation droplets — [COMPOSITION & LENS]: Phase One XF IQ4 150MP camera, 120mm f/4 macro lens, three-quarter low hero angle — [LIGHTING]: Controlled softbox rim light carving crisp edge highlights plus warm directional caustic light through amber glass — [ENVIRONMENT]: Minimalist architectural dark slate plinth with soft shadow falloff — [TECHNICAL SPECS]: Native 8K commercial product photography, 16:9 widescreen aspect ratio, physically accurate glass reflections, zero CGI smoothness.",
+  },
+  {
+    src: "/prompts/8k-photo-golden-hour-street.webp",
+    contentUrl:
+      "https://assets.doitwithai.tools/prompts/8k-photo-golden-hour-street.webp",
+    width: 1600,
+    height: 900,
+    title: "Leica M11 35mm f/2.0 Golden-Hour Street Scene",
+    badge: "16:9 · Street",
+    caption:
+      "Authentic documentary candor with long warm sunbeams, rain-slicked cobblestones, and crisp atmospheric depth.",
+    prompt:
+      "[SUBJECT]: Candid golden-hour street scene in a quiet European stone alley just after summer rain, solitary cyclist passing warm cafe awning — [COMPOSITION & LENS]: Leica M11 rangefinder, Summilux-M 35mm f/2.0 ASPH lens at eye level, leading perspective lines — [LIGHTING]: Low golden-hour sunbeams cutting diagonally across wet cobblestones, long shadows, warm rim haze — [ENVIRONMENT]: Textured limestone facades, weathered timber shutters, glowing amber interior windows — [TECHNICAL SPECS]: 8K documentary street photograph, 16:9 ratio, natural halation, subtle 35mm film grain, zero artificial HDR.",
+  },
+  {
+    src: "/prompts/8k-photo-restoration-split.webp",
+    contentUrl:
+      "https://assets.doitwithai.tools/prompts/8k-photo-restoration-split.webp",
+    width: 1600,
+    height: 900,
+    title: "Before/After 8K Archival Photo Restoration",
+    badge: "16:9 · Restoration",
+    caption:
+      "Recovers realistic wool weave, facial bone structure, and sharp eye clarity while preserving 100% original identity.",
+    prompt:
+      "[8K Image Restoration & High-Fidelity Upscaling Prompt] Restore, de-blur, remove creases, silvering, dust, and JPEG compression from this faded mid-century vintage portrait into native 8K clarity (7680×4320). Recover fine micro-textures including natural skin pores, individual hair strands, and herringbone wool fabric weave while balancing natural window daylight tones and preserving 100% of original facial geometry, expression, and identity without plastic over-smoothing. Denoise strength 0.30.",
+  },
+] as const;
+
+const PHOTO_TEMPLATES_8K = [
+  {
+    category: "Editorial Portrait",
+    title: "1. Hasselblad 85mm Natural-Skin Portrait (Zero AI Gloss)",
+    prompt:
+      "[SUBJECT]: Unretouched editorial portrait of a founder in linen shirt, real skin pores, subtle smile lines — [COMPOSITION & LENS]: Hasselblad X2D, 85mm f/1.8 lens, chest-up framing — [LIGHTING]: Soft north-facing window key light + warm negative shadow fill — [ENVIRONMENT]: Sunlit concrete loft softly blurred — [TECHNICAL SPECS]: Native 8K resolution, 4:5 aspect ratio, authentic film grain, zero plastic skin.",
+  },
+  {
+    category: "Commercial Product",
+    title: "2. Phase One 120mm Macro Luxury Product Studio",
+    prompt:
+      "[SUBJECT]: Brushed titanium mechanical watch on dark basalt stone beside crisp water droplets — [COMPOSITION & LENS]: Phase One IQ4 150MP, 120mm macro f/5.6, focus-stacked dial sharpness — [LIGHTING]: Dual strip-box rim highlights + cool overhead diffused fill — [ENVIRONMENT]: Clean charcoal studio backdrop — [TECHNICAL SPECS]: 8K UHD commercial photograph, 16:9 ratio, physically accurate metal reflections.",
+  },
+  {
+    category: "Street Photography",
+    title: "3. Leica M11 35mm Golden-Hour Documentary Street",
+    prompt:
+      "[SUBJECT]: Candid twilight walk outside a glowing Kyoto bookshop after light rain — [COMPOSITION & LENS]: Leica M11, 35mm f/2.0 lens, wide environmental framing — [LIGHTING]: Warm amber lantern bounce mixing with cool cobalt sky twilight — [ENVIRONMENT]: Wet slate pavement reflections and cedar woodwork — [TECHNICAL SPECS]: 8K raw photograph, 16:9 ratio, subtle Portra 800 grain, zero synthetic glow.",
+  },
+  {
+    category: "Archival Upscale",
+    title: "4. 8K Family & Historical Photo Restoration Guardrail",
+    prompt:
+      "Restore, sharpen, and upscale this low-resolution vintage photograph to native 8K (7680×4320). Repair motion blur, compression noise, and paper scratches; recover natural eyelashes, knit fabric weave, and stone texture while preserving 100% original facial proportions and lighting balance. Keep upscaler Creativity/Denoise between 0.25 and 0.35.",
+  },
+  {
+    category: "Nano Banana 2.1 / ChatGPT",
+    title: "5. Nano Banana 2.1 Hero Poster With Exact Quoted Typography",
+    prompt:
+      "[SUBJECT]: Overhead flat-lay of a matte espresso cup, brass pen, and linen notebook reading \"2026 CREATOR PLAYBOOK\" cleanly embossed in charcoal foil — [COMPOSITION & LENS]: 50mm Sony GM f/2.8 top-down architectural composition — [LIGHTING]: Crisp morning window beams casting crisp diagonal shadows — [ENVIRONMENT]: Warm oak desk surface — [TECHNICAL SPECS]: Native 4K/8K photographic realism, 4:5 ratio, exact quoted spelling, zero smudged text.",
+  },
+  {
+    category: "Editorial Fashion",
+    title: "6. Medium-Format Studio Lookbook (70–200mm Compression)",
+    prompt:
+      "Full-body editorial fashion portrait in structured camel trench coat against seamless warm sand cyclorama, Fujifilm GFX 100 II with 110mm f/2 lens, crisp directional parabolic modifier + soft floor bounce, crisp fabric drape, natural pores and hair flyaways, native 8K photography --ar 3:4 --style raw",
+  },
+  {
+    category: "Architecture & Interior",
+    title: "7. Tilt-Shift 24mm Daylight Architectural Interior",
+    prompt:
+      "[SUBJECT]: Scandinavian timber and limestone kitchen overlooking a pine courtyard — [COMPOSITION & LENS]: Canon TS-E 24mm f/3.5L tilt-shift lens, dead-vertical architectural lines — [LIGHTING]: Crisp mid-morning natural sunbeams across honed travertine island — [ENVIRONMENT]: Lived-in ceramic bowls and linen towels — [TECHNICAL SPECS]: 8K Architectural Digest editorial photograph, 16:9 ratio, zero lens distortion.",
+  },
+  {
+    category: "Culinary Macro",
+    title: "8. 90mm Macro Artisan Food Photography (Steam & Texture)",
+    prompt:
+      "[SUBJECT]: Freshly pulled sourdough boule sliced open showing airy blistered crumb and melting cultured butter — [COMPOSITION & LENS]: 90mm f/2.8 macro lens at 30-degree table angle — [LIGHTING]: Backlit morning window glow catching rising steam wisps — [ENVIRONMENT]: Aged walnut bakery table with light flour dusting — [TECHNICAL SPECS]: Native 8K food magazine photograph, 4:5 ratio, natural specular moisture, zero plastic gloss.",
+  },
+  {
+    category: "Wildlife Telephoto",
+    title: "9. 600mm f/4 Super-Telephoto Golden-Light Wildlife",
+    prompt:
+      "[SUBJECT]: Snow leopard standing alert on a wind-swept Himalayan granite ridge — [COMPOSITION & LENS]: Sony A1 + 600mm f/4 GM lens, creamy telephoto background compression — [LIGHTING]: Crisp low-angle dawn sun illuminating fur rim and swirling snow crystals — [ENVIRONMENT]: Distant slate mountain peaks fading into cold atmospheric mist — [TECHNICAL SPECS]: 8K National Geographic wildlife frame, 16:9 ratio, razor-sharp whiskers.",
+  },
+  {
+    category: "Executive Headshot",
+    title: "10. LinkedIn / Founder Natural-Light Corporate Portrait",
+    prompt:
+      "[SUBJECT]: Confident tech founder in navy knit blazer standing in a glass-walled office corridor — [COMPOSITION & LENS]: 85mm f/1.8 full-frame portrait from chest up, warm approachable eye contact — [LIGHTING]: Soft diffused daylight + clean hair separation rim light — [ENVIRONMENT]: Modern architectural interior softly blurred at f/2.0 — [TECHNICAL SPECS]: Native 8K corporate portrait, 1:1 square ratio, true-to-life skin tone.",
+  },
+] as const;
 
 export default function AiArtImagePromptGeneratorPage() {
   const schema = {
@@ -158,10 +291,18 @@ export default function AiArtImagePromptGeneratorPage() {
             "@type": "HowToStep",
             position: 3,
             name: "Copy your model-specific prompt card",
-            text: "Copy the tailored syntax for Midjourney, Grok Aurora / Ideogram, Flux Pro, or 8K Photo Restoration & Upscaling.",
+            text: "Copy the tailored syntax for Midjourney, Nano Banana 2.1 / ChatGPT, Grok Aurora / Ideogram, Flux Pro, or 8K Photo Restoration & Upscaling.",
           },
         ],
       },
+      ...PHOTO_GALLERY_8K.map((item) => ({
+        "@type": "ImageObject",
+        contentUrl: item.contentUrl,
+        name: item.title,
+        description: item.caption,
+        width: item.width,
+        height: item.height,
+      })),
       {
         "@type": "FAQPage",
         mainEntity: faqs.map((f) => ({
@@ -184,8 +325,8 @@ export default function AiArtImagePromptGeneratorPage() {
 
       <ToolLandingHero
         slug="ai-art-image-prompt-generator"
-        title="AI Art, Grok & 8K Image Prompt Generator"
-        description="Generate structured prompts for Midjourney, Grok Aurora, Flux Pro, and 8K photo restoration & upscaling—or click Random Art Prompt for instant creative ideas."
+        title="Free AI Art & 8K Photo Prompt Generator"
+        description="Generate structured 8K photo prompts for Nano Banana 2.1, ChatGPT, Midjourney, Grok Aurora, Flux Pro, and 8K photo restoration & upscaling—or click Random Art Prompt for instant creative ideas."
         categoryLabel="Visual & Image Studio"
         categoryHref="/tools"
         workspaceId="tool-studio-workspace"
@@ -194,6 +335,113 @@ export default function AiArtImagePromptGeneratorPage() {
           <AiArtImagePromptClient />
         </div>
       </ToolLandingHero>
+
+      {/* Real 8K Photo Prompt-to-Output Visual Gallery */}
+      <section
+        id="real-8k-photo-gallery"
+        aria-labelledby="gallery-8k-title"
+        className="mx-auto max-w-6xl border-t border-slate-200 px-4 py-12 dark:border-slate-800 sm:px-6 lg:px-8"
+      >
+        <div className="mb-8">
+          <p className="text-xs font-extrabold uppercase tracking-widest text-[#4361EE] dark:text-blue-300">
+            REAL 8K PHOTO PROMPT-TO-OUTPUT GALLERY
+          </p>
+          <h2
+            id="gallery-8k-title"
+            className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl"
+          >
+            See real 8K photographic outputs alongside their exact prompts
+          </h2>
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600 dark:text-slate-300">
+            Inspect four studio-grade outputs—portrait, macro product, golden-hour street, and archival 8K restoration—paired with the exact camera, lens, and lighting prompt you can copy right now.
+          </p>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          {PHOTO_GALLERY_8K.map((item) => (
+            <figure
+              key={item.src}
+              className="flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/85"
+            >
+              <div>
+                <div className="overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-950">
+                  <Image
+                    src={item.src}
+                    width={item.width}
+                    height={item.height}
+                    alt={`${item.title} — ${item.caption}`}
+                    sizes="(max-width: 768px) 100vw, 540px"
+                    className="h-auto w-full object-contain"
+                  />
+                </div>
+                <figcaption className="mt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex rounded-full border border-[#5271FF]/35 bg-[#5271FF]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#4058D0] dark:text-blue-300">
+                      {item.badge}
+                    </span>
+                    <CopyPromptButton text={item.prompt} label="Copy 8K Prompt" />
+                  </div>
+                  <h3 className="mt-2 text-lg font-black text-slate-950 dark:text-white">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                    {item.caption}
+                  </p>
+                </figcaption>
+              </div>
+              <pre className="mt-4 max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-6 text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
+                {item.prompt}
+              </pre>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      {/* 10 Copy-Paste 8K Photo Prompt Templates */}
+      <section
+        id="8k-photo-prompt-templates"
+        aria-labelledby="templates-8k-title"
+        className="mx-auto max-w-6xl border-t border-slate-200 px-4 py-12 dark:border-slate-800 sm:px-6 lg:px-8"
+      >
+        <div className="mb-8">
+          <p className="text-xs font-extrabold uppercase tracking-widest text-[#4361EE] dark:text-blue-300">
+            INSTANT 8K CAMERA OPTICS LIBRARY
+          </p>
+          <h2
+            id="templates-8k-title"
+            className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl"
+          >
+            10 Copy-Paste 8K Photo Prompt Templates (Portraits, Products, Street &amp; Restoration)
+          </h2>
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600 dark:text-slate-300">
+            Copy any model-tested 8K photo prompt below directly into Nano Banana 2.1, ChatGPT, Midjourney v6.1, Flux Pro, or your restoration upscaler—no sign-up needed.
+          </p>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          {PHOTO_TEMPLATES_8K.map((tpl) => (
+            <article
+              key={tpl.title}
+              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/85"
+            >
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex rounded-lg bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    {tpl.category}
+                  </span>
+                  <CopyPromptButton text={tpl.prompt} />
+                </div>
+                <h3 className="mt-2.5 text-base font-extrabold text-slate-950 dark:text-white sm:text-lg">
+                  {tpl.title}
+                </h3>
+              </div>
+              <pre className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-6 text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
+                {tpl.prompt}
+              </pre>
+            </article>
+          ))}
+        </div>
+      </section>
 
       <ToolSupportSections
         slug="ai-art-image-prompt-generator"

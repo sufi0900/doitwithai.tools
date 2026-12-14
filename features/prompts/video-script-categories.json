@@ -6,34 +6,34 @@
     "tool": "youtube-title-thumbnail-optimizer",
     "toolName": "YouTube Title & Thumbnail CTR Optimizer",
     "showToolLink": true,
-    "rangeLabel": "Prompts 1\u201311"
+    "rangeLabel": "Prompts 1–11"
   },
   {
     "id": "hooks",
-    "name": "0\u20133s vertical hooks & 0\u201330s long-form retention intros",
+    "name": "0–3s vertical hooks & 0–30s long-form retention intros",
     "intro": "Eliminate 'Hey guys, welcome back' intros. Pair spoken first-3-second scroll-stoppers with on-screen text captions and immediate visual proof of the thumbnail promise.",
     "tool": "short-form-video-script-generator",
     "toolName": "Short-Form Video Hook & Script Builder",
     "showToolLink": true,
-    "rangeLabel": "Prompts 12\u201322"
+    "rangeLabel": "Prompts 12–22"
   },
   {
     "id": "shorts-reels",
-    "name": "YouTube Shorts & Instagram Reels 30s\u201360s retention scripts",
+    "name": "YouTube Shorts & Instagram Reels 30s–60s retention scripts",
     "intro": "Write word-boundary-safe 150-WPM vertical voiceover scripts with 7-second visual pattern interrupts, on-screen captions, and seamless loop endings.",
     "tool": "short-form-video-script-generator",
     "toolName": "Short-Form Video Hook & Script Builder",
     "showToolLink": true,
-    "rangeLabel": "Prompts 23\u201333"
+    "rangeLabel": "Prompts 23–33"
   },
   {
     "id": "tiktok-seo",
     "name": "TikTok search SEO scripts, green-screen breakdowns & captions",
-    "intro": "Index your vertical videos in TikTok Search by placing target keywords in spoken audio (0\u20133s), on-screen text overlays, and searchable captions.",
+    "intro": "Index your vertical videos in TikTok Search by placing target keywords in spoken audio (0–3s), on-screen text overlays, and searchable captions.",
     "tool": "tiktok-script-caption-generator",
     "toolName": "TikTok Script, Hook & Search SEO Studio",
     "showToolLink": true,
-    "rangeLabel": "Prompts 34\u201344"
+    "rangeLabel": "Prompts 34–44"
   },
   {
     "id": "longform-scripts",
@@ -42,7 +42,7 @@
     "tool": "blog-to-video-script",
     "toolName": "Blog to Video Script Studio",
     "showToolLink": true,
-    "rangeLabel": "Prompts 45\u201355"
+    "rangeLabel": "Prompts 45–55"
   },
   {
     "id": "broll-visuals",
@@ -51,7 +51,7 @@
     "tool": "data-to-chart-visual-card-maker",
     "toolName": "AI Data & Stat to Visual Chart Card Maker",
     "showToolLink": true,
-    "rangeLabel": "Prompts 56\u201365"
+    "rangeLabel": "Prompts 56–65"
   },
   {
     "id": "video-seo",
@@ -60,7 +60,7 @@
     "tool": "youtube-transcript-generator",
     "toolName": "YouTube Transcript, Chapters & .SRT Studio",
     "showToolLink": true,
-    "rangeLabel": "Prompts 66\u201375"
+    "rangeLabel": "Prompts 66–75"
   },
   {
     "id": "video-repurposing",
@@ -69,7 +69,7 @@
     "tool": "video-transcript-to-blog",
     "toolName": "YouTube Video Transcript to SEO Blog Studio",
     "showToolLink": true,
-    "rangeLabel": "Prompts 76\u201384"
+    "rangeLabel": "Prompts 76–84"
   },
   {
     "id": "analytics-community",
@@ -78,6 +78,15 @@
     "tool": "social-media-video-thumbnail-grabber",
     "toolName": "4K Video Thumbnail & Storyboard Grabber",
     "showToolLink": true,
-    "rangeLabel": "Prompts 85\u201393"
+    "rangeLabel": "Prompts 85–93"
+  },
+  {
+    "id": "faceless-ai-shorts",
+    "name": "Faceless AI YouTube Shorts, B-Roll Shot Lists & Replay-Loop Scripts",
+    "intro": "Engineer <30% swipe-away hooks, under-25s high-replay scripts, and shot-by-shot faceless B-roll prompts calibrated for YouTube's 2026 Engaged Views and Stayed-to-Watch signals.",
+    "tool": "short-form-video-script-generator",
+    "toolName": "Short-Form Video Hook & Script Builder",
+    "showToolLink": true,
+    "rangeLabel": "Prompts 94–103"
   }
 ]

@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 
 const aiArtSchema = z.object({
   midjourneyPrompt: z.string().trim().min(30).max(800),
+  nanoBananaPrompt: z.string().trim().min(30).max(900),
   grokPrompt: z.string().trim().min(30).max(800),
   restorationPrompt: z.string().trim().min(30).max(800),
   negativePrompt: z.string().trim().min(15).max(400),
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
               {
                 role: "system",
                 content:
-                  "You are a senior AI Visual & Restoration Prompt Engineer. Enrich the user's concept into 4 copy-ready prompts: (1) Midjourney v6.1 & Flux Pro prompt with --ar and --v 6.1 flags, (2) Grok Aurora & Ideogram natural-language prompt, (3) 8K Image Restoration & Upscaling prompt, and (4) Negative prompt tokens.",
+                  "You are a senior AI Visual & Restoration Prompt Engineer. Enrich the user's concept into 5 copy-ready prompts: (1) Midjourney v6.1 & Flux Pro prompt with --ar and --v 6.1 flags, (2) Nano Banana 2.1 / Nano Banana Pro creative-director brief ([SUBJECT] — [COMPOSITION & LENS] — [LIGHTING] — [ENVIRONMENT] — [TECHNICAL SPECS: 4K/8K, exact aspect ratio, zero AI gloss]), (3) Grok Aurora & Ideogram natural-language prompt, (4) 8K Image Restoration & Upscaling prompt, and (5) Negative prompt tokens.",
               },
               {
                 role: "user",
@@ -71,10 +72,16 @@ export async function POST(request: NextRequest) {
         );
 
         const out = res.output_parsed;
-        basePack.cards[0].promptText = out.midjourneyPrompt;
-        basePack.cards[1].promptText = out.grokPrompt;
-        basePack.cards[2].promptText = out.restorationPrompt;
-        basePack.cards[3].promptText = out.negativePrompt;
+        const byId: Record<string, string> = {
+          "midjourney-flux": out.midjourneyPrompt,
+          "nano-banana-pro": out.nanoBananaPrompt,
+          "grok-ideogram": out.grokPrompt,
+          "8k-restoration": out.restorationPrompt,
+          "negative-guardrails": out.negativePrompt,
+        };
+        for (const card of basePack.cards) {
+          if (byId[card.id]) card.promptText = byId[card.id];
+        }
         basePack.negativePrompt = out.negativePrompt;
         return NextResponse.json({ ok: true, pack: basePack });
       } catch {

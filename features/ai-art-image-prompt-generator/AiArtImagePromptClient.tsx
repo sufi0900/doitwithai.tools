@@ -146,7 +146,13 @@ export function generateArtPromptPack(params: {
     ? `, featuring crisp, legible typography reading "${params.exactTextOverlay.trim()}" integrated naturally into the composition`
     : "";
 
+  const nanoBananaTextClause = params.exactTextOverlay.trim()
+    ? ` — Place exact legible headline text reading "${params.exactTextOverlay.trim()}" cleanly integrated with strong contrast`
+    : "";
+
   const midjourneyPrompt = `${subj}${textClause}. Style: ${params.mediumStyle}. Lighting: ${params.lighting}. Camera & Lens: ${params.cameraLens}. Color Palette: ${params.colorPalette}. Ultra-detailed textures, physically accurate materials, 8K resolution --ar ${ar} --v 6.1 --style raw --stylize 250`;
+
+  const nanoBananaPrompt = `[SUBJECT]: ${subj}${nanoBananaTextClause} — [COMPOSITION & LENS]: Framed with ${params.cameraLens}, authentic depth separation and sharp focal plane — [LIGHTING]: ${params.lighting}, natural dynamic range without harsh clipping — [ENVIRONMENT]: ${params.mediumStyle} grounded in cohesive ${params.colorPalette} tones — [TECHNICAL SPECS]: Native 4K/8K photographic clarity, ${ar} aspect ratio, crisp micro-textures, zero AI gloss, zero plastic airbrushed skin.`;
 
   const grokFluxPrompt = `Create a ${params.mediumStyle.toLowerCase()} image (${ar} aspect ratio) of ${subj}${textClause}. Illuminate the scene with ${params.lighting.toLowerCase()}, captured on a ${params.cameraLens.toLowerCase()}. Use a cohesive color palette of ${params.colorPalette.toLowerCase()} with tack-sharp focal clarity and natural micro-contrast.`;
 
@@ -167,8 +173,18 @@ export function generateArtPromptPack(params: {
         "Paste directly into Midjourney (/imagine) or Flux.1 Pro. Includes --ar, --v 6.1, and --style raw flags.",
     },
     {
+      id: "nano-banana-pro",
+      title: "2. Nano Banana 2.1 / Nano Banana Pro Brief (Photoreal + Text)",
+      engineBadge: "Nano Banana 2.1 · Nano Banana Pro · ChatGPT 4o",
+      topBorder: "border-t-cyan-400",
+      badgeClasses: "border-cyan-400/50 bg-cyan-500/20 text-cyan-100",
+      promptText: nanoBananaPrompt,
+      usageTip:
+        "Structured creative-director brief built for Nano Banana 2.1 (Thinking Mode ON), Nano Banana Pro, and ChatGPT photorealistic rendering.",
+    },
+    {
       id: "grok-ideogram",
-      title: "2. Grok Aurora & Ideogram 2.0 Prompt (Natural Language + Text)",
+      title: "3. Grok Aurora & Ideogram 2.0 Prompt (Natural Language + Text)",
       engineBadge: "Grok Aurora · Ideogram 2.0 · DALL·E 3",
       topBorder: "border-t-sky-400",
       badgeClasses: "border-sky-400/50 bg-sky-500/20 text-sky-100",
@@ -178,7 +194,7 @@ export function generateArtPromptPack(params: {
     },
     {
       id: "8k-restoration",
-      title: "3. 8K Image Restoration, De-Blurring & Upscaling Prompt",
+      title: "4. 8K Image Restoration, De-Blurring & Upscaling Prompt",
       engineBadge: "8K Upscaling · Magnific · Topaz · SDXL",
       topBorder: "border-t-emerald-400",
       badgeClasses: "border-emerald-400/50 bg-emerald-500/20 text-emerald-100",
@@ -188,7 +204,7 @@ export function generateArtPromptPack(params: {
     },
     {
       id: "negative-guardrails",
-      title: "4. Universal Negative Prompt & Quality Guardrails",
+      title: "5. Universal Negative Prompt & Quality Guardrails",
       engineBadge: "Artifact Prevention · --no Flag",
       topBorder: "border-t-amber-400",
       badgeClasses: "border-amber-400/50 bg-amber-500/20 text-amber-100",
@@ -301,7 +317,7 @@ export default function AiArtImagePromptClient() {
         }),
       );
       setRevision((r) => r + 1);
-      setStatus("Generated Midjourney, Grok, Flux & 8K Restoration prompts.");
+      setStatus("Generated Nano Banana 2.1, Midjourney, Grok, Flux & 8K Restoration prompts.");
     } finally {
       setBusy(false);
     }
@@ -380,7 +396,7 @@ export default function AiArtImagePromptClient() {
       .map((c) => `${c.title}\n${c.promptText}`)
       .join("\n\n");
     navigator.clipboard.writeText(text);
-    setStatus("Copied all 4 art & 8K upscaling prompts to clipboard.");
+    setStatus("Copied all 5 art, Nano Banana 2.1 & 8K upscaling prompts to clipboard.");
   }
 
   return (
@@ -610,10 +626,10 @@ export default function AiArtImagePromptClient() {
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-gradient-to-r from-slate-900/95 via-[#0c1631] to-slate-900/95 p-5 shadow-xl">
           <div>
             <span className="inline-flex items-center rounded-full border border-pink-400/35 bg-pink-500/15 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-pink-300">
-              Midjourney v6.1 · Grok Aurora · Flux.1 · 8K Upscaling
+              Nano Banana 2.1 · Midjourney v6.1 · Grok Aurora · Flux.1 · 8K Upscaling
             </span>
             <h3 className="mt-1.5 text-xl font-black text-slate-900 dark:text-white">
-              4 Copy-Ready Art, Grok &amp; 8K Restoration Prompts
+              5 Copy-Ready 8K Photo, Nano Banana 2.1 &amp; Art Prompts
             </h3>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -623,7 +639,7 @@ export default function AiArtImagePromptClient() {
               className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/20 bg-slate-50 dark:bg-slate-900 px-4 py-2 text-xs font-bold text-slate-900 dark:text-white hover:border-blue-400/50"
             >
               <Copy className="h-4 w-4 text-blue-300" />
-              Copy All 4 Prompts
+              Copy All 5 Prompts
             </button>
             <button
               type="button"

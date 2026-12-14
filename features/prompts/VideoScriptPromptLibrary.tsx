@@ -100,10 +100,10 @@ export default function VideoScriptPromptLibrary() {
     const href = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = href;
-    a.download = "93-youtube-shorts-reels-tiktok-script-prompts.txt";
+    a.download = "103-youtube-shorts-reels-tiktok-script-prompts.txt";
     a.click();
     URL.revokeObjectURL(href);
-    setNotice("Downloaded all 93 video & Shorts prompts with your brief.");
+    setNotice("Downloaded all 103 video & Shorts prompts with your brief.");
   }
 
   return (
@@ -113,7 +113,7 @@ export default function VideoScriptPromptLibrary() {
       aria-labelledby="video-library-title"
     >
       <h2 id="video-library-title" className="text-3xl font-bold">
-        93 YouTube, Shorts, Reels &amp; TikTok prompts by production stage
+        103 YouTube, Shorts, Reels &amp; TikTok prompts by production stage
       </h2>
       <p className="mt-4 text-lg leading-8 text-slate-600 dark:text-slate-300">
         Select the production workflow you need—from Title &amp; Thumbnail
@@ -157,11 +157,11 @@ export default function VideoScriptPromptLibrary() {
         aria-labelledby="video-brief-title"
       >
         <h3 id="video-brief-title" className="text-xl font-bold">
-          Customize the shared video brief (Updates all 93 prompts)
+          Customize the shared video brief (Updates all 103 prompts)
         </h3>
         <p className="mt-3 text-base leading-8">
           Enter your video topic, target viewer, and format below to pre-fill
-          all 93 prompts automatically. You can also paste specific transcript
+          all 103 prompts automatically. You can also paste specific transcript
           segments, competitor titles, or outlines inside any individual card.
         </p>
         <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-3">
@@ -211,7 +211,7 @@ export default function VideoScriptPromptLibrary() {
                   "45-second YouTube Short / TikTok + 9-minute over-the-shoulder YouTube walkthrough",
               });
               setCopied("");
-              setNotice("Loaded sample video production brief across all 93 prompts.");
+              setNotice("Loaded sample video production brief across all 103 prompts.");
             }}
           >
             Try an example brief
@@ -228,7 +228,7 @@ export default function VideoScriptPromptLibrary() {
             Clear all inputs
           </button>
           <button className={button} onClick={download}>
-            Download all 93 prompts (.TXT)
+            Download all 103 prompts (.TXT)
           </button>
         </div>
       </section>
@@ -252,7 +252,7 @@ export default function VideoScriptPromptLibrary() {
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
-            <option value="all">All 9 workflows (93 prompts)</option>
+            <option value="all">All 10 workflows (103 prompts)</option>
             {categories.map((c) => (
               <option value={c.id} key={c.id}>
                 {c.name} ({c.rangeLabel})
@@ -268,7 +268,7 @@ export default function VideoScriptPromptLibrary() {
         className="mb-4 text-sm leading-7 text-blue-800 dark:text-blue-200"
       >
         {notice ||
-          `${shown.length} of 93 prompts shown. Click any prompt card to customize, copy, or open it in ChatGPT.`}
+          `${shown.length} of 103 prompts shown. Click any prompt card to customize, copy, or open it in ChatGPT.`}
       </p>
 
       <textarea

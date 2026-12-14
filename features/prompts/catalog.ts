@@ -273,9 +273,9 @@ export const promptPreviews: PromptPreview[] = [
   {
     id: "youtube-video-scripts",
     category: "content",
-    title: "93 YouTube, Shorts, Reels & TikTok script prompts",
+    title: "103 YouTube, Shorts, Reels & TikTok script prompts",
     description:
-      "Nine production workflows for Title + Thumbnail CTR packaging, 0–3s visual hooks, 150-WPM teleprompter scripts, TikTok Search SEO, B-roll shot lists, and Transcript-to-Blog repurposing.",
+      "Ten production workflows for Title + Thumbnail CTR packaging, YouTube Shorts scripts, faceless Shorts B-roll storyboards, 0–3s visual hooks, 150-WPM teleprompter scripts, TikTok Search SEO, and Transcript-to-Blog repurposing.",
     outcome: "A high-retention video script, hook pack & packaging brief",
     tags: [
       "YouTube scripts",

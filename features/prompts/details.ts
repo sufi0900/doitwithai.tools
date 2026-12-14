@@ -307,18 +307,18 @@ export const promptDetails: Record<string, PromptDetail> = {
   "youtube-video-scripts": {
     slug: "youtube-shorts-video-script-prompts",
     ready: true,
-    publishedAt: "2026-11-01",
-    promptCount: 93,
-    title: "93 AI Prompts for YouTube Scripts, Shorts, Reels & TikTok Hooks",
+    publishedAt: "2026-12-15",
+    promptCount: 103,
+    title: "103 AI Prompts for YouTube Scripts, Shorts, Reels & TikTok Hooks",
     description:
-      "Use 93 copy-paste AI prompts for YouTube scripts, Title and Thumbnail packaging, 0–3s Shorts/Reels/TikTok hooks, 150-WPM teleprompter voiceovers, and video SEO.",
+      "Use 103 copy-paste AI prompts for YouTube scripts, YouTube Shorts scripts, faceless Shorts storyboards, Title and Thumbnail packaging, 0–3s Shorts/Reels/TikTok hooks, 150-WPM teleprompter voiceovers, and video SEO.",
     overview:
-      "Design high-CTR title and thumbnail pairs, script 0–3s scroll-stopping hooks, pace 150-WPM teleprompter voiceovers, and convert video transcripts into SEO articles.",
+      "Design high-CTR title and thumbnail pairs, script faceless Shorts with shot-by-shot B-roll lists, engineer <30% swipe-away 0–3s hooks, pace 150-WPM teleprompter voiceovers, and convert video transcripts into SEO articles.",
     cover: {
       src: "/prompts/youtube-shorts-video-script-prompts-hero-v2.webp",
       width: 1600,
       height: 900,
-      alt: "93 AI prompts for YouTube scripts, Shorts, Reels, and TikTok hooks beside an interactive teleprompter workbench.",
+      alt: "103 AI prompts for YouTube scripts, Shorts, Reels, and TikTok hooks beside an interactive teleprompter workbench.",
     },
     example: {
       Topic: "How to turn 1 blog post into 5 visual assets in 20 minutes",
