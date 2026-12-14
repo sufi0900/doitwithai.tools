@@ -488,7 +488,9 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
   const siteArticlesCount = articleCount?.siteId === (activeSite?.id ?? null) ? articleCount.count : 0;
   const maxArticles = ARTICLE_LIMITS[studio.planTier];
   const isHubOrOnboarding =
-    pathname === "/studio" || pathname.startsWith("/studio/onboarding");
+    pathname === "/studio" ||
+    pathname.startsWith("/studio/onboarding") ||
+    pathname.startsWith("/studio/checkout");
 
   const currentNavItem = SIDEBAR_ITEMS.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
