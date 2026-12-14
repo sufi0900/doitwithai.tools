@@ -131,10 +131,11 @@ function errorText(e: unknown) {
     : "Something went wrong. Please try again.";
 }
 
-export default function WriterWorkspace({ documentNavigation, articleSwitcher, repurposeActions, standaloneEntry, newArticleTopic, initialProject, initialJob, studioWorkspaceSite, studioWorkspaceSites = [] }: {
+export default function WriterWorkspace({ documentNavigation, articleSwitcher, repurposeActions, primaryPublishAction, standaloneEntry, newArticleTopic, initialProject, initialJob, studioWorkspaceSite, studioWorkspaceSites = [] }: {
   documentNavigation?: React.ReactNode;
   articleSwitcher?: React.ReactNode;
   repurposeActions?: React.ReactNode;
+  primaryPublishAction?: React.ReactNode;
   standaloneEntry?: { id: string; generate: boolean; cloudSaved?: boolean };
   newArticleTopic?: string;
   initialProject?: Project;
@@ -1278,6 +1279,7 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         <Sparkles size={16} /> <span>Article AI</span>
       </button>
       <WriterMenu label={<><FileDown size={15} /><span className={styles.actionText}>Export</span><ChevronDown size={12} /></>}>
+        <button type="button" onClick={openPublishingKit}><Download size={14} /> Publishing Kit (All Assets &amp; Copy)</button>
         {articleDownloads.map(({ id: format, label }) => <button key={format} type="button" disabled={!report.words || Boolean(exportBusy)}
           onClick={() => void handleQuickExport(format)}><FileDown size={14} /> Download {label}</button>)}
         <button type="button" disabled={!report.words} onClick={() => void copyArticleHtml()}><ClipboardCopy size={14} /> Copy Clean HTML</button>
@@ -1289,9 +1291,11 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
           if (requireAccount("send your article to a webhook")) setWebhookOpen(true);
         }}><Upload size={14} /> Send to Webhook</button>
       </WriterMenu>
-      <button type="button" className={styles.publishingAction} title="Publishing kit" aria-label="Publishing kit" onClick={openPublishingKit}>
-        <Download size={15} /><span>Publishing Kit</span>
-      </button>
+      {primaryPublishAction ?? (
+        <button type="button" className={styles.publishingAction} title="Publishing kit" aria-label="Publishing kit" onClick={openPublishingKit}>
+          <Download size={15} /><span>Publishing Kit</span>
+        </button>
+      )}
       {workspaceMode === "editor" && <button type="button" className={styles.focusAction} aria-label="Focus mode" title="Focus mode (Ctrl/⌘ + \)" aria-pressed={focus}
         onClick={toggleFocus}><Focus size={16} /></button>}
       <WriterMenu label={<><MoreHorizontal size={17} /><span className={styles.srOnly}>More article actions</span></>}>
