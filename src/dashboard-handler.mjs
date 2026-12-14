@@ -1,7 +1,20 @@
 import { accountIdPattern } from "./live-accounts.mjs";
 import { buildOverview } from "./demo-data.mjs";
 
-const allowedAssets = new Set(["/", "/dashboard.css", "/dashboard.mjs", "/telemetry-breakdown.css", "/telemetry-breakdown.mjs", "/monetization-control.css", "/monetization-control.mjs"]);
+const allowedAssets = new Set([
+  "/",
+  "/dashboard.css",
+  "/dashboard.mjs",
+  "/telemetry-breakdown.css",
+  "/telemetry-breakdown.mjs",
+  "/monetization-control.css",
+  "/monetization-control.mjs",
+  "/founder-hub.css",
+  "/founder-hub.mjs",
+  "/founder-hub/core.json",
+  "/founder-hub/workbook-core.json",
+  "/founder-hub/workbook-large.json",
+]);
 const allowedDays = new Set(["7", "14", "30"]);
 const headers = {
   "Cache-Control": "private, no-store",

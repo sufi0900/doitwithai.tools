@@ -16,6 +16,10 @@ export default function Dashboard() {
           <a href="/#accounts" data-nav="accounts"><span className="nav-icon accounts-icon" aria-hidden="true"></span>Accounts</a>
           <a href="/#monetization" data-nav="monetization"><span className="nav-icon api-icon" aria-hidden="true"></span>Monetization &amp; Keys</a>
         </nav>
+        <div className="rail-section-label">Founder &amp; Docs</div>
+        <nav aria-label="Founder Documentation">
+          <a href="/#founder-hub" data-nav="founder-hub"><span className="nav-icon overview-icon" aria-hidden="true"></span>Founder Hub</a>
+        </nav>
         <div className="rail-footer">
           <span className="owner-mark" aria-hidden="true">SM</span>
           <span><strong>Owner Console</strong><small>Zero-Trust Access</small></span>
@@ -631,6 +635,10 @@ export default function Dashboard() {
                 <div id="monetization-domain-watch"></div>
               </section>
             </div>
+          </section>
+
+          <section id="founder-hub" className="view" aria-labelledby="page-title" hidden>
+            <div id="founder-hub-root"></div>
           </section>
 
           <section id="account-page" className="view account-page" aria-labelledby="page-title" hidden></section>

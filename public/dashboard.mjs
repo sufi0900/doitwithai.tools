@@ -10,6 +10,7 @@ const descriptions = {
   tools: ["Public Tools", "Public Pool free tools usage, recorded runs, and Public AI Agent activity."],
   accounts: ["Accounts", "Search users, compare workspace activity, and inspect websites, brand profiles, articles, and social posts."],
   monetization: ["Monetization & AI Keys", "Free vs. Paid tiers, 1-click user plan overrides, quota adjustments, and encrypted AI key pools."],
+  "founder-hub": ["Founder Hub", "Chronological sprint archive, flashbacks & memories, architectural decisions, blueprints, and SEO workbooks."],
 };
 const minuteTime = new Intl.DateTimeFormat("en", {
   hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Karachi",
@@ -1849,6 +1850,7 @@ function showView() {
       if (live) renderLiveTools();
       else renderTools();
     }
+    window.dispatchEvent(new CustomEvent("studio-admin:view", { detail: { view: activeView } }));
   }
 }
 

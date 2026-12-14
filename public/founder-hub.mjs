@@ -1,0 +1,807 @@
+const ROOT_ID = "founder-hub-root";
+
+const state = {
+  core: null,
+  corePromise: null,
+  wbCore: null,
+  wbCorePromise: null,
+  wbLarge: null,
+  wbLargePromise: null,
+  activeSubtab: "overview",
+  sprintQuery: "",
+  sprintCategory: "all",
+  memoryQuery: "",
+  memoryCategory: "all",
+  blueprintTab: "grandBlogWriter",
+  wbSheetKey: "",
+  wbQuery: "",
+  wbPage: 1,
+};
+
+const WORKBOOK_PAGE_SIZE = 50;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+function pill(text, tone = "default") {
+  const cls =
+    tone === "brand"
+      ? "fh-pill fh-pill-brand"
+      : tone === "emerald"
+        ? "fh-pill fh-pill-emerald"
+        : tone === "amber"
+          ? "fh-pill fh-pill-amber"
+          : tone === "violet"
+            ? "fh-pill fh-pill-violet"
+            : "fh-pill";
+  return el("span", cls, text);
+}
+
+function makeTable(headers, rows, emptyText = "No records match your filters.") {
+  if (!rows || !rows.length) {
+    return el("p", "fh-muted", emptyText);
+  }
+  const wrap = el("div", "fh-table-wrap");
+  const table = el("table", "fh-table");
+  const thead = table.createTHead();
+  const hrow = thead.insertRow();
+  for (const h of headers) {
+    const th = el("th", undefined, h);
+    th.scope = "col";
+    hrow.append(th);
+  }
+  const tbody = table.createTBody();
+  for (const row of rows) {
+    const tr = tbody.insertRow();
+    row.forEach((cell) => {
+      const td = tr.insertCell();
+      if (cell instanceof Node) td.append(cell);
+      else td.textContent = cell === undefined || cell === null ? "" : String(cell);
+    });
+  }
+  wrap.append(table);
+  return wrap;
+}
+
+async function fetchJson(url) {
+  const res = await fetch(url, { credentials: "same-origin" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+function ensureCoreLoaded() {
+  if (state.core) return Promise.resolve(state.core);
+  if (state.corePromise) return state.corePromise;
+  state.corePromise = fetchJson("/founder-hub/core.json")
+    .then((data) => {
+      state.core = data;
+      render();
+      return data;
+    })
+    .catch((err) => {
+      state.corePromise = null;
+      const root = document.getElementById(ROOT_ID);
+      if (root) {
+        const panel = el("section", "fh-panel");
+        panel.append(
+          el("h3", undefined, "Unable to load Founder Hub archive"),
+          el("p", "fh-muted", err?.message || "Fetch error"),
+        );
+        const retry = el("button", "fh-btn fh-btn-primary", "Retry");
+        retry.type = "button";
+        retry.addEventListener("click", () => {
+          void ensureCoreLoaded();
+        });
+        panel.append(retry);
+        root.replaceChildren(panel);
+      }
+      return null;
+    });
+  return state.corePromise;
+}
+
+function ensureWorkbookCoreLoaded() {
+  if (state.wbCore) return Promise.resolve(state.wbCore);
+  if (state.wbCorePromise) return state.wbCorePromise;
+  state.wbCorePromise = fetchJson("/founder-hub/workbook-core.json")
+    .then((data) => {
+      state.wbCore = data;
+      render();
+      return data;
+    })
+    .catch(() => {
+      state.wbCorePromise = null;
+      render();
+      return null;
+    });
+  return state.wbCorePromise;
+}
+
+function ensureWorkbookLargeLoaded() {
+  if (state.wbLarge) return Promise.resolve(state.wbLarge);
+  if (state.wbLargePromise) return state.wbLargePromise;
+  state.wbLargePromise = fetchJson("/founder-hub/workbook-large.json")
+    .then((data) => {
+      state.wbLarge = data;
+      render();
+      return data;
+    })
+    .catch(() => {
+      state.wbLargePromise = null;
+      render();
+      return null;
+    });
+  render();
+  return state.wbLargePromise;
+}
+
+function buildNormalizedWorkbookSheets() {
+  const sheets = [];
+  if (state.wbCore?.sheets) {
+    for (const [name, value] of Object.entries(state.wbCore.sheets)) {
+      if (Array.isArray(value?.headers) && Array.isArray(value?.rows)) {
+        sheets.push({ key: `core:${name}`, label: `${name} (${value.rows.length})`, data: value });
+      } else if (value && typeof value === "object") {
+        for (const [subName, subVal] of Object.entries(value)) {
+          if (Array.isArray(subVal?.headers) && Array.isArray(subVal?.rows)) {
+            sheets.push({
+              key: `core:${name}:${subName}`,
+              label: `${name} · ${subName} (${subVal.rows.length})`,
+              data: subVal,
+            });
+          }
+        }
+      }
+    }
+  }
+  if (state.wbLarge) {
+    const src = state.wbLarge.sheets && typeof state.wbLarge.sheets === "object" ? state.wbLarge.sheets : state.wbLarge;
+    for (const [name, value] of Object.entries(src)) {
+      if (Array.isArray(value?.headers) && Array.isArray(value?.rows)) {
+        sheets.push({ key: `large:${name}`, label: `[SEMrush Large] ${name} (${value.rows.length})`, data: value });
+      }
+    }
+  }
+  return sheets;
+}
+
+function renderOverviewTab(core) {
+  const frag = document.createDocumentFragment();
+  const meta = core.meta || {};
+
+  // Hero Summary
+  const hero = el("section", "fh-hero");
+  const top = el("div", "fh-hero-top");
+  top.append(el("h2", undefined, meta.title || "Founder Hub · Chronological Archive"));
+  const badges = el("div", "fh-badges");
+  badges.append(
+    pill(`Last Updated: ${meta.lastUpdated || core.exportedAt || "2026-12-14"}`, "emerald"),
+    pill("Zero-Trust Admin Hosted", "brand"),
+  );
+  top.append(badges);
+  hero.append(top, el("p", undefined, meta.subtitle || ""));
+  frag.append(hero);
+
+  // KPI Grid
+  const kpiList = [...(meta.kpis || []), ...(core.kpis || [])];
+  if (kpiList.length) {
+    const kpiGrid = el("div", "fh-kpi-grid");
+    for (const k of kpiList.slice(0, 8)) {
+      const card = el("div", "fh-kpi-card");
+      card.append(
+        el("span", "fh-kpi-label", k.label || ""),
+        el("span", "fh-kpi-value", k.value || ""),
+        el("span", "fh-kpi-note", k.note || k.detail || ""),
+      );
+      kpiGrid.append(card);
+    }
+    frag.append(kpiGrid);
+  }
+
+  // Startup Credits Roadmap
+  if (Array.isArray(core.startupCreditsRoadmap) && core.startupCreditsRoadmap.length) {
+    const credPanel = el("section", "fh-panel");
+    const head = el("div", "fh-panel-head");
+    const hWrap = el("div");
+    hWrap.append(
+      el("h3", undefined, "Startup Credits Roadmap (Solo Pre-Revenue Founder)"),
+      el("p", undefined, "Sequenced cloud/AI/analytics credits anchored on founder@doitwithai.tools."),
+    );
+    head.append(hWrap, pill("Target ~$68,200+ Credits", "amber"));
+    credPanel.append(head);
+
+    const grid = el("div", "fh-credits-grid");
+    for (const item of core.startupCreditsRoadmap) {
+      const card = el("div", "fh-card");
+      const chead = el("div", "fh-card-head");
+      chead.append(el("h4", "fh-card-title", item.program), pill(item.creditValue, "emerald"));
+      const subBadges = el("div", "fh-badges");
+      subBadges.append(pill(item.step, "brand"), pill(item.status));
+      card.append(chead, subBadges, el("p", "fh-card-text", item.notes));
+      grid.append(card);
+    }
+    credPanel.append(grid);
+    frag.append(credPanel);
+  }
+
+  // Sprints 20–43 Timeline
+  const sprintPanel = el("section", "fh-panel");
+  const spHead = el("div", "fh-panel-head");
+  const spTitleWrap = el("div");
+  spTitleWrap.append(
+    el("h3", undefined, "Chronological Dec 2026 Sprints (Sprints 20–43)"),
+    el("p", undefined, "Newest first — audited directly against production-cloudflare & Admin Studio commits."),
+  );
+  spHead.append(spTitleWrap);
+  sprintPanel.append(spHead);
+
+  const allSprints = Array.isArray(core.dec2026Sprints) ? core.dec2026Sprints : [];
+  const categories = ["all", ...new Set(allSprints.map((s) => s.category).filter(Boolean))];
+
+  const toolbar = el("div", "fh-toolbar");
+  const searchInput = el("input", "fh-input");
+  searchInput.type = "search";
+  searchInput.placeholder = "Filter sprints by keyword, commit, or file…";
+  searchInput.value = state.sprintQuery;
+  searchInput.addEventListener("input", () => {
+    state.sprintQuery = searchInput.value;
+    renderSprintList();
+  });
+
+  const catSelect = el("select", "fh-select");
+  catSelect.setAttribute("aria-label", "Filter sprint category");
+  for (const cat of categories) {
+    const opt = el("option", undefined, cat === "all" ? "All categories" : cat);
+    opt.value = cat;
+    if (cat === state.sprintCategory) opt.selected = true;
+    catSelect.append(opt);
+  }
+  catSelect.addEventListener("change", () => {
+    state.sprintCategory = catSelect.value;
+    renderSprintList();
+  });
+
+  const sprintCountPill = pill("", "brand");
+  toolbar.append(searchInput, catSelect, sprintCountPill);
+  sprintPanel.append(toolbar);
+
+  const sprintListContainer = el("div", "fh-cards-stack");
+  sprintPanel.append(sprintListContainer);
+
+  function renderSprintList() {
+    const q = state.sprintQuery.trim().toLowerCase();
+    const filtered = allSprints.filter((sp) => {
+      if (state.sprintCategory !== "all" && sp.category !== state.sprintCategory) return false;
+      if (!q) return true;
+      return JSON.stringify(sp).toLowerCase().includes(q);
+    });
+    sprintCountPill.textContent = `${filtered.length} / ${allSprints.length} sprints`;
+    if (!filtered.length) {
+      sprintListContainer.replaceChildren(el("p", "fh-muted", "No sprints match your search filter."));
+      return;
+    }
+    const cards = filtered.map((sp) => {
+      const card = el("article", "fh-card");
+      const chead = el("div", "fh-card-head");
+      const left = el("div");
+      left.append(el("h4", "fh-card-title", `Sprint ${sp.sprintNumber} · ${sp.title}`));
+      const right = el("div", "fh-badges");
+      right.append(pill(sp.date), pill(sp.category, "brand"), pill(sp.status || "Completed & Live", "emerald"));
+      chead.append(left, right);
+      card.append(chead, el("p", "fh-card-text", sp.summary || ""));
+
+      if (Array.isArray(sp.highlights) && sp.highlights.length) {
+        const ul = el("ul", "fh-list");
+        for (const h of sp.highlights) ul.append(el("li", undefined, h));
+        card.append(ul);
+      }
+
+      if ((sp.commits && sp.commits.length) || (sp.filesTouched && sp.filesTouched.length)) {
+        const det = el("details", "fh-details");
+        det.append(el("summary", undefined, `Commits (${sp.commits?.length || 0}) & Files Touched (${sp.filesTouched?.length || 0})`));
+        const body = el("div", "fh-details-body");
+        if (sp.commits?.length) {
+          const row = el("div", "fh-chip-row");
+          for (const c of sp.commits) row.append(el("code", "fh-code-chip", c));
+          body.append(row);
+        }
+        if (sp.filesTouched?.length) {
+          const row = el("div", "fh-chip-row");
+          for (const f of sp.filesTouched) row.append(el("code", "fh-code-chip", f));
+          body.append(row);
+        }
+        det.append(body);
+        card.append(det);
+      }
+      return card;
+    });
+    sprintListContainer.replaceChildren(...cards);
+  }
+
+  renderSprintList();
+  frag.append(sprintPanel);
+
+  // Key Architectural Decisions Table
+  if (Array.isArray(core.dec2026Decisions) && core.dec2026Decisions.length) {
+    const decPanel = el("section", "fh-panel");
+    const dHead = el("div", "fh-panel-head");
+    const dw = el("div");
+    dw.append(
+      el("h3", undefined, "Key Architectural & Product Decisions"),
+      el("p", undefined, "Locked engineering standards and billing/publishing decisions."),
+    );
+    dHead.append(dw, pill(`${core.dec2026Decisions.length} Decisions`, "violet"));
+    decPanel.append(
+      dHead,
+      makeTable(
+        ["Date", "Area", "Decision", "Rationale"],
+        core.dec2026Decisions.map((d) => [d.date, d.area, d.decision, d.rationale]),
+      ),
+    );
+    frag.append(decPanel);
+  }
+
+  return frag;
+}
+
+function renderFlashbacksTab(core) {
+  const frag = document.createDocumentFragment();
+  const panel = el("section", "fh-panel");
+  const head = el("div", "fh-panel-head");
+  const hw = el("div");
+  hw.append(
+    el("h3", undefined, "Flashbacks & Engineering Memories (Sprints 1–43)"),
+    el("p", undefined, "Complete chronological changelog preserving Founder requests, AI blueprints, and commits."),
+  );
+  const countPill = pill("", "brand");
+  head.append(hw, countPill);
+  panel.append(head);
+
+  const items = Array.isArray(core.changelog) ? core.changelog : [];
+  const cats = ["all", ...new Set(items.map((x) => x.category).filter(Boolean))];
+
+  const toolbar = el("div", "fh-toolbar");
+  const search = el("input", "fh-input");
+  search.type = "search";
+  search.placeholder = "Search flashbacks, files, prompts, or decisions…";
+  search.value = state.memoryQuery;
+  search.addEventListener("input", () => {
+    state.memoryQuery = search.value;
+    renderMemoryCards();
+  });
+  toolbar.append(search);
+  panel.append(toolbar);
+
+  const catRow = el("div", "fh-filter-pills");
+  for (const cat of cats) {
+    const btn = el("button", "fh-filter-pill" + (state.memoryCategory === cat ? " active" : ""), cat === "all" ? "All" : cat);
+    btn.type = "button";
+    btn.addEventListener("click", () => {
+      state.memoryCategory = cat;
+      catRow.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderMemoryCards();
+    });
+    catRow.append(btn);
+  }
+  panel.append(catRow);
+
+  const stack = el("div", "fh-cards-stack");
+  panel.append(stack);
+
+  function renderMemoryCards() {
+    const q = state.memoryQuery.trim().toLowerCase();
+    const filtered = items.filter((entry) => {
+      if (state.memoryCategory !== "all" && entry.category !== state.memoryCategory) return false;
+      if (!q) return true;
+      return JSON.stringify(entry).toLowerCase().includes(q);
+    });
+    countPill.textContent = `${filtered.length} / ${items.length} entries`;
+    if (!filtered.length) {
+      stack.replaceChildren(el("p", "fh-muted", "No flashback entries match your filter."));
+      return;
+    }
+    const cards = filtered.map((entry) => {
+      const card = el("article", "fh-card");
+      const chead = el("div", "fh-card-head");
+      const left = el("div");
+      left.append(el("h4", "fh-card-title", `Sprint ${entry.sprintNumber} · ${entry.title}`));
+      const right = el("div", "fh-badges");
+      right.append(pill(entry.date), pill(entry.category, "brand"), pill(entry.status || "Completed & Live", "emerald"));
+      chead.append(left, right);
+      card.append(chead);
+
+      const reqP = el("p", "fh-card-text");
+      reqP.append(el("strong", undefined, "Founder Request: "), document.createTextNode(entry.founderRequestSummary || ""));
+      const bpP = el("p", "fh-card-text");
+      bpP.append(el("strong", undefined, "AI Blueprint: "), document.createTextNode(entry.aiStrategicBlueprint || ""));
+      card.append(reqP, bpP);
+
+      const det = el("details", "fh-details");
+      det.append(el("summary", undefined, "Implementation Details, Commits & Files"));
+      const dbody = el("div", "fh-details-body");
+      if (entry.aiImplementationDetails?.length) {
+        const ul = el("ul", "fh-list");
+        for (const d of entry.aiImplementationDetails) ul.append(el("li", undefined, d));
+        dbody.append(ul);
+      }
+      if (entry.commits?.length || entry.filesTouched?.length) {
+        const row = el("div", "fh-chip-row");
+        for (const c of entry.commits || []) row.append(el("code", "fh-code-chip", `commit: ${c}`));
+        for (const f of entry.filesTouched || []) row.append(el("code", "fh-code-chip", f));
+        dbody.append(row);
+      }
+      if (entry.blogPostDraftMarkdown) {
+        const copyBtn = el("button", "fh-btn", "Copy Markdown Draft");
+        copyBtn.type = "button";
+        copyBtn.addEventListener("click", () => {
+          void navigator.clipboard?.writeText(entry.blogPostDraftMarkdown);
+          copyBtn.textContent = "Copied ✓";
+          setTimeout(() => {
+            copyBtn.textContent = "Copy Markdown Draft";
+          }, 1600);
+        });
+        dbody.append(copyBtn);
+      }
+      det.append(dbody);
+      card.append(det);
+      return card;
+    });
+    stack.replaceChildren(...cards);
+  }
+
+  renderMemoryCards();
+  frag.append(panel);
+  return frag;
+}
+
+function renderBlueprintsTab(core) {
+  const frag = document.createDocumentFragment();
+  const bpPanel = el("section", "fh-panel");
+  const bp = core.blueprints || {};
+
+  const switcher = el("div", "fh-filter-pills");
+  const bpTabs = [
+    ["grandBlogWriter", "Grand Blog Writer Blueprint"],
+    ["websiteBuilderV6", "Website Builder V6 Archive"],
+    ["apexCwv", "Apex CWV & Autonomous Agents"],
+    ["writerOptimizationSeries", "Writer Optimization Series"],
+    ["ecosystemVision", "VoxFolio / ContentGrit Vision"],
+  ];
+  for (const [id, label] of bpTabs) {
+    const btn = el("button", "fh-filter-pill" + (state.blueprintTab === id ? " active" : ""), label);
+    btn.type = "button";
+    btn.addEventListener("click", () => {
+      state.blueprintTab = id;
+      render();
+    });
+    switcher.append(btn);
+  }
+  bpPanel.append(switcher);
+
+  if (state.blueprintTab === "grandBlogWriter" && bp.grandBlogWriter) {
+    const g = bp.grandBlogWriter;
+    bpPanel.append(
+      el("h3", undefined, g.summary?.title || "Grand Blog Writer Blueprint"),
+      el("p", "fh-card-text", g.summary?.mission || ""),
+      makeTable(
+        ["Phase", "Title", "Status", "Key Focus"],
+        (g.phases || []).map((p) => [p.phaseNumber ?? p.phase ?? "-", p.title || p.name || "", p.status || "Done", p.goal || p.summary || ""]),
+      ),
+      makeTable(
+        ["Template ID", "Name", "Category", "Use Case"],
+        (g.templates25 || []).map((t) => [t.id || "", t.name || t.title || "", t.category || "", t.useCase || t.description || ""]),
+      ),
+    );
+  } else if (state.blueprintTab === "websiteBuilderV6" && bp.websiteBuilderV6) {
+    const w = bp.websiteBuilderV6;
+    bpPanel.append(
+      el("h3", undefined, w.meta?.title || "AI Website Builder V6 Blueprint (Archived in branch archive/website-builder-v1)"),
+      el("p", "fh-card-text", w.meta?.subtitle || ""),
+      makeTable(
+        ["Phase", "Title", "Status", "Summary"],
+        (w.phases || []).map((p) => [p.phaseNumber ?? p.id ?? "", p.title || "", p.status || "", p.summary || p.goal || ""]),
+      ),
+      makeTable(
+        ["Decision Date", "Area", "Decision"],
+        (w.decisions || []).map((d) => [d.date || "", d.area || d.topic || "", d.decision || ""]),
+      ),
+    );
+  } else if (state.blueprintTab === "apexCwv" && bp.apexCwv) {
+    const a = bp.apexCwv;
+    bpPanel.append(
+      el("h3", undefined, a.identity?.name || "Apex CWV & Autonomous Technical SEO Agent"),
+      el("p", "fh-card-text", a.identity?.mission || a.identity?.role || ""),
+      makeTable(
+        ["Page / Route", "Mobile", "Desktop", "Issue / Action"],
+        (a.auditTable || []).map((r) => [r.url || r.route || "", r.mobileScore ?? "", r.desktopScore ?? "", r.primaryBottleneck || r.action || ""]),
+      ),
+      makeTable(
+        ["Phase", "Title", "Status", "Deliverable"],
+        (a.phases || []).map((p) => [p.phase || p.id || "", p.title || "", p.status || "", p.summary || p.deliverable || ""]),
+      ),
+    );
+  } else if (state.blueprintTab === "writerOptimizationSeries" && bp.writerOptimizationSeries) {
+    const o = bp.writerOptimizationSeries;
+    bpPanel.append(
+      el("h3", undefined, o.meta?.title || "AI Content Writer Optimization Series"),
+      el("p", "fh-card-text", o.meta?.subtitle || ""),
+      makeTable(
+        ["Module", "Title", "Status", "Summary"],
+        (o.modules || []).map((m) => [m.id || m.code || "", m.title || m.name || "", m.status || "", m.summary || m.description || ""]),
+      ),
+    );
+  } else {
+    const phases = core.masterVision || [];
+    const vox = core.voxfolioBlueprint || {};
+    bpPanel.append(
+      el("h3", undefined, vox.title || "VoxFolio / ContentGrit Ecosystem & Master Vision"),
+      el("p", "fh-card-text", vox.subtitle || vox.thesis || ""),
+      makeTable(
+        ["Phase", "Title", "Window", "Target / Revenue Thesis"],
+        phases.map((p) => [p.phase || p.id || "", p.title || p.name || "", p.timeline || p.window || "", p.goal || p.summary || ""]),
+      ),
+    );
+  }
+
+  frag.append(bpPanel);
+  return frag;
+}
+
+function renderWorkbooksTab() {
+  const frag = document.createDocumentFragment();
+  const panel = el("section", "fh-panel");
+
+  if (!state.wbCore) {
+    panel.append(
+      el("h3", undefined, "SEO & Keyword Workbooks"),
+      el("p", "fh-muted", "Loading workbook-core.json…"),
+    );
+    frag.append(panel);
+    void ensureWorkbookCoreLoaded();
+    return frag;
+  }
+
+  const sheets = buildNormalizedWorkbookSheets();
+  if (!state.wbSheetKey || !sheets.some((s) => s.key === state.wbSheetKey)) {
+    state.wbSheetKey = sheets[0]?.key || "";
+  }
+  const activeSheet = sheets.find((s) => s.key === state.wbSheetKey) || sheets[0];
+
+  const head = el("div", "fh-panel-head");
+  const hw = el("div");
+  hw.append(
+    el("h3", undefined, state.wbCore.workbookTitle || "SEO & Keyword Workbooks"),
+    el("p", undefined, `Updated ${state.wbCore.updatedAt || "2026-12"} · Lazy-loaded same-origin JSON`),
+  );
+
+  const largeBtn = el(
+    "button",
+    "fh-btn " + (state.wbLarge ? "" : "fh-btn-primary"),
+    state.wbLarge
+      ? "Large SEMrush Sheets Loaded ✓"
+      : state.wbLargePromise
+        ? "Loading Large SEMrush Sheets…"
+        : "Load Large SEMrush Sheets (1.3 MB)",
+  );
+  largeBtn.type = "button";
+  largeBtn.disabled = Boolean(state.wbLarge || state.wbLargePromise);
+  largeBtn.addEventListener("click", () => {
+    void ensureWorkbookLargeLoaded();
+  });
+
+  head.append(hw, largeBtn);
+  panel.append(head);
+
+  const toolbar = el("div", "fh-toolbar");
+  const select = el("select", "fh-select");
+  select.setAttribute("aria-label", "Select workbook sheet");
+  for (const s of sheets) {
+    const opt = el("option", undefined, s.label);
+    opt.value = s.key;
+    if (s.key === state.wbSheetKey) opt.selected = true;
+    select.append(opt);
+  }
+  select.addEventListener("change", () => {
+    state.wbSheetKey = select.value;
+    state.wbPage = 1;
+    render();
+  });
+
+  const search = el("input", "fh-input");
+  search.type = "search";
+  search.placeholder = "Search rows in active sheet…";
+  search.value = state.wbQuery;
+
+  toolbar.append(select, search);
+  panel.append(toolbar);
+
+  const tableHost = el("div");
+  panel.append(tableHost);
+
+  function renderWorkbookTable() {
+    if (!activeSheet) {
+      tableHost.replaceChildren(el("p", "fh-muted", "No sheet selected."));
+      return;
+    }
+    const headers = activeSheet.data.headers || [];
+    const allRows = activeSheet.data.rows || [];
+    const q = state.wbQuery.trim().toLowerCase();
+    const filtered = q
+      ? allRows.filter((r) => r.some((cell) => String(cell ?? "").toLowerCase().includes(q)))
+      : allRows;
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / WORKBOOK_PAGE_SIZE));
+    const page = Math.max(1, Math.min(state.wbPage, totalPages));
+    state.wbPage = page;
+    const start = (page - 1) * WORKBOOK_PAGE_SIZE;
+    const pageRows = filtered.slice(start, start + WORKBOOK_PAGE_SIZE);
+
+    const pager = el("div", "fh-pagination");
+    pager.append(
+      el("span", undefined, `Showing ${filtered.length ? start + 1 : 0}–${Math.min(start + WORKBOOK_PAGE_SIZE, filtered.length)} of ${filtered.length} rows`),
+    );
+    const navBtns = el("div", "fh-badges");
+    const prevBtn = el("button", "fh-btn", "← Prev");
+    prevBtn.type = "button";
+    prevBtn.disabled = page <= 1;
+    prevBtn.addEventListener("click", () => {
+      state.wbPage = page - 1;
+      renderWorkbookTable();
+    });
+    const nextBtn = el("button", "fh-btn", "Next →");
+    nextBtn.type = "button";
+    nextBtn.disabled = page >= totalPages;
+    nextBtn.addEventListener("click", () => {
+      state.wbPage = page + 1;
+      renderWorkbookTable();
+    });
+    navBtns.append(pill(`Page ${page}/${totalPages}`), prevBtn, nextBtn);
+    pager.append(navBtns);
+
+    tableHost.replaceChildren(
+      makeTable(headers, pageRows, "No rows match your filter."),
+      pager,
+    );
+  }
+
+  search.addEventListener("input", () => {
+    state.wbQuery = search.value;
+    state.wbPage = 1;
+    renderWorkbookTable();
+  });
+
+  renderWorkbookTable();
+  frag.append(panel);
+  return frag;
+}
+
+function renderHandbookTab(core) {
+  const frag = document.createDocumentFragment();
+
+  // Architecture Dependency Map
+  const archPanel = el("section", "fh-panel");
+  archPanel.append(
+    el("h3", undefined, "System Architecture Dependency Map"),
+    makeTable(
+      ["Node / System", "Layer", "Role / Purpose", "Depends On"],
+      (core.architectureMap || []).map((n) => [
+        n.name || n.module || n.id || "",
+        n.layer || n.category || "",
+        n.responsibility || n.description || n.summary || "",
+        Array.isArray(n.dependsOn) ? n.dependsOn.join(", ") : n.dependsOn || "",
+      ]),
+    ),
+  );
+  frag.append(archPanel);
+
+  // Daily Engineering Velocity
+  const velPanel = el("section", "fh-panel");
+  const velRows = [...(core.dailyVelocity || [])].reverse();
+  velPanel.append(
+    el("h3", undefined, "Daily Engineering Velocity"),
+    makeTable(
+      ["Date", "Errors Fixed", "Improvements", "Routes/Tools", "Commits", "Highlight Note"],
+      velRows.map((v) => [
+        v.date,
+        v.errorsFixed,
+        v.improvementsShipped,
+        v.routesAndToolsAdded,
+        v.commitsPushed,
+        v.highlightNote,
+      ]),
+    ),
+  );
+  frag.append(velPanel);
+
+  // Multi-AI Collaboration Protocol
+  const proto = core.protocol;
+  if (proto) {
+    const pPanel = el("section", "fh-panel");
+    pPanel.append(
+      el("h3", undefined, proto.title || "Multi-AI Collaboration Protocol"),
+      el("p", "fh-muted", proto.subtitle || ""),
+    );
+    if (Array.isArray(proto.accessPolicy)) {
+      const ul = el("ul", "fh-list");
+      for (const line of proto.accessPolicy) ul.append(el("li", undefined, line));
+      pPanel.append(ul);
+    }
+    if (Array.isArray(proto.agentDuties)) {
+      pPanel.append(
+        makeTable(
+          ["Duty", "Rule"],
+          proto.agentDuties.map((d) => [d.step, d.detail]),
+        ),
+      );
+    }
+    frag.append(pPanel);
+  }
+
+  return frag;
+}
+
+function render() {
+  const root = document.getElementById(ROOT_ID);
+  if (!root) return;
+
+  if (!state.core) {
+    const loading = el("section", "fh-panel");
+    loading.append(
+      el("h3", undefined, "Founder Hub"),
+      el("p", "fh-muted", "Loading Founder Hub archive (/founder-hub/core.json)…"),
+    );
+    root.replaceChildren(loading);
+    return;
+  }
+
+  const shell = el("div", "fh-shell");
+  const tabs = el("div", "fh-subtabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Founder Hub sections");
+
+  const defs = [
+    ["overview", "Overview & Dec 2026 Timeline"],
+    ["flashbacks", "Flashbacks & Memories"],
+    ["blueprints", "Blueprints & Ecosystem"],
+    ["workbooks", "SEO & Keyword Workbooks"],
+    ["handbook", "Architecture & Handbook"],
+  ];
+
+  for (const [id, label] of defs) {
+    const btn = el("button", "fh-subtab", label);
+    btn.type = "button";
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(state.activeSubtab === id));
+    btn.addEventListener("click", () => {
+      state.activeSubtab = id;
+      render();
+    });
+    tabs.append(btn);
+  }
+  shell.append(tabs);
+
+  if (state.activeSubtab === "overview") shell.append(renderOverviewTab(state.core));
+  else if (state.activeSubtab === "flashbacks") shell.append(renderFlashbacksTab(state.core));
+  else if (state.activeSubtab === "blueprints") shell.append(renderBlueprintsTab(state.core));
+  else if (state.activeSubtab === "workbooks") shell.append(renderWorkbooksTab());
+  else shell.append(renderHandbookTab(state.core));
+
+  root.replaceChildren(shell);
+}
+
+window.addEventListener("studio-admin:view", (event) => {
+  if (event?.detail?.view === "founder-hub") {
+    render();
+    void ensureCoreLoaded();
+  }
+});
+
+if (location.hash === "#founder-hub") {
+  render();
+  void ensureCoreLoaded();
+}
