@@ -1,4 +1,10 @@
 import { getStudioPlanPolicy } from "@/lib/billing/studio-plans";
+import { formatSiteEditorialDnaForPrompt } from "./competitor-tools/brand-voice-dna";
+import {
+  buildArticleFactLedger,
+  buildYmylQualifierNote,
+  formatFactLedgerForPrompt,
+} from "./fact-ledger";
 import type {
   PipelineStageId,
   PipelineStageRecord,
@@ -112,6 +118,21 @@ export function generationContext(p: Project) {
     : "";
 
   const brandVoice = [scoped?.brandDna, sampledBrandVoice].filter(Boolean).join("\n").slice(0, 800);
+  const siteEditorialDnaSummary = formatSiteEditorialDnaForPrompt(
+    research?.siteEditorialDna,
+  );
+  const effectiveFactLedger =
+    research?.factLedger ||
+    buildArticleFactLedger({
+      topic: p.metaPack.h1Title || p.projectTitle || p.keywordCluster.primaryKeyword,
+      primaryKeyword: p.keywordCluster.primaryKeyword,
+      brief: p.rawUserBriefOrSourceText,
+      groundedSummary: research?.groundedSummary,
+      authoritySources: research?.authoritySources || research?.externalLinks,
+      webResearchSources: research?.webResearchSources || research?.researchedWebSources,
+      lsiEntities: research?.lsiEntities || p.keywordCluster.lsiEntities,
+    });
+  const factLedgerSummary = formatFactLedgerForPrompt(effectiveFactLedger);
   const contract = research?.briefContract;
   const resolvedTargetWords =
     w.lengthMode !== "custom" && contract
@@ -192,6 +213,8 @@ export function generationContext(p: Project) {
     archetype: contract?.archetype || "",
     semanticTerms: (research?.semanticTerms || []).map((t) => t.term).slice(0, 20),
     brandVoiceSummary: brandVoice,
+    ...(siteEditorialDnaSummary ? { siteEditorialDnaSummary } : {}),
+    ...(factLedgerSummary ? { factLedgerSummary } : {}),
     ...(competitorDomains.length
       ? { declaredCompetitorDomains: competitorDomains }
       : {}),
@@ -687,10 +710,15 @@ export function createWriterPipeline(
             ]
               .filter(Boolean)
               .join("\n");
-            const linksInserted = Array.from(
-              fullSecText.matchAll(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/g),
-            )
-              .map((m) => m[1])
+            const linkMatches = Array.from(
+              fullSecText.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g),
+            );
+            const linksInserted = linkMatches
+              .map((m) => m[2])
+              .slice(0, 6);
+            const anchorsUsed = linkMatches
+              .map((m) => m[1].trim())
+              .filter(Boolean)
               .slice(0, 6);
             const rawBody = fullSecText
               .replace(/[#*_`>]/g, "")
@@ -703,18 +731,27 @@ export function createWriterPipeline(
               summary: rawBody.slice(0, 360),
               coveredConcepts: ps.subHeadings.map((h) => h.h3Text).slice(0, 5),
               linksInserted,
+              anchorsUsed,
             };
           });
 
         const contract = wNow.research?.briefContract;
+        const siteDna = wNow.research?.siteEditorialDna;
+        const hasDownloadables = siteDna?.hasDownloadableAssets === true;
+        const isTechnicalNiche =
+          contract?.niche === "seo-marketing" || contract?.niche === "software-dev";
         const secLower = `${section.h2Text} ${section.subHeadings.map((h) => h.h3Text).join(" ")}`.toLowerCase();
         const sectionAssetDirective = contract
           ? /\b(workflow|step|prompt|export|diagnos|setup|audit|how to)\b/i.test(secLower)
-            ? `Include concrete exact input schemas/column requirements or copyable templates/prompts where genuinely useful (${contract.requiredAssets[0] || ""}).`
+            ? isTechnicalNiche
+              ? `Include concrete exact input schemas or copyable inline templates/prompts where genuinely useful (${contract.requiredAssets[0] || ""}).`
+              : hasDownloadables
+                ? `Provide clear step-by-step actions and an inline worked example tailored to the reader.`
+                : `Provide clear step-by-step actions and a practical inline example or checklist — NEVER invent fake downloadable Excel/PDF templates or external platform links.`
             : /\b(matrix|compare|decision|merge|vs\.|trade|keep)\b/i.test(secLower)
-              ? `Include explicit decision criteria and a worked counterexample showing when NOT to merge or act.`
+              ? `Include explicit decision criteria and a worked counterexample showing when NOT to act or which option does not fit.`
               : /\b(checklist|verify|monitor|measure)\b/i.test(secLower)
-                ? `Provide a verifiable pre/post check so readers measure the real impact rather than vanity fluctuations.`
+                ? `Provide a verifiable pre/post check so readers can confirm they met every requirement.`
                 : contract.requiredAssets[secIdx % contract.requiredAssets.length] || ""
           : "";
 
@@ -789,10 +826,38 @@ export function createWriterPipeline(
     });
     if (ticket === epoch() && !pendingSections(current.current).length) {
       const linkSanitized = sanitizeProjectInternalLinks(current.current);
-      if (linkSanitized.strippedCount > 0) {
+      let sectionsMutated = linkSanitized.strippedCount > 0;
+      const nextSections = linkSanitized.sections.map((s) => ({ ...s }));
+
+      // Universal YMYL Compliance Guardrail: append a clean, non-intrusive editorial note
+      // to the closing section if the topic is regulated and no disclaimer is already present.
+      const ledger = workspace(current.current).research?.factLedger;
+      const ymylNote = buildYmylQualifierNote(ledger);
+      if (ymylNote && nextSections.length > 0) {
+        const fullArticleText = articleMarkdown(current.current);
+        const alreadyHasDisclaimer =
+          /\b(editorial note|disclaimer|not legal advice|not medical advice|not financial advice|licensed (?:legal|migration|financial|tax)|qualified healthcare professional|verify current requirements directly)\b/i.test(
+            fullArticleText,
+          );
+        if (!alreadyHasDisclaimer) {
+          const lastIdx = nextSections.length - 1;
+          const lastSec = nextSections[lastIdx]!;
+          if (lastSec.subHeadings.length > 0) {
+            const subs = lastSec.subHeadings.map((h) => ({ ...h }));
+            const lastSub = subs[subs.length - 1]!;
+            lastSub.bodyMarkdown = `${lastSub.bodyMarkdown.trimEnd()}\n\n${ymylNote}`;
+            lastSec.subHeadings = subs;
+          } else {
+            lastSec.bodyMarkdown = `${lastSec.bodyMarkdown.trimEnd()}\n\n${ymylNote}`;
+          }
+          sectionsMutated = true;
+        }
+      }
+
+      if (sectionsMutated) {
         update((now) => ({
           ...now,
-          sections: linkSanitized.sections,
+          sections: nextSections,
         }));
       }
       status({
@@ -808,7 +873,7 @@ export function createWriterPipeline(
           social_video: { status: "active", detail: "Adapting 9 social & video angles" },
         }),
       });
-      if (linkSanitized.strippedCount > 0) {
+      if (sectionsMutated) {
         await save(current.current);
       }
     }

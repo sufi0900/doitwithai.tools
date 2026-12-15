@@ -200,8 +200,9 @@ export const VERIFIED_AUTHORITY_REFERENCES: Array<{
 ];
 
 /**
- * Deterministic verified authority reference matcher used when live web search
- * returns 0 approved external links on SEO, Google Search Console, or web topics.
+ * Deterministic verified authority reference matcher used ONLY when live web search
+ * returns <2 approved external links and the topic genuinely matches verified web/SEO
+ * documentation. Never injects SEO-only references into non-SEO niches.
  */
 export function matchVerifiedAuthorityReferences(
   topicQuery: string,
@@ -212,9 +213,12 @@ export function matchVerifiedAuthorityReferences(
     ? `${topicQuery} google search console performance report seo keywords`
     : topicQuery;
   const queryTokens = tokenize(normalizedQuery);
+  if (!queryTokens.size) return [];
   const seoOrGsc =
     isSeoOrWebTopic(normalizedQuery) ||
-    /\b(gsc|search console|keyword|ranking|serp|ctr|impressions)\b/i.test(normalizedQuery);
+    /\b(gsc|search console|keyword|ranking|serp|ctr|impressions|core web vitals|schema\.org|structured data)\b/i.test(
+      normalizedQuery,
+    );
   if (!seoOrGsc) return [];
 
   const ranked = VERIFIED_AUTHORITY_REFERENCES.filter(
@@ -241,7 +245,7 @@ export function matchVerifiedAuthorityReferences(
       }
       return { ref, score };
     })
-    .filter((entry) => entry.score >= 1)
+    .filter((entry) => entry.score >= 2)
     .sort((a, b) => b.score - a.score)
     .slice(0, max);
 
@@ -528,10 +532,35 @@ export async function discoverSiteInternalLinks(
   };
 }
 
+const PUBLIC_REFERENCE_USER_AGENT =
+  "DoItWithAIStudio/1.0 (+https://doitwithai.tools; editorial-research@doitwithai.tools)";
+
+function isOfficialOrPrimaryDomain(rawUrl: string): boolean {
+  try {
+    const host = new URL(rawUrl).hostname.toLowerCase();
+    return (
+      /\.(gov|edu|ac\.[a-z]{2}|gov\.[a-z]{2}|org\.au|gc\.ca|europa\.eu|who\.int|oecd\.org|un\.org)$/i.test(
+        host,
+      ) ||
+      /(^|\.)(w3\.org|ietf\.org|iso\.org|nist\.gov|cdc\.gov|nih\.gov|irs\.gov|sec\.gov|immi\.homeaffairs\.gov\.au|uscis\.gov|gov\.uk|developer\.mozilla\.org|developers\.google\.com|docs\.aws\.amazon\.com|learn\.microsoft\.com|cloud\.google\.com)$/i.test(
+        host,
+      )
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isRegulatedOrFastChangingTopic(text: string): boolean {
+  return /\b(visa|immigration|migration|subclass|passport|tax|irs|ato|hmrc|legal|law|statute|regulation|compliance|gdpr|hipaa|medical|clinical|dosage|symptom|treatment|fda|tga|finance|mortgage|investment|superannuation|insurance|pension|audit|api|framework|sdk|standards?|policy|202\d)\b/i.test(
+    text,
+  );
+}
+
 /**
- * Queries safe public reference APIs (Wikipedia OpenSearch + DuckDuckGo Instant Answer)
- * with a distilled keyword query and supplements with verified primary industry documentation
- * so Authority External References are always populated with real, verifiable citations.
+ * Queries safe public reference APIs (Wikipedia MediaWiki API + DuckDuckGo Instant Answer +
+ * universal official-source query pass for regulated/fast-changing topics) with a compliant
+ * User-Agent header so Cloudflare Workers never fail on JSON content-types or Wikimedia UA policy.
  */
 export async function discoverPublicAuthorityLinks(
   topic: string,
@@ -550,6 +579,7 @@ export async function discoverPublicAuthorityLinks(
   const links: ResearchLinkItem[] = [];
   const snippets: string[] = [];
   const warnings: string[] = [];
+  const seenUrls = new Set<string>();
   const tokens = tokenize(`${topic} ${keyword} ${query}`);
   const langCode = /^spanish/i.test(language)
     ? "es"
@@ -559,11 +589,27 @@ export async function discoverPublicAuthorityLinks(
         ? "de"
         : "en";
 
+  const pushLink = (item: ResearchLinkItem, snippetText?: string) => {
+    const norm = item.url.trim().replace(/\/+$/, "").toLowerCase();
+    if (!norm || seenUrls.has(norm)) return;
+    seenUrls.add(norm);
+    links.push(item);
+    if (snippetText && snippets.length < 8) {
+      snippets.push(snippetText);
+    }
+  };
+
+  // 1. Wikipedia MediaWiki Search API (JSON + Wikimedia-compliant User-Agent)
   try {
     const wikiSearchUrl = `https://${langCode}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
       query,
     )}&srlimit=4&utf8=1&format=json`;
-    const res = await fetcher(wikiSearchUrl, { signal, text: true, timeout: 4500 });
+    const res = await fetcher(wikiSearchUrl, {
+      signal,
+      json: true,
+      userAgent: PUBLIC_REFERENCE_USER_AGENT,
+      timeout: 4500,
+    });
     if (res.status >= 200 && res.status < 300 && res.html) {
       const parsed = JSON.parse(res.html) as {
         query?: {
@@ -587,21 +633,28 @@ export async function discoverPublicAuthorityLinks(
           cleanSnippet.length >= 60
             ? cleanSnippet
             : `${title}: Encyclopedic overview and foundational terminology covering ${title || query} for editorial verification.`;
-        links.push({
-          url: pageUrl,
-          title: `${title} (Wikipedia)`,
-          snippet: descText,
-          sourceKind: "external",
-          relevanceScore: scoreOverlap(tokens, `${title} ${descText}`) + 2,
-        });
-        snippets.push(`${title}: ${descText}`);
+        pushLink(
+          {
+            url: pageUrl,
+            title: `${title} (Wikipedia)`,
+            snippet: descText,
+            sourceKind: "external",
+            relevanceScore: scoreOverlap(tokens, `${title} ${descText}`) + 2,
+          },
+          `${title}: ${descText}`,
+        );
       }
     }
     if (links.length === 0) {
       const wikiUrl = `https://${langCode}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(
         query,
       )}&limit=4&namespace=0&format=json`;
-      const opensearchRes = await fetcher(wikiUrl, { signal, text: true, timeout: 3500 });
+      const opensearchRes = await fetcher(wikiUrl, {
+        signal,
+        json: true,
+        userAgent: PUBLIC_REFERENCE_USER_AGENT,
+        timeout: 3500,
+      });
       if (opensearchRes.status >= 200 && opensearchRes.status < 300 && opensearchRes.html) {
         const parsed = JSON.parse(opensearchRes.html) as [
           string,
@@ -618,55 +671,116 @@ export async function discoverPublicAuthorityLinks(
               descs[i] && descs[i].length >= 85
                 ? descs[i]
                 : `${titles[i] || "Reference"}: Encyclopedic overview and foundational terminology covering ${titles[i] || query} for editorial verification.`;
-            links.push({
-              url: urls[i],
-              title: `${titles[i] || urls[i]} (Wikipedia)`,
-              snippet: descText,
-              sourceKind: "external",
-              relevanceScore: scoreOverlap(tokens, `${titles[i]} ${descText}`) + 2,
-            });
-            snippets.push(`${titles[i]}: ${descText}`);
+            pushLink(
+              {
+                url: urls[i],
+                title: `${titles[i] || urls[i]} (Wikipedia)`,
+                snippet: descText,
+                sourceKind: "external",
+                relevanceScore: scoreOverlap(tokens, `${titles[i]} ${descText}`) + 2,
+              },
+              `${titles[i]}: ${descText}`,
+            );
           }
         }
       }
     }
   } catch {
-    warnings.push("Wikipedia public lookup unavailable; using verified reference catalog.");
+    warnings.push("Wikipedia public lookup unavailable; continuing with remaining public sources.");
   }
 
-  try {
-    const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(
-      query,
-    )}&format=json&no_html=1&skip_disambig=1`;
-    const res = await fetcher(ddgUrl, { signal, text: true, timeout: 4500 });
-    if (res.status >= 200 && res.status < 300 && res.html) {
-      const data = JSON.parse(res.html) as {
-        AbstractText?: string;
-        AbstractURL?: string;
-        Heading?: string;
-      };
-      if (data.AbstractURL && /^https?:\/\//i.test(data.AbstractURL)) {
-        if (!links.some((l) => l.url === data.AbstractURL)) {
+  // 2. DuckDuckGo Instant Answer API (standard + official-source pass for regulated/YMYL topics)
+  const ddgQueries = [query];
+  if (isRegulatedOrFastChangingTopic(`${topic} ${keyword}`)) {
+    ddgQueries.push(`${query} official guidelines documentation`);
+  }
+
+  for (const ddgQuery of ddgQueries) {
+    if (signal?.aborted) break;
+    try {
+      const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(
+        ddgQuery,
+      )}&format=json&no_html=1&skip_disambig=1`;
+      const res = await fetcher(ddgUrl, {
+        signal,
+        json: true,
+        userAgent: PUBLIC_REFERENCE_USER_AGENT,
+        timeout: 4000,
+      });
+      if (res.status >= 200 && res.status < 300 && res.html) {
+        const data = JSON.parse(res.html) as {
+          AbstractText?: string;
+          AbstractURL?: string;
+          Heading?: string;
+          Results?: Array<{ FirstURL?: string; Text?: string }>;
+          RelatedTopics?: Array<{
+            FirstURL?: string;
+            Text?: string;
+            Topics?: Array<{ FirstURL?: string; Text?: string }>;
+          }>;
+        };
+        if (data.AbstractURL && /^https?:\/\//i.test(data.AbstractURL)) {
           const abst =
             data.AbstractText && data.AbstractText.length >= 85
               ? data.AbstractText
-              : `Public reference overview for ${data.Heading || query}, providing background definitions and industry context.`;
-          links.push({
-            url: data.AbstractURL,
-            title: data.Heading || data.AbstractURL,
-            snippet: abst,
-            sourceKind: "external",
-            relevanceScore: scoreOverlap(tokens, `${data.Heading} ${abst}`) + 2,
-          });
+              : `Public reference overview for ${data.Heading || ddgQuery}, providing background definitions and authoritative context.`;
+          const officialBoost = isOfficialOrPrimaryDomain(data.AbstractURL) ? 5 : 2;
+          pushLink(
+            {
+              url: data.AbstractURL,
+              title: data.Heading || data.AbstractURL,
+              snippet: abst,
+              sourceKind: "external",
+              relevanceScore: scoreOverlap(tokens, `${data.Heading || ""} ${abst}`) + officialBoost,
+            },
+            data.AbstractText || abst,
+          );
         }
-        if (data.AbstractText) snippets.push(data.AbstractText);
+        // Extract official site / primary result links returned by DuckDuckGo Results
+        for (const r of (data.Results || []).slice(0, 3)) {
+          if (r.FirstURL && /^https?:\/\//i.test(r.FirstURL)) {
+            const officialBoost = isOfficialOrPrimaryDomain(r.FirstURL) ? 6 : 2;
+            pushLink(
+              {
+                url: r.FirstURL,
+                title: (r.Text || r.FirstURL).slice(0, 180),
+                snippet: (r.Text || `Official reference for ${query}`).slice(0, 360),
+                sourceKind: "external",
+                relevanceScore: scoreOverlap(tokens, r.Text || "") + officialBoost,
+              },
+              r.Text,
+            );
+          }
+        }
+        // Also harvest any official/primary URLs in RelatedTopics
+        const relatedFlat = (data.RelatedTopics || []).flatMap((rt) =>
+          rt.Topics ? rt.Topics : [rt],
+        );
+        for (const rt of relatedFlat.slice(0, 6)) {
+          if (
+            rt.FirstURL &&
+            /^https?:\/\//i.test(rt.FirstURL) &&
+            isOfficialOrPrimaryDomain(rt.FirstURL)
+          ) {
+            pushLink(
+              {
+                url: rt.FirstURL,
+                title: (rt.Text || rt.FirstURL).slice(0, 180),
+                snippet: (rt.Text || `Primary authority reference for ${query}`).slice(0, 360),
+                sourceKind: "external",
+                relevanceScore: scoreOverlap(tokens, rt.Text || "") + 5,
+              },
+              rt.Text,
+            );
+          }
+        }
       }
+    } catch {
+      // Public fallback optional
     }
-  } catch {
-    // Public fallback optional
   }
 
-  // Only include hardcoded SEO/Web fallback references when the user topic actually concerns SEO or web engineering
+  // 3. Only include verified SEO/Web catalog references when the user topic genuinely concerns SEO/web engineering
   const seoTopicActive = isSeoOrWebTopic(`${topic} ${keyword} ${query}`);
   const rankedCatalog = seoTopicActive
     ? [...VERIFIED_AUTHORITY_REFERENCES]
@@ -679,20 +793,26 @@ export async function discoverPublicAuthorityLinks(
 
   for (const ref of rankedCatalog) {
     if (links.length >= 6) break;
-    if (ref.score <= 1) continue; // Only include catalog docs genuinely relevant to topic tokens
-    if (!links.some((l) => l.url === ref.url)) {
-      links.push({
+    if (ref.score <= 1) continue;
+    pushLink(
+      {
         url: ref.url,
         title: ref.title,
         snippet: ref.snippet,
         sourceKind: "external",
         relevanceScore: ref.score,
-      });
-      if (snippets.length < 6) {
-        snippets.push(`${ref.title}: ${ref.snippet}`);
-      }
-    }
+      },
+      `${ref.title}: ${ref.snippet}`,
+    );
   }
+
+  // Sort official/primary domains first, then by relevanceScore
+  links.sort((a, b) => {
+    const aOff = isOfficialOrPrimaryDomain(a.url) ? 1 : 0;
+    const bOff = isOfficialOrPrimaryDomain(b.url) ? 1 : 0;
+    if (aOff !== bOff) return bOff - aOff;
+    return (b.relevanceScore || 0) - (a.relevanceScore || 0);
+  });
 
   return { links: links.slice(0, 6), snippets: snippets.slice(0, 6), warnings };
 }

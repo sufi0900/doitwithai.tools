@@ -95,7 +95,9 @@ type FetchPublicOptions = {
   signal?: AbortSignal;
   html?: boolean;
   text?: boolean;
+  json?: boolean;
   xml?: boolean;
+  userAgent?: string;
   maxDecodedBytes?: number;
   image?: boolean;
   bytes?: number;
@@ -126,21 +128,25 @@ function isEdgeWorkersRuntime(): boolean {
 function contentTypeRegex(options: FetchPublicOptions): RegExp {
   return options.image
     ? /^image\/(?:png|jpeg)(?:;|$)/i
-    : options.xml
-      ? /(?:application|text)\/xml|\+xml|text\/plain/i
-      : options.text
-        ? /text\/plain/i
-        : /text\/html|application\/xhtml\+xml/i;
+    : options.json
+      ? /(?:application|text)\/(?:json|javascript|x-javascript)|text\/plain/i
+      : options.xml
+        ? /(?:application|text)\/xml|\+xml|text\/plain/i
+        : options.text
+          ? /text\/plain/i
+          : /text\/html|application\/xhtml\+xml/i;
 }
 
 function contentTypeErrorMessage(options: FetchPublicOptions): string {
   return options.image
     ? "Only public PNG and JPEG images are supported."
-    : options.text
-      ? "Robots policy was not plain text."
-      : options.xml
-        ? "The source did not return a valid XML document."
-        : "The source did not return an HTML page.";
+    : options.json
+      ? "The source did not return a valid JSON document."
+      : options.text
+        ? "Robots policy was not plain text."
+        : options.xml
+          ? "The source did not return a valid XML document."
+          : "The source did not return an HTML page.";
 }
 
 function resolveMaxBytes(options: FetchPublicOptions): number {
@@ -176,20 +182,24 @@ async function fetchHopViaGlobalFetch(
 ): Promise<HopResult> {
   const accept = options.image
     ? "image/png,image/jpeg,image/webp,image/*;q=0.8"
-    : options.xml
-      ? "application/xml,text/xml,text/plain;q=0.9,*/*;q=0.8"
-      : options.text
-        ? "text/plain,*/*;q=0.8"
-        : options.html === false
-          ? "*/*"
-          : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+    : options.json
+      ? "application/json,text/plain;q=0.9,*/*;q=0.8"
+      : options.xml
+        ? "application/xml,text/xml,text/plain;q=0.9,*/*;q=0.8"
+        : options.text
+          ? "text/plain,*/*;q=0.8"
+          : options.html === false
+            ? "*/*"
+            : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 
+  const ua = options.userAgent || USER_AGENT;
   const response = await globalThis.fetch(url.href, {
     method: "GET",
     redirect: "manual",
     signal,
     headers: {
-      "User-Agent": USER_AGENT,
+      "User-Agent": ua,
+      ...(options.userAgent ? { "Api-User-Agent": ua } : {}),
       Accept: accept,
       "Accept-Language": "en-US,en;q=0.9",
     },
@@ -280,12 +290,15 @@ function fetchHopViaNodeHttp(
         agent: false,
         signal,
         headers: {
-          "User-Agent": USER_AGENT,
+          "User-Agent": options.userAgent || USER_AGENT,
+          ...(options.userAgent ? { "Api-User-Agent": options.userAgent } : {}),
           Accept: options.image
             ? "image/png,image/jpeg,image/webp,image/*;q=0.8"
-            : options.html === false
-              ? "*/*"
-              : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            : options.json
+              ? "application/json,text/plain;q=0.9,*/*;q=0.8"
+              : options.html === false
+                ? "*/*"
+                : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
           "Accept-Language": "en-US,en;q=0.9",
           "Accept-Encoding": "gzip, deflate, br, identity",
         },

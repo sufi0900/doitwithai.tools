@@ -1094,38 +1094,50 @@ export type StudioGroundedSearchResult = {
   }>;
   provider: "gemini-google-search" | "serper" | "tavily" | "none";
   peopleAlsoAsk?: string[];
+  failureReason?: string;
+  resolvedCount?: number;
+  unresolvedRedirectCount?: number;
 };
+
+const GROUNDING_REDIRECT_PATTERN =
+  /vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/i;
+
+const GROUNDING_REDIRECT_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+export function isUnresolvedGroundingRedirect(url: string): boolean {
+  return GROUNDING_REDIRECT_PATTERN.test(url || "");
+}
 
 /**
  * Runs live web research using optional SERP APIs (`SERPER_API_KEY` / `TAVILY_API_KEY`)
- * or Gemini evergreen native Google Search Grounding (`tools: [{ google_search: {} }]`)
+ * or Gemini native Google Search Grounding (`tools: [{ google_search: {} }]`)
  * on the isolated Studio Gemini key pool. Never throws on upstream unavailability.
  */
 async function resolveGroundingRedirectUri(
   uri: string,
   signal?: AbortSignal,
   maxWaitMs = 3500,
+  fetchImpl: typeof fetch = globalThis.fetch,
 ): Promise<string> {
-  if (!/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/i.test(uri)) {
+  if (!isUnresolvedGroundingRedirect(uri)) {
     return uri;
   }
   if (signal?.aborted || maxWaitMs <= 300) {
     return uri;
   }
 
-  const validateLocation = (loc: string | null | undefined): string | null => {
+  const validateLocation = (loc: string | null | undefined, baseHref: string): string | null => {
     const trimmed = loc?.trim();
-    if (!trimmed || !/^https?:\/\//i.test(trimmed)) return null;
+    if (!trimmed) return null;
     try {
-      const parsed = new URL(trimmed);
+      const parsed = new URL(trimmed, baseHref);
+      if (!/^https?:$/i.test(parsed.protocol)) return null;
       if (
         /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?|0\.0\.0\.0)/i.test(
           parsed.hostname,
         )
       ) {
-        return null;
-      }
-      if (/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/i.test(parsed.href)) {
         return null;
       }
       return parsed.href;
@@ -1135,21 +1147,32 @@ async function resolveGroundingRedirectUri(
   };
 
   const probeOnce = async (
+    targetUrl: string,
     method: "HEAD" | "GET",
     timeoutMs: number,
   ): Promise<string | null> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), Math.max(350, timeoutMs));
     try {
-      const res = await fetch(uri, {
+      const res = await fetchImpl(targetUrl, {
         method,
         redirect: "manual",
         cache: "no-store",
-        ...(method === "GET" ? { headers: { Range: "bytes=0-0" } } : {}),
+        headers: {
+          "User-Agent": GROUNDING_REDIRECT_UA,
+          Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
+          ...(method === "GET" ? { Range: "bytes=0-0" } : {}),
+        },
         signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
       });
       void res.body?.cancel?.().catch(() => {});
-      return validateLocation(res.headers.get("location"));
+      const loc = validateLocation(res.headers.get("location"), targetUrl);
+      if (loc) return loc;
+      // Some runtimes auto-resolve despite redirect: manual; check response.url
+      if (res.url && res.url !== targetUrl && !isUnresolvedGroundingRedirect(res.url)) {
+        return validateLocation(res.url, targetUrl);
+      }
+      return null;
     } catch {
       return null;
     } finally {
@@ -1157,13 +1180,21 @@ async function resolveGroundingRedirectUri(
     }
   };
 
-  const perProbeMs = Math.min(2000, Math.max(500, Math.floor(maxWaitMs * 0.55)));
-  const headResolved = await probeOnce("HEAD", perProbeMs);
-  if (headResolved) return headResolved;
-  if (signal?.aborted) return uri;
-
-  const getResolved = await probeOnce("GET", Math.min(2000, maxWaitMs - 200));
-  return getResolved || uri;
+  let current = uri;
+  const perProbeMs = Math.min(2000, Math.max(500, Math.floor(maxWaitMs * 0.45)));
+  for (let hop = 0; hop < 2; hop++) {
+    if (signal?.aborted) break;
+    const headResolved = await probeOnce(current, "HEAD", perProbeMs);
+    const nextUrl =
+      headResolved ||
+      (!signal?.aborted ? await probeOnce(current, "GET", perProbeMs) : null);
+    if (!nextUrl) break;
+    current = nextUrl;
+    if (!isUnresolvedGroundingRedirect(current)) {
+      return current;
+    }
+  }
+  return current;
 }
 
 export async function executeStudioGroundedSearch(params: {
@@ -1173,7 +1204,9 @@ export async function executeStudioGroundedSearch(params: {
   timeoutMs?: number;
   requireUsableSources?: boolean;
   signal?: AbortSignal;
+  fetchImpl?: typeof fetch;
 }): Promise<StudioGroundedSearchResult> {
+  const fetchFn = params.fetchImpl ?? globalThis.fetch;
   const query = params.query.trim();
   if (!query) {
     return {
@@ -1181,12 +1214,16 @@ export async function executeStudioGroundedSearch(params: {
       searchQueries: [],
       groundedSources: [],
       provider: "none",
+      failureReason: "empty_query",
+      resolvedCount: 0,
+      unresolvedRedirectCount: 0,
     };
   }
 
   const perAttemptTimeoutMs = Math.min(Math.max(params.timeoutMs ?? 16_000, 3_000), 18_000);
   const totalDeadlineMs = Math.min(Math.max(params.timeoutMs ?? 16_000, 3_000), 18_000);
   const deadlineMs = Date.now() + totalDeadlineMs;
+  const failures: string[] = [];
 
   // 1. Optional Serper (Google SERP JSON) if configured
   const serperKey = cleanSecret(process.env.SERPER_API_KEY);
@@ -1198,7 +1235,7 @@ export async function executeStudioGroundedSearch(params: {
       Math.min(perAttemptTimeoutMs, remainingMs),
     );
     try {
-      const res = await fetch("https://google.serper.dev/search", {
+      const res = await fetchFn("https://google.serper.dev/search", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1207,7 +1244,7 @@ export async function executeStudioGroundedSearch(params: {
         signal: params.signal
           ? AbortSignal.any([params.signal, controller.signal])
           : controller.signal,
-        body: JSON.stringify({ q: query, num: 6 }),
+        body: JSON.stringify({ q: query, num: 8 }),
       });
       if (res.ok) {
         const json = (await readBoundedJson(res, 250_000)) as {
@@ -1217,7 +1254,7 @@ export async function executeStudioGroundedSearch(params: {
         };
         const sources = (json.organic || [])
           .filter((item) => item.link && /^https?:\/\//i.test(item.link))
-          .slice(0, 6)
+          .slice(0, 8)
           .map((item) => ({
             url: item.link!,
             title: (item.title || item.link!).slice(0, 220),
@@ -1225,7 +1262,7 @@ export async function executeStudioGroundedSearch(params: {
           }));
         const paaLines = (json.peopleAlsoAsk || [])
           .filter((item) => item.question?.trim())
-          .slice(0, 5);
+          .slice(0, 6);
         const peopleAlsoAsk = paaLines.map((item) => item.question!.trim().slice(0, 200));
         const answerBox =
           json.answerBox?.answer || json.answerBox?.snippet || "";
@@ -1244,10 +1281,16 @@ export async function executeStudioGroundedSearch(params: {
             groundedSources: sources,
             provider: "serper",
             peopleAlsoAsk,
+            resolvedCount: sources.length,
+            unresolvedRedirectCount: 0,
           };
         }
+        failures.push("serper:no_usable_sources");
+      } else {
+        failures.push(`serper:http_${res.status}`);
       }
-    } catch {
+    } catch (err) {
+      failures.push(`serper:${err instanceof Error ? err.name : "error"}`);
       // Fall through to Tavily or Gemini Search Grounding
     } finally {
       clearTimeout(timer);
@@ -1264,7 +1307,7 @@ export async function executeStudioGroundedSearch(params: {
       Math.min(perAttemptTimeoutMs, remainingMs),
     );
     try {
-      const res = await fetch("https://api.tavily.com/search", {
+      const res = await fetchFn("https://api.tavily.com/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: params.signal
@@ -1273,7 +1316,7 @@ export async function executeStudioGroundedSearch(params: {
         body: JSON.stringify({
           api_key: tavilyKey,
           query,
-          max_results: 6,
+          max_results: 8,
           include_answer: true,
         }),
       });
@@ -1284,7 +1327,7 @@ export async function executeStudioGroundedSearch(params: {
         };
         const sources = (json.results || [])
           .filter((item) => item.url && /^https?:\/\//i.test(item.url))
-          .slice(0, 6)
+          .slice(0, 8)
           .map((item) => ({
             url: item.url!,
             title: (item.title || item.url!).slice(0, 220),
@@ -1303,10 +1346,16 @@ export async function executeStudioGroundedSearch(params: {
             searchQueries: [query],
             groundedSources: sources,
             provider: "tavily",
+            resolvedCount: sources.length,
+            unresolvedRedirectCount: 0,
           };
         }
+        failures.push("tavily:no_usable_sources");
+      } else {
+        failures.push(`tavily:http_${res.status}`);
       }
-    } catch {
+    } catch (err) {
+      failures.push(`tavily:${err instanceof Error ? err.name : "error"}`);
       // Fall through to Gemini Search Grounding
     } finally {
       clearTimeout(timer);
@@ -1321,10 +1370,15 @@ export async function executeStudioGroundedSearch(params: {
       searchQueries: [],
       groundedSources: [],
       provider: "none",
+      failureReason: failures.length
+        ? `${failures.join("; ")}; gemini:no_keys_configured`
+        : "no_search_provider_keys_configured",
+      resolvedCount: 0,
+      unresolvedRedirectCount: 0,
     };
   }
 
-  const groundingModels = ["gemini-flash-latest", "gemini-flash-lite-latest"];
+  const groundingModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
   const promptText = `Search the live web for current, authoritative facts, benchmarks, common practitioner questions, and official documentation about: "${query}".
 Language context: ${params.language || "English"}.
 Brief context: ${params.brief.slice(0, 600)}
@@ -1334,6 +1388,8 @@ Provide a dense, source-grounded research briefing covering:
 2. Specific subtopics and edge cases the strongest authoritative articles explain (versus what shallow articles miss).
 3. Concrete comparisons or checklists readers look for on this topic.
 Cite the exact web findings accurately without inventing numbers or fake URLs.`;
+
+  let totalUnresolvedRedirects = 0;
 
   for (let keyIdx = 0; keyIdx < geminiKeys.length; keyIdx++) {
     if (params.signal?.aborted || Date.now() >= deadlineMs) break;
@@ -1347,7 +1403,7 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
       const timer = setTimeout(() => controller.abort(), attemptTimeout);
       const attemptStartedAt = Date.now();
       try {
-        const res = await fetch(
+        const res = await fetchFn(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
             targetModel,
           )}:generateContent`,
@@ -1372,6 +1428,7 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
           },
         );
         if (!res.ok) {
+          failures.push(`gemini:${targetModel}:http_${res.status}`);
           if (res.status === 401 || res.status === 403) break;
           continue;
         }
@@ -1411,7 +1468,7 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
             .trim() || "";
         const meta = candidate?.groundingMetadata;
         const queriesUsed = (meta?.webSearchQueries || []).filter(Boolean).slice(0, 8);
-        const chunks = (meta?.groundingChunks || []).slice(0, 6);
+        const chunks = (meta?.groundingChunks || []).slice(0, 8);
         const supports = meta?.groundingSupports || [];
         const resolvedChunks = await Promise.all(
           chunks.map(async (chunk, chunkIdx) => {
@@ -1423,6 +1480,7 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
                   rawUri,
                   params.signal,
                   3_500,
+                  fetchFn,
                 );
             const title = (chunk.web?.title || canonicalUri || "Web Source").trim();
             const supportText = supports
@@ -1448,21 +1506,47 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
           allSources.push(item);
         }
         const resolvedOnly = allSources.filter(
-          (item) => !/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/i.test(item.url),
+          (item) => !isUnresolvedGroundingRedirect(item.url),
         );
-        const sources = resolvedOnly.length > 0 ? resolvedOnly : allSources;
+        const unresolvedCount = allSources.length - resolvedOnly.length;
+        totalUnresolvedRedirects += unresolvedCount;
 
-        if (params.requireUsableSources
-          ? sources.some((source) => source.snippet.trim() && !source.snippet.startsWith("Live grounded search reference"))
-          : summary || sources.length > 0) {
+        // Never count unresolved vertexaisearch redirect URLs as usable sources
+        const sources = resolvedOnly;
+        const hasUsableSnippets = sources.some(
+          (source) =>
+            source.snippet.trim() &&
+            !source.snippet.startsWith("Live grounded search reference"),
+        );
+
+        if (
+          params.requireUsableSources
+            ? sources.length > 0 && hasUsableSnippets
+            : summary || sources.length > 0
+        ) {
           return {
             groundedSummary: summary.slice(0, 4800),
             searchQueries: queriesUsed.length ? queriesUsed : [query],
             groundedSources: sources.slice(0, 8),
             provider: "gemini-google-search",
+            resolvedCount: sources.length,
+            unresolvedRedirectCount: unresolvedCount,
+            ...(sources.length === 0 && unresolvedCount > 0
+              ? {
+                  failureReason: `gemini:${targetModel}:all_${unresolvedCount}_redirects_unresolved`,
+                }
+              : {}),
           };
         }
-      } catch {
+        failures.push(
+          unresolvedCount > 0
+            ? `gemini:${targetModel}:redirects_unresolved(${unresolvedCount})`
+            : `gemini:${targetModel}:empty_grounding`,
+        );
+      } catch (err) {
+        failures.push(
+          `gemini:${targetModel}:${err instanceof Error ? err.name : "error"}`,
+        );
         continue;
       } finally {
         clearTimeout(timer);
@@ -1475,6 +1559,9 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
     searchQueries: [],
     groundedSources: [],
     provider: "none",
+    failureReason: failures.join("; ") || "grounded_search_exhausted",
+    resolvedCount: 0,
+    unresolvedRedirectCount: totalUnresolvedRedirects,
   };
 }
 

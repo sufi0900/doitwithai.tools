@@ -1,4 +1,5 @@
 import { z } from "zod";
+import * as cheerio from "cheerio";
 import { fetchPublic } from "@/features/backlink-verifier/fetch.server";
 import {
   getGeminiClient,
@@ -9,7 +10,10 @@ import {
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
 import type { StudioKvBinding } from "@/lib/studio/cloudflare-bindings.server";
-import type { StudioGroundedSearchResult } from "@/lib/studio/studio-llm-gateway.server";
+import {
+  isUnresolvedGroundingRedirect,
+  type StudioGroundedSearchResult,
+} from "@/lib/studio/studio-llm-gateway.server";
 import {
   getCachedDomainResearch,
   getCachedTopicSearch,
@@ -17,6 +21,11 @@ import {
   setCachedTopicSearch,
   withHardTimeout,
 } from "@/lib/studio/writer-kv-resilience.server";
+import {
+  extractSiteEditorialDnaFromPages,
+  type CrawledSitePageSample,
+} from "./competitor-tools/brand-voice-dna";
+import { buildArticleFactLedger } from "./fact-ledger";
 import {
   classifyInternalPageType,
   cleanNaturalTitle,
@@ -43,10 +52,13 @@ import {
   matchVerifiedAuthorityReferences,
 } from "./research.server";
 import type {
+  BrandVoiceProfile,
   ResearchCompetitorBenchmarks,
+  ResearchCompetitorSource,
   ResearchLinkItem,
   ResearchPacket,
   SemanticTermTarget,
+  SiteEditorialDna,
 } from "./types";
 
 const atomicResearchSchema = z.object({
@@ -59,6 +71,8 @@ const atomicResearchSchema = z.object({
   keyword: z.string().max(160).default(""),
   websiteUrl: z.string().max(500).default(""),
   workspaceSiteLocked: z.boolean().default(false),
+  forceRefreshSiteDna: z.boolean().default(false),
+  conversionGoalOverride: z.string().max(240).optional(),
   declaredCompetitorDomains: z.array(z.string().max(250)).max(15).default([]),
   audience: z.string().max(500).default(""),
   tone: z.string().max(100).default("auto"),
@@ -200,6 +214,98 @@ function sanitizeInternalLinksList(items: ResearchLinkItem[]): ResearchLinkItem[
 }
 
 /**
+ * Crawls homepage, 1 key service/about page, and up to 6 representative published blog posts
+ * from the discovered sitemap to build a cached SiteEditorialDna profile (0 LLM tokens).
+ */
+async function crawlSiteEditorialDna(params: {
+  origin: string;
+  links: ResearchLinkItem[];
+  userOverrideGoal?: string;
+  signal?: AbortSignal;
+  fetcher: typeof fetchPublic;
+}): Promise<SiteEditorialDna | undefined> {
+  const { origin, links, userOverrideGoal, signal, fetcher } = params;
+  if (!origin) return undefined;
+
+  const sampleTargets: Array<{ url: string; role: CrawledSitePageSample["pageRole"] }> = [
+    { url: origin, role: "homepage" },
+  ];
+  const seen = new Set<string>([origin.replace(/\/+$/, "").toLowerCase()]);
+
+  const servicePage = links.find((l) => {
+    const t = classifyInternalPageType(l.url, l.title, l.snippet || "");
+    return (t === "service_product" || /\/(about|services?|solutions?|consult)/i.test(l.url)) && !seen.has(l.url.replace(/\/+$/, "").toLowerCase());
+  });
+  if (servicePage) {
+    seen.add(servicePage.url.replace(/\/+$/, "").toLowerCase());
+    sampleTargets.push({ url: servicePage.url, role: "service_about" });
+  }
+
+  const blogPages = links.filter((l) => {
+    const t = classifyInternalPageType(l.url, l.title, l.snippet || "");
+    return (t === "blog_guide" || t === "pillar_hub") && !seen.has(l.url.replace(/\/+$/, "").toLowerCase());
+  });
+  for (const blog of blogPages.slice(0, 6)) {
+    seen.add(blog.url.replace(/\/+$/, "").toLowerCase());
+    sampleTargets.push({ url: blog.url, role: "blog" });
+  }
+
+  const sampled: CrawledSitePageSample[] = [];
+  await Promise.all(
+    sampleTargets.slice(0, 8).map(async (target) => {
+      if (signal?.aborted) return;
+      try {
+        const res = await fetcher(target.url, { signal, html: true, timeout: 3500 });
+        if (res.status < 200 || res.status >= 400 || !res.html) return;
+        const $ = cheerio.load(res.html);
+        const title = $("title").first().text().replace(/\s+/g, " ").trim();
+        const pageLinks: Array<{ text: string; href: string }> = [];
+        $("a[href]").each((_, el) => {
+          const text = $(el).text().replace(/\s+/g, " ").trim();
+          const rawHref = $(el).attr("href")?.trim();
+          if (!text || !rawHref) return;
+          try {
+            const abs = new URL(rawHref, target.url).href;
+            pageLinks.push({ text: text.slice(0, 100), href: abs });
+          } catch {
+            // ignore invalid href
+          }
+        });
+        $("script,style,noscript,nav,footer,header").remove();
+        const headings = $("h1,h2,h3")
+          .map((_, el) => $(el).text().replace(/\s+/g, " ").trim())
+          .get()
+          .filter((h) => h.length >= 4 && h.length <= 140)
+          .slice(0, 12);
+        const paragraphs = $("p")
+          .map((_, el) => $(el).text().replace(/\s+/g, " ").trim())
+          .get()
+          .filter((p) => p.length >= 40 && p.length <= 600)
+          .slice(0, 10);
+        sampled.push({
+          url: res.url || target.url,
+          pageRole: target.role,
+          title,
+          headings,
+          paragraphs,
+          closingParagraphs: paragraphs.slice(-2),
+          links: pageLinks.slice(0, 40),
+        });
+      } catch {
+        // Non-fatal: skip unreachable pages
+      }
+    }),
+  );
+
+  if (!sampled.length) return undefined;
+  return extractSiteEditorialDnaFromPages({
+    sourceDomain: origin,
+    pages: sampled,
+    userOverrideGoal,
+  });
+}
+
+/**
  * Writer Engine V4 — Atomic Micro-Step Research Handler
  */
 export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
@@ -300,6 +406,13 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           internalLinks: overrides.internalLinks ?? prev.internalLinks ?? [],
           externalLinks: externalLinks.slice(0, 8),
           researchedWebSources: (overrides.researchedWebSources ?? prev.researchedWebSources ?? []).slice(0, 8),
+          authoritySources: (overrides.authoritySources ?? prev.authoritySources ?? externalLinks).slice(0, 8),
+          competitorResearch: (overrides.competitorResearch ?? prev.competitorResearch ?? []).slice(0, 8),
+          webResearchSources: (overrides.webResearchSources ?? overrides.researchedWebSources ?? prev.webResearchSources ?? prev.researchedWebSources ?? []).slice(0, 8),
+          researchProvider: overrides.researchProvider ?? prev.researchProvider,
+          researchFailureReason: overrides.researchFailureReason ?? prev.researchFailureReason,
+          factLedger: overrides.factLedger ?? prev.factLedger,
+          siteEditorialDna: overrides.siteEditorialDna ?? prev.siteEditorialDna,
           quickAnswerTargetWords: 50,
           fetchedAt: new Date().toISOString(),
           siteScanned: overrides.siteScanned ?? prev.siteScanned,
@@ -344,6 +457,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
         let links: ResearchLinkItem[] = prev.internalLinks || [];
         let origin = prev.siteScanned;
         let warnings = [...(prev.warnings || [])];
+        let siteEditorialDna: SiteEditorialDna | undefined = prev.siteEditorialDna;
         let cacheHit = false;
         let fellBack = false;
 
@@ -354,11 +468,24 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
               timeoutMs: internalLinksMs,
               label: "internal_links",
               run: async (stepSignal) => {
-                const cached = await getCachedDomainResearch<ResearchLinkItem>(targetSite, deps.kv);
-                if (cached && cached.links.length > 0) {
+                const cached = data.forceRefreshSiteDna
+                  ? null
+                  : await getCachedDomainResearch<
+                      ResearchLinkItem,
+                      BrandVoiceProfile,
+                      SiteEditorialDna
+                    >(targetSite, deps.kv);
+                if (cached && cached.links.length > 0 && cached.siteEditorialDna) {
                   cacheHit = true;
                   links = cached.links;
                   origin = cached.origin;
+                  siteEditorialDna = data.conversionGoalOverride
+                    ? {
+                        ...cached.siteEditorialDna,
+                        userOverrideGoal: data.conversionGoalOverride,
+                        primaryConversionGoal: data.conversionGoalOverride,
+                      }
+                    : cached.siteEditorialDna;
                   return;
                 }
                 // Phase 1 Universal Balanced Discovery: reads sitemap / sitemapindex across ALL
@@ -389,10 +516,27 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                   warnings = [...warnings, ...scanned.warnings];
                 }
 
-                if (origin && links.length > 0) {
+                // Phase 2: Extract & cache Site Editorial & Conversion DNA (0 LLM credits)
+                if (origin && !stepSignal.aborted) {
+                  siteEditorialDna = await crawlSiteEditorialDna({
+                    origin,
+                    links,
+                    userOverrideGoal: data.conversionGoalOverride,
+                    signal: stepSignal,
+                    fetcher,
+                  }).catch(() => undefined);
+                }
+
+                if (origin && (links.length > 0 || siteEditorialDna)) {
                   await setCachedDomainResearch(
                     targetSite,
-                    { origin, links, warnings, cachedAt: new Date().toISOString() },
+                    {
+                      origin,
+                      links,
+                      warnings,
+                      ...(siteEditorialDna ? { siteEditorialDna } : {}),
+                      cachedAt: new Date().toISOString(),
+                    },
                     deps.kv,
                   );
                 }
@@ -418,7 +562,12 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 ? "graceful-fallback"
                 : "balanced-sitemap-crawl",
             cacheHit,
-            packet: makeBasePacket({ internalLinks: cleanedLinks, siteScanned: origin, warnings }),
+            packet: makeBasePacket({
+              internalLinks: cleanedLinks,
+              siteScanned: origin,
+              ...(siteEditorialDna ? { siteEditorialDna } : {}),
+              warnings,
+            }),
           },
           { headers: { "Cache-Control": "no-store" } },
         );
@@ -483,9 +632,19 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                       })
                     : grounded;
 
-                  // Cost & Cloudflare subrequest guardrail: only query public Wikipedia/DDG fallback
-                  // if live grounded search returned fewer than 2 usable URLs.
-                  if ((grounded.groundedSources?.length ?? 0) < 2 && !stageSignal.aborted) {
+                  // Filter out unresolved vertexaisearch redirect URLs BEFORE checking usableSources.length < 2
+                  // so public fallback search is never skipped when Gemini redirects fail to resolve.
+                  const usableGroundedSources = (grounded.groundedSources || []).filter(
+                    (gs) =>
+                      Boolean(gs.url) &&
+                      /^https?:\/\//i.test(gs.url) &&
+                      !isUnresolvedGroundingRedirect(gs.url) &&
+                      (!data.websiteUrl || !domainsMatch(gs.url, data.websiteUrl)),
+                  );
+
+                  // Cost & Cloudflare subrequest guardrail: query public Wikipedia/DDG/official fallback
+                  // whenever live grounded search returned fewer than 2 resolved public URLs.
+                  if (usableGroundedSources.length < 2 && !stageSignal.aborted) {
                     const remainingBudgetMs = Math.max(
                       3_500,
                       Math.min(searchMs, webResearchMs - (Date.now() - stageStartedAt) - competitorInnerMs - 1_000),
@@ -504,12 +663,15 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                     });
                   }
 
-                  if (grounded.groundedSources.length > 0) {
+                  if (usableGroundedSources.length > 0) {
                     await setCachedTopicSearch(
                       focusKw,
                       data.language,
                       {
-                        groundedResult: grounded,
+                        groundedResult: {
+                          ...grounded,
+                          groundedSources: usableGroundedSources,
+                        },
                         webResult: webRes,
                         cachedAt: new Date().toISOString(),
                       },
@@ -523,7 +685,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
               const seen = new Set<string>();
               const isValidPublicCandidate = (rawUrl: string): boolean => {
                 if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return false;
-                if (/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect/i.test(rawUrl)) {
+                if (isUnresolvedGroundingRedirect(rawUrl)) {
                   return false;
                 }
                 if (data.websiteUrl && domainsMatch(rawUrl, data.websiteUrl)) {
@@ -655,24 +817,101 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 .slice(0, 4);
 
               const researchMode: ResearchPacket["researchMode"] =
-                grounded.provider === "gemini-google-search"
+                grounded.provider === "gemini-google-search" && rawExternal.length > 0
                   ? "live-google-grounding"
-                  : grounded.provider === "serper" || grounded.provider === "tavily"
+                  : (grounded.provider === "serper" || grounded.provider === "tavily") &&
+                      rawExternal.length > 0
                     ? "live-serp-api"
-                    : mergedExternal.length > 0
+                    : mergedExternal.length > 0 || rawExternal.length > 0
                       ? "public-reference"
                       : "brief-only";
+
+              // Build Track 2: Competitor Research (analyzed SERP pages + competitor intel bucket)
+              const competitorResearchMap = new Map<string, ResearchCompetitorSource>();
+              const hostOf = (rawUrl: string): string => {
+                try {
+                  return new URL(rawUrl).hostname.replace(/^www\./i, "").toLowerCase();
+                } catch {
+                  return rawUrl;
+                }
+              };
+              for (const page of benchmarks.analyzedPages || []) {
+                if (!page.url) continue;
+                competitorResearchMap.set(page.url.replace(/\/+$/, "").toLowerCase(), {
+                  url: page.url,
+                  title: page.title || hostOf(page.url),
+                  domain: hostOf(page.url),
+                  wordCount: page.wordCount,
+                  h2Headings: page.h2Headings,
+                });
+              }
+              for (const comp of partitionedExternal.competitorIntelBucket || []) {
+                const key = comp.url.replace(/\/+$/, "").toLowerCase();
+                const existing = competitorResearchMap.get(key);
+                competitorResearchMap.set(key, {
+                  url: comp.url,
+                  title: existing?.title || comp.title || hostOf(comp.url),
+                  domain: existing?.domain || hostOf(comp.url),
+                  wordCount: existing?.wordCount,
+                  h2Headings: existing?.h2Headings,
+                  snippet: comp.excerpt,
+                });
+              }
+              for (const insight of declaredInsights || []) {
+                if (!insight.url) continue;
+                const key = insight.url.replace(/\/+$/, "").toLowerCase();
+                const existing = competitorResearchMap.get(key);
+                competitorResearchMap.set(key, {
+                  url: insight.url,
+                  title: existing?.title || insight.domain,
+                  domain: insight.domain,
+                  wordCount: existing?.wordCount,
+                  h2Headings: existing?.h2Headings,
+                  snippet: existing?.snippet || insight.reason,
+                  gapSummary: insight.uniqueSubtopics.slice(0, 3).join("; ") || undefined,
+                });
+              }
+              const competitorResearch = Array.from(competitorResearchMap.values()).slice(0, 8);
+
+              // Build Shared Article Fact & Entity Ledger + Universal YMYL Detector (0 LLM credits)
+              const factLedger = buildArticleFactLedger({
+                topic,
+                primaryKeyword: focusKw,
+                brief: data.brief,
+                groundedSummary: grounded.groundedSummary,
+                authoritySources: mergedExternal,
+                webResearchSources: rawExternal.slice(0, 8),
+                lsiEntities: prev.lsiEntities,
+              });
+
+              const resolvedProvider = cacheHit
+                ? "kv-cache"
+                : grounded.provider && grounded.provider !== "none"
+                  ? grounded.provider
+                  : mergedExternal.length > 0 || rawExternal.length > 0
+                    ? "public-reference"
+                    : "none";
 
               return Response.json(
                 {
                   ok: true,
                   stage: data.stage,
-                  provider: cacheHit ? "kv-cache" : grounded.provider || "public-reference",
+                  provider: resolvedProvider,
                   cacheHit,
                   packet: makeBasePacket({
                     externalLinks: mergedExternal,
+                    authoritySources: mergedExternal,
+                    competitorResearch,
                     researchedWebSources: rawExternal.slice(0, 8),
+                    webResearchSources: rawExternal.slice(0, 8),
                     researchMode,
+                    researchProvider: resolvedProvider,
+                    researchFailureReason:
+                      researchMode === "brief-only" || (grounded.resolvedCount ?? 0) === 0
+                        ? grounded.failureReason ||
+                          (webRes.warnings.length ? webRes.warnings.join("; ") : undefined)
+                        : undefined,
+                    factLedger,
                     groundedSummary: grounded.groundedSummary || undefined,
                     searchQueriesUsed: grounded.searchQueries,
                     observedQuestions: grounded.peopleAlsoAsk,

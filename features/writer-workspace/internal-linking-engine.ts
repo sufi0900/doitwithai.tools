@@ -32,18 +32,82 @@ export interface ClassifiedInternalCandidate {
   score: number;
 }
 
+/**
+ * Strict minimum semantic relevance floor for internal link candidates.
+ * Prevents padding sections with unrelated top-of-sitemap pages when only 0–2 genuine matches exist.
+ */
+export const MIN_RELEVANCE_SCORE = 14;
+
 const STOP_WORDS = new Set([
   "the", "and", "for", "with", "that", "this", "from", "your", "into", "about",
   "how", "what", "when", "where", "why", "best", "guide", "complete", "using",
   "use", "make", "build", "create", "free", "online", "tools", "tool", "article",
-  "page", "website", "site", "step", "steps", "2025", "2026", "2027",
+  "page", "website", "site", "step", "steps", "blog", "post", "news", "update",
+  "updates", "tips", "overview", "checklist", "requirements", "process", "official",
+  "service", "services", "help", "info", "information", "home", "contact", "about",
+  "2023", "2024", "2025", "2026", "2027", "2028",
+  // Common broad geographic / generic hub nouns that cause false-positive overlap across unrelated articles
+  "australia", "australian", "america", "american", "usa", "canada", "canadian",
+  "united", "kingdom", "global", "international", "world", "local", "national",
+  "visa", "visas", "immigration", "migration", "study", "work", "business", "company",
+  "digital", "marketing", "software", "platform", "solution", "solutions",
 ]);
 
-function tokenize(text: string): string[] {
+function tokenize(text: string, extraStopWords?: Set<string>): string[] {
   return text
     .toLowerCase()
     .split(/[^a-z0-9\p{L}]+/u)
-    .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+    .filter(
+      (w) =>
+        w.length >= 3 &&
+        !STOP_WORDS.has(w) &&
+        !(extraStopWords && extraStopWords.has(w)),
+    );
+}
+
+/**
+ * Dynamically detects site-wide boilerplate tokens (brand name from hostname + any token
+ * appearing in >=35% of sitemap candidates when >=4 candidates exist) so an unrelated page
+ * cannot win solely on site-wide niche vocabulary.
+ */
+export function extractSiteWideStopwords(
+  candidates: Array<{ url: string; title?: string }>,
+): Set<string> {
+  const dynamicStops = new Set<string>();
+  const docFreq = new Map<string, number>();
+  let totalInternal = 0;
+
+  for (const cand of candidates) {
+    try {
+      const u = new URL(cand.url);
+      const hostParts = u.hostname
+        .replace(/^www\./i, "")
+        .split(".")
+        .slice(0, -1)
+        .join(" ");
+      for (const hTok of hostParts.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3)) {
+        dynamicStops.add(hTok);
+      }
+      totalInternal++;
+      const uniqueToks = new Set(tokenize(`${u.pathname} ${cand.title || ""}`));
+      for (const tok of uniqueToks) {
+        docFreq.set(tok, (docFreq.get(tok) || 0) + 1);
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  if (totalInternal >= 4) {
+    const threshold = Math.max(3, Math.ceil(totalInternal * 0.4));
+    for (const [tok, count] of docFreq.entries()) {
+      if (count >= threshold) {
+        dynamicStops.add(tok);
+      }
+    }
+  }
+
+  return dynamicStops;
 }
 
 export function placementRuleForPageType(pageType: InternalPageType): string {
@@ -264,7 +328,9 @@ export function rankUniversalSectionLinks(params: {
     nonCapabilities?: string;
   }>;
   priorLinksInserted?: string[];
+  priorAnchorsUsed?: string[];
   maxInternal?: number;
+  minRelevanceScore?: number;
 }): ClassifiedInternalCandidate[] {
   const {
     sectionHeading,
@@ -274,10 +340,17 @@ export function rankUniversalSectionLinks(params: {
     totalSections = 6,
     candidates,
     priorLinksInserted = [],
+    priorAnchorsUsed = [],
     maxInternal = 2,
+    minRelevanceScore = MIN_RELEVANCE_SCORE,
   } = params;
 
+  const internalCandidates = candidates.filter((c) => c.kind === "internal");
+  const siteStopWords = extractSiteWideStopwords(internalCandidates);
   const usedUrls = new Set(priorLinksInserted.map((u) => u.replace(/\/+$/, "").toLowerCase()));
+  const usedAnchors = new Set(
+    priorAnchorsUsed.map((a) => a.trim().toLowerCase()).filter(Boolean),
+  );
   const priorTypeCounts = new Map<InternalPageType, number>();
   for (const prevUrl of priorLinksInserted) {
     const t = classifyInternalPageType(prevUrl);
@@ -285,15 +358,15 @@ export function rankUniversalSectionLinks(params: {
   }
 
   const headingText = `${sectionHeading} ${subheadings.join(" ")}`;
-  const headingTokens = new Set(tokenize(headingText));
-  const topicTokens = new Set(tokenize(`${headingText} ${topic}`));
+  const headingTokens = new Set(tokenize(headingText, siteStopWords));
+  const topicTokens = new Set(tokenize(`${headingText} ${topic}`, siteStopWords));
 
   const isActionTaskSection =
     /\b(check|audit|calculate|generate|measure|test|verify|analyze|scan|extract|cluster|template|tool)\b/i.test(
       headingText,
     );
   const isCommercialSection =
-    /\b(pricing|cost|roi|hire|agency|service|solution|platform|compare|plan)\b/i.test(headingText);
+    /\b(pricing|cost|roi|hire|agency|service|solution|platform|compare|plan|consult|book)\b/i.test(headingText);
   const isIntroOrConclusion =
     sectionIndex === 0 ||
     sectionIndex >= Math.max(1, totalSections - 1) ||
@@ -301,8 +374,7 @@ export function rankUniversalSectionLinks(params: {
 
   const scored: ClassifiedInternalCandidate[] = [];
 
-  for (const cand of candidates) {
-    if (cand.kind !== "internal") continue;
+  for (const cand of internalCandidates) {
     const normUrl = cand.url.replace(/\/+$/, "").toLowerCase();
     if (usedUrls.has(normUrl)) continue;
 
@@ -313,6 +385,9 @@ export function rankUniversalSectionLinks(params: {
     if (pageType === "homepage" && !isIntroOrConclusion) continue;
 
     const cleanTitle = cleanNaturalTitle(cand.url, cand.title, pageType);
+    // Anchor diversity guard: skip candidate if its natural anchor was already used verbatim
+    if (usedAnchors.has(cleanTitle.trim().toLowerCase())) continue;
+
     // Normalize search surface length so verbose tool capability strings cannot crush blog posts 5:1
     const normalizedSnippet = (cand.snippet || "").slice(0, 140);
     const urlPath = (() => {
@@ -322,7 +397,9 @@ export function rankUniversalSectionLinks(params: {
         return "";
       }
     })();
-    const candTokens = new Set(tokenize(`${urlPath} ${cleanTitle} ${normalizedSnippet}`));
+    const candTokens = new Set(
+      tokenize(`${urlPath} ${cleanTitle} ${normalizedSnippet}`, siteStopWords),
+    );
 
     let headingMatches = 0;
     let topicMatches = 0;
@@ -331,8 +408,13 @@ export function rankUniversalSectionLinks(params: {
       else if (topicTokens.has(tok)) topicMatches++;
     }
 
-    // 1. Relevance (0..45)
-    const relevanceScore = Math.min(45, headingMatches * 14 + topicMatches * 5);
+    // 1. Semantic Relevance (0..45) — uses distinctive non-stopword tokens only
+    const relevanceScore = Math.min(45, headingMatches * 14 + topicMatches * 6);
+
+    // Strict minimum semantic relevance floor: never pad with unrelated sitemap pages
+    if (pageType !== "homepage" && relevanceScore < minRelevanceScore) {
+      continue;
+    }
 
     // 2. Format-to-Reader-Task Fit (0..25)
     let formatFit = 10;
@@ -359,9 +441,6 @@ export function rankUniversalSectionLinks(params: {
     const totalScore =
       relevanceScore + formatFit + evidenceScore + priorityScore + diversityAdjustment;
 
-    // Require genuine topical overlap (except homepage CTA in conclusion)
-    if (pageType !== "homepage" && headingMatches === 0 && topicMatches < 2) continue;
-
     scored.push({
       url: cand.url,
       title: cand.title,
@@ -374,6 +453,36 @@ export function rankUniversalSectionLinks(params: {
   }
 
   return scored.sort((a, b) => b.score - a.score).slice(0, maxInternal);
+}
+
+/**
+ * Enforces clean inline Markdown link formatting and spacing around punctuation:
+ * - Fixes missing spaces before `[anchor](url)` (e.g., `guide.[anchor](url)` -> `guide. [anchor](url)`)
+ * - Fixes missing spaces after `[anchor](url)` followed immediately by a word character
+ * - Strips stray unlinked placeholder brackets like `[link to internal resource]` or `[unlinked topic]`
+ *   while preserving valid Markdown links `[text](url)`, checkboxes `- [ ]`, and citations `[1]`.
+ */
+export function sanitizeInlineLinkFormatting(markdown: string): string {
+  if (!markdown) return markdown;
+  let out = markdown;
+
+  // 1. Ensure space before a Markdown link when preceded by sentence punctuation or a word char
+  out = out.replace(/([a-zA-Z0-9.,;:!?])(\[[^\]\n]{2,120}\]\(https?:\/\/[^)\s]+\))/g, "$1 $2");
+
+  // 2. Ensure space after a Markdown link when immediately followed by a word character
+  out = out.replace(/(\[[^\]\n]{2,120}\]\(https?:\/\/[^)\s]+\))([a-zA-Z0-9])/g, "$1 $2");
+
+  // 3. Remove fake placeholder parentheticals like "(link to internal resource)"
+  out = out.replace(/\s*\((?:link to [^)]+|insert [^)]+ link|internal link[^)]*)\)/gi, "");
+
+  // 4. Unwrap stray unlinked multi-word [bracket phrases] that are NOT Markdown links, images, or numeric footnotes
+  out = out.replace(/(?<!\!)\[([A-Za-z][^\]\n]{3,90})\](?!\s*[\(:])/g, (match, inner: string) => {
+    // Keep markdown task checkboxes or short uppercase tags like [NOTE]
+    if (/^(?:x|\s|NOTE|TIP|IMPORTANT|WARNING|CAUTION)$/i.test(inner.trim())) return match;
+    return inner.trim();
+  });
+
+  return out;
 }
 
 /**
@@ -423,9 +532,10 @@ export function enhanceSectionLinkingPayload(payload: Record<string, unknown>): 
     : [];
 
   const priorSections = Array.isArray(payload.priorSections)
-    ? (payload.priorSections as Array<{ linksInserted?: string[] }>)
+    ? (payload.priorSections as Array<{ linksInserted?: string[]; anchorsUsed?: string[] }>)
     : [];
   const priorLinksInserted = priorSections.flatMap((ps) => ps.linksInserted || []);
+  const priorAnchorsUsed = priorSections.flatMap((ps) => ps.anchorsUsed || []);
   const outline = Array.isArray(payload.outline) ? payload.outline : [];
 
   const rankedInternal = rankUniversalSectionLinks({
@@ -436,6 +546,7 @@ export function enhanceSectionLinkingPayload(payload: Record<string, unknown>): 
     totalSections: Math.max(outline.length, priorSections.length + 1),
     candidates: verifiedLinks,
     priorLinksInserted,
+    priorAnchorsUsed,
     maxInternal: 2,
   });
 

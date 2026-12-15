@@ -227,27 +227,73 @@ export function LeftStudioPanel({
 
   if (embedded && activeTab === "seo") {
     const internal = new Map(internalLinks.filter((link) => safeUrl(link.url)).map((link) => [safeUrl(link.url), link]));
-    const allResearchedRaw = [
-      ...(w.research?.researchedWebSources || []).map((item) => ({
+    const hostBadge = (rawUrl: string): string => {
+      try {
+        return new URL(rawUrl).hostname.replace(/^www\./i, "").toLowerCase();
+      } catch {
+        return "";
+      }
+    };
+
+    // Track 1: Authority Sources (official/primary verification sources eligible for inline citation)
+    const authorityRaw = (w.research?.authoritySources?.length
+      ? w.research.authoritySources
+      : externalLinks.map((e) => ({
+          url: e.url,
+          title: e.title,
+          anchorText: e.title,
+          snippet: e.snippet,
+          sourceKind: "external" as const,
+        })));
+    const authorityMap = new Map(
+      authorityRaw
+        .filter((link) => safeUrl(link.url) && !internal.has(safeUrl(link.url)))
+        .map((link) => [
+          safeUrl(link.url),
+          {
+            url: safeUrl(link.url),
+            title: link.title || hostBadge(link.url),
+            anchor: link.anchorText || link.title,
+            snippet: link.snippet || "",
+          },
+        ]),
+    );
+
+    // Track 2: Competitor Research (analyzed SERP pages — structure & content gaps, never auto-linked)
+    const competitorTrack =
+      w.research?.competitorResearch?.length
+        ? w.research.competitorResearch
+        : (w.research?.competitorBenchmarks?.analyzedPages || []).map((p) => ({
+            url: p.url,
+            title: p.title || hostBadge(p.url),
+            domain: hostBadge(p.url),
+            wordCount: p.wordCount,
+            h2Headings: p.h2Headings,
+          }));
+
+    // Track 3: Web Research Sources (live search snippets, current-year facts & PAA)
+    const webTrackRaw = [
+      ...(w.research?.webResearchSources || w.research?.researchedWebSources || []).map((item) => ({
         url: item.url,
         title: item.title,
         anchor: item.anchorText || item.title,
-        snippet: item.snippet,
+        snippet: item.snippet || "",
       })),
       ...externalLinks,
     ];
-    const external = new Map(
-      allResearchedRaw
+    const webResearchMap = new Map(
+      webTrackRaw
         .filter((link) => safeUrl(link.url) && !internal.has(safeUrl(link.url)))
         .map((link) => [safeUrl(link.url), link]),
     );
+
     const linkedExternal = new Map<string, { title: string; url: string; snippet: string }>();
     for (const rawHref of linkedUrls) {
       const cleanHref = safeUrl(rawHref);
       if (!cleanHref) continue;
       if (ownSiteOrigin && domainsMatch(cleanHref, ownSiteOrigin)) continue;
       if (internal.has(cleanHref)) continue;
-      const fromResearch = external.get(cleanHref);
+      const fromResearch = authorityMap.get(cleanHref) || webResearchMap.get(cleanHref);
       const fallbackTitle = (() => {
         try {
           const u = new URL(cleanHref);
@@ -265,20 +311,52 @@ export function LeftStudioPanel({
       );
     }
 
+    const researchMode = w.research?.researchMode || "brief-only";
+    const providerLabel =
+      researchMode === "live-google-grounding"
+        ? "Live Google Grounding"
+        : researchMode === "live-serp-api"
+          ? `Live SERP (${w.research?.researchProvider || "API"})`
+          : researchMode === "public-reference"
+            ? "Public Authority Fallback"
+            : "Brief-Only Mode";
+    const siteDna = w.research?.siteEditorialDna;
+    const factLedger = w.research?.factLedger;
+
     const linkList = (
-      links: typeof internal | typeof external,
-      type: "internal" | "external" | "authority-linked",
+      links: typeof internal | typeof webResearchMap | typeof linkedExternal,
+      type: "internal" | "authority" | "web" | "authority-linked",
     ) => (
       <ul className={s.inspectorLinkList}>
         {[...links].map(([url, link]) => (
           <li key={url}>
-            <a href={url} target="_blank" rel="noreferrer">{link.title || url}<ExternalLink size={12} aria-hidden="true" /></a>
-            <span className={s.inspectorLinkUrl} title={url}>{url}</span>
+            <a href={url} target="_blank" rel="noreferrer">
+              {link.title || url}
+              <ExternalLink size={12} aria-hidden="true" />
+            </a>
+            <span className={s.inspectorLinkUrl} title={url}>
+              {hostBadge(url) ? `${hostBadge(url)} · ` : ""}
+              {url}
+            </span>
+            {"snippet" in link && link.snippet && <small>{link.snippet.slice(0, 140)}</small>}
             <div className={s.inspectorCardActions}>
-              {linkedUrls.has(url) ? <small>In draft</small> : <button type="button" onClick={() => {
-                const linked = onLinkSelection?.(url);
-                setLinkNotice(linked ? "Link applied." : "Select text in the editor, then choose Link selection.");
-              }}>Link selection</button>}
+              {linkedUrls.has(url) ? (
+                <small>In draft</small>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const linked = onLinkSelection?.(url);
+                    setLinkNotice(
+                      linked
+                        ? "Link applied."
+                        : "Select text in the editor, then choose Link selection.",
+                    );
+                  }}
+                >
+                  Link selection
+                </button>
+              )}
             </div>
           </li>
         ))}
@@ -288,7 +366,9 @@ export function LeftStudioPanel({
               ? "No internal pages saved for this article."
               : type === "authority-linked"
                 ? "No external authority links cited in this draft yet."
-                : "No external web research sources saved for this article."}
+                : type === "authority"
+                  ? "No official/primary authority sources returned yet. Click Refresh research to scan."
+                  : "No live web research sources saved for this article."}
           </li>
         )}
       </ul>
@@ -298,18 +378,83 @@ export function LeftStudioPanel({
       <section className={s.seoInspector} aria-label="Resources, research sources, and editorial review">
         <header className={s.seoInspectorTitle}>
           <h3>Resources &amp; research</h3>
-          {onRunResearch && <button type="button" onClick={onRunResearch} disabled={researchBusy}>
-            {researchBusy ? "Refreshing…" : "Refresh research"}
-          </button>}
+          {onRunResearch && (
+            <button type="button" onClick={onRunResearch} disabled={researchBusy}>
+              {researchBusy ? "Refreshing…" : "Refresh research"}
+            </button>
+          )}
         </header>
-        <p>Internal links from your connected site, authority links cited inside this article, and external web sources researched for this draft.</p>
+        <p>
+          <strong>Research status:</strong> {providerLabel}
+          {researchMode === "brief-only" && w.research?.researchFailureReason
+            ? ` · Reason: ${w.research.researchFailureReason}`
+            : ""}
+        </p>
         {researchNotice && <p className={s.inspectorLinkNotice} role="status">{researchNotice}</p>}
         {linkNotice && <p role="status" className={s.inspectorLinkNotice}>{linkNotice}</p>}
+
+        {/* Track 1: Authority Sources */}
+        <details className={s.seoInspectorGroup} open>
+          <summary>
+            Authority sources <small>{authorityMap.size}</small>
+          </summary>
+          <p>Official and primary verification sources eligible for inline external citation.</p>
+          {linkList(authorityMap, "authority")}
+        </details>
+
+        {/* Track 2: Competitor Research */}
+        <details className={s.seoInspectorGroup} open={competitorTrack.length > 0}>
+          <summary>
+            Competitor research <small>{competitorTrack.length}</small>
+          </summary>
+          <p>Top SERP pages analyzed for word count, H2 structure, and content gaps (never auto-linked as citations).</p>
+          <ul className={s.inspectorLinkList}>
+            {competitorTrack.map((comp) => (
+              <li key={comp.url}>
+                <a href={comp.url} target="_blank" rel="noreferrer">
+                  {comp.title || comp.domain}
+                  <ExternalLink size={12} aria-hidden="true" />
+                </a>
+                <span className={s.inspectorLinkUrl} title={comp.url}>
+                  {comp.domain}
+                  {comp.wordCount ? ` · ~${comp.wordCount.toLocaleString()} words` : ""}
+                  {comp.h2Headings?.length ? ` · ${comp.h2Headings.length} H2s` : ""}
+                </span>
+                {comp.gapSummary && <small>Gap angles: {comp.gapSummary}</small>}
+              </li>
+            ))}
+            {!competitorTrack.length && (
+              <li>No competitor SERP pages analyzed yet.</li>
+            )}
+          </ul>
+        </details>
+
+        {/* Track 3: Web Research Sources */}
+        <details className={s.seoInspectorGroup} open>
+          <summary>
+            Web research sources <small>{webResearchMap.size}</small>
+          </summary>
+          {linkList(webResearchMap, "web")}
+          {(w.research?.observedQuestions?.length ?? 0) > 0 && (
+            <div style={{ marginTop: 8 }}>
+              <small><strong>Observed People Also Ask:</strong></small>
+              <ul className={s.inspectorSectionList}>
+                {w.research!.observedQuestions!.slice(0, 5).map((q, idx) => (
+                  <li key={idx}><span>{q}</span></li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </details>
+
+        {/* Internal Links */}
         <details className={s.seoInspectorGroup} open>
           <summary>Internal links <small>{internal.size}</small></summary>
           {linkList(internal, "internal")}
         </details>
-        <details className={s.seoInspectorGroup} open>
+
+        {/* External Links Cited in Draft */}
+        <details className={s.seoInspectorGroup}>
           <summary>External links in article <small>{linkedExternal.size}</small></summary>
           {linkedExternal.size > 0 && (
             <p className={s.inspectorLinkNotice}>
@@ -318,10 +463,48 @@ export function LeftStudioPanel({
           )}
           {linkList(linkedExternal, "authority-linked")}
         </details>
-        <details className={s.seoInspectorGroup} open>
-          <summary>Web research sources <small>{external.size}</small></summary>
-          {linkList(external, "external")}
-        </details>
+
+        {/* Site Editorial & Conversion DNA */}
+        {siteDna && (
+          <details className={s.seoInspectorGroup}>
+            <summary>
+              Site Editorial DNA <small>{siteDna.businessArchetype}</small>
+            </summary>
+            <p>
+              <strong>Goal:</strong> {siteDna.userOverrideGoal || siteDna.primaryConversionGoal}
+              {" · "}
+              <strong>Assets:</strong> {siteDna.hasDownloadableAssets ? "Downloadables verified" : "Inline content only (no fake templates)"}
+            </p>
+            <p>
+              <small>
+                {siteDna.editorialStyleReference.tone} · {siteDna.editorialStyleReference.pointOfView} · ~{siteDna.editorialStyleReference.avgWordsPerSentence}w/sentence ({siteDna.sampledBlogCount} blogs sampled)
+              </small>
+            </p>
+            {onRunResearch && (
+              <div className={s.inspectorCardActions}>
+                <button type="button" onClick={onRunResearch} disabled={researchBusy}>
+                  {researchBusy ? "Refreshing DNA…" : "Refresh Site DNA"}
+                </button>
+              </div>
+            )}
+          </details>
+        )}
+
+        {/* Shared Fact Ledger */}
+        {factLedger && (
+          <details className={s.seoInspectorGroup}>
+            <summary>
+              Shared Fact Ledger{" "}
+              <small>
+                {factLedger.currentYear}
+                {factLedger.isYmylRegulated ? ` · YMYL (${factLedger.ymylCategory})` : ""}
+              </small>
+            </summary>
+            <p>
+              {factLedger.verifiedFacts.length} verified facts · {factLedger.officialEntities.length} canonical entities synced across sections, FAQs &amp; visuals.
+            </p>
+          </details>
+        )}
 
         <details className={s.seoInspectorGroup}>
           <summary>Section openings <small>{snippetAudit.totalSections}</small></summary>

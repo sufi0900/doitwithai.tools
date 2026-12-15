@@ -1,4 +1,10 @@
 import { accountLocalStorage } from "@/lib/auth/session-isolation";
+import type {
+  BusinessArchetype,
+  ObservedCtaPattern,
+  SiteEditorialDna,
+} from "../types";
+
 export interface BrandVoiceProfile {
   id: string;
   name: string;
@@ -142,4 +148,234 @@ export function deleteBrandVoiceProfile(id: string): BrandVoiceProfile[] {
     }
   }
   return next;
+}
+
+export interface CrawledSitePageSample {
+  url: string;
+  pageRole: "homepage" | "service_about" | "blog";
+  title?: string;
+  headings?: string[];
+  paragraphs: string[];
+  closingParagraphs?: string[];
+  links?: Array<{ text: string; href: string }>;
+}
+
+function classifyCtaIntent(
+  label: string,
+  href: string,
+): ObservedCtaPattern["intent"] | null {
+  const text = `${label} ${href}`.toLowerCase();
+  if (/\.(pdf|xlsx|xls|csv|docx|zip|pptx)(?:$|[?#])/i.test(href) || /\b(download|ebook|whitepaper|template download|pdf guide)\b/i.test(text)) {
+    return "download";
+  }
+  if (/\b(book|consultation|consult|assessment|appointment|schedule a call|speak with|free advice|enquir|inquir|callback)\b/i.test(text)) {
+    return "consultation";
+  }
+  if (/\b(free trial|start free|try free|sign up|get started|create account|launch app|start writing)\b/i.test(text)) {
+    return "trial";
+  }
+  if (/\b(request demo|book a demo|live demo|see demo)\b/i.test(text)) {
+    return "demo";
+  }
+  if (/\b(shop now|add to cart|buy now|view products|checkout|catalog)\b/i.test(text)) {
+    return "shop";
+  }
+  if (/\b(subscribe|newsletter|join our list|weekly digest)\b/i.test(text)) {
+    return "newsletter";
+  }
+  if (/\b(contact us|get in touch|reach out|talk to us|contact)\b/i.test(text)) {
+    return "contact";
+  }
+  return null;
+}
+
+/**
+ * Pure, universal Site Editorial & Conversion DNA extractor (0 LLM tokens).
+ * Analyzes homepage, key service/about page, and 5–8 representative blog posts
+ * to derive business archetype, real observed CTAs, editorial style reference,
+ * and whether real downloadable assets exist on the site.
+ */
+export function extractSiteEditorialDnaFromPages(params: {
+  sourceDomain: string;
+  pages: CrawledSitePageSample[];
+  userOverrideGoal?: string;
+}): SiteEditorialDna {
+  const cleanDomain = params.sourceDomain.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0] || params.sourceDomain;
+  const pages = params.pages || [];
+  const blogPages = pages.filter((p) => p.pageRole === "blog");
+  const allParagraphs = pages.flatMap((p) => p.paragraphs || []).filter((p) => p.length >= 30);
+  const combinedText = allParagraphs.join(" ");
+  const allHeadings = pages.flatMap((p) => p.headings || []).filter(Boolean);
+  const allLinks = pages.flatMap((p) =>
+    (p.links || []).map((l) => ({ ...l, sourcePage: p.url })),
+  );
+
+  // 1. Detect real observed CTAs & downloadable assets
+  const observedCtas: ObservedCtaPattern[] = [];
+  const seenCtaKeys = new Set<string>();
+  const downloadableUrls: string[] = [];
+
+  for (const link of allLinks) {
+    const label = (link.text || "").replace(/\s+/g, " ").trim();
+    const href = (link.href || "").trim();
+    if (!label || label.length < 3 || label.length > 90) continue;
+    if (/\.(pdf|xlsx|xls|csv|docx|zip|pptx)(?:$|[?#])/i.test(href)) {
+      if (!downloadableUrls.includes(href)) downloadableUrls.push(href);
+    }
+    const intent = classifyCtaIntent(label, href);
+    if (!intent) continue;
+    // Skip generic nav "Contact" if we already have richer consultation CTAs, unless needed
+    const key = `${intent}:${label.toLowerCase()}`;
+    if (seenCtaKeys.has(key)) continue;
+    seenCtaKeys.add(key);
+    observedCtas.push({
+      label,
+      ...(href && /^https?:\/\//i.test(href) ? { targetUrl: href } : {}),
+      intent,
+      sourcePage: link.sourcePage,
+    });
+  }
+
+  // Also detect text-only CTA cues in closing paragraphs of blogs
+  const closingText = blogPages
+    .flatMap((p) => p.closingParagraphs || p.paragraphs.slice(-2))
+    .join(" ");
+
+  // 2. Score Business Archetype universally
+  const signalText = `${combinedText.slice(0, 6000)} ${allLinks.map((l) => `${l.text} ${l.href}`).join(" ").slice(0, 3000)}`.toLowerCase();
+  const scores: Record<BusinessArchetype, number> = {
+    "consultancy-service": 0,
+    "saas-product": 0,
+    ecommerce: 0,
+    "local-business": 0,
+    "publisher-media": 0,
+  };
+
+  if (/\b(consultation|advisory|agency|consultancy|migration agent|law firm|attorney|book a call|our clients|our team|case assessment|speak with our|tailored advice|registered agent)\b/i.test(signalText)) {
+    scores["consultancy-service"] += 5;
+  }
+  if (observedCtas.some((c) => c.intent === "consultation")) scores["consultancy-service"] += 4;
+  if (observedCtas.some((c) => c.intent === "contact")) scores["consultancy-service"] += 1;
+
+  if (/\b(free trial|sign up|pricing plans|api|dashboard|workspace|integrations|automate|saas|platform|cloud app|login|get started free)\b/i.test(signalText)) {
+    scores["saas-product"] += 5;
+  }
+  if (observedCtas.some((c) => c.intent === "trial" || c.intent === "demo")) scores["saas-product"] += 4;
+
+  if (/\b(add to cart|checkout|shipping|free delivery|shop now|product catalog|sku|storefront|in stock)\b/i.test(signalText)) {
+    scores.ecommerce += 6;
+  }
+  if (observedCtas.some((c) => c.intent === "shop")) scores.ecommerce += 4;
+
+  if (/\b(opening hours|directions|visit our clinic|serving [a-z]+ area|local|call us today|emergency service|licensed plumber|dentist|salon)\b/i.test(signalText)) {
+    scores["local-business"] += 5;
+  }
+
+  if (/\b(newsletter|editorial team|magazine|journal|subscribe to our|podcast|daily briefing|opinion|newsroom)\b/i.test(signalText)) {
+    scores["publisher-media"] += 4;
+  }
+  if (observedCtas.some((c) => c.intent === "newsletter") && scores["saas-product"] < 4 && scores["consultancy-service"] < 4) {
+    scores["publisher-media"] += 3;
+  }
+
+  const businessArchetype = (
+    Object.entries(scores).sort((a, b) => b[1] - a[1])[0]?.[1]
+      ? Object.entries(scores).sort((a, b) => b[1] - a[1])[0]![0]
+      : "publisher-media"
+  ) as BusinessArchetype;
+
+  const defaultGoalByArchetype: Record<BusinessArchetype, string> = {
+    "consultancy-service": "Book a consultation or contact the advisory team for personalized guidance",
+    "saas-product": "Start a free trial, explore the product, or book a live demo",
+    ecommerce: "Browse relevant products or complete a purchase",
+    "local-business": "Book an appointment, request a quote, or call the local office",
+    "publisher-media": "Read related in-depth guides or subscribe to the editorial newsletter",
+  };
+
+  // Prioritize observed CTAs that match the archetype
+  const sortedCtas = [...observedCtas].sort((a, b) => {
+    const rank = (c: ObservedCtaPattern) => {
+      if (businessArchetype === "consultancy-service" && (c.intent === "consultation" || c.intent === "contact")) return 0;
+      if (businessArchetype === "saas-product" && (c.intent === "trial" || c.intent === "demo")) return 0;
+      if (businessArchetype === "ecommerce" && c.intent === "shop") return 0;
+      if (c.intent === "download") return 2;
+      return 1;
+    };
+    return rank(a) - rank(b);
+  });
+
+  // 3. Linguistic & Editorial Style Reference (zero rigid copy-paste)
+  const voiceMetrics = analyzeBrandVoiceSample(combinedText || `Practical editorial guide for ${cleanDomain}`, cleanDomain);
+  const questionHeadings = allHeadings.filter((h) => /\?$/.test(h.trim())).length;
+  const headingCadence =
+    allHeadings.length >= 4 && questionHeadings / allHeadings.length >= 0.35
+      ? "Question-led and reader-problem headings"
+      : allHeadings.length >= 4 && allHeadings.some((h) => /^\d+[.)]\s|^step\s+\d/i.test(h.trim()))
+        ? "Structured step-by-step and action headings"
+        : "Clear topic-descriptive editorial headings";
+
+  const firstParas = blogPages.map((p) => p.paragraphs[0] || "").filter(Boolean);
+  const introHabit =
+    firstParas.some((p) => /\?/.test(p))
+      ? "Opens with a direct reader question or practical scenario before outlining key takeaways"
+      : "Opens with concise context and an immediate answer to the reader's core intent";
+
+  const closingHabit =
+    /\b(consult|book|contact|speak with|reach out|get in touch)\b/i.test(closingText)
+      ? "Closes with a concise summary and a natural invitation to contact or book a consultation"
+      : /\b(try|start free|sign up|demo)\b/i.test(closingText)
+        ? "Closes with practical next steps and an optional product trial invitation"
+        : "Closes with a clear takeaway checklist and related reading next steps";
+
+  const hasDownloadableAssets = downloadableUrls.length > 0;
+
+  return {
+    sourceDomain: cleanDomain,
+    businessArchetype,
+    primaryConversionGoal:
+      params.userOverrideGoal?.trim() || defaultGoalByArchetype[businessArchetype],
+    ...(params.userOverrideGoal?.trim() ? { userOverrideGoal: params.userOverrideGoal.trim() } : {}),
+    observedCtaPatterns: sortedCtas.slice(0, 6),
+    editorialStyleReference: {
+      tone: voiceMetrics.toneDescriptors.join(", "),
+      pointOfView:
+        voiceMetrics.pov === "second-person"
+          ? "Second-person (you/your)"
+          : voiceMetrics.pov === "first-person"
+            ? "First-person plural (we/our)"
+            : "Objective third-person",
+      headingCadence,
+      introHabit,
+      closingHabit,
+      avgWordsPerSentence: voiceMetrics.avgWordsPerSentence,
+    },
+    hasDownloadableAssets,
+    ...(downloadableUrls.length ? { downloadableAssetUrls: downloadableUrls.slice(0, 5) } : {}),
+    sampledPages: pages.map((p) => p.url).slice(0, 12),
+    sampledBlogCount: blogPages.length,
+    extractedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Formats SiteEditorialDna into a concise, flexible prompt directive (< 1,100 chars).
+ * Explicitly enforces the `hasDownloadableAssets` guardrail so the writer never invents
+ * fake Excel/PDF downloads or SaaS "visit the full platform" CTAs on service sites.
+ */
+export function formatSiteEditorialDnaForPrompt(dna?: SiteEditorialDna | null): string {
+  if (!dna) return "";
+  const ctaExamples = dna.observedCtaPatterns
+    .slice(0, 3)
+    .map((c) => (c.targetUrl ? `"${c.label}" (${c.targetUrl})` : `"${c.label}"`))
+    .join("; ");
+  const lines = [
+    `SITE EDITORIAL & CONVERSION DNA (${dna.sourceDomain} — flexible reference, NEVER a rigid copy-paste template):`,
+    `- Business Archetype: ${dna.businessArchetype} | Conversion Goal: ${dna.userOverrideGoal || dna.primaryConversionGoal}`,
+    `- Editorial Style Reference: Tone: ${dna.editorialStyleReference.tone}; POV: ${dna.editorialStyleReference.pointOfView}; ~${dna.editorialStyleReference.avgWordsPerSentence}w/sentence; Headings: ${dna.editorialStyleReference.headingCadence}; Closing: ${dna.editorialStyleReference.closingHabit}.`,
+    ctaExamples ? `- Observed Real Site CTAs (use naturally at closing if helpful): ${ctaExamples}` : "",
+    !dna.hasDownloadableAssets
+      ? `- STRICT ASSET GUARDRAIL: This site has NO verified downloadable Excel/PDF/template files. NEVER invent "Download our Excel/PDF template", "(link to internal resource)", or "visit the full platform" CTAs. If a checklist or template is helpful, write it cleanly inline in the article and align any brief closing CTA strictly to the site's real conversion goal (${dna.userOverrideGoal || dna.primaryConversionGoal}).`
+      : `- Verified downloadable assets exist on site (${(dna.downloadableAssetUrls || []).slice(0, 2).join(", ")}); link ONLY to verified URLs.`,
+  ];
+  return lines.filter(Boolean).join("\n").slice(0, 1200);
 }

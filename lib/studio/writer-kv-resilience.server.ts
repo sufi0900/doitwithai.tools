@@ -158,11 +158,12 @@ export async function markModelCooldown(
  * 2. Public Domain Link & Brand Voice Cache (6h TTL)
  * ========================================================================== */
 
-export interface CachedDomainResearch<TLink = unknown, TVoice = unknown> {
+export interface CachedDomainResearch<TLink = unknown, TVoice = unknown, TDna = unknown> {
   origin: string;
   links: TLink[];
   warnings: string[];
   brandVoice?: TVoice;
+  siteEditorialDna?: TDna;
   cachedAt: string;
 }
 
@@ -177,19 +178,27 @@ function normalizeOriginKey(rawUrl: string): string | null {
   }
 }
 
-export async function getCachedDomainResearch<TLink = unknown, TVoice = unknown>(
+export async function getCachedDomainResearch<
+  TLink = unknown,
+  TVoice = unknown,
+  TDna = unknown,
+>(
   rawSiteUrl: string,
   explicitKv?: StudioKvBinding | null,
-): Promise<CachedDomainResearch<TLink, TVoice> | null> {
+): Promise<CachedDomainResearch<TLink, TVoice, TDna> | null> {
   const origin = normalizeOriginKey(rawSiteUrl);
   if (!origin) return null;
   const key = `writer:cache:domain:v2:${sha256Short(origin)}`;
-  return kvGetJson<CachedDomainResearch<TLink, TVoice>>(key, explicitKv);
+  return kvGetJson<CachedDomainResearch<TLink, TVoice, TDna>>(key, explicitKv);
 }
 
-export async function setCachedDomainResearch<TLink = unknown, TVoice = unknown>(
+export async function setCachedDomainResearch<
+  TLink = unknown,
+  TVoice = unknown,
+  TDna = unknown,
+>(
   rawSiteUrl: string,
-  payload: CachedDomainResearch<TLink, TVoice>,
+  payload: CachedDomainResearch<TLink, TVoice, TDna>,
   explicitKv?: StudioKvBinding | null,
 ): Promise<void> {
   const origin = normalizeOriginKey(rawSiteUrl);

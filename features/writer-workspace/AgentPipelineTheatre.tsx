@@ -547,29 +547,50 @@ export function AgentPipelineTheatre({
       );
     }
 
-    // 7. Source Research live URL scanner
+    // 7. Source Research live URL scanner (3-track: Authority + Web Research + Competitor SERP)
     if (displayedStage === "web_research") {
-      const sources = (research?.externalLinks || []).slice(0, 4);
+      const mergedLiveSources = [
+        ...(research?.authoritySources || research?.externalLinks || []).map((src) => ({
+          url: src.url,
+          title: src.title || hostFromUrl(src.url),
+          track: "Authority",
+        })),
+        ...(research?.webResearchSources || research?.researchedWebSources || []).map((src) => ({
+          url: src.url,
+          title: src.title || hostFromUrl(src.url),
+          track: "Web Research",
+        })),
+        ...(research?.competitorResearch || []).map((comp) => ({
+          url: comp.url,
+          title: comp.title || comp.domain,
+          track: "Competitor SERP",
+        })),
+      ];
+      const deduped = Array.from(
+        new Map(mergedLiveSources.map((item) => [item.url, item])).values(),
+      ).slice(0, 5);
       return (
         <div className={styles.scannerStack}>
           <p className={styles.scannerHint}>
-            {sources.length ? (
-              `Grounded ${sources.length} authority sources for factual verification:`
+            {deduped.length ? (
+              `Grounded ${deduped.length} live sources across Authority, Web & SERP tracks:`
             ) : (
               <>
-                Scanning live web results &amp; authority references
+                Scanning live web results, official authorities &amp; SERP competitors
                 <WorkingDots active={busy} />
               </>
             )}
           </p>
-          {sources.length > 0 ? (
+          {deduped.length > 0 ? (
             <ul className={styles.scannerList}>
-              {sources.map((src) => (
+              {deduped.map((src) => (
                 <li key={src.url}>
                   <Globe size={13} aria-hidden="true" />
                   <div>
-                    <strong dir="auto">{src.title || hostFromUrl(src.url)}</strong>
-                    <small>{hostFromUrl(src.url)}</small>
+                    <strong dir="auto">{src.title}</strong>
+                    <small>
+                      {src.track} · {hostFromUrl(src.url)}
+                    </small>
                   </div>
                 </li>
               ))}

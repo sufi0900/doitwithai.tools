@@ -57,6 +57,71 @@ export type BrandVoiceProfile = {
   sampledPages: string[];
 };
 
+export type BusinessArchetype =
+  | "consultancy-service"
+  | "saas-product"
+  | "ecommerce"
+  | "local-business"
+  | "publisher-media";
+
+export type ObservedCtaPattern = {
+  label: string;
+  targetUrl?: string;
+  intent: "consultation" | "trial" | "demo" | "shop" | "newsletter" | "download" | "contact";
+  sourcePage?: string;
+};
+
+export type SiteEditorialDna = {
+  sourceDomain: string;
+  businessArchetype: BusinessArchetype;
+  primaryConversionGoal: string;
+  userOverrideGoal?: string;
+  observedCtaPatterns: ObservedCtaPattern[];
+  editorialStyleReference: {
+    tone: string;
+    pointOfView: string;
+    headingCadence: string;
+    introHabit: string;
+    closingHabit: string;
+    avgWordsPerSentence: number;
+  };
+  hasDownloadableAssets: boolean;
+  downloadableAssetUrls?: string[];
+  sampledPages: string[];
+  sampledBlogCount: number;
+  extractedAt: string;
+};
+
+export type ResearchCompetitorSource = {
+  url: string;
+  title: string;
+  domain: string;
+  wordCount?: number;
+  h2Headings?: string[];
+  snippet?: string;
+  gapSummary?: string;
+};
+
+export type ArticleFactLedger = {
+  currentYear: number;
+  canonicalSlug: string;
+  verifiedFacts: Array<{
+    fact: string;
+    value?: string;
+    sourceTitle?: string;
+    sourceUrl?: string;
+  }>;
+  officialEntities: Array<{
+    name: string;
+    acronym?: string;
+    role?: string;
+  }>;
+  isYmylRegulated: boolean;
+  ymylCategory?: "legal-migration" | "medical-health" | "finance-tax" | "safety-compliance" | "none";
+  ymylDisclaimerRule?: string;
+  extractedAt: string;
+};
+
 export type ResearchCompetitorBenchmarks = {
   targetWordsMin: number;
   targetWordsMax: number;
@@ -179,6 +244,16 @@ export type ResearchPacket = {
   internalLinks: ResearchLinkItem[];
   externalLinks: ResearchLinkItem[];
   researchedWebSources?: ResearchLinkItem[];
+  /** Track 1: Official/primary verification sources eligible for inline external citation */
+  authoritySources?: ResearchLinkItem[];
+  /** Track 2: Top SERP competitor pages analyzed for structure & gaps (never auto-linked as citations) */
+  competitorResearch?: ResearchCompetitorSource[];
+  /** Track 3: Live web search snippets, current-year facts, and PAA/observed questions */
+  webResearchSources?: ResearchLinkItem[];
+  researchProvider?: string;
+  researchFailureReason?: string;
+  factLedger?: ArticleFactLedger;
+  siteEditorialDna?: SiteEditorialDna;
   quickAnswerTargetWords?: number;
   fetchedAt?: string;
   siteScanned?: string;
