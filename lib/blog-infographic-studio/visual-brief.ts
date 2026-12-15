@@ -762,7 +762,7 @@ function buildConceptVariantForLayout(
         `How the core pillars of ${headlineBase} compose a complete strategy.`,
       eyebrow: "COMPOSITION · DONUT BREAKDOWN",
       calloutBadge: "CORE MIX",
-      calloutText: `Balance every pillar of ${headlineBase.slice(0, 32)} for durable results.`,
+      calloutText: `Review every pillar of ${headlineBase.slice(0, 32)} to keep decisions aligned.`,
       scene: "donut-ring-analytics",
     },
     "kpi-bento": {
@@ -822,7 +822,7 @@ function buildConceptVariantForLayout(
         `How ${headlineBase} reinforces itself in a recurring optimization loop.`,
       eyebrow: "CONTINUOUS LOOP · FLYWHEEL",
       calloutBadge: "LOOP RULE",
-      calloutText: `Repeat every phase of ${headlineBase.slice(0, 32)} for compounding results.`,
+      calloutText: `Revisit each phase of ${headlineBase.slice(0, 32)} whenever criteria change.`,
       scene: "continuous-flywheel-cycle",
     },
     "pyramid-tiers": {
@@ -1326,16 +1326,96 @@ function sectionHeadline(
   return synthesizeInfographicHeadlineAndSubheadline(title, articleTitle);
 }
 
+const INTERNAL_TEMPLATE_NAMES_RE =
+  /\b(?:Executive KPI bento|Editorial atlas|Prism editorial|Modern bento|Zigzag flowchart|Split equation)\b/gi;
+
+/**
+ * Strips Markdown pipe-table rows, fenced code blocks, raw spreadsheet formulas,
+ * checkboxes, horizontal rules, and emojis before extracting infographic card copy
+ * so raw syntax never leaks into a rendered PNG.
+ */
+export function stripVisualNoiseFromMarkdown(raw: string): string {
+  if (!raw) return "";
+  return raw
+    .replace(/\r\n/g, "\n")
+    .replace(/```[\s\S]*?```/g, "\n")
+    .replace(/^\s*\|.*\|\s*$/gm, "")
+    .replace(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/gm, "")
+    .replace(/`?=\s*(?:IF|VLOOKUP|XLOOKUP|SUMIFS?|COUNTIFS?|INDEX|MATCH)\([^`\n]+\)`?/gi, "")
+    .replace(/^(\s*[-*+]\s+)\[(?:x|X|\s)?\]\s+/gm, "$1")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\uFE0F]/gu, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
+ * Identifies final conclusion / wrap-up / next-steps H2 headings where
+ * generating an infographic adds visual clutter instead of instructional value.
+ */
+export function isConclusionSectionHeading(
+  heading: string,
+  sectionIndex?: number,
+  totalSections?: number,
+): boolean {
+  const clean = (heading || "").trim();
+  const matchesWrapUp =
+    /^(?:conclusion|final\s+thoughts|wrapping\s+up|closing\s+thoughts|in\s+closing|summary\s*(?:&|and)\s*(?:key\s+)?takeaways?|key\s+takeaways?\s*(?:&|and)\s*(?:practical\s+)?next\s+steps|next\s+steps\s+for\b|putting\b.+\binto\s+practice)\b/i.test(
+      clean,
+    );
+  if (matchesWrapUp) return true;
+  if (
+    typeof sectionIndex === "number" &&
+    typeof totalSections === "number" &&
+    totalSections >= 3 &&
+    sectionIndex === totalSections - 1 &&
+    /\b(conclusion|summary|takeaways?|next steps|wrap[- ]?up|closing)\b/i.test(clean)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function polishInfographicPhrase(text: string, maxLen: number): string {
+  let clean = (text || "")
+    .replace(INTERNAL_TEMPLATE_NAMES_RE, "")
+    .replace(/\|/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (clean.length > maxLen) {
+    const cut = clean.slice(0, maxLen);
+    const lastSpace = cut.lastIndexOf(" ");
+    clean = (lastSpace > maxLen * 0.55 ? cut.slice(0, lastSpace) : cut).trim();
+  }
+  // Never end with ellipsis, dangling "&", or trailing connector punctuation
+  clean = clean.replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "").trim();
+  return clean;
+}
+
 /** Direct writer adapter. It consumes section bodies, never re-scrapes generated article HTML. */
 export function visualFromWriterSection(
   section: BlogSectionNode,
   options?: {
     usedLayouts?: PrismLayout[];
     sectionIndex?: number;
+    totalSections?: number;
     forceDiverseLayout?: boolean;
   },
 ): BlogInfographicConfig {
-  const text = [
+  if (
+    isConclusionSectionHeading(
+      section.h2Text,
+      options?.sectionIndex,
+      options?.totalSections,
+    )
+  ) {
+    return {
+      ...section.infographicConfig,
+      nodes: [],
+      altText: "",
+    };
+  }
+
+  const rawText = [
     section.bodyMarkdown,
     ...section.subHeadings
       .filter((s) => s.bodyMarkdown.trim())
@@ -1343,6 +1423,7 @@ export function visualFromWriterSection(
   ]
     .filter(Boolean)
     .join("\n\n");
+  const text = stripVisualNoiseFromMarkdown(rawText);
   const result = buildSectionVisual(
     sectionFromText(section.h2Text, text, section.id),
   );
@@ -1373,7 +1454,28 @@ export function visualFromWriterSection(
       chosenLayout,
     ),
   );
-  return sanitizeInfographicConfigForStandalone(built);
+  const standalone = sanitizeInfographicConfigForStandalone(built);
+  const polishedNodes = standalone.nodes.map((node) => ({
+    ...node,
+    title: polishInfographicPhrase(node.title, 54),
+    detail: polishInfographicPhrase(node.detail, 140),
+  }));
+  const cleanHeadline = polishInfographicPhrase(standalone.headline || section.h2Text, 78);
+  const nodeSummary = polishedNodes
+    .slice(0, 4)
+    .map((n) => n.title)
+    .filter(Boolean)
+    .join(", ");
+  const accurateAltText = polishInfographicPhrase(
+    nodeSummary ? `${cleanHeadline}: ${nodeSummary}` : cleanHeadline,
+    125,
+  );
+  return {
+    ...standalone,
+    headline: cleanHeadline,
+    nodes: polishedNodes,
+    altText: accurateAltText,
+  };
 }
 export function createPrismSample(): BlogInfographicConfig {
   return {

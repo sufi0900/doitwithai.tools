@@ -5,6 +5,10 @@ import {
   buildYmylQualifierNote,
   formatFactLedgerForPrompt,
 } from "./fact-ledger";
+import {
+  detectTruncatedEnding,
+  lintSectionMarkdown,
+} from "./markdown-linter";
 import type {
   PipelineStageId,
   PipelineStageRecord,
@@ -828,6 +832,57 @@ export function createWriterPipeline(
       const linkSanitized = sanitizeProjectInternalLinks(current.current);
       let sectionsMutated = linkSanitized.strippedCount > 0;
       const nextSections = linkSanitized.sections.map((s) => ({ ...s }));
+
+      // Silent End-of-Article Cutoff Gate: verify the final section finishes cleanly
+      // (complete sentence punctuation, no dangling Step 1, no unclosed fence).
+      // If truncated, trigger ONE targeted continuation of only the unfinished final fragment.
+      if (nextSections.length > 0 && !abort.signal.aborted) {
+        const lastIdx = nextSections.length - 1;
+        const lastSec = nextSections[lastIdx]!;
+        const targetSub = lastSec.subHeadings.length
+          ? lastSec.subHeadings[lastSec.subHeadings.length - 1]!
+          : null;
+        const closingMd = (targetSub ? targetSub.bodyMarkdown : lastSec.bodyMarkdown) || "";
+        const cutoff = detectTruncatedEnding(closingMd);
+        if (cutoff.truncated && closingMd.trim().length > 20) {
+          try {
+            const cont = await requestWithAutoRetry(
+              transport,
+              false,
+              current.current,
+              "rewrite",
+              abort.signal,
+              {
+                selection: closingMd.slice(-900),
+                instruction:
+                  "Complete this unfinished closing fragment cleanly so it ends with a complete, actionable concluding sentence. Preserve all existing facts, links, and tone. Return only the completed closing text.",
+              },
+            );
+            const completedText = String(cont?.data?.text || "").trim();
+            if (completedText.length >= closingMd.slice(-900).length) {
+              const lintedCont = lintSectionMarkdown(completedText, {
+                niche: workspace(current.current).research?.briefContract?.niche,
+                topic: current.current.keywordCluster.primaryKeyword,
+                isLastSection: true,
+                siteHasDownloadables:
+                  workspace(current.current).research?.siteEditorialDna?.hasDownloadableAssets,
+              }).markdown;
+              const prefix =
+                closingMd.length > 900 ? closingMd.slice(0, closingMd.length - 900) : "";
+              if (targetSub) {
+                const subs = lastSec.subHeadings.map((h) => ({ ...h }));
+                subs[subs.length - 1] = { ...targetSub, bodyMarkdown: `${prefix}${lintedCont}`.trim() };
+                lastSec.subHeadings = subs;
+              } else {
+                lastSec.bodyMarkdown = `${prefix}${lintedCont}`.trim();
+              }
+              sectionsMutated = true;
+            }
+          } catch {
+            // Non-fatal: keep existing closing draft if continuation fails
+          }
+        }
+      }
 
       // Universal YMYL Compliance Guardrail: append a clean, non-intrusive editorial note
       // to the closing section if the topic is regulated and no disclaimer is already present.

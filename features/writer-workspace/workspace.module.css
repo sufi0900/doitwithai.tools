@@ -822,7 +822,10 @@
   background: #f5f7fc;
   border: 1px solid var(--line);
   border-radius: 8px;
-  white-space: pre-wrap;
+  overflow-x: auto;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
   font-size: 13px;
 }
 .paper code {
@@ -5677,8 +5680,9 @@
   overflow-wrap: anywhere;
 }
 .shell.studioEmbedded .paper h1 { font-size: clamp(27px, 3vw, 36px); letter-spacing: -.02em; }
-.shell.studioEmbedded .paper :is(table, pre) { max-width: 100%; overflow-wrap: anywhere; }
-.shell.studioEmbedded .paper pre { overflow-x: auto; }
+.shell.studioEmbedded .paper table { max-width: 100%; overflow-wrap: break-word; word-break: normal; }
+.shell.studioEmbedded .paper :is(thead, tr) { break-inside: avoid; page-break-inside: avoid; }
+.shell.studioEmbedded .paper pre { max-width: 100%; overflow-x: auto; white-space: pre; word-break: normal; overflow-wrap: normal; }
 
 .writerInspector {
   position: sticky;

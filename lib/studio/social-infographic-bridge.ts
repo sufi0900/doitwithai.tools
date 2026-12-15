@@ -309,12 +309,28 @@ export function getLockedSocialPlatformsForKeyword(
 
 function clampText(raw: string, maxLen: number): string {
   const clean = (raw || "")
-    .replace(/\*\*|__|`|#{1,6}\s*/g, "")
+    .replace(/^\s*\|.*\|\s*$/gm, " ")
+    .replace(/\*\*|__|\*|`|(?:^|\s)#{1,6}\s+/g, " ")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\uFE0F]/gu, "")
     .replace(/\s+/g, " ")
     .trim();
-  if (clean.length <= maxLen) return clean;
-  return `${clean.slice(0, maxLen - 1).replace(/\s+\S*$/, "")}…`;
+  if (clean.length <= maxLen) {
+    return clean.replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "").trim();
+  }
+  const cut = clean.slice(0, maxLen).replace(/\s+\S*$/, "").trim();
+  // End on a clean complete phrase — never leave trailing ellipsis or dangling connectors
+  return cut
+    .replace(/\b(?:and|or|the|a|an|for|with|to|of|in|on|at|by|from|into|via)$/i, "")
+    .replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "")
+    .trim();
+}
+
+function cleanMetricValue(val?: string): string | undefined {
+  const trimmed = (val || "").trim();
+  // Never render bare index numbers ("1".."9") as fake metrics (`· 1`..`· 5` artifacts)
+  if (!trimmed || /^\d$/.test(trimmed)) return undefined;
+  return trimmed.slice(0, 24);
 }
 
 function firstSentence(raw: string, maxLen = 100): string {
@@ -341,7 +357,7 @@ export function extractInfographicNodesFromProject(
         badge: n.badge || String(idx + 1).padStart(2, "0"),
         title: clampText(n.title || `Key Point ${idx + 1}`, 38),
         detail: clampText(n.detail || "Actionable insight tailored to your audience.", 105),
-        metricValue: n.metricValue || String(idx + 1),
+        metricValue: cleanMetricValue(n.metricValue),
       }));
     }
 
@@ -364,7 +380,7 @@ export function extractInfographicNodesFromProject(
         badge: String(nodes.length + 1).padStart(2, "0"),
         title: heading,
         detail,
-        metricValue: String(nodes.length + 1),
+        metricValue: undefined,
       });
     }
   }
@@ -389,7 +405,6 @@ export function extractInfographicNodesFromProject(
         `Match ${topic} directly to what buyers or practitioners need first.`,
         100,
       ),
-      metricValue: "1",
     },
     {
       id: "social-fb-2",
@@ -399,7 +414,6 @@ export function extractInfographicNodesFromProject(
         `Lead with verified workflows, examples, and step-by-step checklists.`,
         100,
       ),
-      metricValue: "2",
     },
     {
       id: "social-fb-3",
@@ -409,7 +423,6 @@ export function extractInfographicNodesFromProject(
         `Use crisp headings, visual callouts, and concise 50-word direct answers.`,
         100,
       ),
-      metricValue: "3",
     },
     {
       id: "social-fb-4",
@@ -419,7 +432,6 @@ export function extractInfographicNodesFromProject(
         `Adapt core takeaways across social visuals, video scripts, and newsletters.`,
         100,
       ),
-      metricValue: "4",
     },
   ];
 
@@ -545,26 +557,22 @@ export function buildStandaloneCampaignProject(
   const projectId = params.id || `standalone-${Date.now()}`;
   const site = params.site || null;
 
-  const defaultPoints = [
+  const defaultPoints: Array<{ title: string; detail: string; metricValue?: string }> = [
     {
       title: `Audit & Baseline ${titleCasedKw}`,
       detail: `Identify current gaps, baseline metrics, and top opportunities around ${cleanKw}.`,
-      metricValue: "1",
     },
     {
       title: "Prioritize High-Impact Actions",
       detail: `Focus first on changes with clearest audience value and lowest friction.`,
-      metricValue: "2",
     },
     {
       title: "Ship Consistent Formats",
       detail: `Pair concise visual breakdowns with concrete examples your audience can apply today.`,
-      metricValue: "3",
     },
     {
       title: "Measure & Iterate",
       detail: `Track saves, replies, and organic clicks weekly to double down on winning angles.`,
-      metricValue: "4",
     },
   ];
 
@@ -600,7 +608,7 @@ export function buildStandaloneCampaignProject(
         badge: String(nIdx + 1).padStart(2, "0"),
         title: clampText(n.title, 38),
         detail: clampText(n.detail, 102),
-        metricValue: n.metricValue || String(nIdx + 1),
+        metricValue: cleanMetricValue(n.metricValue),
       })),
       footerSourceLabel: site?.name || "DoItWithAI Studio",
       altText: `${title} visual breakdown`,

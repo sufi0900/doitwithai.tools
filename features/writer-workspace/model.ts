@@ -489,7 +489,14 @@ export function refreshVisual(
     0,
     p.sections.findIndex((s) => s.id === section.id),
   );
-  const c = visualFromWriterSection(section, { usedLayouts, sectionIndex });
+  const c = visualFromWriterSection(section, {
+    usedLayouts,
+    sectionIndex,
+    totalSections: p.sections.length,
+  });
+  if (!c.nodes.length) {
+    return { ...section, infographicConfig: c };
+  }
   c.brand = {
     ...section.infographicConfig?.brand,
     logoDataUrl: w.brand.logo || section.infographicConfig?.brand?.logoDataUrl,

@@ -209,10 +209,19 @@ export function resolveCanonicalAndSlug(project: CanonicalBlogProjectState): {
   const siteOrigin = (project.brandSiteUrl || "https://doitwithai.tools")
     .trim()
     .replace(/\/$/, "");
-  const canonicalUrl =
-    project.metaPack.canonicalUrl && project.metaPack.canonicalUrl.startsWith("http")
-      ? project.metaPack.canonicalUrl
-      : `${siteOrigin}/blog/${slug}`;
+  // Single source of truth: canonical URL is always derived from the finalized slug
+  // so seo/metadata.json, project.json, and HTML/PDF headers never diverge.
+  let canonicalUrl = `${siteOrigin}/blog/${slug}`;
+  if (project.metaPack.canonicalUrl && project.metaPack.canonicalUrl.startsWith("http")) {
+    try {
+      const parsed = new URL(project.metaPack.canonicalUrl);
+      const segments = parsed.pathname.split("/").filter(Boolean);
+      const prefix = segments.length > 1 ? `/${segments.slice(0, -1).join("/")}` : "/blog";
+      canonicalUrl = `${parsed.origin}${prefix}/${slug}`;
+    } catch {
+      canonicalUrl = `${siteOrigin}/blog/${slug}`;
+    }
+  }
 
   return { slug, siteOrigin, canonicalUrl };
 }

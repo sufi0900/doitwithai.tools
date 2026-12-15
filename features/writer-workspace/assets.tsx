@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import JSZip from "jszip";
 import { serializeBlogProjectToJson } from "@/lib/blog-writer/project-storage-db";
+import { resolveCanonicalAndSlug } from "@/lib/blog-writer/technical-seo-compiler";
 import {
   buildInfographicScene,
   generateBlogInfographicSvg,
@@ -190,109 +191,240 @@ export function ensureValidConversionArticle(
     blocks: normalizedBlocks,
   };
 }
+export function stripMarkdownForSocial(raw: string): string {
+  return (raw || "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/^\s*\|.*\|\s*$/gm, " ")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/\*([^*\n]+)\*/g, "$1")
+    .replace(/_([^_\n]+)_/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/^\s*#{1,6}\s+/gm, "")
+    .replace(/^\s*>\s*/gm, "")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\uFE0F]/gu, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function completeSentenceSlice(raw: string, maxLen: number): string {
+  const clean = stripMarkdownForSocial(raw).replace(/\s+/g, " ").trim();
+  if (clean.length <= maxLen) return clean;
+  const sub = clean.slice(0, maxLen);
+  const lastPeriod = Math.max(sub.lastIndexOf(". "), sub.lastIndexOf("! "), sub.lastIndexOf("? "));
+  if (lastPeriod >= Math.floor(maxLen * 0.45)) {
+    return sub.slice(0, lastPeriod + 1).trim();
+  }
+  const lastSpace = sub.lastIndexOf(" ");
+  const trimmed = (lastSpace > 20 ? sub.slice(0, lastSpace) : sub)
+    .replace(/[,;:\-—&]+$/, "")
+    .trim();
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
 export function socialDrafts(p: Project) {
-  const { a, lead, points } = storyExcerpts(p),
+  const { a, lead: rawLead, points: rawPoints } = storyExcerpts(p),
     safeA = ensureValidConversionArticle(a, p),
     revision = articleRevision(p);
   if (!a.blocks.some((b) => b.kind !== "heading" && b.text.trim())) return [];
-  const link = a.source ? `\n\nRead the full article: ${a.source}` : "";
-  const summary =
-    [
-      a.title,
-      short(lead, 500),
-      ...points.slice(0, 3).map((s) => `• ${s.heading}: ${short(s.text, 190)}`),
-    ]
-      .filter(Boolean)
-      .join("\n\n") + link;
+  const { canonicalUrl } = resolveCanonicalAndSlug(p);
+  const resolvedSource = safeUrl(a.source) || canonicalUrl;
+  const cleanTitle = stripMarkdownForSocial(a.title);
+  const lead = completeSentenceSlice(rawLead || cleanTitle, 280);
+  const points = rawPoints.map((pt) => ({
+    heading: stripMarkdownForSocial(pt.heading),
+    text: completeSentenceSlice(pt.text, 190),
+  }));
+  const link = resolvedSource ? `\n\nRead the full guide: ${resolvedSource}` : "";
+
+  const linkedInPost = [
+    `${cleanTitle}`,
+    lead,
+    "Key takeaways from our breakdown:",
+    ...points.slice(0, 3).map((s) => `- ${s.heading}: ${completeSentenceSlice(s.text, 140)}`),
+    "What is the biggest bottleneck you run into here?",
+  ]
+    .filter(Boolean)
+    .join("\n\n") + link;
+
+  const xSingleLimit = resolvedSource
+    ? Math.max(90, 278 - resolvedSource.length - 1)
+    : 275;
+  const xSingleCore = completeSentenceSlice(`${cleanTitle} — ${lead}`, xSingleLimit);
+  const xSinglePost = resolvedSource ? `${xSingleCore}\n${resolvedSource}` : xSingleCore;
+
+  const xThreadPosts = [
+    completeSentenceSlice(cleanTitle, 240),
+    completeSentenceSlice(lead, 240),
+    ...points.slice(0, 4).map((s) => completeSentenceSlice(`${s.heading}: ${s.text}`, 240)),
+    ...(resolvedSource ? [`Full breakdown: ${resolvedSource}`] : []),
+  ]
+    .map((t, i, all) => `${i + 1}/${all.length} ${t}`)
+    .join("\n\n");
+
+  const pinterestCaption = [
+    cleanTitle,
+    completeSentenceSlice(
+      `${lead} Save this visual guide covering ${points.slice(0, 3).map((s) => s.heading).join(", ")}.`,
+      380,
+    ),
+    ...(resolvedSource ? [`Full guide: ${resolvedSource}`] : []),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const redditPost = [
+    `TL;DR on ${cleanTitle}`,
+    lead,
+    ...points.slice(0, 3).map((s, i) => `${i + 1}. ${s.heading} — ${completeSentenceSlice(s.text, 160)}`),
+    "Curious how others here handle this in practice—what worked or tripped you up?",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const quoraAnswer = [
+    `Short answer: ${completeSentenceSlice(lead, 220)}`,
+    "Here is how it breaks down step by step:",
+    ...points.slice(0, 3).map((s, i) => `${i + 1}. ${s.heading}: ${completeSentenceSlice(s.text, 170)}`),
+    ...(resolvedSource ? [`For the full reference checklist, see: ${resolvedSource}`] : []),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const instagramCaption = [
+    `${cleanTitle} (save this for later)`,
+    lead,
+    ...points.slice(0, 3).map((s, i) => `${i + 1}) ${s.heading} — ${completeSentenceSlice(s.text, 120)}`),
+    "Which step do you want broken down next? Drop a comment below.",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const facebookPost = [
+    `Many people overlook the details behind ${cleanTitle.toLowerCase()}.`,
+    lead,
+    ...points.slice(0, 2).map((s) => `- ${s.heading}: ${completeSentenceSlice(s.text, 150)}`),
+    "Have you run into any of these pitfalls recently?",
+  ]
+    .filter(Boolean)
+    .join("\n\n") + link;
+
+  const threadsPost = completeSentenceSlice(
+    `${cleanTitle}: ${lead} Biggest lesson — ${points[0]?.heading || "focus on the fundamentals first"}. What would you add?`,
+    450,
+  );
+
+  const tiktokScript = [
+    `[0-3s Hook] Stop guessing on ${cleanTitle}. Here is what actually matters.`,
+    ...points.slice(0, 3).map(
+      (s, i) => `[Beat ${i + 1}] ${s.heading}: ${completeSentenceSlice(s.text, 110)}`,
+    ),
+    `[Closing Loop] Save this checklist and share it with someone who needs it today.`,
+  ].join("\n\n");
+
   const takeaways =
     [
-      a.title,
+      cleanTitle,
       ...points
-        .slice(0, 5)
-        .map((s, i) => `${i + 1}. ${s.heading}\n${short(s.text, 240)}`),
+        .slice(0, 4)
+        .map((s, i) => `${i + 1}. ${s.heading}\n${completeSentenceSlice(s.text, 190)}`),
     ].join("\n\n") + link;
-  const discussion =
-    [
-      a.title,
-      short(lead, 600),
-      "Which part would you approach differently?",
-    ].join("\n\n") + link;
+
   return CHANNELS.map((channel) => {
     const w = workspace(p);
     const selected = w.social[channel] || {},
       video = (mode: "shorts" | "youtube") => {
         try {
-          return videoScriptTxt(
-            safeA,
-            buildVideoScript(
+          return stripMarkdownForSocial(
+            videoScriptTxt(
               safeA,
-              mode,
-              140,
-              1,
-              safeA.source
-                ? `Read the full article: ${safeA.source}`
-                : "Thanks for watching.",
+              buildVideoScript(
+                safeA,
+                mode,
+                140,
+                1,
+                resolvedSource
+                  ? `Read the full guide: ${resolvedSource}`
+                  : "Thanks for watching.",
+              ),
             ),
           );
         } catch {
-          return summary;
+          return takeaways;
         }
       };
+
     const variants =
       channel === "YouTube"
         ? [
-            ...(w.videoScripts?.shortForm
-              ? [{ label: "AI Short script", content: w.videoScripts.shortForm }]
-              : []),
-            { label: "Short video", content: video("shorts") },
             ...(w.videoScripts?.youtubeLong
-              ? [{ label: "AI Long outline", content: w.videoScripts.youtubeLong }]
+              ? [{ label: "YouTube chapter outline", content: stripMarkdownForSocial(w.videoScripts.youtubeLong) }]
               : []),
             { label: "Long-form script", content: video("youtube") },
+            ...(w.videoScripts?.shortForm
+              ? [{ label: "YouTube Shorts script", content: stripMarkdownForSocial(w.videoScripts.shortForm) }]
+              : [{ label: "YouTube Shorts script", content: video("shorts") }]),
           ]
         : channel === "TikTok"
           ? [
+              { label: "30–45s TikTok Script", content: tiktokScript },
               ...(w.videoScripts?.shortForm
-                ? [{ label: "Short Video Hook", content: w.videoScripts.shortForm }]
+                ? [{ label: "AI Short Hook", content: stripMarkdownForSocial(w.videoScripts.shortForm) }]
                 : []),
-              { label: "30–60s TikTok Script", content: video("shorts") },
-              { label: "Key takeaways", content: takeaways },
+              { label: "Quick takeaways", content: takeaways },
             ]
           : channel === "X"
-          ? [
-              {
-                label: "Thread",
-                content: [
-                  short(a.title, 220),
-                  short(lead, 240),
-                  ...points.map((s) => short(`${s.heading}: ${s.text}`, 240)),
-                  ...(a.source ? [a.source] : []),
+            ? [
+                { label: "Single post (<=280 chars)", content: xSinglePost },
+                { label: "Thread", content: xThreadPosts },
+              ]
+            : channel === "LinkedIn"
+              ? [
+                  { label: "Practitioner insight", content: linkedInPost },
+                  { label: "Key takeaways", content: takeaways },
                 ]
-                  .map((t, i, all) => `${i + 1}/${all.length} ${t}`)
-                  .join("\n\n"),
-              },
-              {
-                label: "Single post",
-                content:
-                  short(`${a.title}\n\n${lead}`, a.source ? 230 : 275) +
-                  (a.source ? `\n${a.source}` : ""),
-              },
-            ]
-          : [
-              { label: "Article summary", content: summary },
-              { label: "Key takeaways", content: takeaways },
-              { label: "Discussion", content: discussion },
-            ];
+              : channel === "Pinterest"
+                ? [
+                    { label: "Visual pin summary", content: pinterestCaption },
+                    { label: "Key takeaways", content: takeaways },
+                  ]
+                : channel === "Reddit"
+                  ? [
+                      { label: "Discussion opener", content: redditPost },
+                      { label: "Key takeaways", content: takeaways },
+                    ]
+                  : channel === "Quora"
+                    ? [
+                        { label: "Direct expert answer", content: quoraAnswer },
+                        { label: "Key takeaways", content: takeaways },
+                      ]
+                    : channel === "Instagram"
+                      ? [
+                          { label: "Carousel caption", content: instagramCaption },
+                          { label: "Key takeaways", content: takeaways },
+                        ]
+                      : channel === "Threads"
+                        ? [
+                            { label: "Conversation starter", content: threadsPost },
+                            { label: "Key takeaways", content: takeaways },
+                          ]
+                        : [
+                            { label: "Community post", content: facebookPost },
+                            { label: "Key takeaways", content: takeaways },
+                          ];
+
     const defaultHeadline =
       channel === "YouTube" && w.videoScripts?.thumbnailHeadline
-        ? short(w.videoScripts.thumbnailHeadline, 90)
-        : short(a.title, 100);
+        ? completeSentenceSlice(w.videoScripts.thumbnailHeadline, 84)
+        : completeSentenceSlice(cleanTitle, 90);
     return {
       channel,
       revision,
-      caption: selected.caption ?? variants[0].content,
+      caption: selected.caption ? stripMarkdownForSocial(selected.caption) : variants[0].content,
       headline: selected.headline ?? defaultHeadline,
-      body: selected.body ?? short(lead, 240),
+      body: selected.body ?? completeSentenceSlice(lead, 200),
       variants,
       settings: selected,
       stale: Boolean(
@@ -421,17 +553,30 @@ export async function svgRaster(
     };
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   });
+  const maxDim = 1280;
+  const scale = Math.min(1, maxDim / Math.max(width, height));
+  const targetW = Math.max(320, Math.round(width * scale));
+  const targetH = Math.max(240, Math.round(height * scale));
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = targetW;
+  canvas.height = targetH;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is unavailable in this browser.");
   if (format === "jpeg") {
     ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, 0, targetW, targetH);
   }
-  ctx.drawImage(image, 0, 0);
-  return canvas.toDataURL(`image/${format}`, 0.9);
+  ctx.drawImage(image, 0, 0, targetW, targetH);
+  const primary = canvas.toDataURL(`image/${format}`, format === "png" ? 0.85 : 0.82);
+  // Keep exported visuals lightweight (<= ~350 KB target for DOCX/PDF)
+  if (format === "png" && primary.length > 480_000) {
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, targetW, targetH);
+    const compressedJpg = canvas.toDataURL("image/jpeg", 0.82);
+    if (compressedJpg.length < primary.length) return compressedJpg;
+  }
+  return primary;
 }
 export function saveBlob(
   data: BlobPart | Blob | Uint8Array,
@@ -788,9 +933,35 @@ export async function downloadArticle(p: Project, format: string) {
   return [];
 }
 export function newsletter(p: Project) {
-  const { a, lead, points } = storyExcerpts(p),
+  const { a, lead: rawLead, points: rawPoints } = storyExcerpts(p),
     safeA = ensureValidConversionArticle(a, p),
-    custom = workspace(p).email;
+    w = workspace(p),
+    custom = w.email;
+  const { canonicalUrl } = resolveCanonicalAndSlug(p);
+  const cleanTitle = stripMarkdownForSocial(safeA.title);
+  const cleanLead = completeSentenceSlice(rawLead || cleanTitle, 240);
+  const topThreeTakeaways = rawPoints.slice(0, 3).map((pt) => ({
+    heading: stripMarkdownForSocial(pt.heading),
+    summary: completeSentenceSlice(pt.text, 180),
+  }));
+
+  // Use the client's real SiteEditorialDna CTA when available
+  const siteDna = w.research?.siteEditorialDna;
+  const realCta = siteDna?.observedCtaPatterns?.[0];
+  const ctaLabel =
+    realCta?.label ||
+    (siteDna?.businessArchetype === "consultancy-service"
+      ? "Book a consultation with our team"
+      : "Read the full guide");
+  const ctaUrl = safeUrl(realCta?.targetUrl || "") || safeUrl(safeA.source) || canonicalUrl;
+
+  const previewText = completeSentenceSlice(
+    topThreeTakeaways[0]
+      ? `Inside: ${topThreeTakeaways[0].heading} — plus ${Math.max(1, topThreeTakeaways.length - 1)} practical takeaways.`
+      : cleanLead,
+    92,
+  );
+
   let base: ReturnType<typeof buildNewsletter>;
   try {
     base = buildNewsletter(safeA);
@@ -798,70 +969,73 @@ export function newsletter(p: Project) {
     base = {
       style: "executive",
       subjectOptions: [
-        safeA.title,
-        `Key takeaways: ${safeA.title}`,
-        `A closer look at ${safeA.title}`,
+        cleanTitle,
+        `3 takeaways: ${cleanTitle}`,
+        `A practical guide to ${cleanTitle}`,
       ],
-      selectedSubject: safeA.title,
-      preheader: short(lead || safeA.title, 140),
+      selectedSubject: cleanTitle,
+      preheader: previewText,
       greeting: "Hello,",
-      intro: lead || safeA.title,
+      intro: cleanLead,
       whyItMatters: "",
-      takeaways: points.slice(0, 4).map((s) => s.heading),
-      sections: points.slice(0, 6).map((s) => ({
-        heading: s.heading,
-        summary: short(s.text, 500),
+      takeaways: topThreeTakeaways.map((t) => `${t.heading}: ${t.summary}`),
+      sections: topThreeTakeaways.map((t) => ({
+        heading: t.heading,
+        summary: t.summary,
         actionItem: "",
       })),
       checklist: [],
-      ctaLabel: "Read the full article",
-      ctaUrl: safeA.source,
+      ctaLabel,
+      ctaUrl,
     };
   }
   const subjects = [
-    safeA.title,
-    `${points.length || 1} takeaways: ${safeA.title}`,
-    `A closer look at ${safeA.title}`,
+    cleanTitle,
+    `3 takeaways: ${cleanTitle}`,
+    `What to know about ${cleanTitle}`,
   ];
   const draft = {
     ...base,
     subjectOptions: subjects,
     selectedSubject: subjects[0],
-    preheader: short(lead || safeA.title, 140),
-    intro: lead || safeA.title,
+    preheader: previewText,
+    intro: cleanLead,
     whyItMatters: "",
-    takeaways: points.slice(0, 4).map((s) => s.heading),
-    sections: points.slice(0, 6).map((s) => ({
-      heading: s.heading,
-      summary: short(s.text, 500),
+    takeaways: topThreeTakeaways.map((t) => `${t.heading}: ${t.summary}`),
+    sections: topThreeTakeaways.map((t) => ({
+      heading: t.heading,
+      summary: t.summary,
       actionItem: "",
     })),
     checklist: [],
-    ctaLabel: "Read the full article",
-    ctaUrl: safeA.source,
+    ctaLabel,
+    ctaUrl,
   };
   let fallbackHtml = `<!doctype html><html><body><h1>${escapeHtml(draft.selectedSubject)}</h1><p>${escapeHtml(draft.intro)}</p></body></html>`;
   if (!custom) {
     try {
       fallbackHtml = newsletterHtml(safeA, draft);
     } catch {
-      fallbackHtml = `<!doctype html><html><body><h1>${escapeHtml(draft.selectedSubject)}</h1><p>${escapeHtml(draft.intro)}</p></body></html>`;
+      fallbackHtml = `<!doctype html><html><body><h1>${escapeHtml(draft.selectedSubject)}</h1><p>${escapeHtml(draft.intro)}</p><ul>${topThreeTakeaways.map((t) => `<li><strong>${escapeHtml(t.heading)}:</strong> ${escapeHtml(t.summary)}</li>`).join("")}</ul>${ctaUrl ? `<p><a href="${escapeHtml(ctaUrl)}">${escapeHtml(ctaLabel)}</a></p>` : ""}</body></html>`;
     }
   }
   return {
     draft,
     text: custom
-      ? `Subject: ${custom.subject}\n\n${custom.body}`
+      ? `Subject: ${stripMarkdownForSocial(custom.subject)}\n\n${stripMarkdownForSocial(custom.body)}`
       : [
           `Subject: ${draft.selectedSubject}`,
+          `Preview: ${draft.preheader}`,
           "",
           "Hello,",
           "",
-          lead || safeA.title,
-          ...points
-            .slice(0, 6)
-            .flatMap((s) => ["", s.heading, short(s.text, 500)]),
-          ...(safeA.source ? ["", "Read the full article: " + safeA.source] : []),
+          cleanLead,
+          "",
+          "3 Key Takeaways:",
+          ...topThreeTakeaways.map(
+            (t, idx) => `${idx + 1}. ${t.heading}: ${t.summary}`,
+          ),
+          ...(ctaUrl ? ["", `${ctaLabel}: ${ctaUrl}`] : []),
         ].join("\n"),
     html: custom
       ? `<!doctype html><html><body><h1>${escapeHtml(custom.subject)}</h1>${custom.body
@@ -989,14 +1163,16 @@ export async function downloadBundle(
     zip.file(path, data);
     manifest.included.push(path);
   };
+  const { slug: resolvedSlug, canonicalUrl: resolvedCanonical } =
+    resolveCanonicalAndSlug(p);
   add(
     "seo/metadata.json",
     JSON.stringify(
       {
         title: p.metaPack.metaTitle,
         description: p.metaPack.metaDescription,
-        slug: p.metaPack.urlSlug,
-        canonical: safeUrl(p.metaPack.canonicalUrl),
+        slug: resolvedSlug,
+        canonical: safeUrl(resolvedCanonical),
       },
       null,
       2,

@@ -1,0 +1,411 @@
+import { sanitizeInlineLinkFormatting } from "./internal-linking-engine";
+
+export interface MarkdownLintOptions {
+  niche?: string;
+  topic?: string;
+  isLastSection?: boolean;
+  siteHasDownloadables?: boolean;
+}
+
+export interface MarkdownLintResult {
+  markdown: string;
+  fixesApplied: string[];
+}
+
+const TECHNICAL_NICHE_RE =
+  /^(?:software-dev|seo-marketing|devops|data-engineering|programming|coding)$/i;
+const TECHNICAL_TOPIC_RE =
+  /\b(javascript|typescript|python|sql|api|json|yaml|html|css|regex|bash|cli|docker|kubernetes|git|schema|json-ld|code|programming|script|devops|webhook|graphql)\b/i;
+
+// Strip pictographic emojis & variation selectors while keeping standard text, arrows, and math
+const EMOJI_RE =
+  /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\uFE0F]/gu;
+
+function isTechnicalContext(opts: MarkdownLintOptions): boolean {
+  if (opts.niche && TECHNICAL_NICHE_RE.test(opts.niche.trim())) return true;
+  if (opts.topic && TECHNICAL_TOPIC_RE.test(opts.topic)) return true;
+  return false;
+}
+
+/**
+ * Converts a simple CSV text block (header + 1..12 rows) into a clean Markdown table.
+ */
+function csvBlockToMarkdownTable(rawCsv: string): string | null {
+  const lines = rawCsv
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 2 || lines.length > 16) return null;
+  const parsed = lines.map((line) =>
+    line
+      .split(",")
+      .map((cell) => cell.replace(/^["']|["']$/g, "").trim()),
+  );
+  const colCount = parsed[0]?.length || 0;
+  if (colCount < 2 || colCount > 7) return null;
+  if (!parsed.every((row) => row.length === colCount)) return null;
+
+  const header = `| ${parsed[0]!.map((c) => c || "Field").join(" | ")} |`;
+  const sep = `| ${parsed[0]!.map(() => "---").join(" | ")} |`;
+  const body = parsed
+    .slice(1)
+    .map((row) => `| ${row.map((c) => c || "—").join(" | ")} |`);
+  return [header, sep, ...body].join("\n");
+}
+
+/**
+ * Repairs or drops malformed / empty-cell Markdown table rows.
+ */
+function lintMarkdownTables(md: string, fixes: string[]): string {
+  const lines = md.split("\n");
+  const out: string[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i]!;
+    const nextLine = lines[i + 1] || "";
+    const isTableStart =
+      /^\s*\|.+\|\s*$/.test(line) &&
+      /^\s*\|(?:\s*:?-{2,}:?\s*\|)+\s*$/.test(nextLine);
+
+    if (!isTableStart) {
+      out.push(line);
+      i++;
+      continue;
+    }
+
+    const splitCells = (row: string) =>
+      row
+        .trim()
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map((c) => c.trim());
+
+    const headerCells = splitCells(line);
+    const colCount = headerCells.length;
+    const rawBodyRows: string[][] = [];
+    let j = i + 2;
+    while (j < lines.length && /^\s*\|.+\|\s*$/.test(lines[j]!)) {
+      rawBodyRows.push(splitCells(lines[j]!));
+      j++;
+    }
+
+    const cleanBodyRows: string[][] = [];
+    let tableMutated = false;
+
+    for (const row of rawBodyRows) {
+      const normalized = Array.from({ length: colCount }, (_, idx) => {
+        let cell = (row[idx] ?? "").trim();
+        // Convert raw checkbox markers inside table cells
+        if (/^\[x\]$/i.test(cell)) {
+          cell = "Yes";
+          tableMutated = true;
+        } else if (/^\[\s?\]$/.test(cell)) {
+          cell = "No";
+          tableMutated = true;
+        } else if (/^\[(?:x|\s)\]\s+/i.test(cell)) {
+          cell = cell.replace(/^\[(?:x|\s)\]\s+/i, "").trim();
+          tableMutated = true;
+        }
+        return cell;
+      });
+
+      const nonEmptyCount = normalized.filter((c) => c && c !== "-" && c !== "—").length;
+      if (nonEmptyCount === 0) {
+        tableMutated = true;
+        continue; // drop completely empty row
+      }
+      const filled = normalized.map((c) => {
+        if (!c) {
+          tableMutated = true;
+          return "—";
+        }
+        return c;
+      });
+      cleanBodyRows.push(filled);
+    }
+
+    if (cleanBodyRows.length > 0) {
+      out.push(`| ${headerCells.map((h) => h || "Item").join(" | ")} |`);
+      out.push(`| ${headerCells.map(() => "---").join(" | ")} |`);
+      for (const r of cleanBodyRows) {
+        out.push(`| ${r.join(" | ")} |`);
+      }
+      if (tableMutated) fixes.push("Repaired malformed/empty-cell Markdown table");
+    } else {
+      fixes.push("Dropped empty Markdown table");
+    }
+
+    i = j;
+  }
+
+  return out.join("\n");
+}
+
+/**
+ * 0-LLM-credit Deterministic Markdown & Rich-Text Linter.
+ * Universal across every niche — enforces clean formatting, removes raw artifacts,
+ * bans consecutive blockquotes, normalizes inline Step runs into ordered lists,
+ * guards non-technical niches against raw CSV/Excel formula code blocks, and
+ * repairs table rows & link spacing.
+ */
+export function lintSectionMarkdown(
+  rawMarkdown: string,
+  options: MarkdownLintOptions = {},
+): MarkdownLintResult {
+  if (!rawMarkdown || !rawMarkdown.trim()) {
+    return { markdown: rawMarkdown || "", fixesApplied: [] };
+  }
+
+  const fixes: string[] = [];
+  let md = rawMarkdown.replace(/\r\n/g, "\n");
+
+  // 1. Non-technical niche code-block & raw formula guard
+  if (!isTechnicalContext(options)) {
+    md = md.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (full, lang: string, body: string) => {
+      const trimmed = body.trim();
+      if (!trimmed) return "";
+      if (/^csv$/i.test(lang) || (/^[^,\n]+,[^,\n]+/.test(trimmed) && trimmed.split("\n").length >= 2)) {
+        const table = csvBlockToMarkdownTable(trimmed);
+        if (table) {
+          fixes.push("Converted raw CSV code block into Markdown table");
+          return table;
+        }
+      }
+      if (/^=\s*[A-Z]{2,}\s*\(/m.test(trimmed)) {
+        fixes.push("Removed raw Excel formula block in non-technical article");
+        return "";
+      }
+      // Unwrap plain-text / template fenced blocks into clean prose or bullets
+      fixes.push("Unwrapped fenced code block in non-technical prose");
+      return trimmed;
+    });
+
+    // Also strip standalone inline Excel formulas like `=IF(VLOOKUP(...))`
+    const beforeFormula = md;
+    md = md.replace(/`=\s*(?:IF|VLOOKUP|XLOOKUP|SUMIFS?|COUNTIFS?|INDEX|MATCH)\([^`]+\)`/gi, "a structured scoring calculation");
+    if (md !== beforeFormula) {
+      fixes.push("Replaced raw inline spreadsheet formula in non-technical prose");
+    }
+  }
+
+  // 2. Strip leaked prompt tokens & awkward meta-phrases
+  const beforeLeaks = md;
+  md = md.replace(/(^|\n)(\s*(?:[-*+]|\d+\.)\s+)(?:\*\*)?Bold lead-ins?:\s*(?:\*\*)?/gi, "$1$2");
+  md = md.replace(/\bBold lead-ins?:\s*/gi, "");
+  md = md.replace(/\s*\((?:link to internal resource|insert internal link|internal link here)\)/gi, "");
+  if (options.siteHasDownloadables === false) {
+    md = md.replace(
+      /\b(?:use|download)\s+the\s+downloadable\s+(?:excel|pdf|word|csv)\s+template\b/gi,
+      "use the checklist below",
+    );
+  }
+  md = md.replace(/\bfor more templates and personalised feedback,\s*visit the full platform\.?/gi, "");
+  md = md.replace(/\bvisit the full platform\b(?!\])/gi, "explore our resources");
+  md = md.replace(/\bsee our [a-z0-9\s-]{3,40} page\b(?!\])/gi, "review our related guidance");
+  if (md !== beforeLeaks) {
+    fixes.push("Removed leaked prompt tokens / awkward meta-phrases");
+  }
+
+  // 3. Strip raw emojis
+  const beforeEmoji = md;
+  md = md.replace(EMOJI_RE, "");
+  if (md !== beforeEmoji) {
+    fixes.push("Stripped raw emojis from prose");
+  }
+
+  // 4. Strip literal horizontal rule lines (---, ***, ___) inside body sections
+  const beforeHr = md;
+  md = md.replace(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/gm, "");
+  if (md !== beforeHr) {
+    fixes.push("Removed stray horizontal rule lines");
+  }
+
+  // 5. Repair or drop malformed / empty-cell Markdown tables BEFORE global checkbox stripping
+  //    so [x] / [ ] inside table cells convert cleanly to Yes / No.
+  md = lintMarkdownTables(md, fixes);
+
+  // 6. Strip raw checkbox markers in bullet lists (`- [ ] Item` -> `- Item`)
+  const beforeCheckboxes = md;
+  md = md.replace(/^(\s*[-*+]\s+)\[(?:x|X|\s)?\]\s+/gm, "$1");
+  md = md.replace(/^([^|\n]*?)\[(?:x|X|\s)\]\s+/gm, "$1");
+  if (md !== beforeCheckboxes) {
+    fixes.push("Cleaned raw [ ] / [x] checkbox brackets");
+  }
+
+  // 6. Convert inline `Step 1: ... Step 2: ... Step 3: ...` runs inside a single paragraph into clean ordered lists
+  const paragraphs = md.split(/\n{2,}/);
+  const normalizedParagraphs = paragraphs.map((para) => {
+    const trimmed = para.trim();
+    if (
+      !trimmed ||
+      trimmed.startsWith("#") ||
+      trimmed.startsWith("|") ||
+      trimmed.startsWith(">") ||
+      trimmed.startsWith("```")
+    ) {
+      return para;
+    }
+    const stepMatches = trimmed.match(/\bStep\s+\d+\s*:/gi);
+    if (stepMatches && stepMatches.length >= 2 && !trimmed.includes("\n")) {
+      const parts = trimmed.split(/(?=\bStep\s+\d+\s*:)/i).map((p) => p.trim()).filter(Boolean);
+      const intro = /^Step\s+\d+\s*:/i.test(parts[0]!) ? "" : parts.shift() || "";
+      const listLines = parts.map((part, idx) => {
+        const cleanedPart = part.replace(/^Step\s+\d+\s*:\s*/i, "").trim();
+        return `${idx + 1}. ${cleanedPart}`;
+      });
+      fixes.push("Converted inline Step 1/Step 2 paragraph into ordered list");
+      return intro ? `${intro}\n\n${listLines.join("\n")}` : listLines.join("\n");
+    }
+    return para;
+  });
+  md = normalizedParagraphs.join("\n\n");
+
+  // 7. Repair reset ordered list numbering within the same H3 block after an embedded paragraph/callout
+  const listLines = md.split("\n");
+  let expectedOrderedNum = 0;
+  let lastOrderedLineIdx = -10;
+  for (let idx = 0; idx < listLines.length; idx++) {
+    const line = listLines[idx]!;
+    if (/^#{2,4}\s+/.test(line)) {
+      expectedOrderedNum = 0;
+      lastOrderedLineIdx = -10;
+      continue;
+    }
+    const orderedMatch = line.match(/^(\s*)(\d+)\.\s+(.*)$/);
+    if (orderedMatch) {
+      const num = Number(orderedMatch[2]);
+      if (num === 1 && expectedOrderedNum >= 1 && idx - lastOrderedLineIdx <= 4) {
+        expectedOrderedNum += 1;
+        listLines[idx] = `${orderedMatch[1]}${expectedOrderedNum}. ${orderedMatch[3]}`;
+        fixes.push("Repaired reset ordered list numbering");
+      } else if (num === expectedOrderedNum + 1 || expectedOrderedNum === 0) {
+        expectedOrderedNum = num;
+      } else {
+        expectedOrderedNum = num;
+      }
+      lastOrderedLineIdx = idx;
+    }
+  }
+  md = listLines.join("\n");
+
+  // 8. Ban consecutive blockquotes & cap to at most 1 non-editorial-note blockquote per H2 section
+  const blocks = md.split(/\n{2,}/);
+  let nonDisclaimerQuoteCount = 0;
+  let prevWasQuote = false;
+  const fixedBlocks = blocks.map((block) => {
+    const trimmed = block.trim();
+    const isQuote = trimmed.startsWith(">");
+    if (!isQuote) {
+      prevWasQuote = false;
+      return block;
+    }
+    const isEditorialNote = /^>\s*\*\*Editorial Note/i.test(trimmed);
+    if (isEditorialNote) {
+      prevWasQuote = true;
+      return block;
+    }
+    if (prevWasQuote || nonDisclaimerQuoteCount >= 1) {
+      fixes.push("Demoted redundant/consecutive blockquote to paragraph");
+      prevWasQuote = false;
+      return trimmed
+        .split("\n")
+        .map((l) => l.replace(/^>\s?/, "").trim())
+        .join(" ");
+    }
+    nonDisclaimerQuoteCount++;
+    prevWasQuote = true;
+    return block;
+  });
+  md = fixedBlocks.join("\n\n");
+
+  // 9. Clean inline Markdown link spacing & stray brackets
+  const beforeLinks = md;
+  md = sanitizeInlineLinkFormatting(md);
+  if (md !== beforeLinks) {
+    fixes.push("Normalized inline link spacing and stray brackets");
+  }
+
+  // Collapse excess blank lines
+  md = md.replace(/\n{3,}/g, "\n\n").trim();
+
+  return {
+    markdown: md,
+    fixesApplied: Array.from(new Set(fixes)),
+  };
+}
+
+/**
+ * Replaces robotic "Conclusion & Key Takeaways" headings with a natural,
+ * topic-specific closing H2 heading.
+ */
+export function normalizeClosingHeading(heading: string, topic: string): string {
+  const cleanHeading = (heading || "").trim();
+  const isRobotic =
+    /^(?:conclusion(?:\s*(?:&|and)\s*(?:key\s+)?takeaways?)?|final\s+thoughts(?:\s*(?:&|and)\s*summary)?|summary\s*(?:&|and)\s*key\s+takeaways?|wrapping\s+up)$/i.test(
+      cleanHeading,
+    );
+  if (!isRobotic) return cleanHeading;
+
+  const cleanTopic = (topic || "")
+    .replace(/\b(?:complete|ultimate|comprehensive|definitive)\s+guide\s*(?:to|for)?\s*/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleanTopic || cleanTopic.length > 56) {
+    return "Key Takeaways and Practical Next Steps";
+  }
+  const titled = cleanTopic.replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+  return `Next Steps for ${titled}`;
+}
+
+/**
+ * Silent End-of-Article Cutoff Gate:
+ * Detects whether the final section of an article was silently truncated mid-sentence,
+ * left a dangling Step 1 / numbered item, or ended on an unclosed fence/colon.
+ */
+export function detectTruncatedEnding(markdown: string): {
+  truncated: boolean;
+  reason?: string;
+} {
+  const trimmed = (markdown || "").trim();
+  if (!trimmed) {
+    return { truncated: true, reason: "empty_closing_section" };
+  }
+
+  // Check unclosed code fence
+  const fenceCount = (trimmed.match(/^```/gm) || []).length;
+  if (fenceCount % 2 === 1) {
+    return { truncated: true, reason: "unclosed_code_fence" };
+  }
+
+  // Strip trailing Editorial Note blockquote if already appended, inspect actual prose ending
+  const lines = trimmed
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !/^>\s*\*\*Editorial Note/i.test(l));
+  const lastLine = lines[lines.length - 1] || "";
+
+  if (lastLine.endsWith(":")) {
+    return { truncated: true, reason: "dangling_colon" };
+  }
+
+  // Dangling "Step 1:" or "1. ..." with no Step 2 / 2.
+  const hasStep1 = /\bStep\s+1\s*:/i.test(trimmed) && !/\bStep\s+2\s*:/i.test(trimmed);
+  if (hasStep1) {
+    return { truncated: true, reason: "dangling_step_1" };
+  }
+
+  // Must end with complete sentence punctuation (allowing closing quotes/parens/asterisks/links)
+  const cleanEnding = lastLine.replace(/[*_`"')\]\s]+$/, "");
+  if (cleanEnding.length > 10 && !/[.!?]$/.test(cleanEnding)) {
+    return { truncated: true, reason: "missing_terminal_punctuation" };
+  }
+
+  const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
+  if (wordCount < 35) {
+    return { truncated: true, reason: "underlength_closing_section" };
+  }
+
+  return { truncated: false };
+}

@@ -345,6 +345,10 @@ export async function articlePdf(a: Article, s: Settings, r: Resources) {
           return sanitizeWithLinks(cell, [], cmap).text;
         }),
       );
+      // Avoid orphaning a table header at the bottom of a PDF page
+      if (y + 72 > bottom) next();
+      const colCount = Math.max(1, ...cleanCells.map((r) => r.length));
+      const tableFontSize = colCount >= 4 ? Math.max(8.5, s.fontSize - 1.5) : s.fontSize;
       pdf.setR2L(false);
       autoTable(pdf, {
         startY: y,
@@ -355,8 +359,8 @@ export async function articlePdf(a: Article, s: Settings, r: Resources) {
         styles: {
           font: "ArticleSans",
           fontStyle: "normal",
-          fontSize: s.fontSize,
-          cellPadding: 7,
+          fontSize: tableFontSize,
+          cellPadding: colCount >= 4 ? 5.5 : 7,
           lineColor: [210, 215, 222],
           lineWidth: 0.5,
           overflow: "linebreak",
@@ -401,14 +405,16 @@ export async function articlePdf(a: Article, s: Settings, r: Resources) {
         const p = pdf.getImageProperties(data);
         if (p.width * p.height > 12000000) throw Error("Large image");
         const w = Math.min(max, p.width),
-          h = Math.min(280, (w * p.height) / p.width);
+          h = Math.min(320, (w * p.height) / p.width);
+        const renderW = (h * p.width) / p.height;
+        const imgX = m + Math.max(0, (max - renderW) / 2);
         if (y + h + 30 > bottom) next();
         pdf.addImage(
           data,
           p.fileType,
-          m,
+          imgX,
           y,
-          (h * p.width) / p.height,
+          renderW,
           h,
           undefined,
           "FAST",
@@ -431,16 +437,6 @@ export async function articlePdf(a: Article, s: Settings, r: Resources) {
       );
     if (pdf.getNumberOfPages() > 120)
       throw Error("This layout exceeds 120 pages. Reduce the article length.");
-  }
-  if (a.links.length) {
-    if (y + 60 > bottom) next();
-    text("Links from the article", 15, 12);
-    for (let n = 0; n < a.links.length; n++) {
-      const link = a.links[n],
-        url = safeLink(link.url);
-      if (url)
-        text(`[${n + 1}] ${link.label}: ${url}`, 9, 7, [65, 80, 145], url);
-    }
   }
   const pages = pdf.getNumberOfPages();
   if (pages > 120) throw Error("This layout exceeds 120 pages.");

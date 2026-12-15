@@ -12,6 +12,10 @@ import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
 import { readBoundedJson, BodyError } from "@/lib/ai-tools/request-body";
 import { sanitizeInlineLinkFormatting } from "./internal-linking-engine";
 import {
+  lintSectionMarkdown,
+  normalizeClosingHeading,
+} from "./markdown-linter";
+import {
   stripAiClichesAndPolishRhythm,
   stripDuplicateIntroParagraph,
   wordCount,
@@ -710,9 +714,31 @@ export function createGenerationHandler(deps: Deps = {}) {
           : "";
       const currentYear = new Date().getUTCFullYear();
       const freshnessAnchor = `\nFreshness anchor: Current year is ${currentYear}. Prefer facts, thresholds, and terminology from supplied researchSummary/sources over older memory; never invent or default to outdated years unless citing historical context.`;
+      const dynamicMaxSections =
+        data.targetWords <= 1200
+          ? 4
+          : data.targetWords <= 1800
+            ? 6
+            : data.targetWords <= 2600
+              ? 8
+              : 10;
+      const dynamicMaxH3 =
+        data.targetWords <= 1200
+          ? 2
+          : data.targetWords <= 2600
+            ? 3
+            : 4;
+      const effectiveMaxSections = Math.min(
+        data.maxSections ?? 10,
+        dynamicMaxSections,
+      );
+      const effectiveMaxH3 = Math.min(
+        data.maxSubheadingsPerSection ?? 4,
+        dynamicMaxH3,
+      );
       const planScopeBudgetHint =
-        data.operation === "plan" && (data.maxSections || data.tierWordsMax)
-          ? `\nSCOPE-FIRST ARTICLE BUDGET (MANDATORY): Design a complete, self-contained outline sized specifically for ${data.tierWordsMin ?? 1000}–${data.tierWordsMax ?? data.targetWords} words (soft ceiling ${data.tierWordsSoftCeiling ?? (data.tierWordsMax ?? data.targetWords) + 150} words). Output between ${Math.min(3, data.maxSections ?? 4)} and ${data.maxSections ?? 10} focused H2 sections (NEVER exceed ${data.maxSections ?? 10} H2s; at most ${data.maxSubheadingsPerSection ?? 4} H3 subheadings per section). Choose a tight, high-value scope so every section delivers real practitioner depth and the final H2 is a complete "Conclusion & Key Takeaways" without ever running out of room.`
+        data.operation === "plan"
+          ? `\nSCOPE-FIRST ARTICLE BUDGET (MANDATORY): Design a complete, self-contained outline sized specifically for ${data.tierWordsMin ?? Math.max(800, Math.round(data.targetWords * 0.85))}–${data.tierWordsMax ?? data.targetWords} words (soft ceiling ${data.tierWordsSoftCeiling ?? (data.tierWordsMax ?? data.targetWords) + 150} words). Output between ${Math.min(3, effectiveMaxSections)} and ${effectiveMaxSections} focused H2 sections (NEVER exceed ${effectiveMaxSections} H2s; at most ${effectiveMaxH3} H3 subheadings per section so every heading gets real prose depth and never produces stacked empty H3s). Make the final H2 a topic-specific closing heading (e.g., "Next Steps for [Topic]" — NEVER generic "Conclusion & Key Takeaways").`
           : "";
       const sectionPacingHint =
         data.operation === "section" && data.section?.words
@@ -728,7 +754,7 @@ export function createGenerationHandler(deps: Deps = {}) {
           : "";
       const task =
         data.operation === "plan"
-          ? `Propose a deeply practical article outline and SEO metadata matched to the content archetype and niche policy. Follow the user's brief carefully, retaining supplied H2/H3 wording and respecting any custom section, visual, or conclusion requests. Make H2/H3 headings concrete, task-specific, and non-repetitive. Ensure the final H2 (or final H3 of the closing H2) is a genuine "Conclusion & Key Takeaways" summary synthesizing the article's core workflow and actionable next steps — NEVER make the closing heading a standalone newsletter signup or promotional CTA (any optional brand CTA may be at most 1 brief closing sentence at the very end). Write a natural, human-first introduction that answers the core question and sets realistic scope without mechanical keyword repetition.${freshnessAnchor}${factLedgerHint}${planScopeBudgetHint}${policyHint}${voiceHint} Suggest 4 diverse SEO meta titles (48-58 chars, <=580px) and 3 meta descriptions (135-156 chars, <=920px), putting your strongest option in metaTitle/metaDescription. Do not draft full body sections yet.`
+          ? `Propose a deeply practical article outline and SEO metadata matched to the content archetype and niche policy. Follow the user's brief carefully, retaining supplied H2/H3 wording and respecting any custom section, visual, or conclusion requests. Make H2/H3 headings concrete, task-specific, and non-repetitive. Ensure the final H2 is a genuine topic-specific closing summary synthesizing the article's core workflow and actionable next steps (NEVER use generic "Conclusion & Key Takeaways" and NEVER make the closing heading a standalone newsletter signup or promotional CTA; any optional brand CTA may be at most 1 brief closing sentence at the very end). Write a natural, human-first introduction that answers the core question and sets realistic scope without mechanical keyword repetition.${freshnessAnchor}${factLedgerHint}${planScopeBudgetHint}${policyHint}${voiceHint} Suggest 4 diverse SEO meta titles (48-58 chars, <=580px) and 3 meta descriptions (135-156 chars, <=920px), putting your strongest option in metaTitle/metaDescription. Do not draft full body sections yet.`
           : data.operation === "section"
             ? `Write only the specified section body in Markdown for H2 "${data.section?.heading || ""}". Do not repeat its H2 heading or include an H1. Deliver concrete practitioner value: explain the mechanism/why, give exact actionable inputs/steps or realistic worked examples + counterexamples where applicable, state caveats/limits plainly (and domain qualifiers if YMYL/regional), and vary sentence cadence naturally (mix crisp 7-12 word sentences with clearer 16-24 word explanations). NEVER repeat formulaic sentence lead-ins like "Practitioners can...", "By leveraging...", "Users can...", or "Teams can..." across consecutive sections. NEVER invent or name brand tools, plugins, downloadable Excel/PDF templates, or CMS integrations that are not in the supplied verified internal links list. External linking requires independent editorial judgment: cite and hyperlink [descriptive phrase](url) from supplied external evidence ONLY when backing a concrete rule, official doc, YMYL requirement, statistic, or reviewed product/tool; leave a section with 0 external links when none naturally add reader value. Ban AI clichés ("delve", "in today's digital landscape", "game-changer", "crucial", "moreover", "it is important to note"). Support factual claims with supplied research passages/grounding context; never fabricate stats, numeric rank thresholds, or wrong UI paths. Use clean bullet or numbered lists when enumerating steps or criteria (if bolding a bullet's opening concept, bold the real concept name itself — NEVER literally write the words "Bold lead-ins:"), a crisp Markdown table ONLY when comparing concrete options/decisions/controls (every cell must contain real content, never empty cells), or a > **Key Takeaway:** callout where helpful, and put a blank line before and after every ### subheading. NEVER output raw emojis (✅, ❌, 🔥) or stray horizontal rule lines (---) in prose.${freshnessAnchor}${factLedgerHint}${sectionPacingHint}${policyHint}${sectionAssetHint}${openingStyleHint}${antiStuffingHint}${semanticHint}${introMemoryHint}${priorMemoryHint}${voiceHint}${expectedSubheadingsList}${verifiedLinkHint}`
             : data.operation === "enrichment"
@@ -883,23 +909,35 @@ export function createGenerationHandler(deps: Deps = {}) {
       );
       const rawParsed =
         data.operation === "plan"
-          ? normalizePlanCandidate(result.output_parsed, data.maxSections, data.maxSubheadingsPerSection)
+          ? normalizePlanCandidate(result.output_parsed, effectiveMaxSections, effectiveMaxH3)
           : data.operation === "enrichment"
             ? normalizeEnrichmentCandidate(result.output_parsed)
             : result.output_parsed;
       const output = schema.parse(rawParsed);
-      if (data.operation === "section") {
+      if (data.operation === "plan") {
+        const planOut = output as z.infer<typeof planSchema>;
+        if (planOut.sections.length > 0) {
+          const lastSec = planOut.sections[planOut.sections.length - 1]!;
+          lastSec.heading = normalizeClosingHeading(
+            lastSec.heading,
+            data.keyword || planOut.title,
+          );
+        }
+      } else if (data.operation === "section") {
         const rawBody = (output as z.infer<typeof sectionSchema>).bodyMarkdown;
-        const normalizedBody = sanitizeInlineLinkFormatting(
-          normalizeAndValidateSectionMarkdown(
-            rawBody,
-            data.section!.subheadings,
-          ),
+        const normalizedBody = normalizeAndValidateSectionMarkdown(
+          rawBody,
+          data.section!.subheadings,
         );
-        (output as z.infer<typeof sectionSchema>).bodyMarkdown =
+        const dedupedBody =
           data.priorSections.length === 0 && data.introduction.trim()
             ? stripDuplicateIntroParagraph(normalizedBody, data.introduction)
             : normalizedBody;
+        const linted = lintSectionMarkdown(dedupedBody, {
+          niche: data.briefContractSummary.match(/Niche:\s*([^|(]+)/i)?.[1]?.trim(),
+          topic: `${data.keyword} ${data.section?.heading || ""}`,
+        });
+        (output as z.infer<typeof sectionSchema>).bodyMarkdown = linted.markdown;
       } else if (data.operation === "rewrite") {
         const rawText = (output as z.infer<typeof rewriteSchema>).text;
         if (evidence.length && !evidence.some(({ url }) => rawText.includes(`](${url})`))) {
