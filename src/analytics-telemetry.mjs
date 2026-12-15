@@ -267,6 +267,48 @@ function aggregateMinuteTimeline(rows) {
     .slice(0, 60);
 }
 
+function aggregateProviders(rows) {
+  const map = new Map();
+  for (const r of rows || []) {
+    const provider = String(r.provider || "unknown").trim() || "unknown";
+    const model = String(r.model || "unknown").trim() || "unknown";
+    const key = `${provider.toLowerCase()}::${model.toLowerCase()}`;
+    const entry = map.get(key) || {
+      provider,
+      model,
+      calls: 0,
+      okCalls: 0,
+      errorCalls: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+      usdMicros: 0,
+      lastSeen: "",
+    };
+    const calls = Math.round(toNum(r.calls));
+    const promptTokens = Math.round(toNum(r.prompt_tokens ?? r.promptTokens));
+    const completionTokens = Math.round(toNum(r.completion_tokens ?? r.completionTokens));
+    const usdMicros = Math.round(toNum(r.usd_micros ?? r.usdMicros));
+    const statusBucket = String(r.status_bucket || "").trim().toLowerCase();
+    const isErr = Boolean(statusBucket && statusBucket !== "ok");
+    entry.calls += calls;
+    if (isErr) entry.errorCalls += calls;
+    else entry.okCalls += calls;
+    entry.promptTokens += promptTokens;
+    entry.completionTokens += completionTokens;
+    entry.totalTokens = entry.promptTokens + entry.completionTokens;
+    entry.usdMicros += usdMicros;
+    entry.lastSeen = maxTimestamp(entry.lastSeen, r.last_seen ?? r.lastSeen);
+    map.set(key, entry);
+  }
+  return [...map.values()].sort(
+    (a, b) =>
+      String(b.lastSeen || "").localeCompare(String(a.lastSeen || "")) ||
+      b.totalTokens - a.totalTokens ||
+      b.calls - a.calls,
+  );
+}
+
 export async function runAnalyticsSql(env, sql, fetchImpl = fetch, options = {}) {
   const cfg = readTelemetryConfig(env);
   if (!cfg) return { configured: false, available: false, rows: [] };
@@ -494,6 +536,8 @@ export function buildProviderRateLimits(rows1m = [], rowsDay = [], providers30d 
       rpdUsed: 0,
       tpdUsed: 0,
       calls30d: 0,
+      okCalls30d: 0,
+      errorCalls30d: 0,
       tokens30d: 0,
       errors1m: 0,
       errorsDay: 0,
@@ -519,6 +563,8 @@ export function buildProviderRateLimits(rows1m = [], rowsDay = [], providers30d 
         rpdUsed: 0,
         tpdUsed: 0,
         calls30d: 0,
+        okCalls30d: 0,
+        errorCalls30d: 0,
         tokens30d: 0,
         errors1m: 0,
         errorsDay: 0,
@@ -531,8 +577,18 @@ export function buildProviderRateLimits(rows1m = [], rowsDay = [], providers30d 
 
   for (const r of providers30d || []) {
     const entry = ensureEntry(r.provider, r.model);
-    entry.calls30d += Math.round(toNum(r.calls));
+    const calls = Math.round(toNum(r.calls));
+    entry.calls30d += calls;
+    if (typeof r.okCalls === "number" || typeof r.errorCalls === "number") {
+      entry.okCalls30d += Math.round(toNum(r.okCalls));
+      entry.errorCalls30d += Math.round(toNum(r.errorCalls));
+    } else if (r.status_bucket && r.status_bucket !== "ok") {
+      entry.errorCalls30d += calls;
+    } else {
+      entry.okCalls30d += calls;
+    }
     entry.tokens30d += Math.round(toNum(r.prompt_tokens ?? r.promptTokens) + toNum(r.completion_tokens ?? r.completionTokens));
+    entry.lastSeen = maxTimestamp(entry.lastSeen, r.last_seen ?? r.lastSeen);
   }
 
   for (const r of rowsDay || []) {
@@ -598,6 +654,7 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
       byProvider: [],
       topRoutes: [],
       recentMinutes: [],
+      recentLlmEvents: [],
       rateLimits: buildProviderRateLimits([], [], []),
     };
   }
@@ -615,6 +672,7 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
     publicToolsRes,
     otherBreakdownRes,
     recentMinutesRes,
+    recentLlmEventsRes,
     provider1mRes,
     providerDayRes,
     edgeRes,
@@ -652,15 +710,17 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
       `SELECT
         blob5 AS provider,
         blob6 AS model,
+        blob7 AS status_bucket,
         SUM(double1 * _sample_interval) AS calls,
         SUM(double4 * _sample_interval) AS prompt_tokens,
         SUM(double5 * _sample_interval) AS completion_tokens,
-        SUM(double6 * _sample_interval) AS usd_micros
+        SUM(double6 * _sample_interval) AS usd_micros,
+        MAX(timestamp) AS last_seen
       FROM ${ds}
       WHERE timestamp >= NOW() - INTERVAL '30' DAY AND blob1 IN ('llm', 'image')
-      GROUP BY provider, model
-      ORDER BY calls DESC
-      LIMIT 20`,
+      GROUP BY provider, model, status_bucket
+      ORDER BY last_seen DESC
+      LIMIT 60`,
       fetchImpl,
       { fresh },
     ),
@@ -788,6 +848,28 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
     runAnalyticsSql(
       env,
       `SELECT
+        timestamp,
+        blob1 AS event_type,
+        blob4 AS action,
+        blob5 AS provider,
+        blob6 AS model,
+        blob7 AS status_bucket,
+        blob10 AS category,
+        blob12 AS resource_id,
+        double3 AS duration_ms,
+        double4 AS prompt_tokens,
+        double5 AS completion_tokens,
+        double6 AS usd_micros
+      FROM ${ds}
+      WHERE timestamp >= NOW() - INTERVAL '60' MINUTE AND blob1 IN ('llm', 'image')
+      ORDER BY timestamp DESC
+      LIMIT 50`,
+      fetchImpl,
+      { fresh, ttlMs: MINUTE_CACHE_TTL_MS },
+    ),
+    runAnalyticsSql(
+      env,
+      `SELECT
         blob5 AS provider,
         blob6 AS model,
         blob7 AS status_bucket,
@@ -859,6 +941,27 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
     }
   }
 
+  const aggregatedProviders = aggregateProviders(providersRes.rows);
+  const recentLlmEvents = (recentLlmEventsRes.rows || []).map((r) => {
+    const promptTokens = Math.round(toNum(r.prompt_tokens));
+    const completionTokens = Math.round(toNum(r.completion_tokens));
+    return {
+      timestamp: String(r.timestamp || ""),
+      eventType: String(r.event_type || "llm"),
+      action: String(r.action || ""),
+      provider: String(r.provider || "unknown"),
+      model: String(r.model || "unknown"),
+      status: String(r.status_bucket || "ok"),
+      category: String(r.category || "other"),
+      resourceId: String(r.resource_id || ""),
+      durationMs: Math.round(toNum(r.duration_ms)),
+      promptTokens,
+      completionTokens,
+      totalTokens: promptTokens + completionTokens,
+      usdMicros: Math.round(toNum(r.usd_micros)),
+    };
+  });
+
   return {
     configured: true,
     available: summary30dRes.available,
@@ -904,17 +1007,11 @@ export async function fetchOverviewTelemetry(env, fetchImpl = fetch, options = {
       usdMicros: Math.round(toNum(r.usd_micros_30d)),
       lastSeen: String(r.last_seen || ""),
     })),
-    byProvider: providersRes.rows.map((r) => ({
-      provider: String(r.provider || "unknown"),
-      model: String(r.model || "unknown"),
-      calls: Math.round(toNum(r.calls)),
-      promptTokens: Math.round(toNum(r.prompt_tokens)),
-      completionTokens: Math.round(toNum(r.completion_tokens)),
-      usdMicros: Math.round(toNum(r.usd_micros)),
-    })),
+    byProvider: aggregatedProviders,
     topRoutes: aggregateRoutes(routesRes.rows).slice(0, 15),
     recentMinutes: aggregateMinuteTimeline(recentMinutesRes.rows),
-    rateLimits: buildProviderRateLimits(provider1mRes.rows, providerDayRes.rows, providersRes.rows),
+    recentLlmEvents,
+    rateLimits: buildProviderRateLimits(provider1mRes.rows, providerDayRes.rows, aggregatedProviders),
   };
 }
 

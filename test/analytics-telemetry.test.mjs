@@ -81,7 +81,60 @@ test("fetchOverviewTelemetry aggregates pure WAE SQL (30d, 24h, models, routes, 
     }
     if (sql.includes("GROUP BY provider, model")) {
       return new Response(JSON.stringify({
-        data: [{ provider: "gemini", model: "gemini-2.5-flash", calls: 88, prompt_tokens: 100000, completion_tokens: 45000, usd_micros: 52000 }],
+        data: [
+          {
+            provider: "gemini",
+            model: "gemini-2.5-flash",
+            status_bucket: "ok",
+            calls: 88,
+            prompt_tokens: 100000,
+            completion_tokens: 45000,
+            usd_micros: 52000,
+            last_seen: "2026-12-15 12:10:00",
+          },
+          {
+            provider: "bedrock",
+            model: "us.amazon.nova-lite-v1:0",
+            status_bucket: "403",
+            calls: 24,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            usd_micros: 0,
+            last_seen: "2026-12-15 12:15:00",
+          },
+        ],
+      }));
+    }
+    if (sql.includes("WHERE timestamp >= NOW() - INTERVAL '60' MINUTE AND blob1 IN ('llm', 'image')")) {
+      return new Response(JSON.stringify({
+        data: [
+          {
+            timestamp: "2026-12-15 12:15:00",
+            event_type: "llm",
+            provider: "bedrock",
+            model: "us.amazon.nova-lite-v1:0",
+            route: "/api/writer-workspace/generate",
+            status_code: 403,
+            status_bucket: "403",
+            duration_ms: 706,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            usd_micros: 0,
+          },
+          {
+            timestamp: "2026-12-15 12:14:00",
+            event_type: "llm",
+            provider: "groq",
+            model: "openai/gpt-oss-120b",
+            route: "/api/writer-workspace/generate",
+            status_code: 200,
+            status_bucket: "ok",
+            duration_ms: 1420,
+            prompt_tokens: 1200,
+            completion_tokens: 450,
+            usd_micros: 340,
+          },
+        ],
       }));
     }
     if (sql.includes("GROUP BY scope, event_type")) {
@@ -157,7 +210,21 @@ test("fetchOverviewTelemetry aggregates pure WAE SQL (30d, 24h, models, routes, 
   assert.equal(first.llmTokens24h, 18500);
   assert.equal(first.byScope.length, 2);
   assert.equal(first.byCategory.length, 2);
-  assert.equal(first.byProvider.length, 1);
+  assert.equal(first.byProvider.length, 2);
+  const geminiProvider = first.byProvider.find((item) => item.provider === "gemini");
+  const bedrockProvider = first.byProvider.find((item) => item.provider === "bedrock");
+  assert.equal(geminiProvider?.okCalls, 88);
+  assert.equal(geminiProvider?.errorCalls, 0);
+  assert.equal(geminiProvider?.totalTokens, 145000);
+  assert.equal(geminiProvider?.lastSeen, "2026-12-15 12:10:00");
+  assert.equal(bedrockProvider?.okCalls, 0);
+  assert.equal(bedrockProvider?.errorCalls, 24);
+  assert.equal(bedrockProvider?.totalTokens, 0);
+  assert.equal(bedrockProvider?.lastSeen, "2026-12-15 12:15:00");
+  assert.equal(first.recentLlmEvents.length, 2);
+  assert.equal(first.recentLlmEvents[0].provider, "bedrock");
+  assert.equal(first.recentLlmEvents[1].promptTokens, 1200);
+  assert.equal(first.recentLlmEvents[1].completionTokens, 450);
   assert.equal(first.topRoutes.length, 1);
   assert.equal(first.topRoutes[0].requests, 120);
   assert.equal(first.topRoutes[0].errors, 1);
@@ -177,17 +244,17 @@ test("fetchOverviewTelemetry aggregates pure WAE SQL (30d, 24h, models, routes, 
   assert.equal(first.byPublicTool[0].llmCalls, 10);
   assert.equal(first.otherBreakdown.length, 1);
   assert.equal(first.otherBreakdown[0].route, "/api/studio/runtime");
-  assert.equal(calls, 13);
+  assert.equal(calls, 14);
 
   // Second call hits cache
   const second = await fetchOverviewTelemetry(validEnv, mockFetch);
   assert.equal(second.httpRequests30d, 420);
   assert.equal(second.edgeRequests30d, 25000);
-  assert.equal(calls, 13);
+  assert.equal(calls, 14);
 
   // fresh: true bypasses cache
   await fetchOverviewTelemetry(validEnv, mockFetch, { fresh: true });
-  assert.equal(calls, 26);
+  assert.equal(calls, 28);
 });
 
 test("fetchAccountTelemetry rejects invalid UUIDs and fails open on upstream error", async () => {

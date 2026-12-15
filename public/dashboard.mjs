@@ -429,7 +429,7 @@ function renderApiLlm() {
     ["LLM API calls (30d)", t?.llmCalls30d ?? 0, integer.format(t?.llmCalls24h ?? 0) + " in last 24h", "paying-mark"],
     ["AI Image calls (30d)", t?.imageCalls30d ?? 0, integer.format(t?.imageCalls24h ?? 0) + " in last 24h", "new-mark"],
     ["LLM Tokens (30d)", t?.llmTokens30d ?? 0, integer.format(t?.llmTokens24h ?? 0) + " in last 24h", "runs-mark"],
-    ["Est. AI cost (30d)", formatUsdMicros(t?.llmUsdMicros30d ?? 0), "Tracked Gemini, OpenRouter & Image APIs", "paying-mark"],
+    ["Est. AI cost (30d)", formatUsdMicros(t?.llmUsdMicros30d ?? 0), "Tracked AWS Bedrock, Gemini, Groq, OpenRouter & Image APIs", "paying-mark"],
   ];
   set("api-llm-metrics", ...cards.map(buildMetricCard));
 

@@ -140,6 +140,41 @@ export default function Dashboard() {
             </nav>
 
             <div className="api-subpanel stacked-panels" data-api-panel="live">
+              <section className="panel" id="api-live-llm-feed-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Live LLM &amp; Model Activity Feed (Last 60 minutes)</h2>
+                    <p id="api-live-llm-summary">Shows exact provider, model, prompt/completion tokens, and OK vs. Error status for recent calls</p>
+                  </div>
+                  <div className="panel-actions">
+                    <button type="button" id="refresh-live-llm" className="top-btn">Refresh live calls</button>
+                  </div>
+                </div>
+                <div id="api-live-llm-models-strip" className="live-models-strip"></div>
+                <div className="toolbar telemetry-toolbar">
+                  <label>
+                    <span>Provider</span>
+                    <select id="api-live-llm-provider" defaultValue="all">
+                      <option value="all">All providers</option>
+                      <option value="bedrock">AWS Bedrock (Nova)</option>
+                      <option value="gemini">Google Gemini</option>
+                      <option value="groq">Groq</option>
+                      <option value="openrouter">OpenRouter</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Status</span>
+                    <select id="api-live-llm-status" defaultValue="all">
+                      <option value="all">All calls</option>
+                      <option value="ok">OK only</option>
+                      <option value="error">Errors only</option>
+                    </select>
+                  </label>
+                </div>
+                <div id="api-live-llm-events"></div>
+              </section>
+
               <section className="panel" id="api-llm-timeline-panel">
                 <div className="panel-heading">
                   <div>
@@ -271,8 +306,39 @@ export default function Dashboard() {
                 <div className="panel-heading">
                   <div>
                     <h2>LLM &amp; Image AI by provider &amp; model (30 days)</h2>
-                    <p>Streamed from Cloudflare Workers Analytics Engine</p>
+                    <p>Shows OK vs. failed calls, prompt/completion tokens, cost, and last active timestamp</p>
                   </div>
+                </div>
+                <div className="toolbar telemetry-toolbar">
+                  <label>
+                    <span>Provider</span>
+                    <select id="api-models-provider" defaultValue="all">
+                      <option value="all">All providers</option>
+                      <option value="bedrock">AWS Bedrock (Nova)</option>
+                      <option value="gemini">Google Gemini</option>
+                      <option value="groq">Groq</option>
+                      <option value="openrouter">OpenRouter</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Status</span>
+                    <select id="api-models-status" defaultValue="all">
+                      <option value="all">All models</option>
+                      <option value="ok">Has OK calls</option>
+                      <option value="error">Has errors</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Sort by</span>
+                    <select id="api-models-sort" defaultValue="latest_used">
+                      <option value="latest_used">Most recently used</option>
+                      <option value="most_tokens">Most used (Tokens)</option>
+                      <option value="most_calls">Most used (Calls)</option>
+                      <option value="most_errors">Most errors</option>
+                      <option value="highest_cost">Highest est. cost</option>
+                    </select>
+                  </label>
                 </div>
                 <div id="api-llm-models"></div>
               </section>
@@ -300,6 +366,15 @@ export default function Dashboard() {
                       <option value="groq">Groq</option>
                       <option value="openrouter">OpenRouter</option>
                       <option value="other">Other</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Sort by</span>
+                    <select id="api-quota-sort" defaultValue="default">
+                      <option value="default">Default priority</option>
+                      <option value="latest_used">Most recently used</option>
+                      <option value="most_today">Most used today</option>
+                      <option value="most_30d">Most used (30 days)</option>
                     </select>
                   </label>
                 </div>

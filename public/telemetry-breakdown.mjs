@@ -85,7 +85,7 @@ function el(tag, text, className) {
 }
 
 function pill(text, tone = "neutral") {
-  return el("span", text, "pill " + tone);
+  return el("span", text, `pill pill-${tone} ${tone}`);
 }
 
 function formatUsdMicros(micros) {
@@ -567,6 +567,7 @@ function renderQuotaMonitor() {
   const allModels = Array.isArray(rl?.models) ? rl.models : [];
   const customMap = loadCustomQuotaLimits();
   const providerFilter = $("api-quota-provider")?.value || "all";
+  const sortMode = $("api-quota-sort")?.value || "default";
 
   const resetNote = $("api-quota-reset-note");
   if (resetNote && rl?.nextDailyResetUtc) {
@@ -583,6 +584,28 @@ function renderQuotaMonitor() {
     if (providerFilter === "all") return true;
     return normalizeProviderBucket(m.provider) === providerFilter;
   });
+
+  if (sortMode === "latest_used") {
+    filtered.sort(
+      (a, b) =>
+        String(b.lastSeen || "").localeCompare(String(a.lastSeen || "")) ||
+        (b.rpdUsed || 0) - (a.rpdUsed || 0) ||
+        (b.calls30d || 0) - (a.calls30d || 0),
+    );
+  } else if (sortMode === "most_today") {
+    filtered.sort(
+      (a, b) =>
+        (b.tpdUsed || 0) - (a.tpdUsed || 0) ||
+        (b.rpdUsed || 0) - (a.rpdUsed || 0) ||
+        (b.calls30d || 0) - (a.calls30d || 0),
+    );
+  } else if (sortMode === "most_30d") {
+    filtered.sort(
+      (a, b) =>
+        (b.tokens30d || 0) - (a.tokens30d || 0) ||
+        (b.calls30d || 0) - (a.calls30d || 0),
+    );
+  }
 
   renderQuotaEditor(allModels, customMap);
 
@@ -666,8 +689,9 @@ function renderQuotaMonitor() {
     meters.append(mRpm.node, mTpm.node, mRpd.node, mTpd.node);
 
     const foot = el("div", undefined, "quota-card-foot");
+    const errText = m.errorCalls30d > 0 ? ` · ${integer.format(m.errorCalls30d)} err` : "";
     foot.append(
-      el("span", `30d total: ${integer.format(m.calls30d || 0)} calls · ${integer.format(m.tokens30d || 0)} tokens`),
+      el("span", `30d: ${integer.format(m.calls30d || 0)} calls${errText} · ${integer.format(m.tokens30d || 0)} tok`),
       el("span", m.lastSeen ? `Last used: ${formatLastSeen(m.lastSeen)}` : "Idle today"),
     );
 
@@ -677,10 +701,217 @@ function renderQuotaMonitor() {
   cardsHost.replaceChildren(fragment);
 }
 
+function formatProviderLabel(provider) {
+  const b = normalizeProviderBucket(provider);
+  if (b === "bedrock") return "AWS Bedrock";
+  if (b === "gemini") return "Google Gemini";
+  if (b === "groq") return "Groq";
+  if (b === "openrouter") return "OpenRouter";
+  return formatSlugLabel(provider || "other");
+}
+
+function renderLiveLlmFeed() {
+  if (!latestTelemetry || latestMode !== "live") return;
+  const configured = Boolean(latestTelemetry.configured);
+  const events = Array.isArray(latestTelemetry.recentLlmEvents)
+    ? latestTelemetry.recentLlmEvents
+    : [];
+  const provFilter = $("api-live-llm-provider")?.value || "all";
+  const statusFilter = $("api-live-llm-status")?.value || "all";
+
+  const filtered = events.filter((ev) => {
+    if (provFilter !== "all" && normalizeProviderBucket(ev.provider) !== provFilter) {
+      return false;
+    }
+    const isErr = ev.status && ev.status !== "ok";
+    if (statusFilter === "ok" && isErr) return false;
+    if (statusFilter === "error" && !isErr) return false;
+    return true;
+  });
+
+  // Active models summary strip for the last 60m across all recent events
+  const stripHost = $("api-live-llm-models-strip");
+  const modelAgg = new Map();
+  let totalOk = 0;
+  let totalErr = 0;
+  let totalTokens60m = 0;
+  for (const ev of events) {
+    const isErr = ev.status && ev.status !== "ok";
+    if (isErr) totalErr++;
+    else totalOk++;
+    totalTokens60m += Number(ev.totalTokens) || 0;
+    const key = `${ev.provider}::${ev.model}`;
+    const rec = modelAgg.get(key) || {
+      provider: ev.provider,
+      model: ev.model,
+      ok: 0,
+      err: 0,
+      tokens: 0,
+    };
+    if (isErr) rec.err++;
+    else rec.ok++;
+    rec.tokens += Number(ev.totalTokens) || 0;
+    modelAgg.set(key, rec);
+  }
+
+  const summaryHost = $("api-live-llm-summary");
+  if (summaryHost) {
+    summaryHost.textContent = configured
+      ? events.length
+        ? `${events.length} recent call${events.length === 1 ? "" : "s"} in last 60m · ${totalOk} OK · ${totalErr} errors · ${integer.format(totalTokens60m)} tokens`
+        : "No LLM or Image API calls recorded in the last 60 minutes. Run an article or tool and click Refresh live calls."
+      : "Add read-only CF_ANALYTICS_API_TOKEN secret to enable live LLM event telemetry.";
+  }
+
+  if (stripHost) {
+    if (!modelAgg.size) {
+      stripHost.hidden = true;
+      stripHost.replaceChildren();
+    } else {
+      stripHost.hidden = false;
+      const chips = [...modelAgg.values()]
+        .sort((a, b) => (b.ok + b.err) - (a.ok + a.err) || b.tokens - a.tokens)
+        .map((m) => {
+          const cls = m.ok === 0 && m.err > 0 ? "live-model-chip chip-error" : "live-model-chip chip-ok";
+          const chip = el("div", undefined, cls);
+          chip.append(
+            el("strong", m.model),
+            el("span", `${formatProviderLabel(m.provider)} · ${m.ok} OK${m.err ? ` / ${m.err} Err` : ""} · ${integer.format(m.tokens)} tok`),
+          );
+          return chip;
+        });
+      stripHost.replaceChildren(...chips);
+    }
+  }
+
+  mount(
+    "api-live-llm-events",
+    buildTable(
+      [
+        "Time (PKT)",
+        "Provider",
+        "Model",
+        "Status",
+        "Feature / Action",
+        "Prompt tok",
+        "Completion tok",
+        "Total tok",
+        "Latency",
+        "Est. cost",
+      ],
+      filtered.map((ev) => {
+        const isErr = Boolean(ev.status && ev.status !== "ok");
+        const featWrap = el("div");
+        featWrap.append(
+          el("strong", CATEGORY_LABELS[ev.category] ?? formatSlugLabel(ev.category || "other")),
+          el("small", ev.action ? ` ${ev.action}` : "", "mono-id"),
+        );
+        return [
+          el("span", formatLastSeen(ev.timestamp), "last-seen-cell"),
+          pill(formatProviderLabel(ev.provider), "website"),
+          el("strong", ev.model || "unknown"),
+          isErr ? pill("Error", "trashed") : pill("OK", "written"),
+          featWrap,
+          integer.format(ev.promptTokens ?? 0),
+          integer.format(ev.completionTokens ?? 0),
+          integer.format(ev.totalTokens ?? 0),
+          ev.durationMs > 0 ? `${integer.format(ev.durationMs)} ms` : "—",
+          formatUsdMicros(ev.usdMicros ?? 0),
+        ];
+      }),
+      configured
+        ? "No matching LLM/Image calls in the last 60 minutes."
+        : "Add CF_ANALYTICS_API_TOKEN secret to load live LLM events.",
+    ),
+  );
+}
+
+function renderModelsSection() {
+  if (!latestTelemetry || latestMode !== "live") return;
+  const configured = Boolean(latestTelemetry.configured);
+  const provFilter = $("api-models-provider")?.value || "all";
+  const statusFilter = $("api-models-status")?.value || "all";
+  const sortMode = $("api-models-sort")?.value || "latest_used";
+
+  const rows = (latestTelemetry.byProvider ?? []).filter((m) => {
+    if (provFilter !== "all" && normalizeProviderBucket(m.provider) !== provFilter) {
+      return false;
+    }
+    const okCalls = Number(m.okCalls ?? m.calls ?? 0);
+    const errorCalls = Number(m.errorCalls ?? 0);
+    if (statusFilter === "ok" && okCalls <= 0) return false;
+    if (statusFilter === "error" && errorCalls <= 0) return false;
+    return true;
+  });
+
+  rows.sort((a, b) => {
+    const aTok = Number(a.totalTokens ?? (Number(a.promptTokens || 0) + Number(a.completionTokens || 0)));
+    const bTok = Number(b.totalTokens ?? (Number(b.promptTokens || 0) + Number(b.completionTokens || 0)));
+    switch (sortMode) {
+      case "most_tokens":
+        return bTok - aTok || (b.calls || 0) - (a.calls || 0);
+      case "most_calls":
+        return (b.calls || 0) - (a.calls || 0) || bTok - aTok;
+      case "most_errors":
+        return (b.errorCalls || 0) - (a.errorCalls || 0) || (b.calls || 0) - (a.calls || 0);
+      case "highest_cost":
+        return (b.usdMicros || 0) - (a.usdMicros || 0) || bTok - aTok;
+      case "latest_used":
+      default:
+        return String(b.lastSeen || "").localeCompare(String(a.lastSeen || "")) || bTok - aTok || (b.calls || 0) - (a.calls || 0);
+    }
+  });
+
+  mount(
+    "api-llm-models",
+    buildTable(
+      [
+        "Provider",
+        "Model",
+        "Status",
+        "Calls (OK / Err)",
+        "Prompt tokens",
+        "Completion tokens",
+        "Total tokens",
+        "Est. cost",
+        "Last used",
+      ],
+      rows.map((m) => {
+        const okCalls = Number(m.okCalls ?? m.calls ?? 0);
+        const errorCalls = Number(m.errorCalls ?? 0);
+        const totalTok = Number(m.totalTokens ?? (Number(m.promptTokens || 0) + Number(m.completionTokens || 0)));
+        const statusBadge =
+          errorCalls > 0 && okCalls === 0
+            ? pill("All Failed (0 tok)", "trashed")
+            : errorCalls > 0
+              ? pill("Partial Errors", "in-progress")
+              : pill("Active", "written");
+        const callsSummary = `${integer.format(m.calls || 0)} (${integer.format(okCalls)} OK · ${integer.format(errorCalls)} Err)`;
+        return [
+          pill(formatProviderLabel(m.provider), "website"),
+          el("strong", m.model),
+          statusBadge,
+          callsSummary,
+          integer.format(m.promptTokens ?? 0),
+          integer.format(m.completionTokens ?? 0),
+          integer.format(totalTok),
+          formatUsdMicros(m.usdMicros ?? 0),
+          el("span", formatLastSeen(m.lastSeen), "last-seen-cell"),
+        ];
+      }),
+      configured
+        ? "No matching provider or model activity in the last 30 days."
+        : "Add CF_ANALYTICS_API_TOKEN secret to load model telemetry.",
+    ),
+  );
+}
+
 function renderAllBreakdowns() {
+  renderLiveLlmFeed();
   renderScopeSection();
   renderCategorySection();
   renderSocialSection();
+  renderModelsSection();
   renderPublicToolSections();
   renderQuotaMonitor();
 }
@@ -715,6 +946,8 @@ const observer = new MutationObserver((mutations) => {
       renderCategorySection();
     } else if (target.id === "api-llm-scope" && target.firstElementChild?.dataset?.tbNode !== "1") {
       renderScopeSection();
+    } else if (target.id === "api-llm-models" && target.firstElementChild?.dataset?.tbNode !== "1") {
+      renderModelsSection();
     }
   }
 });
@@ -726,12 +959,18 @@ function wireControls() {
   }
   $("api-social-sort")?.addEventListener("change", renderSocialSection);
   $("api-quota-provider")?.addEventListener("change", renderQuotaMonitor);
+  $("api-quota-sort")?.addEventListener("change", renderQuotaMonitor);
+  for (const id of ["api-live-llm-provider", "api-live-llm-status"]) {
+    $(id)?.addEventListener("change", renderLiveLlmFeed);
+  }
+  for (const id of ["api-models-provider", "api-models-status", "api-models-sort"]) {
+    $(id)?.addEventListener("change", renderModelsSection);
+  }
   $("api-quota-edit-toggle")?.addEventListener("click", () => {
     quotaEditorOpen = !quotaEditorOpen;
     renderQuotaMonitor();
   });
-  $("api-quota-refresh")?.addEventListener("click", async () => {
-    const btn = $("api-quota-refresh");
+  const refreshOverviewFresh = async (btn, defaultText) => {
     if (btn) btn.textContent = "Refreshing…";
     try {
       const daysEl = document.getElementById("days");
@@ -748,14 +987,20 @@ function wireControls() {
     } catch {
       // Ignore refresh errors
     } finally {
-      if (btn) btn.textContent = "Refresh Quotas";
+      if (btn) btn.textContent = defaultText;
     }
-  });
+  };
+  $("api-quota-refresh")?.addEventListener("click", () =>
+    void refreshOverviewFresh($("api-quota-refresh"), "Refresh Quotas"),
+  );
+  $("refresh-live-llm")?.addEventListener("click", () =>
+    void refreshOverviewFresh($("refresh-live-llm"), "Refresh live calls"),
+  );
   for (const id of ["api-public-tool-group", "api-public-tool-sort", "api-public-tool-search", "live-public-tool-sort", "live-public-tool-search"]) {
     const node = $(id);
     if (node) node.addEventListener(node.tagName === "INPUT" ? "input" : "change", renderPublicToolSections);
   }
-  for (const id of ["api-llm-category", "api-llm-scope"]) {
+  for (const id of ["api-llm-category", "api-llm-scope", "api-llm-models"]) {
     const host = $(id);
     if (host) observer.observe(host, { childList: true });
   }

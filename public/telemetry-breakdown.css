@@ -215,3 +215,29 @@
 .quota-footer-links a:hover {
   text-decoration: underline;
 }
+.live-models-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 14px;
+}
+.live-model-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.live-model-chip strong {
+  color: var(--ink-strong);
+}
+.live-model-chip.chip-error {
+  border-color: rgba(251, 113, 133, 0.4);
+}
+.live-model-chip.chip-ok {
+  border-color: rgba(52, 211, 153, 0.35);
+}
