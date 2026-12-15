@@ -559,9 +559,9 @@ select { padding-right: 28px; }
 .toolbar label:first-child { flex: 1; min-width: min(240px, 100%); max-width: 440px; }
 .result-count { padding: 12px 20px 6px; color: var(--muted); font-size: 0.78rem; }
 
-.table-wrap { width: 100%; overflow-x: auto; }
+.table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 table { width: 100%; border-spacing: 0; text-align: left; font-size: 0.84rem; }
-th, td { padding: 12px 16px; overflow-wrap: anywhere; vertical-align: middle; }
+th, td { padding: 11px 14px; overflow-wrap: normal; word-break: normal; vertical-align: middle; }
 th {
   background: var(--table-head);
   color: var(--muted);
@@ -584,6 +584,7 @@ tr:last-child td { border-bottom: 0; }
 .user-meta a:hover { color: var(--brand-hover); text-decoration: underline; }
 .user-sub { font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .mono-id { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.72rem; color: var(--muted-soft); }
+.user-sub .mono-id { overflow-wrap: break-word; }
 
 /* Badges & Pills */
 .pill {

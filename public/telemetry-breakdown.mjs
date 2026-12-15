@@ -199,23 +199,26 @@ function sortTelemetryRows(rows, mode = "most_tokens") {
   return list;
 }
 
-function buildTable(headers, rows, emptyMessage) {
+function buildTable(headers, rows, emptyMessage, options = {}) {
   if (!rows.length) return el("p", emptyMessage, "empty");
+  const rightAlignCols = new Set(options.rightAlignCols || []);
   const wrap = el("div", undefined, "table-wrap");
-  const tbl = el("table");
+  const tbl = el("table", undefined, options.tableClass || "telemetry-table");
   const thead = el("thead");
   const hr = el("tr");
-  for (const h of headers) hr.append(el("th", h));
+  headers.forEach((h, idx) => {
+    hr.append(el("th", h, rightAlignCols.has(idx) ? "col-num" : undefined));
+  });
   thead.append(hr);
   const tbody = el("tbody");
   for (const row of rows) {
     const tr = el("tr");
-    for (const cell of row) {
-      const td = el("td");
+    row.forEach((cell, idx) => {
+      const td = el("td", undefined, rightAlignCols.has(idx) ? "col-num" : undefined);
       if (cell instanceof Node) td.append(cell);
       else td.textContent = String(cell);
       tr.append(td);
-    }
+    });
     tbody.append(tr);
   }
   tbl.append(thead, tbody);
@@ -792,29 +795,32 @@ function renderLiveLlmFeed() {
         "Provider",
         "Model",
         "Status",
-        "Feature / Action",
-        "Prompt tok",
-        "Completion tok",
-        "Total tok",
+        "Feature",
+        "Prompt",
+        "Completion",
+        "Total",
         "Latency",
-        "Est. cost",
+        "Cost",
       ],
       filtered.map((ev) => {
         const isErr = Boolean(ev.status && ev.status !== "ok");
-        const featWrap = el("div");
+        const modelName = ev.model || "unknown";
+        const modelEl = el("code", modelName, "model-cell");
+        modelEl.title = modelName;
+        const featWrap = el("div", undefined, "feature-stack");
         featWrap.append(
           el("strong", CATEGORY_LABELS[ev.category] ?? formatSlugLabel(ev.category || "other")),
-          el("small", ev.action ? ` ${ev.action}` : "", "mono-id"),
+          el("small", ev.action || "", "mono-id"),
         );
         return [
           el("span", formatLastSeen(ev.timestamp), "last-seen-cell"),
           pill(formatProviderLabel(ev.provider), "website"),
-          el("strong", ev.model || "unknown"),
+          modelEl,
           isErr ? pill("Error", "trashed") : pill("OK", "written"),
           featWrap,
           integer.format(ev.promptTokens ?? 0),
           integer.format(ev.completionTokens ?? 0),
-          integer.format(ev.totalTokens ?? 0),
+          el("strong", integer.format(ev.totalTokens ?? 0)),
           ev.durationMs > 0 ? `${integer.format(ev.durationMs)} ms` : "—",
           formatUsdMicros(ev.usdMicros ?? 0),
         ];
@@ -822,6 +828,7 @@ function renderLiveLlmFeed() {
       configured
         ? "No matching LLM/Image calls in the last 60 minutes."
         : "Add CF_ANALYTICS_API_TOKEN secret to load live LLM events.",
+      { rightAlignCols: [5, 6, 7, 8, 9] },
     ),
   );
 }
@@ -869,12 +876,12 @@ function renderModelsSection() {
         "Provider",
         "Model",
         "Status",
-        "Calls (OK / Err)",
-        "Prompt tokens",
-        "Completion tokens",
-        "Total tokens",
-        "Est. cost",
-        "Last used",
+        "Calls",
+        "Prompt",
+        "Completion",
+        "Total Tokens",
+        "Est. Cost",
+        "Last Used",
       ],
       rows.map((m) => {
         const okCalls = Number(m.okCalls ?? m.calls ?? 0);
@@ -886,15 +893,25 @@ function renderModelsSection() {
             : errorCalls > 0
               ? pill("Partial Errors", "in-progress")
               : pill("Active", "written");
-        const callsSummary = `${integer.format(m.calls || 0)} (${integer.format(okCalls)} OK · ${integer.format(errorCalls)} Err)`;
+        const modelEl = el("code", m.model, "model-cell");
+        modelEl.title = m.model;
+        const callsStack = el("div", undefined, "calls-stack");
+        callsStack.append(
+          el("span", integer.format(m.calls || 0), "calls-total"),
+          el(
+            "span",
+            `${integer.format(okCalls)} OK · ${integer.format(errorCalls)} Err`,
+            errorCalls > 0 ? "calls-sub has-errors" : "calls-sub",
+          ),
+        );
         return [
           pill(formatProviderLabel(m.provider), "website"),
-          el("strong", m.model),
+          modelEl,
           statusBadge,
-          callsSummary,
+          callsStack,
           integer.format(m.promptTokens ?? 0),
           integer.format(m.completionTokens ?? 0),
-          integer.format(totalTok),
+          el("strong", integer.format(totalTok)),
           formatUsdMicros(m.usdMicros ?? 0),
           el("span", formatLastSeen(m.lastSeen), "last-seen-cell"),
         ];
@@ -902,6 +919,7 @@ function renderModelsSection() {
       configured
         ? "No matching provider or model activity in the last 30 days."
         : "Add CF_ANALYTICS_API_TOKEN secret to load model telemetry.",
+      { rightAlignCols: [4, 5, 6, 7, 8] },
     ),
   );
 }

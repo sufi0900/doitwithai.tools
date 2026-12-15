@@ -241,3 +241,77 @@
 .live-model-chip.chip-ok {
   border-color: rgba(52, 211, 153, 0.35);
 }
+
+/* Telemetry Data Tables — readable single-line cells with horizontal scroll fallback */
+.telemetry-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.telemetry-table th,
+.telemetry-table td {
+  padding: 10px 12px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.telemetry-table th.col-num,
+.telemetry-table td.col-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.model-cell {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.79rem;
+  font-weight: 650;
+  color: var(--ink-strong);
+  white-space: nowrap;
+  background: transparent;
+  padding: 0;
+}
+.calls-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.calls-total {
+  font-weight: 700;
+  color: var(--ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+.calls-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.calls-sub.has-errors {
+  color: var(--red, #f87171);
+}
+.feature-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.feature-stack strong {
+  font-weight: 650;
+  color: var(--ink-strong);
+}
+.feature-stack small {
+  font-size: 0.72rem;
+}
+@media (max-width: 900px) {
+  .telemetry-table th,
+  .telemetry-table td {
+    padding: 9px 10px;
+    font-size: 0.79rem;
+  }
+  .live-model-chip {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}
