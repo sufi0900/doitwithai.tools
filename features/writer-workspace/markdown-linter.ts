@@ -1,5 +1,3 @@
-import { sanitizeInlineLinkFormatting } from "./internal-linking-engine";
-
 export interface MarkdownLintOptions {
   niche?: string;
   topic?: string;
@@ -141,6 +139,35 @@ function lintMarkdownTables(md: string, fixes: string[]): string {
   }
 
   return out.join("\n");
+}
+
+/**
+ * Enforces clean inline Markdown link formatting and spacing around punctuation:
+ * - Fixes missing spaces before `[anchor](url)` (e.g., `guide.[anchor](url)` -> `guide. [anchor](url)`)
+ * - Fixes missing spaces after `[anchor](url)` followed immediately by a word character
+ * - Strips stray unlinked placeholder brackets like `[link to internal resource]` or `[unlinked topic]`
+ *   while preserving valid Markdown links `[text](url)`, checkboxes `- [ ]`, and citations `[1]`.
+ */
+export function sanitizeInlineLinkFormatting(markdown: string): string {
+  if (!markdown) return markdown;
+  let out = markdown;
+
+  // 1. Ensure space before a Markdown link when preceded by sentence punctuation or a word char
+  out = out.replace(/([a-zA-Z0-9.,;:!?])(\[[^\]\n]{2,120}\]\(https?:\/\/[^)\s]+\))/g, "$1 $2");
+
+  // 2. Ensure space after a Markdown link when immediately followed by a word character
+  out = out.replace(/(\[[^\]\n]{2,120}\]\(https?:\/\/[^)\s]+\))([a-zA-Z0-9])/g, "$1 $2");
+
+  // 3. Remove fake placeholder parentheticals like "(link to internal resource)"
+  out = out.replace(/\s*\((?:link to [^)]+|insert [^)]+ link|internal link[^)]*)\)/gi, "");
+
+  // 4. Unwrap stray unlinked multi-word [bracket phrases] that are NOT Markdown links, images, or numeric footnotes
+  out = out.replace(/(?<!\!)\[([A-Za-z][^\]\n]{3,90})\](?!\s*[\(:])/g, (match, inner: string) => {
+    if (/^(?:x|\s|NOTE|TIP|IMPORTANT|WARNING|CAUTION)$/i.test(inner.trim())) return match;
+    return inner.trim();
+  });
+
+  return out;
 }
 
 /**
