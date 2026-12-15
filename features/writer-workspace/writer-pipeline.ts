@@ -229,12 +229,19 @@ async function request(
     const err = new Error(
       data?.error ||
         "The writing service did not return a valid response. Retry this step.",
-    ) as Error & { errorCode?: string; diagnosticReason?: string };
+    ) as Error & {
+      errorCode?: string;
+      diagnosticReason?: string;
+      retryAfterSeconds?: number;
+    };
     if (typeof data?.errorCode === "string" && data.errorCode) {
       err.errorCode = data.errorCode;
     }
     if (typeof data?.diagnosticReason === "string" && data.diagnosticReason) {
       err.diagnosticReason = data.diagnosticReason;
+    }
+    if (typeof data?.retryAfterSeconds === "number" && data.retryAfterSeconds > 0) {
+      err.retryAfterSeconds = data.retryAfterSeconds;
     }
     throw err;
   }
@@ -954,6 +961,38 @@ export function createWriterPipeline(
             sourceRevision: rev,
           };
         }
+        if (data.socialPack?.hook && !nextSocial.Instagram?.caption) {
+          nextSocial.Instagram = {
+            ...(nextSocial.Instagram || {}),
+            headline:
+              data.socialPack.thumbnailHeadline ||
+              now.metaPack.h1Title ||
+              now.projectTitle,
+            body: data.socialPack.keyTakeaway,
+            caption: `${data.socialPack.hook}\n\n${data.socialPack.keyTakeaway}\n\n${data.socialPack.discussionPrompt}`,
+            sourceRevision: rev,
+          };
+        }
+        if (data.socialPack?.hook && !nextSocial.Facebook?.caption) {
+          nextSocial.Facebook = {
+            ...(nextSocial.Facebook || {}),
+            headline:
+              data.socialPack.thumbnailHeadline ||
+              now.metaPack.h1Title ||
+              now.projectTitle,
+            body: data.socialPack.keyTakeaway,
+            caption: `${data.socialPack.hook}\n\n${data.socialPack.keyTakeaway}\n\n${data.socialPack.discussionPrompt}`,
+            sourceRevision: rev,
+          };
+        }
+
+        const existingBanner = w.featuredBanner;
+        const baseBanner = defaultFeaturedBanner(now);
+        const preservedAltText =
+          existingBanner?.altText?.trim() &&
+          !/^Editorial featured banner illustrating/i.test(existingBanner.altText)
+            ? existingBanner.altText
+            : bannerAlt;
 
         const mergedFaqs = (() => {
           const fromAi = (data.faqs || [])
@@ -982,16 +1021,20 @@ export function createWriterPipeline(
             studioUnlocked: true,
             quickAnswerBox: data.quickAnswer50Words || w.quickAnswerBox,
             featuredBanner: {
-              ...defaultFeaturedBanner(now),
+              ...baseBanner,
               headline:
-                data.featuredBanner?.headline ||
-                defaultFeaturedBanner(now).headline,
+                existingBanner?.headline?.trim()
+                  ? existingBanner.headline
+                  : data.featuredBanner?.headline || baseBanner.headline,
               subheadline:
-                data.featuredBanner?.subheadline ||
-                defaultFeaturedBanner(now).subheadline,
+                existingBanner?.subheadline?.trim()
+                  ? existingBanner.subheadline
+                  : data.featuredBanner?.subheadline || baseBanner.subheadline,
               badge:
-                data.featuredBanner?.badge || defaultFeaturedBanner(now).badge,
-              altText: bannerAlt,
+                existingBanner?.badge?.trim()
+                  ? existingBanner.badge
+                  : data.featuredBanner?.badge || baseBanner.badge,
+              altText: preservedAltText,
               altScore: altEval.score,
               altVerdict: altEval.verdict,
               sourceRevision: rev,
@@ -1033,6 +1076,17 @@ export function createWriterPipeline(
     } catch (error) {
       if (ticket !== epoch()) return;
       if (strict) throw error;
+      const errCode = (error as { errorCode?: string } | null)?.errorCode || "";
+      const errMsg = error instanceof Error ? error.message : "";
+      const isRateLimited =
+        errCode === "RATE_LIMIT_429" || /\b429\b|rate.?limit/i.test(errMsg);
+      const isTimedOut =
+        errCode === "TIMEOUT" || /timed out|abort|timeout/i.test(errMsg);
+      const enrichmentError = isRateLimited
+        ? "AI provider rate limit delayed FAQs & social pack enrichment; your article and visuals were saved safely. Click Retry enrichment to populate FAQs & social angles."
+        : isTimedOut
+          ? "FAQs & social pack enrichment timed out; your article and visuals were saved safely. Click Retry enrichment to populate FAQs & social angles."
+          : "FAQs & social pack enrichment could not finish; your article and visuals were saved safely. Click Retry enrichment to populate FAQs & social angles.";
       const failedAudit = auditAndRepairArticleFactualIntegrity({
         project: current.current,
         researchStatus,
@@ -1042,9 +1096,11 @@ export function createWriterPipeline(
       const doneProject = status({
         status: "done",
         current: undefined,
-        error: "FAQs & social pack enrichment timed out; your article and visuals were saved safely. Click Retry step to populate FAQs & social angles.",
+        error: enrichmentError,
         stage: "readability_eeat",
-        stageLabel: "Draft saved & locally verified — optional enrichment step failed.",
+        stageLabel: isRateLimited
+          ? "Draft saved & verified — enrichment rate-limited (ready to retry)."
+          : "Draft saved & locally verified — enrichment incomplete (ready to retry).",
         stages: buildStageList(workspace(current.current).run.stages, {
           infographics: { status: "done", detail: "Section diagrams ready" },
           readability_eeat: {

@@ -1970,21 +1970,45 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
               )}
 
               {w.run.error ? (
-                <div className={styles.error} role="alert">
-                  <div>
-                    <strong>Writing checkpoint</strong>
-                    <p>{w.run.error}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      backgroundEnabled ? void launchGeneration("all") :
-                        missing && p.sections.length ? void beginDraft() : ensureStudioWebsite() && void gen.plan()
-                    }
-                  >
-                    Retry step
-                  </button>
-                </div>
+                (() => {
+                  const isEnrichmentOnlyRetry =
+                    p.sections.length > 0 &&
+                    missing === 0 &&
+                    (w.run.stage === "readability_eeat" ||
+                      w.run.stage === "social_video" ||
+                      /enrichment|FAQ|social/i.test(w.run.error || ""));
+                  return (
+                    <div className={styles.error} role="alert">
+                      <div>
+                        <strong>Writing checkpoint</strong>
+                        <p>{w.run.error}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isEnrichmentOnlyRetry) {
+                            if (backgroundEnabled) void background.retryEnrichment();
+                            else void gen.retryEnrichment();
+                            return;
+                          }
+                          if (backgroundEnabled) {
+                            if (background.job?.status === "failed") {
+                              void background.change("resume");
+                            } else {
+                              void launchGeneration("all");
+                            }
+                          } else if (missing && p.sections.length) {
+                            void beginDraft();
+                          } else if (ensureStudioWebsite()) {
+                            void gen.plan();
+                          }
+                        }}
+                      >
+                        {isEnrichmentOnlyRetry ? "Retry enrichment" : "Retry step"}
+                      </button>
+                    </div>
+                  );
+                })()
               ) : null}
 
               {/* PHASE 5: CONTENT ORGANIZER — CLICKABLE TOC & 50-WORD AEO DIRECT ANSWER */}

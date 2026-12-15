@@ -304,6 +304,41 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
     }
   }
 
+  async function retryEnrichment(): Promise<{
+    ok: boolean;
+    job?: WriterJobView | null;
+    error?: string;
+    isAuthError?: boolean;
+  }> {
+    if (pending || scheduling || running) return { ok: false };
+    const project = current.current;
+    setError(null);
+    setPendingId(project.projectId);
+    void save(project);
+    try {
+      const body = JSON.stringify({
+        action: "retry_enrichment",
+        project,
+      });
+      const result = await writerRequest("", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+      if (result.job) rememberSummary(result.job as WriterJobSummary);
+      setJob(result.job);
+      notifyStudioArticlesChanged();
+      return { ok: true, job: result.job ?? null };
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Could not retry enrichment.";
+      const isAuthError = e instanceof WriterJobApiError && e.isAuthError;
+      setError({ id: project.projectId, message: msg });
+      return { ok: false, error: msg, isAuthError };
+    } finally {
+      setPendingId("");
+    }
+  }
+
   async function change(action: "pause" | "resume") {
     setPendingId(id);
     setError(null);
@@ -329,6 +364,7 @@ export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enab
     error: error?.id === id ? error.message : "",
     dismissError: () => setError(null),
     start,
+    retryEnrichment,
     schedule: (scheduledForIso: string, prepareOutline = true) => start(prepareOutline, scheduledForIso),
     change,
   };

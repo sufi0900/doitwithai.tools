@@ -148,6 +148,21 @@ export function useGeneration(store: ReturnType<typeof useWorkspace>) {
     }
   };
 
+  const retryEnrichment = async () => {
+    if (locked.current || !current.current.sections.length) return;
+    const { abort, ticket } = start();
+    try {
+      await runEnrichmentStep(abort, ticket, false);
+    } catch (e) {
+      fail(e, ticket);
+    } finally {
+      if (ticket === epoch.current) {
+        locked.current = false;
+        setBusy(false);
+      }
+    }
+  };
+
   const rewrite = async (
     text: string,
     instruction: string,
@@ -193,6 +208,6 @@ export function useGeneration(store: ReturnType<typeof useWorkspace>) {
     return data;
   };
 
-  return { busy, plan, draft, generateAll, stop, rewrite };
+  return { busy, plan, draft, generateAll, retryEnrichment, stop, rewrite };
 }
 

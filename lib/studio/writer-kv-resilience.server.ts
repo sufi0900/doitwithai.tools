@@ -305,7 +305,7 @@ export function wrapResilientGatewayClient<
         };
         const nextOptions: Record<string, unknown> = {
           ...options,
-          profile: "fast",
+          profile: options.profile === "editorial" ? "editorial" : "fast",
           allowThinking: false,
           timeout: boundedPerModelTimeout,
           deadline: deadlineSignal,

@@ -106,6 +106,7 @@ export interface StudioBedrockCascadeParams<T> {
   timeoutMs?: number;
   deadline?: AbortSignal;
   attemptTrace?: string[];
+  hasOtherProviders?: boolean;
 }
 
 export type StudioBedrockCascadeResult<T> =
@@ -133,6 +134,11 @@ export async function runStudioBedrockJsonCascade<T>(
     return { ok: false, error: new Error("STUDIO_BEDROCK_NOT_CONFIGURED") };
   }
 
+  if (params.hasOtherProviders && (await isModelInCooldown("bedrock", "__auth__"))) {
+    params.attemptTrace?.push("bedrock:auth_cooldown");
+    return { ok: false, error: new Error("STUDIO_BEDROCK_AUTH_COOLDOWN") };
+  }
+
   const region = getStudioBedrockRegion();
   const isEditorial = Boolean(params.isEditorial);
   const models = getStudioBedrockModels(isEditorial);
@@ -156,7 +162,9 @@ export async function runStudioBedrockJsonCascade<T>(
       params.deadline?.throwIfAborted();
       const modelId = models[modelIdx]!;
       const hasMoreCandidates =
-        modelIdx < models.length - 1 || keyIdx < keys.length - 1;
+        modelIdx < models.length - 1 ||
+        keyIdx < keys.length - 1 ||
+        Boolean(params.hasOtherProviders);
 
       if (hasMoreCandidates && (await isModelInCooldown("bedrock", modelId))) {
         params.attemptTrace?.push(`bedrock:${modelId}:cooldown`);
@@ -201,12 +209,24 @@ export async function runStudioBedrockJsonCascade<T>(
         const durationMs = Date.now() - startedAt;
 
         if (!response.ok) {
+          const errBody = (await response.text().catch(() => ""))
+            .slice(0, 220)
+            .replace(/\s+/g, " ")
+            .trim();
           const errorCode =
             response.status === 429
               ? "RATE_LIMIT_429"
               : response.status === 401 || response.status === 403
                 ? `AUTH_${response.status}`
                 : `HTTP_${response.status}`;
+
+          console.warn("[studio-bedrock] HTTP error", {
+            modelId,
+            region,
+            status: response.status,
+            errorCode,
+            detail: errBody || "(empty response body)",
+          });
 
           params.attemptTrace?.push(`bedrock:${modelId}:${errorCode}`);
           recordLlmTelemetry({
@@ -219,6 +239,10 @@ export async function runStudioBedrockJsonCascade<T>(
           lastError = new Error(`STUDIO_BEDROCK_${errorCode}_${modelId}`);
 
           if (response.status === 401 || response.status === 403) {
+            void markModelCooldown("bedrock", "__auth__", errorCode, 180);
+            for (const m of models) {
+              void markModelCooldown("bedrock", m, errorCode, 180);
+            }
             break;
           }
           if (
@@ -240,8 +264,14 @@ export async function runStudioBedrockJsonCascade<T>(
           usage?: {
             inputTokens?: number;
             outputTokens?: number;
+            promptTokens?: number;
+            completionTokens?: number;
           };
         };
+
+        const promptTokens = payload.usage?.inputTokens ?? payload.usage?.promptTokens;
+        const completionTokens =
+          payload.usage?.outputTokens ?? payload.usage?.completionTokens;
 
         const rawText = (payload.output?.message?.content || [])
           .map((part) => (typeof part?.text === "string" ? part.text : ""))
@@ -253,8 +283,8 @@ export async function runStudioBedrockJsonCascade<T>(
           recordLlmTelemetry({
             provider: "bedrock",
             model: modelId,
-            promptTokens: payload.usage?.inputTokens,
-            completionTokens: payload.usage?.outputTokens,
+            promptTokens,
+            completionTokens,
             durationMs,
             ok: false,
             errorCode: "EMPTY_RESPONSE",
@@ -269,8 +299,8 @@ export async function runStudioBedrockJsonCascade<T>(
           recordLlmTelemetry({
             provider: "bedrock",
             model: modelId,
-            promptTokens: payload.usage?.inputTokens,
-            completionTokens: payload.usage?.outputTokens,
+            promptTokens,
+            completionTokens,
             durationMs,
             ok: true,
           });
@@ -286,8 +316,8 @@ export async function runStudioBedrockJsonCascade<T>(
           recordLlmTelemetry({
             provider: "bedrock",
             model: modelId,
-            promptTokens: payload.usage?.inputTokens,
-            completionTokens: payload.usage?.outputTokens,
+            promptTokens,
+            completionTokens,
             durationMs,
             ok: false,
             errorCode: "JSON_VALIDATION_FAILED",

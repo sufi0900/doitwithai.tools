@@ -40,6 +40,10 @@ const actionRequest = z.discriminatedUnion("action", [
     scheduledFor: z.string().datetime().optional(),
   }),
   z.object({
+    action: z.literal("retry_enrichment"),
+    project: startProject,
+  }),
+  z.object({
     action: z.literal("reschedule"),
     id: projectId,
     scheduledFor: z.string().datetime(),
@@ -228,6 +232,24 @@ export const POST = requireWriterAccount(async (request, owner) => {
           body.scheduledFor ? { scheduledFor: body.scheduledFor } : undefined,
         ),
       }, 202);
+    }
+
+    if (body.action === "retry_enrichment") {
+      const ownerSnap = await getStudioQuotaSnapshotForUser(owner);
+      const tierPolicy = getStudioPlanPolicy(ownerSnap.planTier);
+      const rawProject = normalizeBlogProjectState(body.project);
+      const existingWs = rawProject.writerWorkspace;
+      const project = {
+        ...rawProject,
+        writerWorkspace: existingWs
+          ? {
+              ...existingWs,
+              planTier: ownerSnap.planTier,
+              targetWords: existingWs.targetWords || tierPolicy.limits.articleWordsMax,
+            }
+          : undefined,
+      };
+      return json({ job: await jobs.retryEnrichment(owner, project) }, 202);
     }
 
     if (body.action === "reschedule") {

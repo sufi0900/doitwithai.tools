@@ -473,6 +473,14 @@ export function classifyStudioGatewayError(error: unknown): {
   }
   const httpMatch = raw.match(/HTTP_(\d{3})/i);
   const status = httpMatch ? Number.parseInt(httpMatch[1]!, 10) : undefined;
+  if (status === 413) {
+    return {
+      errorCode: "PAYLOAD_TOO_LARGE_413",
+      httpStatus: 413,
+      diagnosticReason: raw,
+      transient: true,
+    };
+  }
   if (status && (status === 408 || status === 429 || status >= 500)) {
     return {
       errorCode: status === 429 ? "RATE_LIMIT_429" : `UPSTREAM_${status}`,
@@ -524,6 +532,22 @@ export async function runWithExponentialBackoff<T>(
     }
   }
   throw lastErr;
+}
+
+function parseRetryAfterSeconds(headerVal: string | null): number | undefined {
+  if (!headerVal) return undefined;
+  const trimmed = headerVal.trim();
+  if (!trimmed) return undefined;
+  const asNum = Number(trimmed);
+  if (Number.isFinite(asNum) && asNum > 0) {
+    return Math.min(120, Math.ceil(asNum));
+  }
+  const dateMs = Date.parse(trimmed);
+  if (Number.isFinite(dateMs)) {
+    const diffSec = Math.ceil((dateMs - Date.now()) / 1000);
+    if (diffSec > 0) return Math.min(120, diffSec);
+  }
+  return undefined;
 }
 
 async function executeStudioGeneration<T>(
@@ -602,6 +626,8 @@ async function executeStudioGeneration<T>(
       timeoutMs,
       deadline: options.deadline,
       attemptTrace,
+      hasOtherProviders:
+        geminiKeys.length > 0 || groqKeys.length > 0 || openRouterKeys.length > 0,
     });
     if (!bedrockRes.ok) {
       if ("error" in bedrockRes) lastError = bedrockRes.error;
@@ -890,15 +916,42 @@ async function executeStudioGeneration<T>(
             { role: "user", content: extractRoleText("user") },
           ],
           response_format: { type: "json_object" },
-          max_completion_tokens: Math.min(effectiveMaxTokens, cfg.maxTokensCap),
+          max_completion_tokens: Math.min(
+            params.max_output_tokens || effectiveMaxTokens,
+            cfg.maxTokensCap,
+          ),
           temperature,
         }),
       });
 
       if (!response.ok) {
-        attemptTrace.push(`${cfg.label}:HTTP_${response.status}`);
+        const errorCode = `HTTP_${response.status}`;
+        attemptTrace.push(`${cfg.label}:${errorCode}`);
         console.warn(`[studio-llm-gateway] ${cfg.label} fallback HTTP ${response.status} on ${cfg.model}`);
-        lastError = new Error(`STUDIO_${cfg.label.toUpperCase()}_HTTP_${response.status}_${cfg.model}`);
+        recordLlmTelemetry({
+          provider: cfg.provider,
+          model: cfg.model,
+          durationMs: Date.now() - startedAt,
+          ok: false,
+          errorCode,
+        });
+        const retryAfterSec =
+          response.status === 429
+            ? parseRetryAfterSeconds(response.headers.get("retry-after"))
+            : undefined;
+        const err = new Error(
+          `STUDIO_${cfg.label.toUpperCase()}_HTTP_${response.status}_${cfg.model}`,
+        ) as Error & { retryAfterSeconds?: number };
+        if (retryAfterSec !== undefined) err.retryAfterSeconds = retryAfterSec;
+        lastError = err;
+        if (cfg.provider === "groq" && response.status === 429) {
+          void markModelCooldown(
+            "groq",
+            cfg.model,
+            "HTTP_429",
+            Math.min(60, Math.max(12, retryAfterSec ?? 25)),
+          );
+        }
         return null;
       }
       const payload = (await response.json()) as {
@@ -953,7 +1006,16 @@ async function executeStudioGeneration<T>(
   ).filter(Boolean);
 
   for (let keyIdx = 0; keyIdx < groqKeys.length; keyIdx++) {
-    for (const groqModel of groqModels) {
+    for (let gmIdx = 0; gmIdx < groqModels.length; gmIdx++) {
+      const groqModel = groqModels[gmIdx]!;
+      const hasGroqAlternative =
+        gmIdx < groqModels.length - 1 ||
+        keyIdx < groqKeys.length - 1 ||
+        openRouterKeys.length > 0;
+      if (hasGroqAlternative && (await isModelInCooldown("groq", groqModel))) {
+        attemptTrace.push(`groq:${groqModel}:cooldown`);
+        continue;
+      }
       const out = await callOpenAiCompatibleJson({
         endpoint: "https://api.groq.com/openai/v1/chat/completions",
         apiKey: groqKeys[keyIdx]!,
@@ -1002,7 +1064,15 @@ async function executeStudioGeneration<T>(
   const traceSuffix = attemptTrace.length
     ? ` [trace: ${attemptTrace.join(" -> ").slice(0, 300)}]`
     : "";
-  throw new Error(`${baseMessage}${traceSuffix}`);
+  const finalErr = new Error(`${baseMessage}${traceSuffix}`) as Error & {
+    retryAfterSeconds?: number;
+  };
+  const retryAfter = (lastError as (Error & { retryAfterSeconds?: number }) | null)
+    ?.retryAfterSeconds;
+  if (typeof retryAfter === "number" && retryAfter > 0) {
+    finalErr.retryAfterSeconds = retryAfter;
+  }
+  throw finalErr;
 }
 
 /**

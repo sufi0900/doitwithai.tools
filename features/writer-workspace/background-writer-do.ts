@@ -11,8 +11,10 @@ import {
 import { chargeArticleQuotaInDurableObject } from "@/lib/billing/studio-quota-do.server";
 import {
   appendWriterJobLog,
+  computeWriterStepBackoffMs,
   isWriterJobActive,
   isWriterJobPending,
+  resolveStartStepForProject,
   summarizeWriterJob,
   writerProgress,
   type WriterJobLogEntry,
@@ -134,19 +136,19 @@ function compactGeneratePayload(rawBody: string, isRetrySection: boolean): strin
     if (payload.operation === "section") {
       enhanceSectionLinkingPayload(payload);
     }
-    if (payload.operation === "enrichment" && typeof payload.selection === "string" && payload.selection.length > 6500) {
+    if (payload.operation === "enrichment" && typeof payload.selection === "string" && payload.selection.length > 3200) {
       const lines = payload.selection.split("\n");
       const digest: string[] = [];
       let totalChars = 0;
       for (const line of lines) {
         const isHeading = /^#{1,3}\s+/.test(line.trim());
-        const chunk = isHeading ? line : line.slice(0, 320);
-        if (totalChars + chunk.length > 6400 && !isHeading) continue;
+        const chunk = isHeading ? line : line.slice(0, 220);
+        if (totalChars + chunk.length > 3100 && !isHeading) continue;
         digest.push(chunk);
         totalChars += chunk.length + 1;
-        if (totalChars >= 6500) break;
+        if (totalChars >= 3200) break;
       }
-      payload.selection = digest.join("\n").slice(0, 6500);
+      payload.selection = digest.join("\n").slice(0, 3200);
     }
     return JSON.stringify(payload);
   } catch {
@@ -222,6 +224,7 @@ export interface WriterJobService {
     prepareOutline: boolean,
     options?: { scheduledFor?: string },
   ): Promise<WriterJobView>;
+  retryEnrichment(owner: string, project: Project): Promise<WriterJobView>;
   change(
     id: string,
     operation: "pause" | "resume" | "delete" | "reschedule",
@@ -240,8 +243,6 @@ function defaultSubStepFor(step: WriterStep): WriterSubStep {
   if (step === "draft") return "draft_section";
   return "editorial_review";
 }
-
-const RETRY_BACKOFF_MS = [4_000, 8_000, 16_000, 26_000];
 
 const NON_BLOCKING_SUBSTEPS = new Set<WriterSubStep>([
   "internal_links",
@@ -356,9 +357,11 @@ function advancePastNonBlockingStep(
       run: {
         ...wNow.run,
         status: "done",
-        error: undefined,
+        error:
+          wNow.run.error ||
+          "FAQs & social pack enrichment timed out; your article and visuals were saved safely. Click Retry enrichment to populate FAQs & social angles.",
         stage: "readability_eeat",
-        stageLabel: "Article completed and unlocked in Editor.",
+        stageLabel: "Draft saved & unlocked — click Retry enrichment to populate FAQs & social angles.",
         stages: finishedStages,
       },
     }),
@@ -482,13 +485,10 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         prepareOutline &&
         !latestProject.metaPack.metaDescription &&
         pendingSections(latestProject).length === latestProject.sections.length;
-      const nextStep: WriterStep =
-        forceOutlineNow || !workspace(latestProject).research
-          ? "research"
-          : latestProject.sections.length
-            ? "draft"
-            : "outline";
-      const nextSubStep = defaultSubStepFor(nextStep);
+      const { step: nextStep, subStep: nextSubStep } = resolveStartStepForProject(
+        latestProject,
+        forceOutlineNow,
+      );
       const now = Date.now();
       const queuedProject = patchWorkspace(latestProject, {
         run: { ...workspace(latestProject).run, status: "planning", error: undefined },
@@ -594,12 +594,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
 
     const forceOutline = prepareOutline && !project.metaPack.metaDescription &&
       pendingSections(project).length === project.sections.length;
-    const step: WriterStep = forceOutline || !workspace(project).research
-      ? "research"
-      : project.sections.length
-        ? "draft"
-        : "outline";
-    const subStep = defaultSubStepFor(step);
+    const { step, subStep } = resolveStartStepForProject(project, forceOutline);
     const now = Date.now();
     const initialStatus: WriterJobStatus = scheduledMs !== null ? "scheduled" : "queued";
     const runAfter = scheduledMs !== null ? scheduledMs : now;
@@ -623,6 +618,86 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       ...(existing?.quotaChargedAt ? { quotaChargedAt: existing.quotaChargedAt } : {}),
       attempts: 0, revision: (existing?.revision ?? 0) + 1,
     }, queued, scheduledMs !== null ? scheduledMs : now + 100);
+  }
+
+  async retryEnrichment(owner: string, project: Project): Promise<WriterJobView> {
+    if (!project.sections.length || pendingSections(project).length > 0) {
+      return this.start(owner, project, false);
+    }
+    const existing = await this.storage.get<Job>(jobKey(project.projectId));
+    if (existing && isWriterJobActive(existing.status)) {
+      await this.wakeAt(existing.runAfter);
+      return view(existing);
+    }
+
+    const baseProject = existing?.project
+      ? {
+          ...project,
+          sections:
+            project.sections.length >= existing.project.sections.length
+              ? project.sections
+              : existing.project.sections,
+          writerWorkspace: {
+            ...workspace(existing.project),
+            ...workspace(project),
+            featuredAiImage:
+              workspace(project).featuredAiImage ?? workspace(existing.project).featuredAiImage,
+            featuredBanner:
+              workspace(project).featuredBanner?.headline
+                ? workspace(project).featuredBanner
+                : workspace(existing.project).featuredBanner,
+          },
+        }
+      : project;
+
+    const now = Date.now();
+    const wNow = workspace(baseProject);
+    const nextProject = patchWorkspace(baseProject, {
+      studioUnlocked: true,
+      run: {
+        ...wNow.run,
+        status: "drafting",
+        current: undefined,
+        error: undefined,
+        stage: "readability_eeat",
+        stageLabel: "Retrying FAQ & social distribution enrichment...",
+      },
+    });
+
+    const quotaCharged = Boolean(existing?.quotaCharged ?? true);
+    const quotaChargedAt = existing?.quotaChargedAt ?? new Date(now).toISOString();
+    const step: WriterStep = "review";
+    const subStep: WriterSubStep = "editorial_review";
+    const summary = summarizeWriterJob(
+      nextProject,
+      "queued",
+      step,
+      new Date(now).toISOString(),
+      false,
+      subStep,
+      undefined,
+      undefined,
+      { quotaCharged, quotaChargedAt },
+    );
+    const nextJob: Job = {
+      ...summary,
+      project: nextProject,
+      owner: existing?.owner || owner,
+      forceOutline: false,
+      runAfter: now,
+      attempts: 0,
+      revision: (existing?.revision ?? 0) + 1,
+      quotaCharged,
+      quotaChargedAt,
+      logs: appendWriterJobLog(existing?.logs, {
+        ts: new Date(now).toISOString(),
+        step: "editorial_review",
+        level: "info",
+        event: "retry_enrichment_queued",
+        detail: "Queued enrichment-only retry without touching drafted sections or visuals",
+      }),
+    };
+    return this.write(nextJob, nextProject, now + 100);
   }
 
   async change(
@@ -736,7 +811,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       activeSubStep === "draft_section"
         ? 5
         : activeSubStep === "editorial_review"
-          ? 2
+          ? 4
           : 3;
     if (job.attempts >= maxAttempts) {
       if (
@@ -1016,10 +1091,10 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         }
       } else {
         const enrichAbort = new AbortController();
-        const isFirstEnrichAttempt = job.attempts <= 1;
+        const isStrictAttempt = job.attempts < maxAttempts;
         try {
           await withHardTimeout(
-            engine!.runEnrichmentStep(enrichAbort, revision, isFirstEnrichAttempt),
+            engine!.runEnrichmentStep(enrichAbort, revision, isStrictAttempt),
             45_000,
             "editorial_review",
           );
@@ -1028,7 +1103,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
           status = "done";
         } catch (err) {
           enrichAbort.abort();
-          if (isFirstEnrichAttempt) {
+          if (isStrictAttempt) {
             throw err;
           }
           const fallback = advancePastNonBlockingStep(job, current.current, "editorial_review");
@@ -1046,9 +1121,11 @@ export class WriterJobs extends DurableObject implements WriterJobService {
 
       if (await stillCurrent()) {
         const interStepDelayMs =
-          nextSubStep === "draft_section" || nextSubStep === "editorial_review"
-            ? 4_500
-            : 250;
+          nextSubStep === "editorial_review"
+            ? 8_000
+            : nextSubStep === "draft_section"
+              ? 4_500
+              : 250;
         const now = Date.now();
         const runAfter = now + interStepDelayMs;
         const latencyMs = now - startedAt;
@@ -1153,7 +1230,12 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     } catch (error) {
       const saved = await this.storage.get<Job>(jobKey(id));
       if (!saved || saved.revision !== revision || saved.status !== "running") return;
-      const errObj = error as { message?: unknown; errorCode?: unknown; diagnosticReason?: unknown } | null;
+      const errObj = error as {
+        message?: unknown;
+        errorCode?: unknown;
+        diagnosticReason?: unknown;
+        retryAfterSeconds?: unknown;
+      } | null;
       const message = error instanceof Error ? error.message : "The writing step could not finish.";
       const latencyMs = Date.now() - startedAt;
       const errorCode =
@@ -1184,7 +1266,11 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       if (isFinalFail) {
         await this.fail({ ...saved, logs }, message, telemetry);
       } else {
-        const delayMs = RETRY_BACKOFF_MS[Math.min(saved.attempts - 1, RETRY_BACKOFF_MS.length - 1)] ?? 16_000;
+        const delayMs = computeWriterStepBackoffMs(
+          saved.attempts,
+          errorCode,
+          typeof errObj?.retryAfterSeconds === "number" ? errObj.retryAfterSeconds : undefined,
+        );
         const runAfter = Date.now() + delayMs;
         await this.write(
           { ...saved, status: "queued", runAfter, logs },

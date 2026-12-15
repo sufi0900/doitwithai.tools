@@ -811,7 +811,7 @@ export function createGenerationHandler(deps: Deps = {}) {
               : data.operation === "section"
                 ? 4200
                 : data.operation === "enrichment"
-                  ? 4096
+                  ? 2200
                   : 2600,
           store: false,
           input: [
@@ -850,7 +850,7 @@ export function createGenerationHandler(deps: Deps = {}) {
                         language: data.language,
                         ...(data.brandName ? { brandName: data.brandName } : {}),
                         sectionHeadings: data.outline.map((sec) => sec.heading),
-                        articleDigest: data.selection.slice(0, 6500),
+                        articleDigest: data.selection.slice(0, 3200),
                       }
                     : context,
               ),
@@ -935,10 +935,16 @@ export function createGenerationHandler(deps: Deps = {}) {
           { status: 499 },
         );
       const diag = classifyStudioGatewayError(error);
+      const retryAfterSeconds =
+        typeof (error as { retryAfterSeconds?: unknown } | null)
+          ?.retryAfterSeconds === "number"
+          ? (error as { retryAfterSeconds: number }).retryAfterSeconds
+          : undefined;
+      const responseStatus = diag.httpStatus === 429 ? 429 : 503;
       console.error("[writer-workspace/generate] step failure", {
         stepName,
         errorCode: diag.errorCode,
-        httpStatus: diag.httpStatus ?? 503,
+        httpStatus: diag.httpStatus ?? responseStatus,
         diagnosticReason: diag.diagnosticReason,
         durationMs: Date.now() - startedAt,
       });
@@ -947,12 +953,20 @@ export function createGenerationHandler(deps: Deps = {}) {
           error:
             error instanceof Error && /section response|^Ask AI /.test(error.message)
               ? error.message
-              : "The writing provider could not complete this step. Your draft is unchanged; retry the failed step.",
+              : diag.errorCode === "RATE_LIMIT_429"
+                ? "The AI provider is temporarily rate-limited. Retrying automatically after a brief pause."
+                : "The writing provider could not complete this step. Your draft is unchanged; retry the failed step.",
           errorCode: diag.errorCode,
           diagnosticReason: diag.diagnosticReason,
           stepName,
+          ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
         },
-        { status: 503 },
+        {
+          status: responseStatus,
+          ...(retryAfterSeconds !== undefined
+            ? { headers: { "Retry-After": String(retryAfterSeconds) } }
+            : {}),
+        },
       );
     }
   };

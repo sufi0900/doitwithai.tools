@@ -175,3 +175,47 @@ export function summarizeWriterJob(
     ...(quotaMeta?.quotaChargedAt ? { quotaChargedAt: quotaMeta.quotaChargedAt } : {}),
   };
 }
+
+export const WRITER_RETRY_BACKOFF_MS = [4_000, 8_000, 16_000, 26_000] as const;
+
+export function resolveStartStepForProject(
+  project: Project,
+  forceOutline: boolean,
+): { step: WriterStep; subStep: WriterSubStep } {
+  const step: WriterStep =
+    forceOutline || !workspace(project).research
+      ? "research"
+      : project.sections.length
+        ? pendingSections(project).length === 0
+          ? "review"
+          : "draft"
+        : "outline";
+  const subStep: WriterSubStep =
+    step === "research"
+      ? "brief_policy"
+      : step === "outline"
+        ? "serp_outline"
+        : step === "draft"
+          ? "draft_section"
+          : "editorial_review";
+  return { step, subStep };
+}
+
+export function computeWriterStepBackoffMs(
+  attemptsMade: number,
+  errorCode?: string,
+  retryAfterSeconds?: number,
+): number {
+  const idx = Math.max(0, Math.min(attemptsMade - 1, WRITER_RETRY_BACKOFF_MS.length - 1));
+  const defaultDelayMs = WRITER_RETRY_BACKOFF_MS[idx] ?? 16_000;
+  if (errorCode === "RATE_LIMIT_429") {
+    const rateSchedule = [14_000, 22_000, 32_000];
+    const retryAfterMs =
+      typeof retryAfterSeconds === "number" && retryAfterSeconds > 0
+        ? Math.min(60_000, Math.round(retryAfterSeconds * 1000))
+        : 0;
+    const rateFloor = rateSchedule[Math.min(Math.max(0, attemptsMade - 1), 2)] ?? 32_000;
+    return Math.max(defaultDelayMs, rateFloor, retryAfterMs);
+  }
+  return defaultDelayMs;
+}
