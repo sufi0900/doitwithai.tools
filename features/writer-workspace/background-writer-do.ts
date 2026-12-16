@@ -9,6 +9,7 @@ import {
   wrapResilientGatewayClient,
 } from "@/lib/studio/writer-kv-resilience.server";
 import { chargeArticleQuotaInDurableObject } from "@/lib/billing/studio-quota-do.server";
+import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
 import {
   appendWriterJobLog,
   computeWriterStepBackoffMs,
@@ -925,6 +926,10 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         abort.signal.throwIfAborted();
         const headers = new Headers(init.headers);
         headers.set("x-real-ip", `writer-job:${job.owner}`);
+        // Zero-Trust plan gate: job.project.writerWorkspace.planTier is server-stamped in
+        // /api/writer-workspace/jobs from getStudioQuotaSnapshotForUser(owner) (fail-closed -> "free").
+        const allowLiveSerp = canUseLiveWebSerpResearch(job.project.writerWorkspace?.planTier);
+        headers.set("x-studio-allow-live-serp", allowLiveSerp ? "1" : "0");
         let body = init.body;
         if (typeof body === "string" && path.endsWith("/generate")) {
           body = compactGeneratePayload(body, job.step === "draft" && job.attempts > 1);

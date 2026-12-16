@@ -22,6 +22,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { bodyOf, workspace } from "./model";
+import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
 import { isSectionWritten } from "./jobs";
 import {
   writerProgress,
@@ -549,16 +550,21 @@ export function AgentPipelineTheatre({
 
     // 7. Source Research live URL scanner (3-track: Authority + Web Research + Competitor SERP)
     if (displayedStage === "web_research") {
+      const ws = workspace(project);
+      const isStandardResearch = Boolean(
+        research?.serpPlanGated ||
+          (ws.planTier && !canUseLiveWebSerpResearch(ws.planTier)),
+      );
       const mergedLiveSources = [
         ...(research?.authoritySources || research?.externalLinks || []).map((src) => ({
           url: src.url,
           title: src.title || hostFromUrl(src.url),
-          track: "Authority",
+          track: isStandardResearch ? "Public Ref" : "Authority",
         })),
         ...(research?.webResearchSources || research?.researchedWebSources || []).map((src) => ({
           url: src.url,
           title: src.title || hostFromUrl(src.url),
-          track: "Web Research",
+          track: isStandardResearch ? "Public Ref" : "Web Research",
         })),
         ...(research?.competitorResearch || []).map((comp) => ({
           url: comp.url,
@@ -573,10 +579,17 @@ export function AgentPipelineTheatre({
         <div className={styles.scannerStack}>
           <p className={styles.scannerHint}>
             {deduped.length ? (
-              `Grounded ${deduped.length} live sources across Authority, Web & SERP tracks:`
+              isStandardResearch
+                ? `Mapped ${deduped.length} public reference${deduped.length === 1 ? "" : "s"} & site Brand DNA:`
+                : `Grounded ${deduped.length} live sources across Authority, Web & SERP tracks:`
+            ) : isStandardResearch ? (
+              <>
+                Mapping Brand DNA, sitemap links &amp; public references
+                <WorkingDots active={busy} />
+              </>
             ) : (
               <>
-                Scanning live web results, official authorities &amp; SERP competitors
+                Scanning live Google SERP, official authorities &amp; competitor gaps
                 <WorkingDots active={busy} />
               </>
             )}

@@ -7,6 +7,8 @@ import { RichPreview } from "./ArticleEditor";
 import { safeUrl } from "./model";
 import { studioSiteKey } from "@/lib/studio/site-scope";
 import { getWebsiteAccessToken } from "@/lib/supabase/browser";
+import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
 import AiFeedbackBar from "@/features/studio/AiFeedbackBar";
 import { assistantContinuity, assistantLinkIntent, relevantAssistantActions, requestsResearch, type AssistantThread as Thread, type AssistantTurn as Turn, type AssistantReply, type Passage, type ResearchMode, type SavedProposal } from "./article-assistant";
 import s from "./article-assistant.module.css";
@@ -105,8 +107,16 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
   const [threads, setThreads] = useState<Thread[]>([]);
   const records = useRef<Thread[]>([]);
   const [ready, setReady] = useState(false);
+  const liveQuota = useStudioQuota();
+  const canUseLiveWeb = liveQuota.isUnlimited || canUseLiveWebSerpResearch(liveQuota.planTier);
   const [draft, setDraft] = useState(launch.prompt || "");
   const [mode, setMode] = useState<ResearchMode>("auto");
+
+  useEffect(() => {
+    if (!liveQuota.loading && !canUseLiveWeb && mode === "web") {
+      setMode("off");
+    }
+  }, [liveQuota.loading, canUseLiveWeb, mode]);
   const [pending, setPending] = useState<Record<string, Stage>>({});
   const [saveError, setSaveError] = useState("");
   const [applyError, setApplyError] = useState<Record<string, string>>({});
@@ -430,8 +440,20 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
             } }} />
           <div className={s.composerActions}>
             <div className={s.researchMode}><Globe2 size={15} aria-hidden="true" />
-              <select aria-label="Research mode" value={mode} onChange={(event) => setMode(event.target.value as ResearchMode)}>
-                <option value="auto">Search: Auto</option><option value="web">Search: Web</option><option value="off">Search: Off</option>
+              <select
+                aria-label="Research mode"
+                value={!canUseLiveWeb && mode === "web" ? "off" : mode}
+                onChange={(event) => {
+                  const next = event.target.value as ResearchMode;
+                  if (next === "web" && !canUseLiveWeb) return;
+                  setMode(next);
+                }}
+              >
+                <option value="auto">{canUseLiveWeb ? "Search: Auto" : "Context: Site & Draft"}</option>
+                <option value="web" disabled={!canUseLiveWeb}>
+                  {canUseLiveWeb ? "Search: Live Web" : "Search: Live Web (Pro)"}
+                </option>
+                <option value="off">Search: Off</option>
               </select>
               <ChevronDown size={13} aria-hidden="true" />
             </div>

@@ -86,11 +86,16 @@ function StatusBadge({
 
 function ResearchModeLabel({
   mode,
+  serpPlanGated,
 }: {
   mode: "live-google-grounding" | "live-serp-api" | "public-reference" | "brief-only";
+  serpPlanGated?: boolean;
 }) {
   if (mode === "live-google-grounding" || mode === "live-serp-api") {
-    return "Live Web Grounded";
+    return "Live Google SERP";
+  }
+  if (serpPlanGated) {
+    return "Standard (Site & Brief)";
   }
   if (mode === "public-reference") return "Public Web Sampled";
   return "Brief Only";
@@ -348,7 +353,7 @@ export function ContentScorePanel({
                   {score >= 80 ? "Publish-Ready" : score >= 60 ? "Good Progress" : "Needs Optimization"}
                 </span>
                 <span className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
-                  <ResearchModeLabel mode={scorecard.researchMode} />
+                  <ResearchModeLabel mode={scorecard.researchMode} serpPlanGated={scorecard.serpPlanGated} />
                 </span>
               </div>
             </div>
@@ -384,7 +389,7 @@ export function ContentScorePanel({
             </div>
           </div>
 
-          {scorecard.researchMode === "brief-only" && (
+          {scorecard.researchMode === "brief-only" && !scorecard.serpPlanGated && (
             <button
               type="button"
               className={`${styles.scoreGroundBtn} mt-3 w-full justify-center`}
@@ -446,7 +451,7 @@ export function ContentScorePanel({
         <div className={styles.scoreTopTitle}>
           <span>Content Score</span>
           <span className={styles.scoreModePill}>
-            <ResearchModeLabel mode={scorecard.researchMode} />
+            <ResearchModeLabel mode={scorecard.researchMode} serpPlanGated={scorecard.serpPlanGated} />
           </span>
         </div>
         <button
@@ -473,7 +478,7 @@ export function ContentScorePanel({
           </strong>
         </div>
 
-        {scorecard.researchMode === "brief-only" ? (
+        {scorecard.researchMode === "brief-only" && !scorecard.serpPlanGated ? (
           <button
             type="button"
             className={styles.scoreGroundBtn}

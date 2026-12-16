@@ -424,6 +424,8 @@ export async function synthesizeAiSiteKeywordsAndIdeas(params: {
   existingKeywords?: string[];
   sitemapUrls: Array<{ url: string; title: string }>;
   onboarding?: boolean;
+  /** Paid Serper/Tavily live search layer — strictly Pro, Agency & Unlimited (fail-closed) */
+  allowLiveWebSearch?: boolean;
 }) {
   const pages = sampleSitemapTopics(params.sitemapUrls);
   const profile = deriveSiteProfile({ ...params, pages });
@@ -464,7 +466,7 @@ export async function synthesizeAiSiteKeywordsAndIdeas(params: {
 
   const [autocompleteQueries, liveWebResearch] = await Promise.all([
     fetchGoogleAutocompleteSuggestions(autocompleteSeedList),
-    !params.onboarding && seedBase
+    !params.onboarding && params.allowLiveWebSearch === true && seedBase
       ? executeStudioGroundedSearch({
           query: `${focusTopic || randomSpotlightTopic || seedBase} practical workflow mistakes questions ${currentYear}`,
           brief: `Find real practitioner questions, People Also Ask topics, troubleshooting problems, comparisons, and underserved long-tail angles for ${params.siteName} (${focusTopic || effectiveNiche || seedBase}).`,

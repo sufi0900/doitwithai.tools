@@ -254,6 +254,8 @@ export type ResearchPacket = {
   webResearchSources?: ResearchLinkItem[];
   researchProvider?: string;
   researchFailureReason?: string;
+  /** True when live paid SERP/Web search was intentionally skipped for Free/Starter plans (Standard Studio Research) */
+  serpPlanGated?: boolean;
   factLedger?: ArticleFactLedger;
   siteEditorialDna?: SiteEditorialDna;
   quickAnswerTargetWords?: number;

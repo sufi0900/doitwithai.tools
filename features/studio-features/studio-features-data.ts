@@ -143,11 +143,11 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
     title: "E-E-A-T Content Writer & Infographic Studio",
     tagline: "Research-backed long-form articles built for Google Search and AI Overviews.",
     description:
-      "Draft complete, publication-ready articles with SERP-informed briefs, automatic sitemap internal links, verified external citations, inline Article AI diff edits, 25 editable SVG infographic templates, AI editorial photography, live 0–100 SEO & 4-pillar E-E-A-T scoring, and 1-Click WordPress Gutenberg Publishing (Draft or Live) with automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync.",
+      "Draft complete, publication-ready articles grounded in your Brand DNA and synced XML sitemap—with automatic internal links, Live Google SERP & real-time competitor gap research on Pro & Agency, inline Article AI diff edits, 25 editable SVG infographic templates, AI editorial photography, live 0–100 SEO & 4-pillar E-E-A-T scoring, and 1-Click WordPress Gutenberg Publishing (Draft or Live) with automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync.",
     href: "/studio/writer",
     ctaLabel: "Open Content Writer",
     highlights: [
-      "Automatic internal links from your sitemap + authoritative external citations",
+      "Site-grounded Brand DNA & automatic sitemap internal links on all plans + Live Google SERP & real-time citations on Pro & Agency",
       "Live 0–100 Content Score blending SEO, NLP coverage, readability & 4-pillar E-E-A-T",
       "Built-in Infographic Studio (25 vector templates) + 1152×640 AI photos + 1200×630 covers",
       "1-Click WordPress Gutenberg Publishing (Draft or Live) with automatic Media Library image uploads & Yoast/Rank Math/AIOSEO meta sync, plus HTML/MD/DOCX/PDF exports",
@@ -270,12 +270,12 @@ export const WRITER_CAPABILITIES: WriterCapability[] = [
   {
     id: "brief-outline",
     eyebrow: "01 · Strategy & Structure",
-    title: "SERP-Grounded Briefs & Editorial Outlines",
+    title: "Site-Grounded Briefs & Live SERP Outlines",
     description:
-      "Start with a connected website or Quick Article mode. Studio analyzes search intent and structures logical H1–H3 hierarchies before writing a single paragraph.",
+      "Start with a connected website or Quick Article mode. Every plan structures clean H1–H3 outlines from your Brand DNA and brief, while Pro & Agency layer in live Google SERP competitor H2 benchmarks and People Also Ask intelligence.",
     bullets: [
-      "Dual mode: Connected Brand DNA or zero-setup Quick Article",
-      "Intent-matched heading outlines built for Google Search & AI Overviews",
+      "Dual mode: Connected Brand DNA or zero-setup Quick Article on every plan",
+      "Live Google SERP competitor H2 gaps & People Also Ask research (Pro & Agency)",
       "Direct answer leads engineered for Featured Snippets and LLM citations",
     ],
   },
@@ -294,13 +294,13 @@ export const WRITER_CAPABILITIES: WriterCapability[] = [
   {
     id: "links-citations",
     eyebrow: "03 · Authority Graph",
-    title: "Automatic Sitemap Internal Links & External Citations",
+    title: "Automatic Sitemap Internal Links & Verified Citations",
     description:
-      "Eliminate orphan articles and hallucinated URLs. Studio weaves contextual internal links from your live synced sitemap and pairs claims with authoritative external sources.",
+      "Eliminate orphan articles and hallucinated URLs. Every plan weaves contextual internal links from your live synced sitemap, while Pro & Agency add live real-time Google web research for up-to-date authoritative external citations.",
     bullets: [
-      "Contextual internal links pulled directly from your synced site URLs",
-      "Verified outbound links to reputable external references and studies",
-      "Clean anchor text distribution without over-optimization",
+      "Contextual internal links pulled directly from your synced site URLs (all plans)",
+      "Real-time authoritative external citations & live web verification (Pro & Agency)",
+      "Clean descriptive anchor text distribution without over-optimization",
     ],
   },
   {
@@ -670,6 +670,11 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
     question: "Can I manage multiple websites or client domains in one account?",
     answer:
       "Yes. The Workspace Hub and top website switcher let you maintain dedicated Brand DNA profiles, synced XML sitemaps, keyword clusters, article libraries, 10-channel social packs, and saved SEO audit histories per website with strict site-level isolation across every Studio module.",
+  },
+  {
+    question: "Which plans include Live Google SERP & Real-Time Web Research?",
+    answer:
+      "Free and Starter plans use Standard Studio Research—combining your Brand DNA, synced XML sitemap internal linking, brief directives, and verified public references for structured, hallucination-free drafts. Pro and Agency plans unlock Live Google SERP & Real-Time Web Research, adding real-time authoritative citations, live competitor H2 & word-count benchmarks, and People Also Ask insights.",
   },
   {
     question: "Can I publish directly to WordPress and connect Google Search Console?",

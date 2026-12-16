@@ -1,5 +1,6 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
+import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
 import { studioErrorResponse } from "@/lib/studio/security-guard.server";
 import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import { NextResponse } from "next/server";
@@ -253,10 +254,12 @@ export async function POST(request: Request) {
     const matchedPrompts = findMatchingPrompts(body.message, 3);
     const matchedArticles = findMatchingArticles(body.message, 3);
 
-    const runLiveSearch = shouldTriggerLiveWebResearch(
-      body.message,
-      Boolean(body.selectedItemContext),
-    );
+    const runLiveSearch =
+      canUseLiveWebSerpResearch(copilotQuota.planTier) &&
+      shouldTriggerLiveWebResearch(
+        body.message,
+        Boolean(body.selectedItemContext),
+      );
 
     const [matchedVisuals, liveSearch] = await Promise.all([
       findMatchingVisualsWithSanity(body.message, 4).catch(() => []),

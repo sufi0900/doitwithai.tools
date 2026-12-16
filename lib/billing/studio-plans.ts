@@ -66,6 +66,8 @@ export interface StudioPlanPolicy {
     wordpressDirectPublish: boolean;
     gscConnectUnlocked: boolean;
     gscFullInsightsUnlocked: boolean;
+    /** Live Google SERP & real-time web research (Serper / Tavily) — exclusive to Pro, Agency & Unlimited */
+    liveWebSerpResearch: boolean;
   };
   /** Internal safety caps (never shown to users as token counters) */
   guardrails: {
@@ -117,6 +119,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       wordpressDirectPublish: true,
       gscConnectUnlocked: true,
       gscFullInsightsUnlocked: false,
+      liveWebSerpResearch: false,
     },
     guardrails: {
       softMonthlyCostUsd: 0.4,
@@ -165,6 +168,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       wordpressDirectPublish: true,
       gscConnectUnlocked: true,
       gscFullInsightsUnlocked: true,
+      liveWebSerpResearch: false,
     },
     guardrails: {
       softMonthlyCostUsd: 2.5,
@@ -176,7 +180,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
   pro: {
     tier: "pro",
     label: "Pro",
-    tagline: "Full Studio unlocked — Calendar, Email, all 10 Social channels, AI SEO Fixes & 3 sites.",
+    tagline: "Full Studio unlocked — Live Google SERP Research, Calendar, Email, 10 Social channels, AI SEO Fixes & 3 sites.",
     monthlyPriceUsd: 19,
     annualMonthlyPriceUsd: 15,
     annualTotalUsd: 180,
@@ -214,6 +218,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       wordpressDirectPublish: true,
       gscConnectUnlocked: true,
       gscFullInsightsUnlocked: true,
+      liveWebSerpResearch: true,
     },
     guardrails: {
       softMonthlyCostUsd: 6.0,
@@ -262,6 +267,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       wordpressDirectPublish: true,
       gscConnectUnlocked: true,
       gscFullInsightsUnlocked: true,
+      liveWebSerpResearch: true,
     },
     guardrails: {
       softMonthlyCostUsd: 16.0,
@@ -310,6 +316,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       wordpressDirectPublish: true,
       gscConnectUnlocked: true,
       gscFullInsightsUnlocked: true,
+      liveWebSerpResearch: true,
     },
     guardrails: {
       softMonthlyCostUsd: 999,
@@ -349,6 +356,16 @@ export function normalizeStudioPlanTier(raw: unknown): StudioPlanTier {
 /** Return the StudioPlanPolicy for any raw plan tier string. */
 export function getStudioPlanPolicy(raw: unknown): StudioPlanPolicy {
   return STUDIO_PLAN_POLICIES[normalizeStudioPlanTier(raw)];
+}
+
+/**
+ * Fail-closed gate for paid real-time search APIs (Serper / Tavily / Live SERP scraping).
+ * Returns true ONLY for Pro, Agency, and Unlimited plans; Free, Starter, and unknown tiers
+ * strictly use Standard Studio Research (Brand DNA + Sitemap + zero-cost Public References).
+ */
+export function canUseLiveWebSerpResearch(rawTier?: unknown): boolean {
+  if (typeof rawTier !== "string" || !rawTier.trim()) return false;
+  return getStudioPlanPolicy(rawTier).features.liveWebSerpResearch;
 }
 
 export function getStudioActionLimit(

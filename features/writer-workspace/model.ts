@@ -2398,6 +2398,7 @@ export type ContentScorecardResult = {
       ? NonNullable<M>
       : "brief-only"
     : "brief-only";
+  serpPlanGated?: boolean;
   structure: {
     words: { actual: number; min: number; max: number };
     headings: { actual: number; min: number; max: number };
@@ -2572,12 +2573,17 @@ export function computeContentScorecard(p: Project): ContentScorecardResult {
     const hasCustomOrInternal = p.internalLinks.some((l) => md.includes(l.targetUrl)) || hasMdLink;
     score += hasCustomOrInternal ? 6 : 2;
     const researchMode = w.research?.researchMode || "brief-only";
+    const isStandardPlanResearch = Boolean(w.research?.serpPlanGated);
     const evidencePts =
       researchMode === "live-google-grounding" || researchMode === "live-serp-api"
         ? 5
-        : researchMode === "public-reference"
-          ? 2
-          : 0;
+        : isStandardPlanResearch
+          ? hasCustomOrInternal || researchMode === "public-reference"
+            ? 5
+            : 4
+          : researchMode === "public-reference"
+            ? 2
+            : 0;
     const flaggedClaims =
       w.verificationLog?.claimsChecked.filter((c) => c.status === "flagged").length || 0;
     const verificationPts = w.verificationLog
@@ -2598,7 +2604,11 @@ export function computeContentScorecard(p: Project): ContentScorecardResult {
         });
       }
     }
-    if (w.verificationLog.researchStatus !== "live-verified" && r.words > 0) {
+    if (
+      w.verificationLog.researchStatus !== "live-verified" &&
+      !w.research?.serpPlanGated &&
+      r.words > 0
+    ) {
       issues.push({
         id: "research-partial",
         severity: "warn",
@@ -2667,6 +2677,7 @@ export function computeContentScorecard(p: Project): ContentScorecardResult {
     overallScore: r.words > 0 ? Math.max(5, Math.min(100, score)) : 0,
     targetBenchmark: w.research?.competitorBenchmarks?.analyzedPages.length ? 78 : 75,
     researchMode: w.research?.researchMode || "brief-only",
+    serpPlanGated: Boolean(w.research?.serpPlanGated),
     structure: {
       words: { actual: r.words, min: wordsMin, max: wordsMax },
       headings: { actual: actualH2, min: h2Min, max: h2Max },

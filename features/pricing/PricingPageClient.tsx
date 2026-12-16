@@ -49,6 +49,13 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     agency: "Up to 337,500 words",
   },
   {
+    label: "Live Google SERP & Real-Time Web Research",
+    free: "Standard (Site & Brief)",
+    starter: "Standard (Site & Brief)",
+    pro: "Live Google SERP + Competitor Gaps",
+    agency: "Live Google SERP + Competitor Gaps",
+  },
+  {
     label: "WordPress 1-Click Gutenberg + Media Upload",
     free: "1 site (Included)",
     starter: "1 site (Included)",
@@ -131,6 +138,10 @@ const PRICING_FAQS = [
   {
     q: "Does the Free plan really include WordPress publishing and Search Console?",
     a: "Yes. Free accounts get 2 complete articles per month (up to 2,400 words total), 1-click WordPress Gutenberg publishing with automatic Media Library image uploads, and Google Search Console sync (top 5 live queries and pages) on 1 website — renewing every month with no credit card.",
+  },
+  {
+    q: "Which plans include Live Google SERP & Real-Time Web Research?",
+    a: "Free and Starter use Standard Studio Research — combining your connected website's Brand DNA, live XML sitemap internal linking, brief directives, and verified public references for clean, hallucination-free drafts. Pro and Agency unlock full Live Google SERP & Real-Time Web Research, including live competitor H2 & word-count gap analysis, People Also Ask questions, and real-time authoritative web citations.",
   },
   {
     q: "How does monthly word capacity work across plans?",
@@ -344,6 +355,19 @@ export function PricingPageClient() {
                           {totalWords.toLocaleString()} words
                         </strong>{" "}
                         total
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Check size={16} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span>
+                        <strong className="font-semibold text-slate-900 dark:text-white">
+                          {plan.features.liveWebSerpResearch
+                            ? "Live Google SERP"
+                            : "Site & Brief Research"}
+                        </strong>{" "}
+                        {plan.features.liveWebSerpResearch
+                          ? "& Competitor Gap Research"
+                          : "(Brand DNA + Sitemap)"}
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">

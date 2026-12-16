@@ -122,6 +122,8 @@ export type AtomicResearchDeps = {
   fetchPage?: typeof fetchPublic;
   kv?: StudioKvBinding | null;
   timeouts?: AtomicResearchTimeouts;
+  /** Optional explicit override for paid live SERP search (otherwise read from server-stamped DO header x-studio-allow-live-serp) */
+  allowLiveSerp?: boolean;
   groundedSearch?: (params: {
     query: string;
     brief: string;
@@ -341,6 +343,11 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
       const topic = parsed.topic || data.keyword || data.refreshSource?.title || "Article Topic";
       const focusKw = (data.keyword || parsed.keyword || topic).trim().slice(0, 120);
       const prev = (data.existingPacket || {}) as Partial<ResearchPacket>;
+      const allowLiveSerp =
+        deps.allowLiveSerp !== undefined
+          ? deps.allowLiveSerp
+          : req.headers.get("x-studio-allow-live-serp") !== "0";
+      const serpPlanGated = !allowLiveSerp;
       const fanOutQuestions = buildQueryFanOutQuestions(focusKw, parsed.outline);
       const fetcher = deps.fetchPage || fetchPublic;
 
@@ -418,6 +425,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           webResearchSources: (overrides.webResearchSources ?? overrides.researchedWebSources ?? prev.webResearchSources ?? prev.researchedWebSources ?? []).slice(0, 8),
           researchProvider: overrides.researchProvider ?? prev.researchProvider,
           researchFailureReason: overrides.researchFailureReason ?? prev.researchFailureReason,
+          serpPlanGated: overrides.serpPlanGated ?? prev.serpPlanGated ?? serpPlanGated,
           factLedger: overrides.factLedger ?? prev.factLedger,
           siteEditorialDna: overrides.siteEditorialDna ?? prev.siteEditorialDna,
           quickAnswerTargetWords: 50,
@@ -633,87 +641,105 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
             run: async (stageSignal) => {
               const stageStartedAt = Date.now();
               if (data.includeWebResearch) {
-                const cached = await getCachedTopicSearch<
-                  StudioGroundedSearchResult,
-                  { links: ResearchLinkItem[]; snippets: string[]; warnings: string[] }
-                >(focusKw, data.language, deps.kv).catch(() => null);
-
-                if (cached && cached.groundedResult) {
-                  cacheHit = true;
-                  grounded = cached.groundedResult;
-                  webRes = cached.webResult || webRes;
+                if (!allowLiveSerp) {
+                  // Standard Studio Research (Free & Starter): 0 paid Serper/Tavily calls.
+                  // Immediately run zero-cost Wikipedia/DuckDuckGo public reference lookup.
+                  const remainingBudgetMs = Math.max(
+                    3_500,
+                    Math.min(searchMs, webResearchMs - (Date.now() - stageStartedAt) - 1_000),
+                  );
+                  webRes = await runBoundedStep({
+                    outerSignal: stageSignal,
+                    timeoutMs: remainingBudgetMs,
+                    label: "public_authority_links",
+                    run: (s) =>
+                      discoverPublicAuthorityLinks(topic, focusKw, data.language, s, fetcher),
+                  }).catch(() => {
+                    return webRes;
+                  });
                 } else {
-                  grounded = deps.groundedSearch
-                    ? await runBoundedStep({
-                        outerSignal: stageSignal,
-                        timeoutMs: searchMs,
-                        label: "grounded_search",
-                        run: (s) =>
-                          deps.groundedSearch!({
-                            query: focusKw,
-                            brief: data.brief,
-                            language: data.language,
-                            country: inferSearchCountryCode({
-                              websiteUrl: targetSite,
-                              brief: data.brief,
+                  const cached = await getCachedTopicSearch<
+                    StudioGroundedSearchResult,
+                    { links: ResearchLinkItem[]; snippets: string[]; warnings: string[] }
+                  >(focusKw, data.language, deps.kv).catch(() => null);
+
+                  if (cached && cached.groundedResult) {
+                    cacheHit = true;
+                    grounded = cached.groundedResult;
+                    webRes = cached.webResult || webRes;
+                  } else {
+                    grounded = deps.groundedSearch
+                      ? await runBoundedStep({
+                          outerSignal: stageSignal,
+                          timeoutMs: searchMs,
+                          label: "grounded_search",
+                          run: (s) =>
+                            deps.groundedSearch!({
                               query: focusKw,
+                              brief: data.brief,
+                              language: data.language,
+                              country: inferSearchCountryCode({
+                                websiteUrl: targetSite,
+                                brief: data.brief,
+                                query: focusKw,
+                              }),
+                              timeoutMs: searchMs,
+                              signal: s,
                             }),
-                            timeoutMs: searchMs,
-                            signal: s,
-                          }),
+                        }).catch(() => {
+                          nonBlockingWarnings.push(
+                            "Live grounded search timed out — using partial/fallback sources.",
+                          );
+                          return grounded;
+                        })
+                      : grounded;
+
+                    // Filter out unresolved vertexaisearch redirect URLs BEFORE checking usableSources.length < 2
+                    // so public fallback search is never skipped when Gemini redirects fail to resolve.
+                    const usableGroundedSources = (grounded.groundedSources || []).filter(
+                      (gs) =>
+                        Boolean(gs.url) &&
+                        /^https?:\/\//i.test(gs.url) &&
+                        !isUnresolvedGroundingRedirect(gs.url) &&
+                        (!data.websiteUrl || !domainsMatch(gs.url, data.websiteUrl)),
+                    );
+
+                    // Cost & Cloudflare subrequest guardrail: query public Wikipedia/DDG/official fallback
+                    // whenever live grounded search returned fewer than 2 resolved public URLs.
+                    if (usableGroundedSources.length < 2 && !stageSignal.aborted) {
+                      const remainingBudgetMs = Math.max(
+                        3_500,
+                        Math.min(searchMs, webResearchMs - (Date.now() - stageStartedAt) - competitorInnerMs - 1_000),
+                      );
+                      webRes = await runBoundedStep({
+                        outerSignal: stageSignal,
+                        timeoutMs: remainingBudgetMs,
+                        label: "public_authority_links",
+                        run: (s) =>
+                          discoverPublicAuthorityLinks(topic, focusKw, data.language, s, fetcher),
                       }).catch(() => {
                         nonBlockingWarnings.push(
-                          "Live grounded search timed out — using partial/fallback sources.",
+                          "Public authority link scan timed out — continuing.",
                         );
-                        return grounded;
-                      })
-                    : grounded;
+                        return webRes;
+                      });
+                    }
 
-                  // Filter out unresolved vertexaisearch redirect URLs BEFORE checking usableSources.length < 2
-                  // so public fallback search is never skipped when Gemini redirects fail to resolve.
-                  const usableGroundedSources = (grounded.groundedSources || []).filter(
-                    (gs) =>
-                      Boolean(gs.url) &&
-                      /^https?:\/\//i.test(gs.url) &&
-                      !isUnresolvedGroundingRedirect(gs.url) &&
-                      (!data.websiteUrl || !domainsMatch(gs.url, data.websiteUrl)),
-                  );
-
-                  // Cost & Cloudflare subrequest guardrail: query public Wikipedia/DDG/official fallback
-                  // whenever live grounded search returned fewer than 2 resolved public URLs.
-                  if (usableGroundedSources.length < 2 && !stageSignal.aborted) {
-                    const remainingBudgetMs = Math.max(
-                      3_500,
-                      Math.min(searchMs, webResearchMs - (Date.now() - stageStartedAt) - competitorInnerMs - 1_000),
-                    );
-                    webRes = await runBoundedStep({
-                      outerSignal: stageSignal,
-                      timeoutMs: remainingBudgetMs,
-                      label: "public_authority_links",
-                      run: (s) =>
-                        discoverPublicAuthorityLinks(topic, focusKw, data.language, s, fetcher),
-                    }).catch(() => {
-                      nonBlockingWarnings.push(
-                        "Public authority link scan timed out — continuing.",
-                      );
-                      return webRes;
-                    });
-                  }
-
-                  if (usableGroundedSources.length > 0) {
-                    await setCachedTopicSearch(
-                      focusKw,
-                      data.language,
-                      {
-                        groundedResult: {
-                          ...grounded,
-                          groundedSources: usableGroundedSources,
+                    if (usableGroundedSources.length > 0) {
+                      await setCachedTopicSearch(
+                        focusKw,
+                        data.language,
+                        {
+                          groundedResult: {
+                            ...grounded,
+                            groundedSources: usableGroundedSources,
+                          },
+                          webResult: webRes,
+                          cachedAt: new Date().toISOString(),
                         },
-                        webResult: webRes,
-                        cachedAt: new Date().toISOString(),
-                      },
-                      deps.kv,
-                    ).catch(() => {});
+                        deps.kv,
+                      ).catch(() => {});
+                    }
                   }
                 }
               }
@@ -804,7 +830,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 .slice(0, 3);
 
               const [benchmarks, declaredInsights] = await Promise.all([
-                competitorCandidateUrls.length > 0
+                allowLiveSerp && competitorCandidateUrls.length > 0
                   ? runBoundedStep({
                       outerSignal: stageSignal,
                       timeoutMs: competitorInnerMs,
@@ -884,7 +910,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                   h2Headings: page.h2Headings,
                 });
               }
-              for (const comp of partitionedExternal.competitorIntelBucket || []) {
+              for (const comp of allowLiveSerp ? partitionedExternal.competitorIntelBucket || [] : []) {
                 const key = comp.url.replace(/\/+$/, "").toLowerCase();
                 const existing = competitorResearchMap.get(key);
                 competitorResearchMap.set(key, {
@@ -923,13 +949,17 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 lsiEntities: prev.lsiEntities,
               });
 
-              const resolvedProvider = cacheHit
-                ? "kv-cache"
-                : grounded.provider && grounded.provider !== "none"
-                  ? grounded.provider
-                  : mergedExternal.length > 0 || rawExternal.length > 0
-                    ? "public-reference"
-                    : "none";
+              const resolvedProvider = serpPlanGated
+                ? mergedExternal.length > 0
+                  ? "public-reference"
+                  : "standard-studio"
+                : cacheHit
+                  ? "kv-cache"
+                  : grounded.provider && grounded.provider !== "none"
+                    ? grounded.provider
+                    : mergedExternal.length > 0 || rawExternal.length > 0
+                      ? "public-reference"
+                      : "none";
 
               return Response.json(
                 {
@@ -945,8 +975,10 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                     webResearchSources: rawExternal.slice(0, 8),
                     researchMode,
                     researchProvider: resolvedProvider,
-                    researchFailureReason:
-                      researchMode === "brief-only" || (grounded.resolvedCount ?? 0) === 0
+                    serpPlanGated,
+                    researchFailureReason: serpPlanGated
+                      ? undefined
+                      : researchMode === "brief-only" || (grounded.resolvedCount ?? 0) === 0
                         ? grounded.failureReason ||
                           (webRes.warnings.length ? webRes.warnings.join("; ") : undefined)
                         : undefined,

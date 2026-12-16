@@ -114,6 +114,8 @@ export const requestSchema = z.object({
   brandVoiceSummary: z.string().max(900).default(""),
   siteEditorialDnaSummary: z.string().max(1400).default(""),
   factLedgerSummary: z.string().max(1800).default(""),
+  /** True when article is drafted in Standard Studio Research mode (Free/Starter, no paid live SERP) */
+  serpPlanGated: z.boolean().optional(),
   websiteUrl: z.string().max(500).optional(),
   declaredCompetitorDomains: z.array(z.string().max(250)).max(15).default([]),
   brandName: z.string().max(160).optional(),
@@ -749,7 +751,10 @@ export function createGenerationHandler(deps: Deps = {}) {
           ? `\nNatural topical terms to cover where genuinely relevant (zero stuffing): ${data.semanticTerms.slice(0, 12).join(", ")}`
           : "";
       const currentYear = new Date().getUTCFullYear();
-      const freshnessAnchor = `\nFreshness anchor: Current year is ${currentYear}. Prefer facts, thresholds, and terminology from supplied researchSummary/sources over older memory; never invent or default to outdated years unless citing historical context.`;
+      const standardResearchGuardrail = data.serpPlanGated
+        ? `\nSTANDARD STUDIO RESEARCH CONTRACT (NO LIVE SERP — HIGH-QUALITY EVERGREEN MODE): Draft deeply authoritative, practical practitioner guidance grounded in the user's brief, Brand DNA, synced sitemap links, and any supplied public references. STRICT ANTI-HALLUCINATION RULES: (1) NEVER invent external URLs, citations, or fake "2026 study says X%" statistics; cite ONLY external URLs explicitly provided in verifiedLinks/sources. (2) For volatile or fast-changing fees, thresholds, or breaking policy dates not supplied in the brief, explain the exact official verification criteria and practical decision framework cleanly instead of guessing numbers. (3) Maintain full editorial richness: sharp examples, structured comparison tables, natural pull-quotes, and a crisp 2–3 paragraph closing with a linked site CTA.`
+        : "";
+      const freshnessAnchor = `\nFreshness anchor: Current year is ${currentYear}. Prefer facts, thresholds, and terminology from supplied researchSummary/sources over older memory; never invent or default to outdated years unless citing historical context.${standardResearchGuardrail}`;
       const dynamicMaxSections =
         data.targetWords <= 1200
           ? 4
@@ -846,7 +851,8 @@ export function createGenerationHandler(deps: Deps = {}) {
           });
         }
       }
-      if (wantsSearch && !requestedUrl && deps.search) {
+      const allowLiveSerpHeader = req.headers.get("x-studio-allow-live-serp") !== "0";
+      if (wantsSearch && !requestedUrl && deps.search && allowLiveSerpHeader) {
         const search = await deps.search({
           query: (data.instruction + " — " + (data.keyword || data.brief)).slice(0, 500),
           brief: data.instruction.slice(0, 600),
@@ -860,7 +866,11 @@ export function createGenerationHandler(deps: Deps = {}) {
         }
       }
       if (wantsSearch && !evidence.length) {
-        throw new Error("Ask AI found no usable web evidence. Try a more specific search or provide a public source URL.");
+        throw new Error(
+          !allowLiveSerpHeader || !deps.search
+            ? "Live web search during inline edits is available on Pro & Agency plans. Paste a specific public URL to ground this edit instead."
+            : "Ask AI found no usable web evidence. Try a more specific search or provide a public source URL.",
+        );
       }
       const rewriteMaxTokens = Math.min(
         4096,

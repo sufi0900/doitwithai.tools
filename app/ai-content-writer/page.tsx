@@ -73,18 +73,18 @@ export const metadata: Metadata = {
 };
 
 const summary =
-  "Do It With AI Content Writer naturally builds Google E-E-A-T into every automated draft—weaving contextual internal links from your sitemap, verified external links to authoritative sources, and SERP-grounded structure—then elevates your score even further when you connect your Brand DNA, Author Authority Profile, and native-language Human Edge directives.";
+  "Do It With AI Content Writer naturally builds Google E-E-A-T into every automated draft—weaving contextual internal links from your synced sitemap, Brand DNA voice, and Author Authority Profile on every plan, plus Live Google SERP competitor gap research and real-time authoritative citations on Pro and Agency.";
 
 const faqs = [
   {
     question: "How does this writer support Google E-E-A-T and beat generic AI tools?",
     answer:
-      "Studio weaves contextual sitemap links, verified external citations, and live SERP structure into every draft. Connecting your Brand DNA, Author Profile, and native-language Author Prompt pushes all four Google E-E-A-T pillars even higher.",
+      "Every plan grounds drafts in your connected Brand DNA, live XML sitemap internal links, Author Authority Profile, and native-language Human Edge directives—eliminating generic filler and fabricated links. Pro and Agency plans add Live Google SERP & Real-Time Web Research for live competitor H2 benchmarks and up-to-date authoritative citations.",
   },
   {
     question: "Can I try the AI Content Writer for free?",
     answer:
-      "Yes. Sign in free with Google to turn any target keyword into a search-backed brief, structured outline, and full editable draft. Connect your website anytime so Studio syncs your Brand DNA, author bio, and live sitemap URLs automatically.",
+      "Yes. Sign in free with Google to generate 2 full SEO articles per month (up to 2,400 words total) with Brand DNA, automatic sitemap internal linking, 1-click WordPress Gutenberg publishing, and Google Search Console sync. Upgrade to Pro or Agency anytime to unlock Live Google SERP & real-time competitor research.",
   },
   {
     question: "Can I write an article without connecting a website?",
@@ -143,7 +143,7 @@ function WriterSchema() {
         operatingSystem: "Web browser",
         featureList: [
           "Live XML Sitemap Internal Linking",
-          "Verified Authoritative External Citations",
+          "Live Google SERP, Competitor Gap Analysis & Real-Time Citations (Pro & Agency)",
           "1-Click WordPress Gutenberg Publishing with Media Library & Yoast/Rank Math/AIOSEO Meta Sync",
           "4-Pillar Google E-E-A-T & AEO Live Scoring",
           "Brand DNA & Native-Language Author Prompts",
@@ -167,7 +167,7 @@ function WriterSchema() {
         isPartOf: { "@id": "https://doitwithai.tools/#website" },
         breadcrumb: { "@id": pageUrl + "#breadcrumbs" },
         inLanguage: "en-US",
-        dateModified: "2026-12-14",
+        dateModified: "2026-12-16",
         speakable: {
           "@type": "SpeakableSpecification",
           cssSelector: ["#writer-title"],
@@ -220,9 +220,9 @@ export default function AiContentWriterPage() {
               <span className={s.heroBrandAccent}>Google E-E-A-T &amp; AI Search Visibility</span>
             </h1>
             <p>
-              Automatically weaves sitemap internal links, authoritative external citations, and
-              live SERP structure—then elevates your score further with your Brand DNA, Author
-              Profile, and native-language Human Edge directives.
+              Automatically weaves synced sitemap internal links, Brand DNA voice, and 4-pillar
+              E-E-A-T structure on every plan—and unlocks Live Google SERP competitor gap research
+              and real-time authoritative citations on Pro &amp; Agency.
             </p>
             <WriterHeroActions />
           </div>

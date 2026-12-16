@@ -3,8 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
 import { readBoundedJson } from "@/lib/ai-tools/request-body";
 import {
-  executeStudioGroundedSearch,
   type StudioGroundedSearchResult,
+  type executeStudioGroundedSearch,
 } from "@/lib/studio/studio-llm-gateway.server";
 import { safeUrl } from "./model";
 import { analyzeCompetitorUrls, discoverPublicAuthorityLinks } from "./research.server";
@@ -80,7 +80,9 @@ function buildPreview(
 
 export function createStandalonePreviewHandler({
   limit = limitPreview,
-  search = executeStudioGroundedSearch,
+  // Public unauthenticated preview MUST NOT consume paid Serper/Tavily credits;
+  // defaults to undefined (zero-cost Wikipedia/DDG public references + Niche Contract).
+  search = undefined,
   references = discoverPublicAuthorityLinks,
   sample = analyzeCompetitorUrls,
 }: {
@@ -115,7 +117,9 @@ export function createStandalonePreviewHandler({
       });
     }
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8500)]);
-    const result = await search({ query: topic, brief: topic, signal, timeoutMs: 5000, requireUsableSources: true }).catch(() => null);
+    const result = search
+      ? await search({ query: topic, brief: topic, signal, timeoutMs: 5000, requireUsableSources: true }).catch(() => null)
+      : null;
     if (result?.groundedSources.some((source) => safeUrl(source.url))) {
       const urls = result.groundedSources.map(({ url }) => safeUrl(url)).filter(Boolean).slice(0, 2);
       const sampleSignal = AbortSignal.any([request.signal, AbortSignal.timeout(2300)]);

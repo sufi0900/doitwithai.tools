@@ -1,5 +1,5 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
-import { STUDIO_PLAN_POLICIES, partitionVisibleAndLocked } from "@/lib/billing/studio-plans";
+import { STUDIO_PLAN_POLICIES, canUseLiveWebSerpResearch, partitionVisibleAndLocked } from "@/lib/billing/studio-plans";
 import { consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import { NextResponse } from "next/server";
@@ -179,6 +179,7 @@ export async function POST(request: Request) {
           focusTopic: body.focusTopic,
           existingKeywords: body.existingKeywords,
           sitemapUrls: body.sitemapUrls,
+          allowLiveWebSearch: canUseLiveWebSerpResearch(preSnap.planTier),
         });
 
         return {

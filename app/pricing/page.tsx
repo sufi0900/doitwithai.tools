@@ -104,7 +104,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "25 articles/month (up to 87,500 words total), 3 connected websites, 1-click WordPress publishing, full Google Search Console insights, 10-channel Social Studio, Email Newsletter, AI SEO fixes, and Editorial Planner.",
+              "25 articles/month (up to 87,500 words total), Live Google SERP & real-time competitor gap research, 3 connected websites, 1-click WordPress publishing, full Google Search Console insights, 10-channel Social Studio, Email Newsletter, AI SEO fixes, and Editorial Planner.",
           },
           {
             "@type": "Offer",
@@ -114,7 +114,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "75 articles/month (up to 337,500 words total), 15 client websites, 1-click WordPress publishing, full Google Search Console insights, 10-channel distribution suite, and priority quotas.",
+              "75 articles/month (up to 337,500 words total), Live Google SERP & real-time web research, 15 client websites, 1-click WordPress publishing, full Google Search Console insights, 10-channel distribution suite, and priority quotas.",
           },
         ],
       },
@@ -128,6 +128,14 @@ function PricingSchema() {
             acceptedAnswer: {
               "@type": "Answer",
               text: "Yes. Free accounts get 2 complete articles per month (up to 2,400 words total), 1-click WordPress Gutenberg publishing with automatic Media Library image uploads, and Google Search Console sync (top 5 live queries and pages) on 1 website — renewing every month with no credit card.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Which plans include Live Google SERP & Real-Time Web Research?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Free and Starter plans use Standard Studio Research powered by your connected website's Brand DNA, live XML sitemap internal linking, brief directives, and verified public references. Pro and Agency plans unlock Live Google SERP & Real-Time Web Research with live competitor H2 & word-count gap analysis, People Also Ask questions, and real-time authoritative web citations.",
             },
           },
           {

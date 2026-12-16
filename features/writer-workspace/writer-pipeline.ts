@@ -220,6 +220,7 @@ export function generationContext(p: Project) {
     brandVoiceSummary: brandVoice,
     ...(siteEditorialDnaSummary ? { siteEditorialDnaSummary } : {}),
     ...(factLedgerSummary ? { factLedgerSummary } : {}),
+    ...(research?.serpPlanGated ? { serpPlanGated: true } : {}),
     ...(competitorDomains.length
       ? { declaredCompetitorDomains: competitorDomains }
       : {}),

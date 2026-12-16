@@ -661,6 +661,17 @@ export function StudioUsageClient() {
               : `${snapshot?.selectedSocialChannels.length ?? 0}/${policy.limits.socialChannelsMax} Active`}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1 font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
+            {isUnlimited || policy.features.liveWebSerpResearch ? (
+              <CheckCircle2 size={12} className="text-emerald-500" />
+            ) : (
+              <Lock size={11} className="text-amber-500" />
+            )}
+            Live Google SERP Research:{" "}
+            {isUnlimited || policy.features.liveWebSerpResearch
+              ? "Unlocked"
+              : "Pro+ (Standard Site Research Active)"}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1 font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
             {isUnlimited || policy.features.editorialPlannerUnlocked ? (
               <CheckCircle2 size={12} className="text-emerald-500" />
             ) : (

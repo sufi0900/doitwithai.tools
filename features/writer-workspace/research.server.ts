@@ -83,6 +83,8 @@ type ResearchDeps = {
     timeoutMs?: number;
     signal?: AbortSignal;
   }) => Promise<StudioGroundedSearchResult>;
+  /** Fail-closed live paid SERP flag from server-side plan verification */
+  allowLiveSerp?: boolean;
 };
 
 const DOITWITHAI_INTERNAL_CATALOG = DOITWITHAI_CAPABILITY_CATALOG.map((item) => ({
@@ -1177,6 +1179,7 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
           : initialContract.recommendedTargetWords;
 
       const fetcher = deps.fetchPage || fetchPublic;
+      const serpPlanGated = deps.allowLiveSerp === false;
       const [siteResult, groundedResult, webResult] = await Promise.all([
         targetSite
           ? discoverSiteInternalLinks(
@@ -1187,7 +1190,7 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
               fetcher,
             )
           : Promise.resolve({ links: [], warnings: [], origin: undefined }),
-        data.includeWebResearch && deps.groundedSearch
+        data.includeWebResearch && !serpPlanGated && deps.groundedSearch
           ? deps
               .groundedSearch({
                 query: focusKw || cleanSearchQuery(topic, focusKw),
@@ -1386,6 +1389,8 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
           fetchedAt: new Date().toISOString(),
           siteScanned: siteResult.origin,
           researchMode,
+          serpPlanGated,
+          researchProvider: serpPlanGated ? (mergedExternalLinks.length > 0 ? "public-reference" : "standard-studio") : groundedResult.provider,
           searchQueriesUsed: groundedResult.searchQueries,
           groundedSummary: groundedResult.groundedSummary || undefined,
           competitorBenchmarks: resolvedBenchmarks,
@@ -1492,6 +1497,8 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
         fetchedAt: new Date().toISOString(),
         siteScanned: siteResult.origin,
         researchMode,
+        serpPlanGated,
+        researchProvider: serpPlanGated ? (mergedExternalLinks.length > 0 ? "public-reference" : "standard-studio") : groundedResult.provider,
         searchQueriesUsed: groundedResult.searchQueries,
         groundedSummary: groundedResult.groundedSummary || undefined,
         competitorBenchmarks: resolvedBenchmarks,

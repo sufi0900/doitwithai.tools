@@ -312,14 +312,17 @@ export function LeftStudioPanel({
     }
 
     const researchMode = w.research?.researchMode || "brief-only";
+    const isSerpPlanGated = Boolean(w.research?.serpPlanGated);
     const providerLabel =
       researchMode === "live-google-grounding"
         ? "Live Google Grounding"
         : researchMode === "live-serp-api"
-          ? `Live SERP (${w.research?.researchProvider || "API"})`
-          : researchMode === "public-reference"
-            ? "Public Authority Fallback"
-            : "Brief-Only Mode";
+          ? `Live Google SERP (${w.research?.researchProvider || "API"})`
+          : isSerpPlanGated
+            ? "Standard Studio Research (Site DNA + Public Refs)"
+            : researchMode === "public-reference"
+              ? "Public Authority Fallback"
+              : "Brief-Only Mode";
     const siteDna = w.research?.siteEditorialDna;
     const factLedger = w.research?.factLedger;
 
@@ -386,10 +389,26 @@ export function LeftStudioPanel({
         </header>
         <p>
           <strong>Research status:</strong> {providerLabel}
-          {researchMode === "brief-only" && w.research?.researchFailureReason
+          {!isSerpPlanGated && researchMode === "brief-only" && w.research?.researchFailureReason
             ? ` · Reason: ${w.research.researchFailureReason}`
             : ""}
         </p>
+        {isSerpPlanGated && (
+          <div className="my-2 rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-3 py-2.5 text-xs text-slate-700 dark:border-indigo-500/30 dark:bg-indigo-950/30 dark:text-slate-200">
+            <p className="font-semibold text-slate-900 dark:text-white">
+              Live Google SERP &amp; Competitor Intelligence (Pro &amp; Agency)
+            </p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+              This draft uses Standard Studio Research (Brand DNA, sitemap links &amp; public references). Upgrade to Pro to unlock real-time Google SERP citations, People Also Ask, and live competitor H2 gap benchmarks.
+            </p>
+            <a
+              href="/studio/checkout?plan=pro"
+              className="mt-2 inline-flex items-center gap-1 rounded-lg bg-[#5271FF] px-2.5 py-1 text-[11px] font-semibold text-white no-underline hover:bg-[#3F5EEB]"
+            >
+              Unlock Live SERP on Pro →
+            </a>
+          </div>
+        )}
         {researchNotice && <p className={s.inspectorLinkNotice} role="status">{researchNotice}</p>}
         {linkNotice && <p role="status" className={s.inspectorLinkNotice}>{linkNotice}</p>}
 
@@ -424,7 +443,11 @@ export function LeftStudioPanel({
               </li>
             ))}
             {!competitorTrack.length && (
-              <li>No competitor SERP pages analyzed yet.</li>
+              <li>
+                {isSerpPlanGated
+                  ? "Live SERP competitor H2 & word-count analysis unlocks on Pro & Agency."
+                  : "No competitor SERP pages analyzed yet."}
+              </li>
             )}
           </ul>
         </details>
