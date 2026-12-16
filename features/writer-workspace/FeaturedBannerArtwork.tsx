@@ -8,6 +8,7 @@ import {
   DEFAULT_BANNER_CUSTOMIZATION,
   FeaturedBannerCustomizer,
   FeaturedBannerPreviewCanvas,
+  formatBannerSubtitleComplete,
   type FeaturedBannerCustomization,
 } from "./FeaturedBannerCustomizer";
 import {
@@ -60,7 +61,7 @@ export function FeaturedBannerArtwork({
   const buildDefaultConfig = (): FeaturedBannerCustomization =>
     DEFAULT_BANNER_CUSTOMIZATION(banner.headline, accent, {
       eyebrow: banner.badge || "FEATURED GUIDE",
-      subtitle: banner.subheadline || "",
+      subtitle: formatBannerSubtitleComplete(banner.subheadline || "", 124),
       footerText: hostLabel ? `${hostLabel} · Complete Guide` : "",
       logoDataUrl: w.brand.logo || undefined,
     });

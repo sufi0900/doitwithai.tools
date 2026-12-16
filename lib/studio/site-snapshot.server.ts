@@ -723,6 +723,7 @@ export async function runCombinedSiteSnapshot(input: {
   siteName: string;
   normalizedUrl: string;
   brandColorHex: string;
+  logoUrl?: string;
   topicSeed: string;
   coreOfferSummary?: string;
   businessModel: SiteBusinessModel;
@@ -765,6 +766,7 @@ export async function runCombinedSiteSnapshot(input: {
   let canonicalUrl = "";
   let schemaTypes: string[] = [];
   let brandColors: string[] = [DEFAULT_BRAND_HEX];
+  let logoUrl: string | undefined;
   let homepage: HomepageProfileSignals = { headings: [], bodyExcerpt: "", organizations: [] };
   let siteName = target.hostname.replace(/^www\./i, "");
 
@@ -820,6 +822,40 @@ export async function runCombinedSiteSnapshot(input: {
       $('meta[name="theme-color"]').attr("content")?.trim() || "";
     const cssText = $("style").text().slice(0, 100_000);
     brandColors = extractSaturatedBrandColors(themeColorMeta, cssText);
+
+    // Auto-extract site logo from header/nav images or apple-touch-icon (zero extra HTTP calls)
+    const resolveLogo = (rawSrc: string | undefined): string | undefined => {
+      const cleaned = String(rawSrc || "").trim();
+      if (!cleaned || cleaned.startsWith("data:")) return undefined;
+      try {
+        const u = new URL(cleaned, target.origin);
+        if ((u.protocol === "https:" || u.protocol === "http:") && /\.(?:png|jpe?g|webp|svg)(?:\?|$)/i.test(u.pathname)) {
+          return u.href;
+        }
+      } catch {
+        // ignore invalid URL
+      }
+      return undefined;
+    };
+    const headerImgs = $("header img, nav img, a[href='/'] img").toArray().slice(0, 8);
+    for (const el of headerImgs) {
+      const src = $(el).attr("src") || $(el).attr("data-src") || "";
+      const alt = $(el).attr("alt") || "";
+      if (/logo|brand|mark/i.test(`${src} ${alt}`) || headerImgs.length === 1) {
+        const candidate = resolveLogo(src);
+        if (candidate) {
+          logoUrl = candidate;
+          break;
+        }
+      }
+    }
+    if (!logoUrl) {
+      const iconHref =
+        $('link[rel="apple-touch-icon"]').attr("href") ||
+        $('link[rel="icon"]').attr("href") ||
+        $('link[rel="shortcut icon"]').attr("href");
+      logoUrl = resolveLogo(iconHref);
+    }
 
     const signals = extractHomepageProfileSignals($);
     const schemaName = signals.organizations.find(({ name }) => name && !isJunkTopicLabel(name))?.name;
@@ -1057,6 +1093,7 @@ export async function runCombinedSiteSnapshot(input: {
     siteName,
     normalizedUrl: target.href,
     brandColorHex: brandColors[0] || DEFAULT_BRAND_HEX,
+    ...(logoUrl ? { logoUrl } : {}),
     topicSeed: aiSynthesis.detectedNiche,
     coreOfferSummary: aiSynthesis.coreOfferSummary,
     businessModel: aiSynthesis.businessModel,

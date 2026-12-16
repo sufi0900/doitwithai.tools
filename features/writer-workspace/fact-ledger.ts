@@ -256,20 +256,20 @@ export function formatFactLedgerForPrompt(ledger?: ArticleFactLedger | null): st
 }
 
 /**
- * Returns a clean, non-intrusive YMYL qualifier note suitable for automatic inclusion
- * at the end of regulated articles when the draft does not already contain one.
+ * Returns a clean, non-intrusive italic YMYL qualifier footer paragraph suitable
+ * for automatic inclusion at the end of regulated articles (no blockquote box).
  */
 export function buildYmylQualifierNote(ledger?: ArticleFactLedger | null): string {
   if (!ledger?.isYmylRegulated) return "";
   switch (ledger.ymylCategory) {
     case "legal-migration":
-      return `> **Editorial Note (${ledger.currentYear}):** Eligibility criteria, fees, and processing standards can change without notice. Always verify current requirements directly with the relevant official government authority or a licensed legal/migration professional before submitting an application.`;
+      return `*Editorial Note (${ledger.currentYear}): Eligibility criteria, fees, and processing standards can change without notice. Always verify current requirements directly with the relevant official government authority or a licensed legal or migration professional before submitting an application.*`;
     case "medical-health":
-      return `> **Editorial Note (${ledger.currentYear}):** This guide is for general educational purposes and does not constitute medical advice, diagnosis, or treatment. Consult a qualified healthcare professional for guidance tailored to your health needs.`;
+      return `*Editorial Note (${ledger.currentYear}): This guide is for general educational purposes and does not constitute medical advice, diagnosis, or treatment. Consult a qualified healthcare professional for guidance tailored to your health needs.*`;
     case "finance-tax":
-      return `> **Editorial Note (${ledger.currentYear}):** Financial regulations, tax thresholds, and rates vary by jurisdiction and individual circumstances. Consult a licensed financial advisor or qualified tax professional before making financial decisions.`;
+      return `*Editorial Note (${ledger.currentYear}): Financial regulations, tax thresholds, and rates vary by jurisdiction and individual circumstances. Consult a licensed financial advisor or qualified tax professional before making financial decisions.*`;
     case "safety-compliance":
-      return `> **Editorial Note (${ledger.currentYear}):** Always follow applicable local safety codes, manufacturer specifications, and certified professional standards when implementing these procedures.`;
+      return `*Editorial Note (${ledger.currentYear}): Always follow applicable local safety codes, manufacturer specifications, and certified professional standards when implementing these procedures.*`;
     default:
       return "";
   }

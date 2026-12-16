@@ -752,6 +752,15 @@ export function recordLlmTelemetry(input: LlmTelemetryInput): void {
     const siteId = sanitizeSiteId(input.siteId) || store?.siteId || "";
     const resourceId = sanitizeResourceId(input.resourceId) || store?.resourceId || "";
 
+    const safeErrorCode = (input.errorCode || "")
+      .replace(/[^A-Za-z0-9_:-]/g, "_")
+      .slice(0, 48);
+    const statusBlob = ok
+      ? "ok"
+      : safeErrorCode
+        ? `error:${safeErrorCode}`
+        : "error";
+
     const point = {
       indexes: [userId],
       blobs: [
@@ -761,7 +770,7 @@ export function recordLlmTelemetry(input: LlmTelemetryInput): void {
         action,
         provider,
         model,
-        ok ? "ok" : "error",
+        statusBlob,
         eventType === "image" ? "IMAGE" : "LLM",
         scope,
         category,

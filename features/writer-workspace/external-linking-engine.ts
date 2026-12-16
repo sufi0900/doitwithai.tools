@@ -772,13 +772,28 @@ export function buildExternalCitationDirective(params: {
           ? "Original Reporting Skill: Attribute updates, announcements, or primary studies inline using a natural anchor [descriptive phrase](url) to the originating publisher."
           : "Authority External Linking Skill: Whenever this section mentions an official documentation guide, web standard, testing validator, or empirical benchmark matched below, weave 1 natural inline Markdown hyperlink [2–6 word descriptive phrase](url) to that authority source (never link to competing third-party blogs or invent URLs).";
 
+  const humanRoleLabel = (role: ExternalSourceRole): string => {
+    switch (role) {
+      case "official_authority":
+        return "Official Source";
+      case "primary_study_dataset":
+        return "Primary Research";
+      case "first_party_vendor":
+        return "Official Documentation";
+      case "independent_review":
+        return "Independent Review";
+      default:
+        return "Reference Source";
+    }
+  };
+
   const lines = params.sectionEvidence.map((src) => {
     const snippet = src.excerpt ? ` — ${src.excerpt.slice(0, 120)}` : "";
-    return `- [${src.sourceRole}] ${src.title}: ${src.url}${snippet}`;
+    return `- (${humanRoleLabel(src.sourceRole)}) ${src.title}: ${src.url}${snippet}`;
   });
 
   return [
-    `\nApproved external evidence (actively cite and hyperlink a matching source inline with [descriptive anchor](url) where relevant — never use "click here" or force an unrelated link):`,
+    `\nApproved external evidence (actively cite and hyperlink a matching source inline with a natural 2–6 word [descriptive anchor](url) naming the actual publisher, agency, or document — STRICTLY FORBIDDEN generic anchors: "here", "click here", "this guide", "read more", "link", "learn more", "source", "website", "official authority"):`,
     `Policy: ${policyNote}`,
     ...lines,
   ].join("\n");

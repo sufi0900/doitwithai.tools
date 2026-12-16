@@ -102,9 +102,12 @@ export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioS
         category: "pillar-guide" as const,
       }));
   const internalLinks = url ? mergeStudioInternalLinks(url, sitemap, existing) : [];
-  const brand = { ...state.brand, name: brandName };
+  const brand = {
+    ...state.brand,
+    name: brandName,
+    logo: site.logoDataUrl || site.logoUrl || (changedSite ? undefined : state.brand.logo),
+  };
   if (changedSite) {
-    brand.logo = undefined;
     brand.color = site.brandColorHex || brand.color;
   }
   const research = changedSite || wrongResearch ? undefined : state.research;

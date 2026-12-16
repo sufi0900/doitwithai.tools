@@ -143,6 +143,69 @@ function lintMarkdownTables(md: string, fixes: string[]): string {
   return out.join("\n");
 }
 
+const GENERIC_ANCHOR_RE =
+  /^(?:here|click\s+here|this\s+guide|this\s+page|this\s+link|this\s+article|read\s+more|learn\s+more|more\s+info|link|source|website|site|official\s+authority|official_authority|primary_study_dataset|first_party_vendor|independent_review|secondary_blog)$/i;
+
+const INTERNAL_ROLE_ENUM_RE =
+  /\b(?:official_authority|primary_study_dataset|first_party_vendor|independent_review|secondary_blog)\b/gi;
+
+/**
+ * Derives clean, descriptive 2–6 word anchor text from a URL slug or hostname
+ * when repairing an SEO-hostile generic anchor like `[here](url)` or `[official_authority](url)`.
+ */
+export function deriveDescriptiveAnchorFromUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    const segments = parsed.pathname
+      .split("/")
+      .map((s) => s.trim())
+      .filter((s) => s && !/^(?:blog|posts?|articles?|guides?|pages?|en|en-us|visas|getting-a-visa|visa-listing)$/i.test(s));
+    const leaf = segments[segments.length - 1] || "";
+    if (leaf) {
+      const words = decodeURIComponent(leaf)
+        .replace(/\.[a-z0-9]{2,5}$/i, "")
+        .replace(/[-_]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .split(" ")
+        .slice(0, 6)
+        .join(" ");
+      if (words.length >= 4) return words;
+    }
+    const host = parsed.hostname.replace(/^www\./i, "");
+    return `${host} documentation`;
+  } catch {
+    return "official documentation";
+  }
+}
+
+/**
+ * Repairs SEO-hostile generic anchors (`[here](url)`, `[click here](url)`, `[official_authority](url)`)
+ * into descriptive anchors derived from the destination URL, and strips leaked `snake_case` role enums.
+ */
+export function repairGenericAnchorsAndEnumLeaks(markdown: string): string {
+  if (!markdown) return markdown;
+  let out = markdown.replace(
+    /\[([^\]\n]{1,80})\]\((https?:\/\/[^)\s]+)\)/g,
+    (full, anchor: string, url: string) => {
+      const cleanAnchor = anchor.trim();
+      if (GENERIC_ANCHOR_RE.test(cleanAnchor)) {
+        return `[${deriveDescriptiveAnchorFromUrl(url)}](${url})`;
+      }
+      if (INTERNAL_ROLE_ENUM_RE.test(cleanAnchor)) {
+        INTERNAL_ROLE_ENUM_RE.lastIndex = 0;
+        return `[${deriveDescriptiveAnchorFromUrl(url)}](${url})`;
+      }
+      return full;
+    },
+  );
+  // Strip any raw snake_case role enum tokens outside links
+  out = out.replace(INTERNAL_ROLE_ENUM_RE, "official documentation");
+  // Remove broken unlinked duplicate phrase "here and here"
+  out = out.replace(/\bhere\s+and\s+here\b/gi, "in the official guides");
+  return out;
+}
+
 /**
  * Enforces clean inline Markdown link formatting and spacing around punctuation:
  * - Fixes missing spaces before `[anchor](url)` (e.g., `guide.[anchor](url)` -> `guide. [anchor](url)`)
@@ -354,11 +417,13 @@ export function lintSectionMarkdown(
   });
   md = fixedBlocks.join("\n\n");
 
-  // 9. Strip tracking query params (`utm_*`, `gclid`, `fbclid`, etc.) & clean link spacing
+  // 9. Repair generic SEO-hostile anchors, strip internal role enum leaks, strip tracking params & clean spacing
   const beforeLinks = md;
-  md = sanitizeInlineLinkFormatting(stripTrackingParamsInMarkdown(md));
+  md = sanitizeInlineLinkFormatting(
+    stripTrackingParamsInMarkdown(repairGenericAnchorsAndEnumLeaks(md)),
+  );
   if (md !== beforeLinks) {
-    fixes.push("Normalized inline link spacing and stray brackets");
+    fixes.push("Normalized links, descriptive anchors, and tracking parameters");
   }
 
   // Collapse excess blank lines
@@ -442,4 +507,47 @@ export function detectTruncatedEnding(markdown: string): {
   }
 
   return { truncated: false };
+}
+
+/**
+ * Article-wide editorial callout cap (0 LLM credits):
+ * Keeps at most `maxCallouts` (default 2) high-value pull-quotes across the entire article,
+ * demoting repetitive `> **Key Takeaway:**` blockquotes in later sections (and all blockquotes
+ * in the closing section) into clean normal paragraphs.
+ */
+export function capArticleBlockquotes(
+  sectionMarkdowns: string[],
+  maxCallouts = 2,
+): { sections: string[]; demotedCount: number } {
+  let kept = 0;
+  let demotedCount = 0;
+  const total = sectionMarkdowns.length;
+
+  const sections = sectionMarkdowns.map((md, idx) => {
+    const isClosing = total >= 3 && idx === total - 1;
+    const blocks = (md || "").split(/\n{2,}/);
+    let mutated = false;
+    const nextBlocks = blocks.map((block) => {
+      const trimmed = block.trim();
+      if (!trimmed.startsWith(">")) return block;
+      if (isClosing || kept >= maxCallouts) {
+        mutated = true;
+        demotedCount++;
+        return trimmed
+          .split("\n")
+          .map((l) => l.replace(/^>\s?/, "").replace(/^\*\*Key Takeaway:\*\*\s*/i, "").trim())
+          .join(" ");
+      }
+      kept++;
+      // Strip mechanical "Key Takeaway:" prefix from the 2nd kept callout so phrasing varies
+      if (kept >= 2 && /^>\s*\*\*Key Takeaway:\*\*\s*/i.test(trimmed)) {
+        mutated = true;
+        return trimmed.replace(/^>\s*\*\*Key Takeaway:\*\*\s*/i, "> ");
+      }
+      return block;
+    });
+    return mutated ? nextBlocks.join("\n\n") : md;
+  });
+
+  return { sections, demotedCount };
 }

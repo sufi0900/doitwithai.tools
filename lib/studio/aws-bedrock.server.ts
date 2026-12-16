@@ -7,10 +7,12 @@ import {
 
 export const STUDIO_BEDROCK_EDITORIAL_CASCADE = [
   "us.amazon.nova-pro-v1:0",
+  "us.amazon.nova-2-lite-v1:0",
   "us.amazon.nova-lite-v1:0",
 ] as const;
 
 export const STUDIO_BEDROCK_FAST_CASCADE = [
+  "us.amazon.nova-2-lite-v1:0",
   "us.amazon.nova-lite-v1:0",
   "us.amazon.nova-pro-v1:0",
 ] as const;
@@ -236,7 +238,9 @@ export async function runStudioBedrockJsonCascade<T>(
             ok: false,
             errorCode,
           });
-          lastError = new Error(`STUDIO_BEDROCK_${errorCode}_${modelId}`);
+          lastError = new Error(
+            `STUDIO_BEDROCK_${errorCode}_${modelId}${errBody ? `: ${errBody.slice(0, 120)}` : ""}`,
+          );
 
           if (response.status === 401 || response.status === 403) {
             void markModelCooldown("bedrock", "__auth__", errorCode, 180);

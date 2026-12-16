@@ -12,11 +12,18 @@ import {
   stripTrackingParams,
   stripTrackingParamsInMarkdown,
 } from "@/lib/studio/url-hygiene";
+import { getStudioBedrockModels } from "@/lib/studio/aws-bedrock.server";
 import { newsletter, socialDrafts } from "./assets";
 import {
   extractSiteEditorialDnaFromPages,
   inferPrimaryCtaFromLinks,
 } from "./competitor-tools/brand-voice-dna";
+import { buildExternalCitationDirective } from "./external-linking-engine";
+import { buildArticleFactLedger, buildYmylQualifierNote } from "./fact-ledger";
+import {
+  DEFAULT_BANNER_CUSTOMIZATION,
+  formatBannerSubtitleComplete,
+} from "./FeaturedBannerCustomizer";
 import {
   applyProofreaderPatchesSafely,
   runSinglePassFinalProofreader,
@@ -25,7 +32,11 @@ import {
   hasSiblingTopicConflict,
   rankUniversalSectionLinks,
 } from "./internal-linking-engine";
-import { lintSectionMarkdown } from "./markdown-linter";
+import {
+  capArticleBlockquotes,
+  lintSectionMarkdown,
+  repairGenericAnchorsAndEnumLeaks,
+} from "./markdown-linter";
 import { blankProject, patchWorkspace } from "./model";
 
 function makeSection(overrides: Partial<BlogSectionNode> = {}): BlogSectionNode {
@@ -370,4 +381,87 @@ test("Final Proofreader safety guards enforce CLEAN pass-through, verbatim match
   assert.equal(failOpenReport.status, "clean");
   assert.equal(failOpenReport.failOpen, true);
   assert.equal(failOpenReport.sections[0]!.bodyMarkdown, baseSectionBody);
+});
+
+test("Wave C.1: generic anchors and raw official_authority enum leaks are repaired deterministically", () => {
+  const dirty = [
+    "You can find detailed guides on these assessments [here](https://thinkhigher.com.au/building-associate-skills-assessment-guide/) and [click here](https://thinkhigher.com.au/architectural-draftsperson-skills-assessment/).",
+    "Begin by reviewing the [official_authority](https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491) list of skilled occupations.",
+    "Also check official_authority updates and review details here and here.",
+  ].join("\n\n");
+
+  const repaired = repairGenericAnchorsAndEnumLeaks(dirty);
+  assert.equal(/\[here\]|\[click here\]|\[official_authority\]/i.test(repaired), false);
+  assert.equal(/\bofficial_authority\b/i.test(repaired), false);
+  assert.equal(/\bhere\s+and\s+here\b/i.test(repaired), false);
+  assert.ok(repaired.includes("[building associate skills assessment guide](https://thinkhigher.com.au/building-associate-skills-assessment-guide/)"));
+  assert.ok(repaired.includes("[architectural draftsperson skills assessment](https://thinkhigher.com.au/architectural-draftsperson-skills-assessment/)"));
+
+  // External citation directive never exposes raw [official_authority]
+  const directive = buildExternalCitationDirective({
+    policy: "consequential_ymyl",
+    sectionEvidence: [
+      {
+        sourceId: "s1",
+        url: "https://immi.homeaffairs.gov.au/visas/491",
+        domain: "immi.homeaffairs.gov.au",
+        title: "Department of Home Affairs Subclass 491",
+        excerpt: "Official skilled regional visa criteria.",
+        isolationRole: "external_authority",
+        sourceRole: "official_authority",
+        competitorStatus: "none",
+        commercialRelation: "editorial",
+        relQualifier: "",
+        policyDecision: "approved",
+        policyReason: "Official government agency",
+        relevanceScore: 10,
+      },
+    ],
+  });
+  assert.equal(directive.includes("official_authority"), false);
+  assert.ok(directive.includes("Official Source"));
+});
+
+test("Wave C.1: article callout cap limits pull-quotes to max 2, skips conclusion, and Editorial Note is italic (not blockquote)", () => {
+  const secs = [
+    "Body 1.\n\n> **Key Takeaway:** First insight.",
+    "Body 2.\n\n> **Key Takeaway:** Second insight.",
+    "Body 3.\n\n> **Key Takeaway:** Third insight.",
+    "Closing body.\n\n> **Key Takeaway:** Should be demoted.",
+  ];
+  const capped = capArticleBlockquotes(secs, 2);
+  assert.equal(capped.demotedCount, 2);
+  assert.ok(capped.sections[0]!.includes("> **Key Takeaway:** First insight."));
+  assert.equal(capped.sections[1]!.includes("Key Takeaway:"), false);
+  assert.ok(capped.sections[1]!.includes("> Second insight."));
+  assert.equal(capped.sections[2]!.includes(">"), false);
+  assert.equal(capped.sections[3]!.includes(">"), false);
+
+  const ledger = buildArticleFactLedger({
+    topic: "Subclass 491 Visa Nomination Guide",
+    primaryKeyword: "491 visa nomination",
+  });
+  const note = buildYmylQualifierNote(ledger);
+  assert.equal(note.startsWith(">"), false);
+  assert.ok(note.startsWith("*Editorial Note ("));
+  assert.ok(note.endsWith("*"));
+});
+
+test("Wave C.1: Featured Banner defaults to centered brand gradient hero, wraps subtitles cleanly, and Bedrock cascade supports nova-2-lite", () => {
+  const cfg = DEFAULT_BANNER_CUSTOMIZATION("491 Visa Nomination Guide", "#0D9488", {
+    logoDataUrl: "https://thinkhigher.com.au/logo.png",
+  });
+  assert.equal(cfg.styleId, "bold-gradient");
+  assert.equal(cfg.alignment, "center");
+  assert.equal(cfg.accentHex, "#0D9488");
+  assert.equal(cfg.logoDataUrl, "https://thinkhigher.com.au/logo.png");
+
+  const truncatedCheck = formatBannerSubtitleComplete(
+    "Navigating the 491 visa nomination process can be complex, but with the right strategies, you can increase your approval odds across every Australian state.",
+    96,
+  );
+  assert.equal(/\b(?:increase|ensure|can|your|to|of|the)$/i.test(truncatedCheck), false, `Mid-clause cut: ${truncatedCheck}`);
+
+  const editorialModels = getStudioBedrockModels(true);
+  assert.ok(editorialModels.includes("us.amazon.nova-2-lite-v1:0"));
 });

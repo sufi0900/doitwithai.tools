@@ -6,6 +6,7 @@ import {
   formatFactLedgerForPrompt,
 } from "./fact-ledger";
 import {
+  capArticleBlockquotes,
   detectTruncatedEnding,
   lintSectionMarkdown,
 } from "./markdown-linter";
@@ -928,6 +929,24 @@ export function createWriterPipeline(
           }
         } catch {
           // Fail-open cleanly: never block completion if proofreader errors or times out
+        }
+      }
+
+      // Article-wide editorial callout cap: keep at most 2 callouts across the entire article
+      // (zero in closing section) so every section does not end with a repetitive Key Takeaway box.
+      if (nextSections.length >= 3) {
+        const capped = capArticleBlockquotes(
+          nextSections.map((s) => bodyOf(s)),
+          2,
+        );
+        if (capped.demotedCount > 0) {
+          for (let i = 0; i < nextSections.length; i++) {
+            const nextMd = capped.sections[i];
+            if (nextMd !== undefined && nextMd !== bodyOf(nextSections[i]!)) {
+              nextSections[i] = setSectionBody(nextSections[i]!, nextMd);
+              sectionsMutated = true;
+            }
+          }
         }
       }
 

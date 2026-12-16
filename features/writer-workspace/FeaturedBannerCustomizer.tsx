@@ -62,11 +62,11 @@ export const FEATURED_BANNER_STYLES: Array<{
   label: string;
   hint: string;
 }> = [
-  { id: "signature-mesh", label: "Signature Mesh", hint: "Default · Brand Glow" },
+  { id: "signature-mesh", label: "Signature Mesh", hint: "Editorial Glow" },
   { id: "editorial-clean", label: "Editorial Classic", hint: "Clean Publication" },
   { id: "split-showcase", label: "Split Showcase", hint: "SaaS & Agencies" },
   { id: "minimal-frame", label: "Minimal Frame", hint: "Executive Authority" },
-  { id: "bold-gradient", label: "Bold Gradient", hint: "High-CTR Social" },
+  { id: "bold-gradient", label: "Bold Gradient", hint: "Default · Brand Hero" },
   { id: "warm-paper", label: "Warm Paper", hint: "Magazine & Lifestyle" },
   { id: "photo-overlay", label: "Photo Editorial", hint: "Custom Photo + Scrim" },
 ];
@@ -106,9 +106,9 @@ export function DEFAULT_BANNER_CUSTOMIZATION(
   extras?: Partial<FeaturedBannerCustomization>,
 ): FeaturedBannerCustomization {
   return {
-    styleId: "signature-mesh",
+    styleId: "bold-gradient",
     backgroundId: "auto",
-    alignment: "left",
+    alignment: "center",
     iconId: "none",
     accentHex: normalizeHex(accentHex) || "#4F6BFF",
     eyebrow: "FEATURED GUIDE",
@@ -143,8 +143,45 @@ function mixHex(hex: string, targetHex: string, ratio: number): string {
   return `#${[r, g, bl].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
+const BANNER_DANGLING_WORDS_RE =
+  /\b(?:and|or|but|the|a|an|your|our|their|my|its|this|that|these|those|which|who|for|with|to|of|in|on|at|by|from|into|via|as|is|are|was|were|be|can|will|should|must|increase|ensure|enhance|improve|verify|covering)\s*$/i;
+
+/**
+ * Formats a Featured Banner subtitle to end cleanly on a complete sentence or phrase
+ * boundary — never slicing mid-clause like "...you can increase".
+ */
+export function formatBannerSubtitleComplete(raw: string, maxChars = 128): string {
+  const clean = (raw || "").replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  if (clean.length <= maxChars) return clean;
+
+  const slice = clean.slice(0, maxChars);
+  const lastSentenceEnd = Math.max(
+    slice.lastIndexOf(". "),
+    slice.lastIndexOf("! "),
+    slice.lastIndexOf("? "),
+  );
+  if (lastSentenceEnd >= Math.floor(maxChars * 0.42)) {
+    return slice.slice(0, lastSentenceEnd + 1).trim();
+  }
+  const lastSpace = slice.lastIndexOf(" ");
+  let out = (lastSpace > 24 ? slice.slice(0, lastSpace) : slice).trim();
+  for (let pass = 0; pass < 4; pass++) {
+    const next = out
+      .replace(/[,;:\-—&…]+$/, "")
+      .replace(BANNER_DANGLING_WORDS_RE, "")
+      .replace(/[,;:\-—&…]+$/, "")
+      .trim();
+    if (next === out || next.length < 12) break;
+    out = next;
+  }
+  return out;
+}
+
 function wrapSvgLines(text: string, maxChars: number, maxLines: number): string[] {
-  const words = (text || "").trim().split(/\s+/).filter(Boolean);
+  const budget = Math.max(20, maxChars * maxLines);
+  const prepared = formatBannerSubtitleComplete(text, budget);
+  const words = prepared.split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const lines: string[] = [];
   let line = "";
@@ -629,24 +666,27 @@ export function FeaturedBannerPreviewCanvas({
             </>
           )}
 
-          {/* Brand Logo Slot */}
+          {/* Brand Logo Slot — crisp contrast pill so both dark and white logos remain legible */}
           {hasLogo && config.logoDataUrl ? (
             isCentered ? (
               <g>
                 <rect
-                  x="536"
-                  y="58"
-                  width="128"
-                  height="46"
-                  rx="10"
+                  x="526"
+                  y="54"
+                  width="148"
+                  height="50"
+                  rx="25"
                   fill={isLight ? "#0F172A" : "#FFFFFF"}
-                  fillOpacity={isLight ? "0.05" : "0.1"}
+                  fillOpacity={isLight ? "0.06" : "0.92"}
+                  stroke={isLight ? "#0F172A" : "#FFFFFF"}
+                  strokeOpacity={isLight ? "0.14" : "0.35"}
                 />
                 <image
                   href={config.logoDataUrl}
-                  x="548"
-                  y="64"
-                  width="104"
+                  crossOrigin="anonymous"
+                  x="542"
+                  y="62"
+                  width="116"
                   height="34"
                   preserveAspectRatio="xMidYMid meet"
                 />
@@ -654,20 +694,21 @@ export function FeaturedBannerPreviewCanvas({
             ) : (
               <g>
                 <rect
-                  x="992"
-                  y="56"
-                  width="148"
-                  height="48"
-                  rx="10"
+                  x="984"
+                  y="54"
+                  width="156"
+                  height="50"
+                  rx="14"
                   fill={isLight ? "#0F172A" : "#FFFFFF"}
-                  fillOpacity={isLight ? "0.06" : "0.12"}
+                  fillOpacity={isLight ? "0.06" : "0.92"}
                   stroke={isLight ? "#0F172A" : "#FFFFFF"}
-                  strokeOpacity="0.14"
+                  strokeOpacity={isLight ? "0.14" : "0.35"}
                 />
                 <image
                   href={config.logoDataUrl}
-                  x="1004"
-                  y="63"
+                  crossOrigin="anonymous"
+                  x="1000"
+                  y="62"
                   width="124"
                   height="34"
                   preserveAspectRatio="xMidYMid meet"

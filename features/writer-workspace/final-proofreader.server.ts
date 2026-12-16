@@ -185,8 +185,8 @@ STRICTLY FORBIDDEN: Do NOT suggest subjective style, tone, voice, or phrasing re
 
 Emit at most ${MAX_PROOFREADER_EDITS} surgical {"sectionIndex","find","replace","reason"} patches ONLY for these 4 objective defects:
 1. Factual/entity contradiction against the supplied Fact Ledger or unresolved foreign-jurisdiction drift.
-2. Obvious AI meta-commentary, prompt leakage, or broken mid-sentence fragment.
-3. Clearly off-topic internal/external link or unstripped tracking URL (?utm_*, ?gclid=*).
+2. Obvious AI slop ("let's delve"), leaked snake_case enum tokens (e.g. "official_authority"), broken mid-sentence fragments, or verbatim repeated sentences/examples copied across sections (e.g. unlinked "here and here").
+3. Clearly off-topic internal/external link, generic SEO-hostile anchor text ("[here](...)", "[click here](...)"), or unstripped tracking URL (?utm_*, ?gclid=*).
 4. Unlinked closing CTA in the final section when a verified primaryCtaUrl is provided.
 
 Every "find" string MUST be an exact verbatim substring from that section and must alter LESS than 15% of the section's words.`;

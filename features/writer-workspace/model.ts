@@ -2333,13 +2333,20 @@ export function optimizeVisualAltTexts(p: Project) {
 
 export function weaveSectionTakeawayCallouts(p: Project) {
   let addedCount = 0;
-  const sections = p.sections.map(section => {
+  const maxCallouts = 2;
+  const totalSections = p.sections.length;
+  const existingCallouts = p.sections.filter((s) => /^>\s+/m.test(bodyOf(s))).length;
+  const remainingSlots = Math.max(0, maxCallouts - existingCallouts);
+  const sections = p.sections.map((section, idx) => {
+    // Never add decorative blockquotes to the closing section or exceed 2 callouts article-wide
+    if (addedCount >= remainingSlots) return section;
+    if (totalSections >= 3 && idx === totalSections - 1) return section;
     const body = bodyOf(section);
-    if (/key takeaway/i.test(body)) return section;
-    const sentence = proseSentences(body).find(s => wordCount(s) <= 60);
+    if (/^>\s+/m.test(body)) return section;
+    const sentence = proseSentences(body).find((s) => wordCount(s) <= 45 && wordCount(s) >= 10);
     if (!sentence) return section;
     addedCount++;
-    return setSectionBody(section, `${body.trim()}\n\n> **Key Takeaway:** ${sentence}`);
+    return setSectionBody(section, `${body.trim()}\n\n> ${sentence}`);
   });
   return { project: addedCount ? patchWorkspace({ ...p, sections }, { document: undefined }) : p, addedCount };
 }
