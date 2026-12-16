@@ -1,0 +1,242 @@
+[
+  {
+    "id": "studio-kw-001",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "How to Cluster Keywords by Search Intent Without Cannibalizing Pages",
+    "prompt": "Explain the best-practice workflow for grouping keywords into topic clusters without creating cannibalizing blog posts. Then apply this framework to my connected website's niche and suggest 3 high-priority pillar + spoke cluster ideas I should target next.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-kw-002",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Find High-Intent Commercial & BOFU Keywords for My Website",
+    "prompt": "Using my connected website's Brand DNA, niche, and audience, generate 15 bottom-of-funnel (commercial and comparison) keyword ideas that attract ready-to-buy visitors rather than just informational traffic. Group them by buyer stage and suggest the ideal page format for each.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-kw-003",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "How to Validate Keyword Difficulty Before Writing a Single Word",
+    "prompt": "Walk me through a practical checklist for evaluating whether a keyword is actually winnable for a growing site (SERP intent, domain authority gap, content depth, and AI Overview impact). Show how I should prioritize my tracked keywords inside Studio.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-001",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "How to Compare Impressions vs. CTR in Google Search Console",
+    "prompt": "Teach me how to diagnose pages in Google Search Console by comparing Impressions, Clicks, CTR, and Average Position. Give me the exact 4-quadrant decision matrix (high impressions/low CTR, rising impressions/position 5-15, etc.) and tell me what action to take for each on my site.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-002",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Turn Positions 4-15 Striking-Distance Queries into Page-1 Wins",
+    "prompt": "Give me a step-by-step playbook for mining striking-distance queries (positions 4 to 15) from Google Search Console and turning them into top-3 rankings without rewriting the whole article. Tailor the refresh checklist to my connected website and saved articles.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page SEO",
+    "toolHref": "/studio/on-page"
+  },
+  {
+    "id": "studio-gsc-003",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Diagnose Sudden Organic Traffic or Click Drops in GSC",
+    "prompt": "My organic clicks or impressions dropped unexpectedly in Google Search Console. Walk me through a structured root-cause diagnosis covering seasonality, CTR erosion from AI Overviews, cannibalization, technical indexing issues, and core updates, with concrete next checks.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-onpage-001",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "On-Page SEO & AEO/GEO Checklist for 2026 Rankings",
+    "prompt": "What are the highest-impact on-page SEO and AI search (AEO/GEO) elements that actually move rankings today—covering H1/H2 structure, direct answer blocks, entity coverage, internal links, and E-E-A-T proof? Highlight which checks matter most for my connected website.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page SEO",
+    "toolHref": "/studio/on-page"
+  },
+  {
+    "id": "studio-onpage-002",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Upgrade Meta Titles & Descriptions to Lift Organic CTR",
+    "prompt": "Review best practices for writing high-CTR, pixel-safe meta titles (under 60 characters) and meta descriptions (under 155 characters) that avoid Google truncation. Then draft 3 stronger title/description pairs tailored to my site's top topic or saved articles.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page SEO",
+    "toolHref": "/studio/on-page"
+  },
+  {
+    "id": "studio-onpage-003",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Plan an Internal Linking Upgrade Across My Existing Articles",
+    "prompt": "Explain how strategic internal linking passes topical authority and prevents orphan pages. Using my connected website and saved articles, outline a practical hub-and-spoke internal linking plan with natural anchor text rules.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Content Writer",
+    "toolHref": "/studio/writer"
+  },
+  {
+    "id": "studio-tech-001",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Technical SEO Priority Checklist: What to Fix First vs. Ignore",
+    "prompt": "Separate the technical SEO issues that genuinely block rankings (indexability, canonicals, broken sitemaps, crawl traps, Core Web Vitals) from low-impact busywork. Tailor a prioritized fix order based on my connected website's current audit state.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-002",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Choose the Right JSON-LD Schema Markup for My Site Pages",
+    "prompt": "Recommend the exact Schema.org JSON-LD types (Organization, Article, FAQPage, Product, SoftwareApplication, BreadcrumbList, LocalBusiness) that fit my connected website's business model, and explain which rich-result traps to avoid.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-003",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Fix 'Crawled - Currently Not Indexed' & Thin Page Bloat",
+    "prompt": "Why does Google mark pages as 'Crawled - currently not indexed' or 'Discovered - currently not indexed'? Give me a clear diagnostic framework and a prune-vs-consolidate-vs-upgrade decision plan for my site.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-offpage-001",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "White-Hat Link Building Strategies That Work for Small & Mid-Size Sites",
+    "prompt": "What are the most realistic, white-hat ways for a growing brand to earn high-authority backlinks and brand mentions today (digital PR, data studies, free tools, partner links, unlinked mentions) without spammy guest-post networks? Suggest 3 angles tailored to my niche.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Off-Page SEO",
+    "toolHref": "/studio/off-page"
+  },
+  {
+    "id": "studio-offpage-002",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Draft a High-Reply Digital PR & Resource Page Outreach Email",
+    "prompt": "Write a concise, non-spammy outreach email template (under 110 words) I can use to pitch my connected website's best guide or free resource to niche editors and journalists, plus 2 short follow-up angles that earn replies.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Off-Page SEO",
+    "toolHref": "/studio/off-page"
+  },
+  {
+    "id": "studio-offpage-003",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Anchor Text Safety & Backlink Profile Health Audit",
+    "prompt": "Explain what a healthy, natural backlink and anchor-text distribution looks like (branded, naked URL, partial-match, exact-match ratios) and how to spot toxic patterns before they hurt organic trust.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Off-Page SEO",
+    "toolHref": "/studio/off-page"
+  },
+  {
+    "id": "studio-social-001",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "2026 Platform-by-Platform Social Media Best Practices Playbook",
+    "prompt": "Compare the winning content formats, hook rules, posting cadence, and link-placement best practices across LinkedIn, X, Instagram, Pinterest, and YouTube Shorts in 2026. Recommend which 2 channels deserve the most focus for my connected website's audience.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-002",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Turn One Blog Article into a Full Week of Multi-Platform Posts",
+    "prompt": "Give me a repeatable repurposing blueprint that turns one published article from my site into 1 LinkedIn authority post, 1 X thread, 1 Pinterest SEO pin description, and 1 short-form video hook—without sounding repetitive or robotic.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-003",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "LinkedIn Hook & Formatting Rules That Maximize Dwell Time",
+    "prompt": "Break down the anatomy of a high-performing B2B LinkedIn post (the first 2 lines before 'See more', spacing rhythm, storytelling vs. frameworks, and soft CTAs). Write 3 example opening hooks tailored to my connected brand.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-email-001",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Email Newsletter Best Practices for Open Rates, CTR & Deliverability",
+    "prompt": "Explain the core 2026 rules for high-performing email newsletters: mobile-first subject lines, preview text that extends the hook, scannable layout, single-CTA focus, and avoiding spam/promotions traps. Apply this to how my site should email subscribers.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-002",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Draft a 3-Email Welcome Sequence for New Website Subscribers",
+    "prompt": "Outline a high-trust 3-email welcome sequence (Day 0 value delivery, Day 2 authority story + top guide, Day 5 soft product/service CTA) customized for my connected website's niche and target audience.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-003",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Write 5 A/B Subject Line & Preview Text Pairs for My Next Send",
+    "prompt": "Using my connected website's topic focus and saved articles, write 5 distinct A/B email subject lines (under 45 characters for mobile) paired with complementary preview text (50-85 characters) across curiosity, tactical, and outcome-driven angles.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-mkt-001",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Top Digital Marketing Mistakes Holding Back Website Growth",
+    "prompt": "What are the most common digital marketing mistakes businesses make across SEO, content strategy, social distribution, and conversion funnels—and how can I audit my connected website to fix the highest-leverage gaps first?",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-mkt-002",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "How to Choose Brand Colors, Voice & Positioning for My Niche",
+    "prompt": "Explain how brand color psychology, typography hierarchy, and brand voice shape buyer trust in digital marketing. Then recommend a cohesive positioning, tone of voice, and color-direction strategy tailored to my connected website's niche and audience.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-mkt-003",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Build a Focused 90-Day Organic Growth & Content Marketing Roadmap",
+    "prompt": "Create a realistic 90-day organic digital marketing roadmap (Month 1 foundation & quick wins, Month 2 topical authority & content clusters, Month 3 distribution & conversion) tailored to my connected website's current articles, keywords, and audit snapshot.",
+    "hubUrl": "/studio/planner",
+    "toolName": "Editorial Planner",
+    "toolHref": "/studio/planner"
+  }
+]

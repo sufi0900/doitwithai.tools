@@ -3,8 +3,8 @@ import { privateResponseHeaders } from "@/lib/auth/private-response";
 import {
   ALL_LIVE_TOOLS,
   ALL_PUBLISHED_ARTICLES,
-  ALL_SITE_PROMPTS,
 } from "@/features/do-it-ai/server-knowledge";
+import { STUDIO_VAULT_PROMPTS } from "@/lib/studio/studio-prompts";
 import {
   STUDIO_PLAN_POLICIES,
   partitionVisibleAndLocked,
@@ -63,7 +63,7 @@ export async function GET(request: Request) {
   const toolNameBySlug = new Map(ALL_LIVE_TOOLS.map((t) => [t.slug, t.name]));
 
   const promptCategories = Array.from(
-    new Set(ALL_SITE_PROMPTS.map((p) => p.category)),
+    new Set(STUDIO_VAULT_PROMPTS.map((p) => p.category)),
   );
   const mappedPlaybooks = ALL_PUBLISHED_ARTICLES.map((art) => ({
     slug: art.slug,
@@ -83,7 +83,7 @@ export async function GET(request: Request) {
     new Set(mappedPlaybooks.map((p) => p.track)),
   ).sort();
 
-  const matchingPrompts = ALL_SITE_PROMPTS.filter((p) => {
+  const matchingPrompts = STUDIO_VAULT_PROMPTS.filter((p) => {
     if (
       category !== "all" &&
       promptCategories.includes(category) &&
@@ -153,7 +153,7 @@ export async function GET(request: Request) {
         requiredTier: partitioned.lockedCount > 0 ? requiredTier : null,
       },
       totals: {
-        prompts: ALL_SITE_PROMPTS.length,
+        prompts: STUDIO_VAULT_PROMPTS.length,
         playbooks: ALL_PUBLISHED_ARTICLES.length,
       },
       promptCategories,
