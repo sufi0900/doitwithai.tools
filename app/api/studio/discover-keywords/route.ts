@@ -127,24 +127,35 @@ export async function POST(request: Request) {
       }
     }
 
-    const kwQuota = await consumeStudioQuotaOrReject({
-      userId: auth.userId,
-      action: "keyword_run",
-      domain: safeSiteUrl ? safeSiteUrl.hostname : null,
-    });
-    if (!kwQuota.allowed) {
+    // Pre-check quota without consuming yet so a transient upstream failure or 0-idea overlap
+    // never burns a user's monthly discovery credit.
+    const preSnap = await getStudioQuotaSnapshotForUser(auth.userId);
+    const prePolicy = STUDIO_PLAN_POLICIES[preSnap.planTier];
+    const kwLimit = prePolicy.limits.keywordRuns;
+    if (
+      preSnap.enforcementEnabled &&
+      preSnap.planTier !== "unlimited" &&
+      kwLimit >= 0 &&
+      preSnap.usage.keyword_runs >= kwLimit
+    ) {
+      const upgradeTarget =
+        preSnap.planTier === "free"
+          ? "starter"
+          : preSnap.planTier === "starter"
+            ? "pro"
+            : "agency";
       return NextResponse.json(
         {
           ok: false,
-          code: kwQuota.reason || "QUOTA_EXCEEDED",
-          error: kwQuota.message,
+          code: "QUOTA_EXCEEDED",
+          error: `You have used ${preSnap.usage.keyword_runs}/${kwLimit} monthly keyword discovery run(s) on your ${prePolicy.label} plan.`,
           quotaExceeded: true,
-          upgradeTarget: kwQuota.upgradeTarget,
-          used: kwQuota.used,
-          limit: kwQuota.limit,
-          periodEnd: kwQuota.periodEnd,
+          upgradeTarget,
+          used: preSnap.usage.keyword_runs,
+          limit: kwLimit,
+          periodEnd: preSnap.periodEnd,
         },
-        { status: kwQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
+        { status: 402, headers: STUDIO_SECURITY_HEADERS },
       );
     }
 
@@ -183,13 +194,37 @@ export async function POST(request: Request) {
     if (!payload.usedAi && payload.keywords.length === 0) {
       return studioErrorResponse(
         "UPSTREAM_UNAVAILABLE",
-        "AI keyword discovery timed out or was temporarily unavailable. Please click Generate AI Ideas again.",
+        "AI keyword discovery is momentarily busy. Your saved keywords are safe — please click Generate AI Ideas again in a moment.",
         503,
-        { retryable: true, retryAfterSec: 5 },
+        { retryable: true, retryAfterSec: 4 },
       );
     }
 
-    if (kvCacheKey) {
+    // Consume quota only when AI actually delivered net-new keyword ideas
+    if (payload.keywords.length > 0) {
+      const kwQuota = await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: "keyword_run",
+        domain: safeSiteUrl ? safeSiteUrl.hostname : null,
+      });
+      if (!kwQuota.allowed) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: kwQuota.reason || "QUOTA_EXCEEDED",
+            error: kwQuota.message,
+            quotaExceeded: true,
+            upgradeTarget: kwQuota.upgradeTarget,
+            used: kwQuota.used,
+            limit: kwQuota.limit,
+            periodEnd: kwQuota.periodEnd,
+          },
+          { status: kwQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
+        );
+      }
+    }
+
+    if (kvCacheKey && payload.keywords.length > 0) {
       await writeStudioKvJson(kvCacheKey, payload, 180);
     }
 
@@ -198,6 +233,16 @@ export async function POST(request: Request) {
       ? STUDIO_PLAN_POLICIES[snap.planTier].limits.keywordsVisibleRows
       : -1;
     const rawKeywords = Array.isArray(payload.keywords) ? payload.keywords : [];
+    const emptyReason =
+      rawKeywords.length === 0
+        ? "ALL_OVERLAPPED"
+        : undefined;
+    const friendlyMessage =
+      rawKeywords.length === 0
+        ? body.focusTopic.trim()
+          ? `No brand-new ideas were found for "${body.focusTopic.trim()}" because all generated topics already overlap your synced pages or saved keywords. Try a more specific Seed Angle (e.g., a comparison, mistake checklist, or sub-audience).`
+          : "All generated ideas already overlap your synced pages or saved keywords. Try entering a specific Seed Angle above to uncover fresh sub-topics."
+        : undefined;
     const partitioned = partitionVisibleAndLocked(rawKeywords, visibleLimit, (item, idx) => ({
       id: `locked-kw-${idx}`,
       keyword: "",
@@ -211,6 +256,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ...payload,
+        ...(emptyReason ? { emptyReason } : {}),
+        ...(friendlyMessage ? { message: friendlyMessage } : {}),
         planTier: snap.planTier,
         keywords: [
           ...partitioned.visible.map((item) => ({ ...item, locked: false })),

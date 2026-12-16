@@ -579,6 +579,8 @@ export default function StudioKeywordsClient() {
     try {
       const res = await studioApiPost<{
         error?: string;
+        message?: string;
+        emptyReason?: string;
         keywords?: Array<SavedKeywordItem & { locked?: boolean }>;
         usedAi?: boolean;
         contentPillars?: string[];
@@ -597,7 +599,7 @@ export default function StudioKeywordsClient() {
         focusTopic: focusTopic.trim(),
         sitemapUrls: activeSite.sitemapUrls.slice(0, 400),
         existingKeywords: siteKeywords.slice(0, 300).map((k) => k.keyword),
-      }, { timeoutMs: 45_000 });
+      }, { timeoutMs: 48_000 });
 
       if ("error" in res) {
         setDiscoveryError(res.error);
@@ -662,8 +664,12 @@ export default function StudioKeywordsClient() {
           ? lockedCt > 0
             ? `Added ${freshKeywords.length} visible AI keyword ideas (${lockedCt} more locked on Free — upgrade to Starter or Pro to unlock all rows).`
             : `Added ${freshKeywords.length} net-new AI keyword and article ideas for ${activeSite.name}.`
-          : "All generated ideas overlapped existing pages or saved keywords. Try entering a Seed Angle to explore a fresh sub-topic.",
+          : payload.message ||
+            "No brand-new ideas were found for this angle because all generated topics already overlap your synced pages or saved keywords. Try entering a specific Seed Angle to explore a fresh sub-topic.",
       );
+      if (freshKeywords.length === 0) {
+        setShowAiDiscovery(true);
+      }
       setFocusTopic("");
     } finally {
       setDiscoveringAi(false);

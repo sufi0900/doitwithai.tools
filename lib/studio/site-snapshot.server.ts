@@ -468,20 +468,21 @@ export async function synthesizeAiSiteKeywordsAndIdeas(params: {
       ? executeStudioGroundedSearch({
           query: `${focusTopic || randomSpotlightTopic || seedBase} practical workflow mistakes questions ${currentYear}`,
           brief: `Find real practitioner questions, People Also Ask topics, troubleshooting problems, comparisons, and underserved long-tail angles for ${params.siteName} (${focusTopic || effectiveNiche || seedBase}).`,
-          timeoutMs: 4_500,
+          timeoutMs: 3_000,
         }).catch(() => null)
       : Promise.resolve(null),
   ]);
 
-  const existingSitemapSlugs = params.sitemapUrls
-    .flatMap(({ url }) => {
-      try {
-        return [new URL(url).pathname.slice(0, 120)];
-      } catch {
-        return [];
-      }
-    })
-    .slice(0, 140);
+  const allSitemapSlugs = params.sitemapUrls.flatMap(({ url }) => {
+    try {
+      const path = new URL(url).pathname.replace(/^\/+|\/+$/g, "");
+      if (!path) return [];
+      const compact = path.split("/").pop() || path;
+      return [compact.slice(0, 80)];
+    } catch {
+      return [];
+    }
+  });
 
   const normalizeIdeas = (
     ideas: z.infer<typeof aiSiteDiscoverySchema>["ideas"],
@@ -545,8 +546,11 @@ STRICT ANTI-CANNIBALIZATION & DIVERSITY RULES:
     lenses: ReadonlyArray<{ name: string; instruction: string }>;
     extraSaved?: string[];
     includeWebResearch: boolean;
-  }) =>
-    JSON.stringify({
+    lean?: boolean;
+  }) => {
+    const maxSlugs = opts.lean ? 35 : 65;
+    const maxSaved = opts.lean ? 45 : 80;
+    return JSON.stringify({
       siteUrl: params.siteUrl,
       siteName: params.siteName,
       brandDna: {
@@ -559,23 +563,28 @@ STRICT ANTI-CANNIBALIZATION & DIVERSITY RULES:
       focusTopic: focusTopic || null,
       primaryGoal: params.primaryGoal || null,
       homepageTitle: params.title.slice(0, 180),
-      metaDescription: params.metaDescription.slice(0, 400),
-      mainHeadings: params.homepage.headings,
-      bodyExcerpt: params.homepage.bodyExcerpt.slice(0, 1400),
-      organizations: params.homepage.organizations,
-      sitemapSample: pages.map(({ path, title, kind }) => ({ path, title, kind })),
+      metaDescription: params.metaDescription.slice(0, 320),
+      ...(opts.lean
+        ? {}
+        : {
+            mainHeadings: params.homepage.headings.slice(0, 10),
+            bodyExcerpt: params.homepage.bodyExcerpt.slice(0, 800),
+            organizations: params.homepage.organizations.slice(0, 6),
+          }),
+      sitemapSample: pages.slice(0, opts.lean ? 10 : 18).map(({ path, title, kind }) => ({ path, title, kind })),
       ...(opts.spotlight.length ? { explorationSpotlight: opts.spotlight } : {}),
       ...(opts.lenses.length ? { activeDiscoveryLenses: opts.lenses.map((l) => l.name) } : {}),
-      googleAutocompleteSignals: opts.includeWebResearch ? autocompleteQueries : [],
+      googleAutocompleteSignals: opts.includeWebResearch ? autocompleteQueries.slice(0, 15) : [],
       liveWebResearch: opts.includeWebResearch
-        ? liveWebResearch?.groundedSummary?.slice(0, 1600) || null
+        ? liveWebResearch?.groundedSummary?.slice(0, 1100) || null
         : null,
-      peopleAlsoAsk: opts.includeWebResearch ? liveWebResearch?.peopleAlsoAsk?.slice(0, 6) || [] : [],
-      existingSitemapSlugs,
+      peopleAlsoAsk: opts.includeWebResearch ? liveWebResearch?.peopleAlsoAsk?.slice(0, 5) || [] : [],
+      existingSitemapSlugs: allSitemapSlugs.slice(0, maxSlugs),
       alreadySavedKeywords: Array.from(
         new Set([...(params.existingKeywords || []), ...(opts.extraSaved || [])]),
-      ).slice(0, 150),
+      ).slice(0, maxSaved),
     });
+  };
 
   const nowIso = new Date().toISOString();
   let primaryData: z.infer<typeof aiSiteDiscoverySchema> | null = null;
@@ -585,12 +594,12 @@ STRICT ANTI-CANNIBALIZATION & DIVERSITY RULES:
     const res = await generateStudioStructured({
       schema: aiSiteDiscoverySchema,
       schemaName: "studio_site_keyword_discovery",
-      maxOutputTokens: params.onboarding ? 3200 : 3400,
-      timeoutMs: params.onboarding ? 15_000 : 18_000,
-      deadline: AbortSignal.timeout(params.onboarding ? 17_000 : 20_000),
+      maxOutputTokens: params.onboarding ? 2800 : 3000,
+      timeoutMs: params.onboarding ? 15_000 : 16_000,
+      deadline: AbortSignal.timeout(params.onboarding ? 17_000 : 18_000),
       temperature: params.onboarding ? 0.45 : 0.78,
       systemPrompt: buildSystemPrompt(
-        params.onboarding ? "8 to 10" : "12 to 14",
+        params.onboarding ? "8 to 10" : "10 to 12",
         lensesPass1,
         false,
       ),
@@ -598,6 +607,7 @@ STRICT ANTI-CANNIBALIZATION & DIVERSITY RULES:
         spotlight: spotlightPass1,
         lenses: lensesPass1,
         includeWebResearch: true,
+        lean: false,
       }),
     });
     primaryData = res.data;
@@ -605,23 +615,25 @@ STRICT ANTI-CANNIBALIZATION & DIVERSITY RULES:
     lastErrorMsg = err instanceof Error ? err.message : "AI keyword discovery failed.";
     console.warn("[studio-keywords] Pass 1 failed:", lastErrorMsg);
 
-    // Fast lean retry for non-onboarding runs if upstream had a transient hiccup/timeout
-    if (!params.onboarding && Date.now() - startedAtMs < 18_000) {
+    // Self-healing ultra-lean retry within the 45s route budget so 1st click succeeds
+    // even if a primary provider was cold-starting or timed out on Pass 1.
+    if (!params.onboarding && Date.now() - startedAtMs < 32_000) {
       try {
         const retryLenses = pickRandomDiscoveryLenses(2, new Set(lensesPass1.map((l) => l.name)));
-        const retrySpotlight = pickExplorationSpotlight(params.sitemapUrls, 8);
+        const retrySpotlight = pickExplorationSpotlight(params.sitemapUrls, 6);
         const retryRes = await generateStudioStructured({
           schema: aiSiteDiscoverySchema,
           schemaName: "studio_site_keyword_discovery_retry",
-          maxOutputTokens: 2600,
-          timeoutMs: 12_000,
-          deadline: AbortSignal.timeout(13_500),
+          maxOutputTokens: 2200,
+          timeoutMs: 13_000,
+          deadline: AbortSignal.timeout(14_500),
           temperature: 0.82,
           systemPrompt: buildSystemPrompt("8 to 10", retryLenses, true),
           userPrompt: buildUserPrompt({
             spotlight: retrySpotlight,
             lenses: retryLenses,
             includeWebResearch: false,
+            lean: true,
           }),
         });
         primaryData = retryRes.data;
@@ -640,25 +652,26 @@ STRICT ANTI-CANNIBALIZATION & DIVERSITY RULES:
   let combinedRaw = normalizeIdeas(primaryData.ideas, nowIso);
   let keywords = deduplicateKeywordBatch(combinedRaw, params.existingKeywords, params.sitemapUrls).slice(0, limit);
 
-  // Automatic self-healing second pass if filtering left fewer than 5 net-new ideas
-  if (!params.onboarding && keywords.length < 5 && Date.now() - startedAtMs < 17_000) {
+  // Automatic self-healing second pass if sitemap/saved-keyword filtering left fewer than 4 net-new ideas
+  if (!params.onboarding && keywords.length < 4 && Date.now() - startedAtMs < 30_000) {
     try {
       const recoveryLenses = pickRandomDiscoveryLenses(2, new Set(lensesPass1.map((l) => l.name)));
-      const recoverySpotlight = pickExplorationSpotlight(params.sitemapUrls, 10);
+      const recoverySpotlight = pickExplorationSpotlight(params.sitemapUrls, 8);
       const pass1Generated = primaryData.ideas.map((i) => i.keyword);
       const recoveryRes = await generateStudioStructured({
         schema: aiSiteDiscoverySchema,
         schemaName: "studio_site_keyword_discovery_recovery",
-        maxOutputTokens: 2800,
+        maxOutputTokens: 2400,
         timeoutMs: 12_000,
         deadline: AbortSignal.timeout(13_500),
         temperature: 0.88,
-        systemPrompt: buildSystemPrompt("10 to 12", recoveryLenses, true),
+        systemPrompt: buildSystemPrompt("8 to 10", recoveryLenses, true),
         userPrompt: buildUserPrompt({
           spotlight: recoverySpotlight,
           lenses: recoveryLenses,
           extraSaved: pass1Generated,
           includeWebResearch: false,
+          lean: true,
         }),
       });
       combinedRaw = [...combinedRaw, ...normalizeIdeas(recoveryRes.data.ideas, nowIso)];
