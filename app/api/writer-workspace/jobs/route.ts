@@ -5,6 +5,7 @@ import { normalizeBlogProjectState } from "@/lib/blog-writer/project-state";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
 import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
 import { isWriterJobPending, resolveWriterJobsBinding } from "@/features/writer-workspace/background-writer";
+import { workspace } from "@/features/writer-workspace/model";
 import type { WriterJobService } from "@/features/writer-workspace/background-writer-do";
 import { requireWriterAccount } from "@/features/writer-workspace/writer-auth.server";
 import { checkStudioModuleAccess, checkStudioQuotaAvailable, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
@@ -140,8 +141,8 @@ export const POST = requireWriterAccount(async (request, owner) => {
       const clampedSections = rawProject.sections.length > maxSecs
         ? [...rawProject.sections.slice(0, Math.max(1, maxSecs - 1)), rawProject.sections[rawProject.sections.length - 1]!]
         : rawProject.sections;
-      const existingWs = rawProject.writerWorkspace;
-      const clampedTargetWords = existingWs?.targetWords
+      const existingWs = rawProject.writerWorkspace ?? workspace(rawProject);
+      const clampedTargetWords = existingWs.targetWords
         ? Math.max(600, Math.min(tierPolicy.limits.articleWordsMax, existingWs.targetWords))
         : tierPolicy.limits.articleWordsMax;
       const project = {
@@ -150,13 +151,11 @@ export const POST = requireWriterAccount(async (request, owner) => {
           ...sec,
           subHeadings: sec.subHeadings.slice(0, maxSubs),
         })),
-        writerWorkspace: existingWs
-          ? {
-              ...existingWs,
-              planTier: ownerSnap.planTier,
-              targetWords: clampedTargetWords,
-            }
-          : undefined,
+        writerWorkspace: {
+          ...existingWs,
+          planTier: ownerSnap.planTier,
+          targetWords: clampedTargetWords,
+        },
       };
       if (!project.keywordCluster.primaryKeyword.trim() && !project.rawUserBriefOrSourceText.trim() && !project.sections.length) {
         return json({ error: "Add a keyword or brief before starting the article." }, 422);
@@ -238,16 +237,14 @@ export const POST = requireWriterAccount(async (request, owner) => {
       const ownerSnap = await getStudioQuotaSnapshotForUser(owner);
       const tierPolicy = getStudioPlanPolicy(ownerSnap.planTier);
       const rawProject = normalizeBlogProjectState(body.project);
-      const existingWs = rawProject.writerWorkspace;
+      const existingWs = rawProject.writerWorkspace ?? workspace(rawProject);
       const project = {
         ...rawProject,
-        writerWorkspace: existingWs
-          ? {
-              ...existingWs,
-              planTier: ownerSnap.planTier,
-              targetWords: existingWs.targetWords || tierPolicy.limits.articleWordsMax,
-            }
-          : undefined,
+        writerWorkspace: {
+          ...existingWs,
+          planTier: ownerSnap.planTier,
+          targetWords: existingWs.targetWords || tierPolicy.limits.articleWordsMax,
+        },
       };
       return json({ job: await jobs.retryEnrichment(owner, project) }, 202);
     }
