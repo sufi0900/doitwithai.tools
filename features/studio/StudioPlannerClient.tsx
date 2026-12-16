@@ -1,7 +1,5 @@
 "use client";
 
-import { accountSessionStorage } from "@/lib/auth/session-isolation";
-import { studioSiteKey } from "@/lib/studio/site-scope";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { tryAcquireStudioActionLock } from "@/lib/studio/action-lock";
 import Link from "next/link";
@@ -22,7 +20,6 @@ import {
 } from "lucide-react";
 import {
   STUDIO_TOKENS,
-  StudioFilterBar,
   StudioPageCanvas,
   StudioPageHeader,
   StudioStatusBadge,
@@ -60,8 +57,6 @@ import {
   buildUnifiedCalendarEntries,
   calendarDateKey,
   calendarStatuses,
-  normalizeEditorialKey,
-  resolvePlannerItemStatus,
   type UnifiedCalendarEntry,
 } from "./planner-calendar";
 import { seedKeywordIntoWriterStudio } from "@/lib/studio/writer-bridge";
@@ -96,7 +91,7 @@ const CHECKLIST_LABELS: Array<{
   { key: "keywordLocked", label: "Keyword & search intent verified" },
   { key: "outlineReviewed", label: "H1–H3 structure & 50w answer reviewed" },
   { key: "eeatAdded", label: "First-hand E-E-A-T proof & sources added" },
-  { key: "infographicReady", label: "Infographic V5 visual attached" },
+  { key: "infographicReady", label: "Section visual attached" },
   { key: "internalLinksChecked", label: "Sitemap internal links woven" },
   { key: "publishedManually", label: "Published to live CMS" },
 ];
@@ -125,11 +120,7 @@ export default function StudioPlannerClient() {
     return calendarDateKey(date);
   });
 
-  const urlView = searchParams.get("view");
   const urlDate = searchParams.get("date");
-  const [view, setView] = useState<"list" | "calendar">(() =>
-    urlView === "calendar" ? "calendar" : "list",
-  );
   const [selectedDateKey, setSelectedDateKey] = useState<string>(() =>
     urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)
       ? urlDate
@@ -142,31 +133,21 @@ export default function StudioPlannerClient() {
   const [rescheduleTime, setRescheduleTime] = useState("09:00");
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
   const [rescheduleError, setRescheduleError] = useState("");
-
-
+  const [rescheduleSuccess, setRescheduleSuccess] = useState("");
+  const lastInitializedEntryIdRef = useRef<string | null>(null);
 
   const activeSite =
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
     studio.sites[0] ||
     null;
-  const plannerViewKey = studioSiteKey(activeSite?.id, "planner:view");
 
   useEffect(() => {
     setStudio(loadStudioState());
-    if (urlView === "calendar") {
-      setView("calendar");
-    } else {
-      try {
-        if (accountSessionStorage.getItem(plannerViewKey) === "calendar") {
-          setView("calendar");
-        }
-      } catch {}
-    }
     if (urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
       setSelectedDateKey(urlDate);
     }
     return subscribeStudioState(() => setStudio(loadStudioState()));
-  }, [plannerViewKey, urlView, urlDate]);
+  }, [urlDate]);
 
   useEffect(() => {
     let active = true;
@@ -319,29 +300,6 @@ export default function StudioPlannerClient() {
     [siteItems, siteArticles, cloudJobs, clientTimeZone],
   );
 
-  const articleLookup = useMemo(() => {
-    const byId = new Map<string, StudioArticleEntry>();
-    const byKey = new Map<string, StudioArticleEntry>();
-    const rank = (a: StudioArticleEntry) =>
-      a.status === "published" ? 4 : a.status === "written" ? 3 : a.status === "in-progress" ? 2 : 1;
-    for (const a of siteArticles) {
-      byId.set(a.projectId, a);
-      for (const k of [normalizeEditorialKey(a.primaryKeyword), normalizeEditorialKey(a.title)]) {
-        if (!k) continue;
-        const prev = byKey.get(k);
-        if (!prev || rank(a) > rank(prev) || (rank(a) === rank(prev) && (a.updatedAtIso || "") > (prev.updatedAtIso || ""))) {
-          byKey.set(k, a);
-        }
-      }
-    }
-    return { byId, byKey };
-  }, [siteArticles]);
-
-  const linkedArticleForPlannerItem = (item: EditorialPlannerItem): StudioArticleEntry | undefined =>
-    (item.articleProjectId ? articleLookup.byId.get(item.articleProjectId) : undefined) ||
-    articleLookup.byKey.get(normalizeEditorialKey(item.targetKeyword)) ||
-    articleLookup.byKey.get(normalizeEditorialKey(item.title));
-
   const activeEntry = useMemo(
     () => unifiedEntries.find((e) => e.id === activeEntryId) || null,
     [unifiedEntries, activeEntryId],
@@ -395,18 +353,56 @@ export default function StudioPlannerClient() {
     () => validRescheduleTimeOptions.filter((opt) => !opt.booked),
     [validRescheduleTimeOptions],
   );
-  const isActiveEntryLocked =
-    activeEntry?.article?.job?.status === "scheduled" &&
-    isScheduledRunLocked(activeEntry.article.job.scheduledFor, clock.nowMs);
+  const activeScheduledJob = useMemo(() => {
+    if (!activeEntry?.articleProjectId) return undefined;
+    return (
+      cloudJobs.find(
+        (j) => j.projectId === activeEntry.articleProjectId && j.status === "scheduled",
+      ) ||
+      (activeEntry.article?.job?.status === "scheduled" ? activeEntry.article.job : undefined)
+    );
+  }, [activeEntry?.articleProjectId, activeEntry?.article?.job, cloudJobs]);
 
+  const isActiveEntryLocked =
+    Boolean(activeScheduledJob) &&
+    isScheduledRunLocked(activeScheduledJob?.scheduledFor, clock.nowMs);
+
+  // Initialize date/time inputs ONLY when the user opens a different entry — NEVER reset
+  // on background clock ticks or 6s local refreshes while the user is editing a date/time.
   useEffect(() => {
-    if (!activeEntry) return;
+    if (!activeEntry) {
+      lastInitializedEntryIdRef.current = null;
+      return;
+    }
+    if (lastInitializedEntryIdRef.current === activeEntry.id) return;
+    lastInitializedEntryIdRef.current = activeEntry.id;
     setRescheduleError("");
+    setRescheduleSuccess("");
     const candidateDate =
       activeEntry.dateKey && activeEntry.dateKey >= earliestSlot.dateKey
         ? activeEntry.dateKey
         : earliestSlot.dateKey;
     setRescheduleDate(candidateDate);
+
+    // Preserve the entry's current local HH:MM if valid, otherwise default to 09:00 or earliest free slot
+    let currentTimeHhMm = "09:00";
+    if (activeEntry.timestampIso) {
+      try {
+        const parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: clientTimeZone,
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).formatToParts(new Date(activeEntry.timestampIso));
+        const hh = parts.find((p) => p.type === "hour")?.value;
+        const mm = parts.find((p) => p.type === "minute")?.value;
+        if (hh && mm) {
+          const mins = Math.floor(Number(mm) / 15) * 15;
+          currentTimeHhMm = `${hh.padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
+        }
+      } catch {}
+    }
+
     const validOpts = getValidQuarterHourOptionsForDate(
       candidateDate,
       clock.nowMs,
@@ -415,9 +411,11 @@ export default function StudioPlannerClient() {
       rescheduleBookedIsos,
     ).filter((opt) => !opt.booked);
     setRescheduleTime(
-      validOpts.some((opt) => opt.value === "09:00")
-        ? "09:00"
-        : validOpts[0]?.value || earliestSlot.timeStr,
+      validOpts.some((opt) => opt.value === currentTimeHhMm)
+        ? currentTimeHhMm
+        : validOpts.some((opt) => opt.value === "09:00")
+          ? "09:00"
+          : validOpts[0]?.value || earliestSlot.timeStr,
     );
   }, [activeEntry, earliestSlot.dateKey, earliestSlot.timeStr, clock.nowMs, clientTimeZone, rescheduleBookedIsos]);
 
@@ -711,6 +709,7 @@ export default function StudioPlannerClient() {
     plannerActionLockRef.current = true;
     setRescheduleBusy(true);
     setRescheduleError("");
+    setRescheduleSuccess("");
     try {
       const effectiveDate =
         rescheduleDate < earliestSlot.dateKey ? earliestSlot.dateKey : rescheduleDate;
@@ -718,15 +717,34 @@ export default function StudioPlannerClient() {
         ? rescheduleTime
         : availableRescheduleOptions[0]?.value || earliestSlot.timeStr;
       const nextIso = zonedLocalDateTimeToUtcIso(effectiveDate, effectiveTime, clientTimeZone);
-      if (
-        activeEntry.articleProjectId &&
-        activeEntry.article?.job?.status === "scheduled"
-      ) {
+      const nowIso = new Date().toISOString();
+
+      if (activeEntry.articleProjectId && activeScheduledJob) {
         try {
-          await changeWriterJob(
+          const updatedJob = await changeWriterJob(
             activeEntry.articleProjectId,
             "reschedule",
             nextIso,
+          );
+          // Immediately sync cloudJobs & localArticles so the calendar card moves
+          // instantaneously and NEVER snaps back to the stale job.scheduledFor date.
+          setCloudJobs((prev) =>
+            prev.map((j) =>
+              j.projectId === activeEntry.articleProjectId
+                ? {
+                    ...j,
+                    ...(updatedJob ? { updatedAt: updatedJob.updatedAt, status: updatedJob.status } : {}),
+                    scheduledFor: nextIso,
+                  }
+                : j,
+            ),
+          );
+          setLocalArticles((prev) =>
+            prev.map((a) =>
+              a.projectId === activeEntry.articleProjectId && a.job
+                ? { ...a, job: { ...a.job, scheduledFor: nextIso, updatedAt: nowIso } }
+                : a,
+            ),
           );
         } catch (err) {
           setRescheduleError(
@@ -746,7 +764,7 @@ export default function StudioPlannerClient() {
                   dueDate: effectiveDate,
                   scheduledRunAtIso: nextIso,
                   ianaTimeZone: clientTimeZone,
-                  updatedAtIso: new Date().toISOString(),
+                  updatedAtIso: nowIso,
                 }
               : item,
           ),
@@ -773,10 +791,13 @@ export default function StudioPlannerClient() {
           },
           notes: "Scheduled from Content Calendar.",
           articleProjectId: activeEntry.articleProjectId,
-          updatedAtIso: new Date().toISOString(),
+          updatedAtIso: nowIso,
         });
       }
       setSelectedDateKey(effectiveDate);
+      setRescheduleDate(effectiveDate);
+      setRescheduleTime(effectiveTime);
+      setRescheduleSuccess(`Updated to ${formatFullLocalDateTime(nextIso, clientTimeZone)}`);
     } finally {
       plannerActionLockRef.current = false;
       setRescheduleBusy(false);
@@ -869,196 +890,23 @@ export default function StudioPlannerClient() {
         </div>
       )}
 
-      <StudioFilterBar
-        tabs={[
-          { id: "list", label: "List", count: siteItems.length },
-          { id: "calendar", label: "Calendar", count: unifiedEntries.length },
-        ]}
-        activeTabId={view}
-        onTabChange={(id) => {
-          const selected = id === "calendar" ? "calendar" : "list";
-          setView(selected);
-          setActiveEntryId(null);
-          try {
-            accountSessionStorage.setItem(plannerViewKey, selected);
-          } catch {}
-        }}
-      />
-
       {openError && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-300">
           {openError}
         </p>
       )}
 
-      {view === "calendar" && (
-        <StudioPlannerCalendar
-          entries={unifiedEntries}
-          timeZone={clientTimeZone}
-          selectedDateKey={selectedDateKey}
-          onSelectDate={setSelectedDateKey}
-          activeEntryId={activeEntryId}
-          onSelectEntry={(entry) => setActiveEntryId(entry?.id || null)}
-          onQuickOpenEntry={handleOpenUnifiedEntry}
-        />
-      )}
+      <StudioPlannerCalendar
+        entries={unifiedEntries}
+        timeZone={clientTimeZone}
+        selectedDateKey={selectedDateKey}
+        onSelectDate={setSelectedDateKey}
+        activeEntryId={activeEntryId}
+        onSelectEntry={(entry) => setActiveEntryId(entry?.id || null)}
+        onQuickOpenEntry={handleOpenUnifiedEntry}
+      />
 
-      {view === "list" && siteItems.length === 0 ? (
-        <div className={`${STUDIO_TOKENS.card} p-10 text-center`}>
-          <CalendarCheck2
-            size={24}
-            className="mx-auto text-[#3B5BDB] dark:text-[#4F6BFF]"
-          />
-          <p className="mt-2.5 text-sm font-semibold text-slate-900 dark:text-white">
-            Your Editorial Calendar is Ready
-          </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Add an article above, switch to the Calendar tab to view your Content Writer timeline, or schedule topics directly from Keyword Research.
-          </p>
-        </div>
-      ) : (
-        view === "list" && (
-          <div className="grid gap-4 md:grid-cols-2">
-            {siteItems.map((item) => {
-              const linkedArticle = linkedArticleForPlannerItem(item);
-              const effectiveStatus = resolvePlannerItemStatus(item, linkedArticle, linkedArticle?.job);
-              const isCompleted =
-                effectiveStatus === "published" ||
-                effectiveStatus === "review" ||
-                linkedArticle?.status === "written" ||
-                linkedArticle?.status === "published";
-              const statusOptions = isCompleted ? COMPLETED_STATUS_COLUMNS : STATUS_COLUMNS;
-              const dateMetaLabel =
-                effectiveStatus === "published"
-                  ? "Published"
-                  : isCompleted
-                    ? "Written"
-                    : effectiveStatus === "scheduled"
-                      ? "Scheduled"
-                      : "Target";
-              const dateMetaValue =
-                isCompleted && linkedArticle?.updatedAtIso
-                  ? formatFullLocalDateTime(
-                      (effectiveStatus === "published" && item.publishedAtIso) || linkedArticle.updatedAtIso,
-                      clientTimeZone,
-                    )
-                  : item.dueDate;
-
-              return (
-              <div
-                key={item.id}
-                className={`${STUDIO_TOKENS.card} flex flex-col justify-between p-5`}
-              >
-                <div>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h2 className="break-words text-sm font-semibold text-slate-900 dark:text-white">
-                          {linkedArticle?.title || item.title}
-                        </h2>
-                        {item.clusterRole && (
-                          <StudioStatusBadge
-                            label={item.clusterRole}
-                            tone={item.clusterRole === "pillar" ? "accent" : "neutral"}
-                          />
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        Keyword:{" "}
-                        <span className="font-medium text-slate-700 dark:text-slate-300">
-                          {linkedArticle?.primaryKeyword || item.targetKeyword}
-                        </span>{" "}
-                        · {dateMetaLabel}:{" "}
-                        <span className="tabular-nums">{dateMetaValue}</span>
-                        {linkedArticle && linkedArticle.wordCount > 0 && (
-                          <>
-                            {" "}·{" "}
-                            <span className="tabular-nums font-medium text-slate-700 dark:text-slate-300">
-                              {linkedArticle.wordCount.toLocaleString()} words
-                            </span>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <select
-                        aria-label="Editorial status"
-                        value={effectiveStatus}
-                        onChange={(e) =>
-                          handleUpdateStatus(
-                            item.id,
-                            e.target.value as EditorialTaskStatus,
-                            linkedArticle,
-                          )
-                        }
-                        className={STUDIO_TOKENS.select}
-                      >
-                        {statusOptions.map((col) => (
-                          <option key={col.id} value={col.id}>
-                            {col.label}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteCard(item.id)}
-                        title="Delete planner item"
-                        className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 grid gap-1.5 sm:grid-cols-2">
-                    {CHECKLIST_LABELS.map((c) => {
-                      const checked = item.checklist[c.key];
-                      return (
-                        <button
-                          key={c.key}
-                          type="button"
-                          onClick={() => handleToggleChecklist(item.id, c.key)}
-                          className="flex items-center gap-2 rounded-lg px-2 py-1 text-left text-xs text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.04]"
-                        >
-                          {checked ? (
-                            <CheckSquare
-                              size={14}
-                              className="shrink-0 text-emerald-500"
-                            />
-                          ) : (
-                            <Square
-                              size={14}
-                              className="shrink-0 text-slate-400"
-                            />
-                          )}
-                          <span className={checked ? "line-through opacity-65" : ""}>
-                            {c.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="mt-4 border-t border-slate-200/80 pt-3 dark:border-white/[0.06]">
-                  <button
-                    type="button"
-                    onClick={() => void handleOpenCardInWriter(item)}
-                    disabled={Boolean(openingItem)}
-                    className={STUDIO_TOKENS.secondaryBtn}
-                  >
-                    <FilePenLine size={13} />
-                    <span>Open in Writer →</span>
-                  </button>
-                </div>
-              </div>
-              );
-            })}
-          </div>
-        )
-      )}
-
-      {view === "calendar" && activeEntry && (
+      {activeEntry && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-slate-950/40 backdrop-blur-[1px]"
           onClick={() => setActiveEntryId(null)}
@@ -1183,6 +1031,11 @@ export default function StudioPlannerClient() {
                       {rescheduleError && (
                         <p role="alert" className="mt-2 text-[11px] text-rose-600 dark:text-rose-400">
                           {rescheduleError}
+                        </p>
+                      )}
+                      {rescheduleSuccess && !rescheduleError && (
+                        <p role="status" className="mt-2 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                          {rescheduleSuccess}
                         </p>
                       )}
                       <button

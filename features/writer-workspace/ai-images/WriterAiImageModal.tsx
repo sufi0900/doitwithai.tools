@@ -630,7 +630,7 @@ export function WriterAiImageModal({
                 AI Visual &amp; Infographic Studio
               </h2>
               <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
-                Clean Vector Engine V4
+                Infographic Studio
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">

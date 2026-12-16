@@ -699,13 +699,13 @@ const Header = () => {
                                 >
                                   <div>
                                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#5271FF]/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#4361EE] dark:text-[#b4c2ff]">
-                                      ✦ Flagship Manual SEO Writer · Infographic V5
+                                      ✦ Flagship Manual SEO Writer · Infographic Studio
                                     </span>
                                     <p className="mt-3 text-base font-extrabold text-slate-900 dark:text-white">
                                       AI SEO Content Writer Studio
                                     </p>
                                     <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                                      Draft article-by-article with full editorial control, real internal &amp; external links, pixel-checked meta tags, Infographic Studio V5 visuals, and a 1-Click Social Repurposing Pack.
+                                      Draft article-by-article with full editorial control, real internal &amp; external links, pixel-checked meta tags, Infographic Studio visuals, and a 1-Click Social Repurposing Pack.
                                     </p>
                                   </div>
                                   <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#5271FF] dark:text-[#9aabff]">
@@ -720,7 +720,7 @@ const Header = () => {
                                     className="block rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 transition hover:border-[#5271FF]/50 hover:bg-white dark:border-slate-800 dark:bg-slate-900/60 dark:hover:bg-slate-900"
                                   >
                                     <div className="flex items-center justify-between text-xs font-extrabold text-slate-900 dark:text-white">
-                                      <span>Infographic Studio V5 &amp; Carousel Decks</span>
+                                      <span>Infographic Studio &amp; Carousel Decks</span>
                                       <ArrowRight size={13} className="text-[#5271FF]" />
                                     </div>
                                     <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -1022,7 +1022,7 @@ const Header = () => {
                                         <ArrowRight size={13} />
                                       </div>
                                       <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                                        Manual E-E-A-T articles, Infographic Studio V5 &amp; 1-Click Social Pack.
+                                        Manual E-E-A-T articles, Infographic Studio &amp; 1-Click Social Pack.
                                       </p>
                                     </Link>
 

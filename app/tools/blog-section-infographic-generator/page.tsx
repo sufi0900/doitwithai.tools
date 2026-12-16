@@ -65,7 +65,7 @@ const faqs = [
     question:
       "How is this 25-template studio different from Napkin.ai, Canva, or Midjourney?",
     answer:
-      "Diffusion generators (like Midjourney or DALL-E) frequently garble small text inside flowcharts and cost per-image API credits. Paid diagram tools lock exports behind monthly subscriptions. Our studio runs 100% free in your browser at zero token cost, maps your H2 heading to the ideal layout automatically, and exports crisp PNG, vector SVG, WebP, PDF, and zero-CLS Core Web Vitals HTML.",
+      "Diffusion generators (like Midjourney or DALL-E) frequently garble small text inside flowcharts and charge per-image fees. Paid diagram tools lock exports behind monthly subscriptions. Our studio runs 100% free in your browser with no usage fees, maps your H2 heading to the ideal layout automatically, and exports crisp PNG, vector SVG, WebP, PDF, and zero-CLS Core Web Vitals HTML.",
   },
   {
     question: "Which 25 blog infographic templates are included in the studio?",

@@ -143,7 +143,7 @@ function safeNewsletter(project: StudioSocialCampaignSource["project"], fallback
 }
 
 function getSourceStatusLabel(source: StudioSocialCampaignSource): string {
-  if (source.kind === "standalone") return "Standalone";
+  if (source.kind === "standalone") return "Custom Newsletter";
   return (
     ARTICLE_STATUS_LABELS[
       source.articleStatus as Exclude<
@@ -512,7 +512,7 @@ export default function StudioEmailClient() {
     setNewAngle("");
     handleOpenEditionInWorkbench(id);
     setNotice(
-      `Generated standalone newsletter edition & 16:9 header banner for "${kw}".`,
+      `Generated custom newsletter edition & 16:9 header banner for "${kw}".`,
     );
   };
 
@@ -629,7 +629,7 @@ export default function StudioEmailClient() {
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold text-slate-900 dark:text-white">
-            Generate Standalone Email Newsletter + 16:9 Header Graphic
+            Generate Email Newsletter + 16:9 Header Graphic
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {siteKeywords.length > 0 && (
@@ -743,7 +743,7 @@ export default function StudioEmailClient() {
                 className={STUDIO_TOKENS.primaryBtn}
               >
                 <Plus size={14} />
-                <span>Create Standalone Newsletter</span>
+                <span>Create New Newsletter</span>
               </button>
             }
           />
@@ -778,7 +778,7 @@ export default function StudioEmailClient() {
               </h2>
               <p className="mx-auto mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
                 Write an article in Content Writer or click{" "}
-                <strong>Create Standalone Newsletter</strong> above to build a
+                <strong>Create New Newsletter</strong> above to build a
                 newsletter edition from any topic.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2.5">
@@ -788,7 +788,7 @@ export default function StudioEmailClient() {
                   className={STUDIO_TOKENS.primaryBtn}
                 >
                   <Plus size={14} />
-                  <span>Create Standalone Newsletter</span>
+                  <span>Create New Newsletter</span>
                 </button>
                 <Link
                   href="/studio/writer"
@@ -1044,7 +1044,7 @@ export default function StudioEmailClient() {
                                     onClick={() =>
                                       deleteStandaloneCampaign(src.id, activeSite?.id)
                                     }
-                                    title="Delete standalone newsletter"
+                                    title="Delete custom newsletter"
                                     className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                                   >
                                     <Trash2 size={14} />
@@ -1146,7 +1146,7 @@ export default function StudioEmailClient() {
                           className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#3B5BDB] hover:bg-slate-100 dark:text-[#4F6BFF] dark:hover:bg-white/[0.06]"
                         >
                           <Plus size={13} />
-                          <span>Create Standalone Newsletter</span>
+                          <span>Create New Newsletter</span>
                         </button>
                       </div>
                     </div>

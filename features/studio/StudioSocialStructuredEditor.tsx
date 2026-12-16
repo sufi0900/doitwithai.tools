@@ -564,7 +564,7 @@ export default function StudioSocialStructuredEditor({
           { id: "primary", label: `Thread (${data.threadPosts.length} Posts)` },
           {
             id: "standalone",
-            label: `Standalone Posts (${data.standalonePosts.length})`,
+            label: `Single Posts (${data.standalonePosts.length})`,
           },
         ].map((t) => (
           <button
@@ -1508,7 +1508,7 @@ export default function StudioSocialStructuredEditor({
                   {dataSource === "ai"
                     ? "AI 2026 Pack"
                     : dataSource === "deterministic-fallback"
-                      ? "Structured Fallback"
+                      ? "Quick Draft"
                       : "Edited"}
                 </span>
               )}

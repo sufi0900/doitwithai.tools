@@ -2153,7 +2153,7 @@ export function HybridAiVisualRenderer({
               <Sparkles className="h-3.5 w-3.5" style={{ color: accentHex }} aria-hidden />
             )}
             <span className="font-semibold" style={{ color: tokens.titleColor }}>
-              Clean Vector Studio V4:
+              Infographic Studio:
             </span>
             <span>{overlay.messengerTrace.visualSkeletonSummary}</span>
           </div>

@@ -204,6 +204,26 @@ export async function changeWriterJob(
   return data.job;
 }
 
+export async function scheduleWriterJob(
+  project: Project,
+  scheduledFor: string,
+  prepareOutline = true,
+): Promise<WriterJobView | null> {
+  const data = await writerRequest("", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "start",
+      project,
+      prepareOutline,
+      scheduledFor,
+    }),
+  });
+  if (data.job) rememberSummary(data.job as WriterJobSummary);
+  notifyStudioArticlesChanged();
+  return (data.job as WriterJobView | undefined) ?? null;
+}
+
 export function useBackgroundWriter(store: ReturnType<typeof useWorkspace>, enabled: boolean, initialJob?: WriterJobView | null) {
   const id = store.project.projectId;
   const [job, setJob] = useState<WriterJobView | null>(initialJob ?? null);

@@ -225,7 +225,7 @@ export function VisualsAndBannerStudioSection() {
       sample.paletteId = paletteId;
       sample.headline = headline.trim() || sample.headline;
       sample.subheadline = subtitle.trim() || sample.subheadline;
-      sample.footerSourceLabel = "Do It With AI Tools · Studio V5 Live Output";
+      sample.footerSourceLabel = "Do It With AI Tools · Infographic Studio";
       const scene = buildInfographicScene(sample);
       return scene.svg;
     } catch {
@@ -755,7 +755,7 @@ export function VisualsAndBannerStudioSection() {
             <div className="space-y-1.5 rounded-xl border border-slate-200/80 bg-white p-3 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
               <p className="inline-flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#5271FF]" />
-                25+ Studio V5 Layouts Included
+                25+ Infographic Studio Layouts Included
               </p>
               <p className="leading-relaxed">
                 Auto-generates WCAG alt text, crisp vector SVG, and 1200×630 Google Discover PNGs ready for any CMS.
@@ -790,7 +790,7 @@ export function VisualsAndBannerStudioSection() {
               />
             ) : (
               <div className="flex h-72 items-center justify-center rounded-xl border border-slate-200 bg-white text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-                Loading Studio V5 infographic canvas...
+                Loading infographic studio canvas...
               </div>
             )}
           </div>

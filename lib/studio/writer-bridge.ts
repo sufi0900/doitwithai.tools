@@ -105,7 +105,7 @@ export function buildStudioArticleBrief(params: {
   return briefLines.join("\n");
 }
 
-export async function seedKeywordIntoWriterStudio(params: {
+export async function createSeededWriterProject(params: {
   keyword: string;
   secondaryKeywords?: string[];
   suggestedTitle?: string;
@@ -114,7 +114,7 @@ export async function seedKeywordIntoWriterStudio(params: {
   internalLinkTargets?: Array<{ url: string; title: string }>;
   customBrief?: string;
   site?: ConnectedStudioSite | null;
-}): Promise<string> {
+}) {
   const base = blankProject();
   const cleanKw = params.keyword.trim();
   const title =
@@ -196,11 +196,24 @@ export async function seedKeywordIntoWriterStudio(params: {
     },
   );
 
-  const saved = await saveBlogProject(
+  return saveBlogProject(
     site ? bindStudioWriterWebsite(configured, site) : configured,
     { activate: false },
   );
-  setActiveWriterProject(saved.projectId, site?.id);
+}
+
+export async function seedKeywordIntoWriterStudio(params: {
+  keyword: string;
+  secondaryKeywords?: string[];
+  suggestedTitle?: string;
+  suggestedSlug?: string;
+  articleAngle?: string;
+  internalLinkTargets?: Array<{ url: string; title: string }>;
+  customBrief?: string;
+  site?: ConnectedStudioSite | null;
+}): Promise<string> {
+  const saved = await createSeededWriterProject(params);
+  setActiveWriterProject(saved.projectId, params.site?.id);
   return saved.projectId;
 }
 

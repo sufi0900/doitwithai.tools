@@ -115,7 +115,7 @@ function renderInfographicDataUri(config: BlogInfographicConfig): {
 }
 
 function getSourceStatusLabel(source: StudioSocialCampaignSource): string {
-  if (source.kind === "standalone") return "Standalone Post";
+  if (source.kind === "standalone") return "Custom Post";
   return (
     ARTICLE_STATUS_LABELS[
       source.articleStatus as Exclude<
@@ -805,7 +805,7 @@ export default function StudioSocialClient() {
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold text-slate-900 dark:text-white">
-            Generate Standalone {channelMeta.shortLabel} Post + 4 Infographic
+            Generate Custom {channelMeta.shortLabel} Post + 4 Infographic
             Styles
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -1272,7 +1272,7 @@ export default function StudioSocialClient() {
                                     onClick={() =>
                                       deleteStandaloneCampaign(src.id, activeSite?.id)
                                     }
-                                    title="Delete standalone campaign"
+                                    title="Delete custom post"
                                     className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                                   >
                                     <Trash2 size={14} />

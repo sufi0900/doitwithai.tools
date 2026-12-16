@@ -54,8 +54,13 @@ import {
 } from "@/lib/studio/store";
 import {
   classifyManualKeyword,
+  createSeededWriterProject,
   seedKeywordIntoWriterStudio,
 } from "@/lib/studio/writer-bridge";
+import {
+  listWriterJobs,
+  scheduleWriterJob,
+} from "@/features/writer-workspace/background-writer-client";
 import {
   countArticlesByKeyword,
   loadStudioArticleLibrary,
@@ -80,6 +85,179 @@ import {
   useAuthoritativeClock,
   zonedLocalDateTimeToUtcIso,
 } from "@/lib/studio/local-datetime";
+
+type BulkScheduleCadence =
+  | "every_2_days"
+  | "daily"
+  | "hourly"
+  | "every_3_days"
+  | "every_4_days"
+  | "weekly";
+
+interface BulkScheduleRow {
+  keywordId: string;
+  keyword: string;
+  title: string;
+  role: PlannerClusterRole;
+  dateKey: string;
+  timeStr: string;
+  autoShifted: boolean;
+}
+
+const BULK_CADENCE_OPTIONS: Array<{
+  value: BulkScheduleCadence;
+  label: string;
+  hint: string;
+}> = [
+  {
+    value: "every_2_days",
+    label: "Every 2 Days (Smart Authority)",
+    hint: "Schedules Pillar topics first and spaces Spokes every 2 days to protect E-E-A-T cadence.",
+  },
+  {
+    value: "daily",
+    label: "Daily (1 Day Apart)",
+    hint: "Schedules one article per day at your preferred time, skipping any already-booked slots.",
+  },
+  {
+    value: "hourly",
+    label: "Same Day (Hourly)",
+    hint: "Spaces articles 1 hour apart on the start date (rolls to the next day after 11:00 PM).",
+  },
+  {
+    value: "every_3_days",
+    label: "Every 3 Days",
+    hint: "Balanced mid-week editorial cadence spaced 3 days apart.",
+  },
+  {
+    value: "every_4_days",
+    label: "Every 4 Days",
+    hint: "Steady authority cadence spaced 4 days apart.",
+  },
+  {
+    value: "weekly",
+    label: "Weekly (7 Days Apart)",
+    hint: "Publishes one flagship article each week on the same weekday.",
+  },
+];
+
+function addCalendarDaysToKey(dateKey: string, deltaDays: number): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const dt = new Date(y || 2026, (m || 1) - 1, (d || 1) + deltaDays);
+  return calendarDateKey(dt);
+}
+
+function computeCollisionFreeBulkSlots(params: {
+  keywords: SavedKeywordItem[];
+  startDate: string;
+  startTimeStr: string;
+  cadence: BulkScheduleCadence;
+  existingBookedIsos: string[];
+  nowMs: number;
+  timeZone: string;
+}): BulkScheduleRow[] {
+  const { keywords, startDate, startTimeStr, cadence, existingBookedIsos, nowMs, timeZone } =
+    params;
+  const sorted = [...keywords].sort((a, b) => {
+    const aBroad = a.funnelStage === "tofu" || (a.kdEstimate ?? 50) >= 40 ? 0 : 1;
+    const bBroad = b.funnelStage === "tofu" || (b.kdEstimate ?? 50) >= 40 ? 0 : 1;
+    return aBroad - bBroad;
+  });
+
+  const occupiedIsos = [...existingBookedIsos];
+  const dayStep =
+    cadence === "daily"
+      ? 1
+      : cadence === "every_2_days"
+        ? 2
+        : cadence === "every_3_days"
+          ? 3
+          : cadence === "every_4_days"
+            ? 4
+            : cadence === "weekly"
+              ? 7
+              : 0;
+
+  const [startH = 9, startM = 0] = startTimeStr.split(":").map(Number);
+  const startTotalMinutes = startH * 60 + startM;
+
+  return sorted.map((kw, idx) => {
+    const role: PlannerClusterRole =
+      idx === 0 || kw.funnelStage === "tofu" ? "pillar" : "spoke";
+
+    let targetDateKey: string;
+    let targetTimeStr: string;
+
+    if (cadence === "hourly") {
+      const totalMinutes = startTotalMinutes + idx * 60;
+      const extraDays = Math.floor(totalMinutes / (24 * 60));
+      const modMinutes = totalMinutes % (24 * 60);
+      const hh = Math.floor(modMinutes / 60);
+      const mm = Math.floor((modMinutes % 60) / 15) * 15;
+      targetDateKey = addCalendarDaysToKey(startDate, extraDays);
+      targetTimeStr = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+    } else {
+      targetDateKey = addCalendarDaysToKey(startDate, idx * dayStep);
+      targetTimeStr = startTimeStr;
+    }
+
+    let chosenDateKey = targetDateKey;
+    let chosenTimeStr = targetTimeStr;
+    let autoShifted = false;
+
+    for (let dayOffset = 0; dayOffset < 60; dayOffset++) {
+      const probeDate = addCalendarDaysToKey(targetDateKey, dayOffset);
+      const validOpts = getValidQuarterHourOptionsForDate(
+        probeDate,
+        nowMs,
+        timeZone,
+        5,
+        occupiedIsos,
+      );
+      const freeOpts = validOpts.filter((opt) => !opt.booked);
+      if (freeOpts.length === 0) continue;
+
+      if (dayOffset === 0) {
+        const exact = freeOpts.find((opt) => opt.value === targetTimeStr);
+        if (exact) {
+          chosenDateKey = probeDate;
+          chosenTimeStr = exact.value;
+          break;
+        }
+        const laterSameDay = freeOpts.find((opt) => opt.value > targetTimeStr);
+        if (laterSameDay) {
+          chosenDateKey = probeDate;
+          chosenTimeStr = laterSameDay.value;
+          autoShifted = true;
+          break;
+        }
+      } else {
+        const preferred =
+          freeOpts.find((opt) => opt.value === startTimeStr) ||
+          freeOpts.find((opt) => opt.value >= "09:00") ||
+          freeOpts[0];
+        if (preferred) {
+          chosenDateKey = probeDate;
+          chosenTimeStr = preferred.value;
+          autoShifted = true;
+          break;
+        }
+      }
+    }
+
+    occupiedIsos.push(zonedLocalDateTimeToUtcIso(chosenDateKey, chosenTimeStr, timeZone));
+
+    return {
+      keywordId: kw.id,
+      keyword: kw.keyword,
+      title: kw.suggestedTitle || kw.keyword,
+      role,
+      dateKey: chosenDateKey,
+      timeStr: chosenTimeStr,
+      autoShifted,
+    };
+  });
+}
 import { calendarDateKey } from "./planner-calendar";
 import { isBrandProfileSite } from "@/lib/studio/site-scope";
 import {
@@ -268,13 +446,49 @@ export default function StudioKeywordsClient() {
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [bulkStartDate, setBulkStartDate] = useState(() => earliestSlot.dateKey);
   const [bulkTimeStr, setBulkTimeStr] = useState(() => earliestSlot.timeStr);
-  const [bulkAutoSpace, setBulkAutoSpace] = useState(true);
+  const [bulkCadence, setBulkCadence] = useState<BulkScheduleCadence>("every_2_days");
   const [bulkMode, setBulkMode] = useState<"plan_only" | "auto_generate">("plan_only");
   const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkError, setBulkError] = useState("");
+  const [bulkCloudBookedIsos, setBulkCloudBookedIsos] = useState<string[]>([]);
+  const [bulkItemSlots, setBulkItemSlots] = useState<BulkScheduleRow[]>([]);
+
+  const selectedSchedulableKeywords = useMemo(
+    () =>
+      siteKeywords.filter(
+        (k) =>
+          selectedKeywordIds.has(k.id) &&
+          k.status !== "written" &&
+          k.status !== "published",
+      ),
+    [siteKeywords, selectedKeywordIds],
+  );
+
+  const existingCalendarBookedIsos = useMemo(() => {
+    const nowRef = clock.nowMs || Date.now();
+    const isos: string[] = [...bulkCloudBookedIsos];
+    for (const item of studio.plannerItems) {
+      if (item.status === "published") continue;
+      if (item.scheduledRunAtIso) {
+        const ms = Date.parse(item.scheduledRunAtIso);
+        if (Number.isFinite(ms) && ms > nowRef) {
+          isos.push(item.scheduledRunAtIso);
+        }
+      }
+    }
+    return isos;
+  }, [bulkCloudBookedIsos, studio.plannerItems, clock.nowMs]);
 
   const validBulkTimeOptions = useMemo(
-    () => getValidQuarterHourOptionsForDate(bulkStartDate, clock.nowMs, clientTimeZone, 5),
-    [bulkStartDate, clock.nowMs, clientTimeZone],
+    () =>
+      getValidQuarterHourOptionsForDate(
+        bulkStartDate,
+        clock.nowMs,
+        clientTimeZone,
+        5,
+        existingCalendarBookedIsos,
+      ),
+    [bulkStartDate, clock.nowMs, clientTimeZone, existingCalendarBookedIsos],
   );
 
   useEffect(() => {
@@ -283,13 +497,33 @@ export default function StudioKeywordsClient() {
       setBulkTimeStr(earliestSlot.timeStr);
       return;
     }
+    const freeOpts = validBulkTimeOptions.filter((opt) => !opt.booked);
     if (
-      validBulkTimeOptions.length > 0 &&
-      !validBulkTimeOptions.some((opt) => opt.value === bulkTimeStr)
+      freeOpts.length > 0 &&
+      !freeOpts.some((opt) => opt.value === bulkTimeStr)
     ) {
-      setBulkTimeStr(validBulkTimeOptions[0].value);
+      setBulkTimeStr(freeOpts[0].value);
     }
   }, [earliestSlot.dateKey, earliestSlot.timeStr, bulkStartDate, bulkTimeStr, validBulkTimeOptions]);
+
+  const rebuildBulkItemSlots = (
+    startDate: string,
+    startTime: string,
+    cadence: BulkScheduleCadence,
+    bookedIsos: string[],
+  ) => {
+    setBulkItemSlots(
+      computeCollisionFreeBulkSlots({
+        keywords: selectedSchedulableKeywords,
+        startDate,
+        startTimeStr: startTime,
+        cadence,
+        existingBookedIsos: bookedIsos,
+        nowMs: clock.nowMs,
+        timeZone: clientTimeZone,
+      }),
+    );
+  };
 
   const statusCounts = useMemo(() => {
     let toWrite = 0;
@@ -1612,17 +1846,68 @@ export default function StudioKeywordsClient() {
                 <button
                   type="button"
                   onClick={() => {
+                    setBulkError("");
+                    const localBooked = studio.plannerItems
+                      .filter((item) => item.status !== "published" && Boolean(item.scheduledRunAtIso))
+                      .map((item) => item.scheduledRunAtIso!)
+                      .filter((iso) => Date.parse(iso) > (clock.nowMs || Date.now()));
                     const nextSlot = getNextRecommendedSlot(
-                      studio.plannerItems
-                        .map((item) => item.scheduledRunAtIso)
-                        .filter((v): v is string => Boolean(v)),
+                      localBooked,
                       24,
                       clock.nowMs,
                       clientTimeZone,
                     );
                     setBulkStartDate(nextSlot.dateKey);
                     setBulkTimeStr(nextSlot.timeStr);
+                    setBulkItemSlots(
+                      computeCollisionFreeBulkSlots({
+                        keywords: selectedSchedulableKeywords,
+                        startDate: nextSlot.dateKey,
+                        startTimeStr: nextSlot.timeStr,
+                        cadence: bulkCadence,
+                        existingBookedIsos: localBooked,
+                        nowMs: clock.nowMs,
+                        timeZone: clientTimeZone,
+                      }),
+                    );
                     setBulkModalOpen(true);
+
+                    // Sync live cloud-scheduled jobs so cross-batch slots never collide
+                    void listWriterJobs()
+                      .then((jobs) => {
+                        const cloudIsos = jobs
+                          .filter(
+                            (j) =>
+                              j.status === "scheduled" &&
+                              j.scheduledFor &&
+                              Date.parse(j.scheduledFor) > (clock.nowMs || Date.now()),
+                          )
+                          .map((j) => j.scheduledFor!);
+                        setBulkCloudBookedIsos(cloudIsos);
+                        if (cloudIsos.length > 0) {
+                          const mergedBooked = [...localBooked, ...cloudIsos];
+                          const recomputedNext = getNextRecommendedSlot(
+                            mergedBooked,
+                            24,
+                            clock.nowMs,
+                            clientTimeZone,
+                          );
+                          setBulkStartDate(recomputedNext.dateKey);
+                          setBulkTimeStr(recomputedNext.timeStr);
+                          setBulkItemSlots(
+                            computeCollisionFreeBulkSlots({
+                              keywords: selectedSchedulableKeywords,
+                              startDate: recomputedNext.dateKey,
+                              startTimeStr: recomputedNext.timeStr,
+                              cadence: bulkCadence,
+                              existingBookedIsos: mergedBooked,
+                              nowMs: clock.nowMs,
+                              timeZone: clientTimeZone,
+                            }),
+                          );
+                        }
+                      })
+                      .catch(() => {});
                   }}
                   className={STUDIO_TOKENS.primaryBtn}
                 >
@@ -1635,23 +1920,23 @@ export default function StudioKeywordsClient() {
 
           {bulkModalOpen && (
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[1px]"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
               onClick={() => !bulkSaving && setBulkModalOpen(false)}
               role="dialog"
               aria-modal="true"
               aria-label="Bulk schedule keywords"
             >
               <div
-                className={`${STUDIO_TOKENS.card} w-full max-w-md p-5 shadow-2xl`}
+                className={`${STUDIO_TOKENS.card} flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden p-5 shadow-2xl`}
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                      Schedule {selectedKeywordIds.size} Keywords to Calendar
+                      Schedule {bulkItemSlots.length} {bulkItemSlots.length === 1 ? "Article" : "Articles"} to Calendar
                     </h3>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      Local clock: {getTimeZoneDisplayLabel(clientTimeZone)}
+                      Local clock: {getTimeZoneDisplayLabel(clientTimeZone)} · Auto-avoids existing booked slots
                     </p>
                   </div>
                   <button
@@ -1676,7 +1961,7 @@ export default function StudioKeywordsClient() {
                       }`}
                     >
                       <p className="font-semibold">Plan Only</p>
-                      <p className="mt-0.5 text-[11px] opacity-80">0 API credits · Editorial slot</p>
+                      <p className="mt-0.5 text-[11px] opacity-80">Reserve calendar slot · Draft later</p>
                     </button>
                     <button
                       type="button"
@@ -1688,7 +1973,7 @@ export default function StudioKeywordsClient() {
                       }`}
                     >
                       <p className="font-semibold">Schedule Drafts</p>
-                      <p className="mt-0.5 text-[11px] opacity-80">Lands in Pre-Publish QA</p>
+                      <p className="mt-0.5 text-[11px] opacity-80">Auto-drafts at scheduled time</p>
                     </button>
                   </div>
 
@@ -1697,7 +1982,8 @@ export default function StudioKeywordsClient() {
                       Your device clock differs from network time — dates and times are anchored to your live location clock.
                     </p>
                   )}
-                  <div className="grid gap-3 sm:grid-cols-2">
+
+                  <div className="grid gap-2.5 sm:grid-cols-3">
                     <div>
                       <label className="mb-1 block font-medium text-slate-700 dark:text-slate-300">
                         Start Date
@@ -1708,21 +1994,47 @@ export default function StudioKeywordsClient() {
                         value={bulkStartDate}
                         onChange={(e) => {
                           const next = e.target.value;
-                          setBulkStartDate(!next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next);
+                          const safeDate = !next || next < earliestSlot.dateKey ? earliestSlot.dateKey : next;
+                          setBulkStartDate(safeDate);
+                          rebuildBulkItemSlots(safeDate, bulkTimeStr, bulkCadence, existingCalendarBookedIsos);
                         }}
                         className={STUDIO_TOKENS.input}
                       />
                     </div>
                     <div>
                       <label className="mb-1 block font-medium text-slate-700 dark:text-slate-300">
-                        Preferred Time
+                        Preferred Start Time
                       </label>
                       <select
                         value={bulkTimeStr}
-                        onChange={(e) => setBulkTimeStr(e.target.value)}
+                        onChange={(e) => {
+                          const nextTime = e.target.value;
+                          setBulkTimeStr(nextTime);
+                          rebuildBulkItemSlots(bulkStartDate, nextTime, bulkCadence, existingCalendarBookedIsos);
+                        }}
                         className={STUDIO_TOKENS.select}
                       >
                         {validBulkTimeOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value} disabled={Boolean(opt.booked)}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-700 dark:text-slate-300">
+                        Auto-Fill Cadence
+                      </label>
+                      <select
+                        value={bulkCadence}
+                        onChange={(e) => {
+                          const nextCadence = e.target.value as BulkScheduleCadence;
+                          setBulkCadence(nextCadence);
+                          rebuildBulkItemSlots(bulkStartDate, bulkTimeStr, nextCadence, existingCalendarBookedIsos);
+                        }}
+                        className={STUDIO_TOKENS.select}
+                      >
+                        {BULK_CADENCE_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
@@ -1731,118 +2043,258 @@ export default function StudioKeywordsClient() {
                     </div>
                   </div>
 
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
-                    <input
-                      type="checkbox"
-                      checked={bulkAutoSpace}
-                      onChange={(e) => setBulkAutoSpace(e.target.checked)}
-                      className="mt-0.5 size-3.5 rounded border-slate-300 text-[#4F6BFF] focus:ring-[#4F6BFF]"
-                    />
-                    <span>
-                      <span className="block font-semibold text-slate-900 dark:text-white">
-                        Smart Authority Auto-Space
-                      </span>
-                      <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                        Schedules Pillar topics first and spaces Spokes every 2 days to protect E-E-A-T quality and avoid scaled-content spikes.
-                      </span>
-                    </span>
-                  </label>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {BULK_CADENCE_OPTIONS.find((o) => o.value === bulkCadence)?.hint} You can also customize any individual article&apos;s date or time below.
+                  </p>
                 </div>
 
-                <div className="mt-5 flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    disabled={bulkSaving}
-                    onClick={() => setBulkModalOpen(false)}
-                    className={STUDIO_TOKENS.secondaryBtn}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={bulkSaving}
-                    onClick={async () => {
-                      if (bulkScheduleLockRef.current || bulkSaving) return;
-                      const release = tryAcquireStudioActionLock(
-                        `kw-bulk-schedule:${activeSite?.id || "general"}`,
-                        15_000,
-                      );
-                      if (!release) return;
-                      bulkScheduleLockRef.current = true;
-                      setBulkSaving(true);
-                      try {
-                        const selectedList = siteKeywords.filter(
-                          (k) =>
-                            selectedKeywordIds.has(k.id) &&
-                            k.status !== "written" &&
-                            k.status !== "published",
+                {/* Editable per-article schedule list */}
+                <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-200/80 dark:border-white/[0.08]">
+                  <div className="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
+                    {bulkItemSlots.map((row, idx) => {
+                      const siblingBookedIsos = bulkItemSlots
+                        .filter((_, j) => j !== idx)
+                        .map((other) =>
+                          zonedLocalDateTimeToUtcIso(other.dateKey, other.timeStr, clientTimeZone),
                         );
-                        if (selectedList.length === 0) return;
-                        const sorted = [...selectedList].sort((a, b) => {
-                          const aBroad = a.funnelStage === "tofu" || (a.kdEstimate ?? 50) >= 40 ? 0 : 1;
-                          const bBroad = b.funnelStage === "tofu" || (b.kdEstimate ?? 50) >= 40 ? 0 : 1;
-                          return aBroad - bBroad;
-                        });
-                        const [sy, sm, sd] = bulkStartDate.split("-").map(Number);
-                        const baseDate = new Date(sy || 2026, (sm || 1) - 1, sd || 1);
-                        const created: EditorialPlannerItem[] = [];
+                      const rowBookedIsos = [...existingCalendarBookedIsos, ...siblingBookedIsos];
+                      const rowTimeOptions = getValidQuarterHourOptionsForDate(
+                        row.dateKey,
+                        clock.nowMs,
+                        clientTimeZone,
+                        5,
+                        rowBookedIsos,
+                      );
 
-                        sorted.forEach((kw, idx) => {
-                          const slot = new Date(baseDate);
-                          if (bulkAutoSpace) slot.setDate(baseDate.getDate() + idx * 2);
-                          const dateKey = calendarDateKey(slot);
-                          const role: PlannerClusterRole =
-                            idx === 0 || kw.funnelStage === "tofu" ? "pillar" : "spoke";
-                          created.push({
-                            id: `plan-${Date.now()}-${idx}-${kw.id.slice(0, 6)}`,
-                            siteId: kw.siteId,
-                            title: kw.suggestedTitle || kw.keyword,
-                            targetKeyword: kw.keyword,
-                            dueDate: dateKey,
-                            scheduleMode: bulkMode,
-                            scheduledRunAtIso: zonedLocalDateTimeToUtcIso(dateKey, bulkTimeStr, clientTimeZone),
-                            ianaTimeZone: clientTimeZone,
-                            clusterRole: role,
-                            status: bulkMode === "auto_generate" ? "scheduled" : "idea",
-                            checklist: {
-                              keywordLocked: true,
-                              outlineReviewed: false,
-                              eeatAdded: false,
-                              infographicReady: false,
-                              internalLinksChecked: false,
-                              publishedManually: false,
-                            },
-                            notes: `Cluster: ${kw.clusterName} · Intent: ${kw.intent} (${role})`,
-                            sourceKeywordId: kw.id,
-                            updatedAtIso: new Date().toISOString(),
-                          });
-                        });
+                      return (
+                        <div
+                          key={row.keywordId}
+                          className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
+                                {idx + 1}
+                              </span>
+                              <span
+                                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                                  row.role === "pillar"
+                                    ? "bg-[#4F6BFF]/12 text-[#3B5BDB] dark:bg-[#4F6BFF]/20 dark:text-[#9AABFF]"
+                                    : "bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300"
+                                }`}
+                              >
+                                {row.role}
+                              </span>
+                              <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                                {row.title}
+                              </p>
+                            </div>
+                            <p className="mt-0.5 truncate pl-6 text-[11px] text-slate-500 dark:text-slate-400">
+                              {row.keyword}
+                              {row.autoShifted ? " · Auto-shifted to next open slot" : ""}
+                            </p>
+                          </div>
 
-                        saveStudioStateOptimistic((prev) => ({
-                          ...prev,
-                          plannerItems: [...created, ...prev.plannerItems],
-                          keywords: prev.keywords.map((k) =>
-                            selectedKeywordIds.has(k.id) &&
-                            k.status !== "written" &&
-                            k.status !== "published"
-                              ? { ...k, status: "planned" }
-                              : k,
-                          ),
-                        }));
-                        setSelectedKeywordIds(new Set());
-                        setBulkModalOpen(false);
-                        router.push(`/studio/planner?view=calendar&date=${encodeURIComponent(bulkStartDate)}`);
-                      } finally {
-                        bulkScheduleLockRef.current = false;
-                        setBulkSaving(false);
-                        release();
-                      }
-                    }}
-                    className={STUDIO_TOKENS.primaryBtn}
-                  >
-                    <CalendarPlus size={14} />
-                    <span>{bulkSaving ? "Scheduling..." : "Confirm Schedule"}</span>
-                  </button>
+                          <div className="flex shrink-0 items-center gap-1.5 pl-6 sm:pl-0">
+                            <input
+                              type="date"
+                              min={earliestSlot.dateKey}
+                              value={row.dateKey}
+                              disabled={bulkSaving}
+                              onChange={(e) => {
+                                const nextDate =
+                                  !e.target.value || e.target.value < earliestSlot.dateKey
+                                    ? earliestSlot.dateKey
+                                    : e.target.value;
+                                const nextOpts = getValidQuarterHourOptionsForDate(
+                                  nextDate,
+                                  clock.nowMs,
+                                  clientTimeZone,
+                                  5,
+                                  rowBookedIsos,
+                                ).filter((o) => !o.booked);
+                                const nextTime = nextOpts.some((o) => o.value === row.timeStr)
+                                  ? row.timeStr
+                                  : nextOpts[0]?.value || row.timeStr;
+                                setBulkItemSlots((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx
+                                      ? { ...item, dateKey: nextDate, timeStr: nextTime, autoShifted: false }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                              className={`${STUDIO_TOKENS.input} h-8 w-[132px] px-2 text-[11px]`}
+                            />
+                            <select
+                              value={row.timeStr}
+                              disabled={bulkSaving}
+                              onChange={(e) => {
+                                const nextTime = e.target.value;
+                                setBulkItemSlots((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx
+                                      ? { ...item, timeStr: nextTime, autoShifted: false }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                              className={`${STUDIO_TOKENS.select} h-8 w-[112px] px-2 text-[11px]`}
+                            >
+                              {rowTimeOptions.map((opt) => (
+                                <option key={opt.value} value={opt.value} disabled={Boolean(opt.booked)}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {bulkError && (
+                  <p className="mt-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-700 dark:text-rose-300">
+                    {bulkError}
+                  </p>
+                )}
+
+                <div className="mt-4 flex items-center justify-between gap-2">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {bulkMode === "auto_generate"
+                      ? "Each scheduled draft will automatically start at its exact date & time."
+                      : "All slots will appear immediately on your Editorial Calendar."}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={bulkSaving}
+                      onClick={() => setBulkModalOpen(false)}
+                      className={STUDIO_TOKENS.secondaryBtn}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={bulkSaving || bulkItemSlots.length === 0}
+                      onClick={async () => {
+                        if (bulkScheduleLockRef.current || bulkSaving) return;
+                        const release = tryAcquireStudioActionLock(
+                          `kw-bulk-schedule:${activeSite?.id || "general"}`,
+                          25_000,
+                        );
+                        if (!release) return;
+                        bulkScheduleLockRef.current = true;
+                        setBulkSaving(true);
+                        setBulkError("");
+                        try {
+                          const kwById = new Map(siteKeywords.map((k) => [k.id, k]));
+                          const created: EditorialPlannerItem[] = [];
+                          const scheduledKeywordIds = new Set<string>();
+                          const errors: string[] = [];
+
+                          for (let idx = 0; idx < bulkItemSlots.length; idx++) {
+                            const row = bulkItemSlots[idx]!;
+                            const kw = kwById.get(row.keywordId);
+                            if (!kw) continue;
+
+                            const scheduledIso = zonedLocalDateTimeToUtcIso(
+                              row.dateKey,
+                              row.timeStr,
+                              clientTimeZone,
+                            );
+
+                            let linkedProjectId: string | undefined;
+                            let resolvedStatus: EditorialPlannerItem["status"] = "idea";
+
+                            if (bulkMode === "auto_generate") {
+                              try {
+                                const seededProject = await createSeededWriterProject({
+                                  keyword: kw.keyword,
+                                  secondaryKeywords: kw.secondaryKeywords,
+                                  suggestedTitle: kw.suggestedTitle,
+                                  suggestedSlug: kw.suggestedSlug,
+                                  articleAngle: kw.articleAngle,
+                                  site: activeSite,
+                                });
+                                await scheduleWriterJob(seededProject, scheduledIso, true);
+                                linkedProjectId = seededProject.projectId;
+                                resolvedStatus = "scheduled";
+                              } catch (err) {
+                                errors.push(
+                                  `"${kw.keyword}": ${err instanceof Error ? err.message : "Could not schedule background draft."}`,
+                                );
+                                continue;
+                              }
+                            }
+
+                            scheduledKeywordIds.add(kw.id);
+                            created.push({
+                              id: `plan-${Date.now()}-${idx}-${kw.id.slice(0, 6)}`,
+                              siteId: kw.siteId,
+                              title: kw.suggestedTitle || kw.keyword,
+                              targetKeyword: kw.keyword,
+                              dueDate: row.dateKey,
+                              scheduleMode: bulkMode,
+                              scheduledRunAtIso: scheduledIso,
+                              ianaTimeZone: clientTimeZone,
+                              clusterRole: row.role,
+                              status: resolvedStatus,
+                              ...(linkedProjectId ? { articleProjectId: linkedProjectId } : {}),
+                              checklist: {
+                                keywordLocked: true,
+                                outlineReviewed: false,
+                                eeatAdded: false,
+                                infographicReady: false,
+                                internalLinksChecked: false,
+                                publishedManually: false,
+                              },
+                              notes: `Cluster: ${kw.clusterName} · Intent: ${kw.intent} (${row.role})`,
+                              sourceKeywordId: kw.id,
+                              updatedAtIso: new Date().toISOString(),
+                            });
+                          }
+
+                          if (created.length > 0) {
+                            saveStudioStateOptimistic((prev) => ({
+                              ...prev,
+                              plannerItems: [...created, ...prev.plannerItems],
+                              keywords: prev.keywords.map((k) =>
+                                scheduledKeywordIds.has(k.id) &&
+                                k.status !== "written" &&
+                                k.status !== "published"
+                                  ? { ...k, status: "planned" }
+                                  : k,
+                              ),
+                            }));
+                          }
+
+                          if (errors.length > 0 && created.length === 0) {
+                            setBulkError(errors[0] || "Could not schedule articles.");
+                            return;
+                          }
+
+                          const earliestScheduledDate =
+                            created
+                              .map((c) => c.dueDate)
+                              .sort((a, b) => a.localeCompare(b))[0] || bulkStartDate;
+
+                          setSelectedKeywordIds(new Set());
+                          setBulkModalOpen(false);
+                          router.push(`/studio/planner?date=${encodeURIComponent(earliestScheduledDate)}`);
+                        } finally {
+                          bulkScheduleLockRef.current = false;
+                          setBulkSaving(false);
+                          release();
+                        }
+                      }}
+                      className={STUDIO_TOKENS.primaryBtn}
+                    >
+                      <CalendarPlus size={14} />
+                      <span>{bulkSaving ? "Scheduling..." : "Confirm Schedule"}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

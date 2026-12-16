@@ -636,7 +636,7 @@ export default function GrandBlogWriterStudio({
                 });
               }}
               className="inline-flex items-center gap-1.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-extrabold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300"
-              title="Deterministically repair title pixel truncation, slug formatting, H2 anchor IDs, and missing visual alt text at $0 token cost"
+              title="Automatically repair title pixel truncation, slug formatting, H2 anchor IDs, and missing visual alt text instantly in your browser at no extra cost"
             >
               <Wand2 className="h-3.5 w-3.5" />
               1-Click SEO Fix

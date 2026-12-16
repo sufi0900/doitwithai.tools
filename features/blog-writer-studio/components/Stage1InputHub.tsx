@@ -451,7 +451,7 @@ export default function Stage1InputHub({
             Configure Your Keyword Cluster, Input Source & Live Google SERP Snippet
           </h2>
           <p className="mt-1 text-xs text-slate-400 sm:text-sm">
-            Choose any of the 6 entry workflows below. Pixel widths, URL slugs, and search intent classify deterministically in &lt;5ms at 0 token cost.
+            Choose any of the 6 entry workflows below. Pixel widths, URL slugs, and search intent are calculated instantly in your browser at no extra cost.
           </p>
         </div>
 

@@ -571,7 +571,7 @@ export function StudioUsageClient() {
               celebrating={celebrating}
             />
             <QuotaMeterCard
-              label="AI Images & Infographic V5"
+              label="AI Visuals & Infographics"
               used={usage.visuals}
               limit={isUnlimited ? -1 : policy.limits.visuals}
               bonus={snapshot?.bonus.visuals ?? 0}
