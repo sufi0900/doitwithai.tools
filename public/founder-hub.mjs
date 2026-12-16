@@ -7,6 +7,8 @@ const state = {
   wbCorePromise: null,
   wbLarge: null,
   wbLargePromise: null,
+  pinterest: null,
+  pinterestPromise: null,
   activeSubtab: "overview",
   sprintQuery: "",
   sprintCategory: "all",
@@ -102,6 +104,23 @@ function ensureCoreLoaded() {
       return null;
     });
   return state.corePromise;
+}
+
+function ensurePinterestLoaded() {
+  if (state.pinterest) return Promise.resolve(state.pinterest);
+  if (state.pinterestPromise) return state.pinterestPromise;
+  state.pinterestPromise = fetchJson("/founder-hub/pinterest-growth.json")
+    .then((data) => {
+      state.pinterest = data;
+      render();
+      return data;
+    })
+    .catch(() => {
+      state.pinterestPromise = null;
+      render();
+      return null;
+    });
+  return state.pinterestPromise;
 }
 
 function ensureWorkbookCoreLoaded() {
@@ -745,6 +764,178 @@ function renderHandbookTab(core) {
   return frag;
 }
 
+function renderPinterestTab() {
+  const frag = document.createDocumentFragment();
+
+  if (!state.pinterest) {
+    const loading = el("section", "fh-panel");
+    loading.append(
+      el("h3", undefined, "Pinterest Growth & Funnel Master Plan"),
+      el("p", "fh-muted", "Loading pinterest-growth.json…"),
+    );
+    frag.append(loading);
+    void ensurePinterestLoaded();
+    return frag;
+  }
+
+  const p = state.pinterest;
+
+  // Header & Golden Rule
+  const hero = el("section", "fh-panel");
+  const head = el("div", "fh-panel-head");
+  const hw = el("div");
+  hw.append(
+    el("h3", undefined, p.meta?.title || "Pinterest Growth & Funnel Master Plan"),
+    el("p", "fh-card-text", p.meta?.subtitle || ""),
+  );
+  const badges = el("div", "fh-badges");
+  badges.append(
+    pill(`Updated ${p.meta?.updatedAt || "2026-12-17"}`, "emerald"),
+    pill(p.meta?.status || "Active Master Plan", "brand"),
+  );
+  head.append(hw, badges);
+  hero.append(head);
+
+  if (p.meta?.productScope) {
+    const scopeP = el("p", "fh-card-text");
+    scopeP.append(el("strong", undefined, "Locked Product Scope: "), document.createTextNode(p.meta.productScope));
+    hero.append(scopeP);
+  }
+
+  if (p.goldenRule) {
+    const gr = el("article", "fh-card");
+    const grHead = el("div", "fh-card-head");
+    grHead.append(
+      el("h4", "fh-card-title", p.goldenRule.label || "Golden Rule"),
+      pill("Core Conversion Principle", "amber"),
+    );
+    gr.append(
+      grHead,
+      el("p", "fh-card-text", `"${p.goldenRule.quote || ""}"`),
+      el("p", "fh-muted", p.goldenRule.whyItMatters || ""),
+    );
+    hero.append(gr);
+  }
+  frag.append(hero);
+
+  // Baseline Audit
+  if (p.baselineAudit) {
+    const auditPanel = el("section", "fh-panel");
+    auditPanel.append(
+      el("h3", undefined, `Baseline Pinterest Audit (${p.baselineAudit.window || "Last 30 Days"})`),
+      el("p", "fh-muted", p.baselineAudit.profile || ""),
+      makeTable(
+        ["Metric", "Value", "Strategic Takeaway"],
+        (p.baselineAudit.metrics || []).map((m) => [m.label, m.value, m.note]),
+      ),
+    );
+    if (p.baselineAudit.rootCauses?.length) {
+      auditPanel.append(el("h4", "fh-card-title", "Root-Cause Diagnosis (Why 41.15k Views -> 6 Clicks)"));
+      const ul = el("ul", "fh-list");
+      for (const c of p.baselineAudit.rootCauses) ul.append(el("li", undefined, c));
+      auditPanel.append(ul);
+    }
+    frag.append(auditPanel);
+  }
+
+  // 2026-2027 Algorithm Research & Feed Guardrail
+  if (p.algorithmResearch2026?.length) {
+    const algoPanel = el("section", "fh-panel");
+    algoPanel.append(
+      el("h3", undefined, "2026–2027 Pinterest Algorithm & Platform Research"),
+      makeTable(
+        ["Algorithm Signal", "Verified Finding", "Execution Rule for doitwithai.tools"],
+        p.algorithmResearch2026.map((r) => [r.signal, r.finding, r.action]),
+      ),
+    );
+    if (p.feedAuditAndSaasGuardrail) {
+      algoPanel.append(el("h4", "fh-card-title", "Home Feed Audit & SaaS Anti-Clickbait Guardrail"));
+      const ul = el("ul", "fh-list");
+      for (const f of p.feedAuditAndSaasGuardrail.winningFeedFormats || []) ul.append(el("li", undefined, f));
+      algoPanel.append(ul);
+      const ruleP = el("p", "fh-card-text");
+      ruleP.append(
+        el("strong", undefined, "SaaS Funnel Guardrail: "),
+        document.createTextNode(p.feedAuditAndSaasGuardrail.saasAntiClickbaitRule || ""),
+      );
+      algoPanel.append(ruleP);
+    }
+    frag.append(algoPanel);
+  }
+
+  // 4-Audience Segmented Funnel
+  if (p.audienceFunnels?.length) {
+    const funnelPanel = el("section", "fh-panel");
+    funnelPanel.append(
+      el("h3", undefined, "4-Audience Segmented Pinterest Funnel"),
+      makeTable(
+        ["Audience Segment", "Share", "Primary Goal", "Winning Pin Angles", "Target Landing Pages"],
+        p.audienceFunnels.map((a) => [
+          `${a.segment} (${a.persona})`,
+          a.share,
+          a.goal,
+          a.angles,
+          a.destinations,
+        ]),
+      ),
+    );
+    frag.append(funnelPanel);
+  }
+
+  // 5 Keyword-Focused Boards & Production Guardrails
+  const opsPanel = el("section", "fh-panel");
+  opsPanel.append(
+    el("h3", undefined, "5 Keyword-Focused Boards & Production Guardrails"),
+    makeTable(
+      ["Board Name", "Segments", "Primary Keywords", "SEO Board Description"],
+      (p.boards || []).map((b) => [b.name, b.segments, b.keywords, b.description]),
+    ),
+  );
+  if (p.productionGuardrails?.length) {
+    opsPanel.append(el("h4", "fh-card-title", "Mandatory Pin Design, Copy & Multi-AI Standards"));
+    const ul = el("ul", "fh-list");
+    for (const g of p.productionGuardrails) ul.append(el("li", undefined, g));
+    opsPanel.append(ul);
+  }
+  frag.append(opsPanel);
+
+  // Studio Pro Prompt Blueprints (Reusable for future Studio Prompt Vault & AI)
+  if (p.studioProPromptBlueprints?.length) {
+    const promptPanel = el("section", "fh-panel");
+    promptPanel.append(
+      el("h3", undefined, "Studio Pro Prompt Blueprints (Ready for Studio Prompt Library & AI)"),
+      el("p", "fh-muted", "Extracted directly from this research so Pro users and Studio AI can generate high-CTR Pinterest funnels inside doitwithai.tools."),
+    );
+    for (const bp of p.studioProPromptBlueprints) {
+      const card = el("article", "fh-card");
+      const chead = el("div", "fh-card-head");
+      chead.append(el("h4", "fh-card-title", bp.title), pill(bp.id, "violet"));
+      card.append(chead, el("p", "fh-muted", bp.targetUse || ""));
+      const det = el("details", "fh-details");
+      det.open = true;
+      det.append(el("summary", undefined, "Prompt Blueprint"));
+      const dbody = el("div", "fh-details-body");
+      dbody.append(el("p", "fh-card-text", bp.promptText || ""));
+      const copyBtn = el("button", "fh-btn", "Copy Prompt");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", () => {
+        void navigator.clipboard?.writeText(bp.promptText || "");
+        copyBtn.textContent = "Copied ✓";
+        setTimeout(() => {
+          copyBtn.textContent = "Copy Prompt";
+        }, 1600);
+      });
+      dbody.append(copyBtn);
+      det.append(dbody);
+      card.append(det);
+      promptPanel.append(card);
+    }
+    frag.append(promptPanel);
+  }
+
+  return frag;
+}
+
 function render() {
   const root = document.getElementById(ROOT_ID);
   if (!root) return;
@@ -768,6 +959,7 @@ function render() {
     ["overview", "Overview & Dec 2026 Timeline"],
     ["flashbacks", "Flashbacks & Memories"],
     ["blueprints", "Blueprints & Ecosystem"],
+    ["pinterest", "Pinterest Growth & Funnel"],
     ["workbooks", "SEO & Keyword Workbooks"],
     ["handbook", "Architecture & Handbook"],
   ];
@@ -788,6 +980,7 @@ function render() {
   if (state.activeSubtab === "overview") shell.append(renderOverviewTab(state.core));
   else if (state.activeSubtab === "flashbacks") shell.append(renderFlashbacksTab(state.core));
   else if (state.activeSubtab === "blueprints") shell.append(renderBlueprintsTab(state.core));
+  else if (state.activeSubtab === "pinterest") shell.append(renderPinterestTab());
   else if (state.activeSubtab === "workbooks") shell.append(renderWorkbooksTab());
   else shell.append(renderHandbookTab(state.core));
 

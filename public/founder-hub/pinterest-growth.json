@@ -1,0 +1,182 @@
+{
+  "meta": {
+    "title": "Pinterest Growth, Algorithm Research & Multi-Audience Funnel Master Plan",
+    "subtitle": "Research-backed Pinterest distribution strategy, 4-audience funnel architecture, board taxonomy, visual/copy guardrails, and reusable Studio Pro prompt blueprints for doitwithai.tools.",
+    "updatedAt": "2026-12-17",
+    "status": "Active Master Plan",
+    "owner": "Founder & Multi-AI Growth Team",
+    "productScope": "Strictly AI SEO (Google + AEO/GEO), Authority Content Writer Studio, 3-in-1 SEO Workbenches, 100+ Free Browser & .ZIP Tools, and 650+ Prompt Library. (AI Website Builder permanently removed — never promote it.)"
+  },
+  "goldenRule": {
+    "label": "GOLDEN RULE · OUTBOUND CLICK ENGINE",
+    "quote": "Outbound clicks happen when the pin creates a utility gap—showing a crisp preview/framework while the full tool, checklist, or prompt pack lives on the exact linked landing page.",
+    "whyItMatters": "Self-contained pins (that give away 100% of the answer on the graphic) or pins with blank descriptions generate impressions and passive saves without clicks. Every pin must deliver immediate visual value while leaving a clear, compelling reason to click through to the exact doitwithai.tools destination page."
+  },
+  "baselineAudit": {
+    "window": "Nov 16, 2026 – Dec 16, 2026 (Last 30 Days)",
+    "profile": "pinterest.com/doitwithai/ (Do It With AI Tools | AI, SEO & Content)",
+    "metrics": [
+      {
+        "label": "Impressions (30d)",
+        "value": "41.15k",
+        "note": "Strong organic discovery despite 11 followers"
+      },
+      {
+        "label": "Total Audience",
+        "value": "33k",
+        "note": "Pinterest already distributes pins to non-followers"
+      },
+      {
+        "label": "Engagements / Saves",
+        "value": "835 / 24",
+        "note": "0.06% save rate — room to 5x with saveable checklists"
+      },
+      {
+        "label": "Outbound Clicks",
+        "value": "6",
+        "note": "0.015% CTR — primary bottleneck to fix"
+      },
+      {
+        "label": "Top Board Share",
+        "value": "76.7%",
+        "note": "AI in Everyday Life (31.56k) vs Pins by you (8.09k)"
+      }
+    ],
+    "rootCauses": [
+      "Blank Pin Descriptions: 5 of the top 8 pins (including #1 with 15,723 impressions and #3 with 3,417 impressions) had 'No Pin description' and no click CTA.",
+      "Topic-Audience Mismatch: Broad, relatable AI topics ('Student Life Transformed' 7,047 views; 'Future of Work' 1,251 views) drove 77% of reach, whereas deep code-level SEO edge cases (XML sitemap ampersand escaping, invalid JSON-LD dates, entity disambiguation) received minimal Pinterest discovery.",
+      "Homepage Dumping vs. Deep Linking: Pins must link to the exact /tools/*, /prompts, /studio, or SEO Hub article matching the promise on the graphic."
+    ]
+  },
+  "algorithmResearch2026": [
+    {
+      "signal": "Unified PinRec Model (2026)",
+      "finding": "Pinterest unified Search, Home Feed, and Related Pins under one recommendation model (PinRec). Mixed niche signals in a single board hurt distribution site-wide.",
+      "action": "Maintain 5 tightly scoped, keyword-named boards with zero off-topic mixing."
+    },
+    {
+      "signal": "2-Year / 16,000-Action User Memory",
+      "finding": "Pinterest Search now evaluates up to 16,000 user actions over a 2-year window (+390 bps saves). Ranking depends on account & board topical authority, not just single-pin keywords.",
+      "action": "Reinforce consistent topical clusters across boards, pin titles, descriptions, and on-image text overlays."
+    },
+    {
+      "signal": "AI-Image Penalty & 'AI Modified' Tuner",
+      "finding": "Pinterest rolled out 'AI modified' labels and a user feed tuner to reduce generative AI art, causing severe reach drops for generic AI-generated images.",
+      "action": "Use clean editorial typography, structured infographics, comparison matrices, and real doitwithai.tools UI snapshots instead of generic AI stock art."
+    },
+    {
+      "signal": "Fresh Pins & URL Spacing",
+      "finding": "Fresh visual designs posted steadily (3–5/day) outperform repins. Linking repeatedly to the same URL within 24 hours risks spam filtering.",
+      "action": "Publish 4 fresh pins/day (aligned to Buffer's 4 daily PKT slots) and space pins pointing to the same URL by at least 3–7 days with a brand-new visual design."
+    },
+    {
+      "signal": "Platform Scale & High-Intent Growth",
+      "finding": "Pinterest reached 661M monthly active users in Q3 2026 (+10% YoY, 57% Gen Z), with outbound clicks growing faster than user growth.",
+      "action": "Treat Pinterest as an evergreen visual search engine with a 1–3 month compounding horizon."
+    }
+  ],
+  "feedAuditAndSaasGuardrail": {
+    "winningFeedFormats": [
+      "Mega-List & Prompt Cheat Sheets ('60 ChatGPT Prompts', '7 AI Tools That Will Make You Better in 2027', '100 Claude Prompts')",
+      "Contrast & Comparison Cards ('Bad Prompt vs Good Prompt', 'Free vs Paid AI Tools')",
+      "Visual Frameworks & Roadmaps ('Anatomy of an AI Agent', '6 Levels of AI Prompting')",
+      "Outcome & 2027 Future-Year Hooks ('Affiliate Marketing in 2027', 'AI Search is Here', 'B2B SEO Writing')"
+    ],
+    "saasAntiClickbaitRule": "Pure 'make $12k/month' pins are built for ad-monetized blogs and bring low-intent browsers who bounce off a SaaS product. For doitwithai.tools, reframe outcome/income hooks around authority content, blogging monetization, and ranking on Google & ChatGPT in 2027 so every click comes from a real potential user of our Prompts, Free Tools, or Studio."
+  },
+  "audienceFunnels": [
+    {
+      "segment": "1. General AI & Prompt Seekers",
+      "persona": "Students, solo creators, freelancers, everyday AI users",
+      "share": "30%",
+      "goal": "High-volume reach, saves & brand discovery",
+      "angles": "60 SEO & Content Prompts (Copy-Paste); Bad Prompt vs Good Prompt; 7 Free AI Tools That Save 10 Hours/Week in 2027",
+      "destinations": "/prompts (650+ Curated Prompt Library), /tools"
+    },
+    {
+      "segment": "2. Bloggers & Online Income Builders",
+      "persona": "Bloggers, niche site owners, affiliate marketers, newsletter writers",
+      "share": "25%",
+      "goal": "Bridge income/outcome intent into Authority Content Studio",
+      "angles": "How to Earn Money Blogging in 2027 with Authority Content; Why Generic AI Blogs Fail in 2027; 1 Blog Post -> Infographics + 10 Social Posts",
+      "destinations": "SEO Hub Playbooks, /studio (AI Content Writer + Infographic Studio V5 + Social Pack)"
+    },
+    {
+      "segment": "3. DIY Site Owners & SEO Learners",
+      "persona": "Small business owners, indie founders, beginners learning SEO/AEO/GEO",
+      "share": "30%",
+      "goal": "Problem-to-instant-free-tool clicks & repeat visits",
+      "angles": "How to Rank on Google & ChatGPT in 2027 (5-Step Checklist); Is Your Site Invisible to ChatGPT?; 5-Minute On-Page Audit; Free Google Review QR Poster",
+      "destinations": "Specific /tools/* pages (On-Page Analyzer, AI Citation Checker, Keyword Research, Readability Improver, Local SEO QR, SWOT/Flywheel Builder)"
+    },
+    {
+      "segment": "4. Core SaaS Buyers & Agencies",
+      "persona": "Content marketers, freelance SEOs, agencies, SaaS founders",
+      "share": "15%",
+      "goal": "Free-plan signups & Starter ($9) / Pro ($19) / Agency ($49) upgrades",
+      "angles": "Free vs Paid SEO Stack in 2027 (Replace $150/mo Tools); 3-in-1 SEO Studio (On-Page + Technical + Off-Page); Download 90+ AI SEO Tools Offline (.ZIP); Start Free: 2 Authority Articles + 6 Visuals/Mo",
+      "destinations": "/studio, /pricing, Downloadable .ZIP Tools"
+    }
+  ],
+  "boards": [
+    {
+      "name": "Free AI Tools & Productivity Workflows",
+      "segments": "Segment 1 & 3",
+      "keywords": "free ai tools, ai productivity tools 2027, free seo tools, downloadable ai tools",
+      "description": "Discover 100+ free browser AI tools, SEO checkers, diagram builders, and productivity workflows for creators, bloggers, and businesses at doitwithai.tools."
+    },
+    {
+      "name": "AI Prompts for Blogging, SEO & Content",
+      "segments": "Segment 1 & 2",
+      "keywords": "chatgpt prompts for seo, blogging prompts, ai writing prompts, prompt engineering",
+      "description": "Copy-paste ChatGPT & AI prompt frameworks for keyword research, blog outlines, E-E-A-T editing, and AI search optimization from our 650+ Prompt Library."
+    },
+    {
+      "name": "Blogging Income & Authority Content (2027)",
+      "segments": "Segment 2 & 4",
+      "keywords": "make money blogging 2027, authority content strategy, ai content writer, blogging workflow",
+      "description": "Actionable guides on earning money through blogging in 2027 by publishing research-backed E-E-A-T authority content instead of generic AI articles."
+    },
+    {
+      "name": "SEO & AI Search (Google, ChatGPT & Perplexity)",
+      "segments": "Segment 3 & 4",
+      "keywords": "how to rank on google 2027, ai seo checklist, aeo geo optimization, chatgpt citations",
+      "description": "Simple, visual SEO checklists and AI Search (AEO/GEO) guides to help your website rank in Google, Google AI Overviews, ChatGPT, and Perplexity."
+    },
+    {
+      "name": "AI Content Studio & Marketing Infographics",
+      "segments": "Segment 2 & 4",
+      "keywords": "content marketing infographics, repurpose blog posts, seo studio, visual content frameworks",
+      "description": "Turn one authority article into crisp infographics, SWOT/flywheel diagrams, newsletters, and 10+ social posts inside Do It With AI Studio."
+    }
+  ],
+  "productionGuardrails": [
+    "Dimensions & Formats: 2:3 vertical (1000x1500px) for static infographics/cards; 9:16 vertical (1080x1920px, 10–15s) for motion demos.",
+    "Visual Craft & Brand Identity: Clean editorial/SaaS layouts, Brand Blue (#5271FF) accents, bold mobile-legible headlines (5–9 words), high contrast, zero generic AI-art stock photos.",
+    "Permanent Visual Content Rule: Never generate, upload, or use images of women in any pin, visual, ad, or marketing asset.",
+    "Mandatory Utility-Gap CTA Pill: Every pin graphic must include a bottom pill CTA stating the exact click reward (e.g., 'Run Free Check -> doitwithai.tools' or 'Copy All 100 Prompts -> doitwithai.tools').",
+    "Zero Blank Descriptions: Every pin requires a 45–80 char keyword-led Pin Title, a 250–400 char natural-keyword Pin Description with explicit CTA, accessible alt text, and a direct deep-link URL.",
+    "Posting Cadence: 4 fresh pins/day (aligned to Buffer's 4 daily slots), rotating across all 4 audience segments, with >=3–7 days spacing per destination URL.",
+    "Strict Niche Scope: Never reference or promote the removed AI Website Builder; keep all pins anchored to AI SEO, Authority Content Writer Studio, 100+ Free SEO Tools, and 650+ Prompts."
+  ],
+  "studioProPromptBlueprints": [
+    {
+      "id": "pin-utility-gap-generator",
+      "title": "High-CTR Pinterest Pin Concept & Utility-Gap Generator (Studio Pro Prompt)",
+      "targetUse": "For Studio Pro users & Studio AI to turn any blog post, tool page, or SaaS feature into 5 click-driving Pinterest pins.",
+      "promptText": "Act as a 2027 Pinterest SEO & SaaS Growth Strategist. Given the target URL, audience segment, and core offer below, generate 5 fresh Pinterest pin concepts that obey the Utility-Gap Rule (deliver a crisp visual framework/preview on the pin while keeping the full checklist, tool, or prompt pack on the landing page). Avoid generic AI-art descriptions—specify clean editorial typography, comparison cards, checklists, or UI-snippet layouts (never depict women). For each pin output: (1) Pin Format (2:3 Infographic / Bad-vs-Good Card / Checklist / 15s Motion Demo), (2) On-Image Headline (5–9 words, mobile-legible), (3) 3–5 Visual Preview Bullets, (4) Bottom CTA Pill, (5) SEO Pin Title (45–80 chars), (6) Keyword-Rich Pin Description (250–400 chars with natural CTA), (7) Alt Text, and (8) Recommended Board."
+    },
+    {
+      "id": "pin-4-segment-funnel-mapper",
+      "title": "4-Audience Pinterest Funnel Mapper for SaaS & Content Brands",
+      "targetUse": "For Studio Pro users & Studio AI to plan a balanced weekly Pinterest calendar without attracting low-intent clickbait traffic.",
+      "promptText": "Build a 7-day Pinterest publishing calendar (4 fresh pins/day, 28 pins total) using the 4-Audience SaaS Funnel split: 30% General AI/Prompt Seekers (saves & discovery), 25% Outcome/Income Builders (authority blogging & workflow bridge), 30% DIY Site Owners & Learners (problem -> instant free tool), and 15% Core SaaS Buyers (Free vs Paid comparison & Free Plan CTA). Enforce Pinterest PinRec rules: 1 tightly scoped board per topic, >=3–7 days spacing before reusing any destination URL, zero blank descriptions, and SaaS-aligned outcome hooks instead of ad-blog clickbait."
+    },
+    {
+      "id": "pin-ctr-rescue-auditor",
+      "title": "Pinterest High-Impressions / Low-Clicks Rescue Auditor",
+      "targetUse": "For Studio Pro users & Studio AI to diagnose why high-impression pins fail to generate outbound clicks and rewrite them.",
+      "promptText": "Audit these Pinterest pin metrics and descriptions. Identify which pins suffer from (1) blank or weak descriptions, (2) the self-contained pin trap (no utility gap to click), (3) overly technical/narrow framing that misses Pinterest search intent, or (4) homepage dumping instead of deep-linking. Rewrite the top 5 underperforming pins with fresh 2:3 visual hooks, utility-gap CTAs, natural 2027 search keywords, and exact deep-link landing pages."
+    }
+  ]
+}
