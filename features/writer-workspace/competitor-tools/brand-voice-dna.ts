@@ -204,8 +204,8 @@ export function inferPrimaryCtaFromLinks(
     archetypes?: BusinessArchetype[];
   }> = [
     { re: /\/(?:book[-_]?a?[-_]?consultation|book[-_]?call|consultation|schedule|appointment|free[-_]?assessment)\b/i, label: "Book a Consultation", intent: "consultation" },
-    { re: /\/(?:free[-_]?trial|start[-_]?free|get[-_]?started|signup|sign[-_]?up)\b/i, label: "Get Started", intent: "trial", archetypes: ["saas-product"] },
-    { re: /\/(?:demo|request[-_]?demo|book[-_]?demo)\b/i, label: "Request a Demo", intent: "demo", archetypes: ["saas-product"] },
+    { re: /\/(?:free[-_]?trial|start[-_]?free|get[-_]?started|signup|sign[-_]?up|studio|app|dashboard)\b/i, label: "Get Started", intent: "trial", archetypes: ["saas-product"] },
+    { re: /\/(?:demo|request[-_]?demo|book[-_]?demo|pricing)\b/i, label: "Explore Plans", intent: "demo", archetypes: ["saas-product"] },
     { re: /\/(?:shop|store|products|catalog)\b/i, label: "Explore Products", intent: "shop", archetypes: ["ecommerce"] },
     { re: /\/(?:newsletter|subscribe)\b/i, label: "Subscribe to Our Newsletter", intent: "newsletter", archetypes: ["publisher-media"] },
     { re: /\/(?:contact|contact[-_]?us|enquir|inquir|get[-_]?in[-_]?touch)\b/i, label: "Contact Our Team", intent: "contact" },
@@ -369,8 +369,8 @@ export function extractSiteEditorialDnaFromPages(params: {
 
   const hasDownloadableAssets = downloadableUrls.length > 0;
 
-  // Backfill primaryCtaUrl from sitemap/internal links if crawled pages yielded no linked CTA
-  let primaryCta = sortedCtas.find((c) => Boolean(c.targetUrl));
+  // Prefer primary conversion CTAs (trial/demo/consultation/contact) over secondary download utility links
+  let primaryCta = sortedCtas.find((c) => Boolean(c.targetUrl) && c.intent !== "download");
   if (!primaryCta && params.sitemapLinks?.length) {
     const inferred = inferPrimaryCtaFromLinks(params.sitemapLinks, businessArchetype);
     if (inferred) {
@@ -381,6 +381,9 @@ export function extractSiteEditorialDnaFromPages(params: {
       };
       sortedCtas.unshift(primaryCta);
     }
+  }
+  if (!primaryCta) {
+    primaryCta = sortedCtas.find((c) => Boolean(c.targetUrl));
   }
 
   return {

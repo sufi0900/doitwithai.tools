@@ -663,7 +663,13 @@ export function allocateRoleWeightedSectionBudgets(
   totalTargetWords: number,
 ): BlogSectionNode[] {
   if (!sections.length) return sections;
-  const weights = sections.map((sec, idx) => {
+  // Lock final closing section of >=3 sections to a crisp 150–170w wrap-up with zero H3 clutter,
+  // allocating the main body word budget cleanly across body sections 0..N-2.
+  const hasDedicatedClosing = sections.length >= 3;
+  const closingBudget = hasDedicatedClosing ? 160 : 0;
+  const bodySections = hasDedicatedClosing ? sections.slice(0, -1) : sections;
+
+  const weights = bodySections.map((sec, idx) => {
     const h = sec.h2Text.toLowerCase();
     if (
       /\b(what is|overview|why .* matters|meaning|definition)\b/i.test(h) &&
@@ -691,17 +697,26 @@ export function allocateRoleWeightedSectionBudgets(
     return 1.0 + Math.min(0.25, sec.subHeadings.length * 0.1);
   });
 
-  const sumWeights = weights.reduce((a, b) => a + b, 0) || sections.length;
-  // Reserve ~160 words for introduction + FAQ/takeaway wrapper
-  const bodyBudget = Math.max(sections.length * 220, totalTargetWords - 160);
+  const sumWeights = weights.reduce((a, b) => a + b, 0) || bodySections.length;
+  // Reserve ~160 words for introduction + closingBudget for dedicated final wrap-up
+  const bodyBudget = Math.max(bodySections.length * 220, totalTargetWords - 160 - closingBudget);
 
-  return sections.map((sec, idx) => ({
-    ...sec,
-    targetWordCount: Math.max(
-      140,
-      Math.min(780, Math.round((weights[idx] / sumWeights) * bodyBudget)),
-    ),
-  }));
+  return sections.map((sec, idx) => {
+    if (hasDedicatedClosing && idx === sections.length - 1) {
+      return {
+        ...sec,
+        subHeadings: [],
+        targetWordCount: closingBudget,
+      };
+    }
+    return {
+      ...sec,
+      targetWordCount: Math.max(
+        140,
+        Math.min(780, Math.round((weights[idx]! / sumWeights) * bodyBudget)),
+      ),
+    };
+  });
 }
 
 function tokenizeSemantic(text: string): string[] {

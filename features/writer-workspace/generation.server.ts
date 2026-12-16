@@ -738,10 +738,21 @@ export function createGenerationHandler(deps: Deps = {}) {
         data.operation === "section" && data.sectionAssetDirective
           ? `\nPractical Section Asset Requirement: ${data.sectionAssetDirective}`
           : "";
+      const isDraftingLastSection =
+        data.operation === "section" &&
+        data.outline.length >= 2 &&
+        data.priorSections.length >= data.outline.length - 1;
+      const effectiveSiteDnaSummary =
+        data.siteEditorialDnaSummary && data.operation === "section" && !isDraftingLastSection
+          ? data.siteEditorialDnaSummary
+              .split("\n")
+              .filter((line) => !/^\s*-\s*(?:Closing CTA Link|Observed Real Site CTAs)/i.test(line))
+              .join("\n")
+          : data.siteEditorialDnaSummary;
       const voiceHint = [
         data.websiteUrl && `Active workspace website: ${data.websiteUrl} (${data.brandName || "connected brand"}). Use only this website for internal links; do not substitute any site named in the brief.`,
         data.brandVoiceSummary && `Brand Voice DNA to match naturally: ${data.brandVoiceSummary}`,
-        data.siteEditorialDnaSummary && data.siteEditorialDnaSummary,
+        effectiveSiteDnaSummary && effectiveSiteDnaSummary,
       ].filter(Boolean).map((line) => `\n${line}`).join("");
       const factLedgerHint = data.factLedgerSummary
         ? `\n${data.factLedgerSummary}`
@@ -781,10 +792,6 @@ export function createGenerationHandler(deps: Deps = {}) {
         data.operation === "plan"
           ? `\nSCOPE-FIRST ARTICLE BUDGET (MANDATORY): Design a complete, self-contained outline sized specifically for ${data.tierWordsMin ?? Math.max(800, Math.round(data.targetWords * 0.85))}–${data.tierWordsMax ?? data.targetWords} words (soft ceiling ${data.tierWordsSoftCeiling ?? (data.tierWordsMax ?? data.targetWords) + 150} words). Output between ${Math.min(3, effectiveMaxSections)} and ${effectiveMaxSections} focused H2 sections (NEVER exceed ${effectiveMaxSections} H2s; at most ${effectiveMaxH3} H3 subheadings per section so every heading gets real prose depth and never produces stacked empty H3s). Make the final H2 a topic-specific closing heading (e.g., "Next Steps for [Topic]" — NEVER generic "Conclusion & Key Takeaways").`
           : "";
-      const isDraftingLastSection =
-        data.operation === "section" &&
-        data.outline.length >= 2 &&
-        data.priorSections.length >= data.outline.length - 1;
       const sectionPacingHint =
         data.operation === "section" && data.section?.words
           ? (() => {
@@ -905,7 +912,9 @@ export function createGenerationHandler(deps: Deps = {}) {
             : data.operation === "plan"
               ? 3500
               : data.operation === "section"
-                ? 4200
+                ? isDraftingLastSection
+                  ? 900
+                  : 4200
                 : data.operation === "enrichment"
                   ? 2200
                   : 2600,

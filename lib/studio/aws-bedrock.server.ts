@@ -144,7 +144,7 @@ export async function runStudioBedrockJsonCascade<T>(
   const region = getStudioBedrockRegion();
   const isEditorial = Boolean(params.isEditorial);
   const models = getStudioBedrockModels(isEditorial);
-  const maxTokens = Math.min(Math.max(params.maxTokens || 2600, 256), 5120);
+  const requestedMaxTokens = Math.max(params.maxTokens || 2600, 256);
   const temperature = Math.min(
     Math.max(params.temperature ?? (isEditorial ? 0.58 : 0.35), 0),
     1,
@@ -184,6 +184,9 @@ export async function runStudioBedrockJsonCascade<T>(
         const endpoint = `https://bedrock-runtime.${region}.amazonaws.com/model/${encodeURIComponent(
           modelId,
         )}/converse`;
+
+        const modelMaxTokensCap = /nova-2|claude/i.test(modelId) ? 8192 : 5120;
+        const maxTokens = Math.min(requestedMaxTokens, modelMaxTokensCap);
 
         const response = await fetch(endpoint, {
           method: "POST",
@@ -243,6 +246,17 @@ export async function runStudioBedrockJsonCascade<T>(
           );
 
           if (response.status === 401 || response.status === 403) {
+            const isModelSpecificAccessDenied =
+              response.status === 403 &&
+              /access to the model|model.*not.*enabled|use case details|not authorized.*invokemodel/i.test(
+                errBody,
+              );
+            if (isModelSpecificAccessDenied) {
+              // Model-specific entitlement denial: cool down ONLY this model so other
+              // enabled Bedrock models on the same key can still serve the request.
+              void markModelCooldown("bedrock", modelId, errorCode, 300);
+              continue;
+            }
             void markModelCooldown("bedrock", "__auth__", errorCode, 180);
             for (const m of models) {
               void markModelCooldown("bedrock", m, errorCode, 180);

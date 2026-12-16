@@ -417,6 +417,23 @@ export function lintSectionMarkdown(
     let trimmed = block.trim();
     if (!trimmed) continue;
 
+    // Global safety: unwrap any oversized paragraph accidentally prefixed with ### / ####
+    // (>110 chars or multi-sentence prose wrapped as a heading) into a normal paragraph.
+    const h34Match = trimmed.match(/^#{3,4}\s+(.+)$/);
+    if (h34Match) {
+      const headingBody = h34Match[1]!.trim();
+      const looksLikeParagraph =
+        headingBody.length > 110 || /[.!?]\s+[A-Z0-9]/.test(headingBody);
+      if (options.isLastSection || looksLikeParagraph) {
+        trimmed = headingBody;
+        fixes.push(
+          options.isLastSection
+            ? "Unwrapped H3/H4 heading inside closing section into prose"
+            : "Unwrapped paragraph-length H3/H4 heading into normal prose",
+        );
+      }
+    }
+
     // Strip any unsolicited Editorial Note disclaimer line in closing sections
     if (
       options.isLastSection &&
@@ -427,6 +444,7 @@ export function lintSectionMarkdown(
     }
 
     // In closing sections, prevent bold mini-headings (`**Application Processing Timeline** The...`)
+    // and bare standalone unlinked CTA label fragments (e.g. `Download & Embed 90+ Tools (.ZIP)`)
     if (options.isLastSection) {
       const strippedBoldHeader = trimmed.replace(
         /^\*\*([^*]{4,68})\*\*:?\s+(?=[A-Z0-9])/,
@@ -462,6 +480,24 @@ export function lintSectionMarkdown(
     nonDisclaimerQuoteCount++;
     prevWasQuote = true;
     fixedBlocks.push(trimmed);
+  }
+  // Drop bare standalone unlinked CTA orphan lines at the end of a section
+  // (e.g. a trailing `Download & Embed 90+ Tools (.ZIP)` with no sentence punctuation and no Markdown link)
+  if (fixedBlocks.length >= 2) {
+    const tail = fixedBlocks[fixedBlocks.length - 1]!.trim();
+    if (
+      tail.length >= 4 &&
+      tail.length <= 72 &&
+      !tail.includes("\n") &&
+      !/^#{1,6}\s/.test(tail) &&
+      !/^[-*+\d]/.test(tail) &&
+      !/^\|/.test(tail) &&
+      !/\[[^\]]+\]\(https?:\/\/[^)]+\)/.test(tail) &&
+      !/[.!?]$/.test(tail)
+    ) {
+      fixedBlocks.pop();
+      fixes.push("Removed bare standalone unlinked CTA orphan line");
+    }
   }
   md = fixedBlocks.join("\n\n");
 

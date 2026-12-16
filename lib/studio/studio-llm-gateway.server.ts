@@ -216,6 +216,8 @@ export function getStudioRuntimeDiagnostics() {
   const unlimitedTesting = isStudioUnlimitedTesting();
   const bedrockIsPrimary =
     bedrockKeys.length > 0 && bedrockPriority === "primary";
+  const bedrockEditorialCascade = getStudioBedrockModels(true);
+  const bedrockFastCascade = getStudioBedrockModels(false);
   return {
     unlimitedTesting,
     studioAiConfigured:
@@ -230,8 +232,16 @@ export function getStudioRuntimeDiagnostics() {
     groqKeyCount: groqKeys.length,
     openRouterKeyCount: openRouterKeys.length,
     primaryModel: bedrockIsPrimary
-      ? getStudioBedrockModels(true)[0] || STUDIO_BEDROCK_EDITORIAL_CASCADE[0]
+      ? bedrockEditorialCascade[0] || STUDIO_BEDROCK_EDITORIAL_CASCADE[0]
       : getPreferredStudioGeminiModel(),
+    editorialModel: bedrockIsPrimary
+      ? bedrockEditorialCascade[0] || STUDIO_BEDROCK_EDITORIAL_CASCADE[0]
+      : STUDIO_EDITORIAL_MODEL_CASCADE[0],
+    fastModel: bedrockIsPrimary
+      ? bedrockFastCascade[0] || STUDIO_BEDROCK_FAST_CASCADE[0]
+      : getPreferredStudioGeminiModel(),
+    bedrockEditorialCascade,
+    bedrockFastCascade,
     providerLabel: bedrockIsPrimary
       ? "Dedicated Studio AWS Bedrock Gateway (Primary)"
       : geminiKeys.length > 0
@@ -1581,6 +1591,7 @@ export async function generateStudioStructured<T extends z.ZodType>(options: {
   schemaName: string;
   systemPrompt: string;
   userPrompt: string;
+  profile?: "editorial" | "fast";
   maxOutputTokens?: number;
   temperature?: number;
   timeoutMs?: number;
@@ -1601,6 +1612,7 @@ export async function generateStudioStructured<T extends z.ZodType>(options: {
       },
     },
     {
+      profile: options.profile ?? "fast",
       timeout: options.timeoutMs ?? 38_000,
       temperature: options.temperature ?? 0.35,
       deadline: options.deadline,

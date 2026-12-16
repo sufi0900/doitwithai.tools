@@ -45,8 +45,10 @@ import {
   repairGenericAnchorsAndEnumLeaks,
 } from "./markdown-linter";
 import { blankProject, patchWorkspace } from "./model";
+import { allocateRoleWeightedSectionBudgets } from "./niche-policies";
 import { requestSchema } from "./generation.server";
 import { generationContext } from "./writer-pipeline";
+import { getStudioRuntimeDiagnostics } from "@/lib/studio/studio-llm-gateway.server";
 
 function makeSection(overrides: Partial<BlogSectionNode> = {}): BlogSectionNode {
   return {
@@ -594,4 +596,66 @@ test("Enrichment request payload passes requestSchema validation even on oversiz
     priorSections: [],
   });
   assert.equal(parsed.success, true, parsed.success ? "" : JSON.stringify(parsed.error.issues));
+});
+
+test("Conclusion budget lock, paragraph-length H3 unwrapper, orphan CTA removal, and two-lane Bedrock diagnostics", () => {
+  // 1. allocateRoleWeightedSectionBudgets locks closing section to 160w & empty subHeadings
+  const sections = Array.from({ length: 5 }, (_, idx) =>
+    makeSection({
+      id: `s-${idx + 1}`,
+      orderIndex: idx,
+      h2Text: idx === 4 ? "Next Steps for Scaling Your CTR Optimization" : `Body Section ${idx + 1}`,
+      subHeadings: [{ id: `sub-${idx}`, h3Text: "Subtopic", bodyMarkdown: "", keyPoints: [] }],
+    }),
+  );
+  const weighted = allocateRoleWeightedSectionBudgets(sections, 2500);
+  assert.equal(weighted[4]!.targetWordCount, 160);
+  assert.deepEqual(weighted[4]!.subHeadings, []);
+  assert.ok(weighted[1]!.targetWordCount >= 350);
+
+  // 2. lintSectionMarkdown unwraps paragraph-length H3 headings and drops orphan unlinked CTA lines
+  const buggyClosing = [
+    "### When a page’s CTR stalls despite solid content, the bottleneck is often structural—how the page interacts with SERP dynamics and AI-generated elements. Scaling CTR optimization isn’t about incremental tweaks anymore.",
+    "",
+    "Build a consistent workflow and review progress every 28 days.",
+    "",
+    "Download & Embed 90+ Tools (.ZIP)",
+  ].join("\n");
+  const cleanedClosing = lintSectionMarkdown(buggyClosing, { isLastSection: true });
+  assert.equal(cleanedClosing.markdown.includes("### "), false);
+  assert.ok(cleanedClosing.markdown.includes("When a page’s CTR stalls despite solid content"));
+  assert.equal(cleanedClosing.markdown.includes("Download & Embed 90+ Tools (.ZIP)"), false);
+
+  // Even inside a body section, a >110-char multi-sentence H3 paragraph is unwrapped to prose
+  const buggyBody =
+    "### Real Heading\n\n### This is a full multi-sentence paragraph that accidentally got prefixed with three hashes. It must be unwrapped into normal prose automatically.";
+  const cleanedBody = lintSectionMarkdown(buggyBody, { isLastSection: false });
+  assert.ok(cleanedBody.markdown.includes("### Real Heading"));
+  assert.equal(cleanedBody.markdown.includes("### This is a full multi-sentence"), false);
+  assert.ok(cleanedBody.markdown.includes("This is a full multi-sentence paragraph"));
+
+  // 3. SiteEditorialDna prefers primary SaaS /studio CTA over secondary .ZIP download links
+  const saasDna = extractSiteEditorialDnaFromPages({
+    sourceDomain: "doitwithai.tools",
+    pages: [
+      {
+        url: "https://doitwithai.tools/",
+        pageRole: "homepage",
+        title: "Do It With AI Tools — SaaS SEO & Content Studio",
+        headings: ["AI SEO & Content Workspace", "Start Free Trial in Studio"],
+        paragraphs: ["All-in-one SaaS platform for SEO workflows, brand voice, and automated publishing."],
+        links: [
+          { text: "Download & Embed 90+ Tools (.ZIP)", href: "https://doitwithai.tools/tools/downloadable-ai-tools" },
+          { text: "Start Free in Studio", href: "https://doitwithai.tools/studio" },
+        ],
+      },
+    ],
+  });
+  assert.equal(saasDna.primaryCtaUrl, "https://doitwithai.tools/studio");
+
+  // 4. Two-lane Bedrock runtime diagnostics & pricing accuracy (Nova 2 Lite + Claude Haiku)
+  const diag = getStudioRuntimeDiagnostics();
+  assert.equal(diag.bedrockEditorialCascade[0], "us.amazon.nova-2-lite-v1:0");
+  assert.equal(diag.bedrockFastCascade[0], "us.amazon.nova-2-lite-v1:0");
+  assert.equal(estimateLlmUsdMicros("bedrock", "us.anthropic.claude-haiku-4-5-20251001-v1:0", 1_000_000, 1_000_000), 6_000_000);
 });
