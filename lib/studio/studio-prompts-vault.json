@@ -438,5 +438,205 @@
     "hubUrl": "/studio/technical",
     "toolName": "Technical SEO",
     "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-onpage-004",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "What Changes in Content Structure for AI Overviews (AEO/GEO) vs. Traditional SEO?",
+    "prompt": "Explain what actually changes in article structure when optimizing to be cited inside Google AI Overviews, ChatGPT, and Perplexity—covering self-contained answer passages, declarative sentences, question-led headings, and original proof. Show how to apply this to my connected website.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page SEO",
+    "toolHref": "/studio/on-page"
+  },
+  {
+    "id": "studio-onpage-005",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Write 50-Word Self-Contained Answer Blocks That Earn AI Citations",
+    "prompt": "Teach me the formula for writing crisp 40-to-55-word self-contained answer blocks right below key H2 headings so both readers and AI answer engines can extract them cleanly. Draft 3 example answer blocks for my website's core niche topics.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Content Writer",
+    "toolHref": "/studio/writer"
+  },
+  {
+    "id": "studio-onpage-006",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Eliminate AI Throat-Clearing & Generic Clichés from Blog Introductions",
+    "prompt": "Show me how to spot and cut weak 'throat-clearing' openings and repetitive AI phrasing from blog intros, and replace them with a decision-first or problem-first hook in under 90 words. Give a before-and-after example tailored to my niche.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Content Writer",
+    "toolHref": "/studio/writer"
+  },
+  {
+    "id": "studio-onpage-007",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Write Tight Conclusions & Closing-Only CTAs That Convert Without Feeling Pushy",
+    "prompt": "Explain why bloated conclusions and premature mid-article sales pitches hurt reader trust and engagement. Give me a clear rule for keeping conclusions concise (around 8-10% of article length) with one natural, relevant closing CTA tailored to my connected brand.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Content Writer",
+    "toolHref": "/studio/writer"
+  },
+  {
+    "id": "studio-onpage-008",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Readability & Scannability Audit: Fix Walls of Text, Weak Adverbs & Passive Voice",
+    "prompt": "What are the highest-leverage readability improvements (sentence length variety, paragraph caps, active voice, cutting weakeners, and clean H3 rhythm) that keep readers scrolling longer? Outline a quick editing pass I can run on my saved articles.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Readability Checker",
+    "toolHref": "/tools/readability-checker"
+  },
+  {
+    "id": "studio-onpage-009",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "When Should a Sub-Topic Be an H3, a Comparison Table, or Its Own Page?",
+    "prompt": "Give me a practical editorial decision rule for choosing when a supporting sub-topic belongs inside an existing article as an H3 section, a scannable comparison table, an FAQ entry, or a separate dedicated spoke page.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Content Writer",
+    "toolHref": "/studio/writer"
+  },
+  {
+    "id": "studio-onpage-010",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Upgrade Existing Articles with First-Hand E-E-A-T Proof & Specifics",
+    "prompt": "Explain how to replace vague claims ('many users', 'faster results', 'significant growth') with bounded specifics, worked examples, and first-hand proof slots that demonstrate real E-E-A-T. Suggest 5 concrete proof ideas my connected brand can add to articles.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page SEO",
+    "toolHref": "/studio/on-page"
+  },
+  {
+    "id": "studio-onpage-011",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Craft Clean, Evergreen SEO URL Slugs Without Future-Breaking Dates",
+    "prompt": "Review the best practices for SEO-friendly URL slugs (short, lowercase, hyphen-separated, primary-keyword focused, no stop-word clutter or hardcoded years) and suggest clean slug templates for my connected website's main content categories.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page SEO",
+    "toolHref": "/studio/on-page"
+  },
+  {
+    "id": "studio-onpage-012",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Turn 'People Also Ask' Questions into High-Impact FAQ Sections",
+    "prompt": "Show me how to select the 5 to 6 highest-value People Also Ask questions for a target topic and answer each in 40 to 60 crisp words so they strengthen topical depth without repeating H2 sections. Apply this to my site's main topic.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Content Writer",
+    "toolHref": "/studio/writer"
+  },
+  {
+    "id": "studio-onpage-013",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Outbound Linking Rules: Cite Authority Sources Without Leaking Rankings",
+    "prompt": "Explain how linking out to credible, non-competing primary sources (official documentation, studies, standards) strengthens editorial trust, how to choose natural anchor text, and when to use standard links versus nofollow or sponsored attributes.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Internal Link Opportunity Finder",
+    "toolHref": "/tools/internal-link-opportunity-finder"
+  },
+  {
+    "id": "studio-tech-004",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Resolve 'Duplicate, Google Chose Different Canonical Than User' Errors",
+    "prompt": "Explain why Google ignores a declared canonical tag and selects a different URL instead (internal link conflicts, near-duplicate pages, HTTP/HTTPS or trailing-slash mismatches, parameter URLs), and give me a step-by-step troubleshooting checklist.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-005",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Audit robots.txt Without Accidentally Blocking CSS, JS, or Key Pages",
+    "prompt": "Walk me through the difference between 'Blocked by robots.txt' and 'Indexed, though blocked by robots.txt', explain why robots.txt is not a reliable de-indexing tool, and share a safe robots.txt checklist for my connected website.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-006",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Core Web Vitals (LCP, INP, CLS): Fix High-Impact Bottlenecks First",
+    "prompt": "Break down the three Core Web Vitals metrics (Largest Contentful Paint, Interaction to Next Paint, and Cumulative Layout Shift) in plain English, and prioritize the top 5 practical fixes that improve mobile load speed and user experience fastest.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-007",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Build a Connected @graph JSON-LD Schema Blueprint for My Site",
+    "prompt": "Explain why connecting Organization, WebSite, WebPage, Article, and BreadcrumbList entities via @id inside a single JSON-LD @graph helps search engines and AI systems disambiguate a brand. Outline the exact @graph structure for my connected website.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Schema Markup Generator",
+    "toolHref": "/tools/schema-markup-generator"
+  },
+  {
+    "id": "studio-tech-008",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Stop Parameter URLs (?utm_, ?sort=, ?ref=) from Creating Index Bloat",
+    "prompt": "How do tracking and filter query parameters (?utm_, ?fbclid=, ?ref=, ?sort=, pagination) create duplicate URLs and dilute crawl efficiency? Give me a clean canonical + internal linking + sitemap hygiene checklist to keep my index clean.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-009",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "301 vs. 302 vs. 308 Redirects & Eliminating Redirect Chains Safely",
+    "prompt": "Explain when to use 301/308 permanent redirects versus 302/307 temporary redirects, why multi-hop redirect chains hurt crawl speed and link equity, and how to plan a zero-traffic-loss URL cleanup or site migration.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-010",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "XML Sitemap Hygiene: What Belongs Inside vs. What Must Be Excluded",
+    "prompt": "Explain the strict quality rules for an XML sitemap (only 200-OK, indexable, canonical URLs; no 404s, redirects, or noindex pages; accurate lastmod timestamps) and how to audit my connected website's sitemap structure.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-011",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Fix Click-Depth & Orphan Pages with a Flat Site Architecture",
+    "prompt": "Explain the 3-click depth rule, how orphan pages lose crawl priority and internal authority, and how to design clean hub navigation, breadcrumbs, and contextual links so every priority page on my website is easy to discover.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Internal Link Opportunity Finder",
+    "toolHref": "/tools/internal-link-opportunity-finder"
+  },
+  {
+    "id": "studio-tech-012",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "JavaScript Rendering & SSR/SSG: Ensure Google & AI Crawlers See Full Content",
+    "prompt": "How do client-side JavaScript rendering, lazy-loaded text, and hidden tabs affect Googlebot and AI search crawlers? Give me a practical checklist to verify that my headings, body copy, links, and schema appear cleanly in initial HTML.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-013",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Handle 404 vs. 410 Status Codes & Prune Soft-404 Pages Cleanly",
+    "prompt": "Explain when to return a 404, a 410 Gone, or a 301 redirect when retiring old pages—and how to spot and fix soft-404 errors that confuse search engines and waste crawl budget.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
   }
 ]
