@@ -238,5 +238,205 @@
     "hubUrl": "/studio/planner",
     "toolName": "Editorial Planner",
     "toolHref": "/studio/planner"
+  },
+  {
+    "id": "studio-kw-004",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "Does Keyword Volume Still Matter in 2026 or Is Search Intent Everything?",
+    "prompt": "Explain how modern SEO balances search volume against search intent and reader task completion—especially when AI Overviews answer generic definitions. Show how I should prioritize intent-first keywords for my connected website.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Search Intent Checker",
+    "toolHref": "/tools/search-intent-checker"
+  },
+  {
+    "id": "studio-kw-005",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Create vs. Update vs. Hold: Map Keyword Clusters to Existing Pages",
+    "prompt": "Using my connected website's saved articles and tracked keywords, give me a clear Create vs. Update vs. Hold decision framework so I know when to publish a new page, when to expand an existing article, and when to hold a keyword to avoid cannibalization.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Clustering Tool",
+    "toolHref": "/tools/keyword-clustering-tool"
+  },
+  {
+    "id": "studio-kw-006",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "Decode Mixed or Unclear Search Intent Before Picking a Page Format",
+    "prompt": "How do I classify a keyword with mixed or ambiguous search intent (Informational, Navigational, Commercial Investigation, Transactional) and decide whether it needs a guide, comparison page, free tool, or landing page? Give concrete examples for my niche.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Search Intent Checker",
+    "toolHref": "/tools/search-intent-checker"
+  },
+  {
+    "id": "studio-kw-007",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Map a Full Customer Journey Keyword Funnel (TOFU to BOFU)",
+    "prompt": "Build a balanced customer-journey keyword map for my connected website covering Awareness (problem-focused), Consideration (comparisons & alternatives), and Decision (pricing, templates, and service/product queries), with 4 to 5 topic ideas per stage.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-kw-008",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Mine Zero-Volume & Real Customer Questions Competitors Overlook",
+    "prompt": "Traditional keyword tools often show zero search volume for high-converting niche questions. Show me how to mine customer objections, sales calls, Reddit/Quora threads, and internal site searches to uncover 12 specific long-tail topics for my connected brand.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-kw-009",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "Spot Search Intent Shifts When a SERP Turns Commercial or AI-Heavy",
+    "prompt": "How can I tell when Google's search intent for a keyword has shifted over time (for example, from how-to blogs to interactive tools, forums, or AI Overviews)? Give me a fast SERP audit checklist and explain how to adapt my page format.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Search Intent Checker",
+    "toolHref": "/tools/search-intent-checker"
+  },
+  {
+    "id": "studio-kw-010",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Build a 90-Day Seasonal Keyword & Content Lead-Time Calendar",
+    "prompt": "Identify seasonal trends, annual events, and recurring buyer cycles relevant to my connected website's niche, and outline a 90-day early publishing schedule so my pages get indexed and rank before peak search demand arrives.",
+    "hubUrl": "/studio/planner",
+    "toolName": "Editorial Planner",
+    "toolHref": "/studio/planner"
+  },
+  {
+    "id": "studio-kw-011",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Run a Competitor Keyword Gap Strategy Without Copying Weak Posts",
+    "prompt": "Walk me through how to run a competitor keyword gap analysis that filters out low-value vanity traffic and isolates topics where my connected website can win through stronger first-hand proof, clearer structure, or better tools.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-kw-012",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "Choose One Primary Keyword vs. Supporting Secondary & Entity Terms",
+    "prompt": "What is the right way to pick a single primary keyword for an article while weaving in secondary synonyms and semantic entities naturally—without keyword stuffing? Give a worked example tailored to my website's niche.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Content Writer",
+    "toolHref": "/studio/writer"
+  },
+  {
+    "id": "studio-kw-013",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Design a Topical Authority Map for My Core Niche Pillar",
+    "prompt": "Using my connected website's Brand DNA and core offer, design a structured topical authority map with 1 flagship pillar page and 8 supporting spoke articles, explaining the exact search intent and internal link relationship for each spoke.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Topical Map Generator",
+    "toolHref": "/tools/topical-map-generator"
+  },
+  {
+    "id": "studio-gsc-004",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "High Impressions & Dead CTR at Position 6–9: Rewrite Title or Push Rank?",
+    "prompt": "When a page gets high impressions in Google Search Console with a very low CTR at positions 6 to 9, should I rewrite the meta title first or improve content depth and internal links to climb into the top 3? Give me a clear decision rule.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page SEO",
+    "toolHref": "/studio/on-page"
+  },
+  {
+    "id": "studio-gsc-005",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Why Did My GSC Impressions Drop While Clicks Stayed Flat & Position Improved?",
+    "prompt": "Explain the classic Google Search Console paradox where total impressions fall sharply while clicks remain steady and average position actually improves. Walk through how to verify whether this is healthy de-noising, tracking changes, or a real visibility loss.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-006",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "AI Overviews vs. Weak Snippets: Diagnose Why Clicks Are Falling",
+    "prompt": "How can I tell in Google Search Console whether a CTR drop is caused by Google AI Overviews and zero-click answers versus an unappealing meta title or mismatched search intent? Outline the exact adaptation strategy for each case.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page SEO",
+    "toolHref": "/studio/on-page"
+  },
+  {
+    "id": "studio-gsc-007",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "What Is a Realistic Good CTR Benchmark by Ranking Position in 2026?",
+    "prompt": "Give me realistic 2026 organic CTR benchmarks across positions 1 through 10 for both standard SERPs and SERPs with AI Overviews or heavy ads, and explain how to benchmark my own pages against their true click potential.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-008",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Find & Fix Keyword Cannibalization Using Google Search Console",
+    "prompt": "Show me the exact step-by-step Google Search Console filter workflow to detect when two or more URLs on my site are splitting impressions for the same query, and give me a merge-vs-redirect-vs-differentiate checklist.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page SEO",
+    "toolHref": "/studio/on-page"
+  },
+  {
+    "id": "studio-gsc-009",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Turn Surprise GSC Queries Into New H2 Sections & FAQ Wins",
+    "prompt": "Walk me through how to mine Google Search Console for queries where my page already earns impressions even though those exact questions aren't answered clearly on the page yet—and how to turn them into high-converting H2 sections and FAQs.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Content Writer",
+    "toolHref": "/studio/writer"
+  },
+  {
+    "id": "studio-gsc-010",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Separate Branded vs. Non-Branded Queries in GSC to Measure Real SEO Growth",
+    "prompt": "Explain why mixing branded and non-branded queries in Google Search Console hides real SEO performance, how to set up regex filters to separate them, and what healthy non-branded growth looks like for my site.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-gsc-011",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Run a 15-Minute Weekly Google Search Console Routine for My Website",
+    "prompt": "Design a focused 15-minute weekly Google Search Console check-in checklist (rising queries, decaying pages, CTR anomalies, and indexing alerts) tailored to my connected website so I spend time on actions that actually grow traffic.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-012",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Spot Content Decay Early Using 28-Day vs. 3-Month GSC Comparisons",
+    "prompt": "How should I compare 28-day vs. previous-period and year-over-year data in Google Search Console to catch decaying articles early before they drop off page 1? Include a fast triage checklist for refreshing decaying posts.",
+    "hubUrl": "/studio/planner",
+    "toolName": "Editorial Planner",
+    "toolHref": "/studio/planner"
+  },
+  {
+    "id": "studio-gsc-013",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Diagnose Mobile vs. Desktop CTR & Position Gaps in GSC",
+    "prompt": "When a page performs noticeably worse on mobile than desktop in Google Search Console, what are the top root causes (title truncation, above-the-fold layout shift, slow LCP, or intrusive banners) and how should I audit them first?",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
   }
 ]
