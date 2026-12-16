@@ -494,6 +494,9 @@ export function estimateLlmUsdMicros(
     if (m.includes("nova-micro")) {
       inRate = 0.035;
       outRate = 0.14;
+    } else if (m.includes("nova-2-lite")) {
+      inRate = 0.33;
+      outRate = 2.75;
     } else if (m.includes("nova-lite")) {
       inRate = 0.06;
       outRate = 0.24;

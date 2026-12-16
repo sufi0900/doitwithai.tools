@@ -179,24 +179,50 @@ export function deriveDescriptiveAnchorFromUrl(rawUrl: string): string {
   }
 }
 
+const MONTHS_RE =
+  /\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/gi;
+const ACRONYM_CASE_RE =
+  /\b(ai|seo|aeo|geo|gsc|api|url|cms|pdf|docx|pr|ielts|pte|vetassess|anzsco|ens|gst|gte|irs|ato|hmrc|uk|us|eu|nz)\b/gi;
+
+/**
+ * Cleans raw lowercase URL-slug anchors like `[student visa evidence levels update march 2026]`
+ * into natural English prose (`student visa evidence levels March 2026 update`).
+ */
+export function cleanSlugStyleAnchorText(anchor: string): string {
+  const trimmed = (anchor || "").trim();
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  // Only normalize if anchor looks like a raw all-lowercase multi-word URL slug (>= 4 words)
+  if (words.length < 4 || trimmed !== trimmed.toLowerCase()) return trimmed;
+
+  const out = trimmed
+    .replace(/\bupdate\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(20\d{2})\b/i, "$1 $2 update")
+    .replace(/\bguide\s+(20\d{2})\b/i, "$1 guide")
+    .replace(MONTHS_RE, (m) => m[0]!.toUpperCase() + m.slice(1).toLowerCase())
+    .replace(ACRONYM_CASE_RE, (m) => m.toUpperCase());
+
+  return out;
+}
+
 /**
  * Repairs SEO-hostile generic anchors (`[here](url)`, `[click here](url)`, `[official_authority](url)`)
- * into descriptive anchors derived from the destination URL, and strips leaked `snake_case` role enums.
+ * into descriptive anchors derived from the destination URL, cleans raw lowercase slug anchors,
+ * and strips leaked `snake_case` role enums.
  */
 export function repairGenericAnchorsAndEnumLeaks(markdown: string): string {
   if (!markdown) return markdown;
   let out = markdown.replace(
-    /\[([^\]\n]{1,80})\]\((https?:\/\/[^)\s]+)\)/g,
+    /\[([^\]\n]{1,100})\]\((https?:\/\/[^)\s]+)\)/g,
     (full, anchor: string, url: string) => {
       const cleanAnchor = anchor.trim();
       if (GENERIC_ANCHOR_RE.test(cleanAnchor)) {
-        return `[${deriveDescriptiveAnchorFromUrl(url)}](${url})`;
+        return `[${cleanSlugStyleAnchorText(deriveDescriptiveAnchorFromUrl(url))}](${url})`;
       }
       if (INTERNAL_ROLE_ENUM_RE.test(cleanAnchor)) {
         INTERNAL_ROLE_ENUM_RE.lastIndex = 0;
-        return `[${deriveDescriptiveAnchorFromUrl(url)}](${url})`;
+        return `[${cleanSlugStyleAnchorText(deriveDescriptiveAnchorFromUrl(url))}](${url})`;
       }
-      return full;
+      const polished = cleanSlugStyleAnchorText(cleanAnchor);
+      return polished !== cleanAnchor ? `[${polished}](${url})` : full;
     },
   );
   // Strip any raw snake_case role enum tokens outside links
@@ -382,23 +408,42 @@ export function lintSectionMarkdown(
   }
   md = listLines.join("\n");
 
-  // 8. Ban consecutive blockquotes & cap to at most 1 non-editorial-note blockquote per H2 section
+  // 8. Ban consecutive blockquotes & cap to at most 1 blockquote per H2 (0 in closing section)
   const blocks = md.split(/\n{2,}/);
   let nonDisclaimerQuoteCount = 0;
   let prevWasQuote = false;
-  const fixedBlocks = blocks.map((block) => {
-    const trimmed = block.trim();
+  const fixedBlocks: string[] = [];
+  for (const block of blocks) {
+    let trimmed = block.trim();
+    if (!trimmed) continue;
+
+    // Strip any unsolicited Editorial Note disclaimer line in closing sections
+    if (
+      options.isLastSection &&
+      /^(?:>\s*)?(?:\*|\*\*)?Editorial Note\s*(?:\(\d{4}\))?:/i.test(trimmed)
+    ) {
+      fixes.push("Removed unsolicited Editorial Note disclaimer from closing section");
+      continue;
+    }
+
+    // In closing sections, prevent bold mini-headings (`**Application Processing Timeline** The...`)
+    if (options.isLastSection) {
+      const strippedBoldHeader = trimmed.replace(
+        /^\*\*([^*]{4,68})\*\*:?\s+(?=[A-Z0-9])/,
+        "",
+      );
+      if (strippedBoldHeader !== trimmed) {
+        trimmed = strippedBoldHeader;
+        fixes.push("Removed bold mini-heading inside closing section");
+      }
+    }
+
     const isQuote = trimmed.startsWith(">");
     if (!isQuote) {
       prevWasQuote = false;
-      return block;
+      fixedBlocks.push(trimmed);
+      continue;
     }
-    const isEditorialNote = /^>\s*\*\*Editorial Note/i.test(trimmed);
-    if (isEditorialNote) {
-      prevWasQuote = true;
-      return block;
-    }
-    // Never render decorative callout blockquotes inside the closing/conclusion section
     if (options.isLastSection || prevWasQuote || nonDisclaimerQuoteCount >= 1) {
       fixes.push(
         options.isLastSection
@@ -406,15 +451,18 @@ export function lintSectionMarkdown(
           : "Demoted redundant/consecutive blockquote to paragraph",
       );
       prevWasQuote = false;
-      return trimmed
-        .split("\n")
-        .map((l) => l.replace(/^>\s?/, "").trim())
-        .join(" ");
+      fixedBlocks.push(
+        trimmed
+          .split("\n")
+          .map((l) => l.replace(/^>\s?/, "").trim())
+          .join(" "),
+      );
+      continue;
     }
     nonDisclaimerQuoteCount++;
     prevWasQuote = true;
-    return block;
-  });
+    fixedBlocks.push(trimmed);
+  }
   md = fixedBlocks.join("\n\n");
 
   // 9. Repair generic SEO-hostile anchors, strip internal role enum leaks, strip tracking params & clean spacing

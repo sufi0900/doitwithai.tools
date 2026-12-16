@@ -425,17 +425,21 @@ export function formatSiteEditorialDnaForPrompt(dna?: SiteEditorialDna | null): 
     .slice(0, 3)
     .map((c) => (c.targetUrl ? `"${c.label}" (${c.targetUrl})` : `"${c.label}"`))
     .join("; ");
+  const closingCtaUrl =
+    dna.primaryCtaUrl ||
+    (dna.sourceDomain ? `https://${dna.sourceDomain.replace(/^https?:\/\//i, "").replace(/\/+$/, "")}/` : "");
+  const closingCtaLabel = dna.primaryCtaLabel || dna.sourceDomain || "our team";
   const lines = [
     `SITE EDITORIAL & CONVERSION DNA (${dna.sourceDomain} — flexible reference, NEVER a rigid copy-paste template):`,
     `- Business Archetype: ${dna.businessArchetype} | Conversion Goal: ${dna.userOverrideGoal || dna.primaryConversionGoal}`,
     `- Editorial Style Reference: Tone: ${dna.editorialStyleReference.tone}; POV: ${dna.editorialStyleReference.pointOfView}; ~${dna.editorialStyleReference.avgWordsPerSentence}w/sentence; Headings: ${dna.editorialStyleReference.headingCadence}; Closing: ${dna.editorialStyleReference.closingHabit}.`,
     ctaExamples ? `- Observed Real Site CTAs (use naturally at closing if helpful): ${ctaExamples}` : "",
-    dna.primaryCtaUrl
-      ? `- Closing CTA Link (REQUIRED when adding a closing CTA): Link naturally to [${dna.primaryCtaLabel || "Contact our team"}](${dna.primaryCtaUrl}) rather than leaving the CTA as plain unlinked text.`
+    closingCtaUrl
+      ? `- Closing CTA Link (REQUIRED in final paragraph): Link to [${closingCtaLabel}](${closingCtaUrl}) — NEVER unlinked text or a blog post.`
       : "",
     !dna.hasDownloadableAssets
       ? `- STRICT ASSET GUARDRAIL: This site has NO verified downloadable Excel/PDF/template files. NEVER invent "Download our Excel/PDF template", "(link to internal resource)", or "visit the full platform" CTAs. If a checklist or template is helpful, write it cleanly inline in the article and align any brief closing CTA strictly to the site's real conversion goal (${dna.userOverrideGoal || dna.primaryConversionGoal}).`
       : `- Verified downloadable assets exist on site (${(dna.downloadableAssetUrls || []).slice(0, 2).join(", ")}); link ONLY to verified URLs.`,
   ];
-  return lines.filter(Boolean).join("\n").slice(0, 1200);
+  return lines.filter(Boolean).join("\n").slice(0, 1450);
 }

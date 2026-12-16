@@ -312,5 +312,6 @@ test("Shared Article Fact Ledger and YMYL detector classify regulated vs non-reg
   assert.equal(ledger.isYmylRegulated, true);
   assert.ok(ledger.verifiedFacts.length >= 1);
   assert.ok(formatFactLedgerForPrompt(ledger).includes("SHARED ARTICLE FACT & ENTITY LEDGER"));
-  assert.ok(buildYmylQualifierNote(ledger).includes("Editorial Note"));
+  // Wave C.2: never force an unsolicited Editorial Note disclaimer at the end of articles
+  assert.equal(buildYmylQualifierNote(ledger), "");
 });

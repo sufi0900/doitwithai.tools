@@ -249,28 +249,18 @@ export function formatFactLedgerForPrompt(ledger?: ArticleFactLedger | null): st
       lines.push(`  * ${item.fact}${srcTag}`);
     }
   }
-  if (ledger.isYmylRegulated && ledger.ymylDisclaimerRule) {
-    lines.push(`- YMYL Compliance (${ledger.ymylCategory}): ${ledger.ymylDisclaimerRule}`);
+  if (ledger.isYmylRegulated) {
+    lines.push(
+      `- High-Accuracy Regulated Topic (${ledger.ymylCategory}): Keep all figures, thresholds, and agency names strictly grounded in supplied sources. Do NOT append a standalone "Editorial Note" or legal disclaimer box at the end of the article.`,
+    );
   }
   return lines.join("\n").slice(0, 1600);
 }
 
 /**
- * Returns a clean, non-intrusive italic YMYL qualifier footer paragraph suitable
- * for automatic inclusion at the end of regulated articles (no blockquote box).
+ * Retained for backward compatibility; automatic Editorial Note disclaimers are
+ * disabled by default so closing sections stay crisp and reader-focused.
  */
-export function buildYmylQualifierNote(ledger?: ArticleFactLedger | null): string {
-  if (!ledger?.isYmylRegulated) return "";
-  switch (ledger.ymylCategory) {
-    case "legal-migration":
-      return `*Editorial Note (${ledger.currentYear}): Eligibility criteria, fees, and processing standards can change without notice. Always verify current requirements directly with the relevant official government authority or a licensed legal or migration professional before submitting an application.*`;
-    case "medical-health":
-      return `*Editorial Note (${ledger.currentYear}): This guide is for general educational purposes and does not constitute medical advice, diagnosis, or treatment. Consult a qualified healthcare professional for guidance tailored to your health needs.*`;
-    case "finance-tax":
-      return `*Editorial Note (${ledger.currentYear}): Financial regulations, tax thresholds, and rates vary by jurisdiction and individual circumstances. Consult a licensed financial advisor or qualified tax professional before making financial decisions.*`;
-    case "safety-compliance":
-      return `*Editorial Note (${ledger.currentYear}): Always follow applicable local safety codes, manufacturer specifications, and certified professional standards when implementing these procedures.*`;
-    default:
-      return "";
-  }
+export function buildYmylQualifierNote(_ledger?: ArticleFactLedger | null): string {
+  return "";
 }

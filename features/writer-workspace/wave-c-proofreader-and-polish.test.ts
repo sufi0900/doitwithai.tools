@@ -12,10 +12,16 @@ import {
   stripTrackingParams,
   stripTrackingParamsInMarkdown,
 } from "@/lib/studio/url-hygiene";
-import { getStudioBedrockModels } from "@/lib/studio/aws-bedrock.server";
+import {
+  STUDIO_BEDROCK_EDITORIAL_CASCADE,
+  STUDIO_BEDROCK_FAST_CASCADE,
+  getStudioBedrockModels,
+} from "@/lib/studio/aws-bedrock.server";
+import { estimateLlmUsdMicros } from "@/lib/studio/telemetry.server";
 import { newsletter, socialDrafts } from "./assets";
 import {
   extractSiteEditorialDnaFromPages,
+  formatSiteEditorialDnaForPrompt,
   inferPrimaryCtaFromLinks,
 } from "./competitor-tools/brand-voice-dna";
 import { buildExternalCitationDirective } from "./external-linking-engine";
@@ -34,6 +40,7 @@ import {
 } from "./internal-linking-engine";
 import {
   capArticleBlockquotes,
+  cleanSlugStyleAnchorText,
   lintSectionMarkdown,
   repairGenericAnchorsAndEnumLeaks,
 } from "./markdown-linter";
@@ -70,7 +77,7 @@ function makeSection(overrides: Partial<BlogSectionNode> = {}): BlogSectionNode 
   };
 }
 
-test("Closing section visual suppression works structurally by index and demotes decorative blockquotes while keeping Editorial Note", () => {
+test("Closing section visual suppression works structurally by index and strips decorative blockquotes & unsolicited Editorial Notes", () => {
   // Natural topic-specific closing H2 (no "Conclusion" word) must STILL be suppressed when final section of >=3
   assert.equal(
     isConclusionSectionHeading(
@@ -97,18 +104,20 @@ test("Closing section visual suppression works structurally by index and demotes
   const visual = visualFromWriterSection(closingSec, { sectionIndex: 4, totalSections: 5 });
   assert.equal(visual.nodes.length, 0);
 
-  // Decorative Key Takeaway blockquote in closing section is demoted, Editorial Note is preserved
+  // Decorative Key Takeaway blockquote, bold mini-headings, and unsolicited Editorial Note in closing section are all stripped
   const closingMd = [
-    "Review your checklist carefully before lodging.",
+    "**Application Processing Timeline** Review your checklist carefully before lodging.",
     "",
     "> **Key Takeaway:** Double-check salary alignment before filing.",
     "",
-    "> **Editorial Note (2026):** Eligibility criteria can change without notice.",
+    "*Editorial Note (2026): Eligibility criteria can change without notice.*",
   ].join("\n");
   const linted = lintSectionMarkdown(closingMd, { isLastSection: true });
   const quoteLines = linted.markdown.split("\n").filter((l) => l.trim().startsWith(">"));
-  assert.equal(quoteLines.length, 1);
-  assert.ok(quoteLines[0]!.includes("Editorial Note (2026)"));
+  assert.equal(quoteLines.length, 0);
+  assert.equal(linted.markdown.includes("Editorial Note"), false);
+  assert.equal(linted.markdown.includes("**Application Processing Timeline**"), false);
+  assert.ok(linted.markdown.includes("Review your checklist carefully before lodging."));
 });
 
 test("URL tracking-param stripping and regional locale (gl) inference work universally", () => {
@@ -422,7 +431,7 @@ test("Wave C.1: generic anchors and raw official_authority enum leaks are repair
   assert.ok(directive.includes("Official Source"));
 });
 
-test("Wave C.1: article callout cap limits pull-quotes to max 2, skips conclusion, and Editorial Note is italic (not blockquote)", () => {
+test("Wave C.1/C.2: article callout cap limits pull-quotes to max 2, skips conclusion, and buildYmylQualifierNote returns empty string", () => {
   const secs = [
     "Body 1.\n\n> **Key Takeaway:** First insight.",
     "Body 2.\n\n> **Key Takeaway:** Second insight.",
@@ -441,13 +450,10 @@ test("Wave C.1: article callout cap limits pull-quotes to max 2, skips conclusio
     topic: "Subclass 491 Visa Nomination Guide",
     primaryKeyword: "491 visa nomination",
   });
-  const note = buildYmylQualifierNote(ledger);
-  assert.equal(note.startsWith(">"), false);
-  assert.ok(note.startsWith("*Editorial Note ("));
-  assert.ok(note.endsWith("*"));
+  assert.equal(buildYmylQualifierNote(ledger), "");
 });
 
-test("Wave C.1: Featured Banner defaults to centered brand gradient hero, wraps subtitles cleanly, and Bedrock cascade supports nova-2-lite", () => {
+test("Wave C.1/C.2: Featured Banner defaults, nova-2-lite primary Bedrock cascade & pricing, closing CTA homepage fallback, and slug anchor cleanup", () => {
   const cfg = DEFAULT_BANNER_CUSTOMIZATION("491 Visa Nomination Guide", "#0D9488", {
     logoDataUrl: "https://thinkhigher.com.au/logo.png",
   });
@@ -462,6 +468,59 @@ test("Wave C.1: Featured Banner defaults to centered brand gradient hero, wraps 
   );
   assert.equal(/\b(?:increase|ensure|can|your|to|of|the)$/i.test(truncatedCheck), false, `Mid-clause cut: ${truncatedCheck}`);
 
+  // Wave C.2: Amazon Nova 2 Lite is primary across both editorial & fast Bedrock cascades
+  assert.equal(STUDIO_BEDROCK_EDITORIAL_CASCADE[0], "us.amazon.nova-2-lite-v1:0");
+  assert.equal(STUDIO_BEDROCK_FAST_CASCADE[0], "us.amazon.nova-2-lite-v1:0");
   const editorialModels = getStudioBedrockModels(true);
-  assert.ok(editorialModels.includes("us.amazon.nova-2-lite-v1:0"));
+  assert.equal(editorialModels[0], "us.amazon.nova-2-lite-v1:0");
+
+  // Wave C.2: Accurate Nova 2 Lite pricing ($0.33/1M in, $2.75/1M out => $3.08 => 3,080,000 micros)
+  assert.equal(estimateLlmUsdMicros("bedrock", "us.amazon.nova-2-lite-v1:0", 1_000_000, 1_000_000), 3_080_000);
+
+  // Wave C.2: Closing CTA falls back to root homepage when primaryCtaUrl is missing
+  const dna = extractSiteEditorialDnaFromPages({
+    sourceDomain: "example-consultancy.com",
+    pages: [
+      {
+        url: "https://example-consultancy.com/",
+        pageRole: "homepage",
+        title: "Example Consultancy",
+        headings: ["Expert Advisory Services"],
+        paragraphs: ["We help clients navigate complex applications smoothly."],
+      },
+    ],
+  });
+  const dnaPrompt = formatSiteEditorialDnaForPrompt(dna);
+  assert.ok(dnaPrompt.includes("https://example-consultancy.com/"));
+
+  // Wave C.2: Closing section internal-link ranking excludes blog_guide candidates
+  const closingRanked = rankUniversalSectionLinks({
+    sectionHeading: "Next Steps for Your Application",
+    topic: "Application Preparation",
+    sectionIndex: 3,
+    totalSections: 4,
+    candidates: [
+      {
+        url: "https://example-consultancy.com/blog/old-guide/",
+        title: "Old Guide on Application Preparation",
+        kind: "internal",
+        snippet: "Prepare your checklist.",
+      },
+      {
+        url: "https://example-consultancy.com/contact/",
+        title: "Contact Our Team",
+        kind: "internal",
+        snippet: "Speak with our team.",
+      },
+    ],
+  });
+  assert.equal(closingRanked.some((c) => c.url.includes("/blog/")), false);
+
+  // Wave C.2: Clean lowercase URL-slug anchors into natural prose
+  const cleanedSlug = cleanSlugStyleAnchorText("seo audit checklist update march 2026");
+  assert.equal(cleanedSlug, "SEO audit checklist March 2026 update");
+  const repaired = repairGenericAnchorsAndEnumLeaks(
+    "Read our [seo audit checklist update march 2026](https://example.com/seo-audit-checklist-update-march-2026/) for details.",
+  );
+  assert.ok(repaired.includes("[SEO audit checklist March 2026 update]("));
 });

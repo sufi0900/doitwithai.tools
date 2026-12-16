@@ -2,7 +2,6 @@ import { getStudioPlanPolicy } from "@/lib/billing/studio-plans";
 import { formatSiteEditorialDnaForPrompt } from "./competitor-tools/brand-voice-dna";
 import {
   buildArticleFactLedger,
-  buildYmylQualifierNote,
   formatFactLedgerForPrompt,
 } from "./fact-ledger";
 import {
@@ -891,6 +890,19 @@ export function createWriterPipeline(
       if (nextSections.length > 0 && !abort.signal.aborted) {
         try {
           const siteDna = workspace(current.current).research?.siteEditorialDna;
+          const rawSiteOrigin = (
+            workspace(current.current).studioWebsite?.url ||
+            current.current.brandSiteUrl ||
+            ""
+          ).trim();
+          const homepageFallbackUrl = rawSiteOrigin
+            ? `${rawSiteOrigin.replace(/\/+$/, "")}/`
+            : undefined;
+          const resolvedClosingCtaUrl = siteDna?.primaryCtaUrl || homepageFallbackUrl;
+          const resolvedClosingCtaLabel =
+            siteDna?.primaryCtaLabel ||
+            workspace(current.current).studioWebsite?.brandName ||
+            "Contact our team";
           const proofRes = await requestWithAutoRetry(
             transport,
             false,
@@ -902,10 +914,10 @@ export function createWriterPipeline(
                 heading: s.h2Text,
                 bodyMarkdown: bodyOf(s),
               })),
-              ...(siteDna?.primaryCtaUrl
+              ...(resolvedClosingCtaUrl
                 ? {
-                    primaryCtaUrl: siteDna.primaryCtaUrl,
-                    primaryCtaLabel: siteDna.primaryCtaLabel || "Contact our team",
+                    primaryCtaUrl: resolvedClosingCtaUrl,
+                    primaryCtaLabel: resolvedClosingCtaLabel,
                   }
                 : {}),
               siteHasDownloadables: siteDna?.hasDownloadableAssets,
@@ -947,31 +959,6 @@ export function createWriterPipeline(
               sectionsMutated = true;
             }
           }
-        }
-      }
-
-      // Universal YMYL Compliance Guardrail: append a clean, non-intrusive editorial note
-      // to the closing section if the topic is regulated and no disclaimer is already present.
-      const ledger = workspace(current.current).research?.factLedger;
-      const ymylNote = buildYmylQualifierNote(ledger);
-      if (ymylNote && nextSections.length > 0) {
-        const fullArticleText = articleMarkdown(current.current);
-        const alreadyHasDisclaimer =
-          /\b(editorial note|disclaimer|not legal advice|not medical advice|not financial advice|licensed (?:legal|migration|financial|tax)|qualified healthcare professional|verify current requirements directly)\b/i.test(
-            fullArticleText,
-          );
-        if (!alreadyHasDisclaimer) {
-          const lastIdx = nextSections.length - 1;
-          const lastSec = nextSections[lastIdx]!;
-          if (lastSec.subHeadings.length > 0) {
-            const subs = lastSec.subHeadings.map((h) => ({ ...h }));
-            const lastSub = subs[subs.length - 1]!;
-            lastSub.bodyMarkdown = `${lastSub.bodyMarkdown.trimEnd()}\n\n${ymylNote}`;
-            lastSec.subHeadings = subs;
-          } else {
-            lastSec.bodyMarkdown = `${lastSec.bodyMarkdown.trimEnd()}\n\n${ymylNote}`;
-          }
-          sectionsMutated = true;
         }
       }
 

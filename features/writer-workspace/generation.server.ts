@@ -776,16 +776,32 @@ export function createGenerationHandler(deps: Deps = {}) {
         data.operation === "plan"
           ? `\nSCOPE-FIRST ARTICLE BUDGET (MANDATORY): Design a complete, self-contained outline sized specifically for ${data.tierWordsMin ?? Math.max(800, Math.round(data.targetWords * 0.85))}–${data.tierWordsMax ?? data.targetWords} words (soft ceiling ${data.tierWordsSoftCeiling ?? (data.tierWordsMax ?? data.targetWords) + 150} words). Output between ${Math.min(3, effectiveMaxSections)} and ${effectiveMaxSections} focused H2 sections (NEVER exceed ${effectiveMaxSections} H2s; at most ${effectiveMaxH3} H3 subheadings per section so every heading gets real prose depth and never produces stacked empty H3s). Make the final H2 a topic-specific closing heading (e.g., "Next Steps for [Topic]" — NEVER generic "Conclusion & Key Takeaways").`
           : "";
+      const isDraftingLastSection =
+        data.operation === "section" &&
+        data.outline.length >= 2 &&
+        data.priorSections.length >= data.outline.length - 1;
       const sectionPacingHint =
         data.operation === "section" && data.section?.words
           ? (() => {
+              if (isDraftingLastSection) {
+                const fallbackHome = data.websiteUrl
+                  ? `${data.websiteUrl.replace(/\/+$/, "")}/`
+                  : "";
+                return `\nCLOSING SECTION STRUCTURE (STRICT): Write a crisp 2–3 paragraph wrap-up (~120–180 words total). Move zero new subtopics here. STRICTLY FORBIDDEN inside the closing section: ### H3 subheadings, **Bold Mini-Headings** at paragraph starts, bullet/numbered lists, blockquotes, and "Editorial Note" disclaimers. Close with 1 natural sentence linking the conversion CTA to the site's conversion URL (${fallbackHome || "the connected homepage/contact page"}) — NEVER leave the CTA unlinked or point it to a blog post.`;
+              }
               const secTarget = data.section!.words;
               const secMin = Math.max(110, Math.round(secTarget * 0.85));
               const secMax = Math.round(secTarget * 1.15);
               const budgetNote = data.tierWordsMax
                 ? ` Overall article budget: ${data.tierWordsMin ?? 1000}–${data.tierWordsMax} words (soft ceiling ${data.tierWordsSoftCeiling ?? data.tierWordsMax + 150}w; ~${data.wordsWrittenSoFar ?? 0} words written so far).`
                 : "";
-              return `\nSECTION PACING TARGET: Aim naturally for ~${secMin}–${secMax} words for this H2 (target ~${secTarget} words).${budgetNote} Keep prose dense, concrete, and complete — finish every paragraph, list, and table cleanly rather than padding with filler or cutting thoughts short.`;
+              const structuralCue =
+                data.priorSections.length === 1
+                  ? " STRUCTURAL RICHNESS: Include 1 crisp Markdown comparison/reference table (3–4 columns, 3–5 rows, zero empty cells) summarizing key criteria, pitfalls, or options in this section."
+                  : data.priorSections.length === 0 || data.priorSections.length === 2
+                    ? " EDITORIAL PULL-QUOTE: Include 1 concise, natural editorial pull-quote (`> ...`) spotlighting the single most high-stakes or counterintuitive insight in this section (NEVER prefix with 'Key Takeaway:')."
+                    : "";
+              return `\nSECTION PACING TARGET: Aim naturally for ~${secMin}–${secMax} words for this H2 (target ~${secTarget} words).${budgetNote}${structuralCue} Keep prose dense, concrete, and complete — finish every paragraph, list, and table cleanly rather than padding with filler or cutting thoughts short.`;
             })()
           : "";
       const task =
@@ -958,9 +974,10 @@ export function createGenerationHandler(deps: Deps = {}) {
             lastSec.heading,
             data.keyword || planOut.title,
           );
-          // Keep the closing H2 as 2–3 clean flowing prose paragraphs without H3 clutter
+          // Keep the closing H2 as 2–3 clean flowing prose paragraphs (120–180 words, zero H3 clutter)
           if (planOut.sections.length >= 3) {
             lastSec.subheadings = [];
+            lastSec.words = Math.min(180, Math.max(120, lastSec.words || 150));
           }
         }
       } else if (data.operation === "section") {

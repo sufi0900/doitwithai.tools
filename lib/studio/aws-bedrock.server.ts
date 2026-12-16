@@ -6,8 +6,8 @@ import {
 } from "./writer-kv-resilience.server";
 
 export const STUDIO_BEDROCK_EDITORIAL_CASCADE = [
-  "us.amazon.nova-pro-v1:0",
   "us.amazon.nova-2-lite-v1:0",
+  "us.amazon.nova-pro-v1:0",
   "us.amazon.nova-lite-v1:0",
 ] as const;
 

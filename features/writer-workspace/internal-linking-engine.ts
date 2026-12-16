@@ -426,6 +426,14 @@ export function rankUniversalSectionLinks(params: {
     // Strict Homepage Guard: never allow homepage `/` inside mid-article technical sections
     if (pageType === "homepage" && !isIntroOrConclusion) continue;
 
+    // Closing Section Guard: conclusions should link to conversion/contact/homepage URLs,
+    // never to random blog posts or news updates.
+    const isFinalClosing =
+      totalSections >= 3 && sectionIndex >= totalSections - 1;
+    if (isFinalClosing && (pageType === "blog_guide" || pageType === "news_update")) {
+      continue;
+    }
+
     const cleanTitle = cleanNaturalTitle(cand.url, cand.title, pageType);
     // Anchor diversity guard: skip candidate if its natural anchor was already used verbatim
     if (usedAnchors.has(cleanTitle.trim().toLowerCase())) continue;
