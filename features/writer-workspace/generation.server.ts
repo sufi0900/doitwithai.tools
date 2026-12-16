@@ -10,6 +10,7 @@ import {
 import { classifyStudioGatewayError } from "@/lib/studio/studio-llm-gateway.server";
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
 import { readBoundedJson, BodyError } from "@/lib/ai-tools/request-body";
+import { runSinglePassFinalProofreader } from "./final-proofreader.server";
 import { sanitizeInlineLinkFormatting } from "./internal-linking-engine";
 import {
   lintSectionMarkdown,
@@ -35,8 +36,20 @@ const item = z.object({
 });
 
 export const requestSchema = z.object({
-  operation: z.enum(["plan", "section", "rewrite", "enrichment"]),
+  operation: z.enum(["plan", "section", "rewrite", "enrichment", "proofread"]),
   requestId: z.string().min(8).max(100),
+  proofreadSections: z
+    .array(
+      z.object({
+        heading: z.string().max(220),
+        bodyMarkdown: z.string().max(12000),
+      }),
+    )
+    .max(12)
+    .optional(),
+  primaryCtaUrl: z.string().max(600).optional(),
+  primaryCtaLabel: z.string().max(140).optional(),
+  siteHasDownloadables: z.boolean().optional(),
   brief: z.string().min(3).max(16000),
   keyword: z.string().max(160).default(""),
   audience: z.string().max(500).default(""),
@@ -553,6 +566,29 @@ export function createGenerationHandler(deps: Deps = {}) {
     try {
       const data = requestSchema.parse(await readBoundedJson(req, 100_000));
       stepName = data.operation;
+      if (data.operation === "proofread") {
+        const report = await runSinglePassFinalProofreader({
+          title: data.keyword || data.brief.slice(0, 120),
+          keyword: data.keyword,
+          sections: data.proofreadSections || [],
+          factLedgerSummary: data.factLedgerSummary,
+          primaryCtaUrl: data.primaryCtaUrl,
+          primaryCtaLabel: data.primaryCtaLabel,
+          niche: data.briefContractSummary.match(/Niche:\s*([^|(]+)/i)?.[1]?.trim(),
+          siteHasDownloadables: data.siteHasDownloadables,
+          signal: req.signal,
+        });
+        return Response.json(
+          {
+            ok: true,
+            operation: "proofread",
+            requestId: data.requestId,
+            data: report,
+            provider: "final-proofreader",
+          },
+          { headers: { "Cache-Control": "no-store" } },
+        );
+      }
       if (data.operation === "section" && !data.section)
         return Response.json(
           { error: "Choose a section before drafting." },
@@ -933,9 +969,13 @@ export function createGenerationHandler(deps: Deps = {}) {
           data.priorSections.length === 0 && data.introduction.trim()
             ? stripDuplicateIntroParagraph(normalizedBody, data.introduction)
             : normalizedBody;
+        const isLastSection =
+          data.outline.length >= 2 &&
+          data.priorSections.length >= data.outline.length - 1;
         const linted = lintSectionMarkdown(dedupedBody, {
           niche: data.briefContractSummary.match(/Niche:\s*([^|(]+)/i)?.[1]?.trim(),
           topic: `${data.keyword} ${data.section?.heading || ""}`,
+          isLastSection,
         });
         (output as z.infer<typeof sectionSchema>).bodyMarkdown = linted.markdown;
       } else if (data.operation === "rewrite") {

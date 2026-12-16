@@ -1,3 +1,5 @@
+import { stripTrackingParamsInMarkdown } from "@/lib/studio/url-hygiene";
+
 export interface MarkdownLintOptions {
   niche?: string;
   topic?: string;
@@ -333,8 +335,13 @@ export function lintSectionMarkdown(
       prevWasQuote = true;
       return block;
     }
-    if (prevWasQuote || nonDisclaimerQuoteCount >= 1) {
-      fixes.push("Demoted redundant/consecutive blockquote to paragraph");
+    // Never render decorative callout blockquotes inside the closing/conclusion section
+    if (options.isLastSection || prevWasQuote || nonDisclaimerQuoteCount >= 1) {
+      fixes.push(
+        options.isLastSection
+          ? "Demoted decorative blockquote inside closing section to clean prose"
+          : "Demoted redundant/consecutive blockquote to paragraph",
+      );
       prevWasQuote = false;
       return trimmed
         .split("\n")
@@ -347,9 +354,9 @@ export function lintSectionMarkdown(
   });
   md = fixedBlocks.join("\n\n");
 
-  // 9. Clean inline Markdown link spacing & stray brackets
+  // 9. Strip tracking query params (`utm_*`, `gclid`, `fbclid`, etc.) & clean link spacing
   const beforeLinks = md;
-  md = sanitizeInlineLinkFormatting(md);
+  md = sanitizeInlineLinkFormatting(stripTrackingParamsInMarkdown(md));
   if (md !== beforeLinks) {
     fixes.push("Normalized inline link spacing and stray brackets");
   }

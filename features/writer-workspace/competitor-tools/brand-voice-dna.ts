@@ -190,14 +190,54 @@ function classifyCtaIntent(
 }
 
 /**
+ * Universal fallback CTA URL detector from sitemap/internal links when crawled pages
+ * don't yield explicit `<a href>` CTA links (works for both fresh onboarding & lazy backfill).
+ */
+export function inferPrimaryCtaFromLinks(
+  links: Array<{ url: string; title?: string }>,
+  businessArchetype: BusinessArchetype,
+): { url: string; label: string; intent: ObservedCtaPattern["intent"] } | undefined {
+  const rankedPatterns: Array<{
+    re: RegExp;
+    label: string;
+    intent: ObservedCtaPattern["intent"];
+    archetypes?: BusinessArchetype[];
+  }> = [
+    { re: /\/(?:book[-_]?a?[-_]?consultation|book[-_]?call|consultation|schedule|appointment|free[-_]?assessment)\b/i, label: "Book a Consultation", intent: "consultation" },
+    { re: /\/(?:free[-_]?trial|start[-_]?free|get[-_]?started|signup|sign[-_]?up)\b/i, label: "Get Started", intent: "trial", archetypes: ["saas-product"] },
+    { re: /\/(?:demo|request[-_]?demo|book[-_]?demo)\b/i, label: "Request a Demo", intent: "demo", archetypes: ["saas-product"] },
+    { re: /\/(?:shop|store|products|catalog)\b/i, label: "Explore Products", intent: "shop", archetypes: ["ecommerce"] },
+    { re: /\/(?:newsletter|subscribe)\b/i, label: "Subscribe to Our Newsletter", intent: "newsletter", archetypes: ["publisher-media"] },
+    { re: /\/(?:contact|contact[-_]?us|enquir|inquir|get[-_]?in[-_]?touch)\b/i, label: "Contact Our Team", intent: "contact" },
+  ];
+
+  for (const pat of rankedPatterns) {
+    if (pat.archetypes && !pat.archetypes.includes(businessArchetype)) continue;
+    const hit = links.find((l) => /^https?:\/\//i.test(l.url) && pat.re.test(l.url));
+    if (hit) {
+      return {
+        url: hit.url,
+        label:
+          hit.title && hit.title.length >= 4 && hit.title.length <= 48
+            ? hit.title
+            : pat.label,
+        intent: pat.intent,
+      };
+    }
+  }
+  return undefined;
+}
+
+/**
  * Pure, universal Site Editorial & Conversion DNA extractor (0 LLM tokens).
  * Analyzes homepage, key service/about page, and 5–8 representative blog posts
- * to derive business archetype, real observed CTAs, editorial style reference,
+ * to derive business archetype, real observed CTAs, primaryCtaUrl, editorial style reference,
  * and whether real downloadable assets exist on the site.
  */
 export function extractSiteEditorialDnaFromPages(params: {
   sourceDomain: string;
   pages: CrawledSitePageSample[];
+  sitemapLinks?: Array<{ url: string; title?: string }>;
   userOverrideGoal?: string;
 }): SiteEditorialDna {
   const cleanDomain = params.sourceDomain.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0] || params.sourceDomain;
@@ -329,12 +369,29 @@ export function extractSiteEditorialDnaFromPages(params: {
 
   const hasDownloadableAssets = downloadableUrls.length > 0;
 
+  // Backfill primaryCtaUrl from sitemap/internal links if crawled pages yielded no linked CTA
+  let primaryCta = sortedCtas.find((c) => Boolean(c.targetUrl));
+  if (!primaryCta && params.sitemapLinks?.length) {
+    const inferred = inferPrimaryCtaFromLinks(params.sitemapLinks, businessArchetype);
+    if (inferred) {
+      primaryCta = {
+        label: inferred.label,
+        targetUrl: inferred.url,
+        intent: inferred.intent,
+      };
+      sortedCtas.unshift(primaryCta);
+    }
+  }
+
   return {
     sourceDomain: cleanDomain,
     businessArchetype,
     primaryConversionGoal:
       params.userOverrideGoal?.trim() || defaultGoalByArchetype[businessArchetype],
     ...(params.userOverrideGoal?.trim() ? { userOverrideGoal: params.userOverrideGoal.trim() } : {}),
+    ...(primaryCta?.targetUrl
+      ? { primaryCtaUrl: primaryCta.targetUrl, primaryCtaLabel: primaryCta.label }
+      : {}),
     observedCtaPatterns: sortedCtas.slice(0, 6),
     editorialStyleReference: {
       tone: voiceMetrics.toneDescriptors.join(", "),
@@ -373,6 +430,9 @@ export function formatSiteEditorialDnaForPrompt(dna?: SiteEditorialDna | null): 
     `- Business Archetype: ${dna.businessArchetype} | Conversion Goal: ${dna.userOverrideGoal || dna.primaryConversionGoal}`,
     `- Editorial Style Reference: Tone: ${dna.editorialStyleReference.tone}; POV: ${dna.editorialStyleReference.pointOfView}; ~${dna.editorialStyleReference.avgWordsPerSentence}w/sentence; Headings: ${dna.editorialStyleReference.headingCadence}; Closing: ${dna.editorialStyleReference.closingHabit}.`,
     ctaExamples ? `- Observed Real Site CTAs (use naturally at closing if helpful): ${ctaExamples}` : "",
+    dna.primaryCtaUrl
+      ? `- Closing CTA Link (REQUIRED when adding a closing CTA): Link naturally to [${dna.primaryCtaLabel || "Contact our team"}](${dna.primaryCtaUrl}) rather than leaving the CTA as plain unlinked text.`
+      : "",
     !dna.hasDownloadableAssets
       ? `- STRICT ASSET GUARDRAIL: This site has NO verified downloadable Excel/PDF/template files. NEVER invent "Download our Excel/PDF template", "(link to internal resource)", or "visit the full platform" CTAs. If a checklist or template is helpful, write it cleanly inline in the article and align any brief closing CTA strictly to the site's real conversion goal (${dna.userOverrideGoal || dna.primaryConversionGoal}).`
       : `- Verified downloadable assets exist on site (${(dna.downloadableAssetUrls || []).slice(0, 2).join(", ")}); link ONLY to verified URLs.`,

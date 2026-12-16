@@ -72,6 +72,46 @@ function tokenize(text: string, extraStopWords?: Set<string>): string[] {
  * appearing in >=35% of sitemap candidates when >=4 candidates exist) so an unrelated page
  * cannot win solely on site-wide niche vocabulary.
  */
+/**
+ * Universal mutually exclusive sibling sub-topic / intent conflict filter.
+ * Prevents sibling categories on the same site (e.g. Student vs. Employer-Sponsored,
+ * Tourist vs. Work, Pricing vs. Tutorial, Pediatric vs. Geriatric) from cross-contaminating
+ * articles when the current section/topic does not mention that sibling qualifier.
+ */
+const EXCLUSIVE_SIBLING_QUALIFIERS = [
+  "student",
+  "tourist",
+  "visitor",
+  "partner",
+  "spouse",
+  "parent",
+  "bridging",
+  "refugee",
+  "graduate",
+  "working-holiday",
+  "pricing",
+  "careers",
+  "affiliate",
+  "podcast",
+  "webinar",
+  "changelog",
+];
+
+export function hasSiblingTopicConflict(
+  candidateText: string,
+  sectionAndTopicText: string,
+): boolean {
+  const candLower = candidateText.toLowerCase();
+  const ctxLower = sectionAndTopicText.toLowerCase();
+  for (const qualifier of EXCLUSIVE_SIBLING_QUALIFIERS) {
+    const re = new RegExp(`\\b${qualifier.replace("-", "[-\\s]")}\\b`, "i");
+    if (re.test(candLower) && !re.test(ctxLower)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function extractSiteWideStopwords(
   candidates: Array<{ url: string; title?: string }>,
 ): Set<string> {
@@ -389,6 +429,14 @@ export function rankUniversalSectionLinks(params: {
     const cleanTitle = cleanNaturalTitle(cand.url, cand.title, pageType);
     // Anchor diversity guard: skip candidate if its natural anchor was already used verbatim
     if (usedAnchors.has(cleanTitle.trim().toLowerCase())) continue;
+
+    // Sibling sub-topic exclusivity guard: prevent unrelated sibling categories on the same site
+    if (
+      pageType !== "homepage" &&
+      hasSiblingTopicConflict(`${cand.url} ${cleanTitle}`, `${headingText} ${topic}`)
+    ) {
+      continue;
+    }
 
     // Normalize search surface length so verbose tool capability strings cannot crush blog posts 5:1
     const normalizedSnippet = (cand.snippet || "").slice(0, 140);

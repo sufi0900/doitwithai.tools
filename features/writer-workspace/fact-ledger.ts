@@ -1,3 +1,4 @@
+import { stripTrackingParams } from "@/lib/studio/url-hygiene";
 import type { ArticleFactLedger, ResearchLinkItem } from "./types";
 
 /**
@@ -132,7 +133,7 @@ export function buildArticleFactLedger(params: {
       fact: clean,
       ...(numMatch?.[0] ? { value: numMatch[0].trim() } : {}),
       ...(sourceTitle ? { sourceTitle: sourceTitle.slice(0, 120) } : {}),
-      ...(sourceUrl ? { sourceUrl } : {}),
+      ...(sourceUrl ? { sourceUrl: stripTrackingParams(sourceUrl) } : {}),
     });
   };
 

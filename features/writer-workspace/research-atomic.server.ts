@@ -23,8 +23,13 @@ import {
 } from "@/lib/studio/writer-kv-resilience.server";
 import {
   extractSiteEditorialDnaFromPages,
+  inferPrimaryCtaFromLinks,
   type CrawledSitePageSample,
 } from "./competitor-tools/brand-voice-dna";
+import {
+  inferSearchCountryCode,
+  stripTrackingParams,
+} from "@/lib/studio/url-hygiene";
 import { buildArticleFactLedger } from "./fact-ledger";
 import {
   classifyInternalPageType,
@@ -121,6 +126,7 @@ export type AtomicResearchDeps = {
     query: string;
     brief: string;
     language?: string;
+    country?: string;
     timeoutMs?: number;
     signal?: AbortSignal;
   }) => Promise<StudioGroundedSearchResult>;
@@ -301,6 +307,7 @@ async function crawlSiteEditorialDna(params: {
   return extractSiteEditorialDnaFromPages({
     sourceDomain: origin,
     pages: sampled,
+    sitemapLinks: links,
     userOverrideGoal,
   });
 }
@@ -479,13 +486,38 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                   cacheHit = true;
                   links = cached.links;
                   origin = cached.origin;
+                  let dna = cached.siteEditorialDna;
+                  // Lightweight one-time lazy backfill for already-connected sites missing primaryCtaUrl
+                  if (!dna.primaryCtaUrl) {
+                    const inferredCta = inferPrimaryCtaFromLinks(links, dna.businessArchetype);
+                    if (inferredCta) {
+                      dna = {
+                        ...dna,
+                        primaryCtaUrl: inferredCta.url,
+                        primaryCtaLabel: inferredCta.label,
+                        observedCtaPatterns: [
+                          {
+                            label: inferredCta.label,
+                            targetUrl: inferredCta.url,
+                            intent: inferredCta.intent,
+                          },
+                          ...(dna.observedCtaPatterns || []),
+                        ].slice(0, 6),
+                      };
+                      await setCachedDomainResearch(
+                        targetSite,
+                        { ...cached, siteEditorialDna: dna },
+                        deps.kv,
+                      ).catch(() => {});
+                    }
+                  }
                   siteEditorialDna = data.conversionGoalOverride
                     ? {
-                        ...cached.siteEditorialDna,
+                        ...dna,
                         userOverrideGoal: data.conversionGoalOverride,
                         primaryConversionGoal: data.conversionGoalOverride,
                       }
-                    : cached.siteEditorialDna;
+                    : dna;
                   return;
                 }
                 // Phase 1 Universal Balanced Discovery: reads sitemap / sitemapindex across ALL
@@ -621,6 +653,11 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                             query: focusKw,
                             brief: data.brief,
                             language: data.language,
+                            country: inferSearchCountryCode({
+                              websiteUrl: targetSite,
+                              brief: data.brief,
+                              query: focusKw,
+                            }),
                             timeoutMs: searchMs,
                             signal: s,
                           }),
@@ -695,10 +732,11 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
               };
 
               for (const gs of grounded.groundedSources || []) {
-                if (isValidPublicCandidate(gs.url) && !seen.has(gs.url)) {
-                  seen.add(gs.url);
+                const cleanUrl = stripTrackingParams(gs.url);
+                if (isValidPublicCandidate(cleanUrl) && !seen.has(cleanUrl)) {
+                  seen.add(cleanUrl);
                   rawExternal.push({
-                    url: gs.url,
+                    url: cleanUrl,
                     title: gs.title,
                     snippet: gs.snippet,
                     sourceKind: "external",
@@ -707,9 +745,10 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 }
               }
               for (const wl of webRes.links) {
-                if (isValidPublicCandidate(wl.url) && !seen.has(wl.url)) {
-                  seen.add(wl.url);
-                  rawExternal.push(wl);
+                const cleanUrl = stripTrackingParams(wl.url);
+                if (isValidPublicCandidate(cleanUrl) && !seen.has(cleanUrl)) {
+                  seen.add(cleanUrl);
+                  rawExternal.push({ ...wl, url: cleanUrl });
                 }
               }
 

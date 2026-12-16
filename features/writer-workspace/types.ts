@@ -76,6 +76,8 @@ export type SiteEditorialDna = {
   businessArchetype: BusinessArchetype;
   primaryConversionGoal: string;
   userOverrideGoal?: string;
+  primaryCtaUrl?: string;
+  primaryCtaLabel?: string;
   observedCtaPatterns: ObservedCtaPattern[];
   editorialStyleReference: {
     tone: string;

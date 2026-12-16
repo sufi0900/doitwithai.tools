@@ -30,6 +30,7 @@ import {
   patchWorkspace,
   resolveCompetitorDomains,
   safeUrl,
+  setSectionBody,
   synthesizeGroundedFaqs,
   workspace,
 } from "./model";
@@ -235,7 +236,7 @@ export function generationContext(p: Project) {
 async function request(
   transport: WriterTransport,
   p: Project,
-  operation: "plan" | "section" | "rewrite" | "enrichment",
+  operation: "plan" | "section" | "rewrite" | "enrichment" | "proofread",
   signal: AbortSignal,
   extra: Record<string, unknown> = {},
 ) {
@@ -279,7 +280,7 @@ async function requestWithAutoRetry(
   transport: WriterTransport,
   retries: boolean,
   p: Project,
-  operation: "plan" | "section" | "rewrite" | "enrichment",
+  operation: "plan" | "section" | "rewrite" | "enrichment" | "proofread",
   signal: AbortSignal,
   extra: Record<string, unknown> = {},
   onRetryNotice?: (attempt: number, maxAttempts: number) => void,
@@ -881,6 +882,52 @@ export function createWriterPipeline(
           } catch {
             // Non-fatal: keep existing closing draft if continuation fails
           }
+        }
+      }
+
+      // Single-Pass Lightweight Final Proofreader (zero retry loops, fail-open):
+      // Defaults to CLEAN; applies up to 3 surgical verbatim micro-patches for objective defects only.
+      if (nextSections.length > 0 && !abort.signal.aborted) {
+        try {
+          const siteDna = workspace(current.current).research?.siteEditorialDna;
+          const proofRes = await requestWithAutoRetry(
+            transport,
+            false,
+            current.current,
+            "proofread",
+            abort.signal,
+            {
+              proofreadSections: nextSections.map((s) => ({
+                heading: s.h2Text,
+                bodyMarkdown: bodyOf(s),
+              })),
+              ...(siteDna?.primaryCtaUrl
+                ? {
+                    primaryCtaUrl: siteDna.primaryCtaUrl,
+                    primaryCtaLabel: siteDna.primaryCtaLabel || "Contact our team",
+                  }
+                : {}),
+              siteHasDownloadables: siteDna?.hasDownloadableAssets,
+            },
+          );
+          const patchedSections = proofRes?.data?.sections as
+            | Array<{ heading: string; bodyMarkdown: string }>
+            | undefined;
+          if (
+            proofRes?.data?.status === "patched" &&
+            Array.isArray(patchedSections) &&
+            patchedSections.length === nextSections.length
+          ) {
+            for (let i = 0; i < nextSections.length; i++) {
+              const patchedMd = patchedSections[i]?.bodyMarkdown;
+              if (patchedMd && patchedMd !== bodyOf(nextSections[i]!)) {
+                nextSections[i] = setSectionBody(nextSections[i]!, patchedMd);
+                sectionsMutated = true;
+              }
+            }
+          }
+        } catch {
+          // Fail-open cleanly: never block completion if proofreader errors or times out
         }
       }
 

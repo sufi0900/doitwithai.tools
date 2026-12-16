@@ -307,6 +307,9 @@ export function getLockedSocialPlatformsForKeyword(
   return locked;
 }
 
+const SOCIAL_DANGLING_TAIL_RE =
+  /\b(?:and|or|but|the|a|an|your|our|their|my|its|this|that|these|those|which|who|for|with|to|of|in|on|at|by|from|into|via|as|is|are|was|were|be|has|have|must|can|will|should|ensures?|verifiable|verify|covering|including|using)\s*$/i;
+
 function clampText(raw: string, maxLen: number): string {
   const clean = (raw || "")
     .replace(/^\s*\|.*\|\s*$/gm, " ")
@@ -315,15 +318,27 @@ function clampText(raw: string, maxLen: number): string {
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\uFE0F]/gu, "")
     .replace(/\s+/g, " ")
     .trim();
-  if (clean.length <= maxLen) {
-    return clean.replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "").trim();
+  let out = clean;
+  if (clean.length > maxLen) {
+    const slice = clean.slice(0, maxLen);
+    const lastPeriod = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("! "), slice.lastIndexOf("? "));
+    if (lastPeriod >= Math.floor(maxLen * 0.45)) {
+      out = slice.slice(0, lastPeriod + 1).trim();
+    } else {
+      out = slice.replace(/\s+\S*$/, "").trim();
+    }
   }
-  const cut = clean.slice(0, maxLen).replace(/\s+\S*$/, "").trim();
-  // End on a clean complete phrase — never leave trailing ellipsis or dangling connectors
-  return cut
-    .replace(/\b(?:and|or|the|a|an|for|with|to|of|in|on|at|by|from|into|via)$/i, "")
-    .replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "")
-    .trim();
+  // End on a clean complete phrase — never leave trailing ellipsis, colons, or dangling words
+  for (let pass = 0; pass < 4; pass++) {
+    const next = out
+      .replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "")
+      .replace(SOCIAL_DANGLING_TAIL_RE, "")
+      .replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "")
+      .trim();
+    if (next === out || next.length < 8) break;
+    out = next;
+  }
+  return out;
 }
 
 function cleanMetricValue(val?: string): string | undefined {

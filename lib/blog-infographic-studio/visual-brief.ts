@@ -1351,29 +1351,30 @@ export function stripVisualNoiseFromMarkdown(raw: string): string {
 /**
  * Identifies final conclusion / wrap-up / next-steps H2 headings where
  * generating an infographic adds visual clutter instead of instructional value.
+ * Structurally treats the final H2 as the closing section whenever totalSections >= 3
+ * (even when the closing H2 uses a natural, topic-specific heading).
  */
 export function isConclusionSectionHeading(
   heading: string,
   sectionIndex?: number,
   totalSections?: number,
 ): boolean {
-  const clean = (heading || "").trim();
-  const matchesWrapUp =
-    /^(?:conclusion|final\s+thoughts|wrapping\s+up|closing\s+thoughts|in\s+closing|summary\s*(?:&|and)\s*(?:key\s+)?takeaways?|key\s+takeaways?\s*(?:&|and)\s*(?:practical\s+)?next\s+steps|next\s+steps\s+for\b|putting\b.+\binto\s+practice)\b/i.test(
-      clean,
-    );
-  if (matchesWrapUp) return true;
   if (
     typeof sectionIndex === "number" &&
     typeof totalSections === "number" &&
     totalSections >= 3 &&
-    sectionIndex === totalSections - 1 &&
-    /\b(conclusion|summary|takeaways?|next steps|wrap[- ]?up|closing)\b/i.test(clean)
+    sectionIndex === totalSections - 1
   ) {
     return true;
   }
-  return false;
+  const clean = (heading || "").trim();
+  return /^(?:conclusion|final\s+thoughts|wrapping\s+up|closing\s+thoughts|in\s+closing|summary\s*(?:&|and)\s*(?:key\s+)?takeaways?|key\s+takeaways?\s*(?:&|and)\s*(?:practical\s+)?next\s+steps|next\s+steps\s+for\b|putting\b.+\binto\s+practice)\b/i.test(
+    clean,
+  );
 }
+
+const DANGLING_END_WORDS_RE =
+  /\b(?:and|or|but|the|a|an|your|our|their|my|its|this|that|these|those|for|with|to|of|in|on|at|by|from|into|via|as|is|are|was|were|be|must|can|will|should|covering|ensure|verify|verifiable|including|using|such)\s*$/i;
 
 function polishInfographicPhrase(text: string, maxLen: number): string {
   let clean = (text || "")
@@ -1383,11 +1384,24 @@ function polishInfographicPhrase(text: string, maxLen: number): string {
     .trim();
   if (clean.length > maxLen) {
     const cut = clean.slice(0, maxLen);
-    const lastSpace = cut.lastIndexOf(" ");
-    clean = (lastSpace > maxLen * 0.55 ? cut.slice(0, lastSpace) : cut).trim();
+    const lastPeriod = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+    if (lastPeriod >= Math.floor(maxLen * 0.5)) {
+      clean = cut.slice(0, lastPeriod + 1).trim();
+    } else {
+      const lastSpace = cut.lastIndexOf(" ");
+      clean = (lastSpace > maxLen * 0.5 ? cut.slice(0, lastSpace) : cut).trim();
+    }
   }
-  // Never end with ellipsis, dangling "&", or trailing connector punctuation
-  clean = clean.replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "").trim();
+  // Never end with ellipsis, dangling "&", trailing connector punctuation, or incomplete trailing words
+  for (let pass = 0; pass < 3; pass++) {
+    const next = clean
+      .replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "")
+      .replace(DANGLING_END_WORDS_RE, "")
+      .replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "")
+      .trim();
+    if (next === clean || next.length < 6) break;
+    clean = next;
+  }
   return clean;
 }
 

@@ -249,11 +249,15 @@ export function socialDrafts(p: Project) {
     .filter(Boolean)
     .join("\n\n") + link;
 
-  const xSingleLimit = resolvedSource
-    ? Math.max(90, 278 - resolvedSource.length - 1)
-    : 275;
+  // Strict <= 280 char enforcement for X single posts (accounts accurately for URL length)
+  const includeUrlInX = Boolean(resolvedSource && resolvedSource.length <= 160);
+  const xSingleLimit = includeUrlInX
+    ? Math.max(40, 279 - resolvedSource.length)
+    : 278;
   const xSingleCore = completeSentenceSlice(`${cleanTitle} — ${lead}`, xSingleLimit);
-  const xSinglePost = resolvedSource ? `${xSingleCore}\n${resolvedSource}` : xSingleCore;
+  const xSinglePost = includeUrlInX
+    ? `${xSingleCore}\n${resolvedSource}`.slice(0, 280)
+    : xSingleCore.slice(0, 280);
 
   const xThreadPosts = [
     completeSentenceSlice(cleanTitle, 240),
@@ -419,10 +423,17 @@ export function socialDrafts(p: Project) {
       channel === "YouTube" && w.videoScripts?.thumbnailHeadline
         ? completeSentenceSlice(w.videoScripts.thumbnailHeadline, 84)
         : completeSentenceSlice(cleanTitle, 90);
+    const rawSelectedCaption = selected.caption
+      ? stripMarkdownForSocial(selected.caption)
+      : variants[0].content;
+    const finalCaption =
+      channel === "X" && !/^1\/\d+\s/.test(rawSelectedCaption) && rawSelectedCaption.length > 280
+        ? completeSentenceSlice(rawSelectedCaption, 278)
+        : rawSelectedCaption;
     return {
       channel,
       revision,
-      caption: selected.caption ? stripMarkdownForSocial(selected.caption) : variants[0].content,
+      caption: finalCaption,
       headline: selected.headline ?? defaultHeadline,
       body: selected.body ?? completeSentenceSlice(lead, 200),
       variants,
@@ -945,22 +956,30 @@ export function newsletter(p: Project) {
     summary: completeSentenceSlice(pt.text, 180),
   }));
 
-  // Use the client's real SiteEditorialDna CTA when available
+  // Use the client's real SiteEditorialDna CTA (primaryCtaUrl or observedCtaPatterns) when available
   const siteDna = w.research?.siteEditorialDna;
   const realCta = siteDna?.observedCtaPatterns?.[0];
   const ctaLabel =
+    siteDna?.primaryCtaLabel ||
     realCta?.label ||
     (siteDna?.businessArchetype === "consultancy-service"
       ? "Book a consultation with our team"
       : "Read the full guide");
-  const ctaUrl = safeUrl(realCta?.targetUrl || "") || safeUrl(safeA.source) || canonicalUrl;
+  const ctaUrl =
+    safeUrl(siteDna?.primaryCtaUrl || "") ||
+    safeUrl(realCta?.targetUrl || "") ||
+    safeUrl(safeA.source) ||
+    canonicalUrl;
 
-  const previewText = completeSentenceSlice(
-    topThreeTakeaways[0]
-      ? `Inside: ${topThreeTakeaways[0].heading} — plus ${Math.max(1, topThreeTakeaways.length - 1)} practical takeaways.`
-      : cleanLead,
-    92,
-  );
+  const otherTakeawayCount = Math.max(1, topThreeTakeaways.length - 1);
+  const previewSuffix = ` — plus ${otherTakeawayCount} key takeaways.`;
+  const maxHeadingChars = Math.max(24, 92 - "Inside: ".length - previewSuffix.length);
+  const shortPreviewHeading = topThreeTakeaways[0]
+    ? completeSentenceSlice(topThreeTakeaways[0].heading, maxHeadingChars).replace(/\.$/, "")
+    : "";
+  const previewText = shortPreviewHeading
+    ? `Inside: ${shortPreviewHeading}${previewSuffix}`
+    : completeSentenceSlice(cleanLead, 92);
 
   let base: ReturnType<typeof buildNewsletter>;
   try {

@@ -24,13 +24,22 @@ import {
 
 function trimAtWordBoundary(text: string, maxChars: number): string {
   const cleaned = text.trim();
-  if (cleaned.length <= maxChars) return cleaned;
-  const sliced = cleaned.slice(0, maxChars);
-  const lastSpace = sliced.lastIndexOf(" ");
-  return (lastSpace > 14 ? sliced.slice(0, lastSpace) : sliced).replace(
-    /[\s,:;–—-]+$/,
-    "",
-  );
+  let out = cleaned;
+  if (cleaned.length > maxChars) {
+    const sliced = cleaned.slice(0, maxChars);
+    const lastSpace = sliced.lastIndexOf(" ");
+    out = (lastSpace > 14 ? sliced.slice(0, lastSpace) : sliced);
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    const next = out
+      .replace(/[\s,:;–—&-]+$/, "")
+      .replace(/\b(?:and|or|the|a|an|your|our|their|for|with|to|of|in|on|at|by|from|that|which)$/i, "")
+      .replace(/[\s,:;–—&-]+$/, "")
+      .trim();
+    if (next === out || next.length < 6) break;
+    out = next;
+  }
+  return out;
 }
 
 function stripLeadingPunctuation(raw: string): string {
@@ -51,14 +60,14 @@ function synthesizeCalloutText(
       .split(":")[0]
       .replace(/[?.!]+$/, "")
       .trim(),
-    38,
+    42,
   );
   if (
     config.prismLayout === "comparison" ||
     config.prismLayout === "quadrant-matrix" ||
     config.prismLayout === "before-after"
   ) {
-    return `Balance both sides of ${headlineCore} for durable search visibility.`;
+    return `Compare every factor of ${headlineCore} before choosing a path.`;
   }
   if (
     config.prismLayout === "timeline" ||
@@ -67,7 +76,7 @@ function synthesizeCalloutText(
     config.prismLayout === "zigzag-flowchart" ||
     config.prismLayout === "winding-roadmap"
   ) {
-    return `Follow each stage of ${headlineCore} in sequence for reliable execution.`;
+    return `Verify each step of ${headlineCore} before moving to the next stage.`;
   }
   if (
     config.prismLayout === "stat-bars" ||
@@ -76,23 +85,23 @@ function synthesizeCalloutText(
     config.prismLayout === "pie-chart" ||
     config.prismLayout === "vertical-bars"
   ) {
-    return `Track these ${config.nodes.length} signals of ${headlineCore} to prioritize high-impact work.`;
+    return `Review these ${config.nodes.length} key factors in ${headlineCore} to focus your effort.`;
   }
   if (
     config.prismLayout === "hierarchy-tree" ||
     config.prismLayout === "pyramid-tiers"
   ) {
-    return `Build ${headlineCore} from the core foundation upward for compounding results.`;
+    return `Confirm the core requirements of ${headlineCore} before advancing.`;
   }
   if (config.prismLayout === "cycle-wheel") {
-    return `Run ${headlineCore} as a continuous feedback loop to compound every cycle.`;
+    return `Review each phase of ${headlineCore} whenever rules or goals change.`;
   }
   if (config.prismLayout === "split-equation") {
     const t0 = trimAtWordBoundary(config.nodes[0]?.title || "Workflow", 24);
     const t1 = trimAtWordBoundary(config.nodes[1]?.title || "Discovery", 24);
     return `${headlineCore} = ${t0} + ${t1}`;
   }
-  return `Apply these ${config.nodes.length} pillars of ${headlineCore} with verified evidence.`;
+  return `Apply these ${config.nodes.length} core elements of ${headlineCore} consistently.`;
 }
 
 /**

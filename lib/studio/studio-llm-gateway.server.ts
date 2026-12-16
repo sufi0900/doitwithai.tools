@@ -1,4 +1,5 @@
 import { recordLlmTelemetry } from "@/lib/studio/telemetry.server";
+import { stripTrackingParams } from "./url-hygiene";
 /**
  * Isolated Server-Side LLM Gateway & Rate-Limit Controller for DoItWithAI Studio V2
  * File: lib/studio/studio-llm-gateway.server.ts
@@ -1201,6 +1202,7 @@ export async function executeStudioGroundedSearch(params: {
   query: string;
   brief: string;
   language?: string;
+  country?: string;
   timeoutMs?: number;
   requireUsableSources?: boolean;
   signal?: AbortSignal;
@@ -1244,7 +1246,11 @@ export async function executeStudioGroundedSearch(params: {
         signal: params.signal
           ? AbortSignal.any([params.signal, controller.signal])
           : controller.signal,
-        body: JSON.stringify({ q: query, num: 8 }),
+        body: JSON.stringify({
+          q: query,
+          num: 8,
+          ...(params.country ? { gl: params.country.toLowerCase() } : {}),
+        }),
       });
       if (res.ok) {
         const json = (await readBoundedJson(res, 250_000)) as {
@@ -1256,7 +1262,7 @@ export async function executeStudioGroundedSearch(params: {
           .filter((item) => item.link && /^https?:\/\//i.test(item.link))
           .slice(0, 8)
           .map((item) => ({
-            url: item.link!,
+            url: stripTrackingParams(item.link!),
             title: (item.title || item.link!).slice(0, 220),
             snippet: (item.snippet || "").slice(0, 420),
           }));
@@ -1329,7 +1335,7 @@ export async function executeStudioGroundedSearch(params: {
           .filter((item) => item.url && /^https?:\/\//i.test(item.url))
           .slice(0, 8)
           .map((item) => ({
-            url: item.url!,
+            url: stripTrackingParams(item.url!),
             title: (item.title || item.url!).slice(0, 220),
             snippet: (item.content || "").slice(0, 420),
           }));
@@ -1488,8 +1494,9 @@ Cite the exact web findings accurately without inventing numbers or fake URLs.`;
               .map((s) => s.segment?.text || "")
               .join(" ")
               .trim();
+            const cleanCanonical = stripTrackingParams(canonicalUri);
             return {
-              url: canonicalUri,
+              url: cleanCanonical,
               title: title.slice(0, 220),
               snippet: (supportText || `Live grounded search reference from ${title}`).slice(
                 0,
