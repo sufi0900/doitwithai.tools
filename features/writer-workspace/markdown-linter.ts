@@ -505,6 +505,19 @@ export function lintSectionMarkdown(
   }
 
   // 2. Strip leaked prompt tokens & awkward meta-phrases
+  // 1d. Deduplicate identical URLs linked multiple times in the same section
+  // (keeps the first link, unwraps redundant repeat links to clean plain text)
+  const seenSectionUrls = new Set<string>();
+  md = md.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (full, anchor: string, rawUrl: string) => {
+    const normUrl = rawUrl.trim().replace(/\/+$/, "").toLowerCase();
+    if (seenSectionUrls.has(normUrl)) {
+      fixes.push("Unwrapped duplicate URL linked twice in the same section");
+      return anchor;
+    }
+    seenSectionUrls.add(normUrl);
+    return full;
+  });
+
   const beforeLeaks = md;
   md = md.replace(/(^|\n)(\s*(?:[-*+]|\d+\.)\s+)(?:\*\*)?Bold lead-ins?:\s*(?:\*\*)?/gi, "$1$2");
   md = md.replace(/\bBold lead-ins?:\s*/gi, "");

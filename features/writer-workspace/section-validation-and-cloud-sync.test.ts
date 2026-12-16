@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestSchema } from "./generation.server";
+import { buildSectionInternalLinkHint, requestSchema } from "./generation.server";
 import { enhanceSectionLinkingPayload } from "./internal-linking-engine";
+import { lintSectionMarkdown } from "./markdown-linter";
 import { prepareCloudProjectPayload } from "./writer-cloud";
 import type { Project } from "./types";
 
@@ -122,3 +123,31 @@ test("prepareCloudProjectPayload compacts oversized inline base64 images while p
   assert.equal((compacted.sections as any)[0].bodyMarkdown, "Important prose that must never be lost.");
   assert.equal((compacted.writerWorkspace as any).sectionAiImages["sec-1"].overlay.headline, "Voice SERP Workflow");
 });
+
+test("lintSectionMarkdown deduplicates identical URLs linked twice in the same section", () => {
+  const input = [
+    "Content must satisfy [E-E-A-T criteria](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) for voice results.",
+    "",
+    "Teams also review [Google's People Also Ask reports](https://developers.google.com/search/docs/fundamentals/creating-helpful-content/) for query ideas.",
+  ].join("\n");
+
+  const result = lintSectionMarkdown(input, { topic: "voice serps" });
+  const linkCount = (result.markdown.match(/creating-helpful-content/g) || []).length;
+  assert.equal(linkCount, 1, "Same URL must only be hyperlinked once per section");
+  assert.ok(result.markdown.includes("Google's People Also Ask reports"), "Second anchor text should remain as clean prose");
+});
+
+test("buildSectionInternalLinkHint encourages natural linking instead of unlinked bold mentions", () => {
+  const hint = buildSectionInternalLinkHint({
+    internalCandidates: [
+      {
+        url: "https://example.com/guides/voice-seo",
+        title: "Voice SEO Playbook",
+        snippet: "Practical voice search optimization checklist",
+      },
+    ],
+  });
+  assert.ok(hint.includes("aim for 1 genuinely helpful internal link"), "Should encourage balanced natural internal linking");
+  assert.ok(hint.includes("rather than leaving it as unlinked **bold** text"), "Should prevent bold-only unlinked tool/page mentions");
+});
+

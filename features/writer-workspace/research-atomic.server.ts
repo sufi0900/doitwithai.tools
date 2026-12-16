@@ -505,22 +505,88 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           return out;
         };
 
+        const inferArchetypeFromInventory = (
+          inventory: ReadonlyArray<{ url: string; title?: string; pageType?: string }>,
+        ): SiteEditorialDna["businessArchetype"] => {
+          const paths = inventory.map((i) => `${i.url} ${i.title || ""}`.toLowerCase());
+          const hasPricingOrApp = paths.some((p) => /\/(pricing|tools|app|studio|features|platform|demo|signup)\b/.test(p));
+          const hasShop = paths.some((p) => /\/(shop|products?|store|cart|checkout|collections)\b/.test(p));
+          const hasConsult = paths.some((p) => /\/(services?|book|consult|appointment|contact-us|agency|solutions)\b/.test(p));
+          const hasLocal = paths.some((p) => /\/(locations?|service-areas?|near-me|cities)\b/.test(p));
+          if (hasShop) return "ecommerce";
+          if (hasPricingOrApp) return "saas-product";
+          if (hasLocal) return "local-business";
+          if (hasConsult) return "consultancy-service";
+          return "publisher-media";
+        };
+
         const enrichDnaWithArchitectureAndMoneyPage = (
           baseDna: SiteEditorialDna | undefined,
           inventory: ReadonlyArray<{ url: string; title?: string; pageType?: string }>,
           extraMoneyPages: Array<{ url: string; title: string }> = [],
+          fallbackOrigin?: string,
         ): SiteEditorialDna | undefined => {
-          if (!baseDna) return undefined;
           const arch = buildSiteArchitectureMap(inventory);
           const archSummary = formatSiteArchitectureForPrompt(arch);
+          let resolvedBase = baseDna;
+          if (!resolvedBase && fallbackOrigin && inventory.length > 0) {
+            const archetype = inferArchetypeFromInventory(inventory);
+            const inferredCta = inferPrimaryCtaFromLinks([...inventory], archetype);
+            const domain = (() => {
+              try {
+                return new URL(fallbackOrigin).hostname.replace(/^www\./, "");
+              } catch {
+                return fallbackOrigin;
+              }
+            })();
+            resolvedBase = {
+              sourceDomain: domain,
+              businessArchetype: archetype,
+              primaryConversionGoal:
+                data.conversionGoalOverride ||
+                (archetype === "saas-product"
+                  ? "Guide readers toward trying the platform's interactive tools or workspace"
+                  : archetype === "ecommerce"
+                    ? "Help shoppers choose the right product and explore the catalog"
+                    : archetype === "consultancy-service"
+                      ? "Invite readers to book a consultation or explore core services"
+                      : "Deepen reader engagement across core guides and resources"),
+              ...(inferredCta
+                ? {
+                    primaryCtaUrl: inferredCta.url,
+                    primaryCtaLabel: inferredCta.label,
+                    observedCtaPatterns: [
+                      {
+                        label: inferredCta.label,
+                        targetUrl: inferredCta.url,
+                        intent: inferredCta.intent,
+                      },
+                    ],
+                  }
+                : { observedCtaPatterns: [] }),
+              editorialStyleReference: {
+                tone: "Clear, authoritative, and practical",
+                pointOfView: "Second-person practitioner guidance",
+                headingCadence: "Task-specific H2/H3 structure",
+                introHabit: "Direct answer followed by actionable roadmap",
+                closingHabit: "Concise synthesis ending with a natural next-step CTA",
+                avgWordsPerSentence: 17,
+              },
+              hasDownloadableAssets: false,
+              sampledPages: [fallbackOrigin],
+              sampledBlogCount: 0,
+              extractedAt: new Date().toISOString(),
+            };
+          }
+          if (!resolvedBase) return undefined;
           const bestMoneyPage = selectBestConversionLandingPageForTopic({
-            dna: baseDna,
+            dna: resolvedBase,
             topic,
             keyword: focusKw,
             moneyPages: [...arch.moneyPages, ...extraMoneyPages],
           });
           const nextDna: SiteEditorialDna = {
-            ...baseDna,
+            ...resolvedBase,
             ...(archSummary ? { siteArchitectureSummary: archSummary } : {}),
             ...(bestMoneyPage
               ? {
@@ -688,6 +754,8 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                   siteEditorialDna = enrichDnaWithArchitectureAndMoneyPage(
                     rawDna,
                     fullInventory.length > 0 ? fullInventory : links,
+                    [],
+                    origin,
                   );
                 }
 

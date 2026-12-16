@@ -89,11 +89,10 @@ export function buildSectionInternalLinkHint(params: {
       : "";
 
   return [
-    "\nINDEPENDENT EDITORIAL INTERNAL LINKING (choose freely from the verified options below — 0 or at most 1 link in this section):",
-    "- Independent editorial choice: understand each destination's topic/purpose and link AT MOST ONE ONLY where it genuinely deepens the reader's next step in this exact paragraph (0 links is always better than a forced link).",
+    "\nNATURAL EDITORIAL INTERNAL LINKING (aim for 1 genuinely helpful internal link in this section when a relevant page below fits — across a full article, 3–6 diverse internal links across guides, hubs, tools, or service pages helps readers explore the site):",
+    "- Independent editorial judgment: understand each destination's purpose and weave in 1 natural link where it genuinely deepens the reader's workflow or next step. If you mention a concept, workflow, guide, or tool that matches a verified internal page below, hyperlink it naturally as `[descriptive phrase](url)` rather than leaving it as unlinked **bold** text. Leave 0 internal links only if none of the options genuinely fit this section.",
     "- Context-first, reader-friendly anchor text (Google Link Best Practices): write your explanatory sentence FIRST, then hyperlink a natural, informative 2–7 word lowercase phrase that flows grammatically and tells the reader what they will learn or accomplish on that page — e.g., `spot [high-impression queries sitting just outside the top three](url)` or `review [how to validate structured data for rich results](url)`.",
-    "- STRICTLY FORBIDDEN: NEVER blindly paste a page's exact H1, meta title, Title-Case tool name, or raw keyword string as anchor text (e.g., NEVER write `Use the [Exact Tool/Page Title] to...`, `Pair this with [Exact Title]`, `Tools like the [Exact Title]`, or `using this tool`). NEVER use generic anchors (`here`, `click here`, `this guide`, `read more`, `link`) or chain two links back-to-back.",
-    "- Keep mid-article links strictly editorial and contextual — never drop promotional download bundles or site-wide conversion banners mid-body. Strictly respect any Verified capabilities / DO NOT claim boundaries." + usedAnchorNote,
+    "- Avoid robotic templates: NEVER blindly paste a page's exact H1, meta title, Title-Case tool name, or generic anchors (`here`, `click here`, `this guide`, `read more`, `link`). Keep mid-article links contextual and respect any Verified capabilities / DO NOT claim boundaries." + usedAnchorNote,
     ...eligible.map(formatInternalLinkCandidateForPrompt),
   ].join("\n");
 }
@@ -759,7 +758,7 @@ export function createGenerationHandler(deps: Deps = {}) {
             sectionHeading: data.section?.heading || "",
             sectionBrief: data.section?.subheadings?.join(" ") || "",
             alreadyUsedUrls: alreadyUsedLinks,
-            maxPerSection: 2,
+            maxPerSection: 1,
             isClosingSection: isDraftingLastSection,
           })
         : [];
@@ -871,10 +870,18 @@ export function createGenerationHandler(deps: Deps = {}) {
         data.operation === "section"
           ? (() => {
               if (isDraftingLastSection) {
-                const fallbackHome = data.websiteUrl
-                  ? `${data.websiteUrl.replace(/\/+$/, "")}/`
+                const dnaCtaMatch = data.siteEditorialDnaSummary?.match(
+                  /Closing CTA Link:\s*([^\n(]+?)\s*\((https?:\/\/[^\s)]+)\)/i,
+                );
+                const resolvedCtaUrl =
+                  dnaCtaMatch?.[2] ||
+                  data.primaryCtaUrl ||
+                  (data.websiteUrl ? `${data.websiteUrl.replace(/\/+$/, "")}/` : "");
+                const resolvedCtaLabel = dnaCtaMatch?.[1]?.trim() || data.primaryCtaLabel || "";
+                const ctaDirective = resolvedCtaUrl
+                  ? `\nCLOSING CTA DESTINATION (REQUIRED): End the final paragraph with 1 smooth, helpful CTA sentence containing a real clickable Markdown link \`[natural action phrase](${resolvedCtaUrl})\`${resolvedCtaLabel ? ` (destination purpose: ${resolvedCtaLabel})` : ""}. Tailor the invitation naturally to the brand's audience and goal — NEVER leave the CTA as unlinked plain text.`
                   : "";
-                return `\nCLOSING SECTION STRUCTURE (STRICT): Write ONLY 2–3 short, flowing prose paragraphs (110–180 words total; max 3 paragraphs, 2–4 sentences each). Synthesize the practical takeaway and immediate next step cleanly without introducing new subtopics, worked examples, CSV schemas, tables, bullet/numbered lists, ### H3 headings, **Bold Mini-Headings**, blockquotes, or "Editorial Note" disclaimers. Close naturally with 1 smooth CTA sentence linking to the site's conversion/landing URL (${fallbackHome || "the connected conversion landing page"}) — NEVER leave the CTA unlinked or point it to a blog post.`;
+                return `\nCLOSING SECTION STRUCTURE (STRICT): Write ONLY 2–3 short, flowing prose paragraphs (110–180 words total; max 3 paragraphs, 2–4 sentences each). Synthesize the practical takeaway and immediate next step cleanly without introducing new subtopics, worked examples, CSV schemas, tables, bullet/numbered lists, ### H3 headings, **Bold Mini-Headings**, blockquotes, or "Editorial Note" disclaimers.${ctaDirective}`;
               }
               if (!data.section?.words) return "";
               const secTarget = data.section.words;

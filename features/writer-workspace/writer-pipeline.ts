@@ -36,9 +36,15 @@ import {
 } from "./model";
 import { canApplyResponse, draftPendingSections, pendingSections } from "./jobs";
 import {
+  classifyInternalPageType,
   normalizeUrlKey,
   sanitizeProjectInternalLinks,
 } from "./internal-link-rules";
+import {
+  buildSiteArchitectureMap,
+  formatSiteArchitectureForPrompt,
+} from "./internal-linking-engine";
+import { inferPrimaryCtaFromLinks } from "./competitor-tools/brand-voice-dna";
 import { inferWorkspaceExternalPolicy } from "./external-linking-engine";
 import { mergeStudioInternalLinks, writerSiteContains } from "./studio-website";
 import {
@@ -92,9 +98,44 @@ export function generationContext(p: Project) {
     kind: "internal" as const,
     ...(l.snippet ? { snippet: l.snippet.slice(0, 220) } : {}),
   }));
-  const mergedInternal = [...internalFromResearch, ...internalFromProject].filter(
+  const dedupedInternal = [...internalFromResearch, ...internalFromProject].filter(
     (item, idx, arr) => arr.findIndex((o) => o.url === item.url) === idx,
-  ).slice(0, 12);
+  );
+  // Diversify the internal link pool across page types (editorial guides/blogs/hubs + tools/services + money pages)
+  // so a tool-heavy research fallback never crowds out relevant editorial guides/prompts.
+  const mergedInternal: typeof dedupedInternal = [];
+  const mergedSeen = new Set<string>();
+  const typeBuckets = new Map<string, typeof dedupedInternal>();
+  for (const item of dedupedInternal) {
+    const pt = classifyInternalPageType(item.url, item.title);
+    const bucket = typeBuckets.get(pt) || [];
+    bucket.push(item);
+    typeBuckets.set(pt, bucket);
+  }
+  const priorityTypes = [
+    "blog_guide",
+    "pillar_hub",
+    "tool_app",
+    "service_solution",
+    "landing_overview",
+    "pricing_conversion",
+    "resource_guide",
+  ];
+  for (let round = 0; round < 6 && mergedInternal.length < 16; round++) {
+    for (const pt of priorityTypes) {
+      if (mergedInternal.length >= 16) break;
+      const item = typeBuckets.get(pt)?.[round];
+      if (!item || mergedSeen.has(item.url)) continue;
+      mergedSeen.add(item.url);
+      mergedInternal.push(item);
+    }
+  }
+  for (const item of dedupedInternal) {
+    if (mergedInternal.length >= 16) break;
+    if (mergedSeen.has(item.url)) continue;
+    mergedSeen.add(item.url);
+    mergedInternal.push(item);
+  }
   const verifiedLinks = [
     ...mergedInternal,
     ...(research?.externalLinks || []).slice(0, 4).map((l) => ({
@@ -110,7 +151,7 @@ export function generationContext(p: Project) {
       title: (l.title || l.url).trim().slice(0, 290),
       ...(l.snippet ? { snippet: l.snippet.slice(0, 300) } : {}),
     }))
-    .slice(0, 16);
+    .slice(0, 20);
 
   const sampledBrandVoice = p.brandSiteUrl.trim()
     ? w.brandVoiceOverride?.voiceSummary ||
@@ -133,9 +174,24 @@ export function generationContext(p: Project) {
     : "";
 
   const brandVoice = [scoped?.brandDna, sampledBrandVoice].filter(Boolean).join("\n").slice(0, 800);
-  const siteEditorialDnaSummary = formatSiteEditorialDnaForPrompt(
+  let siteEditorialDnaSummary = formatSiteEditorialDnaForPrompt(
     research?.siteEditorialDna,
   );
+  // Fallback for already-connected sites whose homepage crawl skipped/timed out:
+  // derive Site Architecture + real conversion CTA URL from synced sitemap/internal links (0 HTTP, 0 LLM)
+  if (!siteEditorialDnaSummary && dedupedInternal.length > 0 && (scoped?.url || p.brandSiteUrl)) {
+    const arch = buildSiteArchitectureMap(dedupedInternal);
+    const archSummary = formatSiteArchitectureForPrompt(arch);
+    const inferredCta = inferPrimaryCtaFromLinks(dedupedInternal, "saas-product");
+    const fallbackLines = [
+      "Site Editorial & Conversion DNA:",
+      inferredCta ? `- Closing CTA Link: ${inferredCta.label} (${inferredCta.url})` : "",
+      archSummary ? `- ${archSummary}` : "",
+    ].filter(Boolean);
+    if (fallbackLines.length > 1) {
+      siteEditorialDnaSummary = fallbackLines.join("\n");
+    }
+  }
   const effectiveFactLedger =
     research?.factLedger ||
     buildArticleFactLedger({
