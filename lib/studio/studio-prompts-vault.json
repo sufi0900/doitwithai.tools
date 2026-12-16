@@ -638,5 +638,205 @@
     "hubUrl": "/studio/technical",
     "toolName": "Technical SEO",
     "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-offpage-004",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Plan a Linkable Asset (Data Study, Benchmark, or Free Tool) Before Pitching",
+    "prompt": "Explain why pitching journalists without a credible linkable asset fails, and brainstorm 5 realistic citation-magnet ideas (mini data studies, benchmark checklists, calculators, or original guides) that fit my connected website's niche and evidence capacity.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Digital PR Linkable Asset Planner",
+    "toolHref": "/tools/digital-pr-linkable-asset-planner"
+  },
+  {
+    "id": "studio-offpage-005",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Turn Unlinked Brand Mentions into Clean Editorial Backlinks",
+    "prompt": "Walk me through the workflow for finding pages that mention my brand, product, or original research without linking back, and write a polite 3-sentence outreach message that earns the link without sounding demanding.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Unlinked Brand Mention Checker",
+    "toolHref": "/tools/unlinked-brand-mention-checker"
+  },
+  {
+    "id": "studio-offpage-006",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Broken Link Building Workflow Without False-Positive Outreach",
+    "prompt": "Teach me how to run broken link building properly—filtering out bot-blocked 403 false positives, verifying why the original page linked out, and pitching a genuinely helpful replacement guide from my connected website.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Broken Link Opportunity Finder",
+    "toolHref": "/tools/broken-link-opportunity-finder"
+  },
+  {
+    "id": "studio-offpage-007",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Top Backlink Mistakes to Avoid in 2026 (DR Chasing, Web 2.0s & Link Farms)",
+    "prompt": "Break down the biggest off-page SEO mistakes that waste budget or trigger trust drops in 2026—including buying low-quality links, Web 2.0 spam, obsessing over DR/DA alone, building links only to the homepage, and forcing exact-match anchors.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Off-Page SEO",
+    "toolHref": "/studio/off-page"
+  },
+  {
+    "id": "studio-offpage-008",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Why Link Building Fails Without Topical Authority & Internal Links First",
+    "prompt": "Explain how topical authority, strong on-page relevance, and internal linking multiply the impact of every earned backlink. Show me how to prioritize which pages on my connected website deserve external links first.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Off-Page SEO",
+    "toolHref": "/studio/off-page"
+  },
+  {
+    "id": "studio-offpage-009",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Write a High-Selection Journalist Quote Pitch for Digital PR Queries",
+    "prompt": "Give me a proven structure for answering journalist quote requests (tight lead-in, concrete data or lived experience, zero self-promotion, and ready-to-quote phrasing) and draft a sample expert response tailored to my connected brand.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Outreach Email Builder",
+    "toolHref": "/tools/outreach-email-builder"
+  },
+  {
+    "id": "studio-offpage-010",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Audit Competitor Backlink Gaps for Realistic Outreach Targets",
+    "prompt": "Show me how to filter a competitor backlink gap list down to realistic, topically relevant referring domains (directories, resource hubs, partner blogs, and niche roundups) that my connected website can actually earn.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Competitor Backlink Gap Analyzer",
+    "toolHref": "/tools/competitor-backlink-gap-analyzer"
+  },
+  {
+    "id": "studio-offpage-011",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Optimize a Google Business Profile Description & Category Structure",
+    "prompt": "Explain how to write a high-converting 750-character Google Business Profile description (with the key value proposition in the first 250 characters) and choose accurate primary vs. secondary categories without keyword stuffing. Draft an example for my business.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Off-Page SEO",
+    "toolHref": "/studio/off-page"
+  },
+  {
+    "id": "studio-offpage-012",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Seed High-Intent Google Business Profile Q&A & Review Prompts",
+    "prompt": "Create 8 high-intent owner Q&A pairs for a Google Business Profile plus a natural, policy-safe customer review request message that encourages detailed, authentic reviews without sounding scripted.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Off-Page SEO",
+    "toolHref": "/studio/off-page"
+  },
+  {
+    "id": "studio-offpage-013",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Build Local Service-Area Pages Without Triggering Thin Doorway Drops",
+    "prompt": "Explain what separates a genuinely useful local city or service-area page from a thin doorway page that gets devalued in core updates. Give me a concrete checklist for adding local proof, neighborhood context, and unique FAQs.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Off-Page SEO",
+    "toolHref": "/studio/off-page"
+  },
+  {
+    "id": "studio-social-004",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "Pinterest SEO Best Practices: Intent Keywords, Boards & Fresh-Pin Copy",
+    "prompt": "Explain what actually drives organic traffic on Pinterest in 2026—covering intent-based long-tail pin titles, literal image alt descriptions, hyper-focused keyword boards, and the patience/fresh-pin testing cycle. Recommend 5 focused board ideas for my connected website.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-005",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Write Click-Driving Pinterest Pin Titles & Descriptions Using the Utility-Gap Rule",
+    "prompt": "Show me how to write Pinterest pin titles and descriptions that spark genuine curiosity and drive clicks back to my website—giving readers a clear promise and framework preview without giving away the entire answer in the pin copy. Draft 5 pin sets for my niche.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-006",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Optimize a LinkedIn Headline & About Section to Convert Profile Views",
+    "prompt": "Write 5 outcome-driven LinkedIn headlines (under 220 characters) and a concise, peer-level 'About' section outline tailored to my connected website's expertise—avoiding buzzwords and resume clichés.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-007",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "Fix LinkedIn 'Broetry' & Turn Generic Posts into Practitioner Teardowns",
+    "prompt": "Explain why one-sentence-per-line LinkedIn fluff ('broetry') and recycled clichés lose B2B trust, and show me how to turn a simple lesson or article section into a crisp 'Old Way vs. New Way' or mini-teardown post that sparks real comments.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-008",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "X (Twitter) Thread Blueprint: Hook, Scannable Beats & Reach-Safe Links",
+    "prompt": "Outline the best practices for high-engagement X threads in 2026 (sharp hook tweet, one clear takeaway per post, zero filler transitions, and smart link placement in the closing reply). Draft a 6-post thread outline for my site's top topic.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-009",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "Instagram Save & Share Copy Strategy for Carousels and Reels",
+    "prompt": "Break down the copywriting best practices that earn saves and shares on Instagram—covering slide-1 curiosity hooks, tight 15-to-25-word carousel slide copy, caption micro-stories, and natural comment/save CTAs for my connected brand.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-010",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Convert a Blog Article into a Spoken YouTube Script with a 30-Second Hook",
+    "prompt": "Teach me how to turn written blog prose into natural spoken YouTube narration—starting with a 30-second click-confirmation intro (stakes + roadmap) and clear spoken transitions. Draft a video script outline from my website's core topic.",
+    "hubUrl": "/studio/social",
+    "toolName": "Blog to Video Script",
+    "toolHref": "/tools/blog-to-video-script"
+  },
+  {
+    "id": "studio-social-011",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Write a 60-Second YouTube Shorts / Reels Mini-Breakdown Script",
+    "prompt": "Draft a tight 140-to-160-word spoken script for a 60-second YouTube Short or Reel tailored to my connected brand—using a 3-second pattern-interrupt hook, 3 crisp proof steps, and a single natural takeaway.",
+    "hubUrl": "/studio/social",
+    "toolName": "Blog to Video Script",
+    "toolHref": "/tools/blog-to-video-script"
+  },
+  {
+    "id": "studio-social-012",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Build a Pillar-to-12-Spoke Social Content Atomization Map",
+    "prompt": "Take one flagship topic from my connected website and map out 12 distinct social media angles (contrarian truth, mistake-to-fix, quick checklist, myth vs. reality, mini-case study, FAQ) so I can publish consistently for a month without repeating myself.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-013",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Write a 'Build in Public' or Product Update Post That Teaches a Lesson",
+    "prompt": "Show me how to frame a product update, client win, or workflow improvement as an educational story that delivers value to readers first—instead of sounding like a self-promotional announcement. Draft a ready-to-edit template for my brand.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
   }
 ]
