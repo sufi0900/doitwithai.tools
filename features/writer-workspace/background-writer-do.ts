@@ -156,12 +156,14 @@ function compactGeneratePayload(
         );
         const merged = [...existingLinks];
         for (const rag of ragInternalLinks) {
-          const norm = rag.url.trim().replace(/\/+$/, "").toLowerCase();
+          const cleanUrl = (rag.url || "").trim();
+          if (!/^https?:\/\//i.test(cleanUrl)) continue;
+          const norm = cleanUrl.replace(/\/+$/, "").toLowerCase();
           if (!norm || seen.has(norm)) continue;
           seen.add(norm);
           merged.push({
-            url: rag.url,
-            title: rag.title,
+            url: cleanUrl.slice(0, 1480),
+            title: (rag.title || "").slice(0, 280),
             kind: "internal",
             ...(rag.snippet ? { snippet: rag.snippet.slice(0, 220) } : {}),
           });
@@ -169,6 +171,25 @@ function compactGeneratePayload(
         payload.verifiedLinks = merged;
       }
       enhanceSectionLinkingPayload(payload);
+      // Defensive ceiling clamps so section payloads can never trip requestSchema 422
+      if (typeof payload.sectionAssetDirective === "string" && payload.sectionAssetDirective.length > 640) {
+        payload.sectionAssetDirective = payload.sectionAssetDirective.slice(0, 640);
+      }
+      if (typeof payload.siteEditorialDnaSummary === "string" && payload.siteEditorialDnaSummary.length > 2350) {
+        payload.siteEditorialDnaSummary = payload.siteEditorialDnaSummary.slice(0, 2350);
+      }
+      if (typeof payload.factLedgerSummary === "string" && payload.factLedgerSummary.length > 2750) {
+        payload.factLedgerSummary = payload.factLedgerSummary.slice(0, 2750);
+      }
+      if (typeof payload.briefContractSummary === "string" && payload.briefContractSummary.length > 2350) {
+        payload.briefContractSummary = payload.briefContractSummary.slice(0, 2350);
+      }
+      if (typeof payload.introduction === "string" && payload.introduction.length > 2450) {
+        payload.introduction = payload.introduction.slice(0, 2450);
+      }
+      if (typeof payload.previousEnding === "string" && payload.previousEnding.length > 980) {
+        payload.previousEnding = payload.previousEnding.slice(0, 980);
+      }
     }
     if (payload.operation === "enrichment") {
       // Enrichment only needs the article digest, outline headings, brand/tone & fact ledger.

@@ -47,6 +47,96 @@ export function isProjectInTrash(
   return !isProjectPermanentlyDeleted(project, nowMs);
 }
 
+const CLOUD_MAX_BYTES = 3_400_000;
+const CLOUD_COMPACT_THRESHOLD_BYTES = 2_400_000;
+const CLOUD_REQUEST_TIMEOUT_MS = 20_000;
+
+function jsonByteSize(value: unknown): number {
+  const raw = JSON.stringify(value);
+  if (typeof TextEncoder !== "undefined") {
+    return new TextEncoder().encode(raw).byteLength;
+  }
+  return raw.length;
+}
+
+function isOversizedDataUrl(value: unknown, threshold = 120_000): boolean {
+  return typeof value === "string" && value.startsWith("data:image/") && value.length > threshold;
+}
+
+/**
+ * Keeps cloud sync payloads safely under PostgREST/Supabase limits by stripping
+ * only oversized inline base64 `data:image/` blobs when a project exceeds 2.4 MB.
+ * Local IndexedDB always keeps the full raw images; cloud copies keep 100% of
+ * article prose, headings, SEO metadata, FAQs, social copy, and structured
+ * infographic `overlay` JSON so cross-device restores stay intact.
+ */
+export function prepareCloudProjectPayload(project: Project): Project {
+  if (jsonByteSize(project) <= CLOUD_COMPACT_THRESHOLD_BYTES) return project;
+
+  const clone = structuredClone(project);
+  const w = clone.writerWorkspace as Record<string, any> | undefined;
+
+  if (w?.sectionAiImages && typeof w.sectionAiImages === "object") {
+    for (const key of Object.keys(w.sectionAiImages)) {
+      const rec = w.sectionAiImages[key];
+      if (rec && isOversizedDataUrl(rec.imageDataUrl)) {
+        rec.imageDataUrl = "";
+      }
+    }
+  }
+  if (jsonByteSize(clone) <= CLOUD_COMPACT_THRESHOLD_BYTES) return clone;
+
+  if (w?.featuredAiImage && isOversizedDataUrl(w.featuredAiImage.imageDataUrl)) {
+    w.featuredAiImage.imageDataUrl = "";
+  }
+  if (w && isOversizedDataUrl(w.featuredImageDataUrl)) {
+    w.featuredImageDataUrl = "";
+  }
+  if (jsonByteSize(clone) <= CLOUD_COMPACT_THRESHOLD_BYTES) return clone;
+
+  // Strip any remaining inline base64 data URLs on sections/distribution if still huge
+  if (Array.isArray(clone.sections)) {
+    for (const sec of clone.sections as Array<Record<string, any>>) {
+      if (isOversizedDataUrl(sec.imageDataUrl)) sec.imageDataUrl = "";
+      if (isOversizedDataUrl(sec.visualDataUrl)) sec.visualDataUrl = "";
+    }
+  }
+  if (jsonByteSize(clone) <= CLOUD_MAX_BYTES) return clone;
+
+  // Final safety pass: trim large raw reference text copies if still above 3.4 MB
+  if (Array.isArray(w?.references)) {
+    w.references = w.references.map((ref: Record<string, any>) => ({
+      ...ref,
+      text: typeof ref?.text === "string" ? ref.text.slice(0, 2000) : "",
+    }));
+  }
+  return clone;
+}
+
+function isAuthOrJwtError(error: { code?: string; message?: string; status?: number } | null | undefined): boolean {
+  if (!error) return false;
+  if (error.status === 401) return true;
+  const code = (error.code || "").toUpperCase();
+  if (code === "PGRST301" || code === "PGRST302" || code === "42501") return true;
+  const msg = (error.message || "").toLowerCase();
+  return msg.includes("jwt") || msg.includes("expired") || msg.includes("unauthorized") || msg.includes("invalid token");
+}
+
+function isTransientNetworkError(err: unknown): boolean {
+  if (!err) return false;
+  const name = err instanceof Error ? err.name : "";
+  const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+  return (
+    name === "AbortError" ||
+    name === "TimeoutError" ||
+    name === "TypeError" ||
+    msg.includes("aborted") ||
+    msg.includes("timeout") ||
+    msg.includes("network") ||
+    msg.includes("failed to fetch")
+  );
+}
+
 async function writerCloudScope() {
   const userId = currentAccountId();
   const generation = accountStorageGeneration();
@@ -55,32 +145,72 @@ async function writerCloudScope() {
   return userId && client && current() ? { userId, client, current } : null;
 }
 
+async function upsertProjectRow(
+  scope: NonNullable<Awaited<ReturnType<typeof writerCloudScope>>>,
+  payload: Project,
+) {
+  return scope.client
+    .from("writer_cloud_projects")
+    .upsert(
+      {
+        user_id: scope.userId,
+        project_id: payload.projectId,
+        payload,
+        saved_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,project_id" },
+    )
+    .abortSignal(AbortSignal.timeout(CLOUD_REQUEST_TIMEOUT_MS));
+}
+
 export async function saveWriterCloudCopy(project: Project) {
   const scope = await writerCloudScope();
   if (!scope) throw new Error("Sign in with Google to save a cloud copy.");
-  if (new Blob([JSON.stringify(project)]).size > 3_500_000) {
+
+  const compactPayload = prepareCloudProjectPayload(project);
+  if (jsonByteSize(compactPayload) > CLOUD_MAX_BYTES) {
     throw new Error("This article is too large to save to the cloud. Download a local backup instead.");
   }
-  const { error } = await scope.client.from("writer_cloud_projects").upsert({
-    user_id: scope.userId,
-    project_id: project.projectId,
-    payload: project,
-    saved_at: new Date().toISOString(),
-  }, { onConflict: "user_id,project_id" }).abortSignal(AbortSignal.timeout(8_000));
-  if (!scope.current() || error) throw new Error("The cloud copy could not be saved. Your local draft is still available.");
+
+  let lastError: { code?: string; message?: string; status?: number } | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { error } = await upsertProjectRow(scope, compactPayload);
+      if (!scope.current()) return;
+      if (!error) return;
+      lastError = error as { code?: string; message?: string; status?: number };
+      if (attempt === 0 && isAuthOrJwtError(lastError)) {
+        await scope.client.auth.refreshSession().catch(() => {});
+        if (!scope.current()) return;
+        continue;
+      }
+      break;
+    } catch (err) {
+      if (attempt === 0 && isTransientNetworkError(err)) {
+        await new Promise((r) => setTimeout(r, 1_200));
+        if (!scope.current()) return;
+        continue;
+      }
+      throw new Error("The cloud copy could not be saved. Your local draft is still available.");
+    }
+  }
+  if (lastError) {
+    throw new Error("The cloud copy could not be saved. Your local draft is still available.");
+  }
 }
 
 async function upsertWriterCloudBestEffort(project: Project): Promise<void> {
   const scope = await writerCloudScope();
   if (!scope) return;
   try {
-    if (new Blob([JSON.stringify(project)]).size > 3_500_000) return;
-    const { error } = await scope.client.from("writer_cloud_projects").upsert({
-      user_id: scope.userId,
-      project_id: project.projectId,
-      payload: project,
-      saved_at: new Date().toISOString(),
-    }, { onConflict: "user_id,project_id" }).abortSignal(AbortSignal.timeout(8_000));
+    const compactPayload = prepareCloudProjectPayload(project);
+    if (jsonByteSize(compactPayload) > CLOUD_MAX_BYTES) return;
+    let { error } = await upsertProjectRow(scope, compactPayload);
+    if (error && isAuthOrJwtError(error as { code?: string; message?: string; status?: number })) {
+      await scope.client.auth.refreshSession().catch(() => {});
+      if (!scope.current()) return;
+      ({ error } = await upsertProjectRow(scope, compactPayload));
+    }
     if (error && !isIgnorableCloudDeleteError(error as { code?: string; message?: string; status?: number })) {
       console.warn("[writer-cloud] non-fatal cloud sync warning:", error.message);
     }
@@ -109,13 +239,22 @@ export async function listWriterCloudCopies(): Promise<Project[]> {
   const scope = await writerCloudScope();
   if (!scope) return [];
   const projects: Project[] = [];
-  const timeout = AbortSignal.timeout(8_000);
+  const timeout = AbortSignal.timeout(15_000);
   const nowMs = Date.now();
+  let refreshedOnce = false;
   for (let offset = 0; ; offset += 25) {
-    const { data, error } = await scope.client.from("writer_cloud_projects")
+    let { data, error } = await scope.client.from("writer_cloud_projects")
       .select("project_id,payload").eq("user_id", scope.userId)
       .order("project_id").range(offset, offset + 24).abortSignal(timeout);
-    if (!scope.current() || error) return [];
+    if (error && !refreshedOnce && isAuthOrJwtError(error as { code?: string; message?: string; status?: number })) {
+      refreshedOnce = true;
+      await scope.client.auth.refreshSession().catch(() => {});
+      if (!scope.current()) return [];
+      ({ data, error } = await scope.client.from("writer_cloud_projects")
+        .select("project_id,payload").eq("user_id", scope.userId)
+        .order("project_id").range(offset, offset + 24).abortSignal(AbortSignal.timeout(15_000)));
+    }
+    if (!scope.current() || error || !data) return [];
     for (const row of data) {
       const payload = row.payload as Project | undefined;
       if (payload?.projectId === row.project_id && !isProjectPermanentlyDeleted(payload, nowMs)) {
@@ -129,9 +268,16 @@ export async function listWriterCloudCopies(): Promise<Project[]> {
 export async function readWriterCloudCopy(projectId: string): Promise<Project | undefined> {
   const scope = await writerCloudScope();
   if (!scope) return undefined;
-  const { data, error } = await scope.client.from("writer_cloud_projects").select("payload")
+  let { data, error } = await scope.client.from("writer_cloud_projects").select("payload")
     .eq("user_id", scope.userId).eq("project_id", projectId)
-    .abortSignal(AbortSignal.timeout(8_000)).maybeSingle();
+    .abortSignal(AbortSignal.timeout(15_000)).maybeSingle();
+  if (error && isAuthOrJwtError(error as { code?: string; message?: string; status?: number })) {
+    await scope.client.auth.refreshSession().catch(() => {});
+    if (!scope.current()) return undefined;
+    ({ data, error } = await scope.client.from("writer_cloud_projects").select("payload")
+      .eq("user_id", scope.userId).eq("project_id", projectId)
+      .abortSignal(AbortSignal.timeout(15_000)).maybeSingle());
+  }
   const payload = data?.payload as Project | undefined;
   return scope.current() && !error && payload?.projectId === projectId && !isProjectPermanentlyDeleted(payload)
     ? payload

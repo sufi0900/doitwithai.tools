@@ -157,7 +157,7 @@ export const requestSchema = z.object({
         url: z.string().url().max(1500),
         title: z.string().max(300),
         kind: z.enum(["internal", "external"]),
-        snippet: z.string().max(320).optional(),
+        snippet: z.string().max(480).optional(),
         capabilities: z.string().max(360).optional(),
         nonCapabilities: z.string().max(360).optional(),
       }),

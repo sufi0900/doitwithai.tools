@@ -51,7 +51,15 @@ export function useWorkspace(initialProjectId?: string, newArticleTopic?: string
           await saveBlogProject(p, { activate: !managed });
           const durable = (await getBlogStorageBackend()) === "indexeddb";
           if (generation !== accountStorageGeneration()) return;
-          const cloudSaved = currentAccountId() ? await saveWriterCloudCopy(p).then(() => true, () => false) : undefined;
+          // While a background Durable Object job is actively writing, Cloudflare DO
+          // already persists authoritative server-side state and IndexedDB saves locally.
+          // Defer Supabase cloud sync until the run finishes/pauses or the user edits
+          // so rapid 2.5s polling ticks never thrash cloud upserts or flash false errors.
+          const isActivelyGenerating = ["planning", "drafting"].includes(workspace(p).run.status);
+          const cloudSaved =
+            currentAccountId() && !isActivelyGenerating
+              ? await saveWriterCloudCopy(p).then(() => true, () => false)
+              : undefined;
           if (generation !== accountStorageGeneration()) return;
           if (mounted.current) {
             setPersistent(durable);

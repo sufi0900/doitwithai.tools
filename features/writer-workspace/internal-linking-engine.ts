@@ -887,19 +887,34 @@ export function enhanceSectionLinkingPayload(payload: Record<string, unknown>): 
     maxInternal: 5,
   });
 
-  const externalOnly = verifiedLinks.filter((l) => l.kind === "external");
+  const externalOnly = verifiedLinks
+    .filter((l) => l.kind === "external" && /^https?:\/\//i.test(l.url || ""))
+    .slice(0, 15)
+    .map((l) => ({
+      ...l,
+      url: l.url.trim().slice(0, 1480),
+      title: (l.title || "").slice(0, 280),
+      ...(l.snippet ? { snippet: l.snippet.slice(0, 300) } : {}),
+      ...(l.capabilities ? { capabilities: l.capabilities.slice(0, 340) } : {}),
+      ...(l.nonCapabilities ? { nonCapabilities: l.nonCapabilities.slice(0, 340) } : {}),
+    }));
+
   payload.verifiedLinks = [
-    ...rankedInternal.map((r) => {
-      const guard = metaByUrl.get(r.url);
-      return {
-        url: r.url,
-        title: r.cleanTitle,
-        kind: "internal" as const,
-        snippet: `[${r.pageType}] ${r.placementRule}${r.snippet ? ` — ${r.snippet.slice(0, 120)}` : ""}`,
-        ...(guard?.capabilities ? { capabilities: guard.capabilities } : {}),
-        ...(guard?.nonCapabilities ? { nonCapabilities: guard.nonCapabilities } : {}),
-      };
-    }),
+    ...rankedInternal
+      .filter((r) => /^https?:\/\//i.test(r.url || ""))
+      .slice(0, 5)
+      .map((r) => {
+        const guard = metaByUrl.get(r.url);
+        const rawSnippet = `[${r.pageType}] ${r.placementRule}${r.snippet ? ` — ${r.snippet.slice(0, 100)}` : ""}`;
+        return {
+          url: r.url.trim().slice(0, 1480),
+          title: (r.cleanTitle || "").slice(0, 280),
+          kind: "internal" as const,
+          snippet: rawSnippet.slice(0, 300),
+          ...(guard?.capabilities ? { capabilities: guard.capabilities.slice(0, 340) } : {}),
+          ...(guard?.nonCapabilities ? { nonCapabilities: guard.nonCapabilities.slice(0, 340) } : {}),
+        };
+      }),
     ...externalOnly,
-  ];
+  ].slice(0, 20);
 }
