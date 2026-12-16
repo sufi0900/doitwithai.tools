@@ -137,19 +137,35 @@ function compactGeneratePayload(rawBody: string, isRetrySection: boolean): strin
     if (payload.operation === "section") {
       enhanceSectionLinkingPayload(payload);
     }
-    if (payload.operation === "enrichment" && typeof payload.selection === "string" && payload.selection.length > 3200) {
-      const lines = payload.selection.split("\n");
-      const digest: string[] = [];
-      let totalChars = 0;
-      for (const line of lines) {
-        const isHeading = /^#{1,3}\s+/.test(line.trim());
-        const chunk = isHeading ? line : line.slice(0, 220);
-        if (totalChars + chunk.length > 3100 && !isHeading) continue;
-        digest.push(chunk);
-        totalChars += chunk.length + 1;
-        if (totalChars >= 3200) break;
+    if (payload.operation === "enrichment") {
+      // Enrichment only needs the article digest, outline headings, brand/tone & fact ledger.
+      // Strip heavy/optional fields defensively so legacy or large jobs can never hit 422.
+      payload.sources = [];
+      payload.verifiedLinks = [];
+      payload.researchSummary = "";
+      payload.briefContractSummary = "";
+      payload.declaredCompetitorDomains = [];
+      payload.priorSections = [];
+      if (typeof payload.siteEditorialDnaSummary === "string" && payload.siteEditorialDnaSummary.length > 2200) {
+        payload.siteEditorialDnaSummary = payload.siteEditorialDnaSummary.slice(0, 2200);
       }
-      payload.selection = digest.join("\n").slice(0, 3200);
+      if (typeof payload.factLedgerSummary === "string" && payload.factLedgerSummary.length > 2400) {
+        payload.factLedgerSummary = payload.factLedgerSummary.slice(0, 2400);
+      }
+      if (typeof payload.selection === "string" && payload.selection.length > 3200) {
+        const lines = payload.selection.split("\n");
+        const digest: string[] = [];
+        let totalChars = 0;
+        for (const line of lines) {
+          const isHeading = /^#{1,3}\s+/.test(line.trim());
+          const chunk = isHeading ? line.slice(0, 180) : line.slice(0, 220);
+          if (totalChars + chunk.length > 3100 && !isHeading) continue;
+          digest.push(chunk);
+          totalChars += chunk.length + 1;
+          if (totalChars >= 3200) break;
+        }
+        payload.selection = digest.join("\n").slice(0, 3200);
+      }
     }
     return JSON.stringify(payload);
   } catch {

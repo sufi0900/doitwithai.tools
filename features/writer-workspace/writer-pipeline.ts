@@ -100,7 +100,14 @@ export function generationContext(p: Project) {
       kind: "external" as const,
       ...(l.snippet ? { snippet: l.snippet.slice(0, 220) } : {}),
     })),
-  ].filter((l) => Boolean(safeUrl(l.url)));
+  ]
+    .filter((l) => Boolean(safeUrl(l.url)) && l.url.length <= 1500)
+    .map((l) => ({
+      ...l,
+      title: (l.title || l.url).trim().slice(0, 290),
+      ...(l.snippet ? { snippet: l.snippet.slice(0, 300) } : {}),
+    }))
+    .slice(0, 12);
 
   const sampledBrandVoice = p.brandSiteUrl.trim()
     ? w.brandVoiceOverride?.voiceSummary ||
@@ -148,9 +155,11 @@ export function generationContext(p: Project) {
       ? contract.resolvedTone
       : p.keywordCluster.toneOfVoice;
 
-  const briefContractSummary = contract
-    ? `Format: ${contract.archetypeLabel} | Niche: ${contract.nicheLabel} (${contract.editorialStrictness} accuracy) | Auto Length: ${contract.targetWordsMin}-${contract.targetWordsMax}w | Tone: ${resolvedTone} | Qualifiers: ${contract.requiredQualifiers.join("; ")} | Avoid: ${contract.prohibitedClaims.join("; ")}`
-    : "";
+  const briefContractSummary = (
+    contract
+      ? `Format: ${contract.archetypeLabel} | Niche: ${contract.nicheLabel} (${contract.editorialStrictness} accuracy) | Auto Length: ${contract.targetWordsMin}-${contract.targetWordsMax}w | Tone: ${resolvedTone} | Qualifiers: ${contract.requiredQualifiers.join("; ")} | Avoid: ${contract.prohibitedClaims.join("; ")}`
+      : ""
+  ).slice(0, 1550);
 
   const evidenceLines = (research?.evidencePassages || [])
     .slice(0, 8)
@@ -187,50 +196,71 @@ export function generationContext(p: Project) {
     ),
   ].filter((reference) => reference.url !== refreshSource?.url);
 
-  const competitorDomains = resolveCompetitorDomains(w).slice(0, 10);
+  const competitorDomains = resolveCompetitorDomains(w)
+    .map((d) => d.trim().slice(0, 240))
+    .filter(Boolean)
+    .slice(0, 10);
+  const safeBrief = (
+    p.rawUserBriefOrSourceText ||
+    `Write an article titled ${p.metaPack.h1Title || p.projectTitle || "Guide"}.`
+  )
+    .trim()
+    .slice(0, 15_500);
+  const validRefreshUrl =
+    refreshSource?.url && safeUrl(refreshSource.url) && refreshSource.url.length <= 1500
+      ? refreshSource.url
+      : undefined;
   return {
-    brief:
-      p.rawUserBriefOrSourceText ||
-      `Write an article titled ${p.metaPack.h1Title || p.projectTitle}.`,
-    keyword: p.keywordCluster.primaryKeyword,
-    audience: p.keywordCluster.targetAudience,
-    tone: resolvedTone,
-    language: w.language,
-    targetWords: resolvedTargetWords,
-    outline: p.sections.slice(0, 10).map((s) => ({
-      id: s.id,
-      heading: s.h2Text,
+    brief: safeBrief.length >= 3 ? safeBrief : "Write a comprehensive practical guide.",
+    keyword: (p.keywordCluster.primaryKeyword || "").trim().slice(0, 155),
+    audience: (p.keywordCluster.targetAudience || "").trim().slice(0, 480),
+    tone: (resolvedTone || "Clear and helpful").trim().slice(0, 140),
+    language: (w.language || "English").trim().slice(0, 58),
+    targetWords: Math.max(500, Math.min(5000, Math.round(resolvedTargetWords || 1600))),
+    outline: p.sections.slice(0, 10).map((s, idx) => ({
+      id: (s.id || `sec-${idx + 1}`).slice(0, 96),
+      heading: (s.h2Text || `Section ${idx + 1}`).trim().slice(0, 175) || `Section ${idx + 1}`,
       subheadings: s.subHeadings
-        .map((h) => h.h3Text.trim())
+        .map((h) => h.h3Text.trim().slice(0, 175))
         .filter(Boolean)
         .slice(0, 8),
-      words: Math.max(100, Math.min(800, s.targetWordCount || 300)),
+      words: Math.max(100, Math.min(800, Math.round(s.targetWordCount || 300))),
     })),
-    refreshUrl: refreshSource?.url,
-    sources: (refreshSource ? [refreshSource, ...prioritizedSources] : prioritizedSources).slice(0, 8).map((r) => ({
-      url: r.url,
-      title: r.title,
-      text: r.text.slice(0, 8000),
-    })),
+    ...(validRefreshUrl ? { refreshUrl: validRefreshUrl } : {}),
+    sources: (refreshSource ? [refreshSource, ...prioritizedSources] : prioritizedSources)
+      .filter((r) => Boolean(safeUrl(r.url)) && r.url.length <= 1500)
+      .slice(0, 8)
+      .map((r) => ({
+        url: r.url,
+        title: (r.title || r.url).trim().slice(0, 290),
+        text: (r.text || "").slice(0, 7500),
+      })),
     verifiedLinks,
     researchSummary,
     briefContractSummary,
-    archetype: contract?.archetype || "",
-    semanticTerms: (research?.semanticTerms || []).map((t) => t.term).slice(0, 20),
-    brandVoiceSummary: brandVoice,
-    ...(siteEditorialDnaSummary ? { siteEditorialDnaSummary } : {}),
-    ...(factLedgerSummary ? { factLedgerSummary } : {}),
+    archetype: (contract?.archetype || "").slice(0, 75),
+    semanticTerms: (research?.semanticTerms || [])
+      .map((t) => t.term.trim().slice(0, 135))
+      .filter(Boolean)
+      .slice(0, 20),
+    brandVoiceSummary: brandVoice.slice(0, 850),
+    ...(siteEditorialDnaSummary
+      ? { siteEditorialDnaSummary: siteEditorialDnaSummary.slice(0, 1500) }
+      : {}),
+    ...(factLedgerSummary
+      ? { factLedgerSummary: factLedgerSummary.slice(0, 1750) }
+      : {}),
     ...(research?.serpPlanGated ? { serpPlanGated: true } : {}),
     ...(competitorDomains.length
       ? { declaredCompetitorDomains: competitorDomains }
       : {}),
     ...(scoped
       ? {
-          websiteUrl: scoped.url,
-          brandName: scoped.brandName,
+          websiteUrl: scoped.url.slice(0, 490),
+          brandName: scoped.brandName.slice(0, 155),
         }
       : {}),
-    instruction: p.customUserInstructions.slice(0, 2000),
+    instruction: (p.customUserInstructions || "").slice(0, 1950),
   };
 }
 
@@ -1049,6 +1079,22 @@ export function createWriterPipeline(
     const p = current.current;
     try {
       const fullMd = articleMarkdown(p);
+      // Build a compact heading+excerpt digest for enrichment (keeps request body tiny & 100% schema-safe)
+      const enrichmentDigest = (() => {
+        if (fullMd.length <= 3200) return fullMd;
+        const lines = fullMd.split("\n");
+        const out: string[] = [];
+        let chars = 0;
+        for (const line of lines) {
+          const isHeading = /^#{1,3}\s+/.test(line.trim());
+          const chunk = isHeading ? line.slice(0, 180) : line.slice(0, 220);
+          if (chars + chunk.length > 3100 && !isHeading) continue;
+          out.push(chunk);
+          chars += chunk.length + 1;
+          if (chars >= 3200) break;
+        }
+        return out.join("\n").slice(0, 3200);
+      })();
       const res = await requestWithAutoRetry(
         transport,
         retries,
@@ -1056,7 +1102,15 @@ export function createWriterPipeline(
         "enrichment",
         abort.signal,
         {
-          selection: fullMd.slice(0, 28000),
+          selection: enrichmentDigest,
+          // Enrichment only uses keyword, audience, tone, language, brandName, factLedger, outline & selection.
+          // Stripping heavy section-only fields guarantees zero 422 payload/length rejections on long articles.
+          sources: [],
+          verifiedLinks: [],
+          researchSummary: "",
+          briefContractSummary: "",
+          declaredCompetitorDomains: [],
+          priorSections: [],
         },
         (nextAttempt, total) => {
           status({

@@ -30,8 +30,8 @@ import {
 
 const item = z.object({
   id: z.string().max(100).optional(),
-  heading: z.string().min(2).max(180),
-  subheadings: z.array(z.string().min(1).max(180)).max(8),
+  heading: z.string().min(1).max(240),
+  subheadings: z.array(z.string().min(1).max(240)).max(8),
   words: z.number().min(100).max(800).optional(),
 });
 
@@ -51,9 +51,9 @@ export const requestSchema = z.object({
   primaryCtaLabel: z.string().max(140).optional(),
   siteHasDownloadables: z.boolean().optional(),
   brief: z.string().min(3).max(16000),
-  keyword: z.string().max(160).default(""),
-  audience: z.string().max(500).default(""),
-  tone: z.string().max(100).default("Clear and helpful"),
+  keyword: z.string().max(200).default(""),
+  audience: z.string().max(550).default(""),
+  tone: z.string().max(180).default("Clear and helpful"),
   language: z.string().max(60).default("English"),
   refreshUrl: z.string().url().max(1500).optional(),
   targetWords: z.number().min(500).max(5000).default(1600),
@@ -92,13 +92,13 @@ export const requestSchema = z.object({
         nonCapabilities: z.string().max(360).optional(),
       }),
     )
-    .max(12)
+    .max(20)
     .default([]),
   researchSummary: z.string().max(6500).default(""),
   priorSections: z
     .array(
       z.object({
-        heading: z.string().max(180),
+        heading: z.string().max(240),
         openingSentence: z.string().max(320),
         summary: z.string().max(450),
         coveredConcepts: z.array(z.string().max(140)).max(8).optional(),
@@ -110,16 +110,16 @@ export const requestSchema = z.object({
     .default([]),
   openingStyle: z.string().max(140).default(""),
   primaryKeywordUsesSoFar: z.number().min(0).max(100).default(0),
-  semanticTerms: z.array(z.string().max(140)).max(24).default([]),
-  brandVoiceSummary: z.string().max(900).default(""),
-  siteEditorialDnaSummary: z.string().max(1400).default(""),
-  factLedgerSummary: z.string().max(1800).default(""),
+  semanticTerms: z.array(z.string().max(160)).max(24).default([]),
+  brandVoiceSummary: z.string().max(1200).default(""),
+  siteEditorialDnaSummary: z.string().max(2400).default(""),
+  factLedgerSummary: z.string().max(2800).default(""),
   /** True when article is drafted in Standard Studio Research mode (Free/Starter, no paid live SERP) */
   serpPlanGated: z.boolean().optional(),
   websiteUrl: z.string().max(500).optional(),
   declaredCompetitorDomains: z.array(z.string().max(250)).max(15).default([]),
-  brandName: z.string().max(160).optional(),
-  briefContractSummary: z.string().max(1600).default(""),
+  brandName: z.string().max(180).optional(),
+  briefContractSummary: z.string().max(2400).default(""),
   archetype: z.string().max(80).default(""),
   introduction: z.string().max(2500).default(""),
   sectionAssetDirective: z.string().max(650).default(""),
@@ -566,7 +566,7 @@ export function createGenerationHandler(deps: Deps = {}) {
     const startedAt = Date.now();
     let stepName = "unknown";
     try {
-      const data = requestSchema.parse(await readBoundedJson(req, 100_000));
+      const data = requestSchema.parse(await readBoundedJson(req, 200_000));
       stepName = data.operation;
       if (data.operation === "proofread") {
         const report = await runSinglePassFinalProofreader({
@@ -1039,14 +1039,31 @@ export function createGenerationHandler(deps: Deps = {}) {
       );
     } catch (error) {
       await release?.().catch(() => {});
-      if (error instanceof z.ZodError || error instanceof BodyError)
+      if (error instanceof z.ZodError || error instanceof BodyError) {
+        const issueSummary =
+          error instanceof z.ZodError
+            ? error.issues
+                .slice(0, 6)
+                .map((i) => `${i.path.join(".") || "root"}: ${i.message}`)
+                .join("; ")
+            : error.message;
+        console.error("[writer-workspace/generate] validation error", {
+          stepName,
+          kind: error instanceof z.ZodError ? "ZodError" : "BodyError",
+          issueSummary,
+          durationMs: Date.now() - startedAt,
+        });
         return Response.json(
           {
             error:
               "The brief or response could not be validated. Use up to 16,000 characters, four references and ten sections; retry if the model response was incomplete.",
+            errorCode: "VALIDATION_422",
+            diagnosticReason: issueSummary.slice(0, 300),
+            stepName,
           },
           { status: 422 },
         );
+      }
       if (req.signal.aborted)
         return Response.json(
           {

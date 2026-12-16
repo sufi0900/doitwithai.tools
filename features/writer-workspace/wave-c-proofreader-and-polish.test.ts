@@ -45,6 +45,8 @@ import {
   repairGenericAnchorsAndEnumLeaks,
 } from "./markdown-linter";
 import { blankProject, patchWorkspace } from "./model";
+import { requestSchema } from "./generation.server";
+import { generationContext } from "./writer-pipeline";
 
 function makeSection(overrides: Partial<BlogSectionNode> = {}): BlogSectionNode {
   return {
@@ -523,4 +525,73 @@ test("Wave C.1/C.2: Featured Banner defaults, nova-2-lite primary Bedrock cascad
     "Read our [seo audit checklist update march 2026](https://example.com/seo-audit-checklist-update-march-2026/) for details.",
   );
   assert.ok(repaired.includes("[SEO audit checklist March 2026 update]("));
+});
+
+test("Enrichment request payload passes requestSchema validation even on oversized 9-section 4,000-word articles with long SiteEditorialDna", () => {
+  const proj = blankProject();
+  proj.projectTitle = "AI Workflow for Diagnosing Low CTR in Google Search Console";
+  proj.keywordCluster.primaryKeyword = "ai workflow for diagnosing low ctr in google search console";
+  proj.keywordCluster.toneOfVoice = "Technical & Data-Driven";
+  proj.sections = Array.from({ length: 9 }, (_, idx) =>
+    makeSection({
+      id: `sec-${idx + 1}`,
+      orderIndex: idx,
+      h2Text: `Section ${idx + 1}: ${"Detailed Technical SEO Diagnostic Workflow ".repeat(5)}`,
+      bodyMarkdown: "Diagnosing low CTR requires inspecting query impressions, average position, and snippet alignment across devices. ".repeat(30),
+    }),
+  );
+  const enrichedProj = patchWorkspace(proj, {
+    research: {
+      analyzedIntent: "Technical SEO workflow",
+      searchIntent: "informational",
+      primaryTopic: proj.projectTitle,
+      primaryKeyword: proj.keywordCluster.primaryKeyword,
+      secondaryKeywords: ["gsc ctr audit"],
+      lsiEntities: ["Google Search Console"],
+      questionsToAnswer: ["How do you diagnose low CTR in GSC?"],
+      competitorAngles: [],
+      eeatSignals: [],
+      internalLinks: [],
+      externalLinks: [],
+      siteEditorialDna: {
+        sourceDomain: "doitwithai.tools",
+        businessArchetype: "saas-product",
+        primaryConversionGoal: "Start a free Do It With AI Studio workspace and connect Google Search Console to run automated CTR audits.",
+        primaryCtaUrl: "https://doitwithai.tools/studio",
+        primaryCtaLabel: "Launch Do It With AI Studio Free",
+        observedCtaPatterns: [
+          { label: "Start Free in Studio", targetUrl: "https://doitwithai.tools/studio", intent: "trial" },
+          { label: "Try SEO Audit Tools", targetUrl: "https://doitwithai.tools/tools", intent: "demo" },
+          { label: "View Studio Pricing Plans", targetUrl: "https://doitwithai.tools/pricing", intent: "contact" },
+        ],
+        editorialStyleReference: {
+          tone: "Direct & Punchy, Evidence-Driven, Conversational Peer, Technical Practitioner",
+          pointOfView: "Second-person (you/your)",
+          headingCadence: "Structured step-by-step and action headings",
+          introHabit: "Opens with concise context and an immediate answer",
+          closingHabit: "Closes with practical next steps and an optional product trial invitation",
+          avgWordsPerSentence: 16,
+        },
+        hasDownloadableAssets: false,
+        sampledPages: ["https://doitwithai.tools/"],
+        sampledBlogCount: 3,
+        extractedAt: new Date().toISOString(),
+      },
+    },
+  });
+
+  const ctx = generationContext(enrichedProj);
+  const parsed = requestSchema.safeParse({
+    ...ctx,
+    operation: "enrichment",
+    requestId: "req-enrich-test-123456",
+    selection: "Sample compact digest",
+    sources: [],
+    verifiedLinks: [],
+    researchSummary: "",
+    briefContractSummary: "",
+    declaredCompetitorDomains: [],
+    priorSections: [],
+  });
+  assert.equal(parsed.success, true, parsed.success ? "" : JSON.stringify(parsed.error.issues));
 });
