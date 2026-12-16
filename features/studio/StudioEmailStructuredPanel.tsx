@@ -201,7 +201,7 @@ export default function StudioEmailStructuredPanel({
                   {dataSource === "ai"
                     ? "AI 2026 Pack"
                     : dataSource === "deterministic-fallback"
-                      ? "Structured Fallback"
+                      ? "Quick Draft"
                       : "Edited"}
                 </span>
               )}
