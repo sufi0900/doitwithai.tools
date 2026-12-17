@@ -1038,5 +1038,205 @@
     "hubUrl": "/studio/overview",
     "toolName": "B2B Client Intake & Lead Agent",
     "toolHref": "/tools/client-intake-lead-agent"
+  },
+  {
+    "id": "studio-kw-014",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "The 4+ Shared URLs SERP Overlap Rule: One Page or Two Separate Pages?",
+    "prompt": "Explain how the '4+ Shared Ranking URLs' SERP overlap rule works when deciding whether two closely related keywords belong on one consolidated page or two separate articles. Give me a clear decision checklist I can apply to my connected website's keyword clusters.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Clustering Tool",
+    "toolHref": "/tools/keyword-clustering-tool"
+  },
+  {
+    "id": "studio-kw-015",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "Replace Outdated 'LSI Keywords' with Semantic Entities & Topic Coverage",
+    "prompt": "Explain why modern Google and AI search engines care about semantic entities, real sub-questions, and attribute coverage rather than outdated 'LSI keyword' repetition. Show me how to map core entities for my connected website's primary topic.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Semantic Entity Gap Analyzer",
+    "toolHref": "/tools/semantic-entity-gap-analyzer"
+  },
+  {
+    "id": "studio-kw-016",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Design a Tool-Led Content Silo Around a Free Calculator or Interactive Resource",
+    "prompt": "Using my connected website's Brand DNA and audience pain points, propose 1 high-utility free interactive tool, calculator, or checklist page and 6 supporting search-intent articles that funnel organic traffic into it and earn natural citations.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Topical Map Generator",
+    "toolHref": "/tools/topical-map-generator"
+  },
+  {
+    "id": "studio-kw-017",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Separate Core Monetizable Nodes from Outer Educational Topics in My Niche",
+    "prompt": "Audit my connected website's niche and separate our keyword opportunities into 'Core Monetizable Nodes' (high-intent pages directly tied to conversions) versus 'Outer Educational Nodes' (authority builders that feed internal links back to money pages), with 5 concrete examples of each.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Topical Map Generator",
+    "toolHref": "/tools/topical-map-generator"
+  },
+  {
+    "id": "studio-kw-018",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Find Low-Competition 'Keyword Golden Ratio' & Weak-SERP Opportunities",
+    "prompt": "Explain how to spot weak SERPs where low-authority sites, forums, or outdated posts rank in the top 5, and suggest 10 specific, winnable low-competition keyword angles my connected website can target for faster initial traction.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Golden Ratio Calculator",
+    "toolHref": "/tools/keyword-golden-ratio-calculator"
+  },
+  {
+    "id": "studio-kw-019",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Define Strict 'Include vs. Exclude' Scope Boundaries for Sibling Spoke Pages",
+    "prompt": "Show me how to write clear 'Include vs. Exclude' scope boundaries for sibling articles inside the same topic cluster so two posts never drift into covering the same search intent. Build a sample 4-article scope table for my connected website's core pillar.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Cannibalization Finder",
+    "toolHref": "/tools/keyword-cannibalization-finder"
+  },
+  {
+    "id": "studio-kw-020",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Uncover Jobs-to-Be-Done & Problem-First Keywords Behind My Core Offer",
+    "prompt": "Instead of starting with product features, map the 5 urgent 'jobs to be done' my target buyers are trying to solve before they even know a solution like mine exists—and turn each job into 3 problem-first search queries for my connected website.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Buyer Search Prompt Generator",
+    "toolHref": "/tools/buyer-search-prompt-generator"
+  },
+  {
+    "id": "studio-kw-021",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "Long-Tail Keywords in the AI Overview Era: What Still Drives Clicks vs. Zero-Click",
+    "prompt": "Break down which long-tail queries are now absorbed by Google AI Overviews (simple definitions, single-fact lookups) versus which long-tail queries still earn high-value clicks (multi-constraint comparisons, hands-on workflows, templates, and lived experience). Apply this filter to my website's niche.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Search Intent Checker",
+    "toolHref": "/tools/search-intent-checker"
+  },
+  {
+    "id": "studio-kw-022",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Build Safe Role, Industry & Use-Case Keyword Modifiers Without Doorway Bloat",
+    "prompt": "Generate a focused matrix of role-based, industry-based, and use-case keyword modifiers for my connected website, and give me a strict uniqueness rule so every modifier page delivers genuinely distinct workflows rather than thin template swaps.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research Tool",
+    "toolHref": "/tools/keyword-research-tool"
+  },
+  {
+    "id": "studio-kw-023",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Identify Bridge Topics That Connect Two Separate Content Pillars Naturally",
+    "prompt": "Suggest 6 strategic 'bridge topics' that naturally connect two core themes on my connected website—helping readers move smoothly between topic clusters while passing contextual internal link equity across silos.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "SERP Content Gap Agent",
+    "toolHref": "/tools/serp-content-gap-agent"
+  },
+  {
+    "id": "studio-gsc-014",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Copy-Paste Google Search Console Regex Filters for Questions, Comparisons & Buying Intent",
+    "prompt": "Give me a ready-to-use set of Google Search Console RE2 regex filters to isolate (1) question queries, (2) comparison/alternative queries, (3) high-intent commercial modifiers, and (4) 5+ word long-tail queries—plus how to turn the top matches on my site into quick wins.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "GSC Striking Distance Finder",
+    "toolHref": "/tools/gsc-striking-distance-finder"
+  },
+  {
+    "id": "studio-gsc-015",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "New Site With Impressions but Zero Clicks in GSC: What to Check in Month 1–3",
+    "prompt": "My newer site or recently published pages are getting early impressions in Google Search Console (positions 15–50) but almost zero clicks. Explain what is normal during early indexing versus what concrete signals tell me to strengthen intent match, internal links, or topical depth.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-016",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Why Irrelevant or Off-Topic Search Queries Appear in Google Search Console",
+    "prompt": "Explain why a website sometimes starts accumulating impressions for unrelated or off-topic queries in Google Search Console (ambiguous wording, weak entity signals, broad H2 headings, or Google testing new placements) and how to tighten on-page relevance without harming core rankings.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page SEO",
+    "toolHref": "/studio/on-page"
+  },
+  {
+    "id": "studio-gsc-017",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Why Google Search Console Clicks Never Match GA4 Organic Sessions Exactly",
+    "prompt": "Break down the exact technical reasons why Google Search Console clicks and GA4 organic sessions differ (cookie consent opt-outs, clicks vs. sessions, privacy-filtered anonymized queries, timezone differences, and redirects) and how to combine both tools cleanly for reporting.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-gsc-018",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Build a High-Impact GSC CTR Experiment Plan for My Underperforming Page-1 URLs",
+    "prompt": "Design a disciplined 30-day CTR testing workflow for pages ranking in positions 1 to 6 with below-benchmark click-through rates—covering how to log baseline CTR, test one title/meta change at a time, avoid Google title rewrites, and evaluate results fairly.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "GSC CTR Optimizer",
+    "toolHref": "/tools/gsc-ctr-optimizer"
+  },
+  {
+    "id": "studio-gsc-019",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Audit Page-2 Striking-Distance Keywords (Positions 11–20) for Fast Page-1 Jumps",
+    "prompt": "Give me a focused playbook for finding page-2 keywords (positions 11 to 20) in Google Search Console that already have solid impressions, diagnosing what the top-5 pages include that mine lacks, and applying targeted content + internal-link upgrades to push them onto page 1.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "GSC Striking Distance Finder",
+    "toolHref": "/tools/gsc-striking-distance-finder"
+  },
+  {
+    "id": "studio-gsc-020",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Explain AI Overview Click Drops to Stakeholders When Leads & Revenue Hold Steady",
+    "prompt": "Give me a clear, data-backed framework for reporting organic performance to clients or stakeholders when Google AI Overviews reduce top-of-funnel clicks even while qualified traffic, brand searches, and conversions hold steady or grow.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-gsc-021",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Audit Core Update & Traffic Drops: Content Problem vs. SERP Layout Shift",
+    "prompt": "Walk me through a calm, structured post-drop audit in Google Search Console: ruling out manual actions, security issues, and tracking glitches first, then distinguishing whether a drop came from a content-quality issue or new commercial modules and AI Overviews pushing organic links lower.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-gsc-022",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Segment GSC Performance by Country & Region to Spot Untapped International Demand",
+    "prompt": "Show me how to use Google Search Console's country filters to uncover regions where my connected website already earns impressions or high CTR—and decide when to localize examples, currency, or regional pages versus keeping one global guide.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-023",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Diagnose Google Discover Traffic Spikes & Drops Without Hurting Core Search SEO",
+    "prompt": "Explain how Google Discover traffic behaves differently from Search in Google Search Console, why Discover spikes naturally fade after a few days, and what headline, high-res image, and topical freshness habits earn recurring Discover visibility without clickbait.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "GSC CTR Optimizer",
+    "toolHref": "/tools/gsc-ctr-optimizer"
   }
 ]
