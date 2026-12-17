@@ -11,6 +11,7 @@ import { sanitizeSiteNiche } from "@/lib/studio/brand-dna-cleaner";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { STUDIO_PLAN_POLICIES, getNextUpgradeTier } from "@/lib/billing/studio-plans";
 import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { upsertUrlsToSiteInventory } from "@/lib/studio/site-inventory.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
@@ -302,6 +303,17 @@ export async function POST(request: Request) {
           .from("studio_sitemap_urls")
           .upsert(chunk, { onConflict: "site_id,path_hash", ignoreDuplicates: true });
         if (!smErr) syncedSitemapCount += chunk.length;
+      }
+
+      // Also populate the GIN-indexed RAG site inventory (`studio_site_pages`) with 0 extra HTTP fetches
+      if (!isBrandProfile && normalizedUrl) {
+        await upsertUrlsToSiteInventory({
+          supabase: auth.supabase,
+          userId: auth.userId,
+          siteId: siteRow.id,
+          siteOrigin: normalizedUrl,
+          urls: body.sitemapUrls,
+        }).catch(() => {});
       }
     }
 

@@ -197,6 +197,9 @@ export function inferPrimaryCtaFromLinks(
   links: Array<{ url: string; title?: string }>,
   businessArchetype: BusinessArchetype,
 ): { url: string; label: string; intent: ObservedCtaPattern["intent"] } | undefined {
+  const nonZipLinks = links.filter(
+    (l) => /^https?:\/\//i.test(l.url) && !/\.(?:zip|rar|7z|pdf|csv|xlsx)(?:$|\?)/i.test(l.url),
+  );
   const rankedPatterns: Array<{
     re: RegExp;
     label: string;
@@ -204,8 +207,9 @@ export function inferPrimaryCtaFromLinks(
     archetypes?: BusinessArchetype[];
   }> = [
     { re: /\/(?:book[-_]?a?[-_]?consultation|book[-_]?call|consultation|schedule|appointment|free[-_]?assessment)\b/i, label: "Book a Consultation", intent: "consultation" },
-    { re: /\/(?:free[-_]?trial|start[-_]?free|get[-_]?started|signup|sign[-_]?up|studio|app|dashboard)\b/i, label: "Get Started", intent: "trial", archetypes: ["saas-product"] },
-    { re: /\/(?:demo|request[-_]?demo|book[-_]?demo|pricing)\b/i, label: "Explore Plans", intent: "demo", archetypes: ["saas-product"] },
+    { re: /\/(?:ai-content-writer|studio|free[-_]?trial|start[-_]?free|get[-_]?started|signup|sign[-_]?up)\/?$/i, label: "Try Our Studio", intent: "trial", archetypes: ["saas-product"] },
+    { re: /\/(?:features|solutions|platform|ai-seo-tools|demo|request[-_]?demo|book[-_]?demo|pricing)\/?$/i, label: "Explore Platform Features", intent: "demo", archetypes: ["saas-product"] },
+    { re: /\/(?:services?|solutions?)\/?$/i, label: "Explore Our Services", intent: "consultation", archetypes: ["consultancy-service", "local-business"] },
     { re: /\/(?:shop|store|products|catalog)\b/i, label: "Explore Products", intent: "shop", archetypes: ["ecommerce"] },
     { re: /\/(?:newsletter|subscribe)\b/i, label: "Subscribe to Our Newsletter", intent: "newsletter", archetypes: ["publisher-media"] },
     { re: /\/(?:contact|contact[-_]?us|enquir|inquir|get[-_]?in[-_]?touch)\b/i, label: "Contact Our Team", intent: "contact" },
@@ -213,7 +217,7 @@ export function inferPrimaryCtaFromLinks(
 
   for (const pat of rankedPatterns) {
     if (pat.archetypes && !pat.archetypes.includes(businessArchetype)) continue;
-    const hit = links.find((l) => /^https?:\/\//i.test(l.url) && pat.re.test(l.url));
+    const hit = nonZipLinks.find((l) => pat.re.test(l.url));
     if (hit) {
       return {
         url: hit.url,
@@ -226,6 +230,61 @@ export function inferPrimaryCtaFromLinks(
     }
   }
   return undefined;
+}
+
+/**
+ * Selects the highest-fit Money / Conversion Landing Page for a specific article's topic
+ * so the closing CTA aligns both with the website owner's conversion priority AND the reader's intent.
+ */
+export function selectBestConversionLandingPageForTopic(params: {
+  dna?: SiteEditorialDna | null;
+  topic: string;
+  keyword: string;
+  moneyPages?: Array<{ url: string; title: string }>;
+}): { url: string; label: string } | undefined {
+  const { dna, topic, keyword, moneyPages = [] } = params;
+  const queryTokens = new Set(
+    `${topic} ${keyword}`
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 3),
+  );
+
+  const candidates: Array<{ url: string; label: string; score: number }> = [];
+  const seen = new Set<string>();
+
+  for (const page of moneyPages) {
+    if (!page.url || /\.(?:zip|pdf|csv|xlsx)(?:$|\?)/i.test(page.url)) continue;
+    const key = page.url.replace(/\/+$/, "").toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const hay = `${page.url} ${page.title}`.toLowerCase();
+    let hits = 0;
+    for (const tok of queryTokens) {
+      if (hay.includes(tok)) hits += 3;
+    }
+    // Slight preference for product/feature/consultation pages over generic pricing when topic matches
+    const pathBoost = /\/(?:ai-content-writer|features|solutions|services|book-consultation|consultation|studio)\b/i.test(
+      page.url,
+    )
+      ? 2
+      : 0;
+    candidates.push({ url: page.url, label: page.title, score: hits + pathBoost });
+  }
+
+  if (dna?.primaryCtaUrl && !/\.(?:zip|pdf|csv|xlsx)(?:$|\?)/i.test(dna.primaryCtaUrl)) {
+    const key = dna.primaryCtaUrl.replace(/\/+$/, "").toLowerCase();
+    if (!seen.has(key)) {
+      candidates.push({
+        url: dna.primaryCtaUrl,
+        label: dna.primaryCtaLabel || dna.sourceDomain || "get started",
+        score: 2,
+      });
+    }
+  }
+
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0] ? { url: candidates[0].url, label: candidates[0].label } : undefined;
 }
 
 /**
@@ -370,7 +429,12 @@ export function extractSiteEditorialDnaFromPages(params: {
   const hasDownloadableAssets = downloadableUrls.length > 0;
 
   // Prefer primary conversion CTAs (trial/demo/consultation/contact) over secondary download utility links
-  let primaryCta = sortedCtas.find((c) => Boolean(c.targetUrl) && c.intent !== "download");
+  let primaryCta = sortedCtas.find(
+    (c) =>
+      Boolean(c.targetUrl) &&
+      c.intent !== "download" &&
+      !/\.zip\b|download\s*&?\s*embed/i.test(`${c.label} ${c.targetUrl || ""}`),
+  );
   if (!primaryCta && params.sitemapLinks?.length) {
     const inferred = inferPrimaryCtaFromLinks(params.sitemapLinks, businessArchetype);
     if (inferred) {
@@ -383,7 +447,9 @@ export function extractSiteEditorialDnaFromPages(params: {
     }
   }
   if (!primaryCta) {
-    primaryCta = sortedCtas.find((c) => Boolean(c.targetUrl));
+    primaryCta = sortedCtas.find(
+      (c) => Boolean(c.targetUrl) && !/\.zip\b|download\s*&?\s*embed/i.test(`${c.label} ${c.targetUrl || ""}`),
+    );
   }
 
   return {
@@ -435,6 +501,7 @@ export function formatSiteEditorialDnaForPrompt(dna?: SiteEditorialDna | null): 
   const lines = [
     `SITE EDITORIAL & CONVERSION DNA (${dna.sourceDomain} — flexible reference, NEVER a rigid copy-paste template):`,
     `- Business Archetype: ${dna.businessArchetype} | Conversion Goal: ${dna.userOverrideGoal || dna.primaryConversionGoal}`,
+    dna.siteArchitectureSummary ? `- ${dna.siteArchitectureSummary}` : "",
     `- Editorial Style Reference: Tone: ${dna.editorialStyleReference.tone}; POV: ${dna.editorialStyleReference.pointOfView}; ~${dna.editorialStyleReference.avgWordsPerSentence}w/sentence; Headings: ${dna.editorialStyleReference.headingCadence}; Closing: ${dna.editorialStyleReference.closingHabit}.`,
     ctaExamples ? `- Observed Real Site CTAs (use naturally at closing if helpful): ${ctaExamples}` : "",
     closingCtaUrl

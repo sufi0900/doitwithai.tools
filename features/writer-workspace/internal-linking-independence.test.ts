@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildSiteArchitectureMap,
+  classifyInternalPageType,
   enhanceSectionLinkingPayload,
+  formatSiteArchitectureForPrompt,
+  rankUniversalSectionLinks,
   selectTopicRelevantSitemapLinks,
 } from "./internal-linking-engine";
+import { selectBestConversionLandingPageForTopic } from "./competitor-tools/brand-voice-dna";
 import {
   buildSectionInternalLinkHint,
   formatInternalLinkCandidateForPrompt,
@@ -241,5 +246,114 @@ test("bindStudioWriterWebsite ranks sitemap URLs freshly for the current article
     bound.internalLinks[0]?.targetUrl,
     "https://example.com/blog/gsc-ctr-recovery-playbook",
     "Topic-matching URL at index 30 in sitemap must rank first instead of being dropped by a static 24-link slice",
+  );
+});
+
+test("classifyInternalPageType distinguishes editorial /ai-seo & /prompts guides from /tools and identifies money/landing pages", () => {
+  assert.equal(
+    classifyInternalPageType("https://doitwithai.tools/ai-seo/ai-readability-tools"),
+    "blog_guide",
+    "Editorial article under /ai-seo/ containing 'tools' in slug must stay blog_guide, not tool_app",
+  );
+  assert.equal(
+    classifyInternalPageType("https://doitwithai.tools/prompts/technical-seo-audit-schema-prompts"),
+    "blog_guide",
+    "Prompt playbook under /prompts/ must be classified as blog_guide",
+  );
+  assert.equal(
+    classifyInternalPageType("https://doitwithai.tools/ai-content-writer"),
+    "service_product",
+    "Core product landing page /ai-content-writer must be classified as service_product (money page)",
+  );
+  assert.equal(
+    classifyInternalPageType("https://doitwithai.tools/features"),
+    "service_product",
+    "/features landing page must be classified as service_product",
+  );
+  assert.equal(
+    classifyInternalPageType("https://doitwithai.tools/tools/schema-markup-generator"),
+    "tool_app",
+    "Interactive tool under /tools/ must remain tool_app",
+  );
+});
+
+test("buildSiteArchitectureMap & selectBestConversionLandingPageForTopic detect hubs, money pages, and topic-aligned CTAs globally", () => {
+  const mixedSiteInventory = [
+    { url: "https://doitwithai.tools/", title: "Do It With AI Tools" },
+    { url: "https://doitwithai.tools/ai-content-writer", title: "AI Content Writer Studio" },
+    { url: "https://doitwithai.tools/features", title: "Platform Features" },
+    { url: "https://doitwithai.tools/pricing", title: "Pricing Plans" },
+    { url: "https://doitwithai.tools/ai-seo/schema-markup-optimization", title: "Schema Markup Optimization" },
+    { url: "https://doitwithai.tools/ai-seo/what-is-ai-seo", title: "What Is AI SEO" },
+    { url: "https://doitwithai.tools/prompts/technical-seo-audit-schema-prompts", title: "Technical SEO Audit Schema Prompts" },
+    { url: "https://doitwithai.tools/tools/schema-markup-generator", title: "Schema Markup Generator" },
+    { url: "https://doitwithai.tools/tools/gsc-striking-distance-finder", title: "GSC Striking Distance Finder" },
+  ];
+
+  const arch = buildSiteArchitectureMap(mixedSiteInventory);
+  assert.equal(arch.hasEditorialContent, true);
+  assert.equal(arch.hasTools, true);
+  assert.ok(
+    arch.moneyPages.some((m) => m.url.endsWith("/ai-content-writer")),
+    "Architecture map must discover /ai-content-writer as a core money/landing page",
+  );
+  const summary = formatSiteArchitectureForPrompt(arch);
+  assert.ok(summary.includes("/ai-seo/"));
+  assert.ok(summary.includes("/ai-content-writer"));
+
+  const bestCta = selectBestConversionLandingPageForTopic({
+    topic: "AI Content Writer Workflow for SEO Teams",
+    keyword: "ai content writer seo",
+    moneyPages: [
+      ...arch.moneyPages,
+      { url: "https://doitwithai.tools/downloads/90-tools.zip", title: "Download 90+ Tools (.ZIP)" },
+    ],
+  });
+  assert.equal(
+    bestCta?.url,
+    "https://doitwithai.tools/ai-content-writer",
+    "Closing CTA must pick the topic-best product landing page, never a .zip download bundle",
+  );
+});
+
+test("rankUniversalSectionLinks enforces cross-type editorial diversity after tools have already been linked", () => {
+  const candidates = [
+    {
+      url: "https://doitwithai.tools/tools/schema-markup-generator",
+      title: "Schema Markup Generator",
+      kind: "internal" as const,
+      snippet: "Generate JSON-LD schema markup templates for SEO validation.",
+    },
+    {
+      url: "https://doitwithai.tools/ai-seo/schema-markup-optimization",
+      title: "Schema Markup Optimization Guide",
+      kind: "internal" as const,
+      snippet: "Complete guide to schema markup optimization and structured data validation.",
+    },
+    {
+      url: "https://doitwithai.tools/prompts/technical-seo-audit-schema-prompts",
+      title: "Technical SEO Audit Schema Prompts",
+      kind: "internal" as const,
+      snippet: "Prompt playbooks for technical SEO audits and JSON-LD schema validation.",
+    },
+  ];
+
+  const ranked = rankUniversalSectionLinks({
+    sectionHeading: "Structured Data and Schema Markup Validation",
+    subheadings: ["JSON-LD Validation Checklist"],
+    topic: "AI SEO audit workflow",
+    candidates,
+    priorLinksInserted: [
+      "https://doitwithai.tools/tools/gsc-striking-distance-finder",
+      "https://doitwithai.tools/tools/on-page-ai-seo-analyzer",
+    ],
+    maxInternal: 3,
+  });
+
+  assert.ok(ranked.length >= 2);
+  assert.equal(
+    ranked[0]?.pageType,
+    "blog_guide",
+    "After 2 tools have already been linked, editorial blog/prompt guides must outrank a 3rd consecutive tool",
   );
 });

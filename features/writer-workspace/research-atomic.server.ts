@@ -24,6 +24,7 @@ import {
 import {
   extractSiteEditorialDnaFromPages,
   inferPrimaryCtaFromLinks,
+  selectBestConversionLandingPageForTopic,
   type CrawledSitePageSample,
 } from "./competitor-tools/brand-voice-dna";
 import {
@@ -32,11 +33,18 @@ import {
 } from "@/lib/studio/url-hygiene";
 import { buildArticleFactLedger } from "./fact-ledger";
 import {
+  buildSiteArchitectureMap,
   classifyInternalPageType,
   cleanNaturalTitle,
   discoverBalancedSitemapLinks,
+  formatSiteArchitectureForPrompt,
   selectTopicRelevantSitemapLinks,
 } from "./internal-linking-engine";
+import {
+  backfillSiteInventoryForService,
+  getSiteInventoryStatsForService,
+  querySiteInventoryRagForService,
+} from "@/lib/studio/site-inventory.server";
 import { parseBrief, parseBriefDirectives } from "./model";
 import {
   classifyBriefAndBuildContract,
@@ -475,7 +483,60 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
         let warnings = [...(prev.warnings || [])];
         let siteEditorialDna: SiteEditorialDna | undefined = prev.siteEditorialDna;
         let cacheHit = false;
+        let ragHit = false;
         let fellBack = false;
+        const userIdHeader = req.headers.get("x-studio-user-id")?.trim() || "";
+        const siteIdHeader = req.headers.get("x-studio-site-id")?.trim() || "";
+
+        const mergeUniqueLinks = (
+          primary: ResearchLinkItem[],
+          secondary: ResearchLinkItem[],
+          cap = 48,
+        ): ResearchLinkItem[] => {
+          const seen = new Set<string>();
+          const out: ResearchLinkItem[] = [];
+          for (const item of [...primary, ...secondary]) {
+            const key = item.url.trim().replace(/\/+$/, "").toLowerCase();
+            if (!key || seen.has(key)) continue;
+            seen.add(key);
+            out.push(item);
+            if (out.length >= cap) break;
+          }
+          return out;
+        };
+
+        const enrichDnaWithArchitectureAndMoneyPage = (
+          baseDna: SiteEditorialDna | undefined,
+          inventory: ReadonlyArray<{ url: string; title?: string; pageType?: string }>,
+          extraMoneyPages: Array<{ url: string; title: string }> = [],
+        ): SiteEditorialDna | undefined => {
+          if (!baseDna) return undefined;
+          const arch = buildSiteArchitectureMap(inventory);
+          const archSummary = formatSiteArchitectureForPrompt(arch);
+          const bestMoneyPage = selectBestConversionLandingPageForTopic({
+            dna: baseDna,
+            topic,
+            keyword: focusKw,
+            moneyPages: [...arch.moneyPages, ...extraMoneyPages],
+          });
+          const nextDna: SiteEditorialDna = {
+            ...baseDna,
+            ...(archSummary ? { siteArchitectureSummary: archSummary } : {}),
+            ...(bestMoneyPage
+              ? {
+                  primaryCtaUrl: bestMoneyPage.url,
+                  primaryCtaLabel: bestMoneyPage.label,
+                }
+              : {}),
+          };
+          return data.conversionGoalOverride
+            ? {
+                ...nextDna,
+                userOverrideGoal: data.conversionGoalOverride,
+                primaryConversionGoal: data.conversionGoalOverride,
+              }
+            : nextDna;
+        };
 
         if (targetSite) {
           try {
@@ -499,16 +560,45 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                     cached.fullInventory && cached.fullInventory.length > 0
                       ? cached.fullInventory
                       : cached.links;
-                  links = selectTopicRelevantSitemapLinks(inventorySource, {
+                  const localScored = selectTopicRelevantSitemapLinks(inventorySource, {
                     topic,
                     keyword: focusKw,
                     maxResults: 48,
                   });
                   origin = cached.origin;
+
+                  let ragLinks: ResearchLinkItem[] = [];
+                  let dbMoneyPages: Array<{ url: string; title: string }> = [];
+                  if (userIdHeader && siteIdHeader) {
+                    const stats = await getSiteInventoryStatsForService({
+                      userId: userIdHeader,
+                      siteId: siteIdHeader,
+                    });
+                    dbMoneyPages = stats.moneyPages;
+                    if (stats.eligibleCount > 0) {
+                      ragLinks = await querySiteInventoryRagForService({
+                        userId: userIdHeader,
+                        siteId: siteIdHeader,
+                        queryText: `${topic} ${focusKw}`,
+                        limit: 48,
+                      });
+                      if (ragLinks.length > 0) ragHit = true;
+                    } else if (origin && inventorySource.length > 0) {
+                      // Auto-backfill existing connected site into Postgres GIN RAG index (0 extra HTTP!)
+                      await backfillSiteInventoryForService({
+                        userId: userIdHeader,
+                        siteId: siteIdHeader,
+                        siteOrigin: origin,
+                        urls: inventorySource,
+                      }).catch(() => {});
+                    }
+                  }
+
+                  links = mergeUniqueLinks(ragLinks, localScored, 48);
                   let dna = cached.siteEditorialDna;
                   // Lightweight one-time lazy backfill for already-connected sites missing primaryCtaUrl
                   if (!dna.primaryCtaUrl) {
-                    const inferredCta = inferPrimaryCtaFromLinks(links, dna.businessArchetype);
+                    const inferredCta = inferPrimaryCtaFromLinks(inventorySource, dna.businessArchetype);
                     if (inferredCta) {
                       dna = {
                         ...dna,
@@ -530,13 +620,11 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                       ).catch(() => {});
                     }
                   }
-                  siteEditorialDna = data.conversionGoalOverride
-                    ? {
-                        ...dna,
-                        userOverrideGoal: data.conversionGoalOverride,
-                        primaryConversionGoal: data.conversionGoalOverride,
-                      }
-                    : dna;
+                  siteEditorialDna = enrichDnaWithArchitectureAndMoneyPage(
+                    dna,
+                    inventorySource,
+                    dbMoneyPages,
+                  );
                   return;
                 }
                 // Phase 1 Universal Balanced Discovery: reads sitemap / sitemapindex across ALL
@@ -578,15 +666,29 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                   warnings = [...warnings, ...scanned.warnings];
                 }
 
+                // Persist full sitemap inventory into Postgres GIN RAG index (0 extra HTTP fetches!)
+                if (origin && userIdHeader && siteIdHeader && fullInventory.length > 0 && !stepSignal.aborted) {
+                  await backfillSiteInventoryForService({
+                    userId: userIdHeader,
+                    siteId: siteIdHeader,
+                    siteOrigin: origin,
+                    urls: fullInventory,
+                  }).catch(() => {});
+                }
+
                 // Phase 2: Extract & cache Site Editorial & Conversion DNA (0 LLM credits)
                 if (origin && !stepSignal.aborted) {
-                  siteEditorialDna = await crawlSiteEditorialDna({
+                  const rawDna = await crawlSiteEditorialDna({
                     origin,
                     links,
                     userOverrideGoal: data.conversionGoalOverride,
                     signal: stepSignal,
                     fetcher,
                   }).catch(() => undefined);
+                  siteEditorialDna = enrichDnaWithArchitectureAndMoneyPage(
+                    rawDna,
+                    fullInventory.length > 0 ? fullInventory : links,
+                  );
                 }
 
                 if (origin && (links.length > 0 || siteEditorialDna)) {
@@ -619,11 +721,13 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           {
             ok: true,
             stage: data.stage,
-            provider: cacheHit
-              ? "kv-cache"
-              : fellBack
-                ? "graceful-fallback"
-                : "balanced-sitemap-crawl",
+            provider: ragHit
+              ? "postgres-rag-fts"
+              : cacheHit
+                ? "kv-cache"
+                : fellBack
+                  ? "graceful-fallback"
+                  : "balanced-sitemap-crawl",
             cacheHit,
             packet: makeBasePacket({
               internalLinks: cleanedLinks,

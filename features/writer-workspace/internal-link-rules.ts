@@ -47,19 +47,22 @@ const STATIC_EXT_RE =
   /\.(jpg|jpeg|png|webp|gif|svg|pdf|css|js|xml|json|ico|woff2?|mp4|mp3|zip)$/i;
 
 const TOOL_PATH_RE =
-  /\/(tools?|calculators?|generators?|checkers?|analyzers?|converters?|auditors?|templates?|studios?)\b|-(calculator|generator|checker|analyzer|finder|builder|converter|studio|tool)\b/i;
+  /^\/(?:tools?|calculators?|generators?|checkers?|analyzers?|converters?|auditors?|templates?|studios?)\/[^/]+|(?:^\/[^/]+-(?:calculator|generator|checker|analyzer|finder|converter|auditor)\/?$)/i;
 
 const SERVICE_PATH_RE =
-  /\/(services?|pricing|plans?|solutions?|products?|shop|store|agency|consulting|hire|demo|book)\b/i;
+  /^\/(?:features|pricing|plans?|solutions?|services?|products?|platform|shop|store|agency|consulting|hire(?:-us)?|demo|request-demo|book(?:-a)?-(?:call|demo|consultation)|consultation|get-started|start-free|ai-content-writer|ai-seo-tools)(?:\/|$)|^\/[^/]+-(?:writer|studio|platform|software|service|services|agency|consulting|consultation|suite|builder)\/?$/i;
 
 const NEWS_PATH_RE =
   /\/(news|updates?|changelog|press|announcements?)\b|\/202[4-9]\/(0[1-9]|1[0-2])\//i;
 
+const EDITORIAL_PREFIX_RE =
+  /^\/(blog|blogs|articles?|guides?|learn|resources?|tutorials?|how-to|ai-seo|ai-tools|ai-code|ai-learn-earn|prompts?|playbooks?|insights?|academy|docs?|knowledge|wiki)\/[^/]+/i;
+
 const BLOG_GUIDE_PATH_RE =
-  /\/(blog|blogs|articles?|guides?|learn|resources?|tutorials?|how-to|ai-seo|ai-tools|ai-code|prompts?|playbooks?|insights?|academy|docs?)\b/i;
+  /\/(blog|blogs|articles?|guides?|learn|resources?|tutorials?|how-to|ai-seo|ai-tools|ai-code|ai-learn-earn|prompts?|playbooks?|insights?|academy|docs?|knowledge|wiki)\b/i;
 
 const HUB_PATH_RE =
-  /^\/(blog|blogs|guides?|resources?|tools?|services?|solutions?|learn|ai-seo|ai-tools|ai-code|prompts?)\/?$/i;
+  /^\/(blog|blogs|guides?|resources?|tools?|services?|solutions?|learn|ai-seo|ai-tools|ai-code|ai-learn-earn|prompts?|free-ai-resources)\/?$/i;
 
 const GENERIC_ANCHOR_RE =
   /^(click here|here|read more|learn more|this page|this link|this article|this tool|visit here|website|link)$/i;
@@ -88,6 +91,13 @@ export function titleFromSlug(rawUrl: string): string {
 
 /**
  * Classifies any website URL into a universal editorial page type.
+ * Priority:
+ *  1. Homepage & utility/static exclusions
+ *  2. Top-level hub pages (`/blogs`, `/prompts`, `/tools`, `/ai-seo`)
+ *  3. Core conversion / product / service money pages (`/features`, `/pricing`, `/ai-content-writer`, `/services/*`)
+ *  4. Multi-segment editorial content sections (`/ai-seo/*`, `/prompts/*`, `/blogs/*`, `/guides/*`, `/ai-tools/*`)
+ *  5. Interactive tools (`/tools/*`, `*-calculator`, `*-generator`)
+ *  6. News/updates & flat root-level articles (`/my-long-article-slug`)
  */
 export function classifyInternalPageType(
   rawUrl: string,
@@ -100,12 +110,15 @@ export function classifyInternalPageType(
     if (path === "/") return "homepage";
     if (UTILITY_PATH_RE.test(path) || STATIC_EXT_RE.test(path)) return "utility";
     if (HUB_PATH_RE.test(path)) return "pillar_hub";
-    if (TOOL_PATH_RE.test(path)) return "tool_app";
     if (SERVICE_PATH_RE.test(path)) return "service_product";
+    if (EDITORIAL_PREFIX_RE.test(path)) return "blog_guide";
+    if (TOOL_PATH_RE.test(path)) return "tool_app";
     if (NEWS_PATH_RE.test(path)) return "news_update";
     if (BLOG_GUIDE_PATH_RE.test(path)) return "blog_guide";
 
-    const segCount = path.split("/").filter(Boolean).length;
+    const segs = path.split("/").filter(Boolean);
+    const segCount = segs.length;
+    const leafWords = (segs[segs.length - 1] || "").split(/[-_]+/).filter(Boolean).length;
     const combined = `${title} ${snippet}`.toLowerCase();
     if (/\b(calculator|generator|checker|analyzer|interactive tool)\b/.test(combined)) {
       return "tool_app";
@@ -113,7 +126,7 @@ export function classifyInternalPageType(
     if (/\b(pricing|hire us|book a call|our services|request a demo)\b/.test(combined)) {
       return "service_product";
     }
-    if (segCount === 1 && path.length <= 24) return "category_index";
+    if (segCount === 1 && leafWords <= 2 && path.length <= 22) return "category_index";
     return "blog_guide";
   } catch {
     return "utility";

@@ -89,6 +89,7 @@ export type SiteEditorialDna = {
   };
   hasDownloadableAssets: boolean;
   downloadableAssetUrls?: string[];
+  siteArchitectureSummary?: string;
   sampledPages: string[];
   sampledBlogCount: number;
   extractedAt: string;

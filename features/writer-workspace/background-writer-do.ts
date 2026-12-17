@@ -111,11 +111,16 @@ function loadGenerationRuntime(kv?: StudioKvBinding | null) {
 }
 
 /**
- * Compacts oversized `/generate` payloads and applies the Phase 1 Universal
- * Internal Linking Engine (page-type diversity, homepage mid-body guard,
+ * Compacts oversized `/generate` payloads, optionally merges sub-20ms per-section
+ * Postgres GIN RAG internal link candidates (for sites up to 10,000+ pages), and applies
+ * the Universal Internal Linking Engine (page-type diversity, homepage mid-body guard,
  * raw-H1 tagline stripping, and natural anchor anti-repetition contract).
  */
-function compactGeneratePayload(rawBody: string, isRetrySection: boolean): string {
+function compactGeneratePayload(
+  rawBody: string,
+  isRetrySection: boolean,
+  ragInternalLinks?: Array<{ url: string; title: string; snippet?: string }>,
+): string {
   try {
     const payload = JSON.parse(rawBody) as Record<string, unknown>;
     if (isRetrySection) payload.sectionRetry = true;
@@ -135,6 +140,34 @@ function compactGeneratePayload(rawBody: string, isRetrySection: boolean): strin
         .slice(0, 10);
     }
     if (payload.operation === "section") {
+      if (ragInternalLinks?.length) {
+        const existingLinks = Array.isArray(payload.verifiedLinks)
+          ? (payload.verifiedLinks as Array<{
+              url: string;
+              title: string;
+              kind: "internal" | "external";
+              snippet?: string;
+              capabilities?: string;
+              nonCapabilities?: string;
+            }>)
+          : [];
+        const seen = new Set(
+          existingLinks.map((l) => l.url.trim().replace(/\/+$/, "").toLowerCase()),
+        );
+        const merged = [...existingLinks];
+        for (const rag of ragInternalLinks) {
+          const norm = rag.url.trim().replace(/\/+$/, "").toLowerCase();
+          if (!norm || seen.has(norm)) continue;
+          seen.add(norm);
+          merged.push({
+            url: rag.url,
+            title: rag.title,
+            kind: "internal",
+            ...(rag.snippet ? { snippet: rag.snippet.slice(0, 220) } : {}),
+          });
+        }
+        payload.verifiedLinks = merged;
+      }
       enhanceSectionLinkingPayload(payload);
     }
     if (payload.operation === "enrichment") {
@@ -940,18 +973,58 @@ export class WriterJobs extends DurableObject implements WriterJobService {
 
       const transport = async (path: string, init: RequestInit) => {
         abort.signal.throwIfAborted();
+        const siteId = job.project.writerWorkspace?.studioWebsite?.id || "";
         const headers = new Headers(init.headers);
         headers.set("x-real-ip", `writer-job:${job.owner}`);
+        headers.set("x-studio-user-id", job.owner);
+        if (siteId) headers.set("x-studio-site-id", siteId);
         // Zero-Trust plan gate: job.project.writerWorkspace.planTier is server-stamped in
         // /api/writer-workspace/jobs from getStudioQuotaSnapshotForUser(owner) (fail-closed -> "free").
         const allowLiveSerp = canUseLiveWebSerpResearch(job.project.writerWorkspace?.planTier);
         headers.set("x-studio-allow-live-serp", allowLiveSerp ? "1" : "0");
         let body = init.body;
         if (typeof body === "string" && path.endsWith("/generate")) {
-          body = compactGeneratePayload(body, job.step === "draft" && job.attempts > 1);
+          let ragLinks: Array<{ url: string; title: string; snippet?: string }> | undefined;
+          if (siteId && job.owner) {
+            try {
+              const peek = JSON.parse(body) as {
+                operation?: string;
+                keyword?: string;
+                section?: { heading?: string; subheadings?: string[] };
+              };
+              if (peek.operation === "section" && peek.section?.heading) {
+                const { querySiteInventoryRagForService } = await import(
+                  "@/lib/studio/site-inventory.server"
+                );
+                const sectionQuery = [
+                  peek.section.heading,
+                  ...(peek.section.subheadings || []).slice(0, 3),
+                  peek.keyword || "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                const hits = await querySiteInventoryRagForService({
+                  userId: job.owner,
+                  siteId,
+                  queryText: sectionQuery,
+                  limit: 16,
+                  timeoutMs: 2_000,
+                });
+                if (hits.length > 0) {
+                  ragLinks = hits.map((h) => ({
+                    url: h.url,
+                    title: h.title,
+                    snippet: h.snippet,
+                  }));
+                }
+              }
+            } catch {
+              // Non-fatal: fall back seamlessly to article-level verifiedLinks pool
+            }
+          }
+          body = compactGeneratePayload(body, job.step === "draft" && job.attempts > 1, ragLinks);
         }
         const request = new Request(`https://writer.internal${path}`, { ...init, body, headers });
-        const siteId = job.project.writerWorkspace?.studioWebsite?.id || "";
         return runWithTelemetryScope(
           {
             userId: job.owner,

@@ -176,6 +176,171 @@ export interface CompactSitemapInventoryItem {
   pageType?: InternalPageType;
 }
 
+export interface SiteDirectoryCluster {
+  prefix: string;
+  count: number;
+  inferredRole: InternalPageType;
+  sampleTitles: string[];
+}
+
+export interface SiteArchitectureMap {
+  totalEligiblePages: number;
+  directories: SiteDirectoryCluster[];
+  moneyPages: Array<{ url: string; title: string; pageType: InternalPageType }>;
+  editorialHubs: Array<{ prefix: string; count: number }>;
+  hasEditorialContent: boolean;
+  hasTools: boolean;
+}
+
+/**
+ * Zero-LLM-credit universal Site Architecture & URL Taxonomy Profiler.
+ * Works globally across ANY website structure — whether structured directories
+ * (`/ai-seo/`, `/prompts/`, `/tools/`, `/blog/`, `/services/`, `/recipes/`, `/visas/`)
+ * or flat root slugs (`domain.com/my-article-slug`).
+ */
+export function buildSiteArchitectureMap(
+  inventory: ReadonlyArray<{ url: string; title?: string; pageType?: string }>,
+): SiteArchitectureMap {
+  const dirGroups = new Map<
+    string,
+    {
+      count: number;
+      typeVotes: Map<InternalPageType, number>;
+      slugWordSum: number;
+      sampleTitles: string[];
+    }
+  >();
+  const moneyPages: Array<{ url: string; title: string; pageType: InternalPageType }> = [];
+  const seenUrls = new Set<string>();
+  let totalEligiblePages = 0;
+
+  for (const item of inventory) {
+    let u: URL;
+    try {
+      u = new URL(item.url);
+    } catch {
+      continue;
+    }
+    const norm = `${u.origin.toLowerCase()}${u.pathname.replace(/\/+$/, "") || "/"}`;
+    if (seenUrls.has(norm)) continue;
+    seenUrls.add(norm);
+
+    const rawTitle = (item.title || "").trim() || titleFromSlug(u.href);
+    const pageType =
+      (item.pageType as InternalPageType | undefined) ||
+      classifyInternalPageType(u.href, rawTitle);
+    if (pageType === "utility") continue;
+
+    totalEligiblePages++;
+    const segs = u.pathname.split("/").filter(Boolean);
+    const prefix = segs.length >= 2 ? `/${segs[0]}/` : "/";
+    const leaf = segs[segs.length - 1] || "";
+    const leafWords = leaf.split(/[-_]+/).filter(Boolean).length;
+
+    const clean = cleanNaturalTitle(u.href, rawTitle, pageType);
+    const grp = dirGroups.get(prefix) || {
+      count: 0,
+      typeVotes: new Map<InternalPageType, number>(),
+      slugWordSum: 0,
+      sampleTitles: [],
+    };
+    grp.count++;
+    grp.slugWordSum += leafWords;
+    grp.typeVotes.set(pageType, (grp.typeVotes.get(pageType) || 0) + 1);
+    if (grp.sampleTitles.length < 3 && clean && clean !== u.hostname) {
+      grp.sampleTitles.push(clean);
+    }
+    dirGroups.set(prefix, grp);
+
+    if (
+      pageType === "service_product" &&
+      !/\.(?:zip|pdf|csv|xlsx)(?:$|\?)/i.test(u.href) &&
+      moneyPages.length < 10
+    ) {
+      moneyPages.push({ url: u.href, title: clean, pageType });
+    }
+  }
+
+  const directories: SiteDirectoryCluster[] = [];
+  for (const [prefix, grp] of dirGroups.entries()) {
+    let dominantType: InternalPageType = "blog_guide";
+    let bestVotes = -1;
+    for (const [pt, votes] of grp.typeVotes.entries()) {
+      if (votes > bestVotes) {
+        bestVotes = votes;
+        dominantType = pt;
+      }
+    }
+    // Custom non-English or arbitrary directory heuristic: >=3 multi-word slug pages => editorial guide hub
+    const avgWords = grp.count > 0 ? grp.slugWordSum / grp.count : 0;
+    if (
+      prefix !== "/" &&
+      dominantType === "category_index" &&
+      grp.count >= 3 &&
+      avgWords >= 2.5
+    ) {
+      dominantType = "blog_guide";
+    }
+    directories.push({
+      prefix,
+      count: grp.count,
+      inferredRole: dominantType,
+      sampleTitles: grp.sampleTitles,
+    });
+  }
+
+  directories.sort((a, b) => b.count - a.count);
+
+  const editorialHubs = directories
+    .filter((d) => d.inferredRole === "blog_guide" || d.inferredRole === "pillar_hub")
+    .map((d) => ({ prefix: d.prefix, count: d.count }))
+    .slice(0, 6);
+
+  return {
+    totalEligiblePages,
+    directories: directories.slice(0, 12),
+    moneyPages,
+    editorialHubs,
+    hasEditorialContent: directories.some(
+      (d) =>
+        (d.inferredRole === "blog_guide" || d.inferredRole === "pillar_hub") &&
+        d.count >= 1,
+    ),
+    hasTools: directories.some((d) => d.inferredRole === "tool_app" && d.count >= 1),
+  };
+}
+
+/**
+ * Formats a concise <=380-char Site Architecture Map for prompt grounding so the writer
+ * understands where editorial guides, playbooks, tools, and money/landing pages live globally.
+ */
+export function formatSiteArchitectureForPrompt(arch?: SiteArchitectureMap | null): string {
+  if (!arch || arch.totalEligiblePages === 0) return "";
+  const dirSummary = arch.directories
+    .slice(0, 5)
+    .map((d) => `${d.prefix} (${d.count} ${d.inferredRole.replace("_", " ")})`)
+    .join(", ");
+  const moneySummary = arch.moneyPages
+    .slice(0, 4)
+    .map((m) => {
+      try {
+        return `${new URL(m.url).pathname} (${m.title})`;
+      } catch {
+        return m.title;
+      }
+    })
+    .join(", ");
+  return [
+    `Site Architecture Map (${arch.totalEligiblePages} indexed pages): Sections: ${dirSummary}.`,
+    moneySummary
+      ? `Core Product/Conversion Landing Pages (reserve for commercial fit or closing CTA): ${moneySummary}.`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, 420);
+}
+
 /**
  * Pure, <2ms per-article selector over a full cached site inventory (0 HTTP requests, 0 LLM tokens).
  * Scores EVERY URL in the cached site inventory freshly against the current article's topic & keyword
@@ -417,7 +582,7 @@ export async function discoverBalancedSitemapLinks(params: {
     "category_index",
     "homepage",
   ];
-  const maxInv = 400;
+  const maxInv = 1000;
   // Interleave buckets fairly so a 200-tool site still caches all its blogs/guides and vice-versa
   let round = 0;
   let addedInRound = true;
@@ -590,9 +755,20 @@ export function rankUniversalSectionLinks(params: {
     // 4. Editorial priority (0..5)
     const priorityScore = pageType === "pillar_hub" || pageType === "blog_guide" ? 5 : 3;
 
-    // 5. Diversity balance (penalize repeating the same pageType > 2 times when alternatives exist)
+    // 5. Cross-type editorial diversity balance:
+    // Strongly prevent one pageType (e.g. tool_app on a 115-tool site) from monopolizing
+    // an article when relevant blog_guide / pillar_hub / service_product pages also exist.
     const prevCount = priorTypeCounts.get(pageType) || 0;
-    const diversityAdjustment = prevCount === 0 ? 8 : prevCount === 1 ? 2 : -10 * (prevCount - 1);
+    const priorToolCount = priorTypeCounts.get("tool_app") || 0;
+    const isEditorialType = pageType === "blog_guide" || pageType === "pillar_hub";
+    let diversityAdjustment =
+      prevCount === 0 ? 10 : prevCount === 1 ? 2 : -14 * (prevCount - 1);
+    if (isEditorialType && priorToolCount >= 1 && prevCount === 0) {
+      diversityAdjustment += 10;
+    }
+    if (pageType === "tool_app" && priorToolCount >= 2) {
+      diversityAdjustment -= 10;
+    }
 
     const totalScore =
       relevanceScore + formatFit + evidenceScore + priorityScore + diversityAdjustment;
@@ -608,14 +784,14 @@ export function rankUniversalSectionLinks(params: {
     });
   }
 
-  // Select up to `maxInternal` while preserving page-type diversity (never let one pageType monopolize all slots when others clear the relevance floor)
+  // Select up to `maxInternal` while preserving strict page-type diversity (never let one pageType monopolize all slots when others clear the relevance floor)
   const sorted = scored.sort((a, b) => b.score - a.score);
   if (sorted.length <= maxInternal) return sorted;
 
   const picked: ClassifiedInternalCandidate[] = [];
   const pickedUrls = new Set<string>();
   const pickedTypeCounts = new Map<InternalPageType, number>();
-  const maxPerType = Math.max(2, Math.ceil(maxInternal * 0.6));
+  const maxPerType = Math.max(2, Math.floor(maxInternal * 0.5));
 
   for (const cand of sorted) {
     if (picked.length >= maxInternal) break;

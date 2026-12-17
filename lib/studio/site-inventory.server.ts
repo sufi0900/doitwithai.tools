@@ -1,11 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchPublic, publicUrl } from "@/features/backlink-verifier/fetch.server";
+import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import {
   classifyInternalPageType,
   cleanNaturalTitle,
   type InternalPageType,
 } from "@/features/writer-workspace/internal-linking-engine";
 import type { ResearchLinkItem } from "@/features/writer-workspace/types";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface SiteInventoryPageRecord {
   user_id: string;
@@ -225,8 +228,117 @@ export async function syncSiteInventoryToSupabase(params: {
 }
 
 /**
- * Sub-30ms GIN Full-Text Search retrieval for a specific article section.
- * Zero live publisher requests and zero LLM tokens spent scanning the site archive.
+ * Persists an already-discovered URL list (from sitemap sync or domain cache) directly into
+ * `public.studio_site_pages` (GIN full-text indexed) with ZERO extra publisher HTTP requests.
+ */
+export async function upsertUrlsToSiteInventory(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  siteId: string;
+  siteOrigin: string;
+  urls: ReadonlyArray<{ url: string; title?: string; pageType?: string; lastmod?: string | null }>;
+  locale?: string;
+  maxPages?: number;
+}): Promise<{ upsertedCount: number; warnings: string[] }> {
+  const {
+    supabase,
+    userId,
+    siteId,
+    siteOrigin,
+    urls,
+    locale = "en",
+    maxPages = 5000,
+  } = params;
+  if (!UUID_RE.test(userId) || !siteId.trim() || !urls.length) {
+    return { upsertedCount: 0, warnings: [] };
+  }
+
+  let originHost = "";
+  let cleanOrigin = siteOrigin;
+  try {
+    const u = new URL(/^https?:\/\//i.test(siteOrigin) ? siteOrigin : `https://${siteOrigin}`);
+    originHost = u.hostname.replace(/^www\./i, "").toLowerCase();
+    cleanOrigin = u.origin;
+  } catch {
+    return { upsertedCount: 0, warnings: ["Invalid site origin for inventory upsert."] };
+  }
+
+  const nowIso = new Date().toISOString();
+  const seen = new Set<string>();
+  const rows: SiteInventoryPageRecord[] = [];
+  const warnings: string[] = [];
+
+  for (const item of urls) {
+    if (rows.length >= maxPages) break;
+    let parsed: URL;
+    try {
+      parsed = new URL(item.url);
+    } catch {
+      continue;
+    }
+    if (parsed.hostname.replace(/^www\./i, "").toLowerCase() !== originHost) continue;
+    parsed.hash = "";
+    const normKey = `${parsed.origin.toLowerCase()}${parsed.pathname.replace(/\/+$/, "") || "/"}`;
+    if (seen.has(normKey)) continue;
+    seen.add(normKey);
+
+    const rawTitle = (item.title || "").trim() || titleFromUrlPath(parsed.href);
+    const pageType = classifyInternalPageType(parsed.href, rawTitle);
+    const cleanTitle = cleanNaturalTitle(parsed.href, rawTitle, pageType);
+    const eligibility = pageType === "utility" ? "excluded" : "eligible";
+    const pathSlug = parsed.pathname.split("/").filter(Boolean)[0];
+    const dirLabel = pathSlug ? `/${pathSlug}/` : "/";
+
+    rows.push({
+      user_id: userId,
+      site_id: siteId,
+      site_origin: cleanOrigin,
+      canonical_url: parsed.href,
+      path: parsed.pathname || "/",
+      page_type: pageType,
+      title: rawTitle.slice(0, 280),
+      clean_title: cleanTitle.slice(0, 280),
+      excerpt: `[${pageType.replace("_", " ")} · ${dirLabel}] ${cleanTitle}`.slice(0, 320),
+      locale,
+      eligibility_status: eligibility,
+      lastmod: item.lastmod ?? null,
+      synced_at: nowIso,
+    });
+  }
+
+  let upsertedCount = 0;
+  for (let i = 0; i < rows.length; i += 250) {
+    const chunk = rows.slice(i, i + 250);
+    const { error } = await supabase
+      .from("studio_site_pages")
+      .upsert(chunk, { onConflict: "user_id,site_id,canonical_url" });
+    if (error) {
+      warnings.push(`Inventory batch ${Math.floor(i / 250) + 1} warning: ${error.message}`);
+    } else {
+      upsertedCount += chunk.length;
+    }
+  }
+
+  return { upsertedCount, warnings };
+}
+
+function mapRagRowsToResearchLinks(rows: unknown[]): ResearchLinkItem[] {
+  return rows
+    .filter((row): row is Record<string, unknown> => Boolean(row && typeof row === "object"))
+    .map((row) => ({
+      url: String(row.canonical_url || ""),
+      title: String(row.clean_title || ""),
+      anchorText: String(row.clean_title || "").toLowerCase(),
+      snippet: String(row.excerpt || ""),
+      sourceKind: "internal" as const,
+      relevanceScore: typeof row.rank === "number" ? Math.round(row.rank * 100) : 1,
+    }))
+    .filter((item) => Boolean(item.url));
+}
+
+/**
+ * Sub-30ms OR-weighted diverse GIN Full-Text Search RAG retrieval for a specific article section.
+ * Zero live publisher requests and zero LLM tokens spent scanning sites up to 10,000+ pages.
  */
 export async function querySiteInventoryForSection(params: {
   supabase: SupabaseClient;
@@ -235,19 +347,129 @@ export async function querySiteInventoryForSection(params: {
   limit?: number;
 }): Promise<ResearchLinkItem[]> {
   const { supabase, siteId, queryText, limit = 24 } = params;
-  const { data, error } = await supabase.rpc("search_studio_site_pages", {
+  const ragRes = await supabase.rpc("search_studio_site_pages_rag", {
+    p_site_id: siteId,
+    p_query: queryText.slice(0, 280),
+    p_limit: limit,
+  });
+  if (!ragRes.error && Array.isArray(ragRes.data)) {
+    return mapRagRowsToResearchLinks(ragRes.data);
+  }
+  const fallbackRes = await supabase.rpc("search_studio_site_pages", {
     p_site_id: siteId,
     p_query: queryText.slice(0, 240),
     p_limit: limit,
   });
-  if (error || !Array.isArray(data)) return [];
+  if (fallbackRes.error || !Array.isArray(fallbackRes.data)) return [];
+  return mapRagRowsToResearchLinks(fallbackRes.data);
+}
 
-  return data.map((row: any) => ({
-    url: String(row.canonical_url || ""),
-    title: String(row.clean_title || ""),
-    anchorText: String(row.clean_title || "").toLowerCase(),
-    snippet: String(row.excerpt || ""),
-    sourceKind: "internal" as const,
-    relevanceScore: typeof row.rank === "number" ? Math.round(row.rank * 100) : 1,
-  }));
+/**
+ * Service-role RAG retrieval for background Cloudflare Durable Object writer jobs.
+ * Strictly scoped by (userId, siteId) and bounded by a fast 2.5s timeout so it never stalls drafting.
+ */
+export async function querySiteInventoryRagForService(params: {
+  userId: string;
+  siteId: string;
+  queryText: string;
+  limit?: number;
+  timeoutMs?: number;
+}): Promise<ResearchLinkItem[]> {
+  const { userId, siteId, queryText, limit = 24, timeoutMs = 2500 } = params;
+  if (!UUID_RE.test(userId) || !siteId.trim() || !queryText.trim()) return [];
+  const supabase = createSupabaseServiceClient();
+  if (!supabase) return [];
+
+  try {
+    const rpcPromise = supabase.rpc("search_studio_site_pages_rag_service", {
+      p_user_id: userId,
+      p_site_id: siteId,
+      p_query: queryText.slice(0, 280),
+      p_limit: limit,
+    });
+    const result = await Promise.race([
+      rpcPromise,
+      new Promise<{ data: null; error: { message: string } }>((resolve) =>
+        setTimeout(() => resolve({ data: null, error: { message: "rag_timeout" } }), timeoutMs),
+      ),
+    ]);
+    if (result.error || !Array.isArray(result.data)) return [];
+    return mapRagRowsToResearchLinks(result.data);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Fast indexed count + money-page check for a user's site in `public.studio_site_pages`.
+ */
+export async function getSiteInventoryStatsForService(params: {
+  userId: string;
+  siteId: string;
+}): Promise<{ eligibleCount: number; moneyPages: Array<{ url: string; title: string }> }> {
+  const { userId, siteId } = params;
+  if (!UUID_RE.test(userId) || !siteId.trim()) {
+    return { eligibleCount: 0, moneyPages: [] };
+  }
+  const supabase = createSupabaseServiceClient();
+  if (!supabase) return { eligibleCount: 0, moneyPages: [] };
+
+  try {
+    const [{ count }, { data: moneyRows }] = await Promise.all([
+      supabase
+        .from("studio_site_pages")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("site_id", siteId)
+        .eq("eligibility_status", "eligible"),
+      supabase
+        .from("studio_site_pages")
+        .select("canonical_url, clean_title")
+        .eq("user_id", userId)
+        .eq("site_id", siteId)
+        .eq("eligibility_status", "eligible")
+        .eq("page_type", "service_product")
+        .limit(12),
+    ]);
+    return {
+      eligibleCount: count ?? 0,
+      moneyPages: Array.isArray(moneyRows)
+        ? moneyRows
+            .map((r: any) => ({
+              url: String(r.canonical_url || ""),
+              title: String(r.clean_title || ""),
+            }))
+            .filter((r) => Boolean(r.url))
+        : [],
+    };
+  } catch {
+    return { eligibleCount: 0, moneyPages: [] };
+  }
+}
+
+/**
+ * Service-role batch upsert into `public.studio_site_pages` (used for automatic lazy backfill
+ * from Durable Object writer runs with zero extra publisher HTTP requests).
+ */
+export async function backfillSiteInventoryForService(params: {
+  userId: string;
+  siteId: string;
+  siteOrigin: string;
+  urls: ReadonlyArray<{ url: string; title?: string; pageType?: string; lastmod?: string | null }>;
+}): Promise<number> {
+  if (!UUID_RE.test(params.userId) || !params.siteId.trim() || !params.urls.length) return 0;
+  const supabase = createSupabaseServiceClient();
+  if (!supabase) return 0;
+  try {
+    const res = await upsertUrlsToSiteInventory({
+      supabase,
+      userId: params.userId,
+      siteId: params.siteId,
+      siteOrigin: params.siteOrigin,
+      urls: params.urls,
+    });
+    return res.upsertedCount;
+  } catch {
+    return 0;
+  }
 }
