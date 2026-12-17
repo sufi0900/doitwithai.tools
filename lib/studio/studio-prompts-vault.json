@@ -2318,5 +2318,165 @@
     "hubUrl": "/studio/social",
     "toolName": "Short-Form Video Script Generator",
     "toolHref": "/tools/short-form-video-script-generator"
+  },
+  {
+    "id": "studio-email-024",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Single Opt-In vs. Double Opt-In: Balancing List Growth Against Inbox Placement",
+    "prompt": "Compare single opt-in vs. double opt-in for modern email newsletters and SaaS signups—explaining the real trade-off between initial signup conversion and long-term inbox placement, when to require confirmation emails, and how real-time address verification and consent logging protect sender reputation.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-025",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Separate Marketing & Transactional Subdomains (Plus Safe 30-Day Domain Warmup)",
+    "prompt": "Explain how to separate marketing newsletters and transactional emails onto dedicated subdomains so campaign sends never jeopardize password resets or receipts—including a safe 30-day domain warmup schedule, steady volume-ramping rules, and bounce-rate stop thresholds.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-026",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Build a 5-Email Behavioral Welcome Sequence (One Clear Job Per Email)",
+    "prompt": "Design a 14-day, 5-email behavioral welcome sequence for new subscribers on my connected website where every message has one clear job: Day 0 instant delivery and expectations, Day 2–3 brand story and proof, Day 5–7 primary offer, Day 8–10 practical use-case walkthrough, and Day 12–14 re-engagement check with a behavioral fork for inactive readers.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-027",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Write a Frequency-Preference & 'Opt-Down' Email to Prevent Unsubscribes",
+    "prompt": "Draft a concise, respectful preference-check email for my connected website's newsletter list that lets busy or cooling subscribers 'opt down' to a lighter cadence or choose specific topics instead of unsubscribing or marking spam—complete with subject line, preview text, and clear choice links.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-028",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Email KPI Diagnostic Matrix: Strong Delivery vs. Weak Clicks vs. Weak Conversions",
+    "prompt": "Give me a practical diagnostic matrix for troubleshooting email performance across four core scenarios—strong delivery with weak clicks, strong clicks with weak landing-page conversions, rising spam complaints after a frequency shift, and flat revenue alongside a shrinking active list—including which metric to inspect first in each case.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-029",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Convert Social Followers & Blog Readers into Newsletter Subscribers (Opt-In Copy Kit)",
+    "prompt": "Create a conversion-focused newsletter opt-in copy kit tailored to my connected website's Brand DNA: 3 inline blog signup boxes tied to reader intent, 2 social profile bio and Featured-link pitches, and 1 pinned-comment invitation that states exact send cadence and concrete subscriber value.",
+    "hubUrl": "/studio/email",
+    "toolName": "Blog to Newsletter",
+    "toolHref": "/tools/blog-to-newsletter"
+  },
+  {
+    "id": "studio-email-030",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Draft a Post-Purchase or Milestone Check-In Email That Drives Repeat Engagement",
+    "prompt": "Write a warm, plain-text-friendly post-signup or post-purchase milestone check-in email for my connected website that celebrates the reader's progress, shares one high-leverage next tip to deepen product value, and ends with a low-friction reply prompt to surface hidden blockers or testimonials.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-031",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Write a Personalized Resource-Page or Unlinked-Mention Outreach Email (+ 1 Follow-Up)",
+    "prompt": "Draft a concise, non-spammy outreach email (plus one polite 5-day follow-up) to pitch a high-value guide or free tool from my connected website for an existing resource page or unlinked brand mention—leading with a specific article reference, a concrete reader benefit, and a zero-pressure ask.",
+    "hubUrl": "/studio/email",
+    "toolName": "Outreach Email Builder",
+    "toolHref": "/tools/outreach-email-builder"
+  },
+  {
+    "id": "studio-mkt-024",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Build a 4-Layer B2B Messaging Matrix (Positioning, Pain, Value Prop & Proof by Role)",
+    "prompt": "Build a 4-layer messaging matrix for my connected website across 3 to 4 key buyer roles—keeping our core positioning fixed while mapping each persona's primary pain point, cause-and-effect value proposition, verifiable proof point, and preferred opening hook for landing pages and outbound campaigns.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Target Audience Research Tool",
+    "toolHref": "/tools/target-audience-research-tool"
+  },
+  {
+    "id": "studio-mkt-025",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Define Your Core Message, 3 Proof-Backed Pillars & 'True Things Not to Lead With'",
+    "prompt": "Distill my connected website's positioning into a crisp one-page messaging framework: one plain-English core message a buyer can repeat out loud, 3 proof-backed supporting pillars ordered by buyer doubt, a page-by-page message map, and an explicit list of 'true things we choose not to lead with' so headlines stay sharp.",
+    "hubUrl": "/studio/overview",
+    "toolName": "AI Marketing Campaign Agent",
+    "toolHref": "/tools/ai-marketing-campaign-agent"
+  },
+  {
+    "id": "studio-mkt-026",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Brand Strategy vs. Performance Marketing: Building a Durable Moat in the AI Search Era",
+    "prompt": "Explain why relying solely on short-term clicks and performance ads creates diminishing returns in an AI-saturated market, and outline how clear category positioning, recognizable editorial perspective, and human storytelling build a compounding brand moat that wins both buyers and AI search recommendations.",
+    "hubUrl": "/studio/overview",
+    "toolName": "AI Brand Visibility Prompt Generator",
+    "toolHref": "/tools/ai-brand-visibility-prompt-generator"
+  },
+  {
+    "id": "studio-mkt-027",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Audit My Brand & Product Pages for Category & Entity Ambiguity",
+    "prompt": "Audit my connected website's homepage and core product descriptions for category and entity ambiguity—flagging vague buzzwords, unclear product boundaries, or generic phrasing that confuses both first-time visitors and AI search engines, and rewrite the opening summary so our exact category and audience are unmistakable.",
+    "hubUrl": "/studio/overview",
+    "toolName": "AI Citation Readiness Checker",
+    "toolHref": "/tools/ai-citation-readiness-checker"
+  },
+  {
+    "id": "studio-mkt-028",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Write a Transparent 'Pricing, Limits & Eligibility' Specification Block",
+    "prompt": "Draft a crystal-clear, buyer-friendly 'Pricing, Limits & Best-Fit Eligibility' specification block for my connected website—translating plan tiers, included usage limits, and honest constraints into plain product language so prospects can self-qualify quickly and search engines cite accurate plan details.",
+    "hubUrl": "/studio/overview",
+    "toolName": "SEO Content Pricing Calculator",
+    "toolHref": "/tools/seo-content-pricing-calculator"
+  },
+  {
+    "id": "studio-mkt-029",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Audit How AI Assistants Describe My Brand for Outdated or Inaccurate Claims",
+    "prompt": "Create a structured brand-accuracy audit checklist and 10 diagnostic verification prompts for my connected website to uncover outdated pricing, discontinued features, or misattributed competitors in AI-generated answers—along with an on-site correction plan to fix the root source pages.",
+    "hubUrl": "/studio/overview",
+    "toolName": "AI Brand Visibility Prompt Generator",
+    "toolHref": "/tools/ai-brand-visibility-prompt-generator"
+  },
+  {
+    "id": "studio-mkt-030",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Turn Top Sales Objections into an Honest, Zero-Fluff Buyer FAQ Section",
+    "prompt": "Transform the 6 to 8 toughest buyer objections for my connected website—covering pricing, setup effort, switching risk, timeline to results, and who the offer is not right for—into an honest, direct FAQ section where every answer stands clearly on its own without defensive marketing spin.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Client Intake & Lead Agent",
+    "toolHref": "/tools/client-intake-lead-agent"
+  },
+  {
+    "id": "studio-mkt-031",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Draft a Brand Consolidation, Rebrand, or Major Positioning Update Announcement",
+    "prompt": "Draft a clear, confidence-building brand update or positioning announcement for my connected website—covering a concise website banner, a founder announcement post, and a customer reassurance email that explains what is improving, what stays unchanged, and exact next steps with zero confusion.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Omnichannel Marketing Agent",
+    "toolHref": "/tools/omnichannel-marketing-agent"
   }
 ]
