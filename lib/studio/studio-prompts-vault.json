@@ -3278,5 +3278,165 @@
     "hubUrl": "/studio/overview",
     "toolName": "Overview & Brand DNA",
     "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-onpage-040",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Google's 2026 AI Search Guidelines: What Actually Moves AI Overviews vs. Myths",
+    "prompt": "Explain Google's 2026 AI Search guidelines for AI Overviews and AI Mode in plain English. Separate what actually drives visibility (crawlable foundational SEO, demonstrable first-hand experience, specifics, and local or brand trust signals) from popular myths that waste editorial time (such as chasing special AI-only schema types, forcing unnatural micro-chunking, or rewriting solid pages purely to mimic retrieval phrases). Give a 5-point litmus test I can apply to any page before publishing.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page AI SEO Analyzer",
+    "toolHref": "/tools/on-page-ai-seo-analyzer"
+  },
+  {
+    "id": "studio-onpage-041",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Update an Aging Guide for the New Year Without Fake Date Bumping",
+    "prompt": "Using my connected website's Brand DNA and my saved articles, build a substantive annual refresh plan for an aging guide so it earns genuine freshness signals rather than superficial date bumping. Specify: (1) which outdated statistics, screenshots, tool steps, or policy references must be replaced, (2) 2 new high-value sections to add based on current reader questions, (3) which existing ranking headings and URL slug must stay untouched to preserve equity, and (4) a brief, transparent 'What Changed' update note for returning readers.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Content Decay Refresh Analyzer",
+    "toolHref": "/tools/content-decay-refresh-analyzer"
+  },
+  {
+    "id": "studio-onpage-042",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Add 'Common Misconceptions & What People Get Wrong' to Deepen Topical Trust",
+    "prompt": "Using my connected website's Brand DNA and topic focus, draft a sharp 'Common Misconceptions & What People Get Wrong' subsection I can insert into one of my priority guides. Include 4 specific myths my target audience actually believes, why each myth sounds plausible at first glance, the concrete practitioner reality with a clear example, and the exact corrective action to take instead—written in my brand's voice without lecturing or generic filler.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "E-E-A-T Content Auditor",
+    "toolHref": "/tools/eeat-content-auditor"
+  },
+  {
+    "id": "studio-onpage-043",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Rewrite Truncated or Rewritten Title Tags So Google Keeps My Intended Headline",
+    "prompt": "Review my connected website's Brand DNA, core pages, and saved articles to diagnose why search engines might truncate or rewrite our `<title>` tags (character or pixel overflow, repetitive keyword stuffing, boilerplate brand prefixes, or mismatch with the on-page H1). Give me a repeatable title-tag formula tailored to my site plus 5 rewritten, 50–60 character title candidates that align cleanly with each page's H1 and search intent.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Meta Title Generator",
+    "toolHref": "/tools/meta-title-generator"
+  },
+  {
+    "id": "studio-onpage-044",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Consolidate Two Competing, Cannibalizing Articles Into One Authoritative Guide",
+    "prompt": "Using my connected website's saved articles and tracked keywords, design a step-by-step consolidation blueprint for merging two overlapping posts that compete for the same search intent. Output: (1) a clear rubric for choosing which URL to keep as the primary page, (2) a merged H1–H3 outline that preserves the unique sections and proof from both articles, (3) an internal-link update checklist pointing old anchors to the surviving URL, and (4) the exact 301 redirect and post-merge monitoring steps.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Information Gain Auditor",
+    "toolHref": "/tools/information-gain-auditor"
+  },
+  {
+    "id": "studio-onpage-045",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Resolve Mixed Search Intent on One Page (Beginner vs. Advanced Readers)",
+    "prompt": "How do I structure a single SEO article when the search query attracts both beginners looking for fundamentals and experienced practitioners looking for advanced edge cases—without creating a bloated guide or forcing either group to bounce back to search results? Give a clear page-architecture blueprint covering the opening summary, progressive H2 depth, quick-jump navigation cues, and when mixed intent is a signal to split into two separate pages instead.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Readability Checker",
+    "toolHref": "/tools/readability-checker"
+  },
+  {
+    "id": "studio-onpage-046",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Compare Top-3 Competitor Heading Trees to Find Must-Have Sections & Angle Gaps",
+    "prompt": "Using my connected website's Brand DNA and target keyword focus, outline a practical workflow to compare the H1–H3 heading trees of the top 3 ranking competitor pages—separating table-stakes 'must-have' sections from overlooked practitioner angle gaps, proof opportunities, and reader objections so my new outline wins on Information Gain without copying competitor structure.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Heading Structure Analyzer",
+    "toolHref": "/tools/heading-structure-analyzer"
+  },
+  {
+    "id": "studio-onpage-047",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Run a 12-Point Pre-Publish On-Page SEO & Editorial QA Gate Before Hitting Publish",
+    "prompt": "Give me a tight, 12-point pre-publish On-Page SEO and editorial QA gate I can run in 10 minutes before publishing any article. Cover title-and-H1 alignment, evergreen URL slug hygiene, first-200-words time-to-value, H2/H3 hierarchy, mobile paragraph spacing (2–3 sentences), internal link bridges with descriptive anchors, verified external citations, unsupported superlative removal, closing-only CTA restraint, and final readability checks.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page AI SEO Analyzer",
+    "toolHref": "/tools/on-page-ai-seo-analyzer"
+  },
+  {
+    "id": "studio-tech-040",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Control AI Overviews & Snippet Attribution with nosnippet, data-nosnippet & max-snippet",
+    "prompt": "Explain how Google's snippet and generative AI preview controls—`nosnippet`, `max-snippet`, and `data-nosnippet`—work in 2026 without removing a page from Search indexing. Walk through when to use each directive, which sections (such as proprietary pricing tables, member-only takeaways, or boilerplate disclaimers) are good candidates for `data-nosnippet`, and the organic CTR trade-offs to weigh before restricting snippets sitewide.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Robots.txt Generator",
+    "toolHref": "/tools/robots-txt-generator"
+  },
+  {
+    "id": "studio-tech-041",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "2026 Schema Updates: Post-FAQ Deprecation, VideoObject Creator & Product Sale Dates",
+    "prompt": "Summarize the practical structured data changes site owners need to act on in 2026, including Google's deprecation of the FAQ rich result feature, updated `VideoObject` properties (`creator` and `interactionStatistic`), and Merchant Listing / `Product` refinements (`category` and sale price effective dates). Clarify which schema types still deliver visible rich results and entity clarity, and which legacy markup blocks are safe to retire without hurting rankings.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Structured Data Validator",
+    "toolHref": "/tools/structured-data-validator"
+  },
+  {
+    "id": "studio-tech-042",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Audit HTML <a href> Crawlability vs. JavaScript onClick Navigation & Hidden Accordions",
+    "prompt": "Explain why standard `<a href>` links remain critical for crawlability and internal PageRank flow even when search engines render JavaScript, and how `<button onClick>` or router-only navigation silently orphans important pages. Include how to verify that tabbed content, accordions, and expandable FAQs exist in initial server-rendered HTML using DevTools and URL Inspection so both search crawlers and AI retrievers see the full text.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-043",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Set Up Core Web Vitals Performance Budgets & Third-Party Script Audits",
+    "prompt": "Explain how to keep Core Web Vitals (LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1) passing continuously after a site launch instead of fixing speed once and watching it regress. Outline a practical workflow covering template-level monitoring (article, landing, and category templates rather than just the homepage), CI performance budgets for JavaScript and image weight, a semi-annual third-party tag audit to protect INP, and scheduling field-data verification around the 28-day CrUX window.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Core Web Vitals Checker",
+    "toolHref": "/tools/core-web-vitals-checker"
+  },
+  {
+    "id": "studio-tech-044",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Convert a Technical SEO Audit Into Prioritized Engineering Tickets (Impact vs. Effort)",
+    "prompt": "Using my connected website's structure and core page templates, create a developer-ready Technical SEO ticket framework and a 30-60-90 day remediation roadmap sorted by SEO impact versus engineering effort. For each priority ticket template, include the business impact, affected URL pattern, exact reproduction steps, technical acceptance criteria, and how we will verify the fix in Search Console or server headers after deployment.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-045",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Audit Header Mega-Menus & Footer Links for Crawl Equity, Depth & Relevance",
+    "prompt": "Audit the navigation and site architecture of my connected website to optimize header and footer links for both human usability and crawl equity. Identify where bloated sitewide menus dilute internal link authority, recommend which priority pillar pages, money pages, and core tools should sit within 1–2 clicks of the homepage, and outline a clean footer link structure that supports topical hierarchy without repetitive keyword stuffing.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Internal Link Opportunity Finder",
+    "toolHref": "/tools/internal-link-opportunity-finder"
+  },
+  {
+    "id": "studio-tech-046",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Choose ccTLDs vs. Subdirectories vs. Subdomains & Prevent Geo-IP Redirect Blocks",
+    "prompt": "Based on my connected website's domain and audience scope, compare ccTLDs (`.co.uk`), subdirectories (`/uk/`), and subdomains (`uk.`) for expanding into new regions or languages, and recommend the best-fit structure for our scale. Include a technical safeguard checklist to avoid IP-based auto-redirects that trap US-based Googlebot crawls, plus how to implement a crawl-safe country/language banner and matching `hreflang` return tags.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Hreflang Generator",
+    "toolHref": "/tools/hreflang-generator"
+  },
+  {
+    "id": "studio-tech-047",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Lock Down Internal Site Search Pages (/search?q=) to Prevent Index Bloat & Spam",
+    "prompt": "Design a technical SEO lockdown plan for internal site search result URLs (such as `/search?q=`) on my connected website so bots and spammers cannot generate thousands of thin or malicious indexed pages. Specify the exact combination of `noindex, follow` meta tags, `robots.txt` rules (and when to use `noindex` before `Disallow`), XML sitemap exclusions, and how to verify in Search Console that legacy search-parameter URLs drop cleanly from the index.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Robots.txt Generator",
+    "toolHref": "/tools/robots-txt-generator"
   }
 ]
