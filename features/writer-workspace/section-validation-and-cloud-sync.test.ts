@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildSectionInternalLinkHint, requestSchema } from "./generation.server";
+import { buildSectionInternalLinkHint, createGenerationHandler, requestSchema } from "./generation.server";
+import { formatSiteEditorialDnaForPrompt } from "./competitor-tools/brand-voice-dna";
 import { enhanceSectionLinkingPayload } from "./internal-linking-engine";
 import { lintSectionMarkdown } from "./markdown-linter";
 import { prepareCloudProjectPayload } from "./writer-cloud";
@@ -137,7 +138,7 @@ test("lintSectionMarkdown deduplicates identical URLs linked twice in the same s
   assert.ok(result.markdown.includes("Google's People Also Ask reports"), "Second anchor text should remain as clean prose");
 });
 
-test("buildSectionInternalLinkHint encourages natural linking instead of unlinked bold mentions", () => {
+test("buildSectionInternalLinkHint encourages Principle-Guided Freedom without unlinked bold mentions", () => {
   const hint = buildSectionInternalLinkHint({
     internalCandidates: [
       {
@@ -147,7 +148,100 @@ test("buildSectionInternalLinkHint encourages natural linking instead of unlinke
       },
     ],
   });
-  assert.ok(hint.includes("aim for 1 genuinely helpful internal link"), "Should encourage balanced natural internal linking");
+  assert.ok(hint.includes("Principle-Guided Freedom"), "Should enable Principle-Guided editorial linking");
+  assert.ok(hint.includes("even 2 complementary links in one sentence"), "Should allow natural multi-link density when helpful");
   assert.ok(hint.includes("rather than leaving it as unlinked **bold** text"), "Should prevent bold-only unlinked tool/page mentions");
+});
+
+test("generation handler routes Pro/Agency to editorial profile, Free/Starter to fast profile, and passes Editor's Memory + Website Intelligence Dossier", async () => {
+  const capturedProfiles: Array<string | undefined> = [];
+  const capturedSystems: string[] = [];
+
+  const handler = createGenerationHandler({
+    configured: () => true,
+    limit: async () => ({ allowed: true, retryAfterSeconds: 0, release: async () => {} }) as never,
+    generate: () =>
+      ({
+        generate: async (
+          req: { input?: Array<{ role: string; content: string }> },
+          opts?: { profile?: string },
+        ) => {
+          capturedProfiles.push(opts?.profile);
+          capturedSystems.push(req.input?.find((m) => m.role === "system")?.content || "");
+          return {
+            provider: "test-mock",
+            output_parsed: {
+              bodyMarkdown:
+                "Voice assistants evaluate direct, structured answers across conversational search surfaces. Aligning headings with natural spoken phrasing ensures assistants extract complete facts cleanly while preserving full practitioner context for readers who click through.",
+            },
+          };
+        },
+      }) as never,
+  });
+
+  const baseBody = {
+    operation: "section",
+    keyword: "zero-click voice serps",
+    brief: "Optimizing for Zero-Click Voice SERPs",
+    websiteUrl: "https://doitwithai.tools",
+    brandName: "Do It With AI Tools",
+    siteEditorialDnaSummary: formatSiteEditorialDnaForPrompt({
+      sourceDomain: "doitwithai.tools",
+      businessArchetype: "saas-product",
+      primaryConversionGoal: "Guide readers to Studio",
+      primaryCtaUrl: "https://doitwithai.tools/studio",
+      primaryCtaLabel: "Open Studio",
+      observedCtaPatterns: [],
+      editorialStyleReference: {
+        tone: "Clear practitioner",
+        pointOfView: "Second person",
+        headingCadence: "Task-specific",
+        introHabit: "Direct answer",
+        closingHabit: "Concise CTA",
+        avgWordsPerSentence: 16,
+      },
+      hasDownloadableAssets: false,
+      sampledPages: ["https://doitwithai.tools/"],
+      sampledBlogCount: 2,
+      extractedAt: "2026-12-18T00:00:00Z",
+    }),
+    outline: [
+      { heading: "Section 1", subheadings: [] },
+      { heading: "Section 2", subheadings: [] },
+      { heading: "Next Steps", subheadings: [] },
+    ],
+    priorSections: [
+      {
+        heading: "Section 1",
+        openingSentence: "Voice search starts with intent.",
+        summary: "Voice intro",
+        linksInserted: ["https://doitwithai.tools/ai-seo"],
+      },
+    ],
+    section: { heading: "Section 2", subheadings: [], words: 250 },
+  };
+
+  const proRes = await handler(
+    new Request("https://writer.internal/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...baseBody, requestId: "req_pro_route_01", serpPlanGated: false }),
+    }),
+  );
+  assert.equal(proRes.status, 200);
+
+  const freeRes = await handler(
+    new Request("https://writer.internal/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...baseBody, requestId: "req_free_route_01", serpPlanGated: true }),
+    }),
+  );
+  assert.equal(freeRes.status, 200);
+
+  assert.equal(capturedProfiles[0], "editorial", "Pro/Agency must route to editorial (Claude Sonnet 4.6)");
+  assert.equal(capturedProfiles[1], "fast", "Free/Starter must route to fast (Amazon Ergo 1.0)");
+  assert.ok(capturedSystems[0]!.includes("WEBSITE INTELLIGENCE DOSSIER"), "System prompt should include unified Website Intelligence Dossier");
+  assert.ok(capturedSystems[0]!.includes("Editor's Memory: 1 of 3 sections drafted so far; 1 link placed in earlier sections"), "System prompt should include Editor's Memory");
 });
 

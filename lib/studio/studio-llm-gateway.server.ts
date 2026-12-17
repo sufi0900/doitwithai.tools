@@ -1656,7 +1656,7 @@ export async function runStudioModelFailover<T>(
       systemText: options.systemPrompt,
       userText: options.userPrompt,
       parseOutput: (_parsedJson, rawText) => parseFn(rawText),
-      isEditorial: true,
+      isEditorial: false,
       maxTokens,
       temperature: 0.4,
       timeoutMs,

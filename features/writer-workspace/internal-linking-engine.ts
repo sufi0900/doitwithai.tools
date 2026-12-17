@@ -884,12 +884,12 @@ export function enhanceSectionLinkingPayload(payload: Record<string, unknown>): 
     candidates: verifiedLinks,
     priorLinksInserted,
     priorAnchorsUsed,
-    maxInternal: 5,
+    maxInternal: 7,
   });
 
   const externalOnly = verifiedLinks
     .filter((l) => l.kind === "external" && /^https?:\/\//i.test(l.url || ""))
-    .slice(0, 15)
+    .slice(0, 13)
     .map((l) => ({
       ...l,
       url: l.url.trim().slice(0, 1480),
@@ -902,7 +902,7 @@ export function enhanceSectionLinkingPayload(payload: Record<string, unknown>): 
   payload.verifiedLinks = [
     ...rankedInternal
       .filter((r) => /^https?:\/\//i.test(r.url || ""))
-      .slice(0, 5)
+      .slice(0, 7)
       .map((r) => {
         const guard = metaByUrl.get(r.url);
         const rawSnippet = `[${r.pageType}] ${r.placementRule}${r.snippet ? ` — ${r.snippet.slice(0, 100)}` : ""}`;

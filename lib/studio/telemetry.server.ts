@@ -503,12 +503,18 @@ export function estimateLlmUsdMicros(
     } else if (m.includes("nova-pro")) {
       inRate = 0.8;
       outRate = 3.2;
+    } else if (m.includes("ergo")) {
+      inRate = 0.5;
+      outRate = 2.0;
+    } else if (m.includes("claude") && m.includes("opus")) {
+      inRate = 5.5;
+      outRate = 27.5;
     } else if (m.includes("claude") && m.includes("haiku")) {
       inRate = 1.0;
       outRate = 5.0;
     } else if (m.includes("claude")) {
-      inRate = 3.0;
-      outRate = 15.0;
+      inRate = 3.3;
+      outRate = 16.5;
     } else {
       inRate = 0.4;
       outRate = 1.6;

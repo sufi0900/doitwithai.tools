@@ -472,14 +472,18 @@ test("Wave C.1/C.2: Featured Banner defaults, nova-2-lite primary Bedrock cascad
   );
   assert.equal(/\b(?:increase|ensure|can|your|to|of|the)$/i.test(truncatedCheck), false, `Mid-clause cut: ${truncatedCheck}`);
 
-  // Wave C.2: Amazon Nova 2 Lite is primary across both editorial & fast Bedrock cascades
-  assert.equal(STUDIO_BEDROCK_EDITORIAL_CASCADE[0], "us.amazon.nova-2-lite-v1:0");
-  assert.equal(STUDIO_BEDROCK_FAST_CASCADE[0], "us.amazon.nova-2-lite-v1:0");
+  // Frontier Writer Upgrade: Claude Sonnet 4.6 is primary on editorial Bedrock, Amazon Ergo 1.0 on fast Bedrock
+  assert.equal(STUDIO_BEDROCK_EDITORIAL_CASCADE[0], "us.anthropic.claude-sonnet-4-6");
+  assert.equal(STUDIO_BEDROCK_FAST_CASCADE[0], "us.amazon.ergo-1.0");
   const editorialModels = getStudioBedrockModels(true);
-  assert.equal(editorialModels[0], "us.amazon.nova-2-lite-v1:0");
+  assert.equal(editorialModels[0], "us.anthropic.claude-sonnet-4-6");
+  const fastModels = getStudioBedrockModels(false);
+  assert.equal(fastModels[0], "us.amazon.ergo-1.0");
 
-  // Wave C.2: Accurate Nova 2 Lite pricing ($0.33/1M in, $2.75/1M out => $3.08 => 3,080,000 micros)
+  // Accurate Bedrock pricing: Nova 2 Lite ($3.08/1M+1M), Ergo 1.0 ($2.50/1M+1M), Claude Sonnet 4.6 ($19.80/1M+1M)
   assert.equal(estimateLlmUsdMicros("bedrock", "us.amazon.nova-2-lite-v1:0", 1_000_000, 1_000_000), 3_080_000);
+  assert.equal(estimateLlmUsdMicros("bedrock", "us.amazon.ergo-1.0", 1_000_000, 1_000_000), 2_500_000);
+  assert.equal(estimateLlmUsdMicros("bedrock", "us.anthropic.claude-sonnet-4-6", 1_000_000, 1_000_000), 19_800_000);
 
   // Wave C.2: Closing CTA falls back to root homepage when primaryCtaUrl is missing
   const dna = extractSiteEditorialDnaFromPages({
@@ -653,9 +657,9 @@ test("Conclusion budget lock, paragraph-length H3 unwrapper, orphan CTA removal,
   });
   assert.equal(saasDna.primaryCtaUrl, "https://doitwithai.tools/studio");
 
-  // 4. Two-lane Bedrock runtime diagnostics & pricing accuracy (Nova 2 Lite + Claude Haiku)
+  // 4. Two-lane Bedrock runtime diagnostics & pricing accuracy (Claude Sonnet 4.6 + Amazon Ergo 1.0 + Claude Haiku)
   const diag = getStudioRuntimeDiagnostics();
-  assert.equal(diag.bedrockEditorialCascade[0], "us.amazon.nova-2-lite-v1:0");
-  assert.equal(diag.bedrockFastCascade[0], "us.amazon.nova-2-lite-v1:0");
+  assert.equal(diag.bedrockEditorialCascade[0], "us.anthropic.claude-sonnet-4-6");
+  assert.equal(diag.bedrockFastCascade[0], "us.amazon.ergo-1.0");
   assert.equal(estimateLlmUsdMicros("bedrock", "us.anthropic.claude-haiku-4-5-20251001-v1:0", 1_000_000, 1_000_000), 6_000_000);
 });

@@ -77,22 +77,22 @@ export function buildSectionInternalLinkHint(params: {
 }): string {
   const eligible = params.internalCandidates
     .filter((l) => params.isDraftingLastSection || !PROMO_DOWNLOAD_URL_RE.test(l.url))
-    .slice(0, 5);
+    .slice(0, 7);
   if (!eligible.length) return "";
 
   const usedAnchorNote =
     params.priorAnchorsUsed && params.priorAnchorsUsed.length > 0
-      ? `\n- Anchors already used in earlier sections (do NOT reuse these phrases or sentence templates): ${params.priorAnchorsUsed
+      ? `\n- Anchors already used in earlier sections (vary your phrasing naturally): ${params.priorAnchorsUsed
           .slice(0, 8)
           .map((a) => `"${a}"`)
           .join(", ")}`
       : "";
 
   return [
-    "\nNATURAL EDITORIAL INTERNAL LINKING (aim for 1 genuinely helpful internal link in this section when a relevant page below fits — across a full article, 3–6 diverse internal links across guides, hubs, tools, or service pages helps readers explore the site):",
-    "- Independent editorial judgment: understand each destination's purpose and weave in 1 natural link where it genuinely deepens the reader's workflow or next step. If you mention a concept, workflow, guide, or tool that matches a verified internal page below, hyperlink it naturally as `[descriptive phrase](url)` rather than leaving it as unlinked **bold** text. Leave 0 internal links only if none of the options genuinely fit this section.",
-    "- Context-first, reader-friendly anchor text (Google Link Best Practices): write your explanatory sentence FIRST, then hyperlink a natural, informative 2–7 word lowercase phrase that flows grammatically and tells the reader what they will learn or accomplish on that page — e.g., `spot [high-impression queries sitting just outside the top three](url)` or `review [how to validate structured data for rich results](url)`.",
-    "- Avoid robotic templates: NEVER blindly paste a page's exact H1, meta title, Title-Case tool name, or generic anchors (`here`, `click here`, `this guide`, `read more`, `link`). Keep mid-article links contextual and respect any Verified capabilities / DO NOT claim boundaries." + usedAnchorNote,
+    "\nSENIOR SEO EDITOR INTERNAL LINKING (Principle-Guided Freedom — think like a human editor):",
+    "- Editorial judgment: decide independently whether this section calls for 0, 1, 2, or more links (or even 2 complementary links in one sentence) wherever a verified guide, hub, tool, or service page below genuinely helps the reader's next step.",
+    "- If you mention a concept, workflow, hub, guide, or tool that matches a verified internal page below, hyperlink it naturally as `[descriptive phrase](url)` rather than leaving it as unlinked **bold** text. Leave 0 internal links if none genuinely fit this section.",
+    "- Context-first, reader-friendly anchor text (Google Link Best Practices): write your explanatory sentence FIRST, then hyperlink a natural, informative 2–7 word phrase naming the concept, workflow, or next step — NEVER blindly paste a page's exact H1, meta title, Title-Case tool name, or generic anchors (`here`, `click here`, `this guide`, `read more`, `link`). Keep mid-article links contextual and respect any Verified capabilities / DO NOT claim boundaries." + usedAnchorNote,
     ...eligible.map(formatInternalLinkCandidateForPrompt),
   ].join("\n");
 }
@@ -758,7 +758,7 @@ export function createGenerationHandler(deps: Deps = {}) {
             sectionHeading: data.section?.heading || "",
             sectionBrief: data.section?.subheadings?.join(" ") || "",
             alreadyUsedUrls: alreadyUsedLinks,
-            maxPerSection: 1,
+            maxPerSection: 2,
             isClosingSection: isDraftingLastSection,
           })
         : [];
@@ -789,9 +789,14 @@ export function createGenerationHandler(deps: Deps = {}) {
         data.operation === "section" && data.openingStyle
           ? `\nAssigned opening approach for this H2 (to ensure every section starts differently): ${data.openingStyle}. NEVER begin with "Mastering...", "Understanding...", or repeating the article title/keyword.`
           : "";
+      const totalPlannedSections = Math.max(data.outline.length, data.priorSections.length + 1);
+      const totalPriorLinksPlaced = data.priorSections.reduce(
+        (sum, ps) => sum + (ps.linksInserted?.length || 0),
+        0,
+      );
       const priorMemoryHint =
         data.operation === "section" && data.priorSections.length
-          ? `\nAlready-drafted earlier sections (do NOT repeat their openings, tables, worked examples, industry scenarios, or already-inserted links/anchors; bring fresh scenarios and structural variety):\n${data.priorSections
+          ? `\nEditor's Memory: ${data.priorSections.length} of ${totalPlannedSections} sections drafted so far; ${totalPriorLinksPlaced} link${totalPriorLinksPlaced === 1 ? "" : "s"} placed in earlier sections — self-balance links, tables, and examples naturally across the rest of the article.\nAlready-drafted earlier sections (bring fresh examples, openings, and unused links rather than repeating prior ones):\n${data.priorSections
               .map(
                 (ps, idx) =>
                   `${idx + 1}. ${ps.heading} — opened with: "${ps.openingSentence}"${ps.coveredConcepts?.length ? ` | covered concepts: ${ps.coveredConcepts.join(", ")}` : ""}${ps.linksInserted?.length ? ` | links already used: ${ps.linksInserted.join(", ")}` : ""}${ps.anchorsUsed?.length ? ` | anchors already used: ${ps.anchorsUsed.map((a) => `"${a}"`).join(", ")}` : ""}`,
@@ -824,8 +829,10 @@ export function createGenerationHandler(deps: Deps = {}) {
               .join("\n")
           : data.siteEditorialDnaSummary;
       const voiceHint = [
+        (data.websiteUrl || data.brandVoiceSummary || effectiveSiteDnaSummary) &&
+          `WEBSITE INTELLIGENCE DOSSIER (${data.brandName || data.websiteUrl || "connected brand"}):`,
         data.websiteUrl && `Active workspace website: ${data.websiteUrl} (${data.brandName || "connected brand"}). Use only this website for internal links; do not substitute any site named in the brief.`,
-        data.brandVoiceSummary && `Brand Voice DNA to match naturally: ${data.brandVoiceSummary}`,
+        data.brandVoiceSummary && `Brand Profile & Voice DNA: ${data.brandVoiceSummary}`,
         effectiveSiteDnaSummary && effectiveSiteDnaSummary,
       ].filter(Boolean).map((line) => `\n${line}`).join("");
       const factLedgerHint = data.factLedgerSummary
@@ -891,11 +898,7 @@ export function createGenerationHandler(deps: Deps = {}) {
                 ? ` Overall article budget: ${data.tierWordsMin ?? 1000}–${data.tierWordsMax} words (soft ceiling ${data.tierWordsSoftCeiling ?? data.tierWordsMax + 150}w; ~${data.wordsWrittenSoFar ?? 0} words written so far).`
                 : "";
               const structuralCue =
-                data.priorSections.length === 1
-                  ? " STRUCTURAL RICHNESS: Include 1 crisp Markdown comparison/reference table (2–4 columns, 3–5 rows, zero empty cells) summarizing key criteria, pitfalls, or options in this section."
-                  : data.priorSections.length === 0 || data.priorSections.length === 2
-                    ? " EDITORIAL PULL-QUOTE: Include 1 concise, natural editorial pull-quote (`> ...`) spotlighting the single most high-stakes or counterintuitive insight in this section (NEVER prefix with 'Key Takeaway:')."
-                    : "";
+                " EDITORIAL FORMAT FREEDOM: Use Markdown comparison/decision tables, worked before/after examples, numbered workflows, or an occasional editorial pull-quote (`> ...`, never prefixed with 'Key Takeaway:') organically wherever they genuinely clarify the reader's decision — not on a fixed schedule.";
               return `\nSECTION PACING TARGET: Aim naturally for ~${secMin}–${secMax} words for this H2 (target ~${secTarget} words).${budgetNote}${structuralCue} Keep prose dense, concrete, and complete — finish every paragraph, list, and table cleanly rather than padding with filler or cutting thoughts short.`;
             })()
           : "";
@@ -1059,10 +1062,13 @@ export function createGenerationHandler(deps: Deps = {}) {
           deadline: req.signal,
           ...(data.operation !== "enrichment" && !isRewrite
             ? {
-                profile: "editorial" as const,
+                profile: (data.serpPlanGated ? "fast" : "editorial") as "fast" | "editorial",
                 temperature: data.operation === "section" ? (data.sectionRetry ? 0.35 : 0.62) : 0.45,
               }
-            : { profile: isRewrite ? "editorial" as const : "fast" as const, temperature: isRewrite ? 0.3 : 0.35 }),
+            : {
+                profile: (isRewrite && !data.serpPlanGated ? "editorial" : "fast") as "fast" | "editorial",
+                temperature: isRewrite ? 0.3 : 0.35,
+              }),
         } as { timeout?: number; maxRetries?: number; deadline?: AbortSignal },
       );
       const rawParsed =

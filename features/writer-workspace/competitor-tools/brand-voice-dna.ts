@@ -499,7 +499,7 @@ export function formatSiteEditorialDnaForPrompt(dna?: SiteEditorialDna | null): 
     (dna.sourceDomain ? `https://${dna.sourceDomain.replace(/^https?:\/\//i, "").replace(/\/+$/, "")}/` : "");
   const closingCtaLabel = dna.primaryCtaLabel || dna.sourceDomain || "our team";
   const lines = [
-    `SITE EDITORIAL & CONVERSION DNA (${dna.sourceDomain} — flexible reference, NEVER a rigid copy-paste template):`,
+    `WEBSITE INTELLIGENCE DOSSIER (${dna.sourceDomain} — understand the business holistically, NEVER treat as a rigid copy-paste template):`,
     `- Business Archetype: ${dna.businessArchetype} | Conversion Goal: ${dna.userOverrideGoal || dna.primaryConversionGoal}`,
     dna.siteArchitectureSummary ? `- ${dna.siteArchitectureSummary}` : "",
     `- Editorial Style Reference: Tone: ${dna.editorialStyleReference.tone}; POV: ${dna.editorialStyleReference.pointOfView}; ~${dna.editorialStyleReference.avgWordsPerSentence}w/sentence; Headings: ${dna.editorialStyleReference.headingCadence}; Closing: ${dna.editorialStyleReference.closingHabit}.`,

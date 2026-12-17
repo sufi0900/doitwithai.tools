@@ -6,15 +6,17 @@ import {
 } from "./writer-kv-resilience.server";
 
 export const STUDIO_BEDROCK_EDITORIAL_CASCADE = [
-  "us.amazon.nova-2-lite-v1:0",
+  "us.anthropic.claude-sonnet-4-6",
+  "us.amazon.ergo-1.0",
   "us.amazon.nova-pro-v1:0",
-  "us.amazon.nova-lite-v1:0",
+  "us.amazon.nova-2-lite-v1:0",
 ] as const;
 
 export const STUDIO_BEDROCK_FAST_CASCADE = [
+  "us.amazon.ergo-1.0",
+  "us.amazon.nova-pro-v1:0",
   "us.amazon.nova-2-lite-v1:0",
   "us.amazon.nova-lite-v1:0",
-  "us.amazon.nova-pro-v1:0",
 ] as const;
 
 function cleanSecret(raw: string | undefined | null): string {
@@ -185,7 +187,7 @@ export async function runStudioBedrockJsonCascade<T>(
           modelId,
         )}/converse`;
 
-        const modelMaxTokensCap = /nova-2|claude/i.test(modelId) ? 8192 : 5120;
+        const modelMaxTokensCap = /nova-2|claude|ergo/i.test(modelId) ? 8192 : 5120;
         const maxTokens = Math.min(requestedMaxTokens, modelMaxTokensCap);
 
         const response = await fetch(endpoint, {
