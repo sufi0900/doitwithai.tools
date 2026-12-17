@@ -50,6 +50,46 @@ export function isProjectInTrash(
 const CLOUD_MAX_BYTES = 3_400_000;
 const CLOUD_COMPACT_THRESHOLD_BYTES = 2_400_000;
 const CLOUD_REQUEST_TIMEOUT_MS = 20_000;
+const CLOUD_LIST_CACHE_TTL_MS = 60_000;
+
+type CloudListCacheEntry = {
+  key: string;
+  projects: Project[];
+  expiresAt: number;
+};
+
+let cloudListCache: CloudListCacheEntry | null = null;
+let cloudListInFlight: { key: string; promise: Promise<Project[]> } | null = null;
+
+function cloudCacheKey(userId: string, generation: number): string {
+  return `${userId}:${generation}`;
+}
+
+function updateCloudListCache(userId: string, project: Project, remove = false): void {
+  const key = cloudCacheKey(userId, accountStorageGeneration());
+  if (!cloudListCache || cloudListCache.key !== key) return;
+  const filtered = cloudListCache.projects.filter((item) => item.projectId !== project.projectId);
+  cloudListCache = {
+    key,
+    projects: remove || isProjectPermanentlyDeleted(project) ? filtered : [project, ...filtered],
+    expiresAt: Date.now() + CLOUD_LIST_CACHE_TTL_MS,
+  };
+}
+
+function removeFromCloudListCache(userId: string, projectId: string): void {
+  const key = cloudCacheKey(userId, accountStorageGeneration());
+  if (!cloudListCache || cloudListCache.key !== key) return;
+  cloudListCache = {
+    key,
+    projects: cloudListCache.projects.filter((item) => item.projectId !== projectId),
+    expiresAt: Date.now() + CLOUD_LIST_CACHE_TTL_MS,
+  };
+}
+
+export function clearWriterCloudListCache(): void {
+  cloudListCache = null;
+  cloudListInFlight = null;
+}
 
 function jsonByteSize(value: unknown): number {
   const raw = JSON.stringify(value);
@@ -177,7 +217,10 @@ export async function saveWriterCloudCopy(project: Project) {
     try {
       const { error } = await upsertProjectRow(scope, compactPayload);
       if (!scope.current()) return;
-      if (!error) return;
+      if (!error) {
+        updateCloudListCache(scope.userId, compactPayload);
+        return;
+      }
       lastError = error as { code?: string; message?: string; status?: number };
       if (attempt === 0 && isAuthOrJwtError(lastError)) {
         await scope.client.auth.refreshSession().catch(() => {});
@@ -211,7 +254,9 @@ async function upsertWriterCloudBestEffort(project: Project): Promise<void> {
       if (!scope.current()) return;
       ({ error } = await upsertProjectRow(scope, compactPayload));
     }
-    if (error && !isIgnorableCloudDeleteError(error as { code?: string; message?: string; status?: number })) {
+    if (!error) {
+      updateCloudListCache(scope.userId, compactPayload);
+    } else if (!isIgnorableCloudDeleteError(error as { code?: string; message?: string; status?: number })) {
       console.warn("[writer-cloud] non-fatal cloud sync warning:", error.message);
     }
   } catch (err) {
@@ -238,31 +283,67 @@ export async function permanentlyDeleteWriterCloudCopy(project: Project): Promis
 export async function listWriterCloudCopies(): Promise<Project[]> {
   const scope = await writerCloudScope();
   if (!scope) return [];
-  const projects: Project[] = [];
-  const timeout = AbortSignal.timeout(15_000);
+  const key = cloudCacheKey(scope.userId, accountStorageGeneration());
   const nowMs = Date.now();
-  let refreshedOnce = false;
-  for (let offset = 0; ; offset += 25) {
-    let { data, error } = await scope.client.from("writer_cloud_projects")
-      .select("project_id,payload").eq("user_id", scope.userId)
-      .order("project_id").range(offset, offset + 24).abortSignal(timeout);
-    if (error && !refreshedOnce && isAuthOrJwtError(error as { code?: string; message?: string; status?: number })) {
-      refreshedOnce = true;
-      await scope.client.auth.refreshSession().catch(() => {});
-      if (!scope.current()) return [];
-      ({ data, error } = await scope.client.from("writer_cloud_projects")
-        .select("project_id,payload").eq("user_id", scope.userId)
-        .order("project_id").range(offset, offset + 24).abortSignal(AbortSignal.timeout(15_000)));
-    }
-    if (!scope.current() || error || !data) return [];
-    for (const row of data) {
-      const payload = row.payload as Project | undefined;
-      if (payload?.projectId === row.project_id && !isProjectPermanentlyDeleted(payload, nowMs)) {
-        projects.push(payload);
-      }
-    }
-    if (data.length < 25) return projects;
+
+  // Serve fresh in-memory cache (prevents 20+ concurrent full-table downloads on autosave/polling)
+  if (cloudListCache && cloudListCache.key === key && nowMs < cloudListCache.expiresAt) {
+    return cloudListCache.projects;
   }
+
+  // Single-flight deduplication: share one in-flight request across all concurrent callers
+  if (cloudListInFlight && cloudListInFlight.key === key) {
+    return cloudListInFlight.promise;
+  }
+
+  const run = (async (): Promise<Project[]> => {
+    const projects: Project[] = [];
+    const fetchNowMs = Date.now();
+    let refreshedOnce = false;
+    try {
+      for (let offset = 0; ; offset += 25) {
+        let { data, error } = await scope.client.from("writer_cloud_projects")
+          .select("project_id,payload").eq("user_id", scope.userId)
+          .order("project_id").range(offset, offset + 24).abortSignal(AbortSignal.timeout(20_000));
+        if (error && !refreshedOnce && isAuthOrJwtError(error as { code?: string; message?: string; status?: number })) {
+          refreshedOnce = true;
+          await scope.client.auth.refreshSession().catch(() => {});
+          if (!scope.current()) return [];
+          ({ data, error } = await scope.client.from("writer_cloud_projects")
+            .select("project_id,payload").eq("user_id", scope.userId)
+            .order("project_id").range(offset, offset + 24).abortSignal(AbortSignal.timeout(20_000)));
+        }
+        if (!scope.current() || error || !data) {
+          return cloudListCache?.key === key ? cloudListCache.projects : [];
+        }
+        for (const row of data) {
+          const payload = row.payload as Project | undefined;
+          if (payload?.projectId === row.project_id && !isProjectPermanentlyDeleted(payload, fetchNowMs)) {
+            projects.push(payload);
+          }
+        }
+        if (data.length < 25) {
+          if (scope.current()) {
+            cloudListCache = {
+              key,
+              projects,
+              expiresAt: Date.now() + CLOUD_LIST_CACHE_TTL_MS,
+            };
+          }
+          return projects;
+        }
+      }
+    } catch {
+      return cloudListCache?.key === key ? cloudListCache.projects : [];
+    }
+  })().finally(() => {
+    if (cloudListInFlight?.key === key) {
+      cloudListInFlight = null;
+    }
+  });
+
+  cloudListInFlight = { key, promise: run };
+  return run;
 }
 
 export async function readWriterCloudCopy(projectId: string): Promise<Project | undefined> {
@@ -298,8 +379,10 @@ export async function deleteWriterCloudCopy(projectId: string): Promise<void> {
   if (!scope) return;
   try {
     const { error } = await scope.client.from("writer_cloud_projects").delete()
-      .eq("user_id", scope.userId).eq("project_id", projectId).abortSignal(AbortSignal.timeout(8_000));
-    if (error && !isIgnorableCloudDeleteError(error as { code?: string; message?: string; status?: number })) {
+      .eq("user_id", scope.userId).eq("project_id", projectId).abortSignal(AbortSignal.timeout(15_000));
+    if (!error) {
+      removeFromCloudListCache(scope.userId, projectId);
+    } else if (!isIgnorableCloudDeleteError(error as { code?: string; message?: string; status?: number })) {
       console.warn("[writer-cloud] non-fatal cloud delete warning:", error.message);
     }
   } catch (err) {

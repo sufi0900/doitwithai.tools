@@ -133,39 +133,64 @@ export class WriterJobApiError extends Error {
 }
 
 async function writerRequest(path: string, init?: RequestInit, timeoutMs?: number) {
-  let response: Response;
-  try {
-    response = await writerAuthorizedFetch(
-      endpoint + path,
-      { cache: "no-store", ...init },
-      undefined,
-      timeoutMs !== undefined ? { timeoutMs } : undefined,
-    );
-  } catch (error) {
-    if (init?.signal?.aborted) throw error;
-    if (error instanceof WriterAuthClientError) {
-      throw new WriterJobApiError(error.message, error.status, error.code, error.retryable);
+  const isPost = (init?.method || "GET").toUpperCase() === "POST";
+  const effectiveTimeoutMs = timeoutMs ?? (isPost ? 25_000 : 12_000);
+  const maxAttempts = isPost ? 2 : 1;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    let response: Response;
+    try {
+      response = await writerAuthorizedFetch(
+        endpoint + path,
+        { cache: "no-store", ...init },
+        undefined,
+        { timeoutMs: effectiveTimeoutMs },
+      );
+    } catch (error) {
+      if (init?.signal?.aborted) throw error;
+      const retryableErr =
+        error instanceof WriterAuthClientError
+          ? error.retryable && (error.status === 0 || error.status >= 502)
+          : true;
+      if (attempt + 1 < maxAttempts && retryableErr) {
+        await new Promise((r) => setTimeout(r, 900));
+        continue;
+      }
+      if (error instanceof WriterAuthClientError) {
+        throw new WriterJobApiError(error.message, error.status, error.code, error.retryable);
+      }
+      throw new WriterJobApiError(
+        "The background writing service timed out or could not be reached.",
+        0,
+        "writer_timeout",
+        true,
+      );
     }
-    throw new WriterJobApiError(
-      "The background writing service timed out or could not be reached.",
-      0,
-      "writer_timeout",
-      true,
-    );
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const transientStatus = response.status === 502 || response.status === 503 || response.status === 504;
+      if (attempt + 1 < maxAttempts && transientStatus) {
+        await new Promise((r) => setTimeout(r, 900));
+        continue;
+      }
+      const code =
+        typeof body.code === "string" && body.code
+          ? body.code
+          : `http_${response.status}`;
+      const message =
+        typeof body.error === "string" && body.error
+          ? body.error
+          : "Could not reach the writing service.";
+      throw new WriterJobApiError(message, response.status, code);
+    }
+    return body;
   }
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const code =
-      typeof body.code === "string" && body.code
-        ? body.code
-        : `http_${response.status}`;
-    const message =
-      typeof body.error === "string" && body.error
-        ? body.error
-        : "Could not reach the writing service.";
-    throw new WriterJobApiError(message, response.status, code);
-  }
-  return body;
+  throw new WriterJobApiError(
+    "The background writing service timed out or could not be reached.",
+    0,
+    "writer_timeout",
+    true,
+  );
 }
 
 export async function listWriterJobs(
