@@ -2158,5 +2158,165 @@
     "hubUrl": "/studio/technical",
     "toolName": "Core Web Vitals Checker",
     "toolHref": "/tools/core-web-vitals-checker"
+  },
+  {
+    "id": "studio-offpage-024",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Digital PR for AI Citations: Why Earned Media & Brand Mentions Outperform DR Chasing",
+    "prompt": "Explain why earned media coverage and trusted third-party brand mentions now drive both organic authority and AI search citations alongside traditional backlinks—and show me how to build an outreach target list from publications that search engines already cite in my niche.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Digital PR Linkable Asset Planner",
+    "toolHref": "/tools/digital-pr-linkable-asset-planner"
+  },
+  {
+    "id": "studio-offpage-025",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Extract 5 Press-Ready Pitch Angles from One Niche Survey or Data Study",
+    "prompt": "Using my connected website's niche and audience, outline a simple customer survey or benchmark study and extract 5 distinct, headline-ready Digital PR pitch angles—each with a crisp finding statement, why journalists care, and a copy-paste 'Cite This Study' attribution block.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Journalist Pitch Builder",
+    "toolHref": "/tools/journalist-pitch-builder"
+  },
+  {
+    "id": "studio-offpage-026",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Plan a Proprietary 'Cost & Pricing Transparency Guide' That Earns Press Links",
+    "prompt": "Outline an objective, data-backed 'How Much Does [Core Service/Tool] Actually Cost?' transparency guide for my connected website—mapping real pricing tiers, hidden cost factors, and buyer trade-offs so writers, forums, and bloggers naturally link to it as a reference.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Digital PR Linkable Asset Planner",
+    "toolHref": "/tools/digital-pr-linkable-asset-planner"
+  },
+  {
+    "id": "studio-offpage-027",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Write 4 Weekly Google Business Profile Update Posts (Policy-Safe, Zero Rejections)",
+    "prompt": "Draft 4 crisp weekly Google Business Profile 'Update' posts (under 150 words each, zero phone numbers in the body copy to avoid policy rejections) plus 2 seasonal 'Offer' posts with clear redemption terms tailored to my business.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Google Business Profile Auditor",
+    "toolHref": "/tools/google-business-profile-auditor"
+  },
+  {
+    "id": "studio-offpage-028",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Google Business Profile Pre-Verification & Suspension Reinstatement Checklist",
+    "prompt": "Give me a complete, policy-safe Google Business Profile compliance and evidence-pack checklist—covering business name guidelines, Service-Area Business (SAB) radius rules, and the exact proof documents to keep ready in case of a sudden verification or suspension review.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Local SEO Audit Tool",
+    "toolHref": "/tools/local-seo-audit-tool"
+  },
+  {
+    "id": "studio-offpage-029",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Set Up Clean UTM Tracking Links for Google Business Profile Website & Booking Clicks",
+    "prompt": "Create a clean, consistent UTM tagging plan for my Google Business Profile's Website button, Appointment link, and Updates/Products links so I can separate local Maps traffic from standard organic Search inside analytics.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "UTM Link Builder",
+    "toolHref": "/tools/utm-link-builder"
+  },
+  {
+    "id": "studio-offpage-030",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Optimize Third-Party Review Profiles (G2, Trustpilot & Niche Directories) for Commercial Authority",
+    "prompt": "Audit which 3 to 5 third-party review platforms and industry directories matter most in my connected website's category, and draft a consistent positioning description plus an ethical post-onboarding review invite that strengthens commercial trust and AI citations.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Local SEO Audit Tool",
+    "toolHref": "/tools/local-seo-audit-tool"
+  },
+  {
+    "id": "studio-offpage-031",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Audit an Existing Pillar Article to Add Natural 'Link Triggers' Editors Cite",
+    "prompt": "Walk me through auditing one of my connected website's flagship guides to insert natural 'link triggers'—original statistics, clear definitions, quick reference tables, and quotable takeaways—that make niche bloggers and journalists cite my page over competitors.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Digital PR Linkable Asset Planner",
+    "toolHref": "/tools/digital-pr-linkable-asset-planner"
+  },
+  {
+    "id": "studio-social-024",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Write 10 Mobile-First LinkedIn Hooks Under 140 Characters (Before 'See More')",
+    "prompt": "Draft 10 sharp, curiosity-driven LinkedIn opening hooks (strictly under 140 characters so nothing gets cut off before 'see more' on mobile) tailored to my connected website's core topics—rewriting boring 'Excited to share...' openers into specific, scroll-stopping insights.",
+    "hubUrl": "/studio/social",
+    "toolName": "LinkedIn Post Formatter",
+    "toolHref": "/tools/linkedin-post-formatter"
+  },
+  {
+    "id": "studio-social-025",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Design a 3-Slot LinkedIn 'Featured' Funnel & 5-Second Skeptical Buyer Profile Audit",
+    "prompt": "Run a 5-second buyer-trust audit checklist for my LinkedIn profile and design a high-converting 3-slot 'Featured' section funnel (Slot 1: free utility/checklist, Slot 2: proof/case study, Slot 3: core offer or newsletter) tailored to my connected website.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-026",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Write 3 Genuine LinkedIn Client Recommendation Requests That Highlight Outcomes",
+    "prompt": "Draft 3 warm, zero-awkwardness LinkedIn recommendation request messages for past clients, partners, or peers—each including 2 optional bullet prompts so they can easily mention concrete results and working style without staring at a blank box.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-027",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Adapt One Core Insight for 3 Different Buyer Roles (Founder, Practitioner, Beginner)",
+    "prompt": "Take one flagship takeaway from my connected website and rewrite it into 3 distinct social posts tailored to (1) a time-strapped founder/executive, (2) a hands-on practitioner, and (3) an overwhelmed beginner—shifting vocabulary, stakes, and examples for each.",
+    "hubUrl": "/studio/social",
+    "toolName": "Blog to Social Posts",
+    "toolHref": "/tools/blog-to-social-posts"
+  },
+  {
+    "id": "studio-social-028",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "Zero-Click Feed Lessons vs. Click-Worthy Deep Dives: Balance Reach & Website Traffic",
+    "prompt": "Explain when a social post should deliver the complete lesson natively in-feed to maximize organic reach and saves versus when to hold back the full template, calculator, or step-by-step system so motivated readers click through to my website.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-029",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Turn a Real Workflow Fix or Case Study into a 'Before vs. After' Social Breakdown",
+    "prompt": "Structure a high-credibility 'Before vs. After' teardown post for LinkedIn and X based on a real problem my connected website solves—showing the broken starting state, the 3 exact changes made, the measurable outcome, and one takeaway readers can copy today.",
+    "hubUrl": "/studio/social",
+    "toolName": "Blog to Social Posts",
+    "toolHref": "/tools/blog-to-social-posts"
+  },
+  {
+    "id": "studio-social-030",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Stress-Test a YouTube Video Idea ('Who Cares & Why Now?') & Align Title + Opening Hook",
+    "prompt": "Evaluate a YouTube topic idea for my connected website using the 'Who Cares & Why Now?' filter, then build 3 tightly aligned Title + 15-Second Opening Hook pairs so viewers immediately feel their click was rewarded.",
+    "hubUrl": "/studio/social",
+    "toolName": "YouTube Title & Thumbnail Optimizer",
+    "toolHref": "/tools/youtube-title-thumbnail-optimizer"
+  },
+  {
+    "id": "studio-social-031",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Write 3 Interchangeable 0–3 Second Hooks to A/B Test One Short-Form Video Script",
+    "prompt": "Write 1 tight 45-second educational script for a YouTube Short, Reel, or TikTok on behalf of my connected website, plus 3 distinct 0-to-3-second opening hooks (Contrarian, Mistake Warning, and Specific Result) I can record back-to-back to test which holds retention best.",
+    "hubUrl": "/studio/social",
+    "toolName": "Short-Form Video Script Generator",
+    "toolHref": "/tools/short-form-video-script-generator"
   }
 ]
