@@ -3118,5 +3118,165 @@
     "hubUrl": "/studio/planner",
     "toolName": "AI Marketing Campaign Agent",
     "toolHref": "/tools/ai-marketing-campaign-agent"
+  },
+  {
+    "id": "studio-kw-040",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "AI-Summary-Proof Keywords: How to Spot Queries AI Cannot Fully Answer",
+    "prompt": "Explain how to evaluate keyword opportunities for click durability in an AI Overview era—separating simple definition or quick-fact queries that end in zero clicks from 'AI-summary-proof' queries (interactive calculators, personalized checklists, multi-constraint comparisons, proprietary benchmarks, and hands-on templates) that consistently require a website visit.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Search Intent Checker",
+    "toolHref": "/tools/search-intent-checker"
+  },
+  {
+    "id": "studio-kw-041",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Mine Reddit & Community Threads for High-Intent Long-Tail Keywords",
+    "prompt": "Using my connected website's Brand DNA and target audience, design a repeatable workflow to mine niche Reddit threads, forums, and Q&A communities for exact buyer phrasing, recurring frustrations, and 'what actually works' questions that traditional keyword databases miss—and generate 10 sample community-style long-tail topics to target next.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research Tool",
+    "toolHref": "/tools/keyword-research-tool"
+  },
+  {
+    "id": "studio-kw-042",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Build a 'Vs. & Alternatives' Commercial Keyword Matrix for My Niche",
+    "prompt": "Using my connected website's Brand DNA and competitive landscape, build a commercial-investigation keyword matrix of 12 high-intent queries across '[Competitor] alternative', 'X vs Y', 'best [category] for [specific use case]', and 'pricing comparison' patterns—including the ideal page angle and proof elements needed to convert skeptical buyers.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Buyer Search Prompt Generator",
+    "toolHref": "/tools/buyer-search-prompt-generator"
+  },
+  {
+    "id": "studio-kw-043",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Map Local & 'Near Me' Modifier Keywords Without Thin City Spam",
+    "prompt": "Build a clean local-intent keyword plan tailored to my connected website or local service offer—pairing core services with neighborhood, city, cost, and urgency modifiers ('same-day', 'cost in [city]', 'near me')—and give me a clear rule for which modifiers deserve dedicated local pages versus on-page FAQ sections.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-kw-044",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "Visual & Multimodal Search Keywords: Google Lens & Image-Led Discovery",
+    "prompt": "Explain how multimodal search (Google Lens, Circle to Search, and image-led queries) creates new discovery opportunities around visual attributes, before-and-after examples, and product specifications—and outline how to align page copy, image captions, alt text, and structured entity cues to capture visual search traffic.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Search Intent Checker",
+    "toolHref": "/tools/search-intent-checker"
+  },
+  {
+    "id": "studio-kw-045",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Audit Zero-Click Informational Keywords: Keep for Brand Citations or Skip?",
+    "prompt": "Create a practical scoring rubric for my connected website to decide which informational keywords are still worth publishing because they earn recurring brand citations inside AI Overviews and lift downstream branded search—versus generic dictionary-style queries that burn editorial budget with zero business return.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "SERP Content Gap Agent",
+    "toolHref": "/tools/serp-content-gap-agent"
+  },
+  {
+    "id": "studio-kw-046",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Turn Internal Site Search & Support Logs Into Next Month's Keyword Backlog",
+    "prompt": "Give me a step-by-step workflow to clean raw internal site-search logs, customer support tickets, and sales-call questions for my connected website—filtering out noise, clustering recurring buyer language, and turning the top patterns into 10 prioritized, ready-to-write SEO keyword briefs.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Topical Map Generator",
+    "toolHref": "/tools/topical-map-generator"
+  },
+  {
+    "id": "studio-kw-047",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "Keyword Refresh vs. New Keyword Targeting: Splitting Editorial Bandwidth 60/40",
+    "prompt": "Explain how to allocate monthly SEO editorial bandwidth between refreshing existing ranking pages and publishing net-new keyword clusters—giving clear If-Then split rules based on site age, existing striking-distance inventory, content decay rate, and topical authority gaps.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Clustering Tool",
+    "toolHref": "/tools/keyword-clustering-tool"
+  },
+  {
+    "id": "studio-gsc-040",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Use GSC Custom Annotations to Tie Traffic Shifts to Launches & Fixes",
+    "prompt": "Explain how to use Google Search Console's Custom Annotations (up to 200 annotations per property, 120-character notes, 500-day retention, shared across property users, and free of PII) to mark site releases, meta-title tests, migrations, and major refreshes—including why annotations do not appear in comparison mode or 24-hour views.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-041",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Monitor Launches & Core Updates with GSC's 24-Hour Hourly View",
+    "prompt": "Walk me through using Google Search Console's 24-hour hourly view—including previous-period and week-over-week 24-hour comparisons, reading dotted-line preliminary hours, and knowing when hourly data catches broken deploys or robots.txt accidents versus when to wait before reacting during a core update.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-gsc-042",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Why GSC Chart Totals Don't Match Table Totals (Property vs. Page Aggregation)",
+    "prompt": "Explain the exact reasons Google Search Console's summary chart totals differ from the sum of rows in the Queries, Pages, or Search Appearance tables—covering property-level vs. page-level aggregation, anonymized privacy-filtered queries, and multi-URL impressions—so I can explain discrepancies cleanly in client reports.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-043",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Smooth Out Weekend & Holiday Noise Using GSC Weekly & Monthly Views",
+    "prompt": "Explain when to switch Google Search Console's Performance chart from Daily to Weekly or Monthly aggregation to separate real structural growth or quiet content decay from normal weekday/weekend seasonality—and how to pair smoothed trendlines with 3-month and 12-month comparisons.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "GSC CTR Optimizer",
+    "toolHref": "/tools/gsc-ctr-optimizer"
+  },
+  {
+    "id": "studio-gsc-044",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Track Multimodal & Visual Search Traffic in GSC (Web Multimodal, Image & Video)",
+    "prompt": "Design a quarterly visual-search audit routine for my connected website using Google Search Console's Search Type filters (Web: text-based, Web: multimodal for Google Lens and Circle to Search, Image, and Video)—showing how to identify pages already earning visual impressions and upgrade their image assets, alt text, and structured data.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-045",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Diagnose Demand Drop vs. SERP Shift Using GSC Position, Impressions & CTR",
+    "prompt": "Apply a crisp 3-metric diagnostic framework to slipping URLs on my connected website in Google Search Console: distinguishing a search-demand drop (stable position, falling impressions) from a SERP-layout or AI Overview shift (stable impressions and position, falling CTR and clicks), with the exact next action for each case.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "GSC CTR Optimizer",
+    "toolHref": "/tools/gsc-ctr-optimizer"
+  },
+  {
+    "id": "studio-gsc-046",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Build a Post-Publish 72-Hour GSC Indexing & First-Impression Verification Routine",
+    "prompt": "Create a lean 72-hour post-publish verification checklist for new articles and landing pages on my connected website—using the 24-hour URL filter, URL Inspection tool, and early query inspection to confirm clean indexing, verify Google accepted our declared canonical, and catch off-intent query drift early.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "GSC Striking Distance Finder",
+    "toolHref": "/tools/gsc-striking-distance-finder"
+  },
+  {
+    "id": "studio-gsc-047",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Design a 1-Page Executive GSC Monthly Report (Clicks, Branded Lift & AI Visibility)",
+    "prompt": "Draft a crisp 1-page monthly executive SEO summary template tailored to my connected website using Google Search Console data—highlighting non-branded vs. branded click trends, top striking-distance movers, decaying URLs queued for refresh, custom annotation milestones, and AI search impression share without drowning stakeholders in raw spreadsheets.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
   }
 ]
