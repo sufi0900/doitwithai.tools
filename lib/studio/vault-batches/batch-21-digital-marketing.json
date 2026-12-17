@@ -1,0 +1,162 @@
+[
+  {
+    "id": "studio-mkt-040",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "The 4 SaaS & Brand Positioning Plays: Category Creation, Challenger, Niche Dominance & Bundle Disruption",
+    "prompt": "Explain the four core product positioning strategies in 2026: Category Creation, Category Challenger, Niche Dominance, and Bundle Disruption. For each play, break down when it wins, what proof and messaging it requires, the biggest trap teams fall into, and how to pick the right positioning lane based on market maturity, budget, and existing buyer habits.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-mkt-041",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Run the 6-Question Positioning Stress Test on My Website & Current Offer",
+    "prompt": "Using my connected website's Brand DNA and core offer, run a strict 6-question positioning stress test: who the exact target buyer is, what status-quo alternatives they use today (including spreadsheets or manual workflows), what makes my approach concretely different, what measurable business outcome it creates, what category frame makes it instantly clear, and why buyers should act now. Flag vague claims and rewrite my positioning into one sharp 2-sentence statement.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-mkt-042",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Build a Multi-Stakeholder B2B Buying Committee Messaging Kit (Champion, Finance, IT & End User)",
+    "prompt": "Using my connected website's Brand DNA and offer, build a tailored messaging table for every member of a B2B buying committee: the internal champion, the day-to-day end user, the finance or budget approver, and the IT, security, or legal reviewer. For each role, list their #1 objection, the exact proof asset they need, and a crisp 2-sentence talking point my champion can forward verbatim.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Target Audience Research Tool",
+    "toolHref": "/tools/target-audience-research-tool"
+  },
+  {
+    "id": "studio-mkt-043",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Anti-AI-Slop Website & Brand Copy Audit: Removing Generic Clichés, Clutter & Fake Proof",
+    "prompt": "Explain why generic AI-style marketing copy, overcrowded badge walls, competing primary CTAs, and unverified social-proof claims erode buyer trust in 2026. Provide a practical brand and landing-page restraint checklist covering hierarchy, one primary CTA per screen, concrete outcome-first headlines, and how to replace empty slogans with verifiable proof and faster time-to-first-value.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Content Evidence Review",
+    "toolHref": "/tools/content-evidence-review"
+  },
+  {
+    "id": "studio-mkt-044",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Audit My Landing Page Copy for 'AI Slop' Clichés, Weak CTAs & Competing Value Props",
+    "prompt": "Using my connected website's Brand DNA and current homepage or landing-page positioning, audit my messaging for generic buzzwords, vague filler slogans, competing calls to action, and unsupported proof claims. Produce a side-by-side 'Current Pattern vs. High-Trust Rewrite' table for my hero headline, subheadline, primary CTA, and top 3 benefit blocks so every line states a concrete buyer outcome.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Content Evidence Review",
+    "toolHref": "/tools/content-evidence-review"
+  },
+  {
+    "id": "studio-mkt-045",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Interactive Lead Magnets vs. Gated PDFs: Why Calculators & Assessments Outconvert eBooks in 2026",
+    "prompt": "Explain why static gated PDFs and generic eBooks suffer from low conversion rates, throwaway emails, and zero sales context in 2026. Compare three interactive lead-magnet formats—ROI or cost calculators, readiness assessments, and guided option pickers—and explain how matching the format to the buyer's top pre-sales question captures higher-intent leads and richer qualification data.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Client Intake & Lead Agent",
+    "toolHref": "/tools/client-intake-lead-agent"
+  },
+  {
+    "id": "studio-mkt-046",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Design a High-Converting Interactive Lead Magnet (Calculator, Assessment, or Readiness Quiz) for My Site",
+    "prompt": "Using my connected website's Brand DNA and buyer questions, spec out one interactive lead-generation tool (calculator, readiness assessment, or guided recommender) that beats a static PDF. Include the exact pre-sales question it answers, 5 to 7 user inputs that naturally qualify budget and urgency, the personalized result screen output, and the exact follow-up CTA that bridges into my core offer.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Client Intake & Lead Agent",
+    "toolHref": "/tools/client-intake-lead-agent"
+  },
+  {
+    "id": "studio-mkt-047",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Set Up Post-Submit Self-Reported Attribution & an AI-Search Prompt Capture Question",
+    "prompt": "Using my connected website's Brand DNA and conversion funnel, design a zero-friction self-reported attribution question placed on the post-submit thank-you screen (so it never lowers form conversion). Write 6 to 8 clean channel choices including an 'AI Search / Assistant' option with a conditional text box asking what prompt the buyer typed, plus simple CRM coding rules to separate true referrals from last-step Google searches.",
+    "hubUrl": "/studio/overview",
+    "toolName": "UTM Link Builder",
+    "toolHref": "/tools/utm-link-builder"
+  },
+  {
+    "id": "studio-mkt-048",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Deep-Page Direct Traffic & Branded Search Lift: Measuring Dark Social Without Invasive Tracking",
+    "prompt": "Explain how to estimate dark social and private word-of-mouth impact when messaging apps, newsletters, and native AI apps strip referrer headers. Detail how to separate deep-page direct traffic (shared blog, docs, or pricing URLs) from homepage direct visits, how to pair branded search lift with community or founder publishing schedules, and how to compare software attribution against self-reported buyer answers monthly.",
+    "hubUrl": "/studio/overview",
+    "toolName": "UTM Link Builder",
+    "toolHref": "/tools/utm-link-builder"
+  },
+  {
+    "id": "studio-mkt-049",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Map My Product Features to Explicit Customer Jobs-to-be-Done (JTBD) & Switching Triggers",
+    "prompt": "Using my connected website's Brand DNA and core product or service capabilities, map each major feature to the explicit Customer Job-to-be-Done (functional, emotional, and workflow job), the breaking-point trigger that makes a buyer abandon their current workaround, and the concise outcome-led headline I should use on product pages and comparison tables.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Target Audience Research Tool",
+    "toolHref": "/tools/target-audience-research-tool"
+  },
+  {
+    "id": "studio-mkt-050",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Disambiguate My Brand or Product Name Across Website Copy, Directories & AI Search",
+    "prompt": "Using my connected website's Brand DNA, audit whether my brand or product name could be confused with common dictionary words, legacy companies, or overlapping categories in search and AI answers. Write a clear disambiguation toolkit: a 1-sentence canonical entity opener for my homepage and About page, consistent category-modifier phrasing for titles and bios, and 5 authoritative profile bios to keep identical across external directories.",
+    "hubUrl": "/studio/overview",
+    "toolName": "AI Brand Visibility Prompt Generator",
+    "toolHref": "/tools/ai-brand-visibility-prompt-generator"
+  },
+  {
+    "id": "studio-mkt-051",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Audit Terminology Consistency Across My Website to Eliminate Synonym Confusion",
+    "prompt": "Using my connected website's Brand DNA and saved articles, build a canonical Brand Terminology & Glossary Style Guide that locks in one consistent name for my core product, features, audience, and methodology. Identify where rotating synonyms across landing pages, blogs, and nav menus dilute topical authority and confuse both buyers and search engines, and provide exact 'Use This / Avoid This' replacements.",
+    "hubUrl": "/studio/overview",
+    "toolName": "AI Citation Readiness Checker",
+    "toolHref": "/tools/ai-citation-readiness-checker"
+  },
+  {
+    "id": "studio-mkt-052",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Build a Forwardable-by-Design 'Internal Champion One-Pager' Prospects Can Paste in Slack",
+    "prompt": "Using my connected website's Brand DNA and core value proposition, write a concise, zero-fluff 'Internal Champion One-Pager' designed to be forwarded in Slack, Teams, or email to a boss or teammate. Include a 2-sentence problem/solution summary, 3 concrete proof points, expected implementation effort, transparent pricing or tier framing, and a low-friction next step.",
+    "hubUrl": "/studio/planner",
+    "toolName": "AI Marketing Campaign Agent",
+    "toolHref": "/tools/ai-marketing-campaign-agent"
+  },
+  {
+    "id": "studio-mkt-053",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Why Acquisition Fails Without Lifecycle Marketing: Aligning Brand Promises Across Onboarding & Expansion",
+    "prompt": "Explain why subscription and repeat-service brands lose money when acquisition marketing runs separately from onboarding, adoption, renewal, and expansion. Outline how to carry homepage positioning seamlessly into first-week onboarding, feature education, milestone check-ins, and upgrade prompts so customer lifetime value and net retention compound instead of leaking through early churn.",
+    "hubUrl": "/studio/planner",
+    "toolName": "Omnichannel Marketing Agent",
+    "toolHref": "/tools/omnichannel-marketing-agent"
+  },
+  {
+    "id": "studio-mkt-054",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Turn My Best Customer Proof into a 'Before vs. After' Category-Point-of-View Narrative",
+    "prompt": "Using my connected website's Brand DNA and core audience pain points, craft a sharp, opinionated 'Old Way vs. New Way' brand point-of-view narrative that separates my brand from generic competitors. Structure it around the broken status quo, the hidden cost buyers tolerate today, my contrarian thesis, 3 concrete workflow shifts, and reusable soundbites for my homepage, About page, and founder posts.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Content Evidence Review",
+    "toolHref": "/tools/content-evidence-review"
+  },
+  {
+    "id": "studio-mkt-055",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "How to Build a Continuous Customer Intelligence Loop from Sales Calls, Support Tickets & Reviews",
+    "prompt": "Explain why static annual buyer personas go stale quickly and how to replace them with a lightweight continuous customer intelligence system. Detail a repeatable monthly workflow for mining sales objections, support tickets, onboarding drop-offs, and competitor reviews to update positioning, sharpen landing-page copy, and spot emerging search topics before competitors do.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Target Audience Research Tool",
+    "toolHref": "/tools/target-audience-research-tool"
+  }
+]

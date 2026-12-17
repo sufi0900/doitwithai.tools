@@ -1,5 +1,6 @@
 import rawStudioPrompts from "./studio-prompts-vault.json";
 import batch20OffpageEmailPrompts from "./vault-batches/batch-20-offpage-email.json";
+import batch21DigitalMarketingPrompts from "./vault-batches/batch-21-digital-marketing.json";
 
 export type StudioPromptMode = "learn" | "execute";
 
@@ -28,6 +29,7 @@ export const STUDIO_PROMPT_PILLARS = [
 const combinedRawStudioPrompts = [
   ...(Array.isArray(rawStudioPrompts) ? rawStudioPrompts : []),
   ...(Array.isArray(batch20OffpageEmailPrompts) ? batch20OffpageEmailPrompts : []),
+  ...(Array.isArray(batch21DigitalMarketingPrompts) ? batch21DigitalMarketingPrompts : []),
 ];
 
 const seenPromptIds = new Set<string>();
