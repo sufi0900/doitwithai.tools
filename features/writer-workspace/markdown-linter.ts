@@ -204,14 +204,54 @@ export function cleanSlugStyleAnchorText(anchor: string): string {
 }
 
 /**
- * Repairs SEO-hostile generic anchors (`[here](url)`, `[click here](url)`, `[official_authority](url)`)
- * into descriptive anchors derived from the destination URL, cleans raw lowercase slug anchors,
- * and strips leaked `snake_case` role enums.
+ * Cleans raw HTML `<title>` artifacts inside Markdown link anchors per Google Link Best Practices:
+ * - Replaces bare URL anchors (`[https://example.com/foo-bar](url)`) with descriptive text from slug
+ * - Strips raw `<title>` brand suffixes (`[Page Title | Brand Name](url)` -> `[Page Title](url)`)
+ * - Removes robotic `Publisher: Title Case Page Name` colons inside mid-sentence anchors
+ */
+export function cleanRawTitleTagAnchor(anchor: string, url: string): string {
+  let out = (anchor || "").trim();
+  if (!out) return out;
+
+  // 1. Bare URL used as anchor text -> derive concise descriptive phrase from URL
+  if (/^https?:\/\/\S+$/i.test(out)) {
+    return cleanSlugStyleAnchorText(deriveDescriptiveAnchorFromUrl(url));
+  }
+
+  // 2. Strip raw HTML `<title>` pipe or em-dash brand suffixes (`Topic | Brand Name`)
+  const withoutBrandSuffix = out.replace(/\s+[|—–]\s+[^|—–]{2,45}$/, "").trim();
+  if (withoutBrandSuffix.length >= 6) {
+    out = withoutBrandSuffix;
+  }
+
+  // 3. Clean robotic `Publisher: Title Case Page Name` colon dumps (e.g. `Google Search Central: AI Features and Your Website`)
+  const colonMatch = out.match(/^([A-Z][A-Za-z0-9.&'\- ]{1,34}):\s+(.{6,})$/);
+  if (colonMatch) {
+    const publisher = colonMatch[1]!.trim();
+    const rest = colonMatch[2]!.trim();
+    const pubWords = publisher.split(/\s+/).filter(Boolean).length;
+    const restWords = rest.split(/\s+/).filter(Boolean).length;
+    if (pubWords <= 4 && restWords >= 2 && !/\d{1,2}:\d{2}/.test(out)) {
+      const normalizedRest = rest
+        .toLowerCase()
+        .replace(MONTHS_RE, (m) => m[0]!.toUpperCase() + m.slice(1).toLowerCase())
+        .replace(ACRONYM_CASE_RE, (m) => m.toUpperCase());
+      out = `${publisher} ${normalizedRest}`;
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Repairs SEO-hostile generic anchors (`[here](url)`, `[click here](url)`, `[official_authority](url)`),
+ * raw HTML `<title>` dumps (`Publisher: Page Title`, `Page | Brand`, bare URLs),
+ * raw lowercase slug anchors, and leaked `snake_case` role enums.
  */
 export function repairGenericAnchorsAndEnumLeaks(markdown: string): string {
   if (!markdown) return markdown;
   let out = markdown.replace(
-    /\[([^\]\n]{1,100})\]\((https?:\/\/[^)\s]+)\)/g,
+    /\[([^\]\n]{1,120})\]\((https?:\/\/[^)\s]+)\)/g,
     (full, anchor: string, url: string) => {
       const cleanAnchor = anchor.trim();
       if (GENERIC_ANCHOR_RE.test(cleanAnchor)) {
@@ -221,7 +261,8 @@ export function repairGenericAnchorsAndEnumLeaks(markdown: string): string {
         INTERNAL_ROLE_ENUM_RE.lastIndex = 0;
         return `[${cleanSlugStyleAnchorText(deriveDescriptiveAnchorFromUrl(url))}](${url})`;
       }
-      const polished = cleanSlugStyleAnchorText(cleanAnchor);
+      const titleCleaned = cleanRawTitleTagAnchor(cleanAnchor, url);
+      const polished = cleanSlugStyleAnchorText(titleCleaned);
       return polished !== cleanAnchor ? `[${polished}](${url})` : full;
     },
   );

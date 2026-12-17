@@ -10,6 +10,13 @@ import {
 } from "./internal-linking-engine";
 import { selectBestConversionLandingPageForTopic } from "./competitor-tools/brand-voice-dna";
 import {
+  buildExternalCitationDirective,
+  formatExternalEvidenceForPrompt,
+  selectSectionExternalEvidence,
+  type ExternalEvidenceRecord,
+} from "./external-linking-engine";
+import { repairGenericAnchorsAndEnumLeaks } from "./markdown-linter";
+import {
   buildSectionInternalLinkHint,
   formatInternalLinkCandidateForPrompt,
 } from "./generation.server";
@@ -201,7 +208,7 @@ test("buildSectionInternalLinkHint formats conceptual lowercase subjects, bans v
   });
 
   assert.equal(hint.includes("90-tools-pack.zip"), false, "Promo download .zip URL must be blocked mid-body");
-  assert.ok(hint.includes("NEVER copy-paste a destination's exact Title-Case headline/tool name"));
+  assert.ok(hint.includes("NEVER blindly paste a page's exact H1, meta title, Title-Case tool name"));
   assert.ok(hint.includes("spot pages ranking just outside the top three"));
 });
 
@@ -356,4 +363,54 @@ test("rankUniversalSectionLinks enforces cross-type editorial diversity after to
     "blog_guide",
     "After 2 tools have already been linked, editorial blog/prompt guides must outrank a 3rd consecutive tool",
   );
+});
+
+test("external linking formats context-first prompts without raw <title> colon dumps and skips closing sections", () => {
+  const sampleExternal: ExternalEvidenceRecord = {
+    sourceId: "ext_google_1",
+    url: "https://developers.google.com/search/docs/fundamentals/ai-optimization-guide",
+    domain: "developers.google.com",
+    title: "Google Search Central: AI Features and Your Website | Google for Developers",
+    excerpt: "Official guidance on how generative AI features like AI Overviews and AI Mode surface web pages.",
+    isolationRole: "external_authority",
+    sourceRole: "official_authority",
+    competitorStatus: "none",
+    commercialRelation: "editorial",
+    relQualifier: "",
+    policyDecision: "approved",
+    policyReason: "Verified official authority.",
+    relevanceScore: 0.72,
+  };
+
+  const formattedLine = formatExternalEvidenceForPrompt(sampleExternal);
+  assert.equal(
+    formattedLine.includes("Google Search Central: AI Features"),
+    false,
+    "Prompt must strip raw 'Publisher: Title | Brand' formatting so LLM does not copy-paste it verbatim",
+  );
+  assert.ok(formattedLine.includes("developers.google.com"));
+  assert.ok(formattedLine.includes("Context: ai features and your website"));
+
+  const closingPicked = selectSectionExternalEvidence({
+    approvedSources: [sampleExternal],
+    sectionHeading: "Next Steps for Implementing Your AI SEO Audit",
+    isClosingSection: true,
+  });
+  assert.equal(closingPicked.length, 0, "Closing sections should not receive bolted-on external links");
+
+  const directive = buildExternalCitationDirective({
+    sectionEvidence: [sampleExternal],
+    policy: "guide_tutorial",
+  });
+  assert.ok(directive.includes("Google Link Best Practices"));
+  assert.ok(directive.includes("NEVER copy-paste raw HTML `<title>` tags"));
+
+  // Verify deterministic post-linter cleans raw title-tag colon/pipe/bare-URL anchors cleanly
+  const dirty =
+    "Drawing from the official [Google Search Central: AI Features and Your Website | Google for Developers](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) documentation and [https://developers.google.com/search/docs/fundamentals/creating-helpful-content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content).";
+  const cleaned = repairGenericAnchorsAndEnumLeaks(dirty);
+  assert.equal(cleaned.includes("| Google for Developers"), false);
+  assert.equal(cleaned.includes("Google Search Central:"), false);
+  assert.ok(cleaned.includes("[Google Search Central AI features and your website]("));
+  assert.ok(cleaned.includes("[creating helpful content]("));
 });

@@ -718,8 +718,9 @@ export function partitionResearchSources(params: {
 
 /**
  * Low-Noise Drafting Agent Helper:
- * Picks at most 2 non-repeating approved external evidence items for the active H2 section
- * so the Drafting Agent stays focused on natural, engaging prose without prompt overload.
+ * Picks at most 2 non-repeating, genuinely relevant approved external evidence items
+ * for the active H2 section (skipping closing/summary sections unless needed) so the
+ * Drafting Agent stays focused on natural, engaging prose without forced citations.
  */
 export function selectSectionExternalEvidence(params: {
   approvedSources: ExternalEvidenceRecord[];
@@ -727,7 +728,11 @@ export function selectSectionExternalEvidence(params: {
   sectionBrief?: string;
   alreadyUsedUrls?: string[];
   maxPerSection?: number;
+  isClosingSection?: boolean;
 }): ExternalEvidenceRecord[] {
+  // Closing/summary sections should flow cleanly into the closing CTA without bolted-on external links
+  if (params.isClosingSection) return [];
+
   const used = new Set(
     (params.alreadyUsedUrls || []).map((u) =>
       u.replace(/#.*$/, "").replace(/\/+$/, "").toLowerCase(),
@@ -748,30 +753,22 @@ export function selectSectionExternalEvidence(params: {
         `${src.title} ${src.excerpt} ${src.url}`,
       ),
     }))
+    .filter(
+      (entry) =>
+        entry.sectionScore >= 0.08 ||
+        (entry.src.sourceRole === "official_authority" && entry.src.relevanceScore >= 0.2),
+    )
     .sort((a, b) => b.sectionScore - a.sectionScore || b.src.relevanceScore - a.src.relevanceScore)
     .slice(0, limit)
     .map((entry) => entry.src);
 }
 
 /**
- * Builds a concise, low-noise external citation directive for the Prose Drafting Agent.
- * Designed to protect narrative flow while enforcing 2027 Google claim-first citation rules.
+ * Strips raw HTML `<title>` formatting (`Publisher: Page Title`, `Page Title | Brand`)
+ * into a clean lowercase conceptual context summary so the LLM writes natural,
+ * sentence-native anchor text instead of copy-pasting raw page titles verbatim.
  */
-export function buildExternalCitationDirective(params: {
-  sectionEvidence: ExternalEvidenceRecord[];
-  policy: WorkspaceExternalLinkPolicy;
-}): string {
-  if (params.sectionEvidence.length === 0) return "";
-
-  const policyNote =
-    params.policy === "consequential_ymyl"
-      ? "Official Rules & YMYL Citation Skill: Hyperlink the canonical official rule, government/academic agency, or regulatory guide inline using a 2–6 word anchor [descriptive phrase](url) whenever cited, and omit unsupported rules."
-      : params.policy === "comparison_review"
-        ? "Comparison & Roundup Linking Skill: Whenever a product, SaaS, or tool listed below is reviewed or compared in this section, hyperlink its official vendor/product URL inline using its natural product name [Product Name](url)."
-        : params.policy === "news_commentary"
-          ? "Original Reporting Skill: Attribute updates, announcements, or primary studies inline using a natural anchor [descriptive phrase](url) to the originating publisher."
-          : "Authority External Linking Skill: Whenever this section mentions an official documentation guide, web standard, testing validator, or empirical benchmark matched below, weave 1 natural inline Markdown hyperlink [2–6 word descriptive phrase](url) to that authority source (never link to competing third-party blogs or invent URLs).";
-
+export function formatExternalEvidenceForPrompt(src: ExternalEvidenceRecord): string {
   const humanRoleLabel = (role: ExternalSourceRole): string => {
     switch (role) {
       case "official_authority":
@@ -787,14 +784,48 @@ export function buildExternalCitationDirective(params: {
     }
   };
 
-  const lines = params.sectionEvidence.map((src) => {
-    const snippet = src.excerpt ? ` — ${src.excerpt.slice(0, 120)}` : "";
-    return `- (${humanRoleLabel(src.sourceRole)}) ${src.title}: ${src.url}${snippet}`;
-  });
+  // Strip raw `<title>` pipe/dash brand suffixes and leading `Publisher: ` prefixes
+  const cleanedTopic = (src.title || "")
+    .replace(/\s*[|—–]\s*[^|—–]{2,48}$/, "")
+    .replace(/^[^:]{2,36}:\s+/, "")
+    .trim()
+    .toLowerCase();
+  const contextLine =
+    src.excerpt && src.excerpt.trim().toLowerCase() !== cleanedTopic
+      ? `${cleanedTopic || src.domain} — ${src.excerpt.slice(0, 140)}`
+      : cleanedTopic || src.domain;
+
+  return `- (${humanRoleLabel(src.sourceRole)} · ${src.domain}) ${src.url} | Context: ${contextLine}`;
+}
+
+/**
+ * Builds a concise, low-noise external citation directive for the Prose Drafting Agent.
+ * Enforces Google Search Central Link Best Practices: descriptive, concise, context-first
+ * anchor text that reads like human editorial prose (never raw `<title>` dumps).
+ */
+export function buildExternalCitationDirective(params: {
+  sectionEvidence: ExternalEvidenceRecord[];
+  policy: WorkspaceExternalLinkPolicy;
+  priorAnchorsUsed?: string[];
+}): string {
+  if (params.sectionEvidence.length === 0) return "";
+
+  const policyNote =
+    params.policy === "consequential_ymyl"
+      ? "Official Rules & YMYL Citation Skill: Hyperlink the canonical official rule, government/academic agency, or regulatory documentation inline whenever a regulated requirement is cited, and omit unsupported rules."
+      : params.policy === "comparison_review"
+        ? "Comparison & Roundup Linking Skill: Whenever a product, SaaS, or tool listed below is reviewed or compared in this section, hyperlink its official vendor/product URL inline using a natural product reference."
+        : params.policy === "news_commentary"
+          ? "Original Reporting Skill: Attribute updates, announcements, or primary studies inline to the originating publisher."
+          : "Authority External Linking Skill: Cite and hyperlink a matching authority source inline ONLY when backing a concrete rule, technical standard, documentation detail, or empirical benchmark (0 external links is better than a forced or disconnected citation; never link to competing third-party blogs or invent URLs).";
+
+  const lines = params.sectionEvidence.map(formatExternalEvidenceForPrompt);
 
   return [
-    `\nApproved external evidence (actively cite and hyperlink a matching source inline with a natural 2–6 word [descriptive anchor](url) naming the actual publisher, agency, or document — STRICTLY FORBIDDEN generic anchors: "here", "click here", "this guide", "read more", "link", "learn more", "source", "website", "official authority"):`,
+    "\nApproved external sources (use independent editorial judgment — cite inline ONLY where a claim genuinely benefits from verification):",
     `Policy: ${policyNote}`,
+    "- Google Link Best Practices for external anchors: understand the source's context, draft your sentence naturally first, then hyperlink a concise, informative 2–7 word phrase that blends seamlessly into the sentence grammar and tells the reader what they will verify (e.g., `following [Google's documentation on AI features in Search](url)` or `per [official guidance on generative search visibility](url)`).",
+    "- STRICTLY FORBIDDEN: NEVER copy-paste raw HTML `<title>` tags, `Publisher: Page Title` colon strings, `Page | Brand` pipe strings, or exact H1s verbatim (e.g., NEVER write `drawing from the official [Google Search Central: AI Features and Your Website](url) documentation`). NEVER use generic anchors (`here`, `click here`, `this guide`, `read more`, `link`, `source`, `website`, `official authority`) or chain two links back-to-back.",
     ...lines,
   ].join("\n");
 }

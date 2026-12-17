@@ -90,9 +90,9 @@ export function buildSectionInternalLinkHint(params: {
 
   return [
     "\nINDEPENDENT EDITORIAL INTERNAL LINKING (choose freely from the verified options below — 0 or at most 1 link in this section):",
-    "- Independent editorial choice: review all verified options and link AT MOST ONE ONLY where it genuinely deepens the reader's next step in this exact paragraph (0 links is always better than a forced link).",
-    "- Fresh, sentence-native anchor text: draft the explanatory sentence FIRST, then hyperlink a natural lowercase 2–7 word descriptive phrase explaining what the reader will learn, check, or verify on that destination (e.g., `[spot pages ranking just outside the top three](url)` or `[verify whether your headings match query intent](url)`).",
-    "- STRICTLY FORBIDDEN: NEVER copy-paste a destination's exact Title-Case headline/tool name as anchor text, NEVER use generic anchors (`here`, `click here`, `this guide`, `read more`, `link`), and NEVER repeat robotic templates like `Use the [Exact Title] to...`, `Pair this with [Exact Title]`, `Tools like the [Exact Title]`, or `using this tool`.",
+    "- Independent editorial choice: understand each destination's topic/purpose and link AT MOST ONE ONLY where it genuinely deepens the reader's next step in this exact paragraph (0 links is always better than a forced link).",
+    "- Context-first, reader-friendly anchor text (Google Link Best Practices): write your explanatory sentence FIRST, then hyperlink a natural, informative 2–7 word lowercase phrase that flows grammatically and tells the reader what they will learn or accomplish on that page — e.g., `spot [high-impression queries sitting just outside the top three](url)` or `review [how to validate structured data for rich results](url)`.",
+    "- STRICTLY FORBIDDEN: NEVER blindly paste a page's exact H1, meta title, Title-Case tool name, or raw keyword string as anchor text (e.g., NEVER write `Use the [Exact Tool/Page Title] to...`, `Pair this with [Exact Title]`, `Tools like the [Exact Title]`, or `using this tool`). NEVER use generic anchors (`here`, `click here`, `this guide`, `read more`, `link`) or chain two links back-to-back.",
     "- Keep mid-article links strictly editorial and contextual — never drop promotional download bundles or site-wide conversion banners mid-body. Strictly respect any Verified capabilities / DO NOT claim boundaries." + usedAnchorNote,
     ...eligible.map(formatInternalLinkCandidateForPrompt),
   ].join("\n");
@@ -746,19 +746,6 @@ export function createGenerationHandler(deps: Deps = {}) {
               topicQuery: `${data.keyword} ${data.section?.heading || ""}`,
             })
           : null;
-      const sectionExternalEvidence = partitionedExternal
-        ? selectSectionExternalEvidence({
-            approvedSources: partitionedExternal.approvedExternalBucket,
-            sectionHeading: data.section?.heading || "",
-            sectionBrief: data.section?.subheadings?.join(" ") || "",
-            alreadyUsedUrls: alreadyUsedLinks,
-            maxPerSection: 2,
-          })
-        : [];
-      const externalLinkHint = buildExternalCitationDirective({
-        sectionEvidence: sectionExternalEvidence,
-        policy: externalPolicy,
-      });
       const isDraftingLastSection =
         data.operation === "section" &&
         data.outline.length >= 2 &&
@@ -766,6 +753,21 @@ export function createGenerationHandler(deps: Deps = {}) {
       const priorAnchorsUsed = data.priorSections.flatMap(
         (ps) => ps.anchorsUsed || [],
       );
+      const sectionExternalEvidence = partitionedExternal
+        ? selectSectionExternalEvidence({
+            approvedSources: partitionedExternal.approvedExternalBucket,
+            sectionHeading: data.section?.heading || "",
+            sectionBrief: data.section?.subheadings?.join(" ") || "",
+            alreadyUsedUrls: alreadyUsedLinks,
+            maxPerSection: 2,
+            isClosingSection: isDraftingLastSection,
+          })
+        : [];
+      const externalLinkHint = buildExternalCitationDirective({
+        sectionEvidence: sectionExternalEvidence,
+        policy: externalPolicy,
+        priorAnchorsUsed,
+      });
       const internalLinkHint =
         data.operation === "section"
           ? buildSectionInternalLinkHint({
