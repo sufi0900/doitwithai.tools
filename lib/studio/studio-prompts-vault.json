@@ -1838,5 +1838,165 @@
     "hubUrl": "/studio/overview",
     "toolName": "Target Audience Research Tool",
     "toolHref": "/tools/target-audience-research-tool"
+  },
+  {
+    "id": "studio-kw-024",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "Query Fan-Out SEO: Map the 8–12 Sub-Queries AI Search Fires Behind One Prompt",
+    "prompt": "Explain how AI search engines use query fan-out to break one complex buyer question into 8 to 12 sub-queries (equivalent, follow-up, specification, comparison, and temporal angles). Show me how to map fan-out sub-queries for my connected website's primary topic so one page earns citations across the full conversation.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Search Intent Checker",
+    "toolHref": "/tools/search-intent-checker"
+  },
+  {
+    "id": "studio-kw-025",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Bridge Beginner Vocabulary vs. Insider Jargon in My Keyword Plan",
+    "prompt": "Compare the plain-English symptom phrases beginners actually type into Google against the technical industry jargon experts use in my connected website's niche—and generate 10 beginner-language keyword targets I can map to approachable guides and tools.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research Tool",
+    "toolHref": "/tools/keyword-research-tool"
+  },
+  {
+    "id": "studio-kw-026",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Define a Negative Keyword & Content Exclusion List to Stop Off-Topic Bloat",
+    "prompt": "Using my connected website's Brand DNA and monetization model, build a strict keyword exclusion list (wrong audience, freebie-only intent, off-niche homonyms, and zero-margin topics) so my content calendar stays focused on traffic that actually converts.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-kw-027",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Audit My Existing Blog Archive Onto a Clean Topical Silo",
+    "prompt": "Walk me through auditing my connected website's existing saved articles to map each live URL onto a clean hub-and-spoke topical silo—flagging orphan posts, overlapping drafts to merge, and the top 5 missing spoke pages needed to close authority gaps.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Topical Map Generator",
+    "toolHref": "/tools/topical-map-generator"
+  },
+  {
+    "id": "studio-kw-028",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Map a Beginner-to-Advanced Learning Progression Inside One Topic Cluster",
+    "prompt": "Build a structured 3-tier keyword progression (Beginner Foundations, Intermediate Workflows, and Advanced Troubleshooting/Optimization) for one core topic on my connected website so readers naturally move deeper through my internal links as their expertise grows.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Topical Map Generator",
+    "toolHref": "/tools/topical-map-generator"
+  },
+  {
+    "id": "studio-kw-029",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Separate Day-to-Day User Queries from Budget Decision-Maker Queries",
+    "prompt": "Split keyword opportunities for my connected website into two distinct tracks: (1) tactical 'how-to and workflow' queries searched by day-to-day practitioners, and (2) ROI, security, pricing, and vendor-comparison queries searched by budget decision-makers—with 5 concrete keyword ideas per track.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Buyer Search Prompt Generator",
+    "toolHref": "/tools/buyer-search-prompt-generator"
+  },
+  {
+    "id": "studio-kw-030",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "Mine Bing Webmaster Tools 'Grounding Queries' to Uncover Hidden AI Citation Keywords",
+    "prompt": "Explain how to use Bing Webmaster Tools' AI Performance report (specifically the Grounding Queries tab) to spot real conversational queries where AI assistants already cite my site sparingly—and turn those under-optimized terms into dedicated H2 sections or new spoke pages.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "SERP Content Gap Agent",
+    "toolHref": "/tools/serp-content-gap-agent"
+  },
+  {
+    "id": "studio-kw-031",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Expand One Broad Seed Keyword into 6 Distinct Search-Intent Spokes",
+    "prompt": "Take one broad seed keyword from my connected website's core niche and expand it into 6 non-overlapping spoke ideas—covering Definition/Explainer, Step-by-Step How-To, Best Tools/Templates, Side-by-Side Comparison, Mistakes/Troubleshooting, and Cost/ROI—so each page serves a clear, unique intent.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Clustering Tool",
+    "toolHref": "/tools/keyword-clustering-tool"
+  },
+  {
+    "id": "studio-gsc-024",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Read the GSC Generative AI Performance Report: AI Overviews & AI Mode Clicks vs. Standard Search",
+    "prompt": "Explain how to analyze Google Search Console's Generative AI performance report (under Performance > Search results > Generative AI) to compare AI Overviews and AI Mode clicks, impressions, and CTR against standard organic Search—and what actions to take on pages with high AI impressions but weak AI clicks.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "GSC CTR Optimizer",
+    "toolHref": "/tools/gsc-ctr-optimizer"
+  },
+  {
+    "id": "studio-gsc-025",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Use GSC 'AI Query Groups' & 'AI Impression Share' to Spot Topic Visibility Gaps",
+    "prompt": "Explain how Google Search Console Insights' AI Query Groups and AI Impression Share metrics cluster conversational searches into topics and show how often my site is linked inside AI answers—and give me a step-by-step workflow to win back share in my weakest topic groups.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-026",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Track Unified Web, YouTube & Social Search Performance with GSC Property Groups",
+    "prompt": "Explain how Google Search Console Property Groups combine Search, Discover, and Generative AI performance across my website and verified YouTube, Instagram, TikTok, or X profiles—and how to spot which format is winning AI-driven clicks for my core topics.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-gsc-027",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Combine GA4 AI Search Landing Pages & GSC Without Double-Counting Clicks",
+    "prompt": "Explain how to pair GA4's AI Overviews and AI Mode landing-page reporting with Google Search Console without double-counting AI clicks inside overall organic totals—and how to build a clean monthly executive view of traditional Search vs. AI Search conversions.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-gsc-028",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Diagnose Google Title Rewrites & Pixel Truncation Hurting My GSC CTR",
+    "prompt": "Explain the top reasons Google rewrites a page's meta title in search results (oversized pixel width, boilerplate brand stuffing, mismatched H1, or missing query terms) and draft 3 rewrite-resistant, pixel-safe title and rich-snippet tests for my connected website's top underperforming URLs.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "SERP Rich Result Preview Generator",
+    "toolHref": "/tools/serp-rich-result-preview-generator"
+  },
+  {
+    "id": "studio-gsc-029",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Audit Zero-Click Informational Pages in GSC: Pivot, Add a Tool, or Prune?",
+    "prompt": "Give me a clear 3-path triage rubric for pages in Google Search Console that earn thousands of impressions but almost zero clicks because AI summaries answer the basic question—deciding when to embed a free calculator/checklist, pivot toward commercial depth, or consolidate into a stronger hub.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "GSC CTR Optimizer",
+    "toolHref": "/tools/gsc-ctr-optimizer"
+  },
+  {
+    "id": "studio-gsc-030",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Build a GSC Page-Level Internal Link Rescue List for Declining URLs",
+    "prompt": "Show me how to export pages losing clicks over the last 28 to 90 days in Google Search Console, pair them with my highest-authority live pages, and build a targeted internal-linking and freshness-update sprint to recover lost positions for my connected website.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "GSC Striking Distance Finder",
+    "toolHref": "/tools/gsc-striking-distance-finder"
+  },
+  {
+    "id": "studio-gsc-031",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Audit GSC Search Appearance Filters (Rich Results, Videos & Forums) for CTR Lift",
+    "prompt": "Explain how to inspect Google Search Console's Search Appearance tab to see which rich results, video thumbnails, or structured-data enhancements are actually driving higher CTR—and which schema or media upgrades will unlock richer SERP real estate for my website.",
+    "hubUrl": "/studio/technical",
+    "toolName": "SERP Rich Result Preview Generator",
+    "toolHref": "/tools/serp-rich-result-preview-generator"
   }
 ]
