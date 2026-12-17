@@ -3438,5 +3438,205 @@
     "hubUrl": "/studio/technical",
     "toolName": "Robots.txt Generator",
     "toolHref": "/tools/robots-txt-generator"
+  },
+  {
+    "id": "studio-social-040",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "X (Twitter) 2026 Algorithm & Mistakes to Avoid: Why Replies Beat Likes 27x",
+    "prompt": "Explain how the X (Twitter) algorithm ranks posts in 2026—covering why thoughtful replies carry far more weight than passive likes, why the first 30 to 60 minutes determine distribution before time decay sets in, and the biggest mistakes that quietly kill reach (dropping external links in the first post, stuffing 3+ hashtags, engagement bait, and posting without replying to early engagers).",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-041",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "X (Twitter) Strategic Reply & First-Hour Growth Routine to Reach Out-of-Network Feeds",
+    "prompt": "Using my connected website's Brand DNA and core expertise, design a repeatable daily 30-minute X (Twitter) reply and first-hour growth routine. Include: (1) how to leave high-value replies on active niche conversations before publishing my own post so I enter out-of-network feeds, (2) 4 non-generic reply formulas that invite back-and-forth discussion, (3) how to respond during the critical first 30 minutes after posting, and (4) how to turn my strongest replies into original posts.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social Thread Generator",
+    "toolHref": "/tools/social-thread-generator"
+  },
+  {
+    "id": "studio-social-042",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Optimize My X (Twitter) Bio, Pinned Post & Brand Positioning to Attract Clients",
+    "prompt": "Audit and rewrite my X (Twitter) profile positioning for my connected website so curious profile visitors immediately understand who I help and why to follow or reach out. Deliver: (1) 3 crisp bio options (under 160 characters) balancing authority and personality, (2) a proof-backed pinned post blueprint that showcases a real result or flagship resource without sounding like a corporate ad, and (3) a soft path for turning public replies into warm client conversations.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-043",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "X (Twitter) Audience Psychology: High-Conviction Takes, Either-Or Questions & Soft Brand Promotion",
+    "prompt": "Break down the psychology of what makes X (Twitter) readers stop scrolling, reply, and trust a brand—covering blunt practitioner advice over corporate polish, specific real numbers and lessons from misses, genuine either-or industry debates (not hollow engagement bait), and how to promote a product or link naturally inside follow-up replies without losing algorithmic reach.",
+    "hubUrl": "/studio/social",
+    "toolName": "Blog to Social Posts",
+    "toolHref": "/tools/blog-to-social-posts"
+  },
+  {
+    "id": "studio-social-044",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "Instagram 2026 Multi-Algorithm Guide (Feed vs. Reels vs. Stories) & Mistakes Killing Reach",
+    "prompt": "Explain how Instagram's separate ranking systems work across Feed, Reels, and Stories in 2026—highlighting why shares, completion rate, and replays drive Reels discovery while interaction history drives Stories. List the top growth-killing mistakes to avoid (watermarked cross-posts, over-polished ad-style videos, daily low-effort filler instead of 2–4 strong Reels per week, chasing off-niche trends, and ignoring comments).",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-045",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Optimize My Instagram Bio, Name Field, Alt Text & Content Pillars for Instagram Search",
+    "prompt": "Using my connected website's Brand DNA and target audience, optimize an Instagram account for both brand clarity and Instagram Search discovery. Provide: (1) a keyword-smart Display Name and 150-character bio with a clear value hook and CTA, (2) a focused 70/20/10 content pillar plan (70% evergreen value, 20% niche-relevant trends, 10% experimental tests), and (3) caption keyword and alt-text habits that help Instagram categorize my posts accurately.",
+    "hubUrl": "/studio/social",
+    "toolName": "Instagram Caption Generator",
+    "toolHref": "/tools/instagram-caption-generator"
+  },
+  {
+    "id": "studio-social-046",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Plan a 5-Frame Instagram Stories Sequence That Converts Viewers Into DM Leads",
+    "prompt": "Build a natural, non-pushy 5-frame Instagram Stories sequence tailored to my connected website's offer to turn warm followers into DM conversations and clients. Map Frame 1 (relatable pain hook + poll sticker), Frame 2 (behind-the-scenes process or quick lesson), Frame 3 (concrete proof or before-and-after outcome), Frame 4 (common objection answered), and Frame 5 (low-friction DM reply trigger or link sticker).",
+    "hubUrl": "/studio/social",
+    "toolName": "Instagram Caption Generator",
+    "toolHref": "/tools/instagram-caption-generator"
+  },
+  {
+    "id": "studio-social-047",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Instagram Comment-Reply & 30-Minute Post-Publish Engagement Playbook",
+    "prompt": "Create a focused 30-minute post-publish engagement routine for my connected website's Instagram account that sparks real conversation threads instead of one-word replies. Include 5 reply templates (5+ words each) that ask a natural follow-up question, a polite workflow for moving interested commenters into DMs without sounding automated, and how to turn recurring comment questions into next week's Reels and captions.",
+    "hubUrl": "/studio/social",
+    "toolName": "Instagram Caption Generator",
+    "toolHref": "/tools/instagram-caption-generator"
+  },
+  {
+    "id": "studio-social-048",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "Pinterest 2026 Algorithm, Account Quality Score & Mistakes That Quietly Kill Reach",
+    "prompt": "Explain how Pinterest's visual search algorithm evaluates both account quality and individual pin rankings in 2026—covering website claim verification, Rich Pins metadata, consistent fresh-pin publishing, keyword-to-board alignment, and save/click signals. Break down the top mistakes that stall accounts (re-sharing identical pins, sporadic bursts, hashtag stuffing, vague clever titles, and linking to mismatched pages).",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-049",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Optimize My Pinterest Business Account, 10–30 Focused Boards & Board SEO Descriptions",
+    "prompt": "Using my connected website's Brand DNA and core topic clusters, design a clean Pinterest Business account and board architecture. Deliver: (1) a keyword-focused profile name and bio, (2) 10 to 15 specific, single-topic board titles (leading with the primary search term first, zero stuffing), (3) natural 150-to-300-character board descriptions with 3–5 related keywords each, and (4) board section ideas to organize growing content.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-050",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Build a 45-to-90-Day Early Seasonal Pinterest Publishing Calendar & Trends Plan",
+    "prompt": "Because Pinterest users plan projects and purchases 45 to 90 days ahead of peak demand, build a quarterly seasonal Pinterest publishing calendar for my connected website. Map our top recurring seasonal, annual, or buyer-cycle themes, specify the exact early-publish window for each, and show how to space multiple fresh-pin copy angles per URL without tripping duplicate-spam filters.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-051",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Promote My Brand & Products on Pinterest Without Looking Spammy (Save-to-Click Copy)",
+    "prompt": "Create a Pinterest brand-promotion copy kit for my connected website that turns planner-mindset searchers into loyal site visitors without looking overly promotional. Write 4 complete pin copy sets (40–100 character keyword-led title, 100–500 character description with a front-loaded hook and clear save/click CTA, and a concise 125-character descriptive alt text) plus tips on balancing branded pins with helpful evergreen saves.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-052",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "YouTube 2026 Algorithm & Viewer Psychology: Satisfaction, Session Time & Mistakes to Avoid",
+    "prompt": "Explain how YouTube's recommendation and search systems work in 2026—covering why viewer satisfaction surveys outweigh raw watch time, how session contribution rewards videos that lead viewers to watch another video, why Shorts and long-form are ranked separately, and how Shorts search filters changed short-form SEO. Highlight the biggest channel-killing mistakes (clickbait promise mismatches, slow logo intros, ignoring retention-graph drop-offs, and inconsistent topic focus).",
+    "hubUrl": "/studio/social",
+    "toolName": "YouTube Title & Thumbnail Optimizer",
+    "toolHref": "/tools/youtube-title-thumbnail-optimizer"
+  },
+  {
+    "id": "studio-social-053",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Write Search-Optimized YouTube Descriptions, Timestamps, Chapters & Pinned Comments",
+    "prompt": "Using my connected website's Brand DNA and flagship topic, create a reusable YouTube video description and engagement template built for semantic search and conversions. Include: (1) a human-first opening 150 characters that reinforce the title promise, (2) clean keyword-natural chapter timestamps, (3) organized resource/offer links, (4) a pinned comment that sparks viewer replies while guiding interested viewers to my site, and (5) a 24-hour comment-reply habit.",
+    "hubUrl": "/studio/social",
+    "toolName": "YouTube Title & Thumbnail Optimizer",
+    "toolHref": "/tools/youtube-title-thumbnail-optimizer"
+  },
+  {
+    "id": "studio-social-054",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Optimize My YouTube Channel Page, Trailer, Playlists & Community Posts for Session Growth",
+    "prompt": "Design a channel-level growth and branding plan for my connected website's YouTube presence built around session contribution. Deliver: (1) a 60-to-90-second channel trailer script ending with a specific benefit-driven subscribe ask, (2) 3 bingeable playlist structures placing our highest-retention video first, (3) an end-screen relevance rule (next logical step over newest upload), and (4) 4 Community Post poll and discussion ideas that bridge subscribers into flagship videos.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-055",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "TikTok 2026 Algorithm & Viewer Psychology: Watch-Time %, Shares, Test Audiences & Mistakes",
+    "prompt": "Explain how the TikTok algorithm tests and distributes videos in 2026—covering why percentage watched and completion rate matter most on 15–30 second videos, why shares and long comment threads carry heavy distribution weight, and how small test-audience batches unlock wider reach. Include a quick metric-to-fix diagnostic (low watch time vs. low shares vs. low saves vs. low comments) and mistakes to avoid like over-polished commercials or lazy cross-posting.",
+    "hubUrl": "/studio/social",
+    "toolName": "TikTok Script & Caption Generator",
+    "toolHref": "/tools/tiktok-script-caption-generator"
+  },
+  {
+    "id": "studio-social-056",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Optimize My TikTok Profile, Keyword Display Name, 80-Char Bio & Search Captions",
+    "prompt": "Using my connected website's Brand DNA and niche, optimize a TikTok account and caption system for search discoverability and clear branding. Deliver: (1) a memorable username and keyword-enriched display name, (2) 3 crisp bio options strictly under 80 characters that communicate clear value, (3) 5 search-friendly caption templates targeting long-tail buyer questions with 3–5 specific hashtags, and (4) a closed-captions accuracy checklist.",
+    "hubUrl": "/studio/social",
+    "toolName": "TikTok Script & Caption Generator",
+    "toolHref": "/tools/tiktok-script-caption-generator"
+  },
+  {
+    "id": "studio-social-057",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Promote My Brand & Find Customers on TikTok Using Value + Variety & Comment-Reply Videos",
+    "prompt": "Build a TikTok brand-promotion and customer-acquisition playbook tailored to my connected website that feels native instead of salesy. Balance Value videos (educational problem-solving) with Variety videos (behind-the-scenes, customer stories, and niche-adapted trends), and draft 4 comment-reply video scripts that turn real audience questions or objections into high-trust product discovery.",
+    "hubUrl": "/studio/social",
+    "toolName": "TikTok Script & Caption Generator",
+    "toolHref": "/tools/tiktok-script-caption-generator"
+  },
+  {
+    "id": "studio-social-058",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Find B2B Clients on LinkedIn: Warm-Up Sequence, Under-150-Char DMs & Conversation-First Outreach",
+    "prompt": "Using my connected website's Brand DNA and ideal client profile, build an authority-led LinkedIn social selling and outreach playbook that starts real conversations instead of cold demo pitches. Include: (1) the pre-DM warm-up sequence (profile visit, genuine post comment, connection request, and 24–48 hour pause before messaging), (2) 3 signal-based first DM templates strictly under 150 characters referencing real activity, (3) a 3-step follow-up + fallback email cadence, and (4) how to source warm leads from niche post commenters and LinkedIn Events.",
+    "hubUrl": "/studio/social",
+    "toolName": "LinkedIn Comment Generator",
+    "toolHref": "/tools/linkedin-comment-generator"
+  },
+  {
+    "id": "studio-social-059",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "LinkedIn 2026 Mistakes Killing Reach & Trust: External Link Penalties, Pods & Instant Pitching",
+    "prompt": "Break down the biggest LinkedIn content and outreach mistakes hurting reach and buyer trust in 2026—including why external links in main feed captions suffer steep reach penalties (and how LinkedIn Newsletters, Articles, or Featured links solve this), why engagement pods and poll-baiting backfire, why pitching immediately after a connection acceptance destroys reply rates, and safe weekly connection limits that protect account standing.",
+    "hubUrl": "/studio/social",
+    "toolName": "LinkedIn Post Formatter",
+    "toolHref": "/tools/linkedin-post-formatter"
   }
 ]
