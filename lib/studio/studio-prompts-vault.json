@@ -2958,5 +2958,165 @@
     "hubUrl": "/studio/social",
     "toolName": "Blog to Social Posts",
     "toolHref": "/tools/blog-to-social-posts"
+  },
+  {
+    "id": "studio-email-032",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "BIMI & DMARC Enforcement Readiness Checklist",
+    "prompt": "Explain step by step how to move an email sending domain from DMARC monitoring (p=none) to full enforcement (p=quarantine and p=reject) without breaking legitimate newsletters or transactional mail, and how to qualify for BIMI verified brand logos in Gmail and Yahoo inboxes. Include SPF 10-lookup limit cleanup, DKIM key alignment across sending services, DMARC aggregate report review milestones, and the inbox trust and open-rate benefits of BIMI.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Studio",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-033",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Delivery Rate vs. Inbox Deliverability Monitoring Guide",
+    "prompt": "Break down the critical difference between email delivery rate and actual inbox deliverability, explaining why a 99% delivered report can still hide severe spam-folder placement. Provide a weekly 15-minute monitoring routine covering Google Postmaster Tools, Yahoo Sender Hub, and Microsoft SNDS, including exact spam-complaint, domain-reputation, and bounce thresholds that require immediate action.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Studio",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-034",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Pre-Holiday Send Volume Ramp & Cadence Plan",
+    "prompt": "Using my connected website's Brand DNA and newsletter audience profile, build a 10-day pre-launch or pre-holiday email send-volume ramp plan that keeps daily volume increases within a safe 25% band so mailbox providers do not throttle our domain. Include segment-by-segment daily send order (most engaged first), fallback pause rules if spam complaints rise, and a minimum weekly cadence guardrail to avoid multi-week sending blackouts.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Studio",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-035",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Global Bounce Suppression & List Validation SOP",
+    "prompt": "Create an operational email list-hygiene SOP tailored to my connected website's email program. Cover automated global hard-bounce suppression across CRM and newsletter syncs, role-based and disposable address filtering at signup, bounce-rate circuit breakers (pausing and validating above 3%, running a full list audit above 5%), and a monthly QA test confirming our RFC 8058 one-click unsubscribe header works without requiring a login.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Studio",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-036",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Hybrid Free & Paid Newsletter Monetization Architecture",
+    "prompt": "Explain how to design a hybrid newsletter business model where the free issue operates as a high-trust growth engine while monetization layers generate predictable revenue without alienating free readers. Compare five practical revenue paths—paid subscriber tiers, digital templates or toolkits, sponsorships, curated affiliate resource hubs, and paid workshops—with audience-size thresholds and editorial-to-offer balance rules for each.",
+    "hubUrl": "/studio/email",
+    "toolName": "Blog to Newsletter",
+    "toolHref": "/tools/blog-to-newsletter"
+  },
+  {
+    "id": "studio-email-037",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "2-Page Newsletter Sponsor Media Kit & Rate Card",
+    "prompt": "Using my connected website's Brand DNA, audience positioning, and content pillars, draft a crisp 2-page newsletter sponsor media kit ready to send to potential advertisers. Include an audience snapshot (roles, buying power, core pain points), key performance metric placeholders to fill in monthly, three sponsorship tiers (primary placement, mid-issue native blurb, dedicated partner spotlight) with pricing framework guidance, copy guidelines, and a frictionless booking CTA.",
+    "hubUrl": "/studio/email",
+    "toolName": "Outreach Email Builder",
+    "toolHref": "/tools/outreach-email-builder"
+  },
+  {
+    "id": "studio-email-038",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "48-Hour Post-Campaign Sponsor Report & Rebooking Sequence",
+    "prompt": "Write a 3-email sponsor retention sequence tailored to my connected website's newsletter voice to turn one-off advertisers into repeat multi-issue partners. Include: (1) a 48-hour post-campaign performance report template summarizing opens, link clicks, CTR, estimated CPC, qualitative reader replies, and a one-click rebooking link; (2) a 30-day check-in email sharing fresh audience growth; and (3) a 60-day priority calendar alert offering first dibs on upcoming high-demand slots.",
+    "hubUrl": "/studio/email",
+    "toolName": "Outreach Email Builder",
+    "toolHref": "/tools/outreach-email-builder"
+  },
+  {
+    "id": "studio-email-039",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Newsletter Digital Product & Affiliate Bridge Copy",
+    "prompt": "Using my connected website's Brand DNA and recent saved articles, write three reusable editorial-to-offer bridge blocks for our newsletter that promote a core product, digital toolkit, or vetted partner recommendation naturally: (1) a 2-sentence mid-issue contextual mention, (2) a mini proof block tying a reader problem to a concrete outcome, and (3) a conversational P.S. CTA. Include a clean UTM parameter naming pattern so every click is tracked by issue and placement.",
+    "hubUrl": "/studio/email",
+    "toolName": "UTM Link Builder",
+    "toolHref": "/tools/utm-link-builder"
+  },
+  {
+    "id": "studio-mkt-032",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "SaaS Pricing Page CRO & Plan-Anchoring Playbook",
+    "prompt": "Explain the core conversion rate optimization and buyer-psychology principles behind high-converting SaaS pricing pages. Cover 3-tier price anchoring, buyer-persona tier naming over clever labels, highlighting the recommended mid-tier, matching CTA friction to plan price (self-serve trial vs. sales demo), placing social proof and risk-reversal cues in the same viewport as pricing cards, annual discount framing, and the 30-second plan-selection clarity test.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Comparison Page Generator",
+    "toolHref": "/tools/comparison-page-generator"
+  },
+  {
+    "id": "studio-mkt-033",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Dark Social & Self-Reported Attribution Framework",
+    "prompt": "Explain why high-intent referrals from private Slack communities, Discord servers, peer DMs, and podcasts show up as direct or branded organic traffic in standard analytics, and how to build a practical self-reported attribution system. Cover where to place a low-friction 'How did you hear about us?' field on signup and demo forms, how to normalize free-text answers into clean CRM categories, and how to combine qualitative attribution with UTM data for budget decisions.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Client Intake Lead Agent",
+    "toolHref": "/tools/client-intake-lead-agent"
+  },
+  {
+    "id": "studio-mkt-034",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Executive SEO ROI & Payback Period Business Case",
+    "prompt": "Using my connected website's Brand DNA, target audience, and saved keyword opportunities, build an executive-ready SEO ROI business case. Structure conservative, base, and upside 12-month scenarios showing projected organic sessions, lead or signup conversion assumptions, customer lifetime value impact, monthly content production cost, break-even payback month, and the leading indicators leadership should track in months 1 through 4 before revenue compounds.",
+    "hubUrl": "/studio/overview",
+    "toolName": "SEO ROI Calculator",
+    "toolHref": "/tools/seo-roi-calculator"
+  },
+  {
+    "id": "studio-mkt-035",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Marketing Automation ROI & Hours-Saved Justification",
+    "prompt": "Audit the recurring weekly marketing tasks for my connected website (keyword research, article drafting, social repurposing, newsletter packaging, and performance reporting) and build a quantified automation ROI justification. Estimate weekly hours reclaimed per workflow, translated labor-cost savings, payback period, and three human-in-the-loop quality checkpoints that protect brand voice while scaling output.",
+    "hubUrl": "/studio/overview",
+    "toolName": "AI Automation ROI Calculator",
+    "toolHref": "/tools/ai-automation-roi-calculator"
+  },
+  {
+    "id": "studio-mkt-036",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "No-Code Marketing Operations Workflow Blueprint",
+    "prompt": "Design a practical, end-to-end no-code marketing operations workflow tailored to my connected website's funnel. Map the exact trigger, data-enrichment step, segmentation rule, human approval gate, and error-alert fallback across four connected stages: lead magnet capture, CRM tagging with self-reported attribution, automated welcome-sequence enrollment, and weekly published-article repurposing.",
+    "hubUrl": "/studio/planner",
+    "toolName": "No-Code Workflow Agent Planner",
+    "toolHref": "/tools/no-code-workflow-agent-planner"
+  },
+  {
+    "id": "studio-mkt-037",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Landing Page Trust-Signal & Social-Proof Placement Audit",
+    "prompt": "Using my connected website's Brand DNA and core offer, create a landing page trust-signal placement blueprint that replaces generic praise with objection-crushing proof. Specify the exact proof asset to place beside the hero CTA, feature outcomes, pricing cards, and signup form—covering outcome-specific testimonials, recognizable customer or partner cues, transparent limits, cancel-anytime reassurance, and privacy/security trust microcopy.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Content Evidence Review",
+    "toolHref": "/tools/content-evidence-review"
+  },
+  {
+    "id": "studio-mkt-038",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Category Entry Point (CEP) Brand Recall Mapping Guide",
+    "prompt": "Explain how Category Entry Points (CEPs) drive branded search demand and zero-click recall by linking a brand to the exact buying situations, pain triggers, and moments of need customers experience before they ever search. Provide a step-by-step framework to identify a brand's top 6 to 8 CEPs across 'when, where, why, and with whom' triggers and turn them into recurring messaging angles across articles, social posts, and landing pages.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Target Audience Research Tool",
+    "toolHref": "/tools/target-audience-research-tool"
+  },
+  {
+    "id": "studio-mkt-039",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Partner Co-Marketing & Affiliate Resource Hub Launch Brief",
+    "prompt": "Using my connected website's Brand DNA and target audience, draft a complete 30-day partner co-marketing and affiliate resource-hub launch brief. Include ideal non-competing partner criteria, three high-value joint campaign formats (co-authored benchmark guide, newsletter swap, live workshop), ready-to-use partner enablement swipe copy, clear commission or reciprocal-value framing, and weekly rollout milestones.",
+    "hubUrl": "/studio/planner",
+    "toolName": "AI Marketing Campaign Agent",
+    "toolHref": "/tools/ai-marketing-campaign-agent"
   }
 ]
