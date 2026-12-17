@@ -28,29 +28,151 @@ function isTechnicalContext(opts: MarkdownLintOptions): boolean {
 }
 
 /**
- * Converts a simple CSV text block (header + 1..12 rows) into a clean Markdown table.
+ * Splits a single CSV line safely while respecting quoted fields containing commas
+ * (e.g., `"+$1,200/month"` or `"max-age=604800"`).
  */
-function csvBlockToMarkdownTable(rawCsv: string): string | null {
+function splitCsvRow(line: string): string[] {
+  const cells: string[] = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+      continue;
+    }
+    if (ch === "," && !inQuotes) {
+      cells.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+/**
+ * Converts a CSV text block (header + 1..15 rows) into a clean, scannable Markdown table:
+ * - 2..4 columns -> standard horizontal Markdown table
+ * - 5..16 columns with 1..2 sample rows -> clean transposed 2–3 column Field/Example table
+ *   (prevents cramped 8–12 column horizontal overflow on mobile and PDF)
+ */
+export function csvBlockToMarkdownTable(rawCsv: string): string | null {
   const lines = rawCsv
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
   if (lines.length < 2 || lines.length > 16) return null;
-  const parsed = lines.map((line) =>
-    line
-      .split(",")
-      .map((cell) => cell.replace(/^["']|["']$/g, "").trim()),
-  );
+  const parsed = lines.map((line) => splitCsvRow(line));
   const colCount = parsed[0]?.length || 0;
-  if (colCount < 2 || colCount > 7) return null;
+  if (colCount < 2 || colCount > 16) return null;
   if (!parsed.every((row) => row.length === colCount)) return null;
 
-  const header = `| ${parsed[0]!.map((c) => c || "Field").join(" | ")} |`;
-  const sep = `| ${parsed[0]!.map(() => "---").join(" | ")} |`;
-  const body = parsed
-    .slice(1)
-    .map((row) => `| ${row.map((c) => c || "—").join(" | ")} |`);
+  const headers = parsed[0]!;
+  const dataRows = parsed.slice(1);
+
+  if (colCount >= 5 && dataRows.length <= 2) {
+    const tableHeader =
+      dataRows.length === 1
+        ? "| Field | Example Value |"
+        : "| Field | Example 1 | Example 2 |";
+    const tableSep =
+      dataRows.length === 1
+        ? "| --- | --- |"
+        : "| --- | --- | --- |";
+    const body = headers.map((field, idx) => {
+      const cleanField = field.includes("_") ? `\`${field}\`` : field || `Field ${idx + 1}`;
+      if (dataRows.length === 1) {
+        return `| ${cleanField} | ${dataRows[0]![idx] || "—"} |`;
+      }
+      return `| ${cleanField} | ${dataRows[0]![idx] || "—"} | ${dataRows[1]![idx] || "—"} |`;
+    });
+    return [tableHeader, tableSep, ...body].join("\n");
+  }
+
+  // Standard 2..4 column table (or compact first 5 columns if many rows)
+  const effectiveCols = Math.min(colCount, 5);
+  const header = `| ${headers.slice(0, effectiveCols).map((c) => c || "Field").join(" | ")} |`;
+  const sep = `| ${headers.slice(0, effectiveCols).map(() => "---").join(" | ")} |`;
+  const body = dataRows.map(
+    (row) => `| ${row.slice(0, effectiveCols).map((c) => c || "—").join(" | ")} |`,
+  );
   return [header, sep, ...body].join("\n");
+}
+
+/**
+ * Detects and rescues raw CSV dumps accidentally written as plain paragraphs or inline backtick spans:
+ * 1. Standalone backticked CSV header line (`Page URL,Query,Impressions,...`) -> readable inline column list
+ * 2. Unfenced 2+ line raw CSV block -> clean Markdown table
+ * 3. Smashed 1-line CSV where header + row were joined by a space
+ *    (e.g. `url, lcp_28d_avg, ... cache_control_headers https://example.com/product/123, 3.8, ...`
+ *     or `Date,Page URL,...,Traffic Impact 2026-04-01,/products/eco-shoes,...`) -> transposed Field/Example table
+ */
+export function rescueRawCsvParagraph(para: string): string | null {
+  const trimmed = (para || "").trim();
+  if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("|") || trimmed.startsWith(">") || trimmed.startsWith("```")) {
+    return null;
+  }
+
+  // 1. Standalone inline-backticked CSV header string (e.g. `Page URL,Query,Impressions,Clicks,...`)
+  const backtickOnly = trimmed.match(/^`([^`\n]{24,})`$/);
+  if (backtickOnly) {
+    const inner = backtickOnly[1]!.trim();
+    if (!/[{};=()]/.test(inner)) {
+      const cols = splitCsvRow(inner).filter(Boolean);
+      if (cols.length >= 4 && cols.length <= 16 && cols.every((c) => c.length <= 42)) {
+        const formatted = cols.map((c) => `\`${c}\``);
+        const last = formatted.pop();
+        return `**Recommended columns:** ${formatted.join(", ")}, and ${last}.`;
+      }
+    }
+  }
+
+  // 2. Unfenced multi-line raw CSV block
+  if (trimmed.includes("\n")) {
+    const rawLines = trimmed.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (
+      rawLines.length >= 2 &&
+      rawLines.length <= 12 &&
+      rawLines.every((l) => (l.match(/,/g) || []).length >= 3 && !/[.!?]$/.test(l))
+    ) {
+      const table = csvBlockToMarkdownTable(trimmed);
+      if (table) return table;
+    }
+  }
+
+  // 3. Smashed single-line CSV (header + data row joined by a single space -> odd count 2*N - 1 cells >= 7)
+  if (!trimmed.includes("\n") && !/[.!?]$/.test(trimmed)) {
+    const cells = splitCsvRow(trimmed);
+    if (cells.length >= 7 && cells.length % 2 === 1 && cells.length <= 31) {
+      const midIdx = (cells.length - 1) / 2;
+      const midCell = cells[midIdx] || "";
+      // Middle cell holds "<LastHeader> <FirstDataValue>" where FirstDataValue starts with URL, path, date, number, or quote
+      const boundaryMatch = midCell.match(
+        /^([A-Za-z][A-Za-z0-9_\- ]{1,38}?)\s+((?:https?:\/\/|\/[a-z0-9]|20\d{2}-\d{2}-\d{2}|\d+(?:\.\d+)?%?|"[^"]+").*)$/i,
+      );
+      if (boundaryMatch) {
+        const lastHeader = boundaryMatch[1]!.trim();
+        const firstValue = boundaryMatch[2]!.trim();
+        const headers = [...cells.slice(0, midIdx), lastHeader];
+        const values = [firstValue, ...cells.slice(midIdx + 1)];
+        const looksLikeHeaders = headers.every(
+          (h) => h.length >= 2 && h.length <= 40 && !/^https?:\/\//i.test(h),
+        );
+        if (looksLikeHeaders && headers.length === values.length) {
+          const syntheticCsv = [
+            headers.map((h) => (h.includes(",") ? `"${h}"` : h)).join(","),
+            values.map((v) => (v.includes(",") ? `"${v}"` : v)).join(","),
+          ].join("\n");
+          const table = csvBlockToMarkdownTable(syntheticCsv);
+          if (table) return table;
+        }
+      }
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -320,28 +442,61 @@ export function lintSectionMarkdown(
   const fixes: string[] = [];
   let md = rawMarkdown.replace(/\r\n/g, "\n");
 
-  // 1. Non-technical niche code-block & raw formula guard
-  if (!isTechnicalContext(options)) {
-    md = md.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (full, lang: string, body: string) => {
-      const trimmed = body.trim();
-      if (!trimmed) return "";
-      if (/^csv$/i.test(lang) || (/^[^,\n]+,[^,\n]+/.test(trimmed) && trimmed.split("\n").length >= 2)) {
-        const table = csvBlockToMarkdownTable(trimmed);
-        if (table) {
-          fixes.push("Converted raw CSV code block into Markdown table");
-          return table;
-        }
+  // 1a. Universal fenced CSV-to-table upgrade (runs for ALL niches — keeps genuine code blocks untouched!)
+  const GENUINE_CODE_LANG_RE = /^(?:json|jsonld|sql|js|javascript|ts|typescript|py|python|html|css|bash|sh|shell|xml|yaml|yml|toml|go|rust|java|php|ruby|nginx|apache|robots)$/i;
+  md = md.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (full, lang: string, body: string) => {
+    const trimmed = body.trim();
+    if (!trimmed) return "";
+    const isExplicitCsv = /^csv|tsv$/i.test(lang);
+    const isUnlabeledCsv =
+      (!lang || /^text|plaintext|txt$/i.test(lang)) &&
+      /^[^,\n]+,[^,\n]+,[^,\n]+/.test(trimmed) &&
+      trimmed.split("\n").length >= 2 &&
+      !/[{};]/.test(trimmed);
+    if (isExplicitCsv || isUnlabeledCsv) {
+      if (options.isLastSection) {
+        fixes.push("Removed raw CSV block from closing section");
+        return "";
       }
+      const table = csvBlockToMarkdownTable(trimmed);
+      if (table) {
+        fixes.push("Converted fenced CSV block into clean Markdown table");
+        return table;
+      }
+    }
+    if (!isTechnicalContext(options)) {
       if (/^=\s*[A-Z]{2,}\s*\(/m.test(trimmed)) {
         fixes.push("Removed raw Excel formula block in non-technical article");
         return "";
       }
-      // Unwrap plain-text / template fenced blocks into clean prose or bullets
-      fixes.push("Unwrapped fenced code block in non-technical prose");
-      return trimmed;
-    });
+      if (!GENUINE_CODE_LANG_RE.test(lang)) {
+        fixes.push("Unwrapped fenced code block in non-technical prose");
+        return trimmed;
+      }
+    }
+    if (options.isLastSection) {
+      fixes.push("Removed fenced code block from closing section");
+      return "";
+    }
+    return full;
+  });
 
-    // Also strip standalone inline Excel formulas like `=IF(VLOOKUP(...))`
+  // 1b. Universal unfenced / smashed raw CSV paragraph rescue (all niches)
+  const rawCsvParagraphs = md.split(/\n{2,}/);
+  const rescuedCsvParagraphs = rawCsvParagraphs.map((para) => {
+    const rescued = rescueRawCsvParagraph(para);
+    if (!rescued) return para;
+    if (options.isLastSection) {
+      fixes.push("Removed raw CSV schema dump from closing section");
+      return "";
+    }
+    fixes.push("Converted raw CSV schema dump into structured Markdown format");
+    return rescued;
+  });
+  md = rescuedCsvParagraphs.filter((p) => p.trim().length > 0).join("\n\n");
+
+  // 1c. Non-technical inline Excel formula guard
+  if (!isTechnicalContext(options)) {
     const beforeFormula = md;
     md = md.replace(/`=\s*(?:IF|VLOOKUP|XLOOKUP|SUMIFS?|COUNTIFS?|INDEX|MATCH)\([^`]+\)`/gi, "a structured scoring calculation");
     if (md !== beforeFormula) {
@@ -522,6 +677,36 @@ export function lintSectionMarkdown(
     prevWasQuote = true;
     fixedBlocks.push(trimmed);
   }
+  // 8b. Closing-section conciseness & flow guard:
+  // If a closing section accidentally ballooned into a 4+ paragraph tutorial (>230 words)
+  // or included bullet lists / Markdown tables, keep only clean prose paragraphs (max 3),
+  // ALWAYS preserving the opening synthesis paragraph and the final CTA paragraph.
+  if (options.isLastSection) {
+    const proseOnly = fixedBlocks.filter(
+      (b) => !/^\s*(?:[-*+]|\d+\.)\s+/.test(b) && !/^\s*\|/.test(b),
+    );
+    const candidateBlocks = proseOnly.length >= 2 ? proseOnly : fixedBlocks;
+    if (candidateBlocks.length > 3) {
+      const first = candidateBlocks[0]!;
+      const last = candidateBlocks[candidateBlocks.length - 1]!;
+      const middle = candidateBlocks.slice(1, -1);
+      // Prefer a concise non-worked-example middle paragraph if it keeps total <= 220 words
+      const bestMiddle = middle.find(
+        (p) =>
+          !/^(?:A practical worked example|In contrast,|A common pitfall|Combine these files)/i.test(p) &&
+          (first + " " + p + " " + last).split(/\s+/).filter(Boolean).length <= 220,
+      );
+      const compact = bestMiddle ? [first, bestMiddle, last] : [first, last];
+      fixedBlocks.length = 0;
+      fixedBlocks.push(...compact);
+      fixes.push("Tightened oversized closing section to 2–3 crisp prose paragraphs while preserving CTA");
+    } else if (proseOnly.length >= 2 && proseOnly.length < fixedBlocks.length) {
+      fixedBlocks.length = 0;
+      fixedBlocks.push(...proseOnly);
+      fixes.push("Removed list/table clutter from closing section");
+    }
+  }
+
   // Drop bare standalone unlinked CTA orphan lines at the end of a section
   // (e.g. a trailing `Download & Embed 90+ Tools (.ZIP)` with no sentence punctuation and no Markdown link)
   if (fixedBlocks.length >= 2) {

@@ -32,9 +32,9 @@ const ARCHETYPE_POLICIES: Record<ContentArchetypeId, ArchetypePolicy> = {
     recommendedWords: 2400,
     defaultTone: "Authoritative & Practical",
     requiredAssets: [
-      "Clear prerequisites and exact data/tool inputs (e.g., exact CSV/report column names where applicable)",
-      "Step-by-step execution workflow with copyable prompts, templates, or concrete commands when helpful",
-      "Decision criteria matrix comparing options and when NOT to act",
+      "Clear prerequisites and structured data/tool inputs presented as a clean 2–4 column Markdown table or scannable bullet list (NEVER raw comma-separated CSV strings)",
+      "Step-by-step execution workflow with concrete examples or properly fenced executable code/JSON-LD blocks when genuinely helpful",
+      "Decision criteria table comparing options and when NOT to act",
       "At least one worked counterexample or edge case plus a post-change verification checklist",
     ],
   },

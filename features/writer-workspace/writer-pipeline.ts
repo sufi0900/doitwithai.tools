@@ -777,22 +777,26 @@ export function createWriterPipeline(
         const contract = wNow.research?.briefContract;
         const siteDna = wNow.research?.siteEditorialDna;
         const hasDownloadables = siteDna?.hasDownloadableAssets === true;
+        const isLastSection = p.sections.length >= 3 && secIdx === p.sections.length - 1;
         const isTechnicalNiche =
           contract?.niche === "seo-marketing" || contract?.niche === "software-dev";
         const secLower = `${section.h2Text} ${section.subHeadings.map((h) => h.h3Text).join(" ")}`.toLowerCase();
-        const sectionAssetDirective = contract
-          ? /\b(workflow|step|prompt|export|diagnos|setup|audit|how to)\b/i.test(secLower)
-            ? isTechnicalNiche
-              ? `Include concrete exact input schemas or copyable inline templates/prompts where genuinely useful (${contract.requiredAssets[0] || ""}).`
-              : hasDownloadables
-                ? `Provide clear step-by-step actions and an inline worked example tailored to the reader.`
-                : `Provide clear step-by-step actions and a practical inline example or checklist — NEVER invent fake downloadable Excel/PDF templates or external platform links.`
-            : /\b(matrix|compare|decision|merge|vs\.|trade|keep)\b/i.test(secLower)
-              ? `Include explicit decision criteria and a worked counterexample showing when NOT to act or which option does not fit.`
-              : /\b(checklist|verify|monitor|measure)\b/i.test(secLower)
-                ? `Provide a verifiable pre/post check so readers can confirm they met every requirement.`
-                : contract.requiredAssets[secIdx % contract.requiredAssets.length] || ""
-          : "";
+        // NEVER inject body-section asset directives (schemas, checklists, worked examples) into the closing section!
+        const sectionAssetDirective = isLastSection
+          ? ""
+          : contract
+            ? /\b(workflow|step|prompt|export|diagnos|setup|audit|how to)\b/i.test(secLower)
+              ? isTechnicalNiche
+                ? `Present structured inputs, metrics, or field mappings as a clean 2–4 column Markdown table or crisp bullet list (NEVER dump raw comma-separated CSV strings).`
+                : hasDownloadables
+                  ? `Provide clear step-by-step actions and an inline worked example tailored to the reader.`
+                  : `Provide clear step-by-step actions and a practical inline example or checklist — NEVER invent fake downloadable Excel/PDF templates or external platform links.`
+              : /\b(matrix|compare|decision|merge|vs\.|trade|keep)\b/i.test(secLower)
+                ? `Include explicit decision criteria and a worked counterexample showing when NOT to act or which option does not fit.`
+                : /\b(checklist|verify|monitor|measure)\b/i.test(secLower)
+                  ? `Provide a verifiable pre/post check so readers can confirm they met every requirement.`
+                  : contract.requiredAssets[secIdx % contract.requiredAssets.length] || ""
+            : "";
 
         const primaryKwLower = p.keywordCluster.primaryKeyword.trim().toLowerCase();
         const writtenBefore = [
