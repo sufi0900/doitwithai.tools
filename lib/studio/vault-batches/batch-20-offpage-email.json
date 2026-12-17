@@ -1,0 +1,162 @@
+[
+  {
+    "id": "studio-offpage-040",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "AI Search Citations vs. Backlinks: How Brand Mentions, Listicles & Entity Anchors Win AI Answers",
+    "prompt": "Explain how off-page authority works for AI search answers compared to traditional organic rankings in 2026. Cover why third-party listicles, review roundups, product pages, and community threads drive AI brand mentions even without dofollow links, how organizational entity anchors (Google Business Profile, LinkedIn, Crunchbase, Wikidata) build cross-source consensus, and how to balance link building with brand-mention acquisition.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "AI Citation Readiness Checker",
+    "toolHref": "/tools/ai-citation-readiness-checker"
+  },
+  {
+    "id": "studio-offpage-041",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Fix Contradictory Local Citations First: Why Clean Machine-Readable NAP Beats Directory Volume for AI Search",
+    "prompt": "Explain why cleaning up contradictory legacy business listings matters more than submitting to hundreds of low-value directories in 2026. Detail how inconsistent addresses, old phone numbers, or outdated hours cause AI answer engines to skip or misquote a local business, which global machine-readable anchors matter most (Google Business Profile, Apple Business Connect, Bing Places, Facebook, Foursquare, OpenStreetMap, Trustpilot), and how to run a quarterly NAP verification cadence.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "NAP Consistency Checker",
+    "toolHref": "/tools/nap-consistency-checker"
+  },
+  {
+    "id": "studio-offpage-042",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Audit My Google Business Profile Primary vs. Secondary Categories & Service-Area Boundaries",
+    "prompt": "Using my connected website's Brand DNA and core services, audit my Google Business Profile category and service-area setup. Recommend the single highest-intent primary category, 3 to 5 accurate secondary categories that match real revenue services without diluting relevance, compliant service-area boundaries within the 2-hour driving-distance guideline, and a compliance check to avoid business-name keyword stuffing or suspension triggers.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Google Business Profile Auditor",
+    "toolHref": "/tools/google-business-profile-auditor"
+  },
+  {
+    "id": "studio-offpage-043",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Write a Transparent 'Methodology & Limitations' Section That Makes Journalists Cite My Research",
+    "prompt": "Using my connected website's Brand DNA and a planned data study or benchmark topic from my niche, write a crisp, journalist-ready 'Methodology & Limitations' section plus a copy-paste 'How to Cite This Study' attribution block. Include sample size framing, date window, calculation rules, explicit scope caveats that boost editorial credibility, and 3 headline-ready summary bullets reporters can quote verbatim.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Digital PR Linkable Asset Planner",
+    "toolHref": "/tools/digital-pr-linkable-asset-planner"
+  },
+  {
+    "id": "studio-offpage-044",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Turn One National or Niche Dataset into 5 Localized City & Regional Press Pitches",
+    "prompt": "Using my connected website's Brand DNA and core industry data, design a localized Digital PR pitch kit that adapts one broad study or benchmark into 5 regional or city-specific angles for local news desks and trade publications. For each angle, write a non-clickbait subject line under 55 characters, a 3-sentence data-first hook tailored to local readers, and the exact regional comparison metric that earns editorial links.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Journalist Pitch Builder",
+    "toolHref": "/tools/journalist-pitch-builder"
+  },
+  {
+    "id": "studio-offpage-045",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Build a Local Chamber, Partner & Community Backlink Outreach Plan for My Target City",
+    "prompt": "Using my connected website's Brand DNA and target service market, create a realistic 30-day local link-building outreach plan focused on high-trust community sources: local chambers of commerce, complementary non-competing businesses, local associations, event sponsorships, and neighborhood news outlets. Include 3 personalized, non-spammy outreach email templates and the exact local value angle to offer each partner.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Outreach Email Builder",
+    "toolHref": "/tools/outreach-email-builder"
+  },
+  {
+    "id": "studio-offpage-046",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Write 3 High-Converting Google Business Profile 'Offer' & Completed-Job Case Study Posts",
+    "prompt": "Using my connected website's Brand DNA and core services, draft 3 policy-safe Google Business Profile posts: 2 seasonal or first-time 'Offer' posts with clear redemption terms and urgency, plus 1 'Completed Local Job Case Study' post showcasing a real problem, solution, and customer outcome. Keep each post scannable, front-loaded in the first 100 characters, free of phone numbers in the body text, and paired with a clear CTA.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Google Business Profile Auditor",
+    "toolHref": "/tools/google-business-profile-auditor"
+  },
+  {
+    "id": "studio-offpage-047",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Niche Edits vs. Guest Posts vs. Digital PR: Choosing the Highest-ROI Off-Page Play in 2026",
+    "prompt": "Compare niche edits (contextual insertions on aged, already-ranking pages), contributed guest articles, reactive journalist quotes, and data-led Digital PR in 2026. Explain the realistic cost, effort, editorial risk, and compounding SEO plus AI-citation upside of each tactic, and give a clear decision framework based on site stage, budget, and existing linkable assets.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Link Placement Quality Checker",
+    "toolHref": "/tools/link-placement-quality-checker"
+  },
+  {
+    "id": "studio-email-040",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "2026 Bulk Sender Rulebook: Gmail, Yahoo, Microsoft Outlook.com & iCloud Deliverability Thresholds",
+    "prompt": "Explain the 2026 bulk sender authentication and compliance rules across Gmail, Yahoo, Microsoft Outlook.com, and Apple iCloud Mail. Cover why the 5,000-messages-per-day rule is counted across the primary domain and becomes permanent once triggered, how SPF, DKIM, and aligned DMARC prevent Microsoft junk-foldering and hard rejections, why keeping spam complaints below 0.10% protects inbox placement everywhere, and how DKIM-signed RFC 8058 one-click unsubscribe headers work.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Studio",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-041",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Apple Mail Categories & AI Summaries: Optimizing Newsletters for Primary, Updates & Digest View",
+    "prompt": "Explain how Apple Mail's four inbox categories (Primary, Transactions, Updates, Promotions), Digest View grouping, and AI-generated inbox summaries change newsletter copywriting and design in 2026. Detail why traditional preview text is often replaced by AI summaries outside Primary, how to structure the opening lines so the core value and CTA survive summarization, why image-only emails fail categorization, and how Apple Business Connect Branded Mail boosts sender recognition.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Studio",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-042",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Rewrite My Next Newsletter Opening & Subject Line for AI Inbox Summaries & Mobile Scanners",
+    "prompt": "Using my connected website's Brand DNA and my latest saved article or newsletter topic, craft 5 punchy, crystal-clear subject lines paired with an AI-summary-ready opening paragraph (first 40 to 60 words). Front-load the concrete takeaway, offer, or reader outcome at the very top so automated inbox summaries accurately pitch the email, avoid vague clickbait, and transition cleanly into one primary CTA.",
+    "hubUrl": "/studio/email",
+    "toolName": "Blog to Newsletter Converter",
+    "toolHref": "/tools/blog-to-newsletter"
+  },
+  {
+    "id": "studio-email-043",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Design a 1-Click Welcome Survey & Zero-Party Data Segmentation Map for New Subscribers",
+    "prompt": "Using my connected website's Brand DNA and target audience segments, design a low-friction zero-party data capture flow for my welcome email. Write 1 to 3 clickable self-identification questions (each with 3 to 4 mutually exclusive options), map every single answer to a concrete follow-up email or content track that activates within 30 days, and ensure no question collects unused tags.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Studio",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-044",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Build an Outcome-Based Email Preference Center & Unsubscribe-Save Page (Cut Churn 15–25%)",
+    "prompt": "Using my connected website's Brand DNA and newsletter cadence, write the complete UX copy for an outcome-based Email Preference Center designed to sit in my welcome email, footer, and unsubscribe page. Replace generic topic checkboxes with clear goal-based tracks, frequency opt-down choices (such as weekly digest vs. monthly highlights), a 30-day snooze option, and respectful one-click full unsubscribe wording.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Studio",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-045",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Write 5 Embedded One-Click Newsletter Polls That Capture Buyer Intent & Shape My Content Calendar",
+    "prompt": "Using my connected website's Brand DNA and core product or service offers, create 5 single-click embedded newsletter polls I can rotate across upcoming issues: 2 content-strategy polls, 1 buyer-stage segmentation poll, 1 product or feature demand poll, and 1 reader satisfaction checkpoint. Include the short intro line, 3 to 4 crisp clickable answer choices, and the exact follow-up action triggered by each click.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Studio",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-046",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Add a Single-Question Customer Research Prompt to My Transactional & Order Confirmation Emails",
+    "prompt": "Using my connected website's Brand DNA and customer journey, draft lightweight, non-intrusive single-question survey blocks to embed inside high-open transactional emails (signup confirmation, order or booking receipt, and post-delivery check-in). Focus each question on uncovering purchase triggers, competing alternatives considered, or primary use cases without distracting from the transactional job of the email.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Studio",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-047",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Email Consent, GDPR & Quarterly Preference-Tag Hygiene: Preventing Silent Segment Drift",
+    "prompt": "Explain how to keep an email list compliant and accurately segmented over time without letting inferred behavioral tags drift out of date. Cover explicit consent records for marketing vs. transactional mail, why behavioral segments degrade faster than declared preferences, how to run a quarterly preference-tag audit to merge or retire dead segments, and how to invite long-term subscribers to refresh their goals once a year.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Studio",
+    "toolHref": "/studio/email"
+  }
+]
