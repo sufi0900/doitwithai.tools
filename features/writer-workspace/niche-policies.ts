@@ -849,11 +849,15 @@ export function matchSectionLinksByCapability(params: {
       } catch {
         pathName = "";
       }
+      // Keep DOITWITHAI_CAPABILITY_CATALOG strictly as a truthfulness guardrail (capabilities/nonCapabilities),
+      // NEVER as a keyword-stuffed scoring multiplier that crushes blog posts, guides, or other pages.
       const cap = catalogByPath.get(pathName);
-      const searchSurface = cap
-        ? `${cap.title} ${cap.keywords} ${cap.verifiedCapabilities.join(" ")}`
-        : `${link.title} ${link.snippet || ""} ${link.url}`;
-      const capTokens = tokenizeSemantic(searchSurface);
+      const pageType = cap
+        ? "tool_app"
+        : classifyInternalPageType(link.url, link.title, link.snippet || "");
+      const normalizedSnippet = (link.snippet || "").slice(0, 120);
+      const searchSurface = `${link.title} ${pathName.replace(/[-_/]+/g, " ")} ${normalizedSnippet}`;
+      const capTokens = Array.from(new Set(tokenizeSemantic(searchSurface)));
       let headingHits = 0;
       let topicHits = 0;
       for (const tok of capTokens) {
@@ -868,15 +872,7 @@ export function matchSectionLinksByCapability(params: {
         )
           ? -12
           : 0;
-      const cannibalBoost =
-        pathName === "/tools/keyword-cannibalization-finder" &&
-        /cannibal|duplicate|competing|overlap|diagnos|find|audit/i.test(
-          `${params.sectionHeading} ${params.subheadings.join(" ")} ${params.topicText}`,
-        )
-          ? 8
-          : 0;
-      const score = headingHits * 2 + topicHits + pdfPenalty + cannibalBoost;
-      const pageType = cap ? "tool_app" : classifyInternalPageType(link.url, link.title, link.snippet || "");
+      const score = headingHits * 2 + topicHits + pdfPenalty;
       return {
         link,
         cap,
@@ -885,6 +881,7 @@ export function matchSectionLinksByCapability(params: {
       };
     })
     .filter((item) => {
+      if (item.pageType === "utility") return false;
       const minThreshold =
         item.pageType === "blog_guide" || item.pageType === "pillar_hub" ? 2 : 3;
       return item.score >= minThreshold;
@@ -893,16 +890,16 @@ export function matchSectionLinksByCapability(params: {
 
   const nonToolInternal = candidateInternal
     .filter((item) => item.pageType !== "tool_app")
-    .slice(0, 2);
+    .slice(0, 4);
   const toolInternal = candidateInternal
     .filter((item) => item.pageType === "tool_app")
-    .slice(0, 2);
+    .slice(0, 3);
   const scoredInternal = [...nonToolInternal, ...toolInternal]
     .filter(
       (item, idx, arr) => arr.findIndex((o) => o.link.url === item.link.url) === idx,
     )
     .sort((a, b) => b.score - a.score)
-    .slice(0, 4);
+    .slice(0, 7);
 
   const allowVendorAndReporting =
     params.externalPolicy === "comparison_review" ||

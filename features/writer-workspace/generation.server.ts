@@ -11,7 +11,10 @@ import { classifyStudioGatewayError } from "@/lib/studio/studio-llm-gateway.serv
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
 import { readBoundedJson, BodyError } from "@/lib/ai-tools/request-body";
 import { runSinglePassFinalProofreader } from "./final-proofreader.server";
-import { sanitizeInlineLinkFormatting } from "./internal-linking-engine";
+import {
+  classifyInternalPageType,
+  sanitizeInlineLinkFormatting,
+} from "./internal-linking-engine";
 import {
   lintSectionMarkdown,
   normalizeClosingHeading,
@@ -27,6 +30,73 @@ import {
   partitionResearchSources,
   selectSectionExternalEvidence,
 } from "./external-linking-engine";
+
+const PROMO_DOWNLOAD_URL_RE =
+  /\.(?:zip|rar|7z|tar|gz)(?:$|\?)|\/(?:download|free-pack|bundle-zip)\b/i;
+
+/**
+ * Formats an internal link candidate for the section drafting prompt by presenting its
+ * page type, URL, and lowercase conceptual subject/purpose rather than a copy-pasteable
+ * Title-Case page headline — encouraging genuinely independent, sentence-native anchor text.
+ */
+export function formatInternalLinkCandidateForPrompt(link: {
+  url: string;
+  title: string;
+  snippet?: string;
+  capabilities?: string;
+  nonCapabilities?: string;
+}): string {
+  const pageType = classifyInternalPageType(link.url, link.title, link.snippet || "");
+  const cleanSubject = (link.title || "")
+    .replace(/\s*[|—–]\s*[^|—–]{2,45}$/, "")
+    .trim()
+    .toLowerCase();
+  const strippedSnippet = (link.snippet || "")
+    .replace(/^\[[a-z_ ]+\]\s*/i, "")
+    .trim();
+  const purposeText =
+    strippedSnippet && strippedSnippet.toLowerCase() !== cleanSubject
+      ? `${cleanSubject} — ${strippedSnippet.slice(0, 140)}`
+      : cleanSubject || "related site resource";
+
+  return `- (${pageType}) ${link.url} | Subject/purpose: ${purposeText}${
+    link.capabilities ? ` | Verified capabilities: ${link.capabilities}` : ""
+  }${link.nonCapabilities ? ` | DO NOT claim: ${link.nonCapabilities}` : ""}`;
+}
+
+export function buildSectionInternalLinkHint(params: {
+  internalCandidates: Array<{
+    url: string;
+    title: string;
+    snippet?: string;
+    capabilities?: string;
+    nonCapabilities?: string;
+  }>;
+  priorAnchorsUsed?: string[];
+  isDraftingLastSection?: boolean;
+}): string {
+  const eligible = params.internalCandidates
+    .filter((l) => params.isDraftingLastSection || !PROMO_DOWNLOAD_URL_RE.test(l.url))
+    .slice(0, 5);
+  if (!eligible.length) return "";
+
+  const usedAnchorNote =
+    params.priorAnchorsUsed && params.priorAnchorsUsed.length > 0
+      ? `\n- Anchors already used in earlier sections (do NOT reuse these phrases or sentence templates): ${params.priorAnchorsUsed
+          .slice(0, 8)
+          .map((a) => `"${a}"`)
+          .join(", ")}`
+      : "";
+
+  return [
+    "\nINDEPENDENT EDITORIAL INTERNAL LINKING (choose freely from the verified options below — 0 or at most 1 link in this section):",
+    "- Independent editorial choice: review all verified options and link AT MOST ONE ONLY where it genuinely deepens the reader's next step in this exact paragraph (0 links is always better than a forced link).",
+    "- Fresh, sentence-native anchor text: draft the explanatory sentence FIRST, then hyperlink a natural lowercase 2–7 word descriptive phrase explaining what the reader will learn, check, or verify on that destination (e.g., `[spot pages ranking just outside the top three](url)` or `[verify whether your headings match query intent](url)`).",
+    "- STRICTLY FORBIDDEN: NEVER copy-paste a destination's exact Title-Case headline/tool name as anchor text, NEVER use generic anchors (`here`, `click here`, `this guide`, `read more`, `link`), and NEVER repeat robotic templates like `Use the [Exact Title] to...`, `Pair this with [Exact Title]`, `Tools like the [Exact Title]`, or `using this tool`.",
+    "- Keep mid-article links strictly editorial and contextual — never drop promotional download bundles or site-wide conversion banners mid-body. Strictly respect any Verified capabilities / DO NOT claim boundaries." + usedAnchorNote,
+    ...eligible.map(formatInternalLinkCandidateForPrompt),
+  ].join("\n");
+}
 
 const item = z.object({
   id: z.string().max(100).optional(),
@@ -689,22 +759,24 @@ export function createGenerationHandler(deps: Deps = {}) {
         sectionEvidence: sectionExternalEvidence,
         policy: externalPolicy,
       });
+      const isDraftingLastSection =
+        data.operation === "section" &&
+        data.outline.length >= 2 &&
+        data.priorSections.length >= data.outline.length - 1;
+      const priorAnchorsUsed = data.priorSections.flatMap(
+        (ps) => ps.anchorsUsed || [],
+      );
+      const internalLinkHint =
+        data.operation === "section"
+          ? buildSectionInternalLinkHint({
+              internalCandidates,
+              priorAnchorsUsed,
+              isDraftingLastSection,
+            })
+          : "";
       const verifiedLinkHint =
         data.verifiedLinks?.length && data.operation === "section"
-          ? [
-              internalCandidates.length
-                ? `\nCandidate INTERNAL links — weave at most ONE natural inline Markdown link [descriptive 2-5 word phrase](url) inside an existing explanatory sentence ONLY when genuinely relevant to this section's task, and STRICTLY respect verified capabilities/nonCapabilities. Never invent URLs or use "click here":\n${internalCandidates
-                    .slice(0, 4)
-                    .map(
-                      (l) =>
-                        `- [internal] ${l.title}: ${l.url}${l.snippet ? ` — ${l.snippet.slice(0, 140)}` : ""}${l.capabilities ? ` | Verified capabilities: ${l.capabilities}` : ""}${l.nonCapabilities ? ` | DO NOT claim: ${l.nonCapabilities}` : ""}`,
-                    )
-                    .join("\n")}`
-                : "",
-              externalLinkHint,
-            ]
-              .filter(Boolean)
-              .join("")
+          ? [internalLinkHint, externalLinkHint].filter(Boolean).join("")
           : "";
       const antiStuffingHint =
         data.operation === "section" && data.keyword.trim()
@@ -718,10 +790,10 @@ export function createGenerationHandler(deps: Deps = {}) {
           : "";
       const priorMemoryHint =
         data.operation === "section" && data.priorSections.length
-          ? `\nAlready-drafted earlier sections (do NOT repeat their openings, tables, worked examples, industry scenarios, or already-inserted links; bring fresh scenarios and structural variety):\n${data.priorSections
+          ? `\nAlready-drafted earlier sections (do NOT repeat their openings, tables, worked examples, industry scenarios, or already-inserted links/anchors; bring fresh scenarios and structural variety):\n${data.priorSections
               .map(
                 (ps, idx) =>
-                  `${idx + 1}. ${ps.heading} — opened with: "${ps.openingSentence}"${ps.coveredConcepts?.length ? ` | covered concepts: ${ps.coveredConcepts.join(", ")}` : ""}${ps.linksInserted?.length ? ` | links already used: ${ps.linksInserted.join(", ")}` : ""}`,
+                  `${idx + 1}. ${ps.heading} — opened with: "${ps.openingSentence}"${ps.coveredConcepts?.length ? ` | covered concepts: ${ps.coveredConcepts.join(", ")}` : ""}${ps.linksInserted?.length ? ` | links already used: ${ps.linksInserted.join(", ")}` : ""}${ps.anchorsUsed?.length ? ` | anchors already used: ${ps.anchorsUsed.map((a) => `"${a}"`).join(", ")}` : ""}`,
               )
               .join("\n")}`
           : "";
@@ -738,15 +810,16 @@ export function createGenerationHandler(deps: Deps = {}) {
         data.operation === "section" && data.sectionAssetDirective
           ? `\nPractical Section Asset Requirement: ${data.sectionAssetDirective}`
           : "";
-      const isDraftingLastSection =
-        data.operation === "section" &&
-        data.outline.length >= 2 &&
-        data.priorSections.length >= data.outline.length - 1;
       const effectiveSiteDnaSummary =
         data.siteEditorialDnaSummary && data.operation === "section" && !isDraftingLastSection
           ? data.siteEditorialDnaSummary
               .split("\n")
-              .filter((line) => !/^\s*-\s*(?:Closing CTA Link|Observed Real Site CTAs)/i.test(line))
+              .filter(
+                (line) =>
+                  !/^\s*-\s*(?:Closing CTA Link|Observed Real Site CTAs|Verified downloadable assets)/i.test(
+                    line,
+                  ),
+              )
               .join("\n")
           : data.siteEditorialDnaSummary;
       const voiceHint = [

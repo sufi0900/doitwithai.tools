@@ -35,6 +35,7 @@ import {
   classifyInternalPageType,
   cleanNaturalTitle,
   discoverBalancedSitemapLinks,
+  selectTopicRelevantSitemapLinks,
 } from "./internal-linking-engine";
 import { parseBrief, parseBriefDirectives } from "./model";
 import {
@@ -490,9 +491,19 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                       BrandVoiceProfile,
                       SiteEditorialDna
                     >(targetSite, deps.kv);
-                if (cached && cached.links.length > 0 && cached.siteEditorialDna) {
+                if (cached && ((cached.fullInventory && cached.fullInventory.length > 0) || cached.links.length > 0) && cached.siteEditorialDna) {
                   cacheHit = true;
-                  links = cached.links;
+                  // Freshly score the FULL cached domain inventory against THIS article's exact topic & keyword
+                  // (0 extra HTTP requests, 0 LLM tokens — eliminates cross-article frozen-link bias!)
+                  const inventorySource =
+                    cached.fullInventory && cached.fullInventory.length > 0
+                      ? cached.fullInventory
+                      : cached.links;
+                  links = selectTopicRelevantSitemapLinks(inventorySource, {
+                    topic,
+                    keyword: focusKw,
+                    maxResults: 48,
+                  });
                   origin = cached.origin;
                   let dna = cached.siteEditorialDna;
                   // Lightweight one-time lazy backfill for already-connected sites missing primaryCtaUrl
@@ -529,16 +540,22 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                   return;
                 }
                 // Phase 1 Universal Balanced Discovery: reads sitemap / sitemapindex across ALL
-                // page types (blogs, guides, pillars, services, tools) without the legacy >=25 skip.
+                // page types (blogs, guides, pillars, services, tools) and caches fullInventory.
                 const balanced = await discoverBalancedSitemapLinks({
                   rawSiteUrl: targetSite,
                   topic,
                   keyword: focusKw,
                   signal: stepSignal,
                   fetcher,
-                  maxResults: 36,
-                }).catch(() => ({ links: [] as ResearchLinkItem[], warnings: [] as string[], origin: undefined }));
+                  maxResults: 48,
+                }).catch(() => ({
+                  links: [] as ResearchLinkItem[],
+                  fullInventory: [] as Array<{ url: string; title: string; pageType?: string }>,
+                  warnings: [] as string[],
+                  origin: undefined,
+                }));
 
+                let fullInventory = balanced.fullInventory;
                 if (balanced.links.length > 0) {
                   links = balanced.links;
                   origin = balanced.origin;
@@ -552,6 +569,11 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                     fetcher,
                   ).catch(() => ({ links: [], warnings: ["Site crawl skipped"], origin: undefined }));
                   links = scanned.links;
+                  fullInventory = scanned.links.map((l) => ({
+                    url: l.url,
+                    title: l.title,
+                    pageType: classifyInternalPageType(l.url, l.title, l.snippet || ""),
+                  }));
                   origin = scanned.origin;
                   warnings = [...warnings, ...scanned.warnings];
                 }
@@ -573,6 +595,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                     {
                       origin,
                       links,
+                      fullInventory,
                       warnings,
                       ...(siteEditorialDna ? { siteEditorialDna } : {}),
                       cachedAt: new Date().toISOString(),

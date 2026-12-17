@@ -155,26 +155,152 @@ export function extractSiteWideStopwords(
 export function placementRuleForPageType(pageType: InternalPageType): string {
   switch (pageType) {
     case "homepage":
-      return "Brand mention or intro/conclusion CTA ONLY (e.g. brand name or 'explore the full platform'). NEVER paste a homepage H1/tagline mid-sentence.";
+      return "Brand mention or intro/conclusion CTA ONLY (e.g. brand name). NEVER paste a homepage H1/tagline mid-sentence.";
     case "tool_app":
-      return "Link ONLY when the sentence invites the reader to run, check, audit, or calculate something. Vary phrasing — never repeat 'using this tool'.";
+      return "Weave into an action clause explaining what the reader can check, calculate, or audit. Paraphrase in lowercase prose — NEVER copy-paste the exact Title-Case tool name or write 'Use the [Tool Name]'.";
     case "blog_guide":
     case "pillar_hub":
-      return "Link naturally on a 2–6 word conceptual phrase (lowercase mid-sentence unless proper noun) where deeper explanation or a prerequisite helps the reader.";
+      return "Link naturally on a 2–7 word lowercase conceptual phrase describing what the reader will learn next — NEVER paste the page's exact headline verbatim.";
     case "service_product":
-      return "Link ONLY where commercial, implementation, or solution-evaluation intent naturally arises.";
+      return "Link ONLY where commercial, implementation, or solution-evaluation intent naturally arises, using a natural contextual phrase.";
     case "news_update":
       return "Link ONLY for timely/recent context where this update directly supports a claim.";
     default:
-      return "Link only if genuinely helpful to the reader's next step.";
+      return "Link only if genuinely helpful to the reader's next step, using a sentence-native descriptive phrase.";
   }
+}
+
+export interface CompactSitemapInventoryItem {
+  url: string;
+  title: string;
+  pageType?: InternalPageType;
+}
+
+/**
+ * Pure, <2ms per-article selector over a full cached site inventory (0 HTTP requests, 0 LLM tokens).
+ * Scores EVERY URL in the cached site inventory freshly against the current article's topic & keyword
+ * with dynamic site-wide stopword suppression and balanced page-type quotas so consecutive articles
+ * on the same website never inherit a previous article's frozen 36-link subset.
+ */
+export function selectTopicRelevantSitemapLinks(
+  inventory: ReadonlyArray<{ url: string; title?: string; pageType?: string; snippet?: string }>,
+  params: {
+    topic: string;
+    keyword: string;
+    maxResults?: number;
+  },
+): ResearchLinkItem[] {
+  const { topic, keyword, maxResults = 48 } = params;
+  if (!inventory.length) return [];
+
+  const siteStopWords = extractSiteWideStopwords(
+    inventory.map((item) => ({ url: item.url, title: item.title })),
+  );
+  const queryTokens = new Set(tokenize(`${topic} ${keyword}`, siteStopWords));
+  const byType = new Map<InternalPageType, ResearchLinkItem[]>();
+  const deduped = new Set<string>();
+
+  for (const raw of inventory) {
+    let u: URL;
+    try {
+      u = new URL(raw.url);
+    } catch {
+      continue;
+    }
+    const normKey = `${u.origin.toLowerCase()}${u.pathname.replace(/\/+$/, "") || "/"}`;
+    if (deduped.has(normKey)) continue;
+    deduped.add(normKey);
+
+    const pageType =
+      (raw.pageType as InternalPageType | undefined) ||
+      classifyInternalPageType(u.href, raw.title || "", raw.snippet || "");
+    if (pageType === "utility") continue;
+
+    const rawTitle = (raw.title || "").trim() || titleFromSlug(u.href);
+    const cleanTitle = cleanNaturalTitle(u.href, rawTitle, pageType);
+    const urlTokens = new Set(tokenize(`${u.pathname} ${cleanTitle}`, siteStopWords));
+
+    let overlap = 0;
+    for (const tok of urlTokens) {
+      if (queryTokens.has(tok)) overlap += 3;
+    }
+
+    const item: ResearchLinkItem = {
+      url: u.href,
+      title: cleanTitle,
+      anchorText: cleanTitle.toLowerCase(),
+      snippet: raw.snippet?.trim() || `[${pageType.replace("_", " ")}] ${cleanTitle}`,
+      sourceKind: "internal",
+      relevanceScore:
+        overlap +
+        (pageType === "blog_guide" || pageType === "pillar_hub" ? 2 : 0),
+    };
+
+    const list = byType.get(pageType) || [];
+    list.push(item);
+    byType.set(pageType, list);
+  }
+
+  for (const list of byType.values()) {
+    list.sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
+  }
+
+  const bucketOrder: InternalPageType[] = [
+    "blog_guide",
+    "pillar_hub",
+    "tool_app",
+    "service_product",
+    "news_update",
+    "category_index",
+    "homepage",
+  ];
+
+  const quotas: Record<InternalPageType, number> = {
+    blog_guide: Math.ceil(maxResults * 0.45),
+    pillar_hub: Math.ceil(maxResults * 0.15),
+    tool_app: Math.ceil(maxResults * 0.25),
+    service_product: Math.ceil(maxResults * 0.1),
+    news_update: 4,
+    category_index: 3,
+    homepage: 1,
+    utility: 0,
+  };
+
+  const selected: ResearchLinkItem[] = [];
+  const seen = new Set<string>();
+  for (const type of bucketOrder) {
+    const bucket = byType.get(type) || [];
+    let taken = 0;
+    for (const item of bucket) {
+      if (taken >= quotas[type] || selected.length >= maxResults) break;
+      if (seen.has(item.url)) continue;
+      seen.add(item.url);
+      selected.push(item);
+      taken++;
+    }
+  }
+
+  if (selected.length < maxResults) {
+    const leftovers = bucketOrder
+      .filter((t) => t !== "homepage")
+      .flatMap((t) => byType.get(t) || [])
+      .filter((item) => !seen.has(item.url))
+      .sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
+    for (const item of leftovers) {
+      if (selected.length >= maxResults) break;
+      seen.add(item.url);
+      selected.push(item);
+    }
+  }
+
+  return selected;
 }
 
 /**
  * Discovers a balanced, multi-prefix sample of canonical URLs from a website's sitemap
  * (including recursive <sitemapindex> child sitemaps) so blogs, guides, hubs, services,
- * and tools are all fairly represented — fixing the legacy bug where a 25-item catalog
- * skipped sitemap.xml entirely or truncated after the first 120 /tools/* URLs.
+ * and tools are all fairly represented. Also returns a compact `fullInventory` (up to 400 URLs)
+ * for domain-level KV caching so subsequent articles score freshly against the whole site.
  */
 export async function discoverBalancedSitemapLinks(params: {
   rawSiteUrl: string;
@@ -183,10 +309,15 @@ export async function discoverBalancedSitemapLinks(params: {
   signal?: AbortSignal;
   fetcher?: typeof fetchPublic;
   maxResults?: number;
-}): Promise<{ links: ResearchLinkItem[]; warnings: string[]; origin?: string }> {
-  const { rawSiteUrl, topic, keyword, signal, fetcher = fetchPublic, maxResults = 36 } = params;
+}): Promise<{
+  links: ResearchLinkItem[];
+  fullInventory: CompactSitemapInventoryItem[];
+  warnings: string[];
+  origin?: string;
+}> {
+  const { rawSiteUrl, topic, keyword, signal, fetcher = fetchPublic, maxResults = 48 } = params;
   const trimmed = rawSiteUrl.trim().replace(/[.,;:'")\]}>]+$/, "");
-  if (!trimmed) return { links: [], warnings: [] };
+  if (!trimmed) return { links: [], fullInventory: [], warnings: [] };
 
   let originUrl: URL;
   try {
@@ -194,6 +325,7 @@ export async function discoverBalancedSitemapLinks(params: {
   } catch (err) {
     return {
       links: [],
+      fullInventory: [],
       warnings: [err instanceof Error ? err.message : "Invalid website URL."],
     };
   }
@@ -250,10 +382,9 @@ export async function discoverBalancedSitemapLinks(params: {
     if (discoveredUrls.size > 0) break;
   }
 
-  // 2. Bucket URLs by universal pageType so blogs/guides/pillars/services are NEVER crowded out by tools
-  const queryTokens = new Set(tokenize(`${topic} ${keyword}`));
-  const byType = new Map<InternalPageType, ResearchLinkItem[]>();
-
+  // 2. Build a compact, balanced full site inventory (up to 400 URLs across all page types)
+  const rawByType = new Map<InternalPageType, CompactSitemapInventoryItem[]>();
+  const seenNorm = new Set<string>();
   for (const loc of discoveredUrls) {
     let u: URL;
     try {
@@ -262,37 +393,22 @@ export async function discoverBalancedSitemapLinks(params: {
       continue;
     }
     if (!sameHost(u)) continue;
+    const normKey = `${u.origin.toLowerCase()}${u.pathname.replace(/\/+$/, "") || "/"}`;
+    if (seenNorm.has(normKey)) continue;
+    seenNorm.add(normKey);
+
     const pageType = classifyInternalPageType(u.href);
     if (pageType === "utility") continue;
 
     const rawTitle = titleFromSlug(u.href);
     const cleanTitle = cleanNaturalTitle(u.href, rawTitle, pageType);
-    const urlTokens = tokenize(`${u.pathname} ${cleanTitle}`);
-    let overlap = 0;
-    for (const tok of urlTokens) {
-      if (queryTokens.has(tok)) overlap += 2;
-    }
-
-    const item: ResearchLinkItem = {
-      url: u.href,
-      title: cleanTitle,
-      anchorText: cleanTitle.toLowerCase(),
-      snippet: `[${pageType.replace("_", " ")}] ${cleanTitle}`,
-      sourceKind: "internal",
-      relevanceScore: overlap + (pageType === "blog_guide" || pageType === "pillar_hub" ? 1 : 0),
-    };
-
-    const list = byType.get(pageType) || [];
-    list.push(item);
-    byType.set(pageType, list);
+    const list = rawByType.get(pageType) || [];
+    list.push({ url: u.href, title: cleanTitle, pageType });
+    rawByType.set(pageType, list);
   }
 
-  // Sort each pageType bucket by topical relevance, then interleave round-robin
-  for (const list of byType.values()) {
-    list.sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
-  }
-
-  const bucketOrder: InternalPageType[] = [
+  const fullInventory: CompactSitemapInventoryItem[] = [];
+  const invBuckets: InternalPageType[] = [
     "blog_guide",
     "pillar_hub",
     "tool_app",
@@ -301,48 +417,30 @@ export async function discoverBalancedSitemapLinks(params: {
     "category_index",
     "homepage",
   ];
-
-  // Reserve balanced quotas per type (at most 1 homepage, generous blog/guide + tool mix)
-  const quotas: Record<InternalPageType, number> = {
-    blog_guide: Math.ceil(maxResults * 0.45),
-    pillar_hub: Math.ceil(maxResults * 0.15),
-    tool_app: Math.ceil(maxResults * 0.25),
-    service_product: Math.ceil(maxResults * 0.1),
-    news_update: 4,
-    category_index: 3,
-    homepage: 1,
-    utility: 0,
-  };
-
-  const selected: ResearchLinkItem[] = [];
-  const seen = new Set<string>();
-  for (const type of bucketOrder) {
-    const bucket = byType.get(type) || [];
-    let taken = 0;
-    for (const item of bucket) {
-      if (taken >= quotas[type] || selected.length >= maxResults) break;
-      if (seen.has(item.url)) continue;
-      seen.add(item.url);
-      selected.push(item);
-      taken++;
+  const maxInv = 400;
+  // Interleave buckets fairly so a 200-tool site still caches all its blogs/guides and vice-versa
+  let round = 0;
+  let addedInRound = true;
+  while (fullInventory.length < maxInv && addedInRound) {
+    addedInRound = false;
+    for (const type of invBuckets) {
+      const bucket = rawByType.get(type);
+      if (bucket && round < bucket.length) {
+        fullInventory.push(bucket[round]!);
+        addedInRound = true;
+        if (fullInventory.length >= maxInv) break;
+      }
     }
+    round++;
   }
 
-  // Fill any remaining slots with highest-relevance remaining candidates (excluding utility/homepage)
-  if (selected.length < maxResults) {
-    const leftovers = bucketOrder
-      .filter((t) => t !== "homepage")
-      .flatMap((t) => byType.get(t) || [])
-      .filter((item) => !seen.has(item.url))
-      .sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
-    for (const item of leftovers) {
-      if (selected.length >= maxResults) break;
-      seen.add(item.url);
-      selected.push(item);
-    }
-  }
+  const selected = selectTopicRelevantSitemapLinks(fullInventory, {
+    topic,
+    keyword,
+    maxResults,
+  });
 
-  return { links: selected, warnings, origin: originUrl.origin };
+  return { links: selected, fullInventory, warnings, origin: originUrl.origin };
 }
 
 /**
@@ -510,11 +608,34 @@ export function rankUniversalSectionLinks(params: {
     });
   }
 
-  return scored.sort((a, b) => b.score - a.score).slice(0, maxInternal);
+  // Select up to `maxInternal` while preserving page-type diversity (never let one pageType monopolize all slots when others clear the relevance floor)
+  const sorted = scored.sort((a, b) => b.score - a.score);
+  if (sorted.length <= maxInternal) return sorted;
+
+  const picked: ClassifiedInternalCandidate[] = [];
+  const pickedUrls = new Set<string>();
+  const pickedTypeCounts = new Map<InternalPageType, number>();
+  const maxPerType = Math.max(2, Math.ceil(maxInternal * 0.6));
+
+  for (const cand of sorted) {
+    if (picked.length >= maxInternal) break;
+    const count = pickedTypeCounts.get(cand.pageType) || 0;
+    if (count >= maxPerType) continue;
+    picked.push(cand);
+    pickedUrls.add(cand.url);
+    pickedTypeCounts.set(cand.pageType, count + 1);
+  }
+  for (const cand of sorted) {
+    if (picked.length >= maxInternal) break;
+    if (pickedUrls.has(cand.url)) continue;
+    picked.push(cand);
+    pickedUrls.add(cand.url);
+  }
+  return picked;
 }
 
 /**
- * Builds the 2027 Natural Anchor & Anti-Repetition Contract injected into section drafting.
+ * Builds the 2027 Natural Anchor & Anti-Repetition Contract for section drafting.
  */
 export function buildNaturalInternalLinkDirective(
   ranked: ClassifiedInternalCandidate[],
@@ -525,23 +646,24 @@ export function buildNaturalInternalLinkDirective(
 
   const lines = ranked.map(
     (item) =>
-      `- [${item.pageType}] ${item.cleanTitle} (${item.url}) — ${item.placementRule}`,
+      `- (${item.pageType}) ${item.url} | Subject: ${item.cleanTitle.toLowerCase()} — ${item.placementRule}`,
   );
 
   return [
-    "2027 NATURAL INTERNAL LINKING RULES (STRICT):",
-    "1. Write the surrounding sentence FIRST, then anchor a natural 2–6 word descriptive phrase that fits grammatically (lowercase mid-sentence unless a proper noun).",
-    "2. NEVER paste a raw H1 heading, meta title, or homepage marketing tagline as anchor text (e.g. never write 'Practitioners can [Put AI to work on your SEO...]').",
-    "3. NEVER repeat 'using this tool', 'using our...', or 'check out our...' across sections — vary naturally (task verbs, conceptual phrases, or parenthetical references).",
-    "4. Link at most ONCE in this section, ONLY if the destination genuinely helps the reader's next step; 0 links is better than 1 forced link.",
-    "Eligible verified destinations for this section:",
+    "INDEPENDENT EDITORIAL INTERNAL LINKING RULES (STRICT):",
+    "1. Choose independently: pick AT MOST 1 verified destination below ONLY where it genuinely deepens the reader's next step in this exact paragraph — 0 links is better than a forced link.",
+    "2. Paraphrase the anchor to fit your sentence: write the explanatory sentence first, then hyperlink a natural, lowercase 2–7 word descriptive phrase naming the concept or task. NEVER copy-paste a page's exact Title-Case headline/tool name as anchor text.",
+    "3. Ban formulaic link templates: NEVER write 'Use the [Page/Tool Title] to...', 'Pair this with [Tool Title]', 'Tools like the [Tool Title]', 'using this tool', or 'check out our...'. Vary sentence structure organically.",
+    "4. Never drop promotional download packs or site-wide CTAs mid-article; keep body links strictly contextual.",
+    "Verified internal options for this section:",
     ...lines,
   ].join("\n");
 }
 
 /**
  * Enhances a `/generate` section payload inside `background-writer-do.ts` with
- * universal page-type reranking, sanitized natural titles, and the anti-repetition contract.
+ * universal page-type reranking and sanitized natural titles while preserving
+ * `sectionAssetDirective` intact (never truncating linking rules to 640 chars).
  */
 export function enhanceSectionLinkingPayload(payload: Record<string, unknown>): void {
   if (payload.operation !== "section") return;
@@ -566,6 +688,17 @@ export function enhanceSectionLinkingPayload(payload: Record<string, unknown>): 
   const priorAnchorsUsed = priorSections.flatMap((ps) => ps.anchorsUsed || []);
   const outline = Array.isArray(payload.outline) ? payload.outline : [];
 
+  // Preserve verified truthfulness metadata (`capabilities` / `nonCapabilities`) per URL
+  const metaByUrl = new Map<string, { capabilities?: string; nonCapabilities?: string }>();
+  for (const l of verifiedLinks) {
+    if (l.kind === "internal" && (l.capabilities || l.nonCapabilities)) {
+      metaByUrl.set(l.url, {
+        capabilities: l.capabilities,
+        nonCapabilities: l.nonCapabilities,
+      });
+    }
+  }
+
   const rankedInternal = rankUniversalSectionLinks({
     sectionHeading: section.heading,
     subheadings: section.subheadings || [],
@@ -575,25 +708,22 @@ export function enhanceSectionLinkingPayload(payload: Record<string, unknown>): 
     candidates: verifiedLinks,
     priorLinksInserted,
     priorAnchorsUsed,
-    maxInternal: 2,
+    maxInternal: 5,
   });
 
   const externalOnly = verifiedLinks.filter((l) => l.kind === "external");
   payload.verifiedLinks = [
-    ...rankedInternal.map((r) => ({
-      url: r.url,
-      title: r.cleanTitle,
-      kind: "internal" as const,
-      snippet: `[${r.pageType}] ${r.placementRule}${r.snippet ? ` — ${r.snippet.slice(0, 120)}` : ""}`,
-    })),
+    ...rankedInternal.map((r) => {
+      const guard = metaByUrl.get(r.url);
+      return {
+        url: r.url,
+        title: r.cleanTitle,
+        kind: "internal" as const,
+        snippet: `[${r.pageType}] ${r.placementRule}${r.snippet ? ` — ${r.snippet.slice(0, 120)}` : ""}`,
+        ...(guard?.capabilities ? { capabilities: guard.capabilities } : {}),
+        ...(guard?.nonCapabilities ? { nonCapabilities: guard.nonCapabilities } : {}),
+      };
+    }),
     ...externalOnly,
   ];
-
-  const linkDirective = buildNaturalInternalLinkDirective(rankedInternal);
-  const existingDirective =
-    typeof payload.sectionAssetDirective === "string" ? payload.sectionAssetDirective.trim() : "";
-  payload.sectionAssetDirective = [existingDirective, linkDirective]
-    .filter(Boolean)
-    .join("\n\n")
-    .slice(0, 640);
 }

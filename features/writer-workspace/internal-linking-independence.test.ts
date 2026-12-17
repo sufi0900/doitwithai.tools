@@ -1,0 +1,245 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  enhanceSectionLinkingPayload,
+  selectTopicRelevantSitemapLinks,
+} from "./internal-linking-engine";
+import {
+  buildSectionInternalLinkHint,
+  formatInternalLinkCandidateForPrompt,
+} from "./generation.server";
+import { matchSectionLinksByCapability } from "./niche-policies";
+import { bindStudioWriterWebsite } from "./studio-website";
+import { blankProject } from "./model";
+import type { ConnectedStudioSite } from "@/lib/studio/types";
+
+test("selectTopicRelevantSitemapLinks scores full cached inventory freshly per article topic (0 extra HTTP)", () => {
+  const fullSiteInventory = [
+    { url: "https://doitwithai.tools/blog/technical-seo-crawl-budget-guide", title: "Technical SEO Crawl Budget Guide", pageType: "blog_guide" },
+    { url: "https://doitwithai.tools/blog/structured-data-schema-validation-checklist", title: "Structured Data Schema Validation Checklist", pageType: "blog_guide" },
+    { url: "https://doitwithai.tools/blog/core-web-vitals-lcp-cls-optimization", title: "Core Web Vitals LCP CLS Optimization", pageType: "blog_guide" },
+    { url: "https://doitwithai.tools/blog/youtube-shorts-retention-hooks", title: "YouTube Shorts Retention Hooks", pageType: "blog_guide" },
+    { url: "https://doitwithai.tools/blog/email-newsletter-deliverability-playbook", title: "Email Newsletter Deliverability Playbook", pageType: "blog_guide" },
+    { url: "https://doitwithai.tools/tools/gsc-striking-distance-finder", title: "GSC Striking Distance & Opportunity Finder", pageType: "tool_app" },
+    { url: "https://doitwithai.tools/tools/schema-markup-generator", title: "Schema Markup & JSON-LD Generator", pageType: "tool_app" },
+    { url: "https://doitwithai.tools/tools/short-form-video-script-generator", title: "Short-Form Video Script Generator", pageType: "tool_app" },
+  ];
+
+  const auditLinks = selectTopicRelevantSitemapLinks(fullSiteInventory, {
+    topic: "Technical SEO Crawl Budget and Schema Validation",
+    keyword: "crawl budget schema validation",
+    maxResults: 3,
+  });
+
+  const videoLinks = selectTopicRelevantSitemapLinks(fullSiteInventory, {
+    topic: "YouTube Shorts Retention Hooks and Short-Form Video Scripts",
+    keyword: "youtube shorts retention hooks",
+    maxResults: 3,
+  });
+
+  assert.ok(
+    auditLinks.some((l) => l.url.includes("crawl-budget") || l.url.includes("schema-validation")),
+    "Technical SEO article should freshly pick technical SEO pages from full inventory",
+  );
+  assert.ok(
+    videoLinks.some((l) => l.url.includes("youtube-shorts-retention-hooks")),
+    "Video article should freshly pick video pages from the SAME cached inventory",
+  );
+  assert.notEqual(
+    auditLinks[0]?.url,
+    videoLinks[0]?.url,
+    "Different article topics on the same domain must independently pick different top internal links",
+  );
+});
+
+test("matchSectionLinksByCapability gives blog guides fair scoring against cataloged tools (no tool monopoly)", () => {
+  const internalPool = [
+    {
+      url: "https://doitwithai.tools/tools/gsc-striking-distance-finder",
+      title: "GSC Striking Distance & Opportunity Finder",
+      anchorText: "gsc striking distance finder",
+      snippet: "[tool app] GSC Striking Distance & Opportunity Finder",
+      sourceKind: "internal" as const,
+    },
+    {
+      url: "https://doitwithai.tools/tools/keyword-cannibalization-finder",
+      title: "Keyword Cannibalization Finder",
+      anchorText: "keyword cannibalization finder",
+      snippet: "[tool app] Keyword Cannibalization Finder",
+      sourceKind: "internal" as const,
+    },
+    {
+      url: "https://doitwithai.tools/blog/diagnosing-gsc-ctr-drops-from-ai-overviews",
+      title: "Diagnosing GSC CTR Drops From AI Overviews",
+      anchorText: "diagnosing gsc ctr drops from ai overviews",
+      snippet: "Step-by-step guide to measuring click-through rate drops caused by AI Overviews in Google Search Console.",
+      sourceKind: "internal" as const,
+    },
+    {
+      url: "https://doitwithai.tools/blog/improving-organic-ctr-title-meta-rewrites",
+      title: "Improving Organic CTR With Title and Meta Rewrites",
+      anchorText: "improving organic ctr with title and meta rewrites",
+      snippet: "Practical title tag and meta description experiments for recovering lost search clicks.",
+      sourceKind: "internal" as const,
+    },
+  ];
+
+  const matched = matchSectionLinksByCapability({
+    sectionHeading: "Diagnosing CTR Drops From AI Overviews in GSC",
+    subheadings: ["Measuring Organic CTR Erosion", "Rewriting Title and Meta Snippets"],
+    topicText: "AI workflow for diagnosing low CTR in Google Search Console",
+    internalPool,
+    externalPool: [],
+    usedInternalUrls: new Set(),
+    usedExternalUrls: new Set(),
+  });
+
+  const internalMatched = matched.filter((m) => m.kind === "internal");
+  assert.ok(
+    internalMatched.some((m) => m.url.includes("/blog/diagnosing-gsc-ctr-drops")),
+    "Directly relevant blog guide must appear in matched candidates alongside tools",
+  );
+  assert.equal(
+    internalMatched[0]?.url,
+    "https://doitwithai.tools/blog/diagnosing-gsc-ctr-drops-from-ai-overviews",
+    "Directly relevant blog guide must outrank loosely matched catalog tools",
+  );
+});
+
+test("enhanceSectionLinkingPayload provides diverse multi-option menu without truncating sectionAssetDirective", () => {
+  const originalDirective =
+    "Include concrete exact input schemas or copyable inline templates/prompts where genuinely useful (CSV audit schema with Impressions, Clicks, CTR, Position).";
+  const payload: Record<string, unknown> = {
+    operation: "section",
+    keyword: "ai seo audit workflow",
+    outline: [{ heading: "A" }, { heading: "B" }, { heading: "C" }, { heading: "D" }],
+    section: {
+      heading: "Technical SEO Audit and Crawl Budget Checks",
+      subheadings: ["Index Coverage Analysis", "Structured Data Schema Checks"],
+    },
+    priorSections: [],
+    sectionAssetDirective: originalDirective,
+    verifiedLinks: [
+      {
+        url: "https://doitwithai.tools/blog/technical-seo-crawl-budget-checklist",
+        title: "Technical SEO Crawl Budget Checklist",
+        kind: "internal",
+        snippet: "Audit index coverage, crawl budget, and redirect chains systematically.",
+      },
+      {
+        url: "https://doitwithai.tools/blog/structured-data-schema-validation-guide",
+        title: "Structured Data Schema Validation Guide",
+        kind: "internal",
+        snippet: "Validate JSON-LD schema types and rich result eligibility.",
+      },
+      {
+        url: "https://doitwithai.tools/tools/schema-markup-generator",
+        title: "Schema Markup & JSON-LD Generator",
+        kind: "internal",
+        snippet: "Generate and validate JSON-LD structured data templates.",
+        capabilities: "Generates schema JSON-LD",
+        nonCapabilities: "Does not crawl server logs",
+      },
+      {
+        url: "https://doitwithai.tools/tools/on-page-ai-seo-analyzer",
+        title: "On-Page AI SEO Analyzer",
+        kind: "internal",
+        snippet: "Audit technical headings, indexability metadata, and page focus.",
+      },
+    ],
+  };
+
+  enhanceSectionLinkingPayload(payload);
+
+  assert.equal(
+    payload.sectionAssetDirective,
+    originalDirective,
+    "sectionAssetDirective must remain intact and never be truncated by appended linking directives",
+  );
+  const links = payload.verifiedLinks as Array<{ url: string; capabilities?: string }>;
+  assert.ok(links.length >= 3, "LLM should receive a curated multi-option menu (up to 5) for independent choice");
+  const schemaTool = links.find((l) => l.url.includes("schema-markup-generator"));
+  assert.equal(
+    schemaTool?.capabilities,
+    "Generates schema JSON-LD",
+    "Truthfulness capabilities metadata must be preserved across reranking",
+  );
+});
+
+test("buildSectionInternalLinkHint formats conceptual lowercase subjects, bans verbatim Title-Case copying, and blocks promo zips mid-body", () => {
+  const line = formatInternalLinkCandidateForPrompt({
+    url: "https://doitwithai.tools/tools/gsc-striking-distance-finder",
+    title: "GSC Striking Distance & Opportunity Finder",
+    snippet: "[tool app] Prioritize high-impression queries sitting outside the top positions",
+  });
+
+  assert.equal(
+    line.includes("GSC Striking Distance & Opportunity Finder"),
+    false,
+    "Prompt line should present lowercase conceptual subject/purpose rather than copy-pasteable Title-Case label",
+  );
+  assert.ok(line.includes("Subject/purpose: gsc striking distance & opportunity finder"));
+
+  const hint = buildSectionInternalLinkHint({
+    internalCandidates: [
+      {
+        url: "https://doitwithai.tools/tools/gsc-striking-distance-finder",
+        title: "GSC Striking Distance & Opportunity Finder",
+      },
+      {
+        url: "https://doitwithai.tools/downloads/90-tools-pack.zip",
+        title: "Download & Embed 90+ Tools (.ZIP)",
+      },
+    ],
+    priorAnchorsUsed: ["spot pages ranking just outside the top three"],
+    isDraftingLastSection: false,
+  });
+
+  assert.equal(hint.includes("90-tools-pack.zip"), false, "Promo download .zip URL must be blocked mid-body");
+  assert.ok(hint.includes("NEVER copy-paste a destination's exact Title-Case headline/tool name"));
+  assert.ok(hint.includes("spot pages ranking just outside the top three"));
+});
+
+test("bindStudioWriterWebsite ranks sitemap URLs freshly for the current article instead of static first-24 order", () => {
+  const fillerUrls = Array.from({ length: 30 }, (_, idx) => ({
+    url: `https://example.com/blog/unrelated-topic-${idx + 1}`,
+    title: `Unrelated Topic ${idx + 1}`,
+  }));
+  const targetUrl = {
+    url: "https://example.com/blog/gsc-ctr-recovery-playbook",
+    title: "GSC CTR Recovery Playbook",
+  };
+
+  const now = new Date().toISOString();
+  const site: ConnectedStudioSite = {
+    id: "site-1",
+    url: "https://example.com",
+    name: "Example SEO",
+    niche: "SEO & Content Marketing",
+    audience: "SEO practitioners",
+    primaryGoal: "Grow organic search traffic",
+    brandColorHex: "#4F6BFF",
+    sourceType: "external-url",
+    sitemapUrls: [...fillerUrls, targetUrl],
+    auditSnapshot: null,
+    createdAtIso: now,
+    updatedAtIso: now,
+  };
+
+  const base = blankProject();
+  const project = {
+    ...base,
+    projectTitle: "Diagnosing Low CTR in GSC",
+    keywordCluster: {
+      ...base.keywordCluster,
+      primaryKeyword: "gsc ctr recovery",
+    },
+  };
+
+  const bound = bindStudioWriterWebsite(project, site);
+  assert.equal(
+    bound.internalLinks[0]?.targetUrl,
+    "https://example.com/blog/gsc-ctr-recovery-playbook",
+    "Topic-matching URL at index 30 in sitemap must rank first instead of being dropped by a static 24-link slice",
+  );
+});

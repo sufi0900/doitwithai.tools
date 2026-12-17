@@ -158,9 +158,17 @@ export async function markModelCooldown(
  * 2. Public Domain Link & Brand Voice Cache (6h TTL)
  * ========================================================================== */
 
+export interface CachedSiteInventoryItem {
+  url: string;
+  title: string;
+  pageType?: string;
+}
+
 export interface CachedDomainResearch<TLink = unknown, TVoice = unknown, TDna = unknown> {
   origin: string;
   links: TLink[];
+  /** Full balanced domain URL inventory (up to 400 URLs) so every new article scores freshly without re-fetching sitemap.xml */
+  fullInventory?: CachedSiteInventoryItem[];
   warnings: string[];
   brandVoice?: TVoice;
   siteEditorialDna?: TDna;
@@ -188,7 +196,7 @@ export async function getCachedDomainResearch<
 ): Promise<CachedDomainResearch<TLink, TVoice, TDna> | null> {
   const origin = normalizeOriginKey(rawSiteUrl);
   if (!origin) return null;
-  const key = `writer:cache:domain:v2:${sha256Short(origin)}`;
+  const key = `writer:cache:domain:v3:${sha256Short(origin)}`;
   return kvGetJson<CachedDomainResearch<TLink, TVoice, TDna>>(key, explicitKv);
 }
 
@@ -203,7 +211,7 @@ export async function setCachedDomainResearch<
 ): Promise<void> {
   const origin = normalizeOriginKey(rawSiteUrl);
   if (!origin) return;
-  const key = `writer:cache:domain:v2:${sha256Short(origin)}`;
+  const key = `writer:cache:domain:v3:${sha256Short(origin)}`;
   await kvPutJson(key, payload, 21_600, explicitKv);
 }
 

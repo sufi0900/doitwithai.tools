@@ -78,7 +78,7 @@ export function generationContext(p: Project) {
   }
   const scoped = w.studioWebsite;
   const inScope = (url: string) => !scoped || writerSiteContains(scoped.url, url);
-  const internalFromProject = (p.internalLinks || []).filter((l) => inScope(l.targetUrl)).slice(0, 6).map((l) => ({
+  const internalFromProject = (p.internalLinks || []).filter((l) => inScope(l.targetUrl)).slice(0, 12).map((l) => ({
     url: l.targetUrl,
     title: l.targetTitle || l.anchorText,
     kind: "internal" as const,
@@ -86,14 +86,17 @@ export function generationContext(p: Project) {
       ? { snippet: linkMetaByUrl.get(l.targetUrl)!.slice(0, 220) }
       : {}),
   }));
-  const internalFromResearch = (research?.internalLinks || []).filter((l) => inScope(l.url)).slice(0, 6).map((l) => ({
+  const internalFromResearch = (research?.internalLinks || []).filter((l) => inScope(l.url)).slice(0, 12).map((l) => ({
     url: l.url,
     title: l.title,
     kind: "internal" as const,
     ...(l.snippet ? { snippet: l.snippet.slice(0, 220) } : {}),
   }));
+  const mergedInternal = [...internalFromResearch, ...internalFromProject].filter(
+    (item, idx, arr) => arr.findIndex((o) => o.url === item.url) === idx,
+  ).slice(0, 12);
   const verifiedLinks = [
-    ...(internalFromProject.length ? internalFromProject : internalFromResearch),
+    ...mergedInternal,
     ...(research?.externalLinks || []).slice(0, 4).map((l) => ({
       url: l.url,
       title: l.title,
@@ -107,7 +110,7 @@ export function generationContext(p: Project) {
       title: (l.title || l.url).trim().slice(0, 290),
       ...(l.snippet ? { snippet: l.snippet.slice(0, 300) } : {}),
     }))
-    .slice(0, 12);
+    .slice(0, 16);
 
   const sampledBrandVoice = p.brandSiteUrl.trim()
     ? w.brandVoiceOverride?.voiceSummary ||

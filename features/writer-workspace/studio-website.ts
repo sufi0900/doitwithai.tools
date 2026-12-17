@@ -1,4 +1,5 @@
 import type { ConnectedStudioSite } from "@/lib/studio/types";
+import { classifyInternalPageType } from "./internal-link-rules";
 import { safeUrl, workspace } from "./model";
 import type { Project, StudioWriterWebsite } from "./types";
 
@@ -35,7 +36,7 @@ export function mergeStudioInternalLinks(
     if (seen.has(key.href)) return false;
     seen.add(key.href);
     return true;
-  }).slice(0, 24);
+  }).slice(0, 60);
 }
 
 export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioSite): Project {
@@ -92,16 +93,41 @@ export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioS
       (url && formerUrl && !writerSiteContains(url, formerUrl)),
   );
   const existing = project.internalLinks.filter((link) => !link.id?.startsWith("studio-sitemap-"));
+  const topicTokens = new Set(
+    `${project.keywordCluster?.primaryKeyword || ""} ${project.projectTitle || ""}`
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 3),
+  );
   const sitemap = isBrandProfile
     ? []
-    : (site.sitemapUrls || []).map(({ url: linkUrl, title }, index) => ({
-        id: "studio-sitemap-" + site.id + "-" + index,
-        targetUrl: linkUrl,
-        targetTitle: (title || linkUrl).slice(0, 280),
-        anchorText: (title || linkUrl).slice(0, 280),
-        category: "pillar-guide" as const,
-      }));
-  const internalLinks = url ? mergeStudioInternalLinks(url, sitemap, existing) : [];
+    : [...(site.sitemapUrls || [])]
+        .map(({ url: linkUrl, title }, index) => {
+          const pageType = classifyInternalPageType(linkUrl, title || "");
+          const hay = `${linkUrl} ${title || ""}`.toLowerCase();
+          let hits = 0;
+          for (const tok of topicTokens) {
+            if (hay.includes(tok)) hits += 2;
+          }
+          const editorialBoost = pageType === "blog_guide" || pageType === "pillar_hub" ? 1 : 0;
+          return {
+            index,
+            pageType,
+            score: hits + editorialBoost,
+            item: {
+              id: "studio-sitemap-" + site.id + "-" + index,
+              targetUrl: linkUrl,
+              targetTitle: (title || linkUrl).slice(0, 280),
+              anchorText: (title || linkUrl).slice(0, 280),
+              category: "pillar-guide" as const,
+            },
+          };
+        })
+        .filter((entry) => entry.pageType !== "utility")
+        .sort((a, b) => b.score - a.score || a.index - b.index)
+        .map((entry) => entry.item);
+  // Put topic-matched project links first, followed by freshly scored sitemap links (up to 60)
+  const internalLinks = url ? mergeStudioInternalLinks(url, existing, sitemap) : [];
   const brand = {
     ...state.brand,
     name: brandName,
