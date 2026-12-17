@@ -2798,5 +2798,165 @@
     "hubUrl": "/studio/technical",
     "toolName": "Schema Markup Generator",
     "toolHref": "/tools/schema-markup-generator"
+  },
+  {
+    "id": "studio-offpage-032",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Why 90-Day Review Recency & Service-Specific Customer Language Move Local Pack Rankings",
+    "prompt": "Explain why steady 90-day review recency, review velocity, and reviews that mention specific services and outcomes outweigh a large batch of old star-only ratings for both Google Map Pack and AI local recommendations—and design a natural, policy-safe weekly review request cadence for my business.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Google Review Link Generator",
+    "toolHref": "/tools/google-review-link-generator"
+  },
+  {
+    "id": "studio-offpage-033",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Write a Reactive PR / Newsjacking Expert Pitch That Answers 'Why Now?'",
+    "prompt": "Draft a crisp, 120-word reactive PR pitch template for my connected website to comment on breaking industry news—dropping robotic flattery, leading with a sharp data-backed or practitioner takeaway in line 1, and answering why the story matters right now for trade-press journalists.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Journalist Pitch Builder",
+    "toolHref": "/tools/journalist-pitch-builder"
+  },
+  {
+    "id": "studio-offpage-034",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Structure an Annual 'Industry Statistics & Benchmarks' Hub Writers Link To",
+    "prompt": "Outline an evergreen, annually updated 'Industry Statistics & Benchmarks' reference page for my connected website's niche—grouping verifiable stats by sub-topic, adding a transparent methodology note, and formatting quotable one-line takeaways that bloggers and journalists naturally cite.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Digital PR Linkable Asset Planner",
+    "toolHref": "/tools/digital-pr-linkable-asset-planner"
+  },
+  {
+    "id": "studio-offpage-035",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Audit My Backlink Anchor Text Distribution for Over-Optimization Risks",
+    "prompt": "Walk me through auditing my connected website's inbound anchor text profile across branded, naked URL, generic, partial-match, and exact-match commercial anchors—flagging risky over-optimization patterns and recommending safer target ratios for future outreach and PR.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Anchor Text Analyzer",
+    "toolHref": "/tools/anchor-text-analyzer"
+  },
+  {
+    "id": "studio-offpage-036",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Differentiate 5 Multi-City Local Service Pages Without Thin Doorway Duplication",
+    "prompt": "Build a strict content-differentiation blueprint for creating 5 separate city or neighborhood service pages for my business—specifying unique local proof points, regional pricing or regulatory factors, local FAQs, and completed project summaries so no page looks like a find-and-replace doorway swap.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Local SEO Service Page Planner",
+    "toolHref": "/tools/local-seo-service-page-planner"
+  },
+  {
+    "id": "studio-offpage-037",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Write Conversion-Focused Google Business Profile Service Items & Product Descriptions",
+    "prompt": "Draft concise 300-character custom Google Business Profile Service Item descriptions and a matching GBP Products showcase list tailored to my business—using natural customer search phrasing, clear pricing ranges or scope notes, and zero keyword stuffing.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Google Business Profile Auditor",
+    "toolHref": "/tools/google-business-profile-auditor"
+  },
+  {
+    "id": "studio-offpage-038",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Measure Real Digital PR ROI Beyond Backlink Counts (Mentions, Brand Search & AI Citations)",
+    "prompt": "Explain why judging Digital PR campaigns solely by raw referring-domain counts misses half the return—and give me a practical campaign scorecard tracking editorial links, unlinked brand mentions, trade-press syndication, branded search lift, and AI search citation growth.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Digital PR Linkable Asset Planner",
+    "toolHref": "/tools/digital-pr-linkable-asset-planner"
+  },
+  {
+    "id": "studio-offpage-039",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Pitch Niche Podcast Appearances & Co-Marketing Webinars for Authority Backlinks",
+    "prompt": "Write a concise, value-first podcast guesting and partner webinar pitch email on behalf of my connected website—proposing 3 specific, non-promotional episode topics tailored to the host's audience so the resulting show-notes page delivers a high-relevance editorial link and referral traffic.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Outreach Email Builder",
+    "toolHref": "/tools/outreach-email-builder"
+  },
+  {
+    "id": "studio-social-032",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "LinkedIn Interest-Graph Playbook: Optimize for Saves, Dwell Time & First-Hour Replies",
+    "prompt": "Explain how LinkedIn's interest-graph ranking prioritizes saves, dwell time, and substantive first-hour comment replies over raw follower count or daily posting—and outline a sustainable 3-to-4-post-per-week LinkedIn routine that builds 60-day topic authority for my connected brand.",
+    "hubUrl": "/studio/social",
+    "toolName": "LinkedIn Post Formatter",
+    "toolHref": "/tools/linkedin-post-formatter"
+  },
+  {
+    "id": "studio-social-033",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "Instagram DM 'Sends per Reach' & Trial Reels: Write Share-First Copy That Breaks Out",
+    "prompt": "Explain why DM shares ('sends per reach'), completion rate, and genuine originality now outweigh likes on Instagram—and show me how to craft hooks, relatable captions, and non-follower Trial Reel tests that prompt viewers to send my connected brand's posts to a friend or teammate.",
+    "hubUrl": "/studio/social",
+    "toolName": "Instagram Caption Generator",
+    "toolHref": "/tools/instagram-caption-generator"
+  },
+  {
+    "id": "studio-social-034",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Build a 4-Audience Pinterest Funnel & Multi-Angle Fresh Pin Copy Plan",
+    "prompt": "Design a repeatable Pinterest outbound-click system for my connected website—mapping 3 to 4 distinct audience segments to focused keyword boards, then writing 4 fresh-pin copy angles (45–80 character SEO titles, 250–400 character keyword descriptions, and plain-language alt text) spaced 3 to 7 days apart for one priority URL.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-035",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Turn One YouTube Video Transcript Into a LinkedIn Post, X Thread & Short-Form Clip Script",
+    "prompt": "Give me a clean, source-faithful repurposing workflow to extract the sharpest 3 insights from a YouTube video transcript and turn them into 1 LinkedIn authority post, 1 punchy 5-post X thread, and 1 self-contained 45-second Short/Reel script aligned with my connected website's voice.",
+    "hubUrl": "/studio/social",
+    "toolName": "YouTube Transcript Generator",
+    "toolHref": "/tools/youtube-transcript-generator"
+  },
+  {
+    "id": "studio-social-036",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Replace Slow YouTube Intros with a Result-First 15-Second Cold Open",
+    "prompt": "Rewrite a sluggish 'Hey guys, welcome back to the channel...' YouTube intro into 3 tight, result-first 15-second cold opens for a tutorial or breakdown from my connected website—confirming the title promise immediately, showing the payoff upfront, and cutting every wasted transition word.",
+    "hubUrl": "/studio/social",
+    "toolName": "Blog to Video Script",
+    "toolHref": "/tools/blog-to-video-script"
+  },
+  {
+    "id": "studio-social-037",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Write 5 Punchy Single-Post X (Twitter) Frameworks That Earn Bookmarks Without Threads",
+    "prompt": "Draft 5 self-contained, single-post X (Twitter) frameworks tailored to my connected website's niche (1-sentence contrarian rule, tight 4-bullet checklist, 'Stop doing X / Start doing Y' contrast, specific benchmark takeaway, and quick diagnostic question) engineered for bookmarks and replies without needing a long thread.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social Thread Generator",
+    "toolHref": "/tools/social-thread-generator"
+  },
+  {
+    "id": "studio-social-038",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Optimize My LinkedIn Company Page Tagline, Overview & Specialty Keywords",
+    "prompt": "Write a crisp 120-character LinkedIn Company Page tagline, a buyer-focused 'About' overview (leading with who we help and exact outcomes in the first 2 lines), and 10 high-intent specialty keywords aligned with my connected website's Brand DNA.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social & Video Studio",
+    "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-social-039",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "Build a 90-Day Winning-Post Refresh & Cross-Format Recycling System",
+    "prompt": "Show me how to audit my top-performing social posts every 90 days and recycle the proven ideas into fresh formats—turning a winning text post into a LinkedIn carousel, a high-save carousel into a 60-second video script, and a viral comment thread into a full blog section—without sounding repetitive.",
+    "hubUrl": "/studio/social",
+    "toolName": "Blog to Social Posts",
+    "toolHref": "/tools/blog-to-social-posts"
   }
 ]
