@@ -2638,5 +2638,165 @@
     "hubUrl": "/studio/overview",
     "toolName": "Overview & Brand DNA",
     "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-onpage-032",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Strip Banned AI Buzzwords & Monotonous Sentence Rhythm from Any Draft",
+    "prompt": "Audit a draft or saved article from my connected website to strip robotic filler clichés ('delve', 'tapestry', 'testament', 'unlock', 'in today's fast-paced world') and break up monotonous, uniform sentence lengths into crisp, natural prose aligned with my Brand DNA.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Readability Checker",
+    "toolHref": "/tools/readability-checker"
+  },
+  {
+    "id": "studio-onpage-033",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Cut 25% Word-Count Bloat Without Losing a Single Fact or Step",
+    "prompt": "Run a ruthless line-edit pass on a long article or landing page from my connected website to cut 25% of total word count—eliminating throat-clearing, redundant transitions, and padded summaries while preserving every concrete fact, threshold, and actionable step.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Readability Checker",
+    "toolHref": "/tools/readability-checker"
+  },
+  {
+    "id": "studio-onpage-034",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Weave Raw Practitioner Notes or Voice Memos Into a Polished Article Section",
+    "prompt": "Give me an editorial workflow to transform rough bullet points or voice-memo practitioner notes into a clean, well-structured article section for my connected website—preserving my authentic first-hand observations, edge cases, and voice instead of flattening them into generic textbook copy.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Content Writer",
+    "toolHref": "/studio/writer"
+  },
+  {
+    "id": "studio-onpage-035",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Replace Hypothetical 'Imagine a Company' Filler with Concrete Worked Scenarios",
+    "prompt": "Audit my connected website's guides to replace vague hypothetical examples ('imagine a business trying to grow...') with specific, realistic Before-and-After worked scenarios grounded in my target audience's actual workflows, constraints, and decision trade-offs.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Content Writer",
+    "toolHref": "/studio/writer"
+  },
+  {
+    "id": "studio-onpage-036",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Build a Quick-Reference Specification or Threshold Table Search Engines Cite",
+    "prompt": "Design a clean, high-utility Quick-Reference Specification or Threshold Table for a core guide on my connected website—using descriptive column headers, scannable cell values, and a clear takeaway line below so both busy readers and AI answer engines cite it accurately.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Comparison Page Generator",
+    "toolHref": "/tools/comparison-page-generator"
+  },
+  {
+    "id": "studio-onpage-037",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Spot & Remove Unsupported Superlatives, Hype & Unverified Claims",
+    "prompt": "Review a draft or landing page from my connected website to flag unsupported superlatives ('#1 best', 'guaranteed', 'effortless', '10x faster') and vague statistics—rewriting each into grounded, verifiable statements that earn skeptical buyer trust and stronger E-E-A-T.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Content Evidence Review",
+    "toolHref": "/tools/content-evidence-review"
+  },
+  {
+    "id": "studio-onpage-038",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Adapt a Deep Technical Explanation for a Non-Technical Decision-Maker",
+    "prompt": "Rewrite a dense, jargon-heavy technical section from my connected website so a non-technical founder, manager, or client can grasp the business impact, trade-offs, and next decision in under 60 seconds—without oversimplifying or introducing inaccuracies.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Readability Checker",
+    "toolHref": "/tools/readability-checker"
+  },
+  {
+    "id": "studio-onpage-039",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Write High-CTR Meta Descriptions That Match Search Intent Without Keyword Stuffing",
+    "prompt": "Draft 5 crisp, pixel-safe meta descriptions (140 to 155 characters) for a priority page on my connected website across direct-answer, checklist, and outcome angles—aligning tightly with the searcher's query so Google keeps my snippet intact and clicks increase.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Meta Description Generator",
+    "toolHref": "/tools/meta-description-generator"
+  },
+  {
+    "id": "studio-tech-032",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Speculation Rules API (Prefetch vs. Prerender): Speed Up LCP Without Analytics Inflation",
+    "prompt": "Explain how the browser Speculation Rules API improves Core Web Vitals (especially LCP and INP) via prefetching and prerendering—covering conservative vs. moderate vs. eager triggers, preventing duplicate analytics pageviews, and avoiding origin server load spikes.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Core Web Vitals Checker",
+    "toolHref": "/tools/core-web-vitals-checker"
+  },
+  {
+    "id": "studio-tech-033",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Server Log File Analysis for SEO: Track Real Googlebot & AI Crawler Hits",
+    "prompt": "Walk me through a practical server log file analysis workflow for SEO—verifying authentic Googlebot and AI search crawlers (filtering spoofed user-agents), grouping requests by page template, spotting crawl waste on 404s or parameters, and finding strategic pages crawlers ignore.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-034",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Fix Cumulative Layout Shift (CLS > 0.10) from Images, Web Fonts & Dynamic Banners",
+    "prompt": "Give me a prioritized technical checklist to eliminate Cumulative Layout Shift (CLS above 0.10 at the 75th percentile)—covering explicit width/height attributes, font-display: swap with matched fallback metrics, reserved space for embeds, and non-shifting sticky banners.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Core Web Vitals Checker",
+    "toolHref": "/tools/core-web-vitals-checker"
+  },
+  {
+    "id": "studio-tech-035",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "CrUX Field Data vs. Lighthouse Lab Scores: Why They Disagree & Which Matters for SEO",
+    "prompt": "Explain why a page can score 95+ in a Lighthouse lab test while still failing Core Web Vitals in Google Search Console's 28-day CrUX real-user field report—and show me how to diagnose mobile network, device, and interaction bottlenecks that lab runs miss.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Core Web Vitals Checker",
+    "toolHref": "/tools/core-web-vitals-checker"
+  },
+  {
+    "id": "studio-tech-036",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Reduce Time to First Byte (TTFB > 800ms) with Edge Caching, HTTP/3 & LCP Preloading",
+    "prompt": "Outline the highest-impact server and delivery optimizations to push Time to First Byte under 800ms and speed up Largest Contentful Paint—covering CDN edge caching, Brotli compression, HTTP/3 (QUIC), immutable static cache headers, and preloading the hero image with fetchpriority='high'.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Core Web Vitals Checker",
+    "toolHref": "/tools/core-web-vitals-checker"
+  },
+  {
+    "id": "studio-tech-037",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Write Regex 301 Redirect Rules for Date-Slug Removal & Folder Cleanup",
+    "prompt": "Help me design clean, single-hop regex 301 redirect rules to migrate legacy dated blog URLs or messy folder paths on my connected website to evergreen slugs—plus a pre-deploy test checklist so no redirect loops, chains, or query-string breaks slip into production.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Redirect Rule Generator",
+    "toolHref": "/tools/redirect-rule-generator"
+  },
+  {
+    "id": "studio-tech-038",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Design a Clean Hub-and-Spoke URL Folder Taxonomy for a Growing Content or Tool Site",
+    "prompt": "Design a shallow, future-proof URL folder taxonomy for my connected website (separating editorial guides, interactive tools, comparison pages, and category hubs cleanly) so new content scales smoothly within 3 clicks of the homepage without painful future URL migrations.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Sitemap XML Generator",
+    "toolHref": "/tools/sitemap-xml-generator"
+  },
+  {
+    "id": "studio-tech-039",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Audit My Site's Structured Data Against 2026 Rich Results & Deprecated Schema Changes",
+    "prompt": "Audit my connected website's structured data strategy against 2026 Google Search guidelines—flagging deprecated or low-value schema types to retire, prioritizing high-impact core entities (Organization, Article, BreadcrumbList, Product/SoftwareApplication), and verifying visible-content parity.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Schema Markup Generator",
+    "toolHref": "/tools/schema-markup-generator"
   }
 ]
