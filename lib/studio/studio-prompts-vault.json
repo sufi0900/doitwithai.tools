@@ -1438,5 +1438,205 @@
     "hubUrl": "/studio/technical",
     "toolName": "Technical SEO",
     "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-offpage-014",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Google Map Pack Ranking Factors: Proximity, Prominence, Relevance & Review Velocity",
+    "prompt": "Explain how Google's Local 3-Pack weighs Proximity, Prominence, and Relevance—and why steady 30-day review recency, accurate primary categories, and local website signals outperform one-time citation blasts. Give me a focused local priority checklist.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Google Business Profile Auditor",
+    "toolHref": "/tools/google-business-profile-auditor"
+  },
+  {
+    "id": "studio-offpage-015",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Draft Natural Replies for 5-Star, Star-Only & 1-Star Google Reviews",
+    "prompt": "Write 3 natural, human-sounding Google Business Profile review response templates tailored to my business: (1) a warm 5-star reply with subtle service context, (2) a polite reply to a star-only review with no text, and (3) a calm, de-escalating response to an unfair 1-star complaint.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Google Review Response Generator",
+    "toolHref": "/tools/google-review-response-generator"
+  },
+  {
+    "id": "studio-offpage-016",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "NAP Consistency & Local Citations: What Actually Matters vs. Outdated Myths",
+    "prompt": "Clarify the real role of Name, Address, and Phone (NAP) consistency and local directories today—when clean citations strengthen entity trust, Knowledge Panels, and business-name changes, versus when buying hundreds of low-quality directory listings wastes budget.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "NAP Consistency Checker",
+    "toolHref": "/tools/nap-consistency-checker"
+  },
+  {
+    "id": "studio-offpage-017",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Write a 2-Line Expert Credential Bio & Subject Line for Journalist Pitches",
+    "prompt": "Craft 3 crisp, non-hype email subject lines and a verifiable 2-line 'Why I'm Qualified to Speak on This' credential bio I can attach to journalist source requests and Digital PR pitches on behalf of my connected brand.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Journalist Pitch Builder",
+    "toolHref": "/tools/journalist-pitch-builder"
+  },
+  {
+    "id": "studio-offpage-018",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Evaluate Link Placement Quality: Editorial Body Links vs. Footers & Link Farms",
+    "prompt": "Explain how search engines evaluate the value of a backlink beyond domain metrics—comparing contextual editorial links high in the main body against sidebar, footer, author-bio, noindex, and paid-guest-post farm placements. Give me a fast 6-point vetting rubric.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Link Placement Quality Checker",
+    "toolHref": "/tools/link-placement-quality-checker"
+  },
+  {
+    "id": "studio-offpage-019",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Plan a Real-Proof Local Service Page with Neighborhood Context & Case Cards",
+    "prompt": "Outline a high-converting local 'Primary Service + City' landing page for my business—including a clear local hero, transparent local pricing factors, recent project/case-study proof cards, and natural neighborhood coverage without repetitive find-and-replace copy.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Local SEO Service Page Planner",
+    "toolHref": "/tools/local-seo-service-page-planner"
+  },
+  {
+    "id": "studio-offpage-020",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Earn Unlinked Brand Mentions in Reddit & Niche Communities Without Getting Banned",
+    "prompt": "Explain why genuine, link-free brand mentions in Reddit threads, niche forums, and community discussions now strengthen brand search and AI search visibility—and give me a respectful participation playbook that builds trust without triggering spam filters or moderator bans.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Unlinked Brand Mention Checker",
+    "toolHref": "/tools/unlinked-brand-mention-checker"
+  },
+  {
+    "id": "studio-offpage-021",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Audit Cold Link-Outreach Templates for Spam Triggers & Fake Flattery",
+    "prompt": "Show me how to strip robotic flattery ('I stumbled upon your amazing blog'), vague pitches, and spam triggers from link-building outreach emails—and write a clean 90-word editorial pitch plus one polite 50-word Day-6 follow-up tailored to my connected website.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Outreach Email Builder",
+    "toolHref": "/tools/outreach-email-builder"
+  },
+  {
+    "id": "studio-offpage-022",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "execute",
+    "title": "Build a LocalBusiness JSON-LD & Service-Area Entity Checklist",
+    "prompt": "Walk me through the essential LocalBusiness JSON-LD properties (accurate @type, areaServed, openingHours, sameAs profiles, and exact NAP alignment with Google Business Profile) so search engines connect my website and local listing cleanly.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Local Business Schema Generator",
+    "toolHref": "/tools/local-business-schema-generator"
+  },
+  {
+    "id": "studio-offpage-023",
+    "category": "Off-Page SEO & Local Authority",
+    "mode": "learn",
+    "title": "Verify Earned Backlinks & Reclaim Equity Lost to 404 URLs",
+    "prompt": "Explain how to audit my existing backlink profile for live status, accidental nofollow/noindex wrappers, and external links pointing to broken 404 pages—plus a simple 301-redirect vs. outreach recovery plan to reclaim lost authority.",
+    "hubUrl": "/studio/off-page",
+    "toolName": "Backlink Verification Tool",
+    "toolHref": "/tools/backlink-verification-tool"
+  },
+  {
+    "id": "studio-social-014",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Storyboard a 7-Slide LinkedIn Text Carousel from One Core Guide",
+    "prompt": "Turn one key framework or saved article from my connected website into crisp slide-by-slide copy for a 7-slide LinkedIn document carousel—Slide 1 sharp curiosity hook, Slides 2–6 one scannable insight per slide (under 25 words each), and Slide 7 one-page summary + discussion CTA.",
+    "hubUrl": "/studio/social",
+    "toolName": "Blog to LinkedIn Carousel",
+    "toolHref": "/tools/blog-to-linkedin-carousel"
+  },
+  {
+    "id": "studio-social-015",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Write High-Signal LinkedIn Comments That Earn Profile Clicks & Authority",
+    "prompt": "Explain why generic 'Great post!' comments are invisible on LinkedIn, and give me 5 repeatable comment frameworks (adding a concrete counter-example, sharing a specific number, asking a sharp clarifying question) with sample comments tailored to my connected brand's niche.",
+    "hubUrl": "/studio/social",
+    "toolName": "LinkedIn Comment Generator",
+    "toolHref": "/tools/linkedin-comment-generator"
+  },
+  {
+    "id": "studio-social-016",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Turn a Blog Post into a Natural Spoken Podcast Episode Script",
+    "prompt": "Adapt a core guide from my connected website into a conversational 5-to-8-minute solo podcast episode outline—including a hook intro, spoken transitions, 3 listener takeaways, and a natural closing CTA that sounds spoken rather than read off a blog.",
+    "hubUrl": "/studio/social",
+    "toolName": "Article to Podcast Script",
+    "toolHref": "/tools/article-to-podcast-script"
+  },
+  {
+    "id": "studio-social-017",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Convert a YouTube Video or Podcast Transcript into a Structured SEO Article",
+    "prompt": "Give me a clean editorial workflow for transforming a raw YouTube or podcast transcript into an original, search-optimized blog post for my connected website—removing verbal filler, organizing logical H2/H3 sections, adding a 50-word direct answer block, and preserving the speaker's authentic insights.",
+    "hubUrl": "/studio/social",
+    "toolName": "Video Transcript to Blog",
+    "toolHref": "/tools/video-transcript-to-blog"
+  },
+  {
+    "id": "studio-social-018",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Write 8 High-CTR YouTube Video Titles Without Clickbait Drop-Offs",
+    "prompt": "Draft 8 distinct YouTube title options (under 60 characters for mobile) for a flagship topic on my connected website across curiosity, mistake-avoidance, and outcome angles—ensuring every title matches the real payoff in the first 30 seconds so retention stays high.",
+    "hubUrl": "/studio/social",
+    "toolName": "YouTube Title & Thumbnail Optimizer",
+    "toolHref": "/tools/youtube-title-thumbnail-optimizer"
+  },
+  {
+    "id": "studio-social-019",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Audit 5 Short-Form Video Hooks for 2-Second Swipe-Away Risk",
+    "prompt": "Show me how to test and sharpen the opening 2 seconds of a YouTube Short, Reel, or TikTok script—cutting slow intros ('Hey guys, today I want to talk about...') and writing 5 punchy, visual-first opening hooks tailored to my connected website's niche.",
+    "hubUrl": "/studio/social",
+    "toolName": "Short-Form Video Script Generator",
+    "toolHref": "/tools/short-form-video-script-generator"
+  },
+  {
+    "id": "studio-social-020",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Build a 3-Layer TikTok SEO Script (Spoken, Caption & On-Screen Text)",
+    "prompt": "Explain how TikTok search ranks educational videos using spoken keywords, on-screen text overlays, and natural captions—and draft a 45-second TikTok SEO script tailored to a high-intent 'how to' question in my connected website's niche.",
+    "hubUrl": "/studio/social",
+    "toolName": "TikTok Script & Caption Generator",
+    "toolHref": "/tools/tiktok-script-caption-generator"
+  },
+  {
+    "id": "studio-social-021",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Write High-Retention Instagram Captions with Natural Comment-Trigger CTAs",
+    "prompt": "Draft 3 Instagram caption templates for my connected brand (a micro-case study, a myth-buster, and a quick checklist)—pairing a strong first-line hook before truncation with concise line breaks and a natural comment or save prompt.",
+    "hubUrl": "/studio/social",
+    "toolName": "Instagram Caption Generator",
+    "toolHref": "/tools/instagram-caption-generator"
+  },
+  {
+    "id": "studio-social-022",
+    "category": "Social Media & Content Repurposing",
+    "mode": "execute",
+    "title": "Turn Customer Objections & Support Questions into 5 Authority Social Posts",
+    "prompt": "Show me how to turn the top 5 objections or recurring questions from my connected website's target audience into 5 sharp, objection-handling social posts formatted for LinkedIn and X—teaching buyers how to evaluate options without sounding defensive.",
+    "hubUrl": "/studio/social",
+    "toolName": "Blog to Social Posts",
+    "toolHref": "/tools/blog-to-social-posts"
+  },
+  {
+    "id": "studio-social-023",
+    "category": "Social Media & Content Repurposing",
+    "mode": "learn",
+    "title": "Write a 'Myth-Busting with Numbers' & 'Old Playbook vs. 2026 Playbook' Social Series",
+    "prompt": "Break down why side-by-side 'Old Way vs. 2026 Way' and 'Myth-Busting with Specifics' posts consistently earn higher saves, replies, and shares across LinkedIn and X. Give me 3 tailored topic outlines for my connected website.",
+    "hubUrl": "/studio/social",
+    "toolName": "Social Thread Generator",
+    "toolHref": "/tools/social-thread-generator"
   }
 ]
