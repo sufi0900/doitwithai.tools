@@ -1638,5 +1638,205 @@
     "hubUrl": "/studio/social",
     "toolName": "Social Thread Generator",
     "toolHref": "/tools/social-thread-generator"
+  },
+  {
+    "id": "studio-email-014",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Why Open Rates Lie Under Apple Mail Privacy Protection (And What to Track Instead)",
+    "prompt": "Explain how Apple Mail Privacy Protection (MPP) prefetches tracking pixels and inflates open rates by 15% to 44%, and give me a practical measurement framework using Click-to-Open Ratio (CTOR), verified clicks, direct replies, and conversions per send to run accurate A/B tests and list pruning.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-015",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Plain-Text vs. HTML Emails: Which Format Gets Better Deliverability & Replies?",
+    "prompt": "Compare plain-text and light-HTML emails against designed multi-section HTML newsletters for inbox placement, scannability, and replies—explaining why multipart/alternative parity matters, when to avoid image-only blasts, and which format to pick for founder notes, digests, and product launches.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-016",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Write a 5-Email Trial-to-Paid or Consultation Onboarding Sequence",
+    "prompt": "Using my connected website's Brand DNA and core offer, draft a 5-email onboarding sequence for new signups or trial users (Day 0 quick win, Day 2 core workflow guide, Day 4 real-world proof or case example, Day 6 objection buster, and Day 9 clear upgrade or next-step invitation) with concise subject lines and single-focus CTAs.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-017",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Draft a Lead-Magnet Delivery Email & Value-Bridge Follow-Up",
+    "prompt": "Write a clean 2-email sequence for subscribers who opt in for a free checklist, template, or tool on my connected website: Email 1 delivers the resource immediately with a 1-minute implementation tip, and Email 2 (sent 48 hours later) bridges naturally to my core product or pillar guide without sounding pushy.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-018",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Write a Reply-Driving Founder Check-In Email (Ditching No-Reply Addresses)",
+    "prompt": "Draft a short, plain-text personal check-in email from the founder of my connected website designed to earn genuine two-way replies—ending with one specific, low-friction question that boosts sender reputation and surfaces real reader pain points I can turn into future content.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-019",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Draft a Churn Win-Back & Cancellation Feedback Email",
+    "prompt": "Write two respectful, zero-guilt retention emails for my connected website: (1) an immediate cancellation or downgrade feedback email with a 1-click reason prompt, and (2) a 30-day win-back email highlighting one concrete improvement or fresh resource that earns a second look.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-020",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Write an Outcome-First Product or Feature Launch Announcement Email",
+    "prompt": "Draft a crisp launch announcement email for a new feature, tool, or service on my connected website—leading with the reader's time saved or problem solved instead of internal release notes, followed by a 3-bullet 'how it works' breakdown and one unmistakable CTA.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-021",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Newsletter Growth Flywheel: Cross-Promotions, Recommendations & Referral Loops",
+    "prompt": "Give me a repeatable, zero-ad-spend playbook for growing a niche newsletter through non-competing creator cross-promotions, post-signup recommendation swaps, and simple forward-to-a-friend prompts—including how to vet partner lists so engagement stays high.",
+    "hubUrl": "/studio/email",
+    "toolName": "Outreach Email Builder",
+    "toolHref": "/tools/outreach-email-builder"
+  },
+  {
+    "id": "studio-email-022",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "One-Click Unsubscribe & Gmail/Yahoo Bulk Sender Compliance Checklist",
+    "prompt": "Give me a clear, step-by-step compliance checklist for Gmail and Yahoo sender requirements—covering SPF, DKIM, and DMARC alignment, RFC 8058 one-click unsubscribe headers plus visible footer links, and keeping Google Postmaster Tools spam complaint rates strictly below 0.1% (and never near the 0.3% ceiling).",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-023",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Build a Newsletter UTM Tagging & Click-Attribution Convention",
+    "prompt": "Create a clean, consistent UTM tagging standard for my connected website's email newsletters and automated sequences (covering utm_source, utm_medium, utm_campaign, and utm_content for hero CTA vs. inline vs. P.S. links) so I can see exactly which issues and link placements drive signups and revenue.",
+    "hubUrl": "/studio/email",
+    "toolName": "UTM Link Builder",
+    "toolHref": "/tools/utm-link-builder"
+  },
+  {
+    "id": "studio-mkt-014",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Rewrite My Homepage Hero Section & Above-the-Fold Value Proposition",
+    "prompt": "Using my connected website's Brand DNA and target audience, write 3 distinct above-the-fold hero concepts (H1 headline, 1–2 sentence subheadline, primary CTA label, and trust micro-proof line) that make what I offer, who it's for, and why it's different unmistakable in under 5 seconds.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-mkt-015",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Design a Cross-Channel UTM Naming Convention & Attribution Taxonomy",
+    "prompt": "Build a standardized, lowercase UTM naming convention and campaign taxonomy for my connected website across organic social, newsletters, partner referrals, and paid tests—plus governance rules to prevent fragmented analytics reporting.",
+    "hubUrl": "/studio/overview",
+    "toolName": "UTM Link Builder",
+    "toolHref": "/tools/utm-link-builder"
+  },
+  {
+    "id": "studio-mkt-016",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Product-Led SEO & Free-Tool Acquisition Funnels: How Utility Drives Organic Growth",
+    "prompt": "Explain how free interactive tools, calculators, checklists, and templates capture high-intent search traffic and earn natural backlinks faster than generic blog posts—and outline a 4-step bridge for converting free-tool users into loyal subscribers and paying customers without aggressive popups.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-mkt-017",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Model My Content Marketing ROI, Unit Economics & Production Pricing",
+    "prompt": "Build a practical content marketing ROI and unit-economics worksheet for my connected website—estimating production cost per pillar asset, realistic organic traffic ramp, conversion rate assumptions, and payback period so I can justify where to invest my next quarter's budget.",
+    "hubUrl": "/studio/overview",
+    "toolName": "SEO Content Pricing Calculator",
+    "toolHref": "/tools/seo-content-pricing-calculator"
+  },
+  {
+    "id": "studio-mkt-018",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Build an AI Search & Citation Readiness (GEO) Action Plan",
+    "prompt": "Create a prioritized Generative Engine Optimization (GEO) roadmap for my connected website covering entity clarity, concise answer-first definitions, verifiable statistics, structured comparisons, and third-party brand mentions so AI answer engines cite my brand accurately.",
+    "hubUrl": "/studio/overview",
+    "toolName": "AI Citation & GEO Agent",
+    "toolHref": "/tools/ai-citation-geo-agent"
+  },
+  {
+    "id": "studio-mkt-019",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Build a Brand Proof, Evidence & Case-Study Asset Library",
+    "prompt": "Design a reusable proof and evidence inventory for my connected website—categorizing customer outcomes, before-and-after workflows, original benchmarks, and verifiable claims so every landing page, blog post, and sales email backs up its promises with concrete evidence.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Content Evidence Review",
+    "toolHref": "/tools/content-evidence-review"
+  },
+  {
+    "id": "studio-mkt-020",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "How to Run a 60-Minute Quarterly Marketing Retrospective (Stop, Start, Double Down)",
+    "prompt": "Give me a structured 60-minute quarterly marketing review template for solo founders and lean teams—showing which 5 leading and lagging metrics to pull, how to spot vanity-metric traps, and how to decide what to stop, refine, or double down on next quarter.",
+    "hubUrl": "/studio/planner",
+    "toolName": "Editorial Planner",
+    "toolHref": "/studio/planner"
+  },
+  {
+    "id": "studio-mkt-021",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Create a Coordinated 2-Week Product or Content Launch Campaign Brief",
+    "prompt": "Build an end-to-end 2-week launch campaign brief for a flagship release on my connected website—aligning core messaging, teaser cadence, launch-day assets across SEO, email, and social channels, and post-launch follow-up milestones in one cohesive calendar.",
+    "hubUrl": "/studio/planner",
+    "toolName": "AI Marketing Campaign Agent",
+    "toolHref": "/tools/ai-marketing-campaign-agent"
+  },
+  {
+    "id": "studio-mkt-022",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Map a Repeatable Weekly Content-to-Distribution Workflow Blueprint",
+    "prompt": "Design a lean, step-by-step weekly marketing workflow blueprint for my connected website—mapping how one researched pillar topic moves from brief and draft to on-page optimization, newsletter issue, and social repurposing with clear quality checkpoints and zero busywork.",
+    "hubUrl": "/studio/planner",
+    "toolName": "AI Workflow Blueprint Generator",
+    "toolHref": "/tools/ai-workflow-blueprint-generator"
+  },
+  {
+    "id": "studio-mkt-023",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Turning Customer Interviews, Support Tickets & Reviews into High-Converting Copy",
+    "prompt": "Show me a practical Voice-of-Customer (VoC) mining system for extracting exact buyer phrasing, recurring objections, and 'aha' moments from sales calls, support threads, and public reviews—and mapping those raw phrases directly into headlines, FAQ sections, and comparison pages.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Target Audience Research Tool",
+    "toolHref": "/tools/target-audience-research-tool"
   }
 ]
