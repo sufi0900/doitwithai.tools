@@ -40,10 +40,6 @@ import {
   normalizeUrlKey,
   sanitizeProjectInternalLinks,
 } from "./internal-link-rules";
-import {
-  buildSiteArchitectureMap,
-  formatSiteArchitectureForPrompt,
-} from "./internal-linking-engine";
 import { inferPrimaryCtaFromLinks } from "./competitor-tools/brand-voice-dna";
 import { inferWorkspaceExternalPolicy } from "./external-linking-engine";
 import { mergeStudioInternalLinks, writerSiteContains } from "./studio-website";
@@ -178,15 +174,21 @@ export function generationContext(p: Project) {
     research?.siteEditorialDna,
   );
   // Fallback for already-connected sites whose homepage crawl skipped/timed out:
-  // derive Site Architecture + real conversion CTA URL from synced sitemap/internal links (0 HTTP, 0 LLM)
+  // derive conversion CTA URL + site page-type summary from synced sitemap/internal links (0 HTTP, 0 LLM, browser-safe)
   if (!siteEditorialDnaSummary && dedupedInternal.length > 0 && (scoped?.url || p.brandSiteUrl)) {
-    const arch = buildSiteArchitectureMap(dedupedInternal);
-    const archSummary = formatSiteArchitectureForPrompt(arch);
     const inferredCta = inferPrimaryCtaFromLinks(dedupedInternal, "saas-product");
+    const typeCounts = new Map<string, number>();
+    for (const item of dedupedInternal) {
+      const pt = classifyInternalPageType(item.url, item.title);
+      typeCounts.set(pt, (typeCounts.get(pt) || 0) + 1);
+    }
+    const archParts = [...typeCounts.entries()]
+      .filter(([, count]) => count > 0)
+      .map(([pt, count]) => `${pt}: ${count}`);
     const fallbackLines = [
       "Site Editorial & Conversion DNA:",
       inferredCta ? `- Closing CTA Link: ${inferredCta.label} (${inferredCta.url})` : "",
-      archSummary ? `- ${archSummary}` : "",
+      archParts.length ? `- Site Architecture Map: ${archParts.join(", ")}` : "",
     ].filter(Boolean);
     if (fallbackLines.length > 1) {
       siteEditorialDnaSummary = fallbackLines.join("\n");
