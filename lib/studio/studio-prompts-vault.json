@@ -1998,5 +1998,165 @@
     "hubUrl": "/studio/technical",
     "toolName": "SERP Rich Result Preview Generator",
     "toolHref": "/tools/serp-rich-result-preview-generator"
+  },
+  {
+    "id": "studio-onpage-024",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Build a Writer-Ready SEO Content Brief with Proof Slots & Angle Gaps",
+    "prompt": "Using my connected website's Brand DNA and target audience, build a complete SEO content brief for my next priority keyword—covering primary search intent, H1–H3 outline, competitor gap angles, specific first-hand proof slots to fill, and internal links to include.",
+    "hubUrl": "/studio/writer",
+    "toolName": "SEO Content Brief Generator",
+    "toolHref": "/tools/seo-content-brief-generator"
+  },
+  {
+    "id": "studio-onpage-025",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Design an H1 Heading That Complements (Rather Than Duplicates) the Meta Title",
+    "prompt": "Explain why an on-page H1 and an HTML meta title serve slightly different jobs (SERP click-earning vs. on-page clarity and depth), and give me 3 paired Meta Title + H1 examples tailored to my connected website's niche.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "H1 Heading Generator",
+    "toolHref": "/tools/h1-heading-generator"
+  },
+  {
+    "id": "studio-onpage-026",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Add a 4-Bullet TL;DR Box & Crawl-Safe Jump-Link Table of Contents",
+    "prompt": "Show me how to structure a crisp 4-bullet Key Takeaways box and a clean anchor-link Table of Contents at the top of long guides so busy readers find answers fast and search engines can surface jump-to-section sitelinks. Draft a sample for my website's main pillar topic.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Table of Contents Generator",
+    "toolHref": "/tools/table-of-contents-generator"
+  },
+  {
+    "id": "studio-onpage-027",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Rewrite Vague 'It Depends' Advice into Concrete If-Then Decision Rules",
+    "prompt": "Show me how to spot wishy-washy 'it depends' hedging in my saved articles and replace it with crisp If-Then decision thresholds (budget, team size, traffic level, or use case) that readers act on and AI search engines love to cite.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page AI SEO Analyzer",
+    "toolHref": "/tools/on-page-ai-seo-analyzer"
+  },
+  {
+    "id": "studio-onpage-028",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Fix Pronoun Ambiguity & Context Loss So AI Retrieval Cites Your Passages Accurately",
+    "prompt": "Explain why opening a section with vague pronouns ('this method', 'it', 'they') breaks standalone passage extraction in AI search, and give me a quick 5-point self-contained passage editing checklist with before-and-after examples.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page SEO",
+    "toolHref": "/studio/on-page"
+  },
+  {
+    "id": "studio-onpage-029",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Prioritize Which Aging Articles to Refresh First Using a Content Decay Rubric",
+    "prompt": "Build a practical content-decay triage rubric for my connected website's saved articles—scoring outdated stats, slipping positions, missing sub-questions, and weak CTAs so I know exactly which 3 posts will deliver the fastest traffic rebound from a refresh.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Content Decay Refresh Analyzer",
+    "toolHref": "/tools/content-decay-refresh-analyzer"
+  },
+  {
+    "id": "studio-onpage-030",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Audit External Citations & Broken Outbound Links Across My Guides",
+    "prompt": "Give me a clean editorial audit checklist for reviewing outbound citations in my articles—replacing broken links, outdated studies, and low-authority blogs with primary documentation, official benchmarks, and current sources that reinforce E-E-A-T.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "External Link Source Review",
+    "toolHref": "/tools/external-link-source-review"
+  },
+  {
+    "id": "studio-onpage-031",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Structure a Step-by-Step How-To Tutorial Outline Using the Inverted Pyramid",
+    "prompt": "Create a clean, reader-first tutorial heading tree for a core workflow on my connected website—leading with prerequisites and expected outcome, followed by numbered action-oriented H2 steps, common pitfalls, and a verification checklist.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Article Outline Generator",
+    "toolHref": "/tools/article-outline-generator"
+  },
+  {
+    "id": "studio-tech-024",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "AI Search Crawlers vs. AI Training Crawlers: Avoid Accidental CDN & robots.txt Blocks",
+    "prompt": "Explain the difference between AI search/citation crawlers, model-training crawlers, and user-triggered fetchers—and why one-click CDN 'Block AI Bots' toggles or misconfigured robots.txt groups quietly remove sites from AI search answers while trying only to opt out of training.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Robots.txt Generator",
+    "toolHref": "/tools/robots-txt-generator"
+  },
+  {
+    "id": "studio-tech-025",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Design Segmented XML Sitemaps & Honest lastmod Signals for Faster Recrawls",
+    "prompt": "Show me how to split a growing site's XML sitemap index by page type (core pages, blog articles, free tools, categories) and maintain truthful lastmod timestamps that update only on meaningful content changes so crawlers prioritize fresh URLs.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Sitemap XML Generator",
+    "toolHref": "/tools/sitemap-xml-generator"
+  },
+  {
+    "id": "studio-tech-026",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Pre-Release Staging Safeguard Checklist: Never Index Staging or Block Production",
+    "prompt": "Give me a strict pre-launch and staging protection checklist covering HTTP authentication vs. noindex on staging subdomains, verifying canonical hostnames before deploy, and ensuring staging Disallow rules never leak into production robots.txt.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Robots.txt Generator",
+    "toolHref": "/tools/robots-txt-generator"
+  },
+  {
+    "id": "studio-tech-027",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Diagnose 'Discovered - Currently Not Indexed' Crawl-Budget Bottlenecks",
+    "prompt": "Explain the difference between 'Discovered - currently not indexed' and 'Crawled - currently not indexed' in Google Search Console, and walk me through the top server-speed, internal-linking, and URL-bloat fixes that get stubborn pages crawled and indexed.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-028",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Fix Soft-404 Errors on Empty Search Results, Expired Listings & Thin Archives",
+    "prompt": "Explain why pages returning HTTP 200 OK with empty or 'nothing found' messages trigger Soft-404 flags in Google Search Console, and give me a clean decision rule for returning 404/410, adding noindex, or redirecting expired pages to the closest live hub.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-029",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Stop Mixing 'noindex' with Cross-Page Canonicals (Contradictory Indexing Signals)",
+    "prompt": "Explain why combining a noindex meta tag with a rel='canonical' pointing to a different URL sends conflicting signals to Google—and walk through the right directive to choose for duplicates, thin tag archives, and retired pages.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-030",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Write Safe robots.txt Wildcard (*) & End-Anchor ($) Rules Without Over-Blocking",
+    "prompt": "Show me how to write clean, tested robots.txt wildcard (*) and end-anchor ($) directives to block crawl-wasting internal search, filter, or session parameter paths for my connected website without accidentally blocking key content folders or assets.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Robots.txt Generator",
+    "toolHref": "/tools/robots-txt-generator"
+  },
+  {
+    "id": "studio-tech-031",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Fix Poor Interaction to Next Paint (INP) & Main-Thread JavaScript Delays",
+    "prompt": "Break down what causes slow Interaction to Next Paint (INP over 200ms) on modern websites—heavy third-party scripts, oversized DOMs, and unoptimized event handlers—and give me a prioritized checklist to make mobile taps and clicks feel instant.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Core Web Vitals Checker",
+    "toolHref": "/tools/core-web-vitals-checker"
   }
 ]
