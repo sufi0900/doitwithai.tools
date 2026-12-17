@@ -838,5 +838,205 @@
     "hubUrl": "/studio/social",
     "toolName": "Social & Video Studio",
     "toolHref": "/studio/social"
+  },
+  {
+    "id": "studio-email-004",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Fix Sudden Email Deliverability Drops: SPF, DKIM, DMARC & Reputation",
+    "prompt": "Diagnose the root causes behind sudden newsletter deliverability drops—covering SPF, DKIM, and DMARC alignment, domain warm-up pacing, sudden send-volume spikes, bounce thresholds (under 2%), and spam-complaint ceilings (under 0.1%). Give me a prioritized recovery checklist I can follow for my domain.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-005",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Convert a Pillar Blog Post into a High-Retention Newsletter Issue",
+    "prompt": "Take one of my connected website's strongest saved articles or guides and transform it into a self-contained, high-retention email newsletter issue with a curiosity-gap subject line, preview text, personal opening hook, 3 skimmable takeaways, and a single natural CTA back to the full resource.",
+    "hubUrl": "/studio/email",
+    "toolName": "Blog to Newsletter Converter",
+    "toolHref": "/tools/blog-to-newsletter"
+  },
+  {
+    "id": "studio-email-006",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Build a '3-2-1 Weekly Digest' Newsletter from My Recent Articles",
+    "prompt": "Draft a crisp '3-2-1 Weekly Digest' newsletter (3 actionable insights, 2 curated links or tools, 1 thought-provoking question to spark replies) built around my connected website's recent articles, Brand DNA, and core audience pain points.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-007",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Extract a 5-Day Email Micro-Course from One Pillar Guide",
+    "prompt": "Break down a core pillar topic from my connected website into a 5-day educational email micro-course (Day 1 mindset & foundation, Days 2–4 step-by-step tactical lessons with one quick win each, Day 5 implementation checklist + soft conversion CTA) with subject lines and daily outlines.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-008",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "List Hygiene & Sunset Flows: Re-Engaging Cold Subscribers Safely",
+    "prompt": "Explain why emailing unengaged or 6+ month stale subscribers destroys sender reputation and triggers recycled spam traps, and walk me through a safe list-hygiene and sunset workflow—including batch warm-up sizing, engagement cutoffs, and when to suppress inactive contacts.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-009",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Write a Blunt 2-Step Re-Engagement & Sunset Email Sequence",
+    "prompt": "Draft a respectful, high-honesty 2-email sunset sequence for subscribers who haven't opened my last 6+ newsletters (Email 1: quick check-in highlighting our single best resource + 1-click stay button; Email 2: polite final goodbye notice before automatic removal), tailored to my connected website's voice.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-010",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "Why Newsletter Readers Don't Click (And How to Fix CTA Placement)",
+    "prompt": "Break down why newsletters get decent opens but weak click-through rates—covering competing links, generic 'Read More' buttons, missing value-first context before the link, and mobile thumb-zone placement. Show me how to structure a high-CTR email body and P.S. section.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-email-011",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Adapt a Newsletter Issue for LinkedIn Newsletter & Substack",
+    "prompt": "Rewrite a newsletter concept from my connected website so it works natively on both LinkedIn Newsletters and Substack—adjusting the title for platform discovery, tightening the opening 3 lines for feed previews, adding scannable H2/H3 rhythm, and ending with a discussion prompt that drives comments.",
+    "hubUrl": "/studio/email",
+    "toolName": "Blog to Newsletter Converter",
+    "toolHref": "/tools/blog-to-newsletter"
+  },
+  {
+    "id": "studio-email-012",
+    "category": "Email Newsletters & Retention",
+    "mode": "execute",
+    "title": "Draft a Personalized Partnership or Outreach Email (Without Fluff)",
+    "prompt": "Write a concise, non-spammy outreach email and one polite follow-up for pitching a co-marketing partnership, newsletter swap, or resource inclusion on behalf of my connected website—leading with a specific reference, clear reader benefit, and zero fake flattery or invented claims.",
+    "hubUrl": "/studio/email",
+    "toolName": "Outreach Email Builder",
+    "toolHref": "/tools/outreach-email-builder"
+  },
+  {
+    "id": "studio-email-013",
+    "category": "Email Newsletters & Retention",
+    "mode": "learn",
+    "title": "How to Segment Subscribers by Engagement & Intent Without Overcomplicating",
+    "prompt": "Show me a practical 3-tier email segmentation model (Active Champions, Warm Readers, At-Risk/Cooling) plus 1-click intent tagging inside the welcome email so I can tailor send frequency and offers without building a fragile automation maze.",
+    "hubUrl": "/studio/email",
+    "toolName": "Email Newsletter",
+    "toolHref": "/studio/email"
+  },
+  {
+    "id": "studio-mkt-004",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Build a Testable ICP & Target Audience Profile from My Website",
+    "prompt": "Analyze my connected website's Brand DNA and offers to build 2 sharp working buyer/user personas—distinguishing day-to-day users from decision-makers, mapping urgent pain points, buying triggers, objections, and 5 testable audience assumptions with validation questions instead of generic demographic filler.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Target Audience Research Tool",
+    "toolHref": "/tools/target-audience-research-tool"
+  },
+  {
+    "id": "studio-mkt-005",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "The 4-Layer Growth Sequence to Fix Before Scaling Paid or Social Channels",
+    "prompt": "Explain the 4 foundational layers every site or SaaS must fix before spending time or budget on acquisition channels: (1) narrow ICP & urgent problem, (2) clear positioning against a real alternative, (3) retention & product-market fit signals, and (4) aligned GTM & pricing. Give me a quick self-diagnostic to spot which layer is bottlenecking my growth.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-mkt-006",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Audit My Website Copy for Internal Jargon vs. Clear Buyer Benefits",
+    "prompt": "Review my connected website's positioning, headlines, and core messaging to flag internal jargon, vague buzzwords, or feature-first phrasing—and rewrite each into crisp, benefit-driven copy that a first-time visitor understands in under 5 seconds.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-mkt-007",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Write a Canonical Brand Entity Definition & Cross-Platform Boilerplate",
+    "prompt": "Craft a clear, unambiguous canonical 'Brand Entity Home' paragraph for my connected website (who we are, exact category, primary audience, core differentiator) plus matching 1-sentence and 3-sentence boilerplates I can keep consistent across my homepage, LinkedIn, YouTube, and directories for stronger SEO and AI search recognition.",
+    "hubUrl": "/studio/overview",
+    "toolName": "AI Brand Visibility & GEO Matrix",
+    "toolHref": "/tools/ai-brand-visibility-prompt-generator"
+  },
+  {
+    "id": "studio-mkt-008",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Generate 15 Neutral Buyer Prompts to Audit My AI Brand Visibility",
+    "prompt": "Create 15 neutral, non-branded buyer questions across awareness, comparison, and niche-constraint scenarios that I can test in AI search engines to see whether my connected website gets recommended—and identify the exact content gaps causing competitors to be cited instead.",
+    "hubUrl": "/studio/overview",
+    "toolName": "AI Brand Visibility & GEO Matrix",
+    "toolHref": "/tools/ai-brand-visibility-prompt-generator"
+  },
+  {
+    "id": "studio-mkt-009",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Why Competitor-Pain & Alternative Pages Convert Faster Than Generic Content",
+    "prompt": "Explain why bottom-of-funnel comparison pages ('[Competitor] alternative', 'X vs Y', and '[Specific Pain] for [ICP]') consistently outperform broad top-of-funnel posts for signups and revenue—and outline how to write objective, trustworthy comparison pages that win both Google rankings and skeptical buyers.",
+    "hubUrl": "/studio/planner",
+    "toolName": "AI Marketing Campaign Agent",
+    "toolHref": "/tools/ai-marketing-campaign-agent"
+  },
+  {
+    "id": "studio-mkt-010",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Design a 3-Pillar Content & Distribution Strategy (Reach, Authority, Conversion)",
+    "prompt": "Map out a focused 3-pillar content marketing system for my connected website—balancing Reach topics (broad discovery), Authority topics (deep proof, frameworks, and data), and Conversion topics (use cases, comparisons, and offers)—with a weekly publishing and distribution cadence across search, social, and email.",
+    "hubUrl": "/studio/planner",
+    "toolName": "Omni-Channel Marketing Agent",
+    "toolHref": "/tools/omnichannel-marketing-agent"
+  },
+  {
+    "id": "studio-mkt-011",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Create a High-Intent Competitor Comparison & Switching Positioning Matrix",
+    "prompt": "Using my connected website's Brand DNA and target audience, build a sharp competitive positioning matrix identifying our top 3 real alternatives (including 'doing nothing / spreadsheets'), where we genuinely win, who should choose a competitor instead, and 5 high-intent comparison page angles to publish next.",
+    "hubUrl": "/studio/overview",
+    "toolName": "AI Marketing Campaign Agent",
+    "toolHref": "/tools/ai-marketing-campaign-agent"
+  },
+  {
+    "id": "studio-mkt-012",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "learn",
+    "title": "Founder-Led Brand Content vs. Company-Logo Content: What Wins Trust Now",
+    "prompt": "Break down why founder-led and practitioner-led content outperforms faceless company-logo posting across LinkedIn, Reddit, newsletters, and niche communities—and give me a sustainable weekly playbook for pairing personal authority, genuine community participation, and non-competing partner co-marketing.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
+  },
+  {
+    "id": "studio-mkt-013",
+    "category": "Digital Marketing & Brand Strategy",
+    "mode": "execute",
+    "title": "Build an Audience Qualification Callout & Lead-Intake Positioning Brief",
+    "prompt": "Write a crystal-clear 'Who this is for & who it isn't for' qualification block for my connected website's landing pages, plus 5 high-signal lead-intake questions that filter out poor-fit prospects and surface budget, urgency, and core goals upfront.",
+    "hubUrl": "/studio/overview",
+    "toolName": "B2B Client Intake & Lead Agent",
+    "toolHref": "/tools/client-intake-lead-agent"
   }
 ]
