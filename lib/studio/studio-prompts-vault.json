@@ -1238,5 +1238,205 @@
     "hubUrl": "/studio/on-page",
     "toolName": "GSC CTR Optimizer",
     "toolHref": "/tools/gsc-ctr-optimizer"
+  },
+  {
+    "id": "studio-onpage-014",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Audit a Draft for 'Information Gain' vs. Generic Consensus Repetition",
+    "prompt": "Show me how to audit an article draft for true 'Information Gain'—flagging sections that merely repeat top-10 SERP consensus and replacing them with original decision thresholds, counter-intuitive trade-offs, worked examples, and first-hand observations tailored to my connected website.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Information Gain Auditor",
+    "toolHref": "/tools/information-gain-auditor"
+  },
+  {
+    "id": "studio-onpage-015",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Write an E-E-A-T Author Bio, Reviewer Byline & 'How We Tested' Box",
+    "prompt": "Draft a credible, topic-specific author bio, editorial reviewer byline, and concise 'How We Tested / Methodology' disclosure box for my connected website—highlighting real domain expertise and verifiable workflow transparency without hype or invented credentials.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "E-E-A-T Content Auditor",
+    "toolHref": "/tools/eeat-content-auditor"
+  },
+  {
+    "id": "studio-onpage-016",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Audit the First 200 Words of My Page for 'Time-to-Value' & Bounce Risk",
+    "prompt": "Give me a fast 200-word 'Time-to-Value' audit framework to check whether my connected website's landing pages and articles confirm search intent immediately, deliver a concrete takeaway above the fold, and eliminate slow filler that causes readers to pogo-stick back to Google.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Content Writer",
+    "toolHref": "/studio/writer"
+  },
+  {
+    "id": "studio-onpage-017",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Add 'Edge Cases, Caveats & When This Does Not Work' to Boost Trust",
+    "prompt": "Explain why adding honest edge cases, constraints, and 'When NOT to use this approach' callouts elevates both buyer trust and E-E-A-T quality signals. Draft 3 practical caveat blocks tailored to my connected website's primary guides or offers.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "E-E-A-T Content Auditor",
+    "toolHref": "/tools/eeat-content-auditor"
+  },
+  {
+    "id": "studio-onpage-018",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Heading Hierarchy (H1, H2, H3) Rules That Prevent SEO & Accessibility Traps",
+    "prompt": "Walk me through clean HTML heading architecture—single clear H1 aligned with search intent, logical H2/H3 nesting without skipped levels, avoiding decorative headings in navbars/footers, and writing descriptive subheadings that let readers skim the full argument in 10 seconds.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Heading Structure Analyzer",
+    "toolHref": "/tools/heading-structure-analyzer"
+  },
+  {
+    "id": "studio-onpage-019",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Convert Dense Comparison Paragraphs into Scannable Tables & Decision Trees",
+    "prompt": "Show me how to transform dense prose comparisons into high-clarity specification tables, 'Pros, Cons & Best For' boxes, and If-Then decision matrices that earn featured snippets and help readers choose faster. Build a sample template for my connected website's niche.",
+    "hubUrl": "/studio/writer",
+    "toolName": "Comparison Page Generator",
+    "toolHref": "/tools/comparison-page-generator"
+  },
+  {
+    "id": "studio-onpage-020",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Write Descriptive, Non-Stuffed Image Alt Text & Filenames for SEO",
+    "prompt": "Explain how to write helpful, accessibility-first image alt text and clean hyphenated filenames that reinforce page context without keyword stuffing—including when to leave purely decorative images with empty alt attributes. Give 5 examples for my website's content.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Image Alt Text Generator",
+    "toolHref": "/tools/image-alt-text-generator"
+  },
+  {
+    "id": "studio-onpage-021",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Content Refresh vs. Full Rewrite: How to Update Aging Posts Without Losing Rankings",
+    "prompt": "Give me a clear decision framework for deciding when an older article only needs a targeted refresh (updating stats, adding missing sub-questions, tightening meta tags) versus a structural rewrite—and how to preserve URLs and top-performing sections during the update.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "On-Page AI SEO Repair Agent",
+    "toolHref": "/tools/on-page-ai-seo-repair-agent"
+  },
+  {
+    "id": "studio-onpage-022",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "execute",
+    "title": "Audit Internal Link Anchor Text for Over-Optimization vs. Generic 'Click Here'",
+    "prompt": "Review the rules for healthy internal link anchor text—replacing vague anchors ('click here', 'read more') with natural descriptive phrases while avoiding repetitive exact-match stuffing. Suggest 6 strong internal anchor text variations for my connected website's key pages.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Internal Link Anchor Auditor",
+    "toolHref": "/tools/internal-link-anchor-auditor"
+  },
+  {
+    "id": "studio-onpage-023",
+    "category": "On-Page SEO & Content Writing",
+    "mode": "learn",
+    "title": "Keyword Density vs. Natural Entity Coverage: Stop Over-Optimizing Drafts",
+    "prompt": "Explain why chasing an arbitrary keyword density percentage backfires in modern search, how to spot unnatural phrasing or over-optimization in a draft, and where primary keywords genuinely matter (title, H1, opening, key H2s, and URL slug).",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Keyword Density Checker",
+    "toolHref": "/tools/keyword-density-checker"
+  },
+  {
+    "id": "studio-tech-014",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Build a Clean llms.txt File & AI Crawler Access Policy for My Site",
+    "prompt": "Explain the practical role of llms.txt alongside robots.txt for guiding AI assistants to my site's highest-value documentation, guides, and tools—and draft a clean, well-structured llms.txt outline tailored to my connected website's priority pages.",
+    "hubUrl": "/studio/technical",
+    "toolName": "llms.txt Generator",
+    "toolHref": "/tools/llms-txt-generator"
+  },
+  {
+    "id": "studio-tech-015",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Plan a Zero-Traffic-Loss Site Redesign or URL Migration Checklist",
+    "prompt": "Build a complete pre-launch, launch-day, and 30-day post-launch SEO migration checklist—covering 1-to-1 URL redirect mapping, preserving canonicals and structured data, updating internal links and XML sitemaps, and monitoring 404 spikes in Search Console.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Redirect Rule Generator",
+    "toolHref": "/tools/redirect-rule-generator"
+  },
+  {
+    "id": "studio-tech-016",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Hreflang & International SEO: Fix Return-Tag, Canonical & x-default Mistakes",
+    "prompt": "Explain the most common hreflang errors that break international rankings—missing reciprocal return tags, invalid ISO language/region codes, canonical tags pointing to the wrong locale, and missing x-default fallbacks—with a clean validation checklist.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Hreflang Generator",
+    "toolHref": "/tools/hreflang-generator"
+  },
+  {
+    "id": "studio-tech-017",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Manage Faceted Navigation & Pagination Without Wasting Crawl Budget",
+    "prompt": "Explain how multi-filter faceted navigation, sort parameters, and infinite-scroll pagination create crawl traps and duplicate URL explosions—and walk me through the right mix of crawlable links, self-referencing canonicals, and robots.txt rules to keep indexing clean.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-tech-018",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Configure IndexNow & Fast Discovery Signals for New & Updated Pages",
+    "prompt": "Explain how IndexNow accelerates indexing on Bing, Yandex, and AI search engines that rely on Bing's index, how it complements XML sitemaps and accurate lastmod timestamps, and give me a quick setup and verification checklist for my connected website.",
+    "hubUrl": "/studio/technical",
+    "toolName": "IndexNow Key Generator",
+    "toolHref": "/tools/indexnow-key-generator"
+  },
+  {
+    "id": "studio-tech-019",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Generate Policy-Safe FAQPage & SoftwareApplication JSON-LD Schema",
+    "prompt": "Walk me through the strict schema policy rules for FAQPage, SoftwareApplication, and Person/Author JSON-LD—ensuring every marked-up claim mirrors visible on-page content with zero spammy self-serving review markup. Outline a clean template for my site.",
+    "hubUrl": "/studio/technical",
+    "toolName": "FAQ Schema Validator",
+    "toolHref": "/tools/faq-schema-validator"
+  },
+  {
+    "id": "studio-tech-020",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "Mobile-First Indexing Parity: Catch Content, Links & Schema Missing on Mobile",
+    "prompt": "Because Google indexes the mobile version of a site first, explain how to audit mobile-vs-desktop parity—checking hidden copy, collapsed internal links, missing structured data, viewport sizing, and mobile Core Web Vitals bottlenecks.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Core Web Vitals Checker",
+    "toolHref": "/tools/core-web-vitals-checker"
+  },
+  {
+    "id": "studio-tech-021",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Audit Open Graph & Social Card Tags So Shared Links Never Break",
+    "prompt": "List the essential Open Graph (og:title, og:description, og:image, og:url) and X/Twitter Card meta tags every key page on my connected website needs so shared links render crisp previews across LinkedIn, X, Slack, and messaging apps.",
+    "hubUrl": "/studio/technical",
+    "toolName": "OG & Twitter Preview Generator",
+    "toolHref": "/tools/og-twitter-preview-generator"
+  },
+  {
+    "id": "studio-tech-022",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "learn",
+    "title": "HTTPS, Trailing Slashes & www vs. Non-www: Lock One Canonical Host",
+    "prompt": "Explain how mixed HTTP/HTTPS, www vs. non-www hosts, uppercase URLs, and inconsistent trailing slashes split link equity and confuse canonical signals—and give me a clean single-hop redirect and self-canonicalization checklist.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Redirect Rule Generator",
+    "toolHref": "/tools/redirect-rule-generator"
+  },
+  {
+    "id": "studio-tech-023",
+    "category": "Technical SEO & Site Architecture",
+    "mode": "execute",
+    "title": "Turn a Dead 404 Page into a Helpful, Crawl-Safe Recovery Hub",
+    "prompt": "Show me how to design a custom 404 error page for my connected website that returns a true HTTP 404 status code (never a soft-404 200 OK), reassures lost visitors, and routes them cleanly to our top guides, tools, or search bar.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
   }
 ]
