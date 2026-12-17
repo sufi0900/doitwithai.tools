@@ -2478,5 +2478,165 @@
     "hubUrl": "/studio/overview",
     "toolName": "Omnichannel Marketing Agent",
     "toolHref": "/tools/omnichannel-marketing-agent"
+  },
+  {
+    "id": "studio-kw-032",
+    "category": "Keyword Research & Search Intent",
+    "mode": "learn",
+    "title": "Programmatic SEO vs. Editorial Hub-and-Spoke: When to Template vs. Hand-Write",
+    "prompt": "Compare editorial hub-and-spoke publishing against data-driven programmatic SEO—explaining which repeatable query patterns justify templated pages, how to pass the 'cover the keyword in the title' uniqueness test, and how to run a safe 50-to-100-page validation batch before scaling.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Topical Map Generator",
+    "toolHref": "/tools/topical-map-generator"
+  },
+  {
+    "id": "studio-kw-033",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Audit a Keyword Cluster for 'False-Positive Synonym Grouping' Before Drafting",
+    "prompt": "Review a proposed keyword cluster for my connected website to catch 'false-positive synonyms'—terms that look similar on paper but trigger completely different search results or buyer intent—and split any mismatched terms into their own dedicated page briefs.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Clustering Tool",
+    "toolHref": "/tools/keyword-clustering-tool"
+  },
+  {
+    "id": "studio-kw-034",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Separate Guide vs. Template Pack vs. Free Tool Keywords in My Niche",
+    "prompt": "Sort a list of target keywords for my connected website into three concrete asset buckets—In-Depth Editorial Guides, Copy-Paste Templates/Examples, and Interactive Free Tools/Calculators—so I build the exact page format searchers actually want to use.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Search Intent Checker",
+    "toolHref": "/tools/search-intent-checker"
+  },
+  {
+    "id": "studio-kw-035",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Prioritize Clustered Keywords by Business Value × Ranking Feasibility",
+    "prompt": "Score 10 to 15 keyword clusters for my connected website using a simple Business Value × Ranking Feasibility rubric (commercial proximity, SERP weakness, and existing site authority) so I publish revenue-driving quick wins before slow vanity head terms.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research Tool",
+    "toolHref": "/tools/keyword-research-tool"
+  },
+  {
+    "id": "studio-kw-036",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Prevent a Pillar Page from Cannibalizing Its Own Child Spoke Articles",
+    "prompt": "Give me a clear content-depth boundary plan for a flagship pillar hub and its supporting spoke articles on my connected website—specifying how briefly the hub should summarize each sub-topic, what anchor text to use, and how to ensure the dedicated spoke ranks for its own long-tail query.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Cannibalization Finder",
+    "toolHref": "/tools/keyword-cannibalization-finder"
+  },
+  {
+    "id": "studio-kw-037",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Map Secondary Cluster Keywords Directly to H2 & H3 Subheadings",
+    "prompt": "Take one target topic cluster for my connected website and map 10 to 15 supporting secondary keywords and buyer questions directly onto logical H2 and H3 subheadings—covering the full search intent naturally with zero repetitive keyword stuffing.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Clustering Tool",
+    "toolHref": "/tools/keyword-clustering-tool"
+  },
+  {
+    "id": "studio-kw-038",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Clean & Deduplicate a Messy Exported Keyword List Into Ready-to-Write Briefs",
+    "prompt": "Give me a fast cleanup workflow for pruning a raw keyword spreadsheet for my connected website—removing duplicate singular/plural variants, off-intent noise, and dead brand misspellings, then grouping the clean winners into prioritized brief candidates.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-kw-039",
+    "category": "Keyword Research & Search Intent",
+    "mode": "execute",
+    "title": "Research Unfamiliar Niche Vocabulary & Entity Relationships Fast",
+    "prompt": "Build a structured domain vocabulary and entity primer for a new sub-niche my connected website is expanding into—mapping core concepts, practitioner jargon vs. beginner phrasing, competing tools/alternatives, and 8 foundational search topics to publish first.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Semantic Entity Gap Analyzer",
+    "toolHref": "/tools/semantic-entity-gap-analyzer"
+  },
+  {
+    "id": "studio-gsc-032",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Read the Google Search Console Crawl Stats Report (Host Status, Response Codes & Spikes)",
+    "prompt": "Walk me through reading Google Search Console's Crawl Stats report (Settings > Crawl stats)—explaining how to spot Host Status errors, sudden response-time spikes, non-200 crawl waste, and Discovery vs. Refresh crawl shifts before they hurt indexing.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-gsc-033",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "When & How to Enable GSC Bulk Data Export to BigQuery (Beyond the 1,000-Row Cap)",
+    "prompt": "Explain when a growing site outgrows Google Search Console's 1,000-row UI limit and 16-month retention window, how setting up native Bulk Data Export to BigQuery preserves full long-tail URL and query history, and which 3 starter reports uncover hidden SEO wins.",
+    "hubUrl": "/studio/keywords",
+    "toolName": "Keyword Research",
+    "toolHref": "/studio/keywords"
+  },
+  {
+    "id": "studio-gsc-034",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "URL Inspection Tool Triage: Live Test vs. Indexed Version & When to Request Indexing",
+    "prompt": "Explain how to compare the 'Google Index' tab against 'Test Live URL' inside Google Search Console's URL Inspection tool—spotting canonical overrides, blocked page resources, or missing rendered text—and clarify when clicking 'Request Indexing' helps versus wastes time.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-gsc-035",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Audit the GSC Page Indexing Report: Separate Real Errors from Harmless Exclusions",
+    "prompt": "Give me a calm triage guide to Google Search Console's Page Indexing report—clearly separating normal, expected exclusions (proper canonical alternates, intentional redirects, noindex utility pages) from true visibility blockers (5xx errors, Soft 404s, and unindexed money pages).",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-gsc-036",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "learn",
+    "title": "Diagnose Why 'Validate Fix' Failed or Stalled in Google Search Console",
+    "prompt": "Explain why a 'Validate Fix' request in Google Search Console gets stuck in 'Started' or returns 'Failed'—including how a single overlooked URL fails the entire batch—and give me a clean pre-validation verification checklist before re-submitting.",
+    "hubUrl": "/studio/technical",
+    "toolName": "Technical SEO",
+    "toolHref": "/studio/technical"
+  },
+  {
+    "id": "studio-gsc-037",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Audit GSC's Internal Links Report to Spot Under-Linked Money Pages",
+    "prompt": "Show me how to audit Google Search Console's 'Links > Top linked pages (Internally)' report for my connected website to spot high-converting product, service, or pillar pages receiving fewer internal links than low-priority posts—and build a fast 10-link redistribution sprint.",
+    "hubUrl": "/studio/on-page",
+    "toolName": "Internal Link Opportunity Finder",
+    "toolHref": "/tools/internal-link-opportunity-finder"
+  },
+  {
+    "id": "studio-gsc-038",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Build a 16-Month Seasonality & YoY Baseline Report from Google Search Console",
+    "prompt": "Walk me through using Google Search Console's 16-month history to separate predictable seasonal dips from real ranking losses on my connected website—and build a proactive refresh schedule timed 60 days ahead of our top seasonal demand peaks.",
+    "hubUrl": "/studio/planner",
+    "toolName": "Editorial Planner",
+    "toolHref": "/studio/planner"
+  },
+  {
+    "id": "studio-gsc-039",
+    "category": "GSC, Traffic & CTR Diagnostics",
+    "mode": "execute",
+    "title": "Track Branded Search Demand & Authority Lift in Google Search Console",
+    "prompt": "Create a monthly branded-demand scorecard using Google Search Console for my connected website—tracking branded query impressions, clicks, and sitelink CTR over 3, 6, and 12 months as a leading indicator of PR impact, social reach, and AI-search recall.",
+    "hubUrl": "/studio/overview",
+    "toolName": "Overview & Brand DNA",
+    "toolHref": "/studio/overview"
   }
 ]
