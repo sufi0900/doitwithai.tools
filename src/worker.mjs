@@ -29,6 +29,7 @@ import {
   allowedAiProviders,
   allowedEntitlementStatuses,
   allowedPlanTiers,
+  deleteLiveUser,
   fetchLiveMonetizationOverview,
   fetchLiveUserBilling,
   monetizationUuidPattern,
@@ -55,6 +56,7 @@ export function createAdminWorker(
     loadUserBilling: fetchLiveUserBilling,
     setPlan: setLiveUserPlan,
     adjustQuota: adjustLiveUserQuota,
+    deleteUser: deleteLiveUser,
     saveAiKey: saveLiveAiKey,
     toggleAiKey: toggleLiveAiKey,
   },
@@ -136,6 +138,28 @@ export function createAdminWorker(
           return json(await monetizationHandlers.adjustQuota(env, body));
         } catch {
           return json({ error: "Could not adjust user quota." }, 503);
+        }
+      }
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/monetization/delete-user") {
+        if (request.method !== "POST") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: "Invalid JSON payload." }, 400);
+        }
+        const userId = typeof body?.userId === "string" ? body.userId.trim().toLowerCase() : "";
+        const confirmText = typeof body?.confirm === "string" ? body.confirm.trim().toUpperCase() : "";
+        if (!monetizationUuidPattern.test(userId) || confirmText !== "DELETE") {
+          return json({ error: "Type DELETE and provide a valid user ID to permanently delete an account." }, 400);
+        }
+        try {
+          const deleted = await monetizationHandlers.deleteUser(env, body);
+          return deleted ? json(deleted) : json({ error: "User not found." }, 404);
+        } catch (err) {
+          return json({ error: err?.message || "Could not delete user account." }, 503);
         }
       }
       if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/monetization/ai-keys") {

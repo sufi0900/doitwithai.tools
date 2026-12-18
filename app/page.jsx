@@ -778,6 +778,37 @@ export default function Dashboard() {
           </div>
         </form>
       </dialog>
+      <dialog id="delete-user-dialog" className="plan-dialog" aria-labelledby="delete-user-dialog-title">
+        <div className="dialog-head">
+          <div>
+            <h2 id="delete-user-dialog-title">Delete User &amp; Reset All Data</h2>
+            <p id="delete-user-dialog-subtitle">Permanently removes this user&apos;s Auth account and all Studio/Writer/Tool records so the same Google account can sign in fresh as a brand-new Free user.</p>
+          </div>
+          <form method="dialog">
+            <button type="submit" aria-label="Close delete user dialog">Close</button>
+          </form>
+        </div>
+        <form id="delete-user-form" className="plan-dialog-body">
+          <div id="delete-user-summary" className="plan-dialog-user"></div>
+          <label className="plan-dialog-checkbox">
+            <input id="delete-user-clear-domain" name="clearDomainUsage" type="checkbox" defaultChecked />
+            <span>Also reset shared Free-tier domain counters for this user&apos;s connected website(s) (great for re-testing Free quotas)</span>
+          </label>
+          <label className="plan-dialog-checkbox" id="delete-user-cancel-creem-wrap" hidden>
+            <input id="delete-user-cancel-creem" name="cancelCreemSub" type="checkbox" />
+            <span>Also cancel this user&apos;s active Creem subscription immediately</span>
+          </label>
+          <label className="plan-dialog-field">
+            <span>Type <strong>DELETE</strong> to permanently confirm</span>
+            <input id="delete-user-confirm-input" name="confirm" type="text" required autoComplete="off" placeholder="DELETE" />
+          </label>
+          <p id="delete-user-status" className="monetization-status" role="status"></p>
+          <div className="plan-dialog-actions">
+            <button type="button" id="delete-user-cancel" className="tier-btn">Cancel</button>
+            <button type="submit" id="delete-user-confirm-btn" className="tier-btn tier-btn-danger">Permanently Delete User</button>
+          </div>
+        </form>
+      </dialog>
     </>
   );
 }

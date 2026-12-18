@@ -269,3 +269,41 @@ export async function toggleLiveAiKey(env, payload, fetcher = globalThis.fetch) 
   if (!res.ok) throw new Error("Could not update AI key status.");
   return res.json();
 }
+
+export async function deleteLiveUser(env, payload, fetcher = globalThis.fetch) {
+  const userId = typeof payload?.userId === "string" ? payload.userId.trim().toLowerCase() : "";
+  const clearDomainUsage = payload?.clearDomainUsage !== false;
+  const cancelCreemSub = payload?.cancelCreemSub === true;
+
+  if (!monetizationUuidPattern.test(userId)) {
+    throw new Error("Invalid user ID.");
+  }
+
+  let creemCancel = null;
+  if (cancelCreemSub) {
+    try {
+      const billing = await fetchLiveUserBilling(env, userId, fetcher);
+      const subId = billing?.entitlement?.providerSubscriptionId;
+      if (subId) {
+        creemCancel = await cancelCreemSubscriptionIfConfigured(env, subId, fetcher);
+      }
+    } catch {
+      // Non-blocking: proceed with deletion even if Creem lookup transiently fails
+    }
+  }
+
+  const res = await callMonetizationRpc(
+    env,
+    "studio_admin_delete_user_v1",
+    {
+      p_target_user_id: userId,
+      p_clear_domain_usage: clearDomainUsage,
+    },
+    fetcher,
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("Could not delete user account.");
+  const data = await res.json();
+  if (!data) return null;
+  return creemCancel ? { ...data, creemCancel } : data;
+}

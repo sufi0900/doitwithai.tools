@@ -5,6 +5,7 @@ import {
   fetchLiveMonetizationOverview,
   setLiveUserPlan,
   adjustLiveUserQuota,
+  deleteLiveUser,
   saveLiveAiKey,
   toggleLiveAiKey,
 } from "../src/live-monetization.mjs";
@@ -105,6 +106,7 @@ test("Worker enforces owner access and input validation on /api/monetization/* r
       loadUserBilling: async () => ({ userId: sampleUuid, entitlement: { planTier: "pro" } }),
       setPlan: async (_env, body) => ({ ok: true, tier: body.planTier }),
       adjustQuota: async () => ({ ok: true }),
+      deleteUser: async (_env, body) => ({ ok: true, userId: body.userId, clearDomainUsage: body.clearDomainUsage !== false }),
       saveAiKey: async () => ({ ok: true, id: sampleUuid }),
       toggleAiKey: async () => ({ ok: true, status: "paused" }),
     },
@@ -133,4 +135,44 @@ test("Worker enforces owner access and input validation on /api/monetization/* r
   );
   assert.equal(okPlan.status, 200);
   assert.deepEqual(await okPlan.json(), { ok: true, tier: "pro" });
+
+  const badDelete = await worker.fetch(
+    new Request("https://admin.doitwithai.tools/api/monetization/delete-user", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: sampleUuid, confirm: "nope" }),
+    }),
+    validEnv,
+  );
+  assert.equal(badDelete.status, 400);
+
+  const okDelete = await worker.fetch(
+    new Request("https://admin.doitwithai.tools/api/monetization/delete-user", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: sampleUuid, confirm: "DELETE", clearDomainUsage: true }),
+    }),
+    validEnv,
+  );
+  assert.equal(okDelete.status, 200);
+  assert.deepEqual(await okDelete.json(), { ok: true, userId: sampleUuid, clearDomainUsage: true });
+});
+
+test("deleteLiveUser validates UUID and forwards X-Studio-Admin-Directory-Key", async () => {
+  const calls = [];
+  const mockFetch = async (url, init) => {
+    calls.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+    return Response.json({ ok: true, deletedUserId: sampleUuid });
+  };
+
+  await deleteLiveUser(validEnv, { userId: sampleUuid, clearDomainUsage: true, cancelCreemSub: false }, mockFetch);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /\/rest\/v1\/rpc\/studio_admin_delete_user_v1$/);
+  assert.equal(calls[0].headers["X-Studio-Admin-Directory-Key"], validEnv.ADMIN_DIRECTORY_READ_KEY);
+  assert.deepEqual(calls[0].body, {
+    p_target_user_id: sampleUuid,
+    p_clear_domain_usage: true,
+  });
+
+  await assert.rejects(() => deleteLiveUser(validEnv, { userId: "bad-uuid" }, mockFetch));
 });

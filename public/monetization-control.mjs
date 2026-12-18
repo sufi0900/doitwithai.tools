@@ -544,6 +544,108 @@ async function resetUserMonthlyQuota(acc) {
   }
 }
 
+let activeDeleteAccount = null;
+
+function openDeleteUserModal(acc) {
+  const dialog = document.getElementById("delete-user-dialog");
+  const userBox = document.getElementById("delete-user-summary");
+  const confirmInput = document.getElementById("delete-user-confirm-input");
+  const clearDomainCheckbox = document.getElementById("delete-user-clear-domain");
+  const cancelCreemWrap = document.getElementById("delete-user-cancel-creem-wrap");
+  const cancelCreemCheckbox = document.getElementById("delete-user-cancel-creem");
+  const statusEl = document.getElementById("delete-user-status");
+  if (!dialog || !userBox) return;
+
+  activeDeleteAccount = acc;
+  const currentTier = effectivePlanForAccount(acc);
+  userBox.innerHTML = `
+    <div class="monetization-user-cell">
+      <span class="monetization-user-name">${escapeHtml(acc.name || acc.email || "Signed-In User")}</span>
+      ${acc.email ? `<span class="monetization-user-email">${escapeHtml(acc.email)}</span>` : ""}
+      <span class="monetization-user-meta">User ID: <code>${escapeHtml(acc.id)}</code></span>
+    </div>
+    <div>
+      <span class="plan-badge plan-badge-${escapeHtml(currentTier)}">${escapeHtml(planDisplayLabel(currentTier))}</span>
+      ${renderSourceBadge(acc.planSource, acc.planStatus, acc.hasCreemSub, currentTier)}
+    </div>
+  `;
+  if (confirmInput) confirmInput.value = "";
+  if (clearDomainCheckbox) clearDomainCheckbox.checked = true;
+  if (cancelCreemWrap) cancelCreemWrap.hidden = !acc.hasCreemSub;
+  if (cancelCreemCheckbox) cancelCreemCheckbox.checked = Boolean(acc.hasCreemSub);
+  if (statusEl) setStatus(statusEl, "This action cannot be undone. All Supabase rows + Google Auth identity will be wiped.");
+  if (typeof dialog.showModal === "function") {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "open");
+  }
+}
+
+function bindDeleteUserModal() {
+  const dialog = document.getElementById("delete-user-dialog");
+  const form = document.getElementById("delete-user-form");
+  const cancelBtn = document.getElementById("delete-user-cancel");
+  const confirmBtn = document.getElementById("delete-user-confirm-btn");
+  const confirmInput = document.getElementById("delete-user-confirm-input");
+  const clearDomainCheckbox = document.getElementById("delete-user-clear-domain");
+  const cancelCreemCheckbox = document.getElementById("delete-user-cancel-creem");
+  const statusEl = document.getElementById("delete-user-status");
+  if (!dialog || !form || form.dataset.bound === "1") return;
+  form.dataset.bound = "1";
+
+  cancelBtn?.addEventListener("click", () => {
+    if (typeof dialog.close === "function") dialog.close();
+    else dialog.removeAttribute("open");
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const acc = activeDeleteAccount;
+    if (!acc) return;
+    const typed = (confirmInput?.value || "").trim().toUpperCase();
+    if (typed !== "DELETE") {
+      setStatus(statusEl, "Please type DELETE exactly to confirm.", true);
+      return;
+    }
+    const label = acc.email || acc.name || acc.id;
+    if (confirmBtn) confirmBtn.disabled = true;
+    setStatus(statusEl, `Deleting ${label} and wiping all Supabase records...`);
+    try {
+      const result = await fetchJson("/api/monetization/delete-user", {
+        method: "POST",
+        body: JSON.stringify({
+          userId: acc.id,
+          confirm: "DELETE",
+          clearDomainUsage: clearDomainCheckbox ? clearDomainCheckbox.checked : true,
+          cancelCreemSub: Boolean(cancelCreemCheckbox?.checked),
+        }),
+      });
+      state.accounts = state.accounts.filter((a) => a.id !== acc.id);
+      state.planOverrides.delete(acc.id);
+      if (state.selectedUser?.id === acc.id) {
+        state.selectedUser = state.accounts[0] || null;
+        updateSelectedUserBanner();
+      }
+      renderUsersTable();
+      const usersStatusEl = document.getElementById("monetization-users-status");
+      const domainsCleared = Array.isArray(result?.clearedDomains) && result.clearedDomains.length > 0
+        ? ` · Reset domains: ${result.clearedDomains.join(", ")}`
+        : "";
+      setStatus(
+        usersStatusEl,
+        `Deleted ${label} (${result?.deletedRowsTotal ?? 0} data rows wiped${domainsCleared}). That Google account can now sign in as a brand-new Free user.`,
+      );
+      void loadMonetizationOverview();
+      if (typeof dialog.close === "function") dialog.close();
+      else dialog.removeAttribute("open");
+    } catch (err) {
+      setStatus(statusEl, err.message || `Failed to delete ${label}.`, true);
+    } finally {
+      if (confirmBtn) confirmBtn.disabled = false;
+    }
+  });
+}
+
 function renderUsersTable() {
   const host = document.getElementById("monetization-users-list");
   const pagerEl = document.getElementById("monetization-users-pager");
@@ -605,6 +707,7 @@ function renderUsersTable() {
                       <div class="monetization-row-actions">
                         <button type="button" class="tier-btn" data-row-reset="${escapeHtml(acc.id)}" title="Reset monthly usage counters to 0">Reset</button>
                         <button type="button" class="tier-btn" data-row-select="${escapeHtml(acc.id)}" title="Inspect live quota and grant bonus credits">Bonus</button>
+                        <button type="button" class="tier-btn tier-btn-danger" data-row-delete="${escapeHtml(acc.id)}" title="Permanently delete user and all data to re-test as a brand-new account">Delete</button>
                       </div>
                     </td>
                   </tr>
@@ -654,6 +757,15 @@ function renderUsersTable() {
         updateSelectedUserBanner();
         void inspectUserById(acc.id);
         document.getElementById("monetization-quota-panel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    });
+
+    host.querySelectorAll("[data-row-delete]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const uid = btn.getAttribute("data-row-delete");
+        const acc = state.accounts.find((a) => a.id === uid);
+        if (!acc) return;
+        openDeleteUserModal(acc);
       });
     });
   }
@@ -746,6 +858,7 @@ function bindMonetizationControls() {
   if (!section) return;
   state.bound = true;
   bindPlanChangeModal();
+  bindDeleteUserModal();
 
   const searchInput = document.getElementById("monetization-user-search");
   const filterSelect = document.getElementById("monetization-plan-filter");
