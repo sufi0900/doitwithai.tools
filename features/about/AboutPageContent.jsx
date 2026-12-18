@@ -60,9 +60,9 @@ const ECOSYSTEM_PILLARS = [
   },
   {
     step: "04 · OPEN ECOSYSTEM",
-    title: "Do It AI Agent & 90+ Local .ZIP Tools",
+    title: "Do It AI Agent & 100+ Local .ZIP Tools",
     description:
-      "Chat with our brand-aware SEO strategist in Do It AI or download 90+ portable HTML/JS SEO tools to run privately and offline directly inside your browser.",
+      "Chat with our brand-aware SEO strategist in Do It AI or download 100+ portable HTML/JS SEO tools to run privately and offline directly inside your browser.",
     href: "/do-it-ai",
     cta: "Try Do It AI & Tools",
     icon: Bot,
@@ -82,7 +82,7 @@ const EVOLUTION_STEPS = [
   {
     step: "02",
     era: "Phase 02 · Utilities",
-    title: "90+ Portable, Local-First SEO Tools",
+    title: "100+ Portable, Local-First SEO Tools",
     detail:
       "Built deterministic browser utilities and downloadable .ZIP toolkits so creators could audit SERP pixels, schema, and SEO locally with zero lock-in.",
     active: false,
@@ -114,7 +114,7 @@ const WHY_CHOOSE_FEATURES = [
     icon: Handshake,
     title: "Local-First Freedom & Free Hub",
     description:
-      "Alongside the cloud Studio, we give creators 90+ downloadable .ZIP tools, prompt libraries, and free resources you can run locally with full privacy and zero barriers.",
+      "Alongside the cloud Studio, we give creators 100+ downloadable .ZIP tools, prompt libraries, and free resources you can run locally with full privacy and zero barriers.",
   },
   {
     icon: Sparkles,
@@ -387,7 +387,7 @@ export default function AboutPageContent() {
               className="inline-flex items-center gap-2 rounded-2xl border-2 border-[#5271FF]/30 bg-white px-8 py-4 text-sm font-bold text-[#4361EE] shadow-md transition hover:-translate-y-0.5 hover:border-[#5271FF] sm:text-base dark:border-slate-700 dark:bg-[#0E1525] dark:text-[#9aabff] dark:hover:border-[#5271FF]"
             >
               <Wrench className="h-4 w-4" aria-hidden="true" />
-              <span>Explore 90+ Free Tools</span>
+              <span>Explore 100+ Free Tools</span>
             </Link>
           </div>
 

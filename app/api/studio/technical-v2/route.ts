@@ -1,5 +1,10 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
-import { consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
+import {
+  checkStudioQuotaAvailable,
+  consumeStudioQuotaOrReject,
+  getStudioQuotaSnapshotForUser,
+} from "@/lib/billing/studio-entitlements.server";
+import { STUDIO_PLAN_POLICIES, type StudioPlanTier } from "@/lib/billing/studio-plans";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -35,6 +40,39 @@ interface CachedTechnicalPayload {
   ok: true;
   cached: boolean;
   technical: TechnicalAuditReportV2;
+}
+
+function redactTechnicalReportForPlan(
+  technical: TechnicalAuditReportV2,
+  planTier: StudioPlanTier,
+  enforcementEnabled: boolean,
+): { technical: TechnicalAuditReportV2; lockedIssueCount: number } {
+  const visibleLimit = enforcementEnabled
+    ? STUDIO_PLAN_POLICIES[planTier].limits.seoIssuesVisibleCount
+    : -1;
+  if (visibleLimit < 0) return { technical, lockedIssueCount: 0 };
+
+  const issues = Array.isArray(technical.prioritizedIssues)
+    ? technical.prioritizedIssues
+    : [];
+  const lockedIssueCount = Math.max(0, issues.length - visibleLimit);
+  if (lockedIssueCount === 0) return { technical, lockedIssueCount: 0 };
+
+  return {
+    technical: {
+      ...technical,
+      prioritizedIssues: issues.map((issue, idx) =>
+        idx < visibleLimit
+          ? issue
+          : {
+              ...issue,
+              detail:
+                "Upgrade to Starter ($9/mo) to unlock the full Technical SEO fix details.",
+            },
+      ),
+    },
+    lockedIssueCount,
+  };
 }
 
 export async function POST(request: Request) {
@@ -88,34 +126,46 @@ export async function POST(request: Request) {
       .slice(0, 24);
     const kvKey = `studio:technical:v3:${auth.userId}:${cacheHash}`;
 
+    const preSnap = await getStudioQuotaSnapshotForUser(auth.userId);
     if (!body.forceRefresh) {
       const cached = await readStudioKvJson<CachedTechnicalPayload>(kvKey);
       if (cached) {
+        const { technical: safeTech, lockedIssueCount } = redactTechnicalReportForPlan(
+          cached.technical,
+          preSnap.planTier,
+          preSnap.enforcementEnabled,
+        );
         return NextResponse.json(
-          { ...cached, cached: true },
+          {
+            ...cached,
+            technical: safeTech,
+            cached: true,
+            planTier: preSnap.planTier,
+            lockedIssueCount,
+          },
           { headers: STUDIO_SECURITY_HEADERS },
         );
       }
     }
 
-    const techQuota = await consumeStudioQuotaOrReject({
+    const techPreCheck = await checkStudioQuotaAvailable({
       userId: auth.userId,
       action: "seo_audit_tech",
       domain: body.connectedSiteUrl,
     });
-    if (!techQuota.allowed) {
+    if (!techPreCheck.allowed) {
       return NextResponse.json(
         {
           ok: false,
-          code: techQuota.reason || "QUOTA_EXCEEDED",
-          error: techQuota.message,
+          code: techPreCheck.reason || "QUOTA_EXCEEDED",
+          error: techPreCheck.message,
           quotaExceeded: true,
-          upgradeTarget: techQuota.upgradeTarget,
-          used: techQuota.used,
-          limit: techQuota.limit,
-          periodEnd: techQuota.periodEnd,
+          upgradeTarget: techPreCheck.upgradeTarget,
+          used: techPreCheck.used,
+          limit: techPreCheck.limit,
+          periodEnd: techPreCheck.periodEnd,
         },
-        { status: techQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
+        { status: techPreCheck.httpStatus, headers: STUDIO_SECURITY_HEADERS },
       );
     }
 
@@ -126,6 +176,27 @@ export async function POST(request: Request) {
       includeCwv: body.includeCwv,
     });
 
+    const techConsume = await consumeStudioQuotaOrReject({
+      userId: auth.userId,
+      action: "seo_audit_tech",
+      domain: body.connectedSiteUrl,
+    });
+    if (!techConsume.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: techConsume.reason || "QUOTA_EXCEEDED",
+          error: techConsume.message,
+          quotaExceeded: true,
+          upgradeTarget: techConsume.upgradeTarget,
+          used: techConsume.used,
+          limit: techConsume.limit,
+          periodEnd: techConsume.periodEnd,
+        },
+        { status: techConsume.httpStatus, headers: STUDIO_SECURITY_HEADERS },
+      );
+    }
+
     const payload: CachedTechnicalPayload = {
       ok: true,
       cached: false,
@@ -134,7 +205,20 @@ export async function POST(request: Request) {
 
     await writeStudioKvJson(kvKey, payload, 86_400);
 
-    return NextResponse.json(payload, { headers: STUDIO_SECURITY_HEADERS });
+    const { technical: safeTech, lockedIssueCount } = redactTechnicalReportForPlan(
+      technical,
+      preSnap.planTier,
+      preSnap.enforcementEnabled,
+    );
+    return NextResponse.json(
+      {
+        ...payload,
+        technical: safeTech,
+        planTier: preSnap.planTier,
+        lockedIssueCount,
+      },
+      { headers: STUDIO_SECURITY_HEADERS },
+    );
   } catch (err) {
     return studioErrorResponse(
       "INVALID_INPUT",

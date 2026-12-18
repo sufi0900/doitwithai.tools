@@ -98,7 +98,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       articleWordsSoftCeiling: 1300,
       visuals: 6,
       inlineEdits: 10,
-      keywordRuns: 1,
+      keywordRuns: 2,
       keywordsVisibleRows: 5,
       socialChannelsMax: 2,
       socialPosts: 4,
@@ -338,7 +338,7 @@ export const PUBLIC_STUDIO_PLANS: StudioPlanPolicy[] = [
 export const FREE_DOMAIN_MONTHLY_CAPS: Partial<Record<StudioQuotaAction, number>> = {
   article: 2,
   visual: 6,
-  keyword_run: 2,
+  keyword_run: 4,
 };
 
 export function normalizeStudioPlanTier(raw: unknown): StudioPlanTier {

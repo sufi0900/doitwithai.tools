@@ -1,5 +1,6 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
-import { checkStudioModuleAccess, consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { checkStudioModuleAccess, checkStudioQuotaAvailable, consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { STUDIO_PLAN_POLICIES, type StudioPlanTier } from "@/lib/billing/studio-plans";
 import { createHash } from "node:crypto";
 import { load } from "cheerio";
 import { NextResponse } from "next/server";
@@ -360,6 +361,30 @@ function buildFallbackPageOpportunities(params: {
   }));
 }
 
+function redactOffPagePayloadForPlan<T extends { opportunities?: PageBacklinkOpportunity[]; prospectingQueries?: unknown[] }>(
+  payload: T,
+  planTier: StudioPlanTier,
+  enforcementEnabled: boolean,
+): T & { planTier: StudioPlanTier; lockedIssueCount: number } {
+  const visibleLimit = enforcementEnabled
+    ? STUDIO_PLAN_POLICIES[planTier].limits.seoIssuesVisibleCount
+    : -1;
+  if (visibleLimit < 0) {
+    return { ...payload, planTier, lockedIssueCount: 0 };
+  }
+  const opps = Array.isArray(payload.opportunities) ? payload.opportunities : [];
+  const lockedIssueCount = Math.max(0, opps.length - visibleLimit);
+  return {
+    ...payload,
+    opportunities: opps.slice(0, visibleLimit),
+    ...(Array.isArray(payload.prospectingQueries)
+      ? { prospectingQueries: payload.prospectingQueries.slice(0, visibleLimit) }
+      : {}),
+    planTier,
+    lockedIssueCount,
+  };
+}
+
 export async function POST(request: Request) {
   const auth = await getAuthenticatedStudioSupabase(request);
   if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
@@ -380,10 +405,10 @@ export async function POST(request: Request) {
 
     const body = requestSchema.parse(await request.json());
 
+    const preSnap = await getStudioQuotaSnapshotForUser(auth.userId);
     if (body.mode === "pr-outreach") {
-      const snap = await getStudioQuotaSnapshotForUser(auth.userId);
-      if (snap.enforcementEnabled) {
-        const aiCheck = checkStudioModuleAccess(snap.planTier, "seo_ai_fixes");
+      if (preSnap.enforcementEnabled) {
+        const aiCheck = checkStudioModuleAccess(preSnap.planTier, "seo_ai_fixes");
         if (!aiCheck.allowed) {
           return NextResponse.json(
             {
@@ -398,24 +423,24 @@ export async function POST(request: Request) {
       }
     }
 
-    const offQuota = await consumeStudioQuotaOrReject({
+    const offPreCheck = await checkStudioQuotaAvailable({
       userId: auth.userId,
       action: "seo_audit_offpage",
       domain: body.connectedSiteUrl,
     });
-    if (!offQuota.allowed) {
+    if (!offPreCheck.allowed) {
       return NextResponse.json(
         {
           ok: false,
-          code: offQuota.reason || "QUOTA_EXCEEDED",
-          error: offQuota.message,
+          code: offPreCheck.reason || "QUOTA_EXCEEDED",
+          error: offPreCheck.message,
           quotaExceeded: true,
-          upgradeTarget: offQuota.upgradeTarget,
-          used: offQuota.used,
-          limit: offQuota.limit,
-          periodEnd: offQuota.periodEnd,
+          upgradeTarget: offPreCheck.upgradeTarget,
+          used: offPreCheck.used,
+          limit: offPreCheck.limit,
+          periodEnd: offPreCheck.periodEnd,
         },
-        { status: offQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
+        { status: offPreCheck.httpStatus, headers: STUDIO_SECURITY_HEADERS },
       );
     }
     const brandName = body.siteName.trim() || body.connectedSiteUrl;
@@ -449,7 +474,14 @@ export async function POST(request: Request) {
         const cached = await readStudioKvJson<Record<string, unknown>>(kvKey);
         if (cached) {
           return NextResponse.json(
-            { ...cached, cached: true },
+            redactOffPagePayloadForPlan(
+              { ...cached, cached: true } as Record<string, unknown> & {
+                opportunities?: PageBacklinkOpportunity[];
+                prospectingQueries?: unknown[];
+              },
+              preSnap.planTier,
+              preSnap.enforcementEnabled,
+            ),
             { headers: STUDIO_SECURITY_HEADERS },
           );
         }
@@ -524,6 +556,12 @@ RULES:
         });
       }
 
+      await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: "seo_audit_offpage",
+        domain: body.connectedSiteUrl,
+      }).catch(() => null);
+
       const payload = {
         ok: true,
         cached: false,
@@ -535,7 +573,10 @@ RULES:
         prospectingQueries,
       };
       await writeStudioKvJson(kvKey, payload, 43_200); // 12h cache
-      return NextResponse.json(payload, { headers: STUDIO_SECURITY_HEADERS });
+      return NextResponse.json(
+        redactOffPagePayloadForPlan(payload, preSnap.planTier, preSnap.enforcementEnabled),
+        { headers: STUDIO_SECURITY_HEADERS },
+      );
     }
 
     if (body.mode === "verify-backlinks") {
@@ -558,6 +599,12 @@ RULES:
         brandName,
         maxUrls: body.maxUrls,
       });
+
+      await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: "seo_audit_offpage",
+        domain: body.connectedSiteUrl,
+      }).catch(() => null);
 
       return NextResponse.json(
         {
@@ -665,6 +712,12 @@ RULES:
         ],
       };
     }
+
+    await consumeStudioQuotaOrReject({
+      userId: auth.userId,
+      action: "seo_audit_offpage",
+      domain: body.connectedSiteUrl,
+    }).catch(() => null);
 
     return NextResponse.json(
       { ok: true, targetPageUrl: targetAssetUrl, pack },

@@ -21,6 +21,7 @@ import {
   Globe,
   Layers,
   Loader2,
+  Lock,
   Palette,
   Plus,
   Search,
@@ -151,6 +152,15 @@ export default function StudioSocialClient() {
     const allowedList = picked.slice(0, maxCh);
     const norm = (v: string) => v.trim().toLowerCase();
     return !allowedList.some((ch) => norm(ch) === norm(channel));
+  }, [liveQuota.loading, liveQuota.enforcementEnabled, liveQuota.isUnlimited, liveQuota.policy.limits.socialChannelsMax, liveQuota.snapshot?.selectedSocialChannels, channel]);
+  const isChannelNeedsPick = useMemo(() => {
+    if (liveQuota.loading || !liveQuota.enforcementEnabled || liveQuota.isUnlimited) return false;
+    const maxCh = liveQuota.policy.limits.socialChannelsMax;
+    if (maxCh < 0 || maxCh >= 10) return false;
+    const picked = liveQuota.snapshot?.selectedSocialChannels ?? [];
+    if (picked.length >= maxCh) return false;
+    const norm = (v: string) => v.trim().toLowerCase();
+    return !picked.some((ch) => norm(ch) === norm(channel));
   }, [liveQuota.loading, liveQuota.enforcementEnabled, liveQuota.isUnlimited, liveQuota.policy.limits.socialChannelsMax, liveQuota.snapshot?.selectedSocialChannels, channel]);
   const socialPostsExhausted =
     !liveQuota.loading && liveQuota.isExhausted("social_post");
@@ -905,7 +915,7 @@ export default function StudioSocialClient() {
     );
   };
 
-  if (loading) {
+  if (loading || liveQuota.loading) {
     return (
       <StudioPageCanvas>
         <div className={`h-24 animate-pulse ${STUDIO_TOKENS.card}`} />
@@ -914,6 +924,100 @@ export default function StudioSocialClient() {
           <div className={`h-64 animate-pulse ${STUDIO_TOKENS.card}`} />
           <div className={`h-64 animate-pulse ${STUDIO_TOKENS.card}`} />
         </div>
+      </StudioPageCanvas>
+    );
+  }
+
+  if (isChannelLockedByPlan || isChannelNeedsPick) {
+    const picked = liveQuota.selectedSocialChannels;
+    const maxCh = liveQuota.maxSocialChannels;
+    return (
+      <StudioPageCanvas>
+        <StudioPageHeader
+          title={channelMeta.studioTitle}
+          subtitle={channelMeta.subtitle}
+          icon={<SocialBrandIcon channel={channel} size={18} />}
+        />
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:hidden">
+          {STUDIO_SOCIAL_CHANNELS.map((c) => {
+            const active = c.id === channel;
+            const cLocked =
+              picked.length >= maxCh &&
+              !picked.some((p) => p.trim().toLowerCase() === c.id.toLowerCase());
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => handleSelectChannelListing(c.id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                  active
+                    ? "border-[#3B5BDB] bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#4F6BFF] dark:bg-[#4F6BFF]/15 dark:text-white"
+                    : "border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-300 dark:hover:text-white"
+                }`}
+              >
+                <SocialBrandIcon channel={c.id} size={14} />
+                <span>{c.label}</span>
+                {cLocked && <Lock size={10} className="text-amber-500" />}
+              </button>
+            );
+          })}
+        </div>
+
+        {isChannelLockedByPlan ? (
+          <div className="mx-auto max-w-4xl py-4">
+            <StudioUpgradeCard
+              variant="full-lock"
+              requiredTier={liveQuota.planTier === "free" ? "starter" : "pro"}
+              title={`${channelMeta.label} Is Locked on Your ${liveQuota.policy.label} Plan`}
+              description={`Your ${liveQuota.policy.label} plan includes ${maxCh} active social channel${maxCh === 1 ? "" : "s"} (${picked.join(", ")}). Switch to one of your active channels in the sidebar, or upgrade to unlock ${channelMeta.label} posts, visuals, and exports.`}
+              highlights={[
+                "Starter ($9/mo): Pick 3 active social channels & 30 posts/mo",
+                "Pro ($19/mo): All 10 social & video channels & 300 posts/mo",
+                "Agency ($49/mo): All 10 channels & 900 posts/mo across 15 sites",
+                "Includes carousel slides, video scripts & HD visual downloads",
+              ]}
+            />
+          </div>
+        ) : (
+          <div className={`mx-auto max-w-2xl p-8 text-center ${STUDIO_TOKENS.card}`}>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#5271FF]/30 bg-[#5271FF]/10 text-[#5271FF] dark:text-[#9aabff]">
+              <SocialBrandIcon channel={channel} size={22} />
+            </div>
+            <h2 className="mt-4 text-lg font-extrabold text-slate-900 dark:text-white">
+              Activate Your {maxCh} Social Channel{maxCh === 1 ? "" : "s"} ({picked.length}/{maxCh} selected)
+            </h2>
+            <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              Your {liveQuota.policy.label} plan lets you choose{" "}
+              <strong>{maxCh} active social channel{maxCh === 1 ? "" : "s"}</strong> and share{" "}
+              <strong>{liveQuota.limitFor("social_post")} monthly social posts</strong> across them. Pick your active channels now to unlock{" "}
+              {channelMeta.label} posts, visuals, and downloads.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setChannelPickerOpen(true)}
+                className={STUDIO_TOKENS.primaryBtn}
+              >
+                <Sparkles size={14} />
+                <span>Choose My {maxCh} Active Channels</span>
+              </button>
+              <Link href="/pricing" className={STUDIO_TOKENS.secondaryBtn}>
+                Unlock All 10 Channels on Pro
+              </Link>
+            </div>
+          </div>
+        )}
+
+        <SocialChannelPickerModal
+          open={channelPickerOpen}
+          onClose={() => setChannelPickerOpen(false)}
+        />
+        <QuotaUpgradeModal
+          open={Boolean(quotaUpgradeReason)}
+          reason={quotaUpgradeReason || ""}
+          onClose={() => setQuotaUpgradeReason(null)}
+        />
       </StudioPageCanvas>
     );
   }
@@ -993,7 +1097,7 @@ export default function StudioSocialClient() {
               }
               highlights={[
                 "Starter ($9/mo): 3 social channels & 30 posts/mo",
-                "Pro ($19/mo): All 10 social & video channels & 200 posts/mo",
+                "Pro ($19/mo): All 10 social & video channels & 300 posts/mo",
               ]}
             />
           )}
@@ -1505,7 +1609,7 @@ export default function StudioSocialClient() {
               }
               highlights={[
                 "Starter ($9/mo): 3 social channels & 30 posts/mo",
-                "Pro ($19/mo): All 10 social & video channels & 200 posts/mo",
+                "Pro ($19/mo): All 10 social & video channels & 300 posts/mo",
               ]}
             />
           )}

@@ -8,7 +8,7 @@ import { safeUrl } from "./model";
 import { studioSiteKey } from "@/lib/studio/site-scope";
 import { getWebsiteAccessToken } from "@/lib/supabase/browser";
 import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
-import { useStudioQuota } from "@/lib/billing/use-studio-quota";
+import { invalidateStudioQuotaCache, useStudioQuota } from "@/lib/billing/use-studio-quota";
 import AiFeedbackBar from "@/features/studio/AiFeedbackBar";
 import { assistantContinuity, assistantLinkIntent, relevantAssistantActions, requestsResearch, type AssistantThread as Thread, type AssistantTurn as Turn, type AssistantReply, type Passage, type ResearchMode, type SavedProposal } from "./article-assistant";
 import s from "./article-assistant.module.css";
@@ -289,6 +289,7 @@ function Conversation({ projectId, studioSiteId, title, launch, dark, expanded, 
         answer = await readReply(res, (next) => {
           if (!ctrl.signal.aborted) setPending((state) => ({ ...state, [target.id]: next }));
         });
+        invalidateStudioQuotaCache();
       }
       if (ctrl.signal.aborted) return;
       const change = answer.change;

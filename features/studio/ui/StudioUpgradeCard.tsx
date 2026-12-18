@@ -180,20 +180,31 @@ export function StudioModuleGate({
   children: React.ReactNode;
 }) {
   const { loading, isModuleLocked } = useStudioQuota();
-  const isLocked = !loading && isModuleLocked(module);
+  const requiredTier: StudioPlanTier =
+    module === "prompt_custom_saved" ? "agency" : "pro";
 
-  return (
-    <div className="space-y-4">
-      {isLocked && (
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-5xl space-y-4 py-6">
+        <div className="h-24 animate-pulse rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/70" />
+        <div className="h-72 animate-pulse rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/70" />
+      </div>
+    );
+  }
+
+  if (isModuleLocked(module)) {
+    return (
+      <div className="mx-auto max-w-4xl py-8">
         <StudioUpgradeCard
-          variant="soft-gate"
-          requiredTier="pro"
-          title={`${title} (View-Only on Current Plan)`}
-          description={`${description} Any items you previously created remain fully visible and readable here—upgrade to Pro to run new generations or automated scheduling.`}
+          variant="full-lock"
+          requiredTier={requiredTier}
+          title={title}
+          description={description}
           highlights={highlights}
         />
-      )}
-      {children}
-    </div>
-  );
+      </div>
+    );
+  }
+
+  return <>{children}</>;
 }

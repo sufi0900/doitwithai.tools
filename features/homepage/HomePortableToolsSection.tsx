@@ -31,7 +31,7 @@ export default function HomePortableToolsSection() {
                 id="portable-tools-title"
                 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
               >
-                Download &amp; Run 90+ AI SEO Tools Locally on Your PC or Embed on Your Site
+                Download &amp; Run 100+ AI SEO Tools Locally on Your PC or Embed on Your Site
               </h2>
 
               <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
@@ -99,7 +99,7 @@ export default function HomePortableToolsSection() {
                   className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#5271FF] to-[#4361EE] px-5 py-3 text-xs font-bold text-white shadow-lg shadow-[#5271FF]/25 transition hover:opacity-95 sm:text-sm"
                 >
                   <Download size={15} />
-                  <span>Browse &amp; Download 90+ Portable Tools</span>
+                  <span>Browse &amp; Download 100+ Portable Tools</span>
                   <ArrowRight size={14} />
                 </Link>
 

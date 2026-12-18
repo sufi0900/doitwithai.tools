@@ -39,6 +39,16 @@ export interface StudioSiteBreakdownRow {
   social_posts_used: number;
 }
 
+export interface StudioDomainFreeUsageRow {
+  domain: string;
+  articlesUsed: number;
+  articlesLimit: number;
+  visualsUsed: number;
+  visualsLimit: number;
+  keywordRunsUsed: number;
+  keywordRunsLimit: number;
+}
+
 export interface StudioEntitlementSnapshot {
   userId: string;
   planTier: StudioPlanTier;
@@ -54,6 +64,7 @@ export interface StudioEntitlementSnapshot {
   usage: StudioQuotaUsageMap;
   bonus: { articles: number; visuals: number };
   siteBreakdown: StudioSiteBreakdownRow[];
+  domainFreeUsage?: StudioDomainFreeUsageRow[];
   enforcementEnabled: boolean;
 }
 
@@ -201,6 +212,54 @@ export async function getStudioQuotaSnapshotForUser(
   const usageRaw = (row.usage ?? {}) as Record<string, unknown>;
   const bonusRaw = (row.bonus ?? {}) as Record<string, unknown>;
 
+  const periodKey = typeof row.period_key === "string" ? row.period_key : defaultPeriodKey;
+  const siteBreakdown = Array.isArray(row.site_breakdown)
+    ? (row.site_breakdown as StudioSiteBreakdownRow[])
+    : [];
+
+  let domainFreeUsage: StudioDomainFreeUsageRow[] | undefined;
+  if (planTier === "free") {
+    try {
+      const domainSet = new Set<string>();
+      for (const s of siteBreakdown) {
+        const clean = normalizeRootDomain(s.domain);
+        if (clean) domainSet.add(clean);
+      }
+      const { data: siteRows } = await admin
+        .from("studio_sites")
+        .select("url")
+        .eq("user_id", userId);
+      if (Array.isArray(siteRows)) {
+        for (const sr of siteRows as Array<{ url?: string | null }>) {
+          const clean = normalizeRootDomain(sr.url);
+          if (clean) domainSet.add(clean);
+        }
+      }
+      const domains = Array.from(domainSet);
+      if (domains.length > 0) {
+        const domainPeriodKey = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+        const { data: domRows } = await admin
+          .from("studio_domain_free_usage")
+          .select("normalized_domain, free_articles_used, free_visuals_used, free_keyword_runs_used")
+          .in("normalized_domain", domains)
+          .eq("period_key", domainPeriodKey);
+        if (Array.isArray(domRows)) {
+          domainFreeUsage = domRows.map((d: Record<string, unknown>) => ({
+            domain: String(d.normalized_domain || ""),
+            articlesUsed: Number(d.free_articles_used ?? 0),
+            articlesLimit: FREE_DOMAIN_MONTHLY_CAPS.article ?? 2,
+            visualsUsed: Number(d.free_visuals_used ?? 0),
+            visualsLimit: FREE_DOMAIN_MONTHLY_CAPS.visual ?? 6,
+            keywordRunsUsed: Number(d.free_keyword_runs_used ?? 0),
+            keywordRunsLimit: FREE_DOMAIN_MONTHLY_CAPS.keyword_run ?? 4,
+          }));
+        }
+      }
+    } catch {
+      // Non-blocking visibility metadata read
+    }
+  }
+
   return {
     userId,
     planTier,
@@ -210,7 +269,7 @@ export async function getStudioQuotaSnapshotForUser(
         : "default_free",
     status: typeof row.status === "string" ? row.status : "active",
     billingCycle: row.billing_cycle === "yearly" ? "yearly" : "monthly",
-    periodKey: typeof row.period_key === "string" ? row.period_key : defaultPeriodKey,
+    periodKey,
     periodStart,
     periodEnd,
     daysUntilReset,
@@ -235,9 +294,8 @@ export async function getStudioQuotaSnapshotForUser(
       articles: Number(bonusRaw.articles ?? 0),
       visuals: Number(bonusRaw.visuals ?? 0),
     },
-    siteBreakdown: Array.isArray(row.site_breakdown)
-      ? (row.site_breakdown as StudioSiteBreakdownRow[])
-      : [],
+    siteBreakdown,
+    ...(domainFreeUsage && domainFreeUsage.length > 0 ? { domainFreeUsage } : {}),
     enforcementEnabled,
   };
 }
@@ -286,6 +344,7 @@ export async function checkStudioQuotaAvailable(params: {
   userId: string;
   action: StudioQuotaAction;
   amount?: number;
+  domain?: string | null;
 }): Promise<StudioQuotaConsumptionResult> {
   const amount = Math.max(1, Math.floor(params.amount ?? 1));
   const snapshot = await getStudioQuotaSnapshotForUser(params.userId);
@@ -369,6 +428,47 @@ export async function checkStudioQuotaAvailable(params: {
       message: `You've reached your ${snapshot.policy.label} monthly limit (${used}/${effectiveLimit}). Upgrade or wait for your monthly reset.`,
       httpStatus: 429,
     };
+  }
+
+  if (snapshot.enforcementEnabled && planTier === "free") {
+    const domainCap = FREE_DOMAIN_MONTHLY_CAPS[params.action] ?? 0;
+    const cleanDomain = normalizeRootDomain(params.domain);
+    if (domainCap > 0 && cleanDomain) {
+      const admin = getStudioServiceRoleClient();
+      if (admin) {
+        const nowUtc = new Date();
+        const domainPeriodKey = `${nowUtc.getUTCFullYear()}-${String(nowUtc.getUTCMonth() + 1).padStart(2, "0")}`;
+        const { data: domRow } = await admin
+          .from("studio_domain_free_usage")
+          .select("free_articles_used, free_visuals_used, free_keyword_runs_used")
+          .eq("normalized_domain", cleanDomain)
+          .eq("period_key", domainPeriodKey)
+          .maybeSingle();
+        const domUsed =
+          params.action === "article"
+            ? Number(domRow?.free_articles_used ?? 0)
+            : params.action === "visual"
+              ? Number(domRow?.free_visuals_used ?? 0)
+              : Number(domRow?.free_keyword_runs_used ?? 0);
+        if (domUsed + amount > domainCap) {
+          return {
+            allowed: false,
+            planTier,
+            action: params.action,
+            used: domUsed,
+            limit: domainCap,
+            remaining: 0,
+            periodKey: snapshot.periodKey,
+            periodEnd: snapshot.periodEnd,
+            reason: "DOMAIN_FREE_LIMIT_REACHED",
+            upgradeTarget: getNextUpgradeTier(planTier) ?? "starter",
+            message:
+              "This website has already reached its monthly Free-tier allowance. Upgrade to Starter or Pro to continue.",
+            httpStatus: 429,
+          };
+        }
+      }
+    }
   }
 
   return {

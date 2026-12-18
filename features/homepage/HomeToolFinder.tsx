@@ -146,7 +146,7 @@ export default function HomeToolFinder() {
                 <span>Portable Offline &amp; Embed Apps</span>
               </div>
               <h3 className="mt-3 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
-                Download &amp; run 90+ AI SEO tools locally on your PC — or embed on your site
+                Download &amp; run 100+ AI SEO tools locally on your PC — or embed on your site
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                 Every tool exports as a 1-click <code>.ZIP</code> bundle containing{" "}
@@ -173,7 +173,7 @@ export default function HomeToolFinder() {
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#3B6EF5] px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#2E5CE0]"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
-                  <span>Browse &amp; Download 90+ Portable Tools</span>
+                  <span>Browse &amp; Download 100+ Portable Tools</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>

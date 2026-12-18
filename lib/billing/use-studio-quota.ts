@@ -45,6 +45,15 @@ export interface ClientStudioQuotaSnapshot {
     visuals_used: number;
     social_posts_used: number;
   }>;
+  domainFreeUsage?: Array<{
+    domain: string;
+    articlesUsed: number;
+    articlesLimit: number;
+    visualsUsed: number;
+    visualsLimit: number;
+    keywordRunsUsed: number;
+    keywordRunsLimit: number;
+  }>;
   enforcementEnabled: boolean;
 }
 

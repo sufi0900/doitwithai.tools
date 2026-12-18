@@ -298,8 +298,8 @@ export function WorkspaceOpsFeatureSection() {
           Built-In Operations &amp; Ecosystem Tools That Keep Teams Moving
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-          Beyond core writing and audits, Studio equips you with an Editorial Planner, a 650+
-          Prompt Vault, your Brand Strategist copilot, and instant access to 90+ free browser
+          Beyond core writing and audits, Studio equips you with an Editorial Planner, a 950+
+          Prompt Vault, your Brand Strategist copilot, and instant access to 100+ free browser
           utilities.
         </p>
       </div>
@@ -405,7 +405,7 @@ export function StudioFeaturesClosingCta() {
               prefetch={false}
               className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3.5 text-sm font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
             >
-              <span>Browse 90+ Free Tools</span>
+              <span>Browse 100+ Free Tools</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>

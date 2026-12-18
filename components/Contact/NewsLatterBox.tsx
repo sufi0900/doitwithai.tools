@@ -160,24 +160,6 @@ const NewsletterForm: React.FC = () => {
 
         {/* Footer */}
         <div className="mt-8 pt-6 border-t border-stroke/30 dark:border-stroke/20">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <svg
-              className="w-5 h-5 text-green-500"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <p className="text-sm font-medium text-body-color dark:text-body-color-dark">
-              No spam guaranteed, So please don't send any spam mail.
-            </p>
-          </div>
           <div className="text-center">
             <a
               href="http://eepurl.com/i6dXG6"

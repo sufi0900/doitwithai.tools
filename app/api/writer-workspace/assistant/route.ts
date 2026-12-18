@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
-import { consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
+import { checkStudioQuotaAvailable, consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
 import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
 import { logAiAgentTurn } from "@/lib/studio/ai-eval-logger.server";
 import { z } from "zod";
@@ -373,9 +373,10 @@ export async function POST(request: Request) {
     if (!limit.allowed) return NextResponse.json({ error: "Chat usage limit reached. Try again shortly." }, { status: 429 });
     const auth = await getAuthenticatedStudioSupabase(request);
     let allowLiveSerp = false;
-    if (!("reason" in auth)) {
-      const editQuota = await consumeStudioQuotaOrReject({
-        userId: auth.userId,
+    const authenticatedUserId = !("reason" in auth) ? auth.userId : null;
+    if (authenticatedUserId) {
+      const editQuota = await checkStudioQuotaAvailable({
+        userId: authenticatedUserId,
         action: "inline_edit",
         domain: body.site || null,
       });
@@ -422,6 +423,13 @@ export async function POST(request: Request) {
 
     if (!request.headers.get("accept")?.includes("application/x-ndjson")) {
       const result = await answer(body, request.signal, () => {}, allowLiveSerp);
+      if (authenticatedUserId) {
+        await consumeStudioQuotaOrReject({
+          userId: authenticatedUserId,
+          action: "inline_edit",
+          domain: body.site || null,
+        }).catch(() => null);
+      }
       const evalLogId = logArticleSuccess(result);
       return NextResponse.json({ ...result, evalLogId }, { headers: { "Cache-Control": "no-store" } });
     }
@@ -434,7 +442,14 @@ export async function POST(request: Request) {
           if (!signal.aborted) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
         };
         void answer(body, signal, (stage) => emit({ stage }), allowLiveSerp).then(
-          (result) => {
+          async (result) => {
+            if (authenticatedUserId) {
+              await consumeStudioQuotaOrReject({
+                userId: authenticatedUserId,
+                action: "inline_edit",
+                domain: body.site || null,
+              }).catch(() => null);
+            }
             const evalLogId = logArticleSuccess(result);
             emit({ result: { ...result, evalLogId } });
           },

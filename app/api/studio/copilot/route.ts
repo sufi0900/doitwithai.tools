@@ -1,6 +1,6 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
-import { consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
-import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
+import { checkStudioQuotaAvailable, consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
+import { STUDIO_PLAN_POLICIES, canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
 import { studioErrorResponse } from "@/lib/studio/security-guard.server";
 import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import { NextResponse } from "next/server";
@@ -230,7 +230,7 @@ export async function POST(request: Request) {
         { status: 422 },
       );
     }
-    const copilotQuota = await consumeStudioQuotaOrReject({
+    const copilotQuota = await checkStudioQuotaAvailable({
       userId: auth.userId,
       action: "copilot_msg",
       domain: body.siteContext?.url || null,
@@ -335,6 +335,11 @@ export async function POST(request: Request) {
       : undefined;
 
     if (!isStudioAiConfigured()) {
+      await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: "copilot_msg",
+        domain: body.siteContext?.url || null,
+      }).catch(() => null);
       const articleCount = body.workspaceSnapshot?.articleCount ?? 0;
       return NextResponse.json({
         ok: true,
@@ -378,11 +383,19 @@ export async function POST(request: Request) {
     const shouldRefreshSummary =
       body.history.length >= 6 || Boolean(body.threadSummary);
 
+    const copilotOutputTokens = Math.min(
+      2400,
+      Math.max(
+        1400,
+        STUDIO_PLAN_POLICIES[copilotQuota.planTier].guardrails.maxCopilotOutputTokens + 400,
+      ),
+    );
     const { data } = await generateStudioStructured({
       schema: copilotReplySchema,
       schemaName: "studio_doit_ai_reply_v4",
-      maxOutputTokens: 2800,
-      timeoutMs: 30_000,
+      maxOutputTokens: copilotOutputTokens,
+      timeoutMs: 12_000,
+      deadline: AbortSignal.timeout(24_000),
       temperature: 0.35,
       systemPrompt: `You are **DoIt AI**, the flagship, site-aware SEO, content, and growth agent inside DoItWithAI Studio.
 
@@ -477,6 +490,12 @@ Strict Rules:
       .filter((item) => validArticleIdSet.has(item.articleId))
       .slice(0, 4);
 
+    await consumeStudioQuotaOrReject({
+      userId: auth.userId,
+      action: "copilot_msg",
+      domain: body.siteContext?.url || null,
+    }).catch(() => null);
+
     const evalLogId = logAiAgentTurn({
       agentType: "studio_ai",
       routePath: "/api/studio/copilot",
@@ -511,12 +530,19 @@ Strict Rules:
       followUps: data.followUps,
     });
   } catch (err) {
+    const isTimeout =
+      err instanceof Error &&
+      (err.name === "TimeoutError" ||
+        err.name === "AbortError" ||
+        /timed out|abort|deadline/i.test(err.message));
     const errMsg =
       err instanceof z.ZodError
         ? "Your message or chat context was too long or incomplete. Please shorten your prompt and try again."
-        : err instanceof Error
-          ? err.message
-          : "DoIt AI could not complete that reply.";
+        : isTimeout
+          ? "DoIt AI took too long to respond. Your message credit was not charged — please retry."
+          : err instanceof Error
+            ? err.message
+            : "DoIt AI could not complete that reply.";
     if (capturedQuery) {
       logAiAgentTurn({
         agentType: "studio_ai",
@@ -527,12 +553,20 @@ Strict Rules:
         aiReply: errMsg,
         latencyMs: Date.now() - startedAt,
         status: "error",
-        errorCode: "COPILOT_ERROR",
+        errorCode: isTimeout ? "COPILOT_TIMEOUT" : "COPILOT_ERROR",
       });
     }
     return NextResponse.json(
-      { error: errMsg },
-      { status: 400 },
+      {
+        ok: false,
+        code: isTimeout
+          ? "COPILOT_TIMEOUT"
+          : err instanceof z.ZodError
+            ? "INVALID_COPILOT_REQUEST"
+            : "COPILOT_UNAVAILABLE",
+        error: errMsg,
+      },
+      { status: isTimeout ? 504 : err instanceof z.ZodError ? 400 : 503 },
     );
   }
 }

@@ -92,7 +92,7 @@ function StudioFeaturesSchema() {
           "Technical SEO & Core Web Vitals Workbench (LCP, INP, CLS, AI Bots, Schema)",
           "Off-Page SEO, Backlink Radar & PR Outreach CRM Workbench",
           "Editorial Planner & Publishing Calendar",
-          "650+ Curated Variable-Driven SEO Prompt Vault",
+          "950+ Curated Variable-Driven SEO Prompt Vault",
           "DoIt AI Brand Strategist Copilot",
         ],
       },

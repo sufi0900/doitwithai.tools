@@ -1,5 +1,11 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
-import { checkStudioModuleAccess, consumeStudioQuotaOrReject, enforceSocialChannelAllowance, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import {
+  checkStudioModuleAccess,
+  checkStudioQuotaAvailable,
+  consumeStudioQuotaOrReject,
+  enforceSocialChannelAllowance,
+  getStudioQuotaSnapshotForUser,
+} from "@/lib/billing/studio-entitlements.server";
 import { studioErrorResponse } from "@/lib/studio/security-guard.server";
 import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import { NextResponse } from "next/server";
@@ -802,7 +808,7 @@ export async function POST(request: Request) {
           );
         }
       }
-      const newsletterQuota = await consumeStudioQuotaOrReject({
+      const newsletterQuota = await checkStudioQuotaAvailable({
         userId: auth.userId,
         action: "newsletter",
         domain: input.canonicalUrl || null,
@@ -814,17 +820,7 @@ export async function POST(request: Request) {
         );
       }
     } else {
-      const channelCheck = await enforceSocialChannelAllowance({
-        userId: auth.userId,
-        platform: input.platform,
-      });
-      if (!channelCheck.allowed) {
-        return NextResponse.json(
-          { ok: false, code: "SOCIAL_CHANNEL_LOCKED", error: channelCheck.message, upgradeTarget: channelCheck.upgradeTarget, selectedChannels: channelCheck.selectedChannels, maxChannels: channelCheck.maxChannels },
-          { status: 403 },
-        );
-      }
-      const socialQuota = await consumeStudioQuotaOrReject({
+      const socialQuota = await checkStudioQuotaAvailable({
         userId: auth.userId,
         action: "social_post",
         domain: input.canonicalUrl || null,
@@ -835,7 +831,18 @@ export async function POST(request: Request) {
           { status: socialQuota.httpStatus },
         );
       }
+      const channelCheck = await enforceSocialChannelAllowance({
+        userId: auth.userId,
+        platform: input.platform,
+      });
+      if (!channelCheck.allowed) {
+        return NextResponse.json(
+          { ok: false, code: "SOCIAL_CHANNEL_LOCKED", error: channelCheck.message, upgradeTarget: channelCheck.upgradeTarget, selectedChannels: channelCheck.selectedChannels, maxChannels: channelCheck.maxChannels },
+          { status: 403 },
+        );
+      }
     }
+    const consumeAction = input.platform === "Email" ? "newsletter" : "social_post";
     const context: SocialPromptArticleContext = {
       title: input.title,
       primaryKeyword: input.primaryKeyword,
@@ -850,6 +857,17 @@ export async function POST(request: Request) {
     };
 
     if (!isStudioAiConfigured()) {
+      const consumed = await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: consumeAction,
+        domain: input.canonicalUrl || null,
+      });
+      if (!consumed.allowed) {
+        return NextResponse.json(
+          { ok: false, code: consumed.reason || "QUOTA_EXCEEDED", error: consumed.message, quotaExceeded: true, upgradeTarget: consumed.upgradeTarget, used: consumed.used, limit: consumed.limit, periodEnd: consumed.periodEnd },
+          { status: consumed.httpStatus },
+        );
+      }
       const fallback = buildDeterministicFallback(input.platform, context);
       return NextResponse.json({
         ok: true,
@@ -873,11 +891,24 @@ export async function POST(request: Request) {
         schema,
         schemaName: `studio_social_${input.platform.toLowerCase()}`,
         maxOutputTokens,
-        timeoutMs: 36_000,
+        timeoutMs: 26_000,
+        deadline: AbortSignal.timeout(32_000),
         temperature: 0.45,
         systemPrompt: buildPlatformSystemPrompt(input.platform),
         userPrompt: buildPlatformUserPrompt(input.platform, context),
       });
+
+      const consumed = await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: consumeAction,
+        domain: input.canonicalUrl || null,
+      });
+      if (!consumed.allowed) {
+        return NextResponse.json(
+          { ok: false, code: consumed.reason || "QUOTA_EXCEEDED", error: consumed.message, quotaExceeded: true, upgradeTarget: consumed.upgradeTarget, used: consumed.used, limit: consumed.limit, periodEnd: consumed.periodEnd },
+          { status: consumed.httpStatus },
+        );
+      }
 
       const payload = data as StructuredSocialPayload;
       return NextResponse.json({
@@ -888,6 +919,17 @@ export async function POST(request: Request) {
         legacyText: formatStructuredPayloadToText(payload, 0),
       });
     } catch {
+      const consumed = await consumeStudioQuotaOrReject({
+        userId: auth.userId,
+        action: consumeAction,
+        domain: input.canonicalUrl || null,
+      });
+      if (!consumed.allowed) {
+        return NextResponse.json(
+          { ok: false, code: consumed.reason || "QUOTA_EXCEEDED", error: consumed.message, quotaExceeded: true, upgradeTarget: consumed.upgradeTarget, used: consumed.used, limit: consumed.limit, periodEnd: consumed.periodEnd },
+          { status: consumed.httpStatus },
+        );
+      }
       const fallback = buildDeterministicFallback(input.platform, context);
       return NextResponse.json({
         ok: true,

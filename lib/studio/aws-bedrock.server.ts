@@ -151,7 +151,7 @@ export async function runStudioBedrockJsonCascade<T>(
     Math.max(params.temperature ?? (isEditorial ? 0.58 : 0.35), 0),
     1,
   );
-  const timeoutMs = Math.min(Math.max(params.timeoutMs ?? 28_000, 8_000), 50_000);
+  const timeoutMs = Math.min(Math.max(params.timeoutMs ?? 28_000, 5_000), 50_000);
 
   const schemaClause = params.jsonSchema
     ? ` matching this JSON Schema: ${JSON.stringify(params.jsonSchema)}`
@@ -266,11 +266,15 @@ export async function runStudioBedrockJsonCascade<T>(
             break;
           }
           if (
+            response.status === 400 ||
+            response.status === 404 ||
             response.status === 429 ||
             response.status === 500 ||
             response.status === 503
           ) {
-            void markModelCooldown("bedrock", modelId, errorCode, 60);
+            const cooldownSec =
+              response.status === 400 || response.status === 404 ? 300 : 60;
+            void markModelCooldown("bedrock", modelId, errorCode, cooldownSec);
           }
           continue;
         }

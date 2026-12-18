@@ -73,7 +73,7 @@ export const STUDIO_JUMP_ITEMS: FeatureJumpItem[] = [
   { id: "social-studio", label: "Social & Video Studio", shortLabel: "10 Channels", count: "10 Platforms" },
   { id: "email-newsletter", label: "Email Newsletter", shortLabel: "Newsletter", count: "HTML + Graphics" },
   { id: "seo-workbenches", label: "SEO Workbenches", shortLabel: "SEO Audits", count: "On / Tech / Off" },
-  { id: "workspace-ops", label: "Planner, Vault & Copilot", shortLabel: "Ops & Tools", count: "650+ Prompts" },
+  { id: "workspace-ops", label: "Planner, Vault & Copilot", shortLabel: "Ops & Tools", count: "950+ Prompts" },
 ];
 
 export const STUDIO_PROOF_STATS = [
@@ -221,14 +221,14 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
     title: "Editorial Planner, Prompt Vault & DoIt AI Copilot",
     tagline: "Coordinate your publishing calendar, reusable prompts, and brand-aware AI assistant.",
     description:
-      "Keep every article and social campaign organized on a visual Editorial Planner, launch customizable variable-driven prompts from the 650+ Prompt Vault, and consult DoIt AI—your Brand Strategist copilot grounded in your active site's Brand DNA and sitemap.",
+      "Keep every article and social campaign organized on a visual Editorial Planner, launch customizable variable-driven prompts from the 950+ Prompt Vault, and consult DoIt AI—your Brand Strategist copilot grounded in your active site's Brand DNA and sitemap.",
     href: "/studio/planner",
     ctaLabel: "Open Editorial Planner",
     highlights: [
       "Visual Editorial Calendar synced with articles, statuses, and social campaigns",
-      "650+ curated SEO, AEO, GEO, writing, and video prompts with editable {{variables}}",
+      "950+ curated SEO, AEO, GEO, writing, and video prompts with editable {{variables}}",
       "DoIt AI Brand Strategist grounded in your connected website and sitemap URLs",
-      "Seamless access to 90+ free browser tools and downloadable offline .ZIP packs",
+      "Seamless access to 100+ free browser tools and downloadable offline .ZIP packs",
     ],
     workflowSteps: [
       { label: "1. Plan Cadence", detail: "Schedule keywords, drafts, and social rollouts on the calendar." },
@@ -236,8 +236,8 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
       { label: "3. Ask DoIt AI", detail: "Get site-specific strategy, gap analysis, and next-step actions." },
     ],
     metrics: [
-      { label: "Prompt Library", value: "650+ Systems" },
-      { label: "Free Browser Tools", value: "90+ Tools" },
+      { label: "Prompt Library", value: "950+ Systems" },
+      { label: "Free Browser Tools", value: "100+ Tools" },
       { label: "Copilot", value: "Brand-Aware" },
     ],
   },
@@ -580,7 +580,7 @@ export const WORKSPACE_OPS_CARDS: WorkspaceOpsCard[] = [
   {
     id: "vault",
     eyebrow: "Prompt Systems",
-    title: "650+ Curated SEO Prompt Vault",
+    title: "950+ Curated SEO Prompt Vault",
     description:
       "Access battle-tested prompt systems for AEO/GEO, Keyword Research, On-Page SEO, Technical Schema, Local SEO, Infographics, and Video Scripts.",
     href: "/studio/vault",
@@ -622,11 +622,11 @@ export const WORKSPACE_OPS_CARDS: WorkspaceOpsCard[] = [
   {
     id: "standalone-tools",
     eyebrow: "Open Ecosystem",
-    title: "90+ Free Browser Tools & Offline .ZIP Packs",
+    title: "100+ Free Browser Tools & Offline .ZIP Packs",
     description:
-      "Need a single utility fast without opening a full project? Use 90+ free AI & SEO tools directly in the browser or download portable .ZIP packs.",
+      "Need a single utility fast without opening a full project? Use 100+ free AI & SEO tools directly in the browser or download portable .ZIP packs.",
     href: "/tools",
-    ctaLabel: "Browse 90+ Tools",
+    ctaLabel: "Browse 100+ Tools",
     points: [
       "Schema, SERP preview, GSC CTR, Infographic, Local SEO & Video utilities",
       "Zero-lock-in downloadable .ZIP offline tools for local or embed use",
@@ -664,7 +664,7 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
   {
     question: "Do I have to connect a website to start using Do It With AI Studio?",
     answer:
-      "No. You can start immediately using Quick Article mode, direct social campaigns, or our 90+ free browser tools without connecting a domain. Connecting your site unlocks Brand DNA extraction, live sitemap internal linking, cannibalization guards, and all three live SEO Workbenches.",
+      "No. You can start immediately using Quick Article mode, direct social campaigns, or our 100+ free browser tools without connecting a domain. Connecting your site unlocks Brand DNA extraction, live sitemap internal linking, cannibalization guards, and all three live SEO Workbenches.",
   },
   {
     question: "Can I manage multiple websites or client domains in one account?",

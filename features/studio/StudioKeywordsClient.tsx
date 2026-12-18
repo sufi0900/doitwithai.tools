@@ -332,6 +332,7 @@ export default function StudioKeywordsClient() {
   } | null>(null);
   const [socialGenError, setSocialGenError] = useState("");
   const liveQuota = useStudioQuota();
+  const plannerLocked = liveQuota.isModuleLocked("editorial_planner");
 
   useEffect(() => {
     const bump = () => setCampaignsVersion((v) => v + 1);
@@ -1159,6 +1160,12 @@ export default function StudioKeywordsClient() {
   const bulkScheduleLockRef = useRef(false);
 
   const handleScheduleInPlanner = async (item: SavedKeywordItem) => {
+    if (plannerLocked) {
+      setUpgradeReason(
+        "Editorial Planner Calendar is unlocked on Pro ($19/mo) and Agency ($49/mo). Upgrade to schedule articles onto your content calendar.",
+      );
+      return;
+    }
     if (item.status === "written" || item.status === "published") return;
     const release = tryAcquireStudioActionLock(`kw-plan:${item.siteId}:${item.id}`, 10_000);
     if (!release) return;
@@ -1846,6 +1853,12 @@ export default function StudioKeywordsClient() {
                 <button
                   type="button"
                   onClick={() => {
+                    if (plannerLocked) {
+                      setUpgradeReason(
+                        "Editorial Planner Calendar is unlocked on Pro ($19/mo) and Agency ($49/mo). Upgrade to bulk-schedule articles onto your content calendar.",
+                      );
+                      return;
+                    }
                     setBulkError("");
                     const localBooked = studio.plannerItems
                       .filter((item) => item.status !== "published" && Boolean(item.scheduledRunAtIso))
@@ -1913,6 +1926,12 @@ export default function StudioKeywordsClient() {
                 >
                   <CalendarPlus size={14} />
                   <span>Add to Calendar ({selectedKeywordIds.size})</span>
+                  {plannerLocked && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                      <Lock size={9} />
+                      Pro+
+                    </span>
+                  )}
                 </button>
               </div>
             </div>
@@ -2179,6 +2198,13 @@ export default function StudioKeywordsClient() {
                       type="button"
                       disabled={bulkSaving || bulkItemSlots.length === 0}
                       onClick={async () => {
+                        if (plannerLocked) {
+                          setBulkModalOpen(false);
+                          setUpgradeReason(
+                            "Editorial Planner Calendar is unlocked on Pro ($19/mo) and Agency ($49/mo). Upgrade to schedule articles onto your content calendar.",
+                          );
+                          return;
+                        }
                         if (bulkScheduleLockRef.current || bulkSaving) return;
                         const release = tryAcquireStudioActionLock(
                           `kw-bulk-schedule:${activeSite?.id || "general"}`,
@@ -2524,10 +2550,18 @@ export default function StudioKeywordsClient() {
                   setOpenActionMenu(null);
                   handleScheduleInPlanner(menuItem);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
               >
-                <CalendarPlus size={13} className="text-slate-400" />
-                <span>Add to Editorial Planner</span>
+                <span className="inline-flex items-center gap-2">
+                  <CalendarPlus size={13} className="text-slate-400" />
+                  <span>Add to Editorial Planner</span>
+                </span>
+                {plannerLocked && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
+                    <Lock size={9} />
+                    Pro+
+                  </span>
+                )}
               </button>
             )}
 

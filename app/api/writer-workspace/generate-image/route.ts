@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
-import { consumeStudioQuotaOrReject, isStudioBillingEnforcementActive } from "@/lib/billing/studio-entitlements.server";
+import { checkStudioQuotaAvailable, consumeStudioQuotaOrReject, isStudioBillingEnforcementActive } from "@/lib/billing/studio-entitlements.server";
 import { getGenerateWriterImageSchema } from "@/features/writer-workspace/ai-images/types";
 import { directWriterVisualPrompt } from "@/features/writer-workspace/ai-images/art-director.server";
 import { generateCloudflareWorkersImage } from "@/features/writer-workspace/ai-images/cloudflare-image.server";
@@ -42,7 +42,13 @@ export async function POST(request: Request) {
 
   const input = parsed.data;
 
-  // Enforce authenticated visual quota (6 Free / 30 Starter / 75 Pro / 225 Agency) for actual renders
+  // Read-only pre-flight visual quota check (6 Free / 30 Starter / 75 Pro / 225 Agency) before render;
+  // actual credit consumption happens strictly after a visual succeeds.
+  let visualAuthUserId: string | null = null;
+  const visualDomain =
+    (input as { brandSiteUrl?: string; siteUrl?: string }).brandSiteUrl ||
+    (input as { siteUrl?: string }).siteUrl ||
+    null;
   if (!input.previewPromptOnly) {
     const auth = await getAuthenticatedStudioSupabase(request);
     if ("reason" in auth) {
@@ -53,9 +59,11 @@ export async function POST(request: Request) {
         );
       }
     } else {
-      const visualQuota = await consumeStudioQuotaOrReject({
+      visualAuthUserId = auth.userId;
+      const visualQuota = await checkStudioQuotaAvailable({
         userId: auth.userId,
         action: "visual",
+        domain: visualDomain,
       });
       if (!visualQuota.allowed) {
         return NextResponse.json(
@@ -138,6 +146,13 @@ export async function POST(request: Request) {
     (input.mode === "featured-banner" && input.useAiBackdrop !== false);
 
   if (!needsDiffusionPhoto) {
+    if (visualAuthUserId) {
+      await consumeStudioQuotaOrReject({
+        userId: visualAuthUserId,
+        action: "visual",
+        domain: visualDomain,
+      }).catch(() => null);
+    }
     return buildVectorFallbackResponse();
   }
 
@@ -154,6 +169,14 @@ export async function POST(request: Request) {
       IMAGE_GENERATION_DEADLINE_MS,
       "Cloudflare Workers AI image generation",
     );
+
+    if (visualAuthUserId) {
+      await consumeStudioQuotaOrReject({
+        userId: visualAuthUserId,
+        action: "visual",
+        domain: visualDomain,
+      }).catch(() => null);
+    }
 
     return NextResponse.json(
       {
@@ -196,6 +219,13 @@ export async function POST(request: Request) {
         "[writer-workspace/generate-image] falling back to vector-brand-surface:",
         message,
       );
+      if (visualAuthUserId) {
+        await consumeStudioQuotaOrReject({
+          userId: visualAuthUserId,
+          action: "visual",
+          domain: visualDomain,
+        }).catch(() => null);
+      }
       return buildVectorFallbackResponse(message.slice(0, 160));
     }
     return NextResponse.json(

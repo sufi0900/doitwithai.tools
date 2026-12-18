@@ -1,5 +1,6 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
-import { checkStudioModuleAccess, consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { checkStudioModuleAccess, checkStudioQuotaAvailable, consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { STUDIO_PLAN_POLICIES, type StudioPlanTier } from "@/lib/billing/studio-plans";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -125,6 +126,44 @@ function buildFallbackAiPatch(
   };
 }
 
+function redactOnPageReportForPlan(
+  report: DeepOnPageDeterministicReport,
+  planTier: StudioPlanTier,
+  enforcementEnabled: boolean,
+): { report: DeepOnPageDeterministicReport; lockedIssueCount: number } {
+  const visibleLimit = enforcementEnabled
+    ? STUDIO_PLAN_POLICIES[planTier].limits.seoIssuesVisibleCount
+    : -1;
+  if (visibleLimit < 0) return { report, lockedIssueCount: 0 };
+
+  let seenIssues = 0;
+  let lockedIssueCount = 0;
+  const redactedCategories = report.categories.map((cat) => ({
+    ...cat,
+    checks: cat.checks.map((chk) => {
+      if (chk.status === "pass") return chk;
+      seenIssues += 1;
+      if (seenIssues <= visibleLimit) return chk;
+      lockedIssueCount += 1;
+      return {
+        ...chk,
+        value: "Locked on Free plan",
+        recommendation:
+          "Upgrade to Starter ($9/mo) to unlock the full On-Page SEO issue breakdown and recommendations.",
+        locked: true,
+      };
+    }),
+  }));
+
+  return {
+    report: {
+      ...report,
+      categories: redactedCategories,
+    },
+    lockedIssueCount,
+  };
+}
+
 export async function POST(request: Request) {
   const auth = await getAuthenticatedStudioSupabase(request);
   if ("reason" in auth) return studioErrorResponse("UNAUTHORIZED", auth.reason, auth.status);
@@ -175,32 +214,61 @@ export async function POST(request: Request) {
       .slice(0, 24);
     const kvKey = `studio:onpage:v3:${auth.userId}:${cacheHash}`;
 
+    const preSnap = await getStudioQuotaSnapshotForUser(auth.userId);
+    const aiFixCheck = preSnap.enforcementEnabled
+      ? checkStudioModuleAccess(preSnap.planTier, "seo_ai_fixes")
+      : { allowed: true, requiredTier: preSnap.planTier };
+
     const cached = await readStudioKvJson<CachedOnPagePayload>(kvKey);
     if (cached && !body.forceRefresh) {
+      const { report: safeCachedReport, lockedIssueCount } = redactOnPageReportForPlan(
+        cached.report,
+        preSnap.planTier,
+        preSnap.enforcementEnabled,
+      );
       return NextResponse.json(
-        { ...cached, cached: true },
+        aiFixCheck.allowed
+          ? {
+              ...cached,
+              report: safeCachedReport,
+              cached: true,
+              planTier: preSnap.planTier,
+              aiPatchLocked: false,
+              lockedIssueCount,
+            }
+          : {
+              ...cached,
+              report: safeCachedReport,
+              cached: true,
+              planTier: preSnap.planTier,
+              aiPatch: null,
+              usedAi: false,
+              aiPatchLocked: true,
+              aiPatchRequiredTier: aiFixCheck.requiredTier,
+              lockedIssueCount,
+            },
         { headers: STUDIO_SECURITY_HEADERS },
       );
     }
 
-    const auditQuota = await consumeStudioQuotaOrReject({
+    const auditPreCheck = await checkStudioQuotaAvailable({
       userId: auth.userId,
       action: "seo_audit_onpage",
       domain: body.connectedSiteUrl,
     });
-    if (!auditQuota.allowed) {
+    if (!auditPreCheck.allowed) {
       return NextResponse.json(
         {
           ok: false,
-          code: auditQuota.reason || "QUOTA_EXCEEDED",
-          error: auditQuota.message,
+          code: auditPreCheck.reason || "QUOTA_EXCEEDED",
+          error: auditPreCheck.message,
           quotaExceeded: true,
-          upgradeTarget: auditQuota.upgradeTarget,
-          used: auditQuota.used,
-          limit: auditQuota.limit,
-          periodEnd: auditQuota.periodEnd,
+          upgradeTarget: auditPreCheck.upgradeTarget,
+          used: auditPreCheck.used,
+          limit: auditPreCheck.limit,
+          periodEnd: auditPreCheck.periodEnd,
         },
-        { status: auditQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
+        { status: auditPreCheck.httpStatus, headers: STUDIO_SECURITY_HEADERS },
       );
     }
 
@@ -228,7 +296,9 @@ export async function POST(request: Request) {
     let aiPatch: OnPageAiPatchV2;
     let usedAi = false;
 
-    if (
+    if (!aiFixCheck.allowed) {
+      aiPatch = buildFallbackAiPatch(report, body.siteName);
+    } else if (
       cached &&
       !body.forceRefresh &&
       cached.report.contentHash === report.contentHash &&
@@ -282,6 +352,27 @@ STRICT RULES:
       aiPatch = buildFallbackAiPatch(report, body.siteName);
     }
 
+    const auditConsume = await consumeStudioQuotaOrReject({
+      userId: auth.userId,
+      action: "seo_audit_onpage",
+      domain: body.connectedSiteUrl,
+    });
+    if (!auditConsume.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: auditConsume.reason || "QUOTA_EXCEEDED",
+          error: auditConsume.message,
+          quotaExceeded: true,
+          upgradeTarget: auditConsume.upgradeTarget,
+          used: auditConsume.used,
+          limit: auditConsume.limit,
+          periodEnd: auditConsume.periodEnd,
+        },
+        { status: auditConsume.httpStatus, headers: STUDIO_SECURITY_HEADERS },
+      );
+    }
+
     const payload: CachedOnPagePayload = {
       ok: true,
       cached: false,
@@ -292,20 +383,29 @@ STRICT RULES:
 
     await writeStudioKvJson(kvKey, payload, 21_600);
 
-    const snap = await getStudioQuotaSnapshotForUser(auth.userId);
-    const aiFixCheck = snap.enforcementEnabled
-      ? checkStudioModuleAccess(snap.planTier, "seo_ai_fixes")
-      : { allowed: true, requiredTier: snap.planTier };
+    const { report: safeReport, lockedIssueCount } = redactOnPageReportForPlan(
+      report,
+      preSnap.planTier,
+      preSnap.enforcementEnabled,
+    );
     return NextResponse.json(
       aiFixCheck.allowed
-        ? { ...payload, planTier: snap.planTier, aiPatchLocked: false }
+        ? {
+            ...payload,
+            report: safeReport,
+            planTier: preSnap.planTier,
+            aiPatchLocked: false,
+            lockedIssueCount,
+          }
         : {
             ...payload,
-            planTier: snap.planTier,
+            report: safeReport,
+            planTier: preSnap.planTier,
             aiPatch: null,
             usedAi: false,
             aiPatchLocked: true,
             aiPatchRequiredTier: aiFixCheck.requiredTier,
+            lockedIssueCount,
           },
       { headers: STUDIO_SECURITY_HEADERS },
     );

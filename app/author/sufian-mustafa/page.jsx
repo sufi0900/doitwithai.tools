@@ -276,7 +276,7 @@ Web developer, AI enthusiast, and content creator
                 </p>
                 <div className="rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20 mt-4">
                   <p className="text-lg leading-relaxed text-gray-600 dark:text-gray-300">
-                    When platforms like <span className="font-semibold text-blue-600 dark:text-blue-400">Bard</span> expanded AI capabilities, I saw new opportunities in <span className="font-semibold text-blue-600 dark:text-blue-400">SEO, digital marketing, and content strategy</span>. As the AI ecosystem grew with tools for <span className="font-semibold text-blue-600 dark:text-blue-400">image generation, content optimization, and analytics</span>, I realized there was a need for a comprehensive resource platform.
+                    When platforms like <span className="font-semibold text-blue-600 dark:text-blue-400">Google Gemini (formerly Bard)</span> expanded AI capabilities, I saw new opportunities in <span className="font-semibold text-blue-600 dark:text-blue-400">SEO, digital marketing, and content strategy</span>. As the AI ecosystem grew with tools for <span className="font-semibold text-blue-600 dark:text-blue-400">image generation, content optimization, and analytics</span>, I realized there was a need for a comprehensive resource platform.
                   </p>
                 </div>
                 <p className="text-lg leading-relaxed text-gray-600 dark:text-gray-300 mt-4">

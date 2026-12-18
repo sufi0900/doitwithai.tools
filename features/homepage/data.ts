@@ -91,9 +91,16 @@ export async function getHomepageData() {
     };
     return rank(a.slug) - rank(b.slug);
   });
+  const seoRanked = ranked.filter((a) => a._type === "seo");
   const lead =
-    unique.find((a) => a.displaySettings?.isHomePageTrendBig) || ranked[0];
+    seoRanked.find((a) => a.slug === "what-is-ai-seo") ||
+    seoRanked.find((a) => a.displaySettings?.isHomePageTrendBig) ||
+    seoRanked[0] ||
+    unique.find((a) => a.displaySettings?.isHomePageTrendBig) ||
+    ranked[0];
   const supporting = [
+    ...seoRanked.filter((a) => a.displaySettings?.isHomePageTrendRelated),
+    ...seoRanked,
     ...unique.filter((a) => a.displaySettings?.isHomePageTrendRelated),
     ...ranked,
   ].filter((a) => a._id !== lead?._id);

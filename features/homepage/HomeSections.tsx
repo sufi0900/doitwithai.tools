@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, Sparkles } from "lucide-react";
 
 import type { HomeArticle } from "./data";
 import { articlePath, articleCategory } from "./article-path";
+import NewsLatterBox from "@/components/Contact/NewsLatterBox";
 export { default as HomeWorkflows } from "./HomeJourney";
 
 export function HomeLearning({ articles }: { articles: HomeArticle[] }) {
@@ -143,6 +144,19 @@ export function HomeFounder() {
             </Link>
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+export function HomeNewsletter() {
+  return (
+    <section
+      aria-label="Newsletter signup"
+      className="home-section bg-white pt-0 dark:bg-[#111827]"
+    >
+      <div className="home-shell">
+        <NewsLatterBox />
       </div>
     </section>
   );

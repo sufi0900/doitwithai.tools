@@ -1,6 +1,7 @@
 "use client";
 
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { invalidateStudioQuotaCache } from "@/lib/billing/use-studio-quota";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -411,12 +412,16 @@ export function StudioOffPageV3Workspace({
         opportunities?: PageBacklinkOpportunity[];
         egoBaitTargets?: EgoBaitCitationTarget[];
         prospectingQueries?: ProspectingOperatorItem[];
-        error?: { message?: string };
+        error?: string | { message?: string };
       };
       if (!res.ok || !json.ok) {
-        setApiError(json?.error?.message || "Could not run Off-Page campaign.");
+        invalidateStudioQuotaCache();
+        const errText =
+          typeof json?.error === "string" ? json.error : json?.error?.message;
+        setApiError(errText || "Could not run Off-Page campaign.");
         return;
       }
+      invalidateStudioQuotaCache();
       const rows = json.authority?.rows ?? [];
       const opps = json.opportunities ?? [];
       const ego = json.egoBaitTargets ?? [];
@@ -472,12 +477,16 @@ export function StudioOffPageV3Workspace({
         ok?: boolean;
         verified?: VerifiedBacklinkV2[];
         anchorSummary?: AnchorDiversitySummary;
-        error?: { message?: string };
+        error?: string | { message?: string };
       };
       if (!res.ok || !json.ok || !json.verified) {
-        setApiError(json?.error?.message || "Backlink verification failed.");
+        invalidateStudioQuotaCache();
+        const errText =
+          typeof json?.error === "string" ? json.error : json?.error?.message;
+        setApiError(errText || "Backlink verification failed.");
         return;
       }
+      invalidateStudioQuotaCache();
       setVerifiedBacklinks(json.verified);
       setAnchorSummary(json.anchorSummary ?? null);
       persistSnapshot(
@@ -514,12 +523,16 @@ export function StudioOffPageV3Workspace({
       const json = (await res.json()) as {
         ok?: boolean;
         pack?: OffPagePrOutreachPack;
-        error?: { message?: string };
+        error?: string | { message?: string };
       };
       if (!res.ok || !json.ok || !json.pack) {
-        setApiError(json?.error?.message || "Could not generate PR & Outreach pack.");
+        invalidateStudioQuotaCache();
+        const errText =
+          typeof json?.error === "string" ? json.error : json?.error?.message;
+        setApiError(errText || "Could not generate PR & Outreach pack.");
         return;
       }
+      invalidateStudioQuotaCache();
       setPrPack(json.pack);
       if (isFreeGated) setFreePrPacksUsed((n) => n + 1);
       persistSnapshot({ prPack: json.pack }, "PR & Outreach");

@@ -13,6 +13,7 @@
  */
 
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { invalidateStudioQuotaCache } from "@/lib/billing/use-studio-quota";
 import React, { useEffect, useState } from "react";
 import { Check, Copy, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import {
@@ -151,10 +152,12 @@ export default function StudioEmailStructuredPanel({
       };
 
       if (!res.ok || !json.payload || json.payload.platform !== "Email") {
+        invalidateStudioQuotaCache();
         throw new Error(
           json.error || "Failed to generate AI email newsletter pack.",
         );
       }
+      invalidateStudioQuotaCache();
 
       setPayload(json.payload);
       setDataSource(json.source || "ai");

@@ -1,6 +1,6 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { STUDIO_PLAN_POLICIES, canUseLiveWebSerpResearch, partitionVisibleAndLocked } from "@/lib/billing/studio-plans";
-import { consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { checkStudioQuotaAvailable, consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -127,35 +127,26 @@ export async function POST(request: Request) {
       }
     }
 
-    // Pre-check quota without consuming yet so a transient upstream failure or 0-idea overlap
-    // never burns a user's monthly discovery credit.
-    const preSnap = await getStudioQuotaSnapshotForUser(auth.userId);
-    const prePolicy = STUDIO_PLAN_POLICIES[preSnap.planTier];
-    const kwLimit = prePolicy.limits.keywordRuns;
-    if (
-      preSnap.enforcementEnabled &&
-      preSnap.planTier !== "unlimited" &&
-      kwLimit >= 0 &&
-      preSnap.usage.keyword_runs >= kwLimit
-    ) {
-      const upgradeTarget =
-        preSnap.planTier === "free"
-          ? "starter"
-          : preSnap.planTier === "starter"
-            ? "pro"
-            : "agency";
+    // Pre-check quota (including shared Free domain cap) without consuming yet so a blocked run,
+    // transient upstream failure, or 0-idea overlap never wastes AI credits or user quota.
+    const preQuota = await checkStudioQuotaAvailable({
+      userId: auth.userId,
+      action: "keyword_run",
+      domain: safeSiteUrl ? safeSiteUrl.hostname : null,
+    });
+    if (!preQuota.allowed) {
       return NextResponse.json(
         {
           ok: false,
-          code: "QUOTA_EXCEEDED",
-          error: `You have used ${preSnap.usage.keyword_runs}/${kwLimit} monthly keyword discovery run(s) on your ${prePolicy.label} plan.`,
+          code: preQuota.reason || "QUOTA_EXCEEDED",
+          error: preQuota.message,
           quotaExceeded: true,
-          upgradeTarget,
-          used: preSnap.usage.keyword_runs,
-          limit: kwLimit,
-          periodEnd: preSnap.periodEnd,
+          upgradeTarget: preQuota.upgradeTarget,
+          used: preQuota.used,
+          limit: preQuota.limit,
+          periodEnd: preQuota.periodEnd,
         },
-        { status: 402, headers: STUDIO_SECURITY_HEADERS },
+        { status: preQuota.httpStatus, headers: STUDIO_SECURITY_HEADERS },
       );
     }
 
@@ -179,7 +170,7 @@ export async function POST(request: Request) {
           focusTopic: body.focusTopic,
           existingKeywords: body.existingKeywords,
           sitemapUrls: body.sitemapUrls,
-          allowLiveWebSearch: canUseLiveWebSerpResearch(preSnap.planTier),
+          allowLiveWebSearch: canUseLiveWebSerpResearch(preQuota.planTier),
         });
 
         return {

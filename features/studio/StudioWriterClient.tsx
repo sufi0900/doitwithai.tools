@@ -1198,6 +1198,12 @@ export default function StudioWriterClient() {
   };
 
   const handleLogToPlanner = () => {
+    if (liveQuota.isModuleLocked("editorial_planner")) {
+      setQuotaUpgradeReason(
+        "Editorial Planner Calendar is unlocked on Pro ($19/mo) and Agency ($49/mo). Upgrade to schedule articles onto your content calendar.",
+      );
+      return;
+    }
     const resolvedProjectId = articleId || activeArticle?.projectId || undefined;
     const isCompleted =
       activeArticle?.status === "written" || activeArticle?.status === "published";
@@ -2378,8 +2384,33 @@ export default function StudioWriterClient() {
                     <button type="button" onClick={() => void handleOpenWpModal()}><Globe size={14} /> Publish to WordPress</button>
                   )}
                   <Link href={`/studio/social${activeProjectId ? `?articleId=${encodeURIComponent(activeProjectId)}&mode=workbench` : ""}`}><Share2 size={14} /> Social &amp; Video Studio</Link>
-                  <Link href={`/studio/email${activeProjectId ? `?articleId=${encodeURIComponent(activeProjectId)}&mode=workbench` : ""}`}><Mail size={14} /> Email Newsletter</Link>
-                  <button type="button" onClick={handleLogToPlanner}><CalendarPlus size={14} /> Save to Planner</button>
+                  {liveQuota.isModuleLocked("email_newsletter") ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQuotaUpgradeReason(
+                          "Email Newsletter Studio is unlocked on Pro ($19/mo) and Agency ($49/mo). Upgrade to turn articles into ready-to-send newsletter editions.",
+                        )
+                      }
+                    >
+                      <Mail size={14} /> Email Newsletter
+                      <span className="ml-1 inline-flex items-center gap-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
+                        <Lock size={9} />
+                        Pro+
+                      </span>
+                    </button>
+                  ) : (
+                    <Link href={`/studio/email${activeProjectId ? `?articleId=${encodeURIComponent(activeProjectId)}&mode=workbench` : ""}`}><Mail size={14} /> Email Newsletter</Link>
+                  )}
+                  <button type="button" onClick={handleLogToPlanner}>
+                    <CalendarPlus size={14} /> Save to Planner
+                    {liveQuota.isModuleLocked("editorial_planner") && (
+                      <span className="ml-1 inline-flex items-center gap-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
+                        <Lock size={9} />
+                        Pro+
+                      </span>
+                    )}
+                  </button>
                 </>
               }
             />

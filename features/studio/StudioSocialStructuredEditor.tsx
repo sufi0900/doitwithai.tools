@@ -12,6 +12,7 @@
  */
 
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { invalidateStudioQuotaCache } from "@/lib/billing/use-studio-quota";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -169,10 +170,12 @@ export default function StudioSocialStructuredEditor({
       };
 
       if (!res.ok || !json.payload) {
+        invalidateStudioQuotaCache();
         throw new Error(
           json.error || `Failed to generate ${channel} distribution pack.`,
         );
       }
+      invalidateStudioQuotaCache();
 
       setPayload(json.payload);
       setDataSource(json.source || "ai");

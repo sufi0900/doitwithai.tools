@@ -40,6 +40,7 @@ import {
 import type { ConnectedStudioSite, StudioWorkspaceState } from "@/lib/studio/types";
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import { useStudioQuota } from "@/lib/billing/use-studio-quota";
+import QuotaUpgradeModal from "./QuotaUpgradeModal";
 import { resolveStudioToolPath } from "./StudioInlineEmbedPanel";
 
 interface VaultPromptItem {
@@ -367,6 +368,12 @@ function AiTargetLogo({ targetId }: { targetId: AiTargetId }) {
 export default function StudioVaultClient() {
   const router = useRouter();
   const liveQuota = useStudioQuota();
+  const [upgradeReason, setUpgradeReason] = useState("");
+  const canOneClickRun =
+    liveQuota.loading ||
+    !liveQuota.enforcementEnabled ||
+    liveQuota.isUnlimited ||
+    liveQuota.policy.features.promptOneClickRun;
   const [studio, setStudio] = useState<StudioWorkspaceState>(
     createDefaultStudioState,
   );
@@ -500,6 +507,12 @@ export default function StudioVaultClient() {
     setOpenMenuId(null);
 
     if (target === "doit-ai") {
+      if (!canOneClickRun) {
+        setUpgradeReason(
+          "1-Click Run in DoIt AI from the Prompts Vault is unlocked on Pro ($19/mo) and Agency ($49/mo). You can still copy any unlocked prompt manually or upgrade to launch directly in DoIt AI.",
+        );
+        return;
+      }
       dispatchStudioDrawer({
         type: "open-copilot",
         prompt: hydratedPrompt,
@@ -812,6 +825,12 @@ export default function StudioVaultClient() {
                       >
                         <Bot size={14} aria-hidden="true" />
                         <span>Run in DoIt AI</span>
+                        {!canOneClickRun && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
+                            <Lock size={9} aria-hidden="true" />
+                            Pro+
+                          </span>
+                        )}
                       </button>
                       <button
                         type="button"
@@ -888,6 +907,11 @@ export default function StudioVaultClient() {
           })}
         </div>
       )}
+      <QuotaUpgradeModal
+        open={Boolean(upgradeReason)}
+        reason={upgradeReason}
+        onClose={() => setUpgradeReason("")}
+      />
     </StudioPageCanvas>
   );
 }

@@ -184,6 +184,7 @@ export const POST = requireWriterAccount(async (request, owner) => {
         const quota = await checkStudioQuotaAvailable({
           userId: owner,
           action: "article",
+          domain: project.brandSiteUrl || null,
         });
         if (!quota.allowed) {
           return json(
@@ -201,25 +202,61 @@ export const POST = requireWriterAccount(async (request, owner) => {
         }
         if (!quota.unlimited && quota.limit > 0) {
           const allJobs = await jobs.list();
-          const pendingUncharged = allJobs.filter(
-            (j) =>
-              j.projectId !== project.projectId &&
-              isWriterJobPending(j.status) &&
-              !j.quotaCharged,
-          ).length;
-          if (pendingUncharged >= quota.remaining) {
-            return json(
-              {
-                code: "QUOTA_EXCEEDED",
-                error: `You already have ${pendingUncharged} article${pendingUncharged === 1 ? "" : "s"} in progress matching your remaining monthly quota (${quota.remaining}). Pause or finish an active article before starting another.`,
-                quotaExceeded: true,
-                upgradeTarget: quota.upgradeTarget,
-                used: quota.used,
-                limit: quota.limit,
-                periodEnd: quota.periodEnd,
-              },
-              429,
-            );
+          const periodEndMs = quota.periodEnd ? Date.parse(quota.periodEnd) : Number.POSITIVE_INFINITY;
+          const targetRunMs = body.scheduledFor ? Date.parse(body.scheduledFor) : Date.now();
+          const isFutureCycle =
+            Number.isFinite(periodEndMs) && Number.isFinite(targetRunMs) && targetRunMs >= periodEndMs;
+
+          if (isFutureCycle) {
+            const cycleLengthMs = 30 * 86_400_000;
+            const targetBucket = Math.floor((targetRunMs - periodEndMs) / cycleLengthMs);
+            const scheduledInFutureBucket = allJobs.filter((j) => {
+              if (j.projectId === project.projectId || j.quotaCharged || j.status !== "scheduled" || !j.scheduledFor) {
+                return false;
+              }
+              const ms = Date.parse(j.scheduledFor);
+              if (!Number.isFinite(ms) || ms < periodEndMs) return false;
+              return Math.floor((ms - periodEndMs) / cycleLengthMs) === targetBucket;
+            }).length;
+            if (scheduledInFutureBucket >= tierPolicy.limits.articles) {
+              return json(
+                {
+                  code: "QUOTA_EXCEEDED",
+                  error: `You already have ${scheduledInFutureBucket}/${tierPolicy.limits.articles} articles scheduled for that future billing cycle on your ${tierPolicy.label} plan.`,
+                  quotaExceeded: true,
+                  upgradeTarget: quota.upgradeTarget,
+                  used: scheduledInFutureBucket,
+                  limit: tierPolicy.limits.articles,
+                  periodEnd: quota.periodEnd,
+                },
+                429,
+              );
+            }
+          } else {
+            const pendingUnchargedInCycle = allJobs.filter((j) => {
+              if (j.projectId === project.projectId || j.quotaCharged || !isWriterJobPending(j.status)) {
+                return false;
+              }
+              if (j.status === "scheduled" && j.scheduledFor && Number.isFinite(periodEndMs)) {
+                const ms = Date.parse(j.scheduledFor);
+                if (Number.isFinite(ms) && ms >= periodEndMs) return false;
+              }
+              return true;
+            }).length;
+            if (pendingUnchargedInCycle >= quota.remaining) {
+              return json(
+                {
+                  code: "QUOTA_EXCEEDED",
+                  error: `You already have ${pendingUnchargedInCycle} article${pendingUnchargedInCycle === 1 ? "" : "s"} in progress or scheduled this billing cycle matching your remaining monthly quota (${quota.remaining}). Pause, cancel, or finish an existing job before adding another.`,
+                  quotaExceeded: true,
+                  upgradeTarget: quota.upgradeTarget,
+                  used: quota.used,
+                  limit: quota.limit,
+                  periodEnd: quota.periodEnd,
+                },
+                429,
+              );
+            }
           }
         }
       }
@@ -268,6 +305,7 @@ export const POST = requireWriterAccount(async (request, owner) => {
         const quota = await checkStudioQuotaAvailable({
           userId: owner,
           action: "article",
+          domain: existing.project?.brandSiteUrl || null,
         });
         if (!quota.allowed) {
           return json(

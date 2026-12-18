@@ -22,14 +22,14 @@ const STUDIO_LINKS: FooterLinkItem[] = [
 ];
 
 const TOOLS_LINKS: FooterLinkItem[] = [
-  { href: "/tools", label: "All 90+ AI & SEO Tools" },
+  { href: "/tools", label: "All 100+ AI & SEO Tools" },
   {
     href: "/tools/downloadable-ai-tools",
     label: "Portable Offline Tools (.ZIP)",
     badge: "BYOK",
   },
   { href: "/do-it-ai", label: "Do It AI Workspace" },
-  { href: "/prompts", label: "650+ Prompt Packs" },
+  { href: "/prompts", label: "950+ Prompt Packs" },
   { href: "/free-ai-resources", label: "Free AI Resources" },
   { href: "/search", label: "Global Site Search" },
 ];
@@ -263,7 +263,7 @@ const Footer = () => {
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-600 dark:text-slate-400">
               Connect your website once to research keywords, write Brand
               DNA-grounded articles, audit On-Page/Technical/Off-Page SEO, and
-              distribute across 10 channels — backed by 90+ free tools.
+              distribute across 10 channels — backed by 100+ free tools.
             </p>
 
             {/* Quick Action Pills */}

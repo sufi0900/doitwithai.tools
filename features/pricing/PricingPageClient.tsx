@@ -85,7 +85,7 @@ const COMPARISON_ROWS: ComparisonRow[] = [
   },
   {
     label: "Keyword Research & Topic Clusters",
-    free: "1 run (Top 5 keywords)",
+    free: "2 runs (Top 5 keywords)",
     starter: "15 runs (Full + CSV)",
     pro: "35 runs (+ Queue)",
     agency: "125 runs (+ Bulk Queue)",

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
-import { consumeStudioQuotaOrReject, isStudioBillingEnforcementActive } from "@/lib/billing/studio-entitlements.server";
+import { checkStudioQuotaAvailable, consumeStudioQuotaOrReject, isStudioBillingEnforcementActive } from "@/lib/billing/studio-entitlements.server";
 import {
   buildDeterministicTermInsertions,
   type MissingTermsSuggestion,
@@ -174,6 +174,7 @@ export async function POST(request: Request) {
 
   if (!deterministicOnly && apiKey) {
     const auth = await getAuthenticatedStudioSupabase(request);
+    const authenticatedUserId = !("reason" in auth) ? auth.userId : null;
     if ("reason" in auth) {
       if (isStudioBillingEnforcementActive()) {
         return NextResponse.json(
@@ -181,9 +182,9 @@ export async function POST(request: Request) {
           { status: auth.status, headers: PRIVATE_HEADERS },
         );
       }
-    } else {
-      const editQuota = await consumeStudioQuotaOrReject({
-        userId: auth.userId,
+    } else if (authenticatedUserId) {
+      const editQuota = await checkStudioQuotaAvailable({
+        userId: authenticatedUserId,
         action: "inline_edit",
       });
       if (!editQuota.allowed) {
@@ -210,6 +211,12 @@ export async function POST(request: Request) {
         brandTone,
         apiKey,
       );
+      if (authenticatedUserId) {
+        await consumeStudioQuotaOrReject({
+          userId: authenticatedUserId,
+          action: "inline_edit",
+        }).catch(() => null);
+      }
       return NextResponse.json(
         { ok: true, suggestion },
         { status: 200, headers: PRIVATE_HEADERS },

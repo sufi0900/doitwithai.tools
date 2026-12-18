@@ -13,7 +13,7 @@ function generateOGImageURL(params) {
 
 const ogImageUrl = generateOGImageURL({
   title:
-    "About Do It With AI — Authority-First AI Content, SEO Studio & 90+ Free Tools",
+    "About Do It With AI — Authority-First AI Content, SEO Studio & 100+ Free Tools",
   category: "Our Mission",
   ctaText: "Explore Our Story",
   features: "Brand DNA Studio,WordPress 1-Click,Search Console Sync",
@@ -22,7 +22,7 @@ const ogImageUrl = generateOGImageURL({
 export const metadata = {
   title: "About Do It With AI — Our Story, Mission & All-in-One SEO Studio",
   description:
-    "Discover the mission behind Do It With AI: an all-in-one Authority Content & SEO Studio with 1-click WordPress publishing, live Google Search Console sync, connected-site SEO audits, and 90+ free browser tools.",
+    "Discover the mission behind Do It With AI: an all-in-one Authority Content & SEO Studio with 1-click WordPress publishing, live Google Search Console sync, connected-site SEO audits, and 100+ free browser tools.",
   authors: [{ name: "Sufian Mustafa", url: `${BASE_URL}/author/sufian-mustafa` }],
   alternates: {
     canonical: PAGE_URL,
@@ -30,7 +30,7 @@ export const metadata = {
   openGraph: {
     title: "About Do It With AI — Our Story, Mission & All-in-One SEO Studio",
     description:
-      "Meet the creator and mission behind Do It With AI: high-authority E-E-A-T content writing, 1-click WordPress publishing, live Google Search Console sync, connected-site SEO audits, and 90+ free tools.",
+      "Meet the creator and mission behind Do It With AI: high-authority E-E-A-T content writing, 1-click WordPress publishing, live Google Search Console sync, connected-site SEO audits, and 100+ free tools.",
     images: [
       {
         url: ogImageUrl,
@@ -47,7 +47,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "About Do It With AI — Our Story, Mission & All-in-One SEO Studio",
     description:
-      "Authority-first AI content writing, 1-click WordPress Gutenberg publishing, live Google Search Console sync, connected-site SEO audits, and 90+ free browser tools.",
+      "Authority-first AI content writing, 1-click WordPress Gutenberg publishing, live Google Search Console sync, connected-site SEO audits, and 100+ free browser tools.",
     images: [ogImageUrl],
   },
   robots: {
@@ -66,7 +66,7 @@ export default function AboutPage() {
         name: "About Do It With AI",
         url: PAGE_URL,
         description:
-          "The story, mission, and editorial standards behind Do It With AI — an all-in-one Authority Content Studio with 1-click WordPress publishing, live Google Search Console sync, On-Page/Technical/Off-Page SEO, Do It AI, and 90+ free browser tools.",
+          "The story, mission, and editorial standards behind Do It With AI — an all-in-one Authority Content Studio with 1-click WordPress publishing, live Google Search Console sync, On-Page/Technical/Off-Page SEO, Do It AI, and 100+ free browser tools.",
         mainEntity: { "@id": `${BASE_URL}/#organization` },
         breadcrumb: { "@id": `${PAGE_URL}#breadcrumb` },
       },
@@ -78,7 +78,7 @@ export default function AboutPage() {
         url: BASE_URL,
         logo: `${BASE_URL}/logoForHeader.png`,
         description:
-          "Authority-first AI Content & SEO Studio uniting Brand DNA authoring, 1-click WordPress Gutenberg publishing, live Google Search Console sync, On-Page/Technical/Off-Page SEO workbenches, 10+ channel social distribution, Do It AI, and 90+ free browser SEO tools.",
+          "Authority-first AI Content & SEO Studio uniting Brand DNA authoring, 1-click WordPress Gutenberg publishing, live Google Search Console sync, On-Page/Technical/Off-Page SEO workbenches, 10+ channel social distribution, Do It AI, and 100+ free browser SEO tools.",
         founder: {
           "@type": "Person",
           name: "Sufian Mustafa",
@@ -129,7 +129,7 @@ export default function AboutPage() {
             name: "What is Do It With AI?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Do It With AI is an all-in-one Authority Content & SEO Studio built for Google and AI search. It combines Brand-DNA-grounded E-E-A-T content writing, 1-click WordPress Gutenberg publishing with auto-uploaded visuals, live Google Search Console sync, connected-site On-Page/Technical/Off-Page and Keyword SEO workbenches, 10+ channel social distribution, the Do It AI strategist agent, and 90+ free browser SEO tools.",
+              text: "Do It With AI is an all-in-one Authority Content & SEO Studio built for Google and AI search. It combines Brand-DNA-grounded E-E-A-T content writing, 1-click WordPress Gutenberg publishing with auto-uploaded visuals, live Google Search Console sync, connected-site On-Page/Technical/Off-Page and Keyword SEO workbenches, 10+ channel social distribution, the Do It AI strategist agent, and 100+ free browser SEO tools.",
             },
           },
           {
@@ -145,7 +145,7 @@ export default function AboutPage() {
             name: "Can I use Do It With AI tools for free or run them locally?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes. Start free in Do It With AI Studio with 2 monthly articles, 1-click WordPress publishing, and live Google Search Console sync—plus access 90+ free browser SEO tools, many downloadable as portable offline .ZIP packages.",
+              text: "Yes. Start free in Do It With AI Studio with 2 monthly articles, 1-click WordPress publishing, and live Google Search Console sync—plus access 100+ free browser SEO tools, many downloadable as portable offline .ZIP packages.",
             },
           },
         ],

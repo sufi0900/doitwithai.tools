@@ -563,7 +563,7 @@ const Header = () => {
                                     size={14}
                                     className="text-[#5271FF]"
                                   />
-                                  <span>90+ AI SEO &amp; Content Suites:</span>
+                                  <span>100+ AI SEO &amp; Content Suites:</span>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   {TOOL_MEGA_SUITES.map((suite) => {
@@ -614,7 +614,7 @@ const Header = () => {
                                         href="/tools"
                                         className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#4361EE]"
                                       >
-                                        <span>Browse All 90+ Tools</span>
+                                        <span>Browse All 100+ Tools</span>
                                         <ArrowRight size={13} />
                                       </Link>
                                       <Link prefetch={false}
@@ -650,7 +650,7 @@ const Header = () => {
                                           className="text-emerald-500"
                                         />
                                         <span>
-                                          Download &amp; Embed 90+ Tools (.ZIP)
+                                          Download &amp; Embed 100+ Tools (.ZIP)
                                         </span>
                                       </span>
                                       <ArrowRight size={13} />
@@ -814,7 +814,7 @@ const Header = () => {
                                       href="/prompts"
                                       className="rounded-xl px-3 py-2 text-xs font-bold text-amber-600 transition hover:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-slate-800"
                                     >
-                                      › 650+ AI SEO Prompts
+                                      › 950+ AI SEO Prompts
                                     </Link>
                                     <Link prefetch={false}
                                       href="/blogs"
@@ -883,7 +883,7 @@ const Header = () => {
                                 <div className="col-span-5 border-r border-slate-200/80 pr-5 dark:border-slate-800">
                                   <div className="border-b border-slate-200/80 pb-2.5 dark:border-slate-800">
                                     <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                      650+ Curated SEO Prompt Systems
+                                      950+ Curated SEO Prompt Systems
                                     </p>
                                   </div>
                                   <div className="mt-3 space-y-1">
@@ -963,7 +963,7 @@ const Header = () => {
                                       href="/prompts"
                                       className="text-xs font-bold text-[#5271FF] hover:underline"
                                     >
-                                      Explore All 650+ Prompts →
+                                      Explore All 950+ Prompts →
                                     </Link>
                                   </div>
                                   <div className="mt-3 space-y-2.5">
@@ -1031,7 +1031,7 @@ const Header = () => {
                                       className="block rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3 transition hover:border-amber-400 hover:shadow-sm dark:border-amber-500/35 dark:bg-amber-950/20"
                                     >
                                       <div className="flex items-center justify-between text-xs font-bold text-amber-700 dark:text-amber-300">
-                                        <span>650+ Curated SEO Prompt Library</span>
+                                        <span>950+ Curated SEO Prompt Library</span>
                                         <ArrowRight size={13} />
                                       </div>
                                       <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -1044,7 +1044,7 @@ const Header = () => {
                                       className="block rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-3 transition hover:border-emerald-500 hover:shadow-sm dark:border-emerald-500/40 dark:bg-emerald-950/20"
                                     >
                                       <div className="flex items-center justify-between text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                                        <span>Download &amp; Embed 90+ Tools</span>
+                                        <span>Download &amp; Embed 100+ Tools</span>
                                         <Download size={13} />
                                       </div>
                                       <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">

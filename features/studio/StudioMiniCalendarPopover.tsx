@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Calendar, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ArrowRight, Calendar, ChevronLeft, ChevronRight, Lock, X } from "lucide-react";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
 import {
   formatCompactTime,
   getTimeZoneDisplayLabel,
@@ -41,6 +42,8 @@ export function StudioMiniCalendarPopover({
   onOpenArticle: (projectId: string) => void;
   onClose: () => void;
 }) {
+  const liveQuota = useStudioQuota();
+  const plannerLocked = liveQuota.isModuleLocked("editorial_planner");
   const anchorKey =
     localDateKeyFromIso(anchorDateIso, timeZone) || calendarDateKey(new Date());
 
@@ -234,14 +237,25 @@ export function StudioMiniCalendarPopover({
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
               Click any article to open
             </span>
-            <Link
-              href={`/studio/planner?view=calendar&date=${encodeURIComponent(selectedKey)}`}
-              onClick={onClose}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#3B5BDB] hover:underline dark:text-[#8DA2FF]"
-            >
-              <span>Open Full Calendar</span>
-              <ArrowRight size={12} />
-            </Link>
+            {plannerLocked ? (
+              <Link
+                href="/pricing"
+                onClick={onClose}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 hover:underline dark:text-amber-300"
+              >
+                <Lock size={11} />
+                <span>Unlock Calendar (Pro+)</span>
+              </Link>
+            ) : (
+              <Link
+                href={`/studio/planner?view=calendar&date=${encodeURIComponent(selectedKey)}`}
+                onClick={onClose}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#3B5BDB] hover:underline dark:text-[#8DA2FF]"
+              >
+                <span>Open Full Calendar</span>
+                <ArrowRight size={12} />
+              </Link>
+            )}
           </div>
         </div>
       </div>

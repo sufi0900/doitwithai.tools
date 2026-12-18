@@ -784,7 +784,9 @@ export async function loadStudioCampaignSources(
   site: ConnectedStudioSite | null,
   sites: readonly ConnectedStudioSite[],
 ): Promise<StudioSocialCampaignSource[]> {
-  const articleEntries = await loadStudioArticleLibrary(site, sites);
+  const articleEntries = (await loadStudioArticleLibrary(site, sites)).filter(
+    (entry) => entry.status === "written" || entry.status === "published",
+  );
 
   const articleSources = await Promise.all(
     articleEntries.slice(0, 60).map(async (entry): Promise<StudioSocialCampaignSource | null> => {

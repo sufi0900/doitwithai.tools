@@ -39,7 +39,7 @@ export const homepage = {
     },
     {
       title: "Audit & optimize with 100+ free AI SEO tools",
-      body: "Check SERP pixel widths, cluster keywords, validate JSON-LD schema, and copy 650+ structured prompts built for everyday SEO work.",
+      body: "Check SERP pixel widths, cluster keywords, validate JSON-LD schema, and copy 950+ structured prompts built for everyday SEO work.",
       href: "/tools",
       action: "Browse 100+ SEO Tools",
     },

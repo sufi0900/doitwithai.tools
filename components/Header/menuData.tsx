@@ -32,7 +32,7 @@ const menuData: Menu[] = [
     submenu: [
       {
         id: 102,
-        title: "✦ 650+ SEO Prompt Packs",
+        title: "✦ 950+ SEO Prompt Packs",
         path: "/prompts",
         newTab: false,
       },
@@ -62,7 +62,7 @@ const menuData: Menu[] = [
       },
       {
         id: 111,
-        title: "Download & Embed 90+ Tools",
+        title: "Download & Embed 100+ Tools",
         path: "/tools/downloadable-ai-tools",
         newTab: false,
       },

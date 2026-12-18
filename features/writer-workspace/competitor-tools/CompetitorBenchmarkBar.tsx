@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import { BarChart3, CheckCircle2, Loader2, Sparkles, X } from "lucide-react";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { invalidateStudioQuotaCache } from "@/lib/billing/use-studio-quota";
 import {
   computeSerpBenchmarkComparison,
   type MissingTermsSuggestion,
@@ -42,7 +44,7 @@ export function CompetitorBenchmarkBar({
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/writer-workspace/fix-missing-terms", {
+      const response = await authorizedWebsiteFetch("/api/writer-workspace/fix-missing-terms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -57,9 +59,11 @@ export function CompetitorBenchmarkBar({
         suggestion?: MissingTermsSuggestion;
       };
       if (!response.ok || !payload.ok || !payload.suggestion) {
+        invalidateStudioQuotaCache();
         setError(payload.error || "Could not draft NLP term insertion.");
         return;
       }
+      invalidateStudioQuotaCache();
       setSuggestion(payload.suggestion);
     } catch (err) {
       setError(

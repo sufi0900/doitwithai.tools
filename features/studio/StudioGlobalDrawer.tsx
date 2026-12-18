@@ -1,6 +1,10 @@
 "use client";
 
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import {
+  invalidateStudioQuotaCache,
+  useStudioQuota,
+} from "@/lib/billing/use-studio-quota";
 import AiFeedbackBar from "@/features/studio/AiFeedbackBar";
 import { accountLocalStorage } from "@/lib/auth/session-isolation";
 import React, { useEffect, useRef, useState } from "react";
@@ -323,9 +327,11 @@ async function readWorkspaceItemContent(
 function DoItAiThinkingCard({
   siteName,
   loadingItem,
+  canUseLiveWeb = true,
 }: {
   siteName?: string;
   loadingItem: boolean;
+  canUseLiveWeb?: boolean;
 }) {
   const [stepIdx, setStepIdx] = useState(0);
 
@@ -337,7 +343,9 @@ function DoItAiThinkingCard({
     : [
         `Reading ${siteName || "workspace"} Brand DNA, articles & keywords`,
         "Exploring DoItWithAI guides, tools & visual frameworks",
-        "Researching live web & SERP signals",
+        canUseLiveWeb
+          ? "Researching live web & SERP signals"
+          : "Cross-checking SEO, AEO & Brand DNA signals",
         "Synthesizing tailored strategy & action cards",
       ];
 
@@ -590,6 +598,8 @@ export function DoItAiWorkspace({
   onCloseDrawer?: () => void;
 }) {
   const router = useRouter();
+  const liveQuota = useStudioQuota();
+  const canUseLiveWeb = liveQuota.policy.features.liveWebSerpResearch;
   const [lightboxVisual, setLightboxVisual] =
     useState<RecommendedVisualItem | null>(null);
   const [threads, setThreads] = useState<DoItAiThreadRecord[]>([]);
@@ -920,7 +930,32 @@ export function DoItAiWorkspace({
         }),
       });
 
-      const payload = (await res.json()) as CopilotApiResponse;
+      const rawText = await res.text();
+      let payload: CopilotApiResponse = {};
+      try {
+        payload = (rawText ? JSON.parse(rawText) : {}) as CopilotApiResponse;
+      } catch {
+        payload = {};
+      }
+      if (!res.ok) {
+        const fallbackErr =
+          res.status === 502 || res.status === 504 || res.status === 524
+            ? "DoIt AI took too long to respond. Your message credit was not charged — please retry."
+            : "DoIt AI is temporarily unavailable. Your message credit was not charged — please retry.";
+        const errReply: EnrichedCopilotMessage = {
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          content: payload.error || payload.reply || fallbackErr,
+          createdAtIso: new Date().toISOString(),
+        };
+        const updated = [...nextHistory, errReply];
+        setMessages(updated);
+        persistActiveThread(targetThreadId, updated, threadSummary, trimmed);
+        return;
+      }
+      if (payload.reply) {
+        invalidateStudioQuotaCache();
+      }
       const replyMsg: EnrichedCopilotMessage = {
         id: `a-${Date.now()}`,
         role: "assistant",
@@ -1120,7 +1155,7 @@ export function DoItAiWorkspace({
               </div>
               <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                 {activeSite
-                  ? `${activeSite.url || "Custom Workspace"} · Brand DNA, Saved Articles & Live Web`
+                  ? `${activeSite.url || "Custom Workspace"} · ${canUseLiveWeb ? "Brand DNA, Saved Articles & Live Web" : "Brand DNA & Saved Articles"}`
                   : "Site-Aware SEO & Growth Agent"}
               </p>
             </div>
@@ -1265,7 +1300,9 @@ export function DoItAiWorkspace({
                     <span>Your Site-Aware DoIt AI Agent</span>
                   </div>
                   Connected to your workspace Brand DNA, saved articles,
-                  keywords, live web research, and DoItWithAI&apos;s SEO guides,
+                  {canUseLiveWeb
+                    ? "keywords, live web research, and DoItWithAI\u2019s SEO guides, "
+                    : "keywords, Brand DNA intelligence, and DoItWithAI\u2019s SEO guides, "}
                   tools, prompts, and visual frameworks. Attach any article,
                   social post, or email newsletter below for a read-only
                   critique and copy-paste rewrite.
@@ -1793,6 +1830,7 @@ export function DoItAiWorkspace({
               <DoItAiThinkingCard
                 siteName={activeSite?.name}
                 loadingItem={loadingItem}
+                canUseLiveWeb={canUseLiveWeb}
               />
             )}
           </div>

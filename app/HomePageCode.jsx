@@ -40,12 +40,18 @@ const HomeFounder = dynamic(
     import("@/features/homepage/HomeSections").then((mod) => mod.HomeFounder),
   { ssr: true },
 );
+const HomeNewsletter = dynamic(
+  () =>
+    import("@/features/homepage/HomeSections").then(
+      (mod) => mod.HomeNewsletter,
+    ),
+  { ssr: true },
+);
 const HomeClosing = dynamic(
   () =>
     import("@/features/homepage/HomeSections").then((mod) => mod.HomeClosing),
   { ssr: true },
 );
-const Contact = dynamic(() => import("@/components/Contact"), { ssr: true });
 
 const belowFoldStyle = (heightPx) => ({
   contentVisibility: "auto",
@@ -90,11 +96,11 @@ export default function HomePage({ initialServerData }) {
       <div style={belowFoldStyle(520)}>
         <HomeFounder />
       </div>
+      <div style={belowFoldStyle(520)}>
+        <HomeNewsletter />
+      </div>
       <div style={belowFoldStyle(420)}>
         <HomeClosing />
-      </div>
-      <div style={belowFoldStyle(640)}>
-        <Contact homepage />
       </div>
     </div>
   );

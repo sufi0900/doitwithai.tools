@@ -469,6 +469,51 @@ export function StudioUsageClient() {
         </div>
       )}
 
+      {planTier === "free" &&
+        snapshot?.domainFreeUsage &&
+        (() => {
+          const cappedDomains = snapshot.domainFreeUsage.filter(
+            (d) =>
+              d.articlesUsed >= d.articlesLimit ||
+              d.keywordRunsUsed >= d.keywordRunsLimit ||
+              d.visualsUsed >= d.visualsLimit,
+          );
+          if (cappedDomains.length === 0) return null;
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+              <div className="space-y-1">
+                <p className="font-bold">
+                  Shared Monthly Free-Tier Website Allowance Reached
+                </p>
+                {cappedDomains.map((d) => (
+                  <p key={d.domain} className="text-[11px] leading-relaxed">
+                    <strong>{d.domain}</strong> has already used its shared Free-tier monthly website allowance (Articles:{" "}
+                    <strong>
+                      {d.articlesUsed}/{d.articlesLimit}
+                    </strong>
+                    , Keyword Discovery:{" "}
+                    <strong>
+                      {d.keywordRunsUsed}/{d.keywordRunsLimit}
+                    </strong>
+                    , Visuals:{" "}
+                    <strong>
+                      {d.visualsUsed}/{d.visualsLimit}
+                    </strong>
+                    ). Even with remaining personal account slots, new Free items on this domain require Starter ($9/mo) or Pro ($19/mo).
+                  </p>
+                ))}
+              </div>
+              <Link
+                href="/pricing"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-[11px] font-extrabold text-slate-950 transition hover:bg-amber-400"
+              >
+                <Crown size={12} />
+                Upgrade to Unlock Domain
+              </Link>
+            </div>
+          );
+        })()}
+
       {/* Top Active Plan Summary Banner */}
       {showSkeleton ? (
         <section

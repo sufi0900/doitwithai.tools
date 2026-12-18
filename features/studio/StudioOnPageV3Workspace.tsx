@@ -1,6 +1,7 @@
 "use client";
 
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { invalidateStudioQuotaCache } from "@/lib/billing/use-studio-quota";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -339,7 +340,7 @@ export function StudioOnPageV3Workspace({
 
         const data = (await res.json()) as {
           ok?: boolean;
-          error?: { message?: string };
+          error?: string | { message?: string };
           cached?: boolean;
           usedAi?: boolean;
           report?: DeepOnPageDeterministicReport;
@@ -347,12 +348,16 @@ export function StudioOnPageV3Workspace({
         };
 
         if (!res.ok || !data.ok || !data.report) {
+          invalidateStudioQuotaCache();
+          const errText =
+            typeof data?.error === "string" ? data.error : data?.error?.message;
           setApiError(
-            data?.error?.message ||
+            errText ||
               "Could not complete Studio Sitemap & AI Rewrite scan. Retry shortly.",
           );
           return;
         }
+        invalidateStudioQuotaCache();
 
         const mergedPayload: UnifiedOnPageAuditPayload = {
           report: data.report,

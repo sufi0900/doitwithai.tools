@@ -8,7 +8,10 @@ import {
   withHardTimeout,
   wrapResilientGatewayClient,
 } from "@/lib/studio/writer-kv-resilience.server";
-import { chargeArticleQuotaInDurableObject } from "@/lib/billing/studio-quota-do.server";
+import {
+  chargeArticleQuotaInDurableObject,
+  checkArticleQuotaInDurableObject,
+} from "@/lib/billing/studio-quota-do.server";
 import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
 import {
   appendWriterJobLog,
@@ -864,8 +867,49 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         }
       }
       if (!deferred) {
-        job = { ...job, status: "queued", attempts: 0, scheduledFor: undefined };
-        await this.write(job, job.project, Date.now() + 50);
+        if (!job.quotaCharged) {
+          const wakeQuota = await checkArticleQuotaInDurableObject({
+            env: this.runtimeEnv,
+            userId: job.owner,
+            domain: job.project.brandSiteUrl || null,
+          });
+          if (!wakeQuota.allowed) {
+            const now = Date.now();
+            const limitMessage =
+              wakeQuota.message ||
+              "Monthly article quota reached. Upgrade your plan or wait for your monthly reset.";
+            const pausedLogs = appendWriterJobLog(job.logs, {
+              ts: new Date(now).toISOString(),
+              step: job.subStep || "brief_policy",
+              level: "warn",
+              event: "scheduled_quota_exceeded_at_wakeup",
+              detail: limitMessage,
+            });
+            await this.write(
+              {
+                ...job,
+                status: "paused",
+                attempts: 0,
+                scheduledFor: undefined,
+                runAfter: now,
+                logs: pausedLogs,
+              },
+              patchWorkspace(job.project, {
+                run: {
+                  ...workspace(job.project).run,
+                  status: "paused",
+                  error: limitMessage,
+                },
+              }),
+              undefined,
+            );
+            job = null;
+          }
+        }
+        if (job) {
+          job = { ...job, status: "queued", attempts: 0, scheduledFor: undefined };
+          await this.write(job, job.project, Date.now() + 50);
+        }
       } else {
         job = null;
       }
@@ -945,6 +989,61 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       );
       return;
     }
+
+    const currentProgress = writerProgress(job.project, job.step, false, activeSubStep);
+    if (!job.quotaCharged && (currentProgress >= 50 || activeSubStep === "editorial_review")) {
+      const preCharge = await chargeArticleQuotaInDurableObject({
+        env: this.runtimeEnv,
+        userId: job.owner,
+        domain: job.project.brandSiteUrl || null,
+      });
+      if (!preCharge.allowed) {
+        const now = Date.now();
+        const limitMessage =
+          preCharge.message ||
+          "Monthly article quota reached. Upgrade your plan to finish this article.";
+        const pausedLogs = appendWriterJobLog(job.logs, {
+          ts: new Date(now).toISOString(),
+          step: activeSubStep,
+          level: "warn",
+          event: "quota_exceeded_pre_step",
+          detail: limitMessage,
+        });
+        await this.write(
+          {
+            ...job,
+            status: "paused",
+            attempts: 0,
+            runAfter: now,
+            logs: pausedLogs,
+          },
+          patchWorkspace(job.project, {
+            run: {
+              ...workspace(job.project).run,
+              status: "paused",
+              error: limitMessage,
+            },
+          }),
+          undefined,
+        );
+        return;
+      }
+      const chargedAt = new Date().toISOString();
+      job = {
+        ...job,
+        quotaCharged: true,
+        quotaChargedAt: chargedAt,
+        logs: appendWriterJobLog(job.logs, {
+          ts: chargedAt,
+          step: activeSubStep,
+          level: "info",
+          event: "article_quota_charged_50pct",
+          detail: `Article credit counted before step at ${currentProgress}% progress (${preCharge.used}/${preCharge.limit})`,
+        }),
+      };
+      await this.write(job, job.project, job.runAfter);
+    }
+
     const abort = new AbortController();
     let timedOutByWatchdog = false;
     this.active = { id, abort };
@@ -1304,16 +1403,16 @@ export class WriterJobs extends DurableObject implements WriterJobService {
             await this.write(
               {
                 ...job,
-                step: nextStep,
-                subStep: nextSubStep,
+                step: job.step,
+                subStep: activeSubStep,
                 status: "paused",
                 attempts: 0,
                 runAfter: now,
                 logs: nextLogs,
               },
-              patchWorkspace(current.current, {
+              patchWorkspace(job.project, {
                 run: {
-                  ...workspace(current.current).run,
+                  ...workspace(job.project).run,
                   status: "paused",
                   error: limitMessage,
                 },

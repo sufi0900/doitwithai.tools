@@ -7,7 +7,6 @@ import {
 import { STUDIO_VAULT_PROMPTS } from "@/lib/studio/studio-prompts";
 import {
   STUDIO_PLAN_POLICIES,
-  partitionVisibleAndLocked,
   type StudioPlanTier,
 } from "@/lib/billing/studio-plans";
 import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
@@ -59,6 +58,12 @@ export async function GET(request: Request) {
   const promptsVisibleLimit = enforcementEnabled
     ? STUDIO_PLAN_POLICIES[planTier].limits.promptsVisibleCount
     : -1;
+  // Deterministic global unlocked allowlist computed BEFORE any category or search filter
+  // so users cannot bypass Free (10) / Starter (50) limits by filtering categories or searching.
+  const unlockedPromptIds =
+    promptsVisibleLimit >= 0
+      ? new Set(STUDIO_VAULT_PROMPTS.slice(0, promptsVisibleLimit).map((p) => p.id))
+      : null;
 
   const toolNameBySlug = new Map(ALL_LIVE_TOOLS.map((t) => [t.slug, t.name]));
 
@@ -92,36 +97,46 @@ export async function GET(request: Request) {
       return false;
     }
     if (!q) return true;
+    const isUnlocked = !unlockedPromptIds || unlockedPromptIds.has(p.id);
+    if (isUnlocked) {
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.prompt.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q)
+      );
+    }
+    // Never search inside locked prompt bodies (prevents oracle leakage via ?q=)
     return (
       p.title.toLowerCase().includes(q) ||
-      p.prompt.toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q)
     );
   }).slice(0, limit);
 
   // Server-side redaction: locked prompts never include raw prompt body in JSON
   const requiredTier: StudioPlanTier = planTier === "free" ? "starter" : "pro";
-  const partitioned = partitionVisibleAndLocked(
-    matchingPrompts,
-    promptsVisibleLimit,
-    (item) => ({
+  let visibleCount = 0;
+  let lockedCount = 0;
+  const combinedPrompts = matchingPrompts.map((item) => {
+    const isUnlocked = !unlockedPromptIds || unlockedPromptIds.has(item.id);
+    if (isUnlocked) {
+      visibleCount += 1;
+      return {
+        ...item,
+        locked: false,
+        requiredTier: null as StudioPlanTier | null,
+      };
+    }
+    lockedCount += 1;
+    return {
       id: item.id,
       title: item.title,
       category: item.category,
       prompt: "",
       locked: true,
       requiredTier,
-    }),
-  );
-
-  const combinedPrompts = [
-    ...partitioned.visible.map((item) => ({
-      ...item,
-      locked: false,
-      requiredTier: null as StudioPlanTier | null,
-    })),
-    ...partitioned.locked,
-  ];
+    };
+  });
+  const totalMatching = matchingPrompts.length;
 
   const playbooks = mappedPlaybooks
     .filter((pb) => {
@@ -147,10 +162,10 @@ export async function GET(request: Request) {
       planTier,
       visibilityGate: {
         visibleLimit: promptsVisibleLimit,
-        visibleCount: partitioned.visibleCount,
-        lockedCount: partitioned.lockedCount,
-        totalMatching: partitioned.totalCount,
-        requiredTier: partitioned.lockedCount > 0 ? requiredTier : null,
+        visibleCount,
+        lockedCount,
+        totalMatching,
+        requiredTier: lockedCount > 0 ? requiredTier : null,
       },
       totals: {
         prompts: STUDIO_VAULT_PROMPTS.length,

@@ -847,6 +847,18 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                                 pathname === "/studio/social" &&
                                 activeSocialChannel.toLowerCase() ===
                                   sub.channel.toLowerCase();
+                              const maxCh = liveQuota.policy.limits.socialChannelsMax;
+                              const picked = liveQuota.selectedSocialChannels;
+                              const subLocked =
+                                !liveQuota.loading &&
+                                liveQuota.enforcementEnabled &&
+                                !liveQuota.isUnlimited &&
+                                maxCh >= 0 &&
+                                maxCh < 10 &&
+                                picked.length >= maxCh &&
+                                !picked.some(
+                                  (c) => c.trim().toLowerCase() === sub.channel.toLowerCase(),
+                                );
                               return (
                                 <Link
                                   key={sub.channel}
@@ -869,7 +881,9 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                                   } ${
                                     subActive
                                       ? "border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
-                                      : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
+                                      : subLocked
+                                        ? "border-transparent text-slate-400 hover:bg-slate-100/70 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800/40 dark:hover:text-slate-300"
+                                        : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
                                   }`}
                                 >
                                   <span className="flex min-w-0 items-center gap-2">
@@ -883,11 +897,17 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                                       </span>
                                     )}
                                   </span>
-                                  {!compact && subActive && (
+                                  {!compact && subLocked ? (
+                                    <Lock
+                                      size={11}
+                                      className="shrink-0 text-amber-500/85 dark:text-amber-400/85"
+                                      aria-label="Upgrade to unlock channel"
+                                    />
+                                  ) : !compact && subActive ? (
                                     <span
                                       className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3B5BDB] dark:bg-[#4F6BFF]"
                                     />
-                                  )}
+                                  ) : null}
                                 </Link>
                               );
                             })}
