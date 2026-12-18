@@ -8,13 +8,11 @@ import {
 export const STUDIO_BEDROCK_EDITORIAL_CASCADE = [
   "us.anthropic.claude-sonnet-4-6",
   "us.amazon.ergo-1.0",
-  "us.anthropic.claude-haiku-4-5",
   "us.amazon.nova-pro-v1:0",
 ] as const;
 
 export const STUDIO_BEDROCK_FAST_CASCADE = [
   "us.amazon.ergo-1.0",
-  "us.anthropic.claude-haiku-4-5",
   "us.amazon.nova-2-lite-v1:0",
   "us.amazon.nova-pro-v1:0",
 ] as const;
