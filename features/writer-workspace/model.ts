@@ -87,6 +87,7 @@ export function workspace(p: Project): WriterWorkspaceState {
   const raw = p.writerWorkspace;
   return {
     version: 1,
+    planTier: raw?.planTier,
     studioUnlocked: raw?.studioUnlocked,
     references: Array.isArray(raw?.references) ? raw.references : [],
     targetWords: raw?.targetWords || 1600,

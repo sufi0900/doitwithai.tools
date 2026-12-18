@@ -183,10 +183,10 @@ export async function runSinglePassFinalProofreader(
 DEFAULT TO CLEAN: Returning {"status":"clean","edits":[]} is the PREFERRED outcome whenever no objective defect exists.
 STRICTLY FORBIDDEN: Do NOT suggest subjective style, tone, voice, or phrasing rewrites. Do NOT alter any Markdown headings (#, ##, ###).
 
-Emit at most ${MAX_PROOFREADER_EDITS} surgical {"sectionIndex","find","replace","reason"} patches ONLY for these 4 objective defects:
-1. Factual/entity contradiction against the supplied Fact Ledger or unresolved foreign-jurisdiction drift.
-2. Obvious AI slop ("let's delve"), leaked snake_case enum tokens (e.g. "official_authority"), broken mid-sentence fragments, or verbatim repeated sentences/examples copied across sections (e.g. unlinked "here and here").
-3. Clearly off-topic internal/external link, generic SEO-hostile anchor text ("[here](...)", "[click here](...)"), or unstripped tracking URL (?utm_*, ?gclid=*).
+Emit at most ${MAX_PROOFREADER_EDITS} surgical {"sectionIndex","find","replace","reason"} patches ONLY for these objective defects:
+1. Factual/entity contradiction against the supplied Fact Ledger, unresolved foreign-jurisdiction drift, or fabricated unnamed-company percentage case studies (e.g. "an e-commerce brand saw a 25% increase") not supported by the Fact Ledger.
+2. Obvious AI slop ("let's delve", "it is important to note"), leaked snake_case enum tokens (e.g. "official_authority"), broken mid-sentence fragments, malformed Markdown link punctuation (e.g. stray extra ")" in "[text](url))"), or identical link lead-in phrases ("For example, you can use...") repeated 3+ times across sections.
+3. Clearly off-topic internal/external link, generic SEO-hostile anchor text ("[here](...)", "[click here](...)", "[Get started today](...)"), detached standalone bare CTA link lines, or unstripped tracking URL (?utm_*, ?gclid=*).
 4. Unlinked closing CTA in the final section when a verified primaryCtaUrl is provided.
 
 Every "find" string MUST be an exact verbatim substring from that section and must alter LESS than 15% of the section's words.`;

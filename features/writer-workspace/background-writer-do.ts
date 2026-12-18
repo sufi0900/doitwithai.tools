@@ -59,8 +59,8 @@ function loadAtomicResearchRuntime(kv?: StudioKvBinding | null) {
         const resilientGenerate = wrapResilientGatewayClient(
           gwMod.getStudioGeminiClient,
           kv ?? null,
-          18_000,
-          14_000,
+          28_000,
+          22_000,
         );
         return {
           atomicResearch: atomicResMod.createAtomicResearchHandler({
@@ -92,8 +92,8 @@ function loadGenerationRuntime(kv?: StudioKvBinding | null) {
         const resilientGenerate = wrapResilientGatewayClient(
           gwMod.getStudioGeminiClient,
           kv ?? null,
-          56_000,
-          34_000,
+          58_000,
+          44_000,
         );
         return {
           generate: genMod.createGenerationHandler({
@@ -235,6 +235,7 @@ const summaryKey = (id: string) => `summary:${id}`;
 
 type Job = WriterJobView & {
   owner: string;
+  planTier?: import("@/lib/billing/studio-plans").StudioPlanTier;
   forceOutline: boolean;
   attempts: number;
   revision: number;
@@ -307,7 +308,7 @@ export interface WriterJobService {
 }
 
 function view(job: Job): WriterJobView {
-  const { owner, forceOutline, attempts, revision, runAfter, ...publicJob } = job;
+  const { owner, planTier: _planTier, forceOutline, attempts, revision, runAfter, ...publicJob } = job;
   return publicJob;
 }
 
@@ -673,7 +674,11 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     const initialStatus: WriterJobStatus = scheduledMs !== null ? "scheduled" : "queued";
     const runAfter = scheduledMs !== null ? scheduledMs : now;
     const scheduledFor = scheduledMs !== null ? new Date(scheduledMs).toISOString() : undefined;
-    const queued = patchWorkspace(project, { run: { ...workspace(project).run, status: "planning", error: undefined } });
+    const resolvedPlanTier = project.writerWorkspace?.planTier ?? existing?.planTier;
+    const queued = patchWorkspace(project, {
+      ...(resolvedPlanTier ? { planTier: resolvedPlanTier } : {}),
+      run: { ...workspace(project).run, status: "planning", error: undefined },
+    });
     return this.write({
       ...summarizeWriterJob(
         queued,
@@ -687,6 +692,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         { quotaCharged: existing?.quotaCharged, quotaChargedAt: existing?.quotaChargedAt },
       ),
       project: queued, owner, forceOutline, runAfter,
+      ...(resolvedPlanTier ? { planTier: resolvedPlanTier } : {}),
       ...(scheduledFor ? { scheduledFor } : {}),
       ...(existing?.quotaCharged ? { quotaCharged: true } : {}),
       ...(existing?.quotaChargedAt ? { quotaChargedAt: existing.quotaChargedAt } : {}),
@@ -1098,9 +1104,13 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         headers.set("x-real-ip", `writer-job:${job.owner}`);
         headers.set("x-studio-user-id", job.owner);
         if (siteId) headers.set("x-studio-site-id", siteId);
-        // Zero-Trust plan gate: job.project.writerWorkspace.planTier is server-stamped in
+        // Zero-Trust plan gate: job.planTier & job.project.writerWorkspace.planTier are server-stamped in
         // /api/writer-workspace/jobs from getStudioQuotaSnapshotForUser(owner) (fail-closed -> "free").
-        const allowLiveSerp = canUseLiveWebSerpResearch(job.project.writerWorkspace?.planTier);
+        const effectivePlanTier = job.project.writerWorkspace?.planTier ?? job.planTier;
+        if (effectivePlanTier && job.project.writerWorkspace && !job.project.writerWorkspace.planTier) {
+          job.project.writerWorkspace.planTier = effectivePlanTier;
+        }
+        const allowLiveSerp = canUseLiveWebSerpResearch(effectivePlanTier);
         headers.set("x-studio-allow-live-serp", allowLiveSerp ? "1" : "0");
         let body = init.body;
         if (typeof body === "string" && path.endsWith("/generate")) {

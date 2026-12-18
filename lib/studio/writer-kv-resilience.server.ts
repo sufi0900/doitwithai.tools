@@ -298,7 +298,7 @@ export function wrapResilientGatewayClient<
       generate: async (params: Record<string, unknown>, options: Record<string, unknown> = {}) => {
         const boundedPerModelTimeout = Math.min(
           Math.max(perModelTimeoutMs, 12_000),
-          30_000,
+          46_000,
         );
         const deadlineSignal =
           options.deadline instanceof AbortSignal

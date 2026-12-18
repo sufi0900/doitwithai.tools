@@ -8,15 +8,15 @@ import {
 export const STUDIO_BEDROCK_EDITORIAL_CASCADE = [
   "us.anthropic.claude-sonnet-4-6",
   "us.amazon.ergo-1.0",
+  "us.anthropic.claude-haiku-4-5",
   "us.amazon.nova-pro-v1:0",
-  "us.amazon.nova-2-lite-v1:0",
 ] as const;
 
 export const STUDIO_BEDROCK_FAST_CASCADE = [
   "us.amazon.ergo-1.0",
-  "us.amazon.nova-pro-v1:0",
+  "us.anthropic.claude-haiku-4-5",
   "us.amazon.nova-2-lite-v1:0",
-  "us.amazon.nova-lite-v1:0",
+  "us.amazon.nova-pro-v1:0",
 ] as const;
 
 function cleanSecret(raw: string | undefined | null): string {
@@ -151,7 +151,7 @@ export async function runStudioBedrockJsonCascade<T>(
     Math.max(params.temperature ?? (isEditorial ? 0.58 : 0.35), 0),
     1,
   );
-  const timeoutMs = Math.min(Math.max(params.timeoutMs ?? 28_000, 5_000), 50_000);
+  const timeoutMs = Math.min(Math.max(params.timeoutMs ?? 38_000, 5_000), 54_000);
 
   const schemaClause = params.jsonSchema
     ? ` matching this JSON Schema: ${JSON.stringify(params.jsonSchema)}`
@@ -187,8 +187,16 @@ export async function runStudioBedrockJsonCascade<T>(
           modelId,
         )}/converse`;
 
+        const isErgoModel = /ergo/i.test(modelId);
         const modelMaxTokensCap = /nova-2|claude|ergo/i.test(modelId) ? 8192 : 5120;
-        const maxTokens = Math.min(requestedMaxTokens, modelMaxTokensCap);
+        // Amazon Ergo-1.0 reserves internal reasoning tokens and rejects `temperature` with HTTP 400
+        const maxTokens = isErgoModel
+          ? Math.max(8192, Math.min(requestedMaxTokens, 16_384))
+          : Math.min(requestedMaxTokens, modelMaxTokensCap);
+
+        const inferenceConfig: { maxTokens: number; temperature?: number } = isErgoModel
+          ? { maxTokens }
+          : { maxTokens, temperature };
 
         const response = await fetch(endpoint, {
           method: "POST",
@@ -206,10 +214,7 @@ export async function runStudioBedrockJsonCascade<T>(
                 content: [{ text: params.userText }],
               },
             ],
-            inferenceConfig: {
-              maxTokens,
-              temperature,
-            },
+            inferenceConfig,
           }),
         });
 

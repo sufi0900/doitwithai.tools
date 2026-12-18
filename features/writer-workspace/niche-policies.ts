@@ -840,7 +840,7 @@ export function matchSectionLinksByCapability(params: {
     catalogByPath.set(rec.url, rec);
   }
 
-  const candidateInternal = params.internalPool
+  const allScoredInternal = params.internalPool
     .filter((l) => !params.usedInternalUrls.has(l.url))
     .map((link) => {
       let pathName = "";
@@ -880,13 +880,28 @@ export function matchSectionLinksByCapability(params: {
         score,
       };
     })
-    .filter((item) => {
-      if (item.pageType === "utility") return false;
-      const minThreshold =
-        item.pageType === "blog_guide" || item.pageType === "pillar_hub" ? 2 : 3;
-      return item.score >= minThreshold;
-    })
+    .filter((item) => item.pageType !== "utility")
     .sort((a, b) => b.score - a.score);
+
+  const primaryInternal = allScoredInternal.filter((item) => {
+    const minThreshold =
+      item.pageType === "blog_guide" || item.pageType === "pillar_hub" ? 2 : 3;
+    return item.score >= minThreshold;
+  });
+
+  // If a conceptual section has fewer than 4 strong heading matches, retain top topic-matching
+  // pages (`score >= 1`) so downstream universal reranking isn't starved on conceptual headings.
+  const candidateInternal =
+    primaryInternal.length >= 4
+      ? primaryInternal
+      : [
+          ...primaryInternal,
+          ...allScoredInternal.filter(
+            (item) =>
+              item.score >= 1 &&
+              !primaryInternal.some((p) => p.link.url === item.link.url),
+          ),
+        ].slice(0, 10);
 
   const nonToolInternal = candidateInternal
     .filter((item) => item.pageType !== "tool_app")

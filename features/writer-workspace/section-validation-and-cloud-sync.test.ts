@@ -149,8 +149,9 @@ test("buildSectionInternalLinkHint encourages Principle-Guided Freedom without u
     ],
   });
   assert.ok(hint.includes("Principle-Guided Freedom"), "Should enable Principle-Guided editorial linking");
-  assert.ok(hint.includes("even 2 complementary links in one sentence"), "Should allow natural multi-link density when helpful");
-  assert.ok(hint.includes("rather than leaving it as unlinked **bold** text"), "Should prevent bold-only unlinked tool/page mentions");
+  assert.ok(hint.includes("0, 1, or more contextual links"), "Should allow natural editorial judgment");
+  assert.ok(hint.includes("ONLY link exact URLs listed below"), "Should enforce strict URL grounding");
+  assert.ok(!hint.includes("even 2 complementary links in one sentence"), "Should not nudge multi-link cramming in one sentence");
 });
 
 test("generation handler routes Pro/Agency to editorial profile, Free/Starter to fast profile, and passes Editor's Memory + Website Intelligence Dossier", async () => {

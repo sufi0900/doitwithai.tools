@@ -15,6 +15,7 @@ import {
   classifyInternalPageType,
   sanitizeInlineLinkFormatting,
 } from "./internal-linking-engine";
+import { stripUnverifiedLinksFromSection } from "./internal-link-rules";
 import {
   lintSectionMarkdown,
   normalizeClosingHeading,
@@ -89,10 +90,10 @@ export function buildSectionInternalLinkHint(params: {
       : "";
 
   return [
-    "\nSENIOR SEO EDITOR INTERNAL LINKING (Principle-Guided Freedom — think like a human editor):",
-    "- Editorial judgment: decide independently whether this section calls for 0, 1, 2, or more links (or even 2 complementary links in one sentence) wherever a verified guide, hub, tool, or service page below genuinely helps the reader's next step.",
-    "- If you mention a concept, workflow, hub, guide, or tool that matches a verified internal page below, hyperlink it naturally as `[descriptive phrase](url)` rather than leaving it as unlinked **bold** text. Leave 0 internal links if none genuinely fit this section.",
-    "- Context-first, reader-friendly anchor text (Google Link Best Practices): write your explanatory sentence FIRST, then hyperlink a natural, informative 2–7 word phrase naming the concept, workflow, or next step — NEVER blindly paste a page's exact H1, meta title, Title-Case tool name, or generic anchors (`here`, `click here`, `this guide`, `read more`, `link`). Keep mid-article links contextual and respect any Verified capabilities / DO NOT claim boundaries." + usedAnchorNote,
+    "\nSENIOR SEO EDITOR INTERNAL LINKING (Principle-Guided Freedom):",
+    "- Editorial judgment: decide independently whether this section calls for 0, 1, or more contextual links wherever a verified destination below genuinely helps the reader's next step. Leave 0 internal links if none fit; avoid cramming multiple links into a single comma-separated list.",
+    "- STRICT URL GROUNDING: ONLY link exact URLs listed below — NEVER invent, guess, or shorten URLs on the site.",
+    "- Independent, varied phrasing: write your sentence FIRST, then hyperlink a natural, lowercase 2–7 word descriptive phrase naming the concept or task. NEVER copy-paste a page's exact meta title/H1 verbatim, NEVER use generic anchors (`here`, `click here`, `read more`, `get started today`), and NEVER repeat the same transition stem (`For example, you can use...`, `For instance, you can use...`) across sections. Respect any Verified capabilities / DO NOT claim boundaries." + usedAnchorNote,
     ...eligible.map(formatInternalLinkCandidateForPrompt),
   ].join("\n");
 }
@@ -884,9 +885,12 @@ export function createGenerationHandler(deps: Deps = {}) {
                   dnaCtaMatch?.[2] ||
                   data.primaryCtaUrl ||
                   (data.websiteUrl ? `${data.websiteUrl.replace(/\/+$/, "")}/` : "");
-                const resolvedCtaLabel = dnaCtaMatch?.[1]?.trim() || data.primaryCtaLabel || "";
+                const resolvedCtaLabel = (dnaCtaMatch?.[1]?.trim() || data.primaryCtaLabel || "")
+                  .replace(/\s*[|—–]\s*[^|—–]{2,45}$/, "")
+                  .trim()
+                  .toLowerCase();
                 const ctaDirective = resolvedCtaUrl
-                  ? `\nCLOSING CTA DESTINATION (REQUIRED): End the final paragraph with 1 smooth, helpful CTA sentence containing a real clickable Markdown link \`[natural action phrase](${resolvedCtaUrl})\`${resolvedCtaLabel ? ` (destination purpose: ${resolvedCtaLabel})` : ""}. Tailor the invitation naturally to the brand's audience and goal — NEVER leave the CTA as unlinked plain text.`
+                  ? `\nCLOSING CTA DESTINATION (REQUIRED): Weave 1 smooth, helpful CTA sentence inline at the end of the final paragraph containing a clickable Markdown link \`[natural action phrase](${resolvedCtaUrl})\`${resolvedCtaLabel ? ` (destination purpose: ${resolvedCtaLabel})` : ""}. Craft a fresh, original 3–7 word phrase in your own words tailored to this article — NEVER parrot a raw page/meta title verbatim, NEVER use generic anchors ("Get started today", "Click here", "Learn more"), and NEVER place a bare link on its own standalone line.`
                   : "";
                 return `\nCLOSING SECTION STRUCTURE (STRICT): Write ONLY 2–3 short, flowing prose paragraphs (110–180 words total; max 3 paragraphs, 2–4 sentences each). Synthesize the practical takeaway and immediate next step cleanly without introducing new subtopics, worked examples, CSV schemas, tables, bullet/numbered lists, ### H3 headings, **Bold Mini-Headings**, blockquotes, or "Editorial Note" disclaimers.${ctaDirective}`;
               }
@@ -910,7 +914,7 @@ export function createGenerationHandler(deps: Deps = {}) {
           : data.operation === "section" && isDraftingLastSection
             ? `Write ONLY the concise closing section body in Markdown for H2 "${data.section?.heading || ""}". Do not repeat its H2 heading or include an H1. Write exactly 2–3 short, natural prose paragraphs (110–180 words total) that synthesize the key strategic takeaway, reinforce the reader's first practical action, and end with 1 smooth, clickable conversion CTA sentence pointing to the site's conversion landing URL. STRICTLY FORBIDDEN in this closing section: new worked examples, CSV/data schemas, code blocks, Markdown tables, bullet or numbered lists, ### H3 subheadings, **Bold Mini-Headings**, blockquotes, raw emojis, horizontal rules (---), "Editorial Note" disclaimers, or AI clichés ("delve", "game-changer", "crucial", "moreover", "in today's digital landscape").${sectionPacingHint}${voiceHint}${priorMemoryHint}`
             : data.operation === "section"
-              ? `Write only the specified section body in Markdown for H2 "${data.section?.heading || ""}". Do not repeat its H2 heading or include an H1. Deliver concrete practitioner value: explain the mechanism/why, give exact actionable inputs/steps or realistic worked examples + counterexamples where applicable, state caveats/limits plainly (and domain qualifiers if YMYL/regional), and vary sentence cadence naturally (mix crisp 7-12 word sentences with clearer 16-24 word explanations). NEVER repeat formulaic sentence lead-ins like "Practitioners can...", "By leveraging...", "Users can...", or "Teams can..." across consecutive sections, and NEVER reuse the same worked example or scenario from a prior section. NEVER invent or name brand tools, plugins, downloadable Excel/PDF templates, or CMS integrations that are not in the supplied verified internal links list. Follow Google's descriptive anchor-text best practices for EVERY internal and external link: use natural 2–7 word context-first descriptive anchors — STRICTLY FORBIDDEN generic anchors ("here", "click here", "this guide", "read more", "link", "learn more", "source", "website", "official authority"), raw HTML title dumps, and raw snake_case tokens. External linking requires independent editorial judgment: cite and hyperlink [descriptive phrase](url) from supplied external evidence ONLY when backing a concrete rule, official doc, YMYL requirement, statistic, or reviewed product/tool; leave a section with 0 external links when none naturally add reader value. Ban AI clichés ("delve", "let's delve", "in today's digital landscape", "game-changer", "crucial", "moreover", "it is important to note"). Support factual claims with supplied research passages/grounding context; never fabricate stats, numeric rank thresholds, or wrong UI paths. Do NOT add a \`> **Key Takeaway:**\` blockquote on every section — use at most 1–2 natural editorial pull-quotes across the entire article. Put a blank line before and after every ### subheading. NEVER output raw emojis (✅, ❌, 🔥) or stray horizontal rule lines (---) in prose.${formatSelectionContract}${freshnessAnchor}${factLedgerHint}${sectionPacingHint}${policyHint}${sectionAssetHint}${openingStyleHint}${antiStuffingHint}${semanticHint}${introMemoryHint}${priorMemoryHint}${voiceHint}${expectedSubheadingsList}${verifiedLinkHint}`
+              ? `Write only the specified section body in Markdown for H2 "${data.section?.heading || ""}" (no H1, no repeated H2). Deliver concrete practitioner depth: explain real mechanisms, trade-offs, actionable steps, and edge cases with varied sentence cadence (mix crisp 7–12 word sentences with 16–24 word explanations). STRICT GROUNDING: NEVER invent URLs (internal or external), fake statistics, or fabricated unnamed-company case studies (e.g. "an e-commerce brand saw a 25% increase"). NEVER repeat formulaic lead-ins ("For example, you can use...", "For instance, you can use...", "Practitioners can...", "By leveraging...") across sections, and ban AI clichés ("delve", "game-changer", "crucial", "moreover", "in today's digital landscape", "it is important to note"). For comparison/versus sections where options are weighed side-by-side, include a clean 2–4 column Markdown comparison table when it clarifies the trade-off. Follow Google's descriptive anchor-text best practices for every verified internal or external link (natural 2–7 word phrase; never generic "here"/"get started today" or raw title dumps). Cite supplied external evidence only where it genuinely backs a concrete rule, doc, or claim; 0 external links is fine when none fit. Use at most 1–2 editorial pull-quotes (\`> ...\`) across the whole article. Put a blank line before and after every ### subheading. No raw emojis or horizontal rules (---).${formatSelectionContract}${freshnessAnchor}${factLedgerHint}${sectionPacingHint}${policyHint}${sectionAssetHint}${openingStyleHint}${antiStuffingHint}${semanticHint}${introMemoryHint}${priorMemoryHint}${voiceHint}${expectedSubheadingsList}${verifiedLinkHint}`
               : data.operation === "enrichment"
                 ? `Generate a crisp editorial enrichment pack for the drafted article: (1) a concise 45-60 word reader summary preserving key qualifications, (2) a horizontal 16:9 Featured Banner (headline <=100 chars, subheadline <=160 chars, 2-3 word badge <=32 chars, descriptive WCAG altText <=120 chars never starting with 'image of'/'picture of'), (3) 4 relevant reader FAQ Q&A pairs (concise 2-3 sentence answers; never claim they came from Google People Also Ask), (4) descriptive <=120-char altText for each section heading, and (5) concise social hook, key takeaway, discussion prompt, thumbnail headline (<=70 chars), crisp 30-45s short video script (<=550 chars), and bulleted YouTube outline (<=750 chars) strictly grounded in the article and shared Fact Ledger (never contradict article facts, years, or entity acronyms; never use raw emojis).${factLedgerHint}${voiceHint}`
                 : "Rewrite or restructure the selected text/article segment according to the user's instruction. Preserve concrete meaning, voice, Markdown links [anchor](url), numbers, code, and qualifications; make prose natural, concise, and free of AI clichés. Always place a blank newline before and after any ## or ### Markdown heading and return only the updated text.";
@@ -1109,8 +1113,36 @@ export function createGenerationHandler(deps: Deps = {}) {
           niche: data.briefContractSummary.match(/Niche:\s*([^|(]+)/i)?.[1]?.trim(),
           topic: `${data.keyword} ${data.section?.heading || ""}`,
           isLastSection,
+          siteHasDownloadables: data.siteHasDownloadables,
         });
-        (output as z.infer<typeof sectionSchema>).bodyMarkdown = linted.markdown;
+        // Zero-Hallucination URL Verification Gate (0 LLM credits):
+        // Strip any fabricated same-site or external URL not present in verifiedLinks,
+        // sources, siteEditorialDna CTA URLs, or the user's own brief.
+        const dnaUrls = Array.from(
+          (data.siteEditorialDnaSummary || "").matchAll(/https?:\/\/[^\s)>\]"']+/gi),
+        ).map((m) => m[0]!.replace(/[.,;:!?]+$/, ""));
+        const briefUrls = Array.from(
+          (data.brief || "").matchAll(/https?:\/\/[^\s)>\]"']+/gi),
+        ).map((m) => m[0]!.replace(/[.,;:!?]+$/, ""));
+        const allowedInternalUrls = [
+          ...(data.websiteUrl ? [data.websiteUrl] : []),
+          ...(data.primaryCtaUrl ? [data.primaryCtaUrl] : []),
+          ...dnaUrls,
+          ...briefUrls,
+          ...(data.verifiedLinks || []).filter((l) => l.kind === "internal").map((l) => l.url),
+          ...(data.sources || []).map((s) => s.url),
+        ];
+        const allowedExternalUrls = [
+          ...briefUrls,
+          ...(data.verifiedLinks || []).filter((l) => l.kind === "external").map((l) => l.url),
+          ...(data.sources || []).map((s) => s.url),
+        ];
+        const verifiedOut = stripUnverifiedLinksFromSection(linted.markdown, {
+          siteOrigin: data.websiteUrl,
+          allowedInternalUrls,
+          allowedExternalUrls,
+        });
+        (output as z.infer<typeof sectionSchema>).bodyMarkdown = verifiedOut.markdown;
       } else if (data.operation === "rewrite") {
         const rawText = (output as z.infer<typeof rewriteSchema>).text;
         if (evidence.length && !evidence.some(({ url }) => rawText.includes(`](${url})`))) {

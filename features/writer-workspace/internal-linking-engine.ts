@@ -665,6 +665,9 @@ export function rankUniversalSectionLinks(params: {
   const headingText = `${sectionHeading} ${subheadings.join(" ")}`;
   const headingTokens = new Set(tokenize(headingText, siteStopWords));
   const topicTokens = new Set(tokenize(`${headingText} ${topic}`, siteStopWords));
+  // Broad tokens keep core niche terms (e.g. "seo", "content") that also appear in the article's
+  // own topic/heading so conceptual/comparison sections are never starved of relevant site guides.
+  const broadTopicTokens = new Set(tokenize(`${headingText} ${topic}`));
 
   const isActionTaskSection =
     /\b(check|audit|calculate|generate|measure|test|verify|analyze|scan|extract|cluster|template|tool)\b/i.test(
@@ -678,6 +681,7 @@ export function rankUniversalSectionLinks(params: {
     /\b(conclusion|summary|next steps|getting started|final thoughts|wrap up)\b/i.test(sectionHeading);
 
   const scored: ClassifiedInternalCandidate[] = [];
+  const conceptualFallback: ClassifiedInternalCandidate[] = [];
 
   for (const cand of internalCandidates) {
     const normUrl = cand.url.replace(/\/+$/, "").toLowerCase();
@@ -718,9 +722,9 @@ export function rankUniversalSectionLinks(params: {
         return "";
       }
     })();
-    const candTokens = new Set(
-      tokenize(`${urlPath} ${cleanTitle} ${normalizedSnippet}`, siteStopWords),
-    );
+    const candSurface = `${urlPath} ${cleanTitle} ${normalizedSnippet}`;
+    const candTokens = new Set(tokenize(candSurface, siteStopWords));
+    const broadCandTokens = new Set(tokenize(candSurface));
 
     let headingMatches = 0;
     let topicMatches = 0;
@@ -728,14 +732,16 @@ export function rankUniversalSectionLinks(params: {
       if (headingTokens.has(tok)) headingMatches++;
       else if (topicTokens.has(tok)) topicMatches++;
     }
-
-    // 1. Semantic Relevance (0..45) — uses distinctive non-stopword tokens only
-    const relevanceScore = Math.min(45, headingMatches * 14 + topicMatches * 6);
-
-    // Strict minimum semantic relevance floor: never pad with unrelated sitemap pages
-    if (pageType !== "homepage" && relevanceScore < minRelevanceScore) {
-      continue;
+    let broadMatches = 0;
+    for (const tok of broadCandTokens) {
+      if (broadTopicTokens.has(tok)) broadMatches++;
     }
+
+    // 1. Semantic Relevance (0..45) — distinctive tokens carry full weight; shared niche tokens add modest signal
+    const relevanceScore = Math.min(
+      45,
+      headingMatches * 14 + topicMatches * 6 + Math.min(2, broadMatches) * 2,
+    );
 
     // 2. Format-to-Reader-Task Fit (0..25)
     let formatFit = 10;
@@ -773,7 +779,7 @@ export function rankUniversalSectionLinks(params: {
     const totalScore =
       relevanceScore + formatFit + evidenceScore + priorityScore + diversityAdjustment;
 
-    scored.push({
+    const entry: ClassifiedInternalCandidate = {
       url: cand.url,
       title: cand.title,
       cleanTitle,
@@ -781,7 +787,33 @@ export function rankUniversalSectionLinks(params: {
       pageType,
       placementRule: placementRuleForPageType(pageType),
       score: totalScore,
-    });
+    };
+
+    // Strict minimum semantic relevance floor for primary picks
+    if (pageType === "homepage" || relevanceScore >= minRelevanceScore) {
+      scored.push(entry);
+    } else if (
+      !isFinalClosing &&
+      (topicMatches >= 1 || broadMatches >= 2) &&
+      (isEditorialType || pageType === "tool_app")
+    ) {
+      // Conceptual-section topical fallback (e.g. "Speed and Scalability" in an SEO comparison article):
+      // only admits genuinely topical site guides/hubs/tools (never 0-overlap off-topic pages)
+      conceptualFallback.push(entry);
+    }
+  }
+
+  // If a conceptual section had < 2 exact lexical heading matches, supplement up to 4
+  // with top article-topic-relevant editorial pages so the writer isn't starved with `[]`.
+  if (scored.length < 2 && conceptualFallback.length > 0) {
+    const existingUrls = new Set(scored.map((s) => s.url));
+    const supplementLimit = Math.min(maxInternal, 4);
+    for (const fb of conceptualFallback.sort((a, b) => b.score - a.score)) {
+      if (scored.length >= supplementLimit) break;
+      if (existingUrls.has(fb.url)) continue;
+      existingUrls.add(fb.url);
+      scored.push(fb);
+    }
   }
 
   // Select up to `maxInternal` while preserving strict page-type diversity (never let one pageType monopolize all slots when others clear the relevance floor)

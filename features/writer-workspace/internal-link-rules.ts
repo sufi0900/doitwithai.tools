@@ -379,9 +379,69 @@ export function auditAndSanitizeInternalLinks(params: {
 }
 
 /**
+ * Per-section deterministic Zero-Hallucination URL Gate (0 LLM credits):
+ * Unwraps ANY Markdown link `[anchor](url)` whose URL is not in the verified
+ * allowlist (same-site URLs must exist in `allowedInternalUrls`, external URLs
+ * must exist in `allowedExternalUrls`), preserving the surrounding sentence prose intact.
+ */
+export function stripUnverifiedLinksFromSection(
+  markdown: string,
+  params: {
+    siteOrigin?: string;
+    allowedInternalUrls?: string[];
+    allowedExternalUrls?: string[];
+  },
+): { markdown: string; strippedCount: number; strippedUrls: string[] } {
+  if (!markdown) return { markdown: "", strippedCount: 0, strippedUrls: [] };
+
+  const allowedInternalSet = new Set(
+    (params.allowedInternalUrls || []).filter(Boolean).map(normalizeUrlKey),
+  );
+  if (params.siteOrigin) {
+    allowedInternalSet.add(normalizeUrlKey(params.siteOrigin));
+  }
+  const allowedExternalSet = new Set(
+    (params.allowedExternalUrls || []).filter(Boolean).map(normalizeUrlKey),
+  );
+  const hasInternalAllowlist = Boolean(params.siteOrigin && allowedInternalSet.size > 0);
+  const hasExternalAllowlist = allowedExternalSet.size > 0;
+  let strippedCount = 0;
+  const strippedUrls: string[] = [];
+
+  const cleaned = markdown.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
+    (full, anchor: string, rawUrl: string) => {
+      const cleanUrl = rawUrl.trim();
+      const normKey = normalizeUrlKey(cleanUrl);
+      const isInternal = Boolean(
+        params.siteOrigin && sameOriginHost(cleanUrl, params.siteOrigin),
+      );
+      if (isInternal) {
+        if (hasInternalAllowlist && !allowedInternalSet.has(normKey)) {
+          strippedCount++;
+          strippedUrls.push(cleanUrl);
+          return anchor;
+        }
+        return full;
+      }
+      // External link: must be backed by verified external links / sources when supplied,
+      // or unwrapped if the section received zero verified external references.
+      if (!hasExternalAllowlist || !allowedExternalSet.has(normKey)) {
+        strippedCount++;
+        strippedUrls.push(cleanUrl);
+        return anchor;
+      }
+      return full;
+    },
+  );
+
+  return { markdown: cleaned, strippedCount, strippedUrls };
+}
+
+/**
  * Walks every section and subheading of a Project in reading order, unwrapping any
- * duplicate internal link URLs (keeping the 1st occurrence), utility links, and raw
- * homepage tagline anchors while leaving all prose intact.
+ * hallucinated/unverified same-site URLs, duplicate internal link URLs (keeping the 1st occurrence),
+ * utility links, and raw homepage tagline anchors while leaving all prose intact.
  */
 export function sanitizeProjectInternalLinks(project: Project): {
   sections: Project["sections"];
@@ -396,6 +456,24 @@ export function sanitizeProjectInternalLinks(project: Project): {
     return { sections: project.sections, strippedCount: 0 };
   }
 
+  // Build strict verified allowlist of eligible same-site URLs so hallucinated 404 URLs can never survive
+  const allowedUrlPool: string[] = [siteOrigin];
+  for (const link of project.internalLinks || []) {
+    if (link?.targetUrl) allowedUrlPool.push(link.targetUrl);
+  }
+  for (const link of project.writerWorkspace?.research?.internalLinks || []) {
+    if (link?.url) allowedUrlPool.push(link.url);
+  }
+  const dna = project.writerWorkspace?.research?.siteEditorialDna;
+  if (dna?.primaryCtaUrl) allowedUrlPool.push(dna.primaryCtaUrl);
+  for (const cta of dna?.observedCtaPatterns || []) {
+    if (cta?.targetUrl) allowedUrlPool.push(cta.targetUrl);
+  }
+  for (const sampled of dna?.sampledPages || []) {
+    if (sampled) allowedUrlPool.push(sampled);
+  }
+  const allowedUrls = allowedUrlPool.length > 1 ? allowedUrlPool : undefined;
+
   const seenUrls = new Set<string>();
   let totalStripped = 0;
   const currentArticleUrl = project.metaPack?.canonicalUrl || undefined;
@@ -404,6 +482,7 @@ export function sanitizeProjectInternalLinks(project: Project): {
     const mainRes = auditAndSanitizeInternalLinks({
       markdown: section.bodyMarkdown,
       siteOrigin,
+      allowedUrls,
       currentArticleUrl,
       seenUrls,
     });
@@ -413,6 +492,7 @@ export function sanitizeProjectInternalLinks(project: Project): {
       const subRes = auditAndSanitizeInternalLinks({
         markdown: sub.bodyMarkdown,
         siteOrigin,
+        allowedUrls,
         currentArticleUrl,
         seenUrls,
       });

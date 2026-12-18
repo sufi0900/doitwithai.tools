@@ -266,7 +266,7 @@ function lintMarkdownTables(md: string, fixes: string[]): string {
 }
 
 const GENERIC_ANCHOR_RE =
-  /^(?:here|click\s+here|this\s+guide|this\s+page|this\s+link|this\s+article|read\s+more|learn\s+more|more\s+info|link|source|website|site|official\s+authority|official_authority|primary_study_dataset|first_party_vendor|independent_review|secondary_blog)$/i;
+  /^(?:here|click\s+here|this\s+guide|this\s+page|this\s+link|this\s+article|read\s+more|learn\s+more|more\s+info|link|source|website|site|get\s+started(?:\s+(?:today|now|free))?|start\s+(?:free|now|today)|try\s+(?:it|now|free)|sign\s+up(?:\s+(?:here|now|today))?|click\s+to\s+learn\s+more|discover\s+more|official\s+authority|official_authority|primary_study_dataset|first_party_vendor|independent_review|secondary_blog)$/i;
 
 const INTERNAL_ROLE_ENUM_RE =
   /\b(?:official_authority|primary_study_dataset|first_party_vendor|independent_review|secondary_blog)\b/gi;
@@ -313,8 +313,8 @@ const ACRONYM_CASE_RE =
 export function cleanSlugStyleAnchorText(anchor: string): string {
   const trimmed = (anchor || "").trim();
   const words = trimmed.split(/\s+/).filter(Boolean);
-  // Only normalize if anchor looks like a raw all-lowercase multi-word URL slug (>= 4 words)
-  if (words.length < 4 || trimmed !== trimmed.toLowerCase()) return trimmed;
+  // Only normalize if anchor looks like a raw all-lowercase multi-word URL slug (>= 2 words)
+  if (words.length < 2 || trimmed !== trimmed.toLowerCase()) return trimmed;
 
   const out = trimmed
     .replace(/\bupdate\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(20\d{2})\b/i, "$1 $2 update")
@@ -405,6 +405,33 @@ export function repairGenericAnchorsAndEnumLeaks(markdown: string): string {
 export function sanitizeInlineLinkFormatting(markdown: string): string {
   if (!markdown) return markdown;
   let out = markdown;
+
+  // 0. Strip unmatched stray extra closing parenthesis right after a Markdown link
+  //    e.g. `include [content writing](https://...)), [content conversion](...)` -> `include [content writing](https://...), ...`
+  //    while preserving legitimate parenthetical links like `(see [our guide](https://...))`.
+  out = out
+    .split("\n")
+    .map((line) => {
+      if (!line.includes("))")) return line;
+      return line.replace(
+        /(\[[^\]\n]{1,140}\]\(https?:\/\/[^)\s]+\))\)+/g,
+        (full, linkPart: string, offset: number) => {
+          const extraParensCount = full.length - linkPart.length;
+          // Count unbalanced '(' before this link on the same line (ignoring balanced markdown links before it)
+          const before = line
+            .slice(0, offset)
+            .replace(/\[[^\]\n]{1,140}\]\(https?:\/\/[^)\s]+\)/g, "");
+          let unclosed = 0;
+          for (let i = 0; i < before.length; i++) {
+            if (before[i] === "(") unclosed++;
+            else if (before[i] === ")" && unclosed > 0) unclosed--;
+          }
+          const keep = Math.min(extraParensCount, unclosed);
+          return linkPart + ")".repeat(keep);
+        },
+      );
+    })
+    .join("\n");
 
   // 1. Ensure space before a Markdown link when preceded by sentence punctuation or a word char
   out = out.replace(/([a-zA-Z0-9.,;:!?])(\[[^\]\n]{2,120}\]\(https?:\/\/[^)\s]+\))/g, "$1 $2");
@@ -720,6 +747,33 @@ export function lintSectionMarkdown(
     }
   }
 
+  // 8c. Merge detached standalone bare Markdown link lines in closing sections
+  //     (e.g. `[Discover the AI Content Writer](https://...)` floating between paragraphs)
+  if (options.isLastSection && fixedBlocks.length >= 2) {
+    const bareLinkRe = /^\[([^\]\n]{3,120})\]\((https?:\/\/[^)\s]+)\)[.!?]?$/;
+    const mergedClosing: string[] = [];
+    for (let idx = 0; idx < fixedBlocks.length; idx++) {
+      const blk = fixedBlocks[idx]!.trim();
+      const match = blk.match(bareLinkRe);
+      if (match) {
+        const linkSentence = `${match[0].replace(/[.!?]+$/, "")}.`;
+        if (mergedClosing.length > 0) {
+          const prev = mergedClosing[mergedClosing.length - 1]!;
+          mergedClosing[mergedClosing.length - 1] = `${prev.replace(/\s+$/, "")} ${linkSentence}`;
+        } else if (idx + 1 < fixedBlocks.length) {
+          fixedBlocks[idx + 1] = `${linkSentence} ${fixedBlocks[idx + 1]!.trim()}`;
+        } else {
+          mergedClosing.push(linkSentence);
+        }
+        fixes.push("Merged detached standalone CTA link line into closing paragraph");
+        continue;
+      }
+      mergedClosing.push(blk);
+    }
+    fixedBlocks.length = 0;
+    fixedBlocks.push(...mergedClosing);
+  }
+
   // Drop bare standalone unlinked CTA orphan lines at the end of a section
   // (e.g. a trailing `Download & Embed 90+ Tools (.ZIP)` with no sentence punctuation and no Markdown link)
   if (fixedBlocks.length >= 2) {
@@ -747,6 +801,19 @@ export function lintSectionMarkdown(
   );
   if (md !== beforeLinks) {
     fixes.push("Normalized links, descriptive anchors, and tracking parameters");
+  }
+
+  // 10. Deterministic AI cliché filler cleanup (safe sentence-boundary polish, 0 LLM credits)
+  const beforeCliches = md;
+  md = md
+    .replace(/\bHowever,\s+it(?:'s|\s+is)\s+important\s+to\s+note\s+that\s+/gi, "However, ")
+    .replace(
+      /(^|\n\n|[.!?]\s+)(?:It(?:'s|\s+is)\s+(?:important\s+to\s+note|worth\s+noting)\s+that|In\s+today's\s+(?:fast-paced\s+)?digital\s+landscape,)\s+([a-z])/gi,
+      (_m, prefix: string, firstChar: string) => `${prefix}${firstChar.toUpperCase()}`,
+    )
+    .replace(/\bLet(?:'s|\s+us)\s+delve\s+into\b/gi, "Let's examine");
+  if (md !== beforeCliches) {
+    fixes.push("Trimmed boilerplate AI cliché lead-ins");
   }
 
   // Collapse excess blank lines

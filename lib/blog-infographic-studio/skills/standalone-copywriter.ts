@@ -712,8 +712,8 @@ export function compressHeadingToConceptTitle(
     .trim();
 
   const words = compact.split(/\s+/).filter(Boolean);
-  if (words.length > 6 || compact.length > 46) {
-    compact = stripTrailingCliffhangers(words.slice(0, 6).join(" "));
+  if (words.length > 9 || compact.length > 54) {
+    compact = stripTrailingCliffhangers(words.slice(0, 8).join(" "));
   } else {
     compact = stripTrailingCliffhangers(compact);
   }
