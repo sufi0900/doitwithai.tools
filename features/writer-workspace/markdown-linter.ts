@@ -249,10 +249,30 @@ function lintMarkdownTables(md: string, fixes: string[]): string {
     }
 
     if (cleanBodyRows.length > 0) {
-      out.push(`| ${headerCells.map((h) => h || "Item").join(" | ")} |`);
-      out.push(`| ${headerCells.map(() => "---").join(" | ")} |`);
+      // Drop phantom empty columns (e.g. from stray trailing `||` pipes) whose header is blank
+      // and every body cell is empty or "—" instead of inventing a fake "Item" column.
+      const keepColIndices = headerCells
+        .map((h, idx) => {
+          const headerBlank = !h.trim();
+          const allBodyBlank = cleanBodyRows.every(
+            (r) => !r[idx] || r[idx] === "—" || r[idx] === "-",
+          );
+          return headerBlank && allBodyBlank ? -1 : idx;
+        })
+        .filter((idx) => idx >= 0);
+
+      if (keepColIndices.length < headerCells.length && keepColIndices.length >= 2) {
+        tableMutated = true;
+      }
+      const activeCols =
+        keepColIndices.length >= 2
+          ? keepColIndices
+          : headerCells.map((_, idx) => idx);
+
+      out.push(`| ${activeCols.map((idx) => headerCells[idx] || "Item").join(" | ")} |`);
+      out.push(`| ${activeCols.map(() => "---").join(" | ")} |`);
       for (const r of cleanBodyRows) {
-        out.push(`| ${r.join(" | ")} |`);
+        out.push(`| ${activeCols.map((idx) => r[idx] || "—").join(" | ")} |`);
       }
       if (tableMutated) fixes.push("Repaired malformed/empty-cell Markdown table");
     } else {

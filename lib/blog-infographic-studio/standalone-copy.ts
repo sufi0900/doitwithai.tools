@@ -20,6 +20,7 @@ const DANGLING_END_WORDS = new Set([
   "a", "an", "the", "of", "in", "on", "at", "to", "for", "with", "by", "from",
   "and", "or", "but", "as", "into", "onto", "that", "which", "who", "your",
   "our", "their", "its", "this", "these", "those", "is", "are", "be",
+  "if", "when", "while", "where", "whether", "because", "unless", "until", "than",
 ]);
 
 /**

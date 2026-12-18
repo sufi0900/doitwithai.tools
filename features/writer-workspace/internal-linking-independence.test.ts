@@ -208,7 +208,7 @@ test("buildSectionInternalLinkHint formats conceptual lowercase subjects, bans v
   });
 
   assert.equal(hint.includes("90-tools-pack.zip"), false, "Promo download .zip URL must be blocked mid-body");
-  assert.ok(hint.includes("NEVER copy-paste a page's exact meta title/H1 verbatim"));
+  assert.ok(hint.includes("NEVER copy-pasting the page's exact meta title, H1, or hero tagline verbatim"));
   assert.ok(hint.includes("spot pages ranking just outside the top three"));
 });
 

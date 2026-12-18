@@ -33,7 +33,10 @@ import {
 import { rankUniversalSectionLinks } from "./internal-linking-engine";
 import { runStudioBedrockJsonCascade } from "@/lib/studio/aws-bedrock.server";
 import { synthesizeStandaloneTitleAndDetail } from "@/lib/blog-infographic-studio/skills/standalone-copywriter";
+import { condenseCompletePhrase } from "@/lib/blog-infographic-studio/standalone-copy";
 import { buildSectionInternalLinkHint } from "./generation.server";
+import { isSectionWritten } from "./jobs";
+import { applyProofreaderPatchesSafely } from "./final-proofreader.server";
 
 test("Phase 1: workspace(p) preserves server-stamped planTier across Pro/Agency/Starter/Free", () => {
   const base = makeTestProject();
@@ -245,4 +248,93 @@ test("Phase 5 & 6: link hint removes multi-link-in-one-sentence nudge and infogr
     "Benefits of Using AI for Content Strategy",
   );
   assert.equal(t2.title, "Benefits of Using AI for Content Strategy");
+});
+
+test("Wave D.1: isSectionWritten ignores planned H3 heading titles when prose is empty (prevents skipped sections)", () => {
+  const proj = makeTestProject();
+  const emptyLongH3Section = {
+    ...proj.sections[0]!,
+    bodyMarkdown: "",
+    subHeadings: [
+      {
+        id: "sub-1",
+        h3Text: "Where AI assistance adds genuine leverage: research synthesis, outline scaffolding, and semantic gap detection",
+        bodyMarkdown: "",
+        keyPoints: [],
+      },
+      {
+        id: "sub-2",
+        h3Text: "Where human editorial judgment is non-negotiable: original insight, first-hand perspective, and factual verification",
+        bodyMarkdown: "",
+        keyPoints: [],
+      },
+      {
+        id: "sub-3",
+        h3Text: "Structuring a Brand DNA brief so AI output reflects your ICP and topical positioning",
+        bodyMarkdown: "",
+        keyPoints: [],
+      },
+    ],
+  };
+  assert.equal(isSectionWritten(emptyLongH3Section), false);
+
+  const writtenSection = {
+    ...emptyLongH3Section,
+    bodyMarkdown:
+      "AI assistance adds real leverage during brief synthesis and structural gap analysis, while named human editors remain responsible for firsthand experience, source verification, and final publication approval across every page in the cluster so readers get grounded, accurate guidance they can trust.",
+  };
+  assert.equal(isSectionWritten(writtenSection), true);
+});
+
+test("Wave D.1: lintSectionMarkdown drops phantom trailing blank table columns instead of inventing 'Item' column", () => {
+  const tableMd = [
+    "| Dimension | What it looks like | Common gap | |",
+    "| --- | --- | --- | --- |",
+    "| Experience | First-hand perspective | Generic prose | |",
+    "| Expertise | Accurate depth | Surface summaries | |",
+  ].join("\n");
+  const out = lintSectionMarkdown(tableMd).markdown;
+  assert.ok(!out.includes("| Item |"));
+  assert.ok(out.includes("| Dimension | What it looks like | Common gap |"));
+  assert.ok(out.includes("| Experience | First-hand perspective | Generic prose |"));
+});
+
+test("Wave D.1: Final Proofreader rejects mid-word splice patches (prevents 'deployment.ta validation tool')", () => {
+  const secBody =
+    "A practical starting point is generating valid JSON-LD using a schema generator, then validating the output before deployment with a structured data validation tool to catch syntax errors.";
+  const report = applyProofreaderPatchesSafely({
+    sections: [{ heading: "Schema markup", bodyMarkdown: secBody }],
+    response: {
+      status: "patched",
+      edits: [
+        {
+          sectionIndex: 0,
+          find: " with a structured da",
+          replace: ".",
+          reason: "broken partial splice",
+        },
+      ],
+    },
+  });
+  assert.equal(report.appliedEdits.length, 0);
+  assert.equal(report.rejectedEdits[0]?.rejectionReason, "mid_word_splice");
+  assert.equal(report.sections[0]!.bodyMarkdown, secBody);
+});
+
+test("Wave D.1: link lead-in anti-repetition hint & infographic detail never ends with dangling 'if.'", () => {
+  const hint = buildSectionInternalLinkHint({
+    internalCandidates: [
+      { url: "https://doitwithai.tools/ai-seo", title: "AI SEO Hub" },
+    ],
+    priorLinkLeadIns: ["For teams scaling an", "For teams building out"],
+  });
+  assert.ok(hint.includes("For teams scaling an..."));
+  assert.ok(hint.includes("NEVER repeat identical sentence openers"));
+
+  const condensed = condenseCompletePhrase(
+    "Information gain is a practitioner heuristic, not a documented Google ranking factor — but it reflects a real editorial standard: if your content says nothing new.",
+    135,
+    true,
+  );
+  assert.ok(!/\bif\.$/i.test(condensed), `Should not end with dangling 'if.': ${condensed}`);
 });

@@ -17,8 +17,20 @@ export type SectionResponse = {
   provider?: string;
 };
 export const MIN_WRITTEN_SECTION_WORDS = 40;
+/**
+ * Counts ONLY written prose words inside a section (bodyMarkdown + subHeading bodyMarkdown),
+ * excluding planned H3 heading titles (`h3Text`) so an undrafted section with 3 long H3 titles
+ * (>= 40 heading words, 0 prose words) is NEVER falsely treated as already written.
+ */
+export function writtenSectionProseWordCount(section: BlogSectionNode): number {
+  const proseParts = [
+    section.bodyMarkdown || "",
+    ...(section.subHeadings || []).map((h) => h.bodyMarkdown || ""),
+  ];
+  return wordCount(proseParts.join("\n\n"));
+}
 export function isSectionWritten(section: BlogSectionNode): boolean {
-  return wordCount(bodyOf(section)) > MIN_WRITTEN_SECTION_WORDS;
+  return writtenSectionProseWordCount(section) > MIN_WRITTEN_SECTION_WORDS;
 }
 export function pendingSections(p: Project) {
   return p.sections.filter((s) => !isSectionWritten(s));

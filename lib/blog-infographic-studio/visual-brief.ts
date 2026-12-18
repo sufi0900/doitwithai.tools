@@ -1382,7 +1382,9 @@ function polishInfographicPhrase(text: string, maxLen: number): string {
     .replace(/\|/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  let wasTruncated = false;
   if (clean.length > maxLen) {
+    wasTruncated = true;
     const cut = clean.slice(0, maxLen);
     const lastPeriod = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
     if (lastPeriod >= Math.floor(maxLen * 0.5)) {
@@ -1392,13 +1394,16 @@ function polishInfographicPhrase(text: string, maxLen: number): string {
       clean = (lastSpace > maxLen * 0.5 ? cut.slice(0, lastSpace) : cut).trim();
     }
   }
-  // Never end with ellipsis, dangling "&", trailing connector punctuation, or incomplete trailing words
+  // Never end with ellipsis or dangling connector punctuation; only prune trailing connector words
+  // when the phrase was actually truncated (preserving complete headings like "Not Bolted On").
   for (let pass = 0; pass < 3; pass++) {
-    const next = clean
-      .replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "")
-      .replace(DANGLING_END_WORDS_RE, "")
-      .replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "")
-      .trim();
+    let next = clean.replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "").trim();
+    if (wasTruncated) {
+      next = next
+        .replace(DANGLING_END_WORDS_RE, "")
+        .replace(/(?:\.\.\.|…|&|,|;|:|-|—)+$/g, "")
+        .trim();
+    }
     if (next === clean || next.length < 6) break;
     clean = next;
   }

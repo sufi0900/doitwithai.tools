@@ -817,6 +817,25 @@ export function createWriterPipeline(
               .map((m) => m[1].trim())
               .filter(Boolean)
               .slice(0, 6);
+            // Capture the opening 4 words of each sentence containing a link so later sections
+            // never repeat the same transition stem ("For teams...", "For example...", etc.).
+            const linkLeadIns = Array.from(
+              new Set(
+                fullSecText
+                  .split(/(?<=[.!?])\s+|\n+/)
+                  .filter((sent) => /\[[^\]]+\]\(https?:\/\/[^)]+\)/.test(sent))
+                  .map((sent) =>
+                    sent
+                      .replace(/^[#>*\-\d.\s]+/, "")
+                      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 4)
+                      .join(" "),
+                  )
+                  .filter((lead) => lead.length >= 6),
+              ),
+            ).slice(0, 6);
             const rawBody = fullSecText
               .replace(/[#*_`>]/g, "")
               .replace(/\s+/g, " ")
@@ -829,6 +848,7 @@ export function createWriterPipeline(
               coveredConcepts: ps.subHeadings.map((h) => h.h3Text).slice(0, 5),
               linksInserted,
               anchorsUsed,
+              ...(linkLeadIns.length ? { linkLeadIns } : {}),
             };
           });
 

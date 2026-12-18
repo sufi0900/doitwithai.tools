@@ -87,14 +87,35 @@ export function applyProofreaderPatchesSafely(params: {
       rejectedEdits.push({ edit, rejectionReason: "noop_patch" });
       continue;
     }
-    if (!target.bodyMarkdown.includes(edit.find)) {
+    const matchIdx = target.bodyMarkdown.indexOf(edit.find);
+    if (matchIdx === -1) {
       rejectedEdits.push({ edit, rejectionReason: "find_not_verbatim" });
+      continue;
+    }
+
+    // Guard 0: Word-boundary splice protection — never allow a patch to slice mid-word
+    // (e.g. leaving broken fragments like `deployment.ta validation tool`).
+    const charBefore = matchIdx > 0 ? target.bodyMarkdown[matchIdx - 1]! : "";
+    const charAfter =
+      matchIdx + edit.find.length < target.bodyMarkdown.length
+        ? target.bodyMarkdown[matchIdx + edit.find.length]!
+        : "";
+    const findStartsWord = /^[A-Za-z0-9]/.test(edit.find);
+    const findEndsWord = /[A-Za-z0-9]$/.test(edit.find);
+    if (
+      (findStartsWord && /[A-Za-z0-9]/.test(charBefore)) ||
+      (findEndsWord && /[A-Za-z0-9]/.test(charAfter))
+    ) {
+      rejectedEdits.push({ edit, rejectionReason: "mid_word_splice" });
       continue;
     }
 
     const beforeHeadings = extractHeadings(target.bodyMarkdown);
     const beforeWords = Math.max(1, countWords(target.bodyMarkdown));
-    const candidateBody = target.bodyMarkdown.replace(edit.find, edit.replace);
+    const candidateBody =
+      target.bodyMarkdown.slice(0, matchIdx) +
+      edit.replace +
+      target.bodyMarkdown.slice(matchIdx + edit.find.length);
     const afterHeadings = extractHeadings(candidateBody);
 
     // Guard 1: Preserve all H1/H2/H3 headings verbatim

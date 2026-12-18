@@ -74,6 +74,7 @@ export function buildSectionInternalLinkHint(params: {
     nonCapabilities?: string;
   }>;
   priorAnchorsUsed?: string[];
+  priorLinkLeadIns?: string[];
   isDraftingLastSection?: boolean;
 }): string {
   const eligible = params.internalCandidates
@@ -89,11 +90,20 @@ export function buildSectionInternalLinkHint(params: {
           .join(", ")}`
       : "";
 
+  const usedLeadInNote =
+    params.priorLinkLeadIns && params.priorLinkLeadIns.length > 0
+      ? `\n- Link sentence openers ALREADY used earlier (DO NOT reuse these sentence stems or repeat patterns like "For teams..." / "For example..." / "A dedicated..."): ${params.priorLinkLeadIns
+          .slice(0, 8)
+          .map((lead) => `"${lead}..."`)
+          .join(", ")}`
+      : "";
+
   return [
     "\nSENIOR SEO EDITOR INTERNAL LINKING (Principle-Guided Freedom):",
     "- Editorial judgment: decide independently whether this section calls for 0, 1, or more contextual links wherever a verified destination below genuinely helps the reader's next step. Leave 0 internal links if none fit; avoid cramming multiple links into a single comma-separated list.",
     "- STRICT URL GROUNDING: ONLY link exact URLs listed below — NEVER invent, guess, or shorten URLs on the site.",
-    "- Independent, varied phrasing: write your sentence FIRST, then hyperlink a natural, lowercase 2–7 word descriptive phrase naming the concept or task. NEVER copy-paste a page's exact meta title/H1 verbatim, NEVER use generic anchors (`here`, `click here`, `read more`, `get started today`), and NEVER repeat the same transition stem (`For example, you can use...`, `For instance, you can use...`) across sections. Respect any Verified capabilities / DO NOT claim boundaries." + usedAnchorNote,
+    "- Independent, context-first anchor phrasing: understand what each destination page actually covers, write your explanatory sentence FIRST, and hyperlink a fresh, original 2–7 word phrase in your own words that naturally preserves the core topic keyword (SEO-descriptive, never generic like `here` / `read more` / `get started today`, and NEVER copy-pasting the page's exact meta title, H1, or hero tagline verbatim).",
+    "- Zero repetitive phrasing around links: vary how you weave links into prose across every section — NEVER repeat identical sentence openers (`For teams...`, `For example, you can use...`, `For instance...`, `A dedicated...`) or recycle the same surrounding sentence template across paragraphs. Respect any Verified capabilities / DO NOT claim boundaries." + usedAnchorNote + usedLeadInNote,
     ...eligible.map(formatInternalLinkCandidateForPrompt),
   ].join("\n");
 }
@@ -174,6 +184,7 @@ export const requestSchema = z.object({
         coveredConcepts: z.array(z.string().max(140)).max(8).optional(),
         linksInserted: z.array(z.string().max(300)).max(6).optional(),
         anchorsUsed: z.array(z.string().max(140)).max(6).optional(),
+        linkLeadIns: z.array(z.string().max(80)).max(6).optional(),
       }),
     )
     .max(10)
@@ -746,12 +757,25 @@ export function createGenerationHandler(deps: Deps = {}) {
               topicQuery: `${data.keyword} ${data.section?.heading || ""}`,
             })
           : null;
+      const lastOutlineItem =
+        data.outline.length >= 2 ? data.outline[data.outline.length - 1] : undefined;
       const isDraftingLastSection =
         data.operation === "section" &&
         data.outline.length >= 2 &&
-        data.priorSections.length >= data.outline.length - 1;
+        (Boolean(
+          lastOutlineItem &&
+            ((lastOutlineItem.id && data.section?.id && lastOutlineItem.id === data.section.id) ||
+              (lastOutlineItem.heading &&
+                data.section?.heading &&
+                lastOutlineItem.heading.trim().toLowerCase() ===
+                  data.section.heading.trim().toLowerCase())),
+        ) ||
+          data.priorSections.length >= data.outline.length - 1);
       const priorAnchorsUsed = data.priorSections.flatMap(
         (ps) => ps.anchorsUsed || [],
+      );
+      const priorLinkLeadIns = data.priorSections.flatMap(
+        (ps) => ps.linkLeadIns || [],
       );
       const sectionExternalEvidence = partitionedExternal
         ? selectSectionExternalEvidence({
@@ -773,6 +797,7 @@ export function createGenerationHandler(deps: Deps = {}) {
           ? buildSectionInternalLinkHint({
               internalCandidates,
               priorAnchorsUsed,
+              priorLinkLeadIns,
               isDraftingLastSection,
             })
           : "";
@@ -885,12 +910,8 @@ export function createGenerationHandler(deps: Deps = {}) {
                   dnaCtaMatch?.[2] ||
                   data.primaryCtaUrl ||
                   (data.websiteUrl ? `${data.websiteUrl.replace(/\/+$/, "")}/` : "");
-                const resolvedCtaLabel = (dnaCtaMatch?.[1]?.trim() || data.primaryCtaLabel || "")
-                  .replace(/\s*[|—–]\s*[^|—–]{2,45}$/, "")
-                  .trim()
-                  .toLowerCase();
                 const ctaDirective = resolvedCtaUrl
-                  ? `\nCLOSING CTA DESTINATION (REQUIRED): Weave 1 smooth, helpful CTA sentence inline at the end of the final paragraph containing a clickable Markdown link \`[natural action phrase](${resolvedCtaUrl})\`${resolvedCtaLabel ? ` (destination purpose: ${resolvedCtaLabel})` : ""}. Craft a fresh, original 3–7 word phrase in your own words tailored to this article — NEVER parrot a raw page/meta title verbatim, NEVER use generic anchors ("Get started today", "Click here", "Learn more"), and NEVER place a bare link on its own standalone line.`
+                  ? `\nCLOSING CTA DESTINATION (REQUIRED): Weave 1 smooth, helpful CTA sentence inline inside the final paragraph containing a clickable Markdown link \`[natural action phrase](${resolvedCtaUrl})\`. Write a fresh, original 3–7 word action phrase in your own words tailored to this article's exact topic (e.g., naming the workflow or next step the reader just learned) — STRICTLY FORBIDDEN copying any scraped page title, H1, meta title, or Title-Case product name verbatim as the anchor, NEVER use generic anchors ("Get started today", "Click here", "Learn more"), and NEVER place a bare link on its own standalone line.`
                   : "";
                 return `\nCLOSING SECTION STRUCTURE (STRICT): Write ONLY 2–3 short, flowing prose paragraphs (110–180 words total; max 3 paragraphs, 2–4 sentences each). Synthesize the practical takeaway and immediate next step cleanly without introducing new subtopics, worked examples, CSV schemas, tables, bullet/numbered lists, ### H3 headings, **Bold Mini-Headings**, blockquotes, or "Editorial Note" disclaimers.${ctaDirective}`;
               }
@@ -1106,9 +1127,7 @@ export function createGenerationHandler(deps: Deps = {}) {
           data.priorSections.length === 0 && data.introduction.trim()
             ? stripDuplicateIntroParagraph(normalizedBody, data.introduction)
             : normalizedBody;
-        const isLastSection =
-          data.outline.length >= 2 &&
-          data.priorSections.length >= data.outline.length - 1;
+        const isLastSection = isDraftingLastSection;
         const linted = lintSectionMarkdown(dedupedBody, {
           niche: data.briefContractSummary.match(/Niche:\s*([^|(]+)/i)?.[1]?.trim(),
           topic: `${data.keyword} ${data.section?.heading || ""}`,
