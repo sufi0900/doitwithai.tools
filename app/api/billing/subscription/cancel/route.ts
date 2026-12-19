@@ -146,12 +146,18 @@ export async function POST(request: Request) {
   }
 
   const nowIso = new Date().toISOString();
-  const isImmediate = confirmedStatus === "canceled";
+  const periodEndMs = periodEnd ? Date.parse(periodEnd) : NaN;
+  const hasFuturePaidPeriod = Number.isFinite(periodEndMs) && periodEndMs > Date.now();
+  // SaaS invariant: turning off auto-renewal during a paid billing period MUST keep the paid
+  // plan active through `periodEnd`. Only drop to `free` immediately when the period has ended.
+  const keepPaidAccessThroughPeriod = hasFuturePaidPeriod;
+  const effectiveStatus = keepPaidAccessThroughPeriod ? "scheduled_cancel" : confirmedStatus;
+  const isImmediate = effectiveStatus === "canceled" && !hasFuturePaidPeriod;
 
   await admin
     .from("studio_user_entitlements")
     .update({
-      status: confirmedStatus,
+      status: effectiveStatus,
       plan_tier: isImmediate ? "free" : entitlement.plan_tier,
       period_end: isImmediate ? nowIso : periodEnd,
       cancel_requested_at: nowIso,

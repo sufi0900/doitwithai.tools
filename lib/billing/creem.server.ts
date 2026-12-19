@@ -395,7 +395,7 @@ export async function cancelCreemSubscription(params: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          cancel_mode: params.cancelMode ?? "scheduled",
+          mode: params.cancelMode ?? "scheduled",
         }),
       },
     );
