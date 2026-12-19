@@ -202,9 +202,29 @@ export async function getStudioQuotaSnapshotForUser(
   }
 
   const row = data as Record<string, unknown>;
-  const planTier = normalizeStudioPlanTier(row.plan_tier);
+  const rawPlanTier = normalizeStudioPlanTier(row.plan_tier);
+  const rawSource =
+    row.source === "creem" || row.source === "paddle" || row.source === "admin_override"
+      ? row.source
+      : "default_free";
+  const rawStatus = typeof row.status === "string" ? row.status : "active";
   const periodEnd = typeof row.period_end === "string" ? row.period_end : defaultPeriodEnd;
   const periodStart = typeof row.period_start === "string" ? row.period_start : defaultPeriodStart;
+  const periodEndMs = Date.parse(periodEnd);
+
+  // Defense-in-depth lifecycle guards for Creem subscriptions:
+  // 1. Paused subscription -> suspend paid quota immediately (Free tier) until resumed.
+  // 2. Scheduled cancel whose period_end has already passed -> auto-fallback to Free even if webhook lagged.
+  const isScheduledCancelExpired =
+    rawSource === "creem" &&
+    rawStatus === "scheduled_cancel" &&
+    Number.isFinite(periodEndMs) &&
+    periodEndMs < Date.now();
+  const isPausedCreem = rawSource === "creem" && rawStatus === "paused";
+  const planTier: StudioPlanTier =
+    isScheduledCancelExpired || isPausedCreem ? "free" : rawPlanTier;
+  const effectiveStatus = isScheduledCancelExpired ? "canceled" : rawStatus;
+
   const daysUntilReset = Math.max(
     1,
     Math.ceil((Date.parse(periodEnd) - Date.now()) / 86_400_000),
@@ -263,11 +283,8 @@ export async function getStudioQuotaSnapshotForUser(
   return {
     userId,
     planTier,
-    source:
-      row.source === "creem" || row.source === "paddle" || row.source === "admin_override"
-        ? row.source
-        : "default_free",
-    status: typeof row.status === "string" ? row.status : "active",
+    source: rawSource,
+    status: effectiveStatus,
     billingCycle: row.billing_cycle === "yearly" ? "yearly" : "monthly",
     periodKey,
     periodStart,

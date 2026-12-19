@@ -245,6 +245,9 @@ export async function POST(request: Request) {
         provider_subscription_id: resolvedSubscriptionId,
         period_start: periodStart,
         period_end: periodEnd,
+        cancel_requested_at: mappedStatus === "active" || mappedStatus === "trialing" ? null : undefined,
+        cancel_reason: mappedStatus === "active" || mappedStatus === "trialing" ? null : undefined,
+        past_due_since: mappedStatus === "active" || mappedStatus === "trialing" ? null : undefined,
         admin_note: "",
         admin_updated_by: null,
       },
@@ -314,6 +317,8 @@ export async function POST(request: Request) {
         provider_customer_id: resolvedCustomerId,
         provider_subscription_id: resolvedSubscriptionId,
         period_end: periodEnd,
+        cancel_requested_at: nowIso,
+        past_due_since: null,
       })
       .eq("user_id", userId);
 
@@ -340,6 +345,29 @@ export async function POST(request: Request) {
     eventType === "refund.created" ||
     eventType === "dispute.created"
   ) {
+    const rawOrderId =
+      typeof orderObj.id === "string"
+        ? orderObj.id
+        : typeof obj.order_id === "string"
+          ? obj.order_id
+          : null;
+    const rawRefundAmount =
+      typeof obj.refund_amount === "number"
+        ? obj.refund_amount
+        : typeof orderObj.amount === "number"
+          ? orderObj.amount
+          : typeof obj.amount === "number"
+            ? obj.amount
+            : null;
+    const rawRefundCurrency =
+      typeof obj.refund_currency === "string"
+        ? obj.refund_currency
+        : typeof orderObj.currency === "string"
+          ? orderObj.currency
+          : typeof obj.currency === "string"
+            ? obj.currency
+            : "USD";
+
     await admin
       .from("studio_user_entitlements")
       .update({
@@ -350,8 +378,22 @@ export async function POST(request: Request) {
         provider_customer_id: resolvedCustomerId,
         provider_subscription_id: resolvedSubscriptionId,
         period_end: nowIso,
+        cancel_requested_at: nowIso,
+        past_due_since: null,
       })
       .eq("user_id", userId);
+
+    if (eventType === "refund.created" && rawOrderId) {
+      await admin
+        .from("studio_refund_requests")
+        .update({
+          status: "refunded",
+          resolved_at: nowIso,
+          admin_note: "Automatically marked refunded via Creem webhook.",
+        })
+        .eq("user_id", userId)
+        .eq("creem_order_id", rawOrderId);
+    }
 
     await recordBillingEntitlementEvent(admin, {
       userId,
@@ -360,25 +402,55 @@ export async function POST(request: Request) {
       fromPlan: currentEnt?.plan_tier ?? resolvedTier,
       toPlan: "free",
       billingCycle: resolvedCycle,
+      amountCents: rawRefundAmount,
+      currency: rawRefundCurrency,
       creemEventId: eventId || null,
+      creemOrderId: rawOrderId,
       creemSubscriptionId: resolvedSubscriptionId,
       creemCustomerId: resolvedCustomerId,
       creemProductId: productId || null,
-      note: `Creem ${eventType}`,
+      note:
+        eventType === "refund.created"
+          ? `Refund processed via Creem${resolvedSubscriptionId ? " (verify subscription is canceled in Creem)" : ""}`
+          : `Creem ${eventType}`,
     });
 
     return NextResponse.json({ ok: true, processed: eventType, planTier: "free" });
   }
 
   if (eventType === "subscription.past_due" || eventType === "subscription.unpaid") {
+    const { data: existingPastDue } = await admin
+      .from("studio_user_entitlements")
+      .select("past_due_since")
+      .eq("user_id", userId)
+      .maybeSingle();
+
     await admin
       .from("studio_user_entitlements")
       .update({
         status: "past_due",
         provider_customer_id: resolvedCustomerId,
         provider_subscription_id: resolvedSubscriptionId,
+        past_due_since: existingPastDue?.past_due_since || nowIso,
       })
       .eq("user_id", userId);
+
+    await recordBillingEntitlementEvent(admin, {
+      userId,
+      eventSource: "creem",
+      eventType: eventType.replaceAll(".", "_"),
+      fromPlan: currentEnt?.plan_tier ?? resolvedTier,
+      toPlan: currentEnt?.plan_tier ?? resolvedTier,
+      billingCycle: resolvedCycle,
+      creemEventId: eventId || null,
+      creemSubscriptionId: resolvedSubscriptionId,
+      creemCustomerId: resolvedCustomerId,
+      creemProductId: productId || null,
+      note:
+        eventType === "subscription.unpaid"
+          ? "Recurring renewal remained unpaid after retries"
+          : "Recurring renewal payment failed — 7-day grace period active",
+    });
 
     return NextResponse.json({ ok: true, processed: eventType });
   }
@@ -392,6 +464,20 @@ export async function POST(request: Request) {
         provider_subscription_id: resolvedSubscriptionId,
       })
       .eq("user_id", userId);
+
+    await recordBillingEntitlementEvent(admin, {
+      userId,
+      eventSource: "creem",
+      eventType: "subscription_paused",
+      fromPlan: currentEnt?.plan_tier ?? resolvedTier,
+      toPlan: "free",
+      billingCycle: resolvedCycle,
+      creemEventId: eventId || null,
+      creemSubscriptionId: resolvedSubscriptionId,
+      creemCustomerId: resolvedCustomerId,
+      creemProductId: productId || null,
+      note: "Subscription paused — paid quota suspended until resumed",
+    });
 
     return NextResponse.json({ ok: true, processed: eventType });
   }

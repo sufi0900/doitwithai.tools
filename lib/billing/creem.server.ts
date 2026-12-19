@@ -375,3 +375,121 @@ export async function upgradeCreemSubscription(params: {
     };
   }
 }
+
+export async function cancelCreemSubscription(params: {
+  subscriptionId: string;
+  cancelMode?: "scheduled" | "immediate";
+}): Promise<CreemSubscriptionResult> {
+  const apiKey = getCreemApiKey();
+  if (!apiKey) {
+    return { ok: false, status: 503, error: "Creem API key is not configured." };
+  }
+
+  try {
+    const res = await fetch(
+      `${getCreemBaseUrl()}/subscriptions/${encodeURIComponent(params.subscriptionId)}/cancel`,
+      {
+        method: "POST",
+        headers: {
+          "x-api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          cancel_mode: params.cancelMode ?? "scheduled",
+        }),
+      },
+    );
+
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      const msg = Array.isArray(data.message)
+        ? data.message.join(", ")
+        : String(data.message ?? data.error ?? "Creem could not cancel the subscription.");
+      return { ok: false, status: res.status || 502, error: msg };
+    }
+
+    return { ok: true, status: 200, subscription: data };
+  } catch {
+    return {
+      ok: false,
+      status: 502,
+      error: "Network error while canceling Creem subscription. Please retry in a moment.",
+    };
+  }
+}
+
+export async function resumeCreemSubscription(
+  subscriptionId: string,
+): Promise<CreemSubscriptionResult> {
+  const apiKey = getCreemApiKey();
+  if (!apiKey) {
+    return { ok: false, status: 503, error: "Creem API key is not configured." };
+  }
+
+  try {
+    const res = await fetch(
+      `${getCreemBaseUrl()}/subscriptions/${encodeURIComponent(subscriptionId)}/resume`,
+      {
+        method: "POST",
+        headers: {
+          "x-api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+      },
+    );
+
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      const msg = Array.isArray(data.message)
+        ? data.message.join(", ")
+        : String(data.message ?? data.error ?? "Creem could not resume the subscription.");
+      return { ok: false, status: res.status || 502, error: msg };
+    }
+
+    return { ok: true, status: 200, subscription: data };
+  } catch {
+    return {
+      ok: false,
+      status: 502,
+      error: "Network error while resuming Creem subscription. Please retry in a moment.",
+    };
+  }
+}
+
+export async function pauseCreemSubscription(
+  subscriptionId: string,
+): Promise<CreemSubscriptionResult> {
+  const apiKey = getCreemApiKey();
+  if (!apiKey) {
+    return { ok: false, status: 503, error: "Creem API key is not configured." };
+  }
+
+  try {
+    const res = await fetch(
+      `${getCreemBaseUrl()}/subscriptions/${encodeURIComponent(subscriptionId)}/pause`,
+      {
+        method: "POST",
+        headers: {
+          "x-api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+      },
+    );
+
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      const msg = Array.isArray(data.message)
+        ? data.message.join(", ")
+        : String(data.message ?? data.error ?? "Creem could not pause the subscription.");
+      return { ok: false, status: res.status || 502, error: msg };
+    }
+
+    return { ok: true, status: 200, subscription: data };
+  } catch {
+    return {
+      ok: false,
+      status: 502,
+      error: "Network error while pausing Creem subscription. Please retry in a moment.",
+    };
+  }
+}
