@@ -338,3 +338,55 @@ test("Wave D.1: link lead-in anti-repetition hint & infographic detail never end
   );
   assert.ok(!/\bif\.$/i.test(condensed), `Should not end with dangling 'if.': ${condensed}`);
 });
+
+test("Bedrock low-latency guard: short non-editorial timeout prefers nova-2-lite ahead of ergo-1.0", async () => {
+  const prevToken = process.env.AWS_BEARER_TOKEN_BEDROCK;
+  const prevFetch = globalThis.fetch;
+  const calledModels: string[] = [];
+
+  try {
+    process.env.AWS_BEARER_TOKEN_BEDROCK = "test-bedrock-bearer-token-1234567890";
+    globalThis.fetch = (async (url: string | URL | Request) => {
+      calledModels.push(String(url));
+      return new Response(
+        JSON.stringify({
+          output: { message: { content: [{ text: JSON.stringify({ ok: true }) }] } },
+          usage: { inputTokens: 80, outputTokens: 16 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }) as typeof fetch;
+
+    const fastRes = await runStudioBedrockJsonCascade({
+      systemText: "Return JSON",
+      userText: "Discover keywords",
+      isEditorial: false,
+      timeoutMs: 16_000,
+      parseOutput: (parsed) => parsed as { ok: boolean },
+    });
+    assert.equal(fastRes.ok, true);
+    if (fastRes.ok) {
+      assert.equal(fastRes.model, "us.amazon.nova-2-lite-v1:0");
+    }
+
+    const longRes = await runStudioBedrockJsonCascade({
+      systemText: "Return JSON",
+      userText: "Deep Writer pass",
+      isEditorial: false,
+      timeoutMs: 38_000,
+      parseOutput: (parsed) => parsed as { ok: boolean },
+    });
+    assert.equal(longRes.ok, true);
+    if (longRes.ok) {
+      assert.equal(longRes.model, "us.amazon.ergo-1.0");
+    }
+
+    assert.equal(calledModels.length, 2);
+    assert.match(calledModels[0]!, /us\.amazon\.nova-2-lite-v1%3A0|us\.amazon\.nova-2-lite-v1:0/);
+    assert.match(calledModels[1]!, /us\.amazon\.ergo-1\.0/);
+  } finally {
+    if (prevToken === undefined) delete process.env.AWS_BEARER_TOKEN_BEDROCK;
+    else process.env.AWS_BEARER_TOKEN_BEDROCK = prevToken;
+    globalThis.fetch = prevFetch;
+  }
+});

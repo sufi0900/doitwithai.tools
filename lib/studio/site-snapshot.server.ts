@@ -597,8 +597,8 @@ STRICT ANTI-CANNIBALIZATION & DIVERSITY RULES:
       schema: aiSiteDiscoverySchema,
       schemaName: "studio_site_keyword_discovery",
       maxOutputTokens: params.onboarding ? 2800 : 3000,
-      timeoutMs: params.onboarding ? 15_000 : 16_000,
-      deadline: AbortSignal.timeout(params.onboarding ? 17_000 : 18_000),
+      timeoutMs: 14_000,
+      deadline: AbortSignal.timeout(params.onboarding ? 20_000 : 24_000),
       temperature: params.onboarding ? 0.45 : 0.78,
       systemPrompt: buildSystemPrompt(
         params.onboarding ? "8 to 10" : "10 to 12",

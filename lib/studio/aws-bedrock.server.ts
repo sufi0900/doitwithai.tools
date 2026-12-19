@@ -143,13 +143,24 @@ export async function runStudioBedrockJsonCascade<T>(
 
   const region = getStudioBedrockRegion();
   const isEditorial = Boolean(params.isEditorial);
-  const models = getStudioBedrockModels(isEditorial);
+  const rawModels = getStudioBedrockModels(isEditorial);
   const requestedMaxTokens = Math.max(params.maxTokens || 2600, 256);
   const temperature = Math.min(
     Math.max(params.temperature ?? (isEditorial ? 0.58 : 0.35), 0),
     1,
   );
   const timeoutMs = Math.min(Math.max(params.timeoutMs ?? 38_000, 5_000), 54_000);
+  // Reasoning models like us.amazon.ergo-1.0 reserve >=8192 tokens and routinely take 15-25s+.
+  // For tight-timeout non-editorial interactive routes (e.g. Keyword Discovery, Copilot, Social),
+  // prefer low-latency models (e.g. nova-2-lite / nova-pro) ahead of slow reasoning models so
+  // interactive endpoints never burn their entire deadline on a single TIMEOUT.
+  const models =
+    !isEditorial && timeoutMs <= 18_000
+      ? [
+          ...rawModels.filter((m) => !/ergo/i.test(m)),
+          ...rawModels.filter((m) => /ergo/i.test(m)),
+        ]
+      : rawModels;
 
   const schemaClause = params.jsonSchema
     ? ` matching this JSON Schema: ${JSON.stringify(params.jsonSchema)}`
