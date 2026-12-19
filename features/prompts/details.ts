@@ -309,9 +309,9 @@ export const promptDetails: Record<string, PromptDetail> = {
     ready: true,
     publishedAt: "2026-12-15",
     promptCount: 103,
-    title: "103 AI Prompts for YouTube Scripts, Shorts, Reels & TikTok Hooks",
+    title: "103 YouTube Shorts Script Prompts & 0–3s Viral Hooks (Copy-Paste)",
     description:
-      "Use 103 copy-paste AI prompts for YouTube scripts, YouTube Shorts scripts, faceless Shorts storyboards, Title and Thumbnail packaging, 0–3s Shorts/Reels/TikTok hooks, 150-WPM teleprompter voiceovers, and video SEO.",
+      "Copy-paste 103 free AI prompts for YouTube Shorts scripts, faceless Shorts storyboards, 0–3s retention hooks, Title/Thumbnail packaging, and 150-WPM voiceovers.",
     overview:
       "Design high-CTR title and thumbnail pairs, script faceless Shorts with shot-by-shot B-roll lists, engineer <30% swipe-away 0–3s hooks, pace 150-WPM teleprompter voiceovers, and convert video transcripts into SEO articles.",
     cover: {
@@ -417,9 +417,9 @@ export const promptDetails: Record<string, PromptDetail> = {
     slug: "chatgpt-prompts-for-search-intent",
     ready: true,
     promptCount: 6,
-    title: "ChatGPT prompts for search intent",
+    title: "ChatGPT Search Intent Prompts: Classify Informational & Buyer Queries",
     description:
-      "Use six customizable ChatGPT prompts to understand search intent. Review evidence, resolve mixed queries, and choose useful page formats.",
+      "Copy 6 structured ChatGPT prompts to classify informational, commercial, and mixed search intent, audit live SERP patterns, and pick the right page format.",
     overview:
       "Understand the reader task before deciding what to publish. Separate wording clues from observed search results and turn reviewed intent into a focused brief.",
     example: {
@@ -447,9 +447,9 @@ export const promptDetails: Record<string, PromptDetail> = {
     ready: true,
     cover: promptHero,
     promptCount: 9,
-    title: "ChatGPT prompts for meta titles and meta descriptions",
+    title: "ChatGPT Prompts for Meta Titles, Descriptions & AI Product Copy",
     description:
-      "Use nine ChatGPT prompts for meta titles and meta descriptions. Customize the page brief, compare drafts, and review your metadata before publishing.",
+      "Use 9 copy-paste ChatGPT prompts to write and automate SEO meta titles, meta descriptions, and e-commerce product descriptions within 50–60 and 150–160 character limits.",
     overview:
       "Use this workflow when your page has a clear topic but its title feels vague, repetitive, or disconnected from the reader’s goal. Start with an accurate summary, compare distinct angles, then preview your preferred title before publishing.",
     example: {
