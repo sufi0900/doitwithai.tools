@@ -32,6 +32,10 @@ import {
 } from "./markdown-linter";
 import { rankUniversalSectionLinks } from "./internal-linking-engine";
 import { runStudioBedrockJsonCascade } from "@/lib/studio/aws-bedrock.server";
+import {
+  isOffTopicMetaDriftKeyword,
+  isSiteInTechOrSeoDomain,
+} from "@/lib/studio/site-snapshot.server";
 import { synthesizeStandaloneTitleAndDetail } from "@/lib/blog-infographic-studio/skills/standalone-copywriter";
 import { condenseCompletePhrase } from "@/lib/blog-infographic-studio/standalone-copy";
 import { buildSectionInternalLinkHint } from "./generation.server";
@@ -389,4 +393,59 @@ test("Bedrock low-latency guard: short non-editorial timeout prefers nova-2-lite
     else process.env.AWS_BEARER_TOKEN_BEDROCK = prevToken;
     globalThis.fetch = prevFetch;
   }
+});
+
+test("Domain-fit guard: blocks AI/SEO/citation-readiness drift on non-tech sites while allowing them on AI/SEO sites", () => {
+  const rugSiteIsTech = isSiteInTechOrSeoDomain({
+    siteUrl: "https://www.brooklynarearugcleaning.com",
+    siteName: "Brooklyn Area Rug Cleaning",
+    niche: "rug, carpet and upholstery cleaning",
+    coreOfferSummary:
+      "Brooklyn Area Rug Cleaning offers rug, carpet and upholstery cleaning with steam, dry, deep, and shampoo cleaning in Brooklyn.",
+    sitemapUrls: [
+      { url: "https://www.brooklynarearugcleaning.com/pet-stain-removal", title: "Pet Stain Removal" },
+      { url: "https://www.brooklynarearugcleaning.com/oriental-rug-cleaning", title: "Oriental Rug Cleaning" },
+    ],
+  });
+  assert.equal(rugSiteIsTech, false);
+  assert.equal(
+    isOffTopicMetaDriftKeyword(
+      "ai-powered citation readiness for local service blogs",
+      "local service care",
+      rugSiteIsTech,
+    ),
+    true,
+  );
+  assert.equal(
+    isOffTopicMetaDriftKeyword(
+      "ai workflow for stain removal ticket routing",
+      "SEO and AI integration",
+      rugSiteIsTech,
+    ),
+    true,
+  );
+  assert.equal(
+    isOffTopicMetaDriftKeyword(
+      "steam cleaning vs shampoo for antique rugs",
+      "area rug cleaning techniques",
+      rugSiteIsTech,
+    ),
+    false,
+  );
+
+  const aiSiteIsTech = isSiteInTechOrSeoDomain({
+    siteUrl: "https://doitwithai.tools",
+    siteName: "Do It With AI Tools",
+    niche: "AI SEO tools and content workflows",
+    sitemapUrls: [{ url: "https://doitwithai.tools/ai-seo", title: "AI SEO Hub" }],
+  });
+  assert.equal(aiSiteIsTech, true);
+  assert.equal(
+    isOffTopicMetaDriftKeyword(
+      "ai-powered citation readiness for local service blogs",
+      "AI Search & GEO",
+      aiSiteIsTech,
+    ),
+    false,
+  );
 });
