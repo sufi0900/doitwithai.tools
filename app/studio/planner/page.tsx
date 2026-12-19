@@ -11,6 +11,9 @@ export default function StudioPlannerPage() {
   return (
     <StudioModuleGate
       module="editorial_planner"
+      readOnlyWhenLocked
+      readOnlyBannerTitle="Read-Only Archive Mode · Editorial Planner Calendar"
+      readOnlyBannerDescription="All previously scheduled and past calendar items remain visible so nothing you planned is ever lost. Upgrade to Pro or Agency to schedule new AI Writer runs."
       title="Unlock the Editorial Planner Calendar"
       description="Plan multi-month publishing schedules across up to 3 websites on Pro (or 15 on Agency), auto-schedule Writer jobs, and track content velocity from one calendar."
       highlights={[

@@ -12,6 +12,9 @@ export default function StudioEmailPage() {
   return (
     <StudioModuleGate
       module="email_newsletter"
+      readOnlyWhenLocked
+      readOnlyBannerTitle="Read-Only Archive Mode · Email Newsletter Studio"
+      readOnlyBannerDescription="All previously created newsletters remain 100% visible, editable, copyable, and exportable. Upgrade to Pro or Agency to generate new AI newsletter editions."
       title="Unlock Email Newsletter Studio"
       description="Turn every published article into ready-to-send newsletter editions with high-CTR subject lines, preview text, and brand-matched copy."
       highlights={[

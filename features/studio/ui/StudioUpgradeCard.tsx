@@ -171,12 +171,19 @@ export function StudioModuleGate({
   title,
   description,
   highlights,
+  readOnlyWhenLocked = false,
+  readOnlyBannerTitle,
+  readOnlyBannerDescription,
   children,
 }: {
   module: StudioGatedModule;
   title: string;
   description: string;
   highlights: string[];
+  /** When true, keep previously created items visible, readable, and exportable under a soft upgrade banner. */
+  readOnlyWhenLocked?: boolean;
+  readOnlyBannerTitle?: string;
+  readOnlyBannerDescription?: string;
   children: React.ReactNode;
 }) {
   const { loading, isModuleLocked } = useStudioQuota();
@@ -193,6 +200,19 @@ export function StudioModuleGate({
   }
 
   if (isModuleLocked(module)) {
+    if (readOnlyWhenLocked) {
+      return (
+        <div className="space-y-4">
+          <StudioUpgradeCard
+            variant="soft-gate"
+            requiredTier={requiredTier}
+            title={readOnlyBannerTitle || title}
+            description={readOnlyBannerDescription || description}
+          />
+          {children}
+        </div>
+      );
+    }
     return (
       <div className="mx-auto max-w-4xl py-8">
         <StudioUpgradeCard

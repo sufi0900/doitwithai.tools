@@ -154,7 +154,7 @@ export async function POST(request: Request) {
   const effectiveStatus = keepPaidAccessThroughPeriod ? "scheduled_cancel" : confirmedStatus;
   const isImmediate = effectiveStatus === "canceled" && !hasFuturePaidPeriod;
 
-  await admin
+  const { error: updateErr } = await admin
     .from("studio_user_entitlements")
     .update({
       status: effectiveStatus,
@@ -165,6 +165,16 @@ export async function POST(request: Request) {
       past_due_since: null,
     })
     .eq("user_id", auth.userId);
+
+  if (updateErr) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Auto-renewal was updated with Creem, but saving status failed. Please refresh in a moment.",
+      },
+      { status: 500, headers: privateResponseHeaders },
+    );
+  }
 
   await recordBillingEntitlementEvent(admin, {
     userId: auth.userId,
@@ -186,7 +196,7 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       ok: true,
-      status: confirmedStatus,
+      status: effectiveStatus,
       periodEnd: isImmediate ? nowIso : periodEnd,
       cancelRequestedAt: nowIso,
     },

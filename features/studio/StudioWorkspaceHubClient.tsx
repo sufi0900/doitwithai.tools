@@ -517,8 +517,33 @@ export default function StudioWorkspaceHubClient() {
 
         {/* Connected Workspace Cards Grid */}
         {studio.sites.length > 0 && (
+          <>
+            {!liveQuota.loading &&
+              liveQuota.enforcementEnabled &&
+              !liveQuota.isUnlimited &&
+              liveMaxSiteSlots > 0 &&
+              studio.sites.length > liveMaxSiteSlots && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-100">
+                  <p className="leading-relaxed">
+                    <strong>Over Plan Site Limit ({studio.sites.length}/{liveMaxSiteSlots}):</strong>{" "}
+                    All previously connected workspaces remain visible so you can read, export, or remove old sites anytime. Connecting additional websites is paused until you upgrade or fit within {liveMaxSiteSlots} slot{liveMaxSiteSlots === 1 ? "" : "s"}.
+                  </p>
+                  <Link
+                    href="/pricing"
+                    className="shrink-0 rounded-lg bg-amber-500 px-3 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-amber-400"
+                  >
+                    Upgrade Plan
+                  </Link>
+                </div>
+              )}
           <div className="grid gap-4 md:grid-cols-2">
-            {studio.sites.map((site) => {
+            {studio.sites.map((site, siteIndex) => {
+              const isOverLimitArchive =
+                !liveQuota.loading &&
+                liveQuota.enforcementEnabled &&
+                !liveQuota.isUnlimited &&
+                liveMaxSiteSlots > 0 &&
+                siteIndex >= liveMaxSiteSlots;
               const isProfile = isBrandProfileSite(site);
               const siteKeywords = studio.keywords.filter(
                 (k) => k.siteId === site.id,
@@ -561,6 +586,11 @@ export default function StudioWorkspaceHubClient() {
                       </button>
 
                       <div className="flex items-center gap-1.5">
+                        {isOverLimitArchive && (
+                          <span className="rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200">
+                            Archive
+                          </span>
+                        )}
                         {isProfile ? (
                           <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-200">
                             <Sparkles size={10} aria-hidden="true" />
@@ -773,6 +803,7 @@ export default function StudioWorkspaceHubClient() {
               );
             })}
           </div>
+          </>
         )}
       </section>
     </StudioPageCanvas>

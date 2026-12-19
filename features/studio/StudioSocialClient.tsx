@@ -928,7 +928,11 @@ export default function StudioSocialClient() {
     );
   }
 
-  if (isChannelLockedByPlan || isChannelNeedsPick) {
+  const hasArchivedPostsForChannel = sources.length > 0;
+  const isArchiveReadOnlyMode =
+    (isChannelLockedByPlan || isChannelNeedsPick) && hasArchivedPostsForChannel;
+
+  if ((isChannelLockedByPlan || isChannelNeedsPick) && !hasArchivedPostsForChannel) {
     const picked = liveQuota.selectedSocialChannels;
     const maxCh = liveQuota.maxSocialChannels;
     return (
@@ -1024,6 +1028,41 @@ export default function StudioSocialClient() {
 
   return (
     <StudioPageCanvas>
+      {isArchiveReadOnlyMode && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-100">
+          <div className="flex items-start gap-2.5">
+            <Lock size={15} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div>
+              <p className="font-bold">
+                Archive · Read &amp; Edit Mode ({channelMeta.label})
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-amber-800/90 dark:text-amber-200/85">
+                {isChannelLockedByPlan
+                  ? `Your ${liveQuota.policy.label} plan includes ${liveQuota.maxSocialChannels} active channels for new AI generation (${liveQuota.selectedSocialChannels.join(", ")}). All ${sources.length} existing ${channelMeta.label} post${sources.length === 1 ? "" : "s"} below stay fully visible, editable, and exportable.`
+                  : `All ${sources.length} existing ${channelMeta.label} post${sources.length === 1 ? "" : "s"} stay fully visible, editable, and exportable. Pick your ${liveQuota.maxSocialChannels} active channels to generate new AI posts.`}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {isChannelNeedsPick && (
+              <button
+                type="button"
+                onClick={() => setChannelPickerOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-white/80 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 hover:bg-white dark:bg-slate-900/70 dark:text-amber-100"
+              >
+                <Sparkles size={12} />
+                Pick Active Channels
+              </button>
+            )}
+            <Link
+              href="/pricing"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#5271FF] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#3f5df0]"
+            >
+              Upgrade Plan
+            </Link>
+          </div>
+        </div>
+      )}
       {viewMode === "listing" ? (
         /* =====================================================================
            MODE 1: UNIFIED PLATFORM OVERVIEW (Frameless Header + 3 Cards + Table)

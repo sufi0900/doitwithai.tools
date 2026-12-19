@@ -130,7 +130,7 @@ export default function SocialChannelPickerModal({
           Pick Your {maxChannels} Social Channels
         </h2>
         <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-          Your {liveQuota.policy.label} plan includes <strong>{maxChannels} active social channels</strong> shared across Social Studio, Keyword Research, and Content Writer. Once saved, chosen channels lock for your current plan — you can unlock all 10 channels anytime on Pro or Agency.
+          Your {liveQuota.policy.label} plan includes <strong>{maxChannels} active social channels</strong> for new AI generation (shared across Social Studio, Keyword Research, and Content Writer). Once saved, your active channels stay locked until your monthly quota reset — and any existing posts on other channels always stay visible, editable, and exportable in Archive Mode.
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">

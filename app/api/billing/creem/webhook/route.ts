@@ -158,7 +158,7 @@ export async function POST(request: Request) {
 
   const { data: currentEnt } = await admin
     .from("studio_user_entitlements")
-    .select("source, plan_tier, billing_cycle, provider_customer_id, provider_subscription_id")
+    .select("source, plan_tier, billing_cycle, period_end, provider_customer_id, provider_subscription_id")
     .eq("user_id", userId)
     .maybeSingle();
 
@@ -368,16 +368,31 @@ export async function POST(request: Request) {
             ? obj.currency
             : "USD";
 
+    const existingPeriodEnd =
+      parseIsoOrNull(currentEnt?.period_end) ||
+      parseIsoOrNull(obj.current_period_end_date) ||
+      parseIsoOrNull(subObj.current_period_end_date);
+    const existingPeriodEndMs = existingPeriodEnd ? Date.parse(existingPeriodEnd) : NaN;
+    const isRevocationEvent =
+      eventType === "refund.created" ||
+      eventType === "dispute.created" ||
+      eventType === "subscription.expired";
+    const preservePaidThroughPeriod =
+      !isRevocationEvent &&
+      Number.isFinite(existingPeriodEndMs) &&
+      existingPeriodEndMs > Date.now() &&
+      normalizeStudioPlanTier(currentEnt?.plan_tier ?? "free") !== "free";
+
     await admin
       .from("studio_user_entitlements")
       .update({
-        plan_tier: "free",
-        status: "canceled",
+        plan_tier: preservePaidThroughPeriod ? currentEnt?.plan_tier : "free",
+        status: preservePaidThroughPeriod ? "scheduled_cancel" : "canceled",
         source: "creem",
         provider: "creem",
         provider_customer_id: resolvedCustomerId,
         provider_subscription_id: resolvedSubscriptionId,
-        period_end: nowIso,
+        period_end: preservePaidThroughPeriod ? existingPeriodEnd : nowIso,
         cancel_requested_at: nowIso,
         past_due_since: null,
       })
