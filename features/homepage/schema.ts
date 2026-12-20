@@ -1,9 +1,43 @@
 import { SITE_PROFILE_FACTS } from "@/features/site-assistant/config";
 import { resolveR2AssetUrl } from "@/lib/asset-url";
 import { homepage, HOMEPAGE_FAQS } from "./content";
-import { tools, toolPath } from "@/features/tool-catalog/catalog";
 
 const origin = "https://doitwithai.tools";
+
+const HOMEPAGE_STUDIO_MODULES = [
+  {
+    name: "4-Stage Studio Growth Loop (Site Memory, Search Intelligence, Authority Layer & Distribution)",
+    url: `${origin}/studio`,
+  },
+  {
+    name: "Authority-First AI Content Writer with Live SERP Research & WordPress Publishing",
+    url: `${origin}/ai-content-writer`,
+  },
+  {
+    name: "Live SEO Telemetry Workbenches (On-Page, Technical Core Web Vitals & Off-Page Authority)",
+    url: `${origin}/studio`,
+  },
+  {
+    name: "WordPress + 10-Channel Social & Video Distribution Hub",
+    url: `${origin}/studio/social`,
+  },
+  {
+    name: "30-Day Keyword Research & Multi-Status Editorial Calendar",
+    url: `${origin}/studio`,
+  },
+  {
+    name: "Brand-Matched Email Newsletter Studio",
+    url: `${origin}/studio/email`,
+  },
+  {
+    name: "950+ Engineered AI SEO & Marketing Prompt Vault",
+    url: `${origin}/prompts`,
+  },
+  {
+    name: "100+ Free Browser SEO & Content Utilities",
+    url: `${origin}/tools`,
+  },
+];
 
 export function homepageSchema() {
   const organization = `${origin}/#organization`;
@@ -15,13 +49,10 @@ export function homepageSchema() {
   const heroVideo = `${origin}/#hero-video`;
   const studioApp = `${origin}/studio#app`;
   const faqPage = `${origin}/#faq`;
+  const studioModules = `${origin}/#studio-modules`;
 
   const heroPosterUrl = resolveR2AssetUrl("/images/hero/studio-showcase-poster.webp");
   const heroVideoMp4Url = resolveR2AssetUrl("/images/hero/studio-showcase.mp4");
-
-  const items = homepage.featuredToolSlugs
-    .map((slug) => tools.find((t) => t.slug === slug))
-    .filter(Boolean);
 
   return {
     "@context": "https://schema.org",
@@ -59,8 +90,9 @@ export function homepageSchema() {
           "Answer Engine Optimization (AEO)",
           "Generative Engine Optimization (GEO)",
           "Authority Content Marketing",
-          "Technical SEO Audits",
+          "Technical SEO & Core Web Vitals",
           "On-Page SEO Optimization",
+          "Off-Page SEO & Referring Domains",
           "Multi-Channel Content Distribution",
         ],
         sameAs: SITE_PROFILE_FACTS.social.map(([, url]) => url),
@@ -136,7 +168,7 @@ export function homepageSchema() {
         ],
         url: `${origin}/studio`,
         description:
-          "Authority-first AI SEO and Content Studio connected to your live website, sitemap, and Google Search Console. Unifies keyword research, brand-personalized E-E-A-T article writing, custom AI visuals and SVG infographics, 1-click WordPress Gutenberg publishing, On-Page/Technical/Off-Page SEO audits, 10-channel social and email distribution, an editorial planner, and 950+ engineered SEO prompts.",
+          "Authority-first AI SEO and Content Studio connected to your live website, sitemap, and Google Search Console. Unifies a 4-stage Studio growth loop, live On-Page/Technical (Core Web Vitals & crawl efficiency)/Off-Page SEO workbenches, brand-voiced E-E-A-T article writing with custom visuals, 1-click WordPress Gutenberg publishing, 10-channel social and email distribution, a 30-day editorial calendar, Studio Copilot, 950+ engineered prompts, and 100+ free SEO tools.",
         applicationCategory: "BusinessApplication",
         applicationSubCategory: "AI SEO & Content Marketing Studio",
         operatingSystem: "Web",
@@ -152,18 +184,18 @@ export function homepageSchema() {
             "Founders, Content Marketers, SEO Specialists, Bloggers, and Digital Agencies",
         },
         featureList: [
-          "Website, Sitemap, Brand Voice & Author Profile Sync",
+          "Website, Sitemap, Brand DNA & Author Profile Sync (Site Memory)",
           "Live Google Search Console Performance, Striking-Distance & CTR Diagnostics",
-          "Keyword Research, Search Intent & Topical Cluster Discovery",
-          "Brand-Personalized AI Content Writer with Live SERP Competitor Research & Verified Citations",
+          "30-Day Keyword Research, Topical Clustering & Multi-Status Editorial Calendar",
+          "Authority-First AI Content Writer with Live SERP Competitor Research & Verified Citations",
           "Built-In AI Photography, Featured 1200x630 Covers & Editable SVG Infographics",
           "1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads",
-          "On-Page SEO & AI Search (AEO/GEO) Content Optimization Workbench",
-          "Technical SEO, Schema Markup & Core Web Vitals Audit Workbench",
-          "Off-Page SEO, Backlink Gap & Digital PR Outreach Workbench",
-          "10-Channel Social Media, Carousel & Short-Form Video Repurposing Studio",
-          "Brand-Matched Email Newsletter Studio & Editorial Content Planner",
-          "DoIt AI Copilot Workspace & 950+ Engineered SEO and Marketing Prompt Vault",
+          "Live SEO Telemetry: On-Page Content & AEO/GEO Optimization Workbench",
+          "Live SEO Telemetry: Technical SEO, Core Web Vitals (LCP, INP, CLS) & Crawl Efficiency Audits",
+          "Live SEO Telemetry: Off-Page Authority, Referring Domains & Digital PR Outreach",
+          "WordPress + 10-Channel Social Media, Carousel, Video Script & Email Newsletter Distribution Hub",
+          "Built-In DoIt AI Studio Copilot & Interactive Studio Sandbox",
+          "950+ Engineered SEO & Marketing Prompt Vault + 100+ Free Browser SEO Tools",
         ],
         isAccessibleForFree: true,
         offers: {
@@ -250,7 +282,7 @@ export function homepageSchema() {
         video: { "@id": heroVideo },
         breadcrumb: { "@id": breadcrumb },
         inLanguage: "en-US",
-        dateModified: "2026-12-20",
+        dateModified: "2026-12-21",
         speakable: {
           "@type": "SpeakableSpecification",
           cssSelector: ["#hero-heading", "#hero-description"],
@@ -258,18 +290,18 @@ export function homepageSchema() {
         mainEntity: { "@id": studioApp },
         hasPart: [
           { "@id": faqPage },
-          { "@id": `${origin}/#featured-tools` },
+          { "@id": studioModules },
         ],
       },
       {
         "@type": "ItemList",
-        "@id": `${origin}/#featured-tools`,
-        name: "Practical SEO and content tools",
-        itemListElement: items.map((t, i) => ({
+        "@id": studioModules,
+        name: "Do It With AI Studio Homepage Modules",
+        itemListElement: HOMEPAGE_STUDIO_MODULES.map((mod, i) => ({
           "@type": "ListItem",
           position: i + 1,
-          name: t!.name,
-          url: `${origin}${toolPath(t!.slug)}`,
+          name: mod.name,
+          url: mod.url,
         })),
       },
     ],

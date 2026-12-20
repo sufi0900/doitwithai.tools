@@ -4,12 +4,12 @@ export const homepage = {
   title:
     "Authority-First AI SEO & Content Studio of 2027 | Do It With AI",
   description:
-    "Connect your website once to publish brand-personalized, high-authority content and grow organically with smarter SEO—built around your real business.",
+    "Connect your website once to run AI SEO, create authority content in your own voice, and grow your business organically across Google and AI search.",
   eyebrow: "AUTHORITY-FIRST AI SEO & CONTENT STUDIO",
   headline:
     "Optimize your SEO and publish brand-personalized content for Google & AI.",
   heroDescription:
-    "Connect your website once so your Studio learns your voice, topics, and existing pages—helping you build lasting authority and organic traffic across every channel without generic AI fluff.",
+    "Connect your website once so your Studio actually understands your business—giving you one workspace to improve your SEO, publish authoritative content in your own voice, and turn search traffic into real growth.",
   closingDescription:
     "Start free with 2 monthly articles, 1-click WordPress Gutenberg publishing, and live Search Console sync — or explore 100+ free SEO tools.",
   featuredToolSlugs: [
