@@ -21,9 +21,9 @@ import ToolLandingHero from "@/features/tool-ui/ToolLandingHero";
 
 const pageUrl =
   "https://doitwithai.tools/tools/blog-section-infographic-generator";
-const title = "Free AI Blog Infographic Generator | 25 Editable Layouts";
+const title = "Free AI Blog Infographic Generator (No Login, No Watermark)";
 const description =
-  "Create clear blog section infographics from your text with 25 editable layouts, custom brand colors and a logo, then download PNG, SVG, WebP or PDF for free.";
+  "Turn blog text into editable infographics—no login, no watermark. Choose from 25 layouts, customize brand colors, and export PNG, SVG, WebP, or PDF.";
 const templateCount = BLOG_INFOGRAPHIC_25_TEMPLATES.length;
 
 export const metadata: Metadata = {
@@ -31,7 +31,12 @@ export const metadata: Metadata = {
   description,
   keywords: [
     "free AI blog section infographic generator",
+    "blog section infographic generator",
     "AI blog infographic generator",
+    "can chatgpt make infographics",
+    "chatgpt infographic generator",
+    "free infographic generator no login",
+    "ai infographic maker no watermark",
     "napkin ai alternative free",
     "blog diagram generator",
     "text to infographic generator free",
@@ -111,6 +116,12 @@ const faqs = [
     answer:
       "Yes. Click 'Use in Do It AI' in the hero bar to open our Do It AI command center, where you can research keywords, draft your article, generate section infographics, and build social distribution posts in one connected workflow.",
   },
+  {
+    question:
+      "Can ChatGPT make blog infographics, or is a dedicated infographic generator better?",
+    answer:
+      "ChatGPT can draft infographic outlines or generate raster images, but AI image models often misspell small labels, distort diagrams, and cannot be edited node-by-node. Use ChatGPT or our Infographic Data Visualization Prompt Library to structure your section copy, then paste it into this free browser studio to render crisp, editable PNG, SVG, WebP, or PDF infographics with zero watermarks.",
+  },
 ];
 
 const USE_CASES = [
@@ -168,7 +179,7 @@ const PROMPT_PROMO_CARDS = [
     image: "/prompts/ai-search-aeo-geo-prompts-hero-v2.webp",
     snippet:
       "Write a 50-word AEO direct answer and 4 descriptive infographic alt-text strings that naturally include our primary entity...",
-    href: "/prompts/ai-search-aeo-geo-prompts",
+    href: "/prompts/ai-search-aeo-geo-visibility-prompts",
     cta: "Open AEO & SEO Prompts",
   },
 ];
@@ -192,8 +203,8 @@ const BLOG_GUIDE_CARDS = [
       "Identify pages stuck on Page 2 in Search Console and lift CTR and dwell time by embedding custom section diagrams.",
     image: "/images/articles/check-google-keyword-rankings.jpg",
     author: "Sufian Mustafa",
-    href: "/guides",
-    cta: "Read Ranking & Visual Guide",
+    href: "/ai-seo/check-google-keyword-rankings",
+    cta: "Read Ranking Check Guide",
   },
   {
     category: "Visual Tool Reviews · 6 Min Read",
