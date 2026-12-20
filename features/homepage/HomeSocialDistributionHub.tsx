@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 type ChannelId =
+  | "wordpress"
   | "linkedin"
   | "x"
   | "tiktok"
@@ -35,21 +36,32 @@ interface RadialChannel {
   brandBg: string;
   brandGlow: string;
   format: string;
+  angleDeg: number; // 0° = right (3 o'clock), -90° = top (12 o'clock)
   xPct: number;
   yPct: number;
   preview: string;
 }
 
-// 10 nodes placed on a mathematically true circle (radius = 40 around center 50, 50, 36° apart)
-const RADIAL_CHANNELS: RadialChannel[] = [
+const ORBIT_RADIUS = 42;
+const CYCLE_MS = 2800;
+const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
+  {
+    id: "wordpress",
+    name: "WordPress",
+    brandBg: "linear-gradient(135deg, #21759B, #135E96)",
+    brandGlow: "rgba(33, 117, 155, 0.45)",
+    format: "1-Click CMS Publish",
+    preview:
+      "Full SEO article, 1200×630 Discover cover, internal links, and Article + FAQ JSON-LD pushed live in one click.",
+  },
   {
     id: "linkedin",
     name: "LinkedIn",
     brandBg: "linear-gradient(135deg, #0A66C2, #004182)",
     brandGlow: "rgba(10, 102, 194, 0.42)",
     format: "Carousel + Post",
-    xPct: 50,
-    yPct: 10,
     preview:
       "6-slide authority carousel + executive hook grounded directly in your Brand DNA and article data.",
   },
@@ -57,10 +69,8 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     id: "x",
     name: "X",
     brandBg: "linear-gradient(135deg, #0F172A, #1E293B)",
-    brandGlow: "rgba(82, 113, 255, 0.36)",
+    brandGlow: "rgba(82, 113, 255, 0.38)",
     format: "5-Tweet Thread",
-    xPct: 73.5,
-    yPct: 17.6,
     preview:
       "1/ Stop counting meta description characters — Google truncates by pixel width. Here is the 2027 breakdown.",
   },
@@ -70,8 +80,6 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #111827, #000000)",
     brandGlow: "rgba(236, 72, 153, 0.38)",
     format: "60s Hook Script",
-    xPct: 88,
-    yPct: 37.6,
     preview:
       "[0:00 Hook] Your guide ranks #4 — here is why searchers skip the click and how to fix it in 90 seconds.",
   },
@@ -81,8 +89,6 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #FF0000, #CC0000)",
     brandGlow: "rgba(255, 0, 0, 0.38)",
     format: "Video Script + Shorts",
-    xPct: 88,
-    yPct: 62.4,
     preview:
       "Chapter-structured video outline + 45-second Shorts breakdown ready to record with visual cues.",
   },
@@ -92,8 +98,6 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #F58529 0%, #DD2A7B 52%, #8134AF 100%)",
     brandGlow: "rgba(221, 42, 123, 0.42)",
     format: "4:5 Visual Pack",
-    xPct: 73.5,
-    yPct: 82.4,
     preview:
       "5 branded carousel slides with WCAG alt text, hook cover headline, and curated caption hashtags.",
   },
@@ -103,8 +107,6 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #1877F2, #0C5DC7)",
     brandGlow: "rgba(24, 119, 242, 0.42)",
     format: "Group Story",
-    xPct: 50,
-    yPct: 90,
     preview:
       "Conversational takeaway post tailored for niche founder, agency, and marketer communities.",
   },
@@ -114,8 +116,6 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #E60023, #BD001D)",
     brandGlow: "rgba(230, 0, 35, 0.40)",
     format: "2:3 SEO Pin",
-    xPct: 26.5,
-    yPct: 82.4,
     preview:
       "1000×1500 vertical checklist pin auto-styled with your article headline and keyword-rich description.",
   },
@@ -125,8 +125,6 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #FF4500, #D93A00)",
     brandGlow: "rgba(255, 69, 0, 0.40)",
     format: "375w Breakdown",
-    xPct: 12,
-    yPct: 62.4,
     preview:
       "Value-first text teardown with zero promotional fluff built specifically for SEO and SaaS subreddits.",
   },
@@ -136,8 +134,6 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #B92B27, #96201D)",
     brandGlow: "rgba(185, 43, 39, 0.40)",
     format: "Expert Answer",
-    xPct: 12,
-    yPct: 37.6,
     preview:
       "Direct, citable expert answer anchored cleanly back to your pillar guide for long-tail discovery.",
   },
@@ -147,12 +143,22 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #10B981, #059669)",
     brandGlow: "rgba(16, 185, 129, 0.40)",
     format: "Newsletter Brief",
-    xPct: 26.5,
-    yPct: 17.6,
     preview:
       "Subject line + preview text + skimmable newsletter digest ready to paste into your email tool.",
   },
 ];
+
+// 11 nodes placed on a mathematically true circle starting at 12 o'clock (WordPress)
+const RADIAL_CHANNELS: RadialChannel[] = CHANNEL_DEFS.map((ch, idx) => {
+  const angleDeg = -90 + (360 / CHANNEL_DEFS.length) * idx;
+  const rad = (angleDeg * Math.PI) / 180;
+  return {
+    ...ch,
+    angleDeg,
+    xPct: Number((50 + ORBIT_RADIUS * Math.cos(rad)).toFixed(2)),
+    yPct: Number((50 + ORBIT_RADIUS * Math.sin(rad)).toFixed(2)),
+  };
+});
 
 function OfficialChannelLogo({
   id,
@@ -162,6 +168,12 @@ function OfficialChannelLogo({
   className?: string;
 }) {
   switch (id) {
+    case "wordpress":
+      return (
+        <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zM1.687 12c0-1.5.324-2.922.902-4.205l4.967 13.606A10.32 10.32 0 0 1 1.687 12zm10.313 10.313c-1.015 0-1.995-.148-2.922-.422l3.103-9.017 3.178 8.707c.021.052.047.1.077.146a10.27 10.27 0 0 1-3.436.586zm1.42-15.134c.623-.033 1.184-.098 1.184-.098.558-.066.492-.886-.066-.853 0 0-1.676.132-2.758.132-1.017 0-2.725-.132-2.725-.132-.558-.033-.624.82-.066.853 0 0 .528.065 1.086.098l1.612 4.419-2.264 6.79-3.767-11.209c.624-.033 1.185-.098 1.185-.098.558-.066.492-.886-.066-.853 0 0-1.676.132-2.758.132-.194 0-.423-.005-.664-.013A10.305 10.305 0 0 1 12 1.687c2.685 0 5.13 1.028 6.966 2.71-.044-.003-.087-.009-.133-.009-1.017 0-1.738.886-1.738 1.838 0 .853.492 1.575 1.017 2.428.394.689.853 1.575.853 2.854 0 .886-.341 1.915-.788 3.347l-1.033 3.452-3.724-11.128zm6.421 1.69a9.61 9.61 0 0 1 .934 4.131c0 3.746-1.997 7.026-4.983 8.836l3.063-8.854c.572-1.43.763-2.574.763-3.591 0-.183-.012-.355-.031-.522h.254z" />
+        </svg>
+      );
     case "linkedin":
       return (
         <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -227,18 +239,33 @@ export default function HomeSocialDistributionHub() {
   const prefersReducedMotion = Boolean(useReducedMotion());
 
   const [activeIdx, setActiveIdx] = useState(0);
+  // Track monotonic rotation step so the active beam always sweeps smoothly clockwise (never snaps back 327° at wrap-around)
+  const [rotationStep, setRotationStep] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHubHovered, setIsHubHovered] = useState(false);
 
   const selected = RADIAL_CHANNELS[activeIdx];
+  const stepAngle = 360 / RADIAL_CHANNELS.length;
+  const beamAngleDeg = -90 + rotationStep * stepAngle;
 
-  // Continuous clockwise rotation across all 10 channels
+  const handleSelectChannel = (targetIdx: number) => {
+    const count = RADIAL_CHANNELS.length;
+    const currentMod = ((rotationStep % count) + count) % count;
+    let delta = targetIdx - currentMod;
+    if (delta > count / 2) delta -= count;
+    if (delta < -count / 2) delta += count;
+    setActiveIdx(targetIdx);
+    setRotationStep((prev) => prev + delta);
+  };
+
+  // Continuous 60fps-paced clockwise rotation across WordPress + 10 social/email channels
   useEffect(() => {
     if (!inView || isPaused || isHubHovered || prefersReducedMotion) return;
 
     const timer = window.setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % RADIAL_CHANNELS.length);
-    }, 2800);
+      setRotationStep((prev) => prev + 1);
+    }, CYCLE_MS);
 
     return () => window.clearInterval(timer);
   }, [inView, isPaused, isHubHovered, prefersReducedMotion]);
@@ -251,52 +278,46 @@ export default function HomeSocialDistributionHub() {
       className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8 lg:p-10 dark:border-slate-800 dark:bg-[#0B1222]"
     >
       <style>{`
-        @keyframes socialAmbientPulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(82, 113, 255, 0.16); }
-          50% { box-shadow: 0 0 0 6px rgba(82, 113, 255, 0); }
-        }
         @keyframes socialCenterRing {
-          0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.55; }
-          100% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
+          0% { transform: translate3d(-50%, -50%, 0) scale(0.96); opacity: 0.5; }
+          100% { transform: translate3d(-50%, -50%, 0) scale(1.62); opacity: 0; }
         }
-        @keyframes socialDashFlow {
-          from { stroke-dashoffset: 0; }
-          to { stroke-dashoffset: -10.8; }
-        }
-        .social-node-pulse {
-          animation: socialAmbientPulse 3.2s ease-in-out infinite;
+        @keyframes socialBeamShimmer {
+          0% { transform: translate3d(-100%, 0, 0); }
+          100% { transform: translate3d(220%, 0, 0); }
         }
         .social-center-ring {
-          animation: socialCenterRing 2.6s ease-out infinite;
+          animation: socialCenterRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+          will-change: transform, opacity;
         }
-        .social-spoke-dash {
-          animation: socialDashFlow 2.2s linear infinite;
+        .social-beam-shimmer {
+          animation: socialBeamShimmer 1.25s linear infinite;
+          will-change: transform;
         }
         @media (prefers-reduced-motion: reduce) {
-          .social-node-pulse,
           .social-center-ring,
-          .social-spoke-dash {
+          .social-beam-shimmer {
             animation: none !important;
           }
         }
       `}</style>
 
       <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
-        {/* Left: Expanded True-Circle Animated 10-Channel Clockwise Orbiting Hub */}
-        <div className="lg:col-span-7">
+        {/* Left: Expanded Spacious True-Circle Hub (WordPress at Top + 10 Channels) */}
+        <div className="lg:col-span-7 xl:col-span-8">
           <div
             onMouseEnter={() => setIsHubHovered(true)}
             onMouseLeave={() => setIsHubHovered(false)}
-            className="relative mx-auto flex w-full items-center justify-center rounded-2xl border border-slate-200/90 bg-slate-50/80 px-3 py-4 sm:px-6 sm:py-5 dark:border-slate-800 dark:bg-[#080E1C]"
+            className="relative mx-auto flex w-full items-center justify-center rounded-2xl border border-slate-200/90 bg-slate-50/80 px-2 py-4 sm:px-6 sm:py-6 dark:border-slate-800 dark:bg-[#080E1C]"
           >
-            {/* Subtle Play/Pause Control in Top-Right of Hub */}
+            {/* Subtle Play/Pause Control */}
             <button
               type="button"
               onClick={() => setIsPaused((p) => !p)}
               aria-label={
                 isPaused ? "Resume clockwise rotation" : "Pause clockwise rotation"
               }
-              className="absolute top-3 right-3 z-30 inline-flex items-center gap-1 rounded-lg border border-slate-200/90 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 backdrop-blur-xs transition hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-[#0E1629]/90 dark:text-slate-300"
+              className="absolute top-3 right-3 z-30 inline-flex items-center gap-1 rounded-lg border border-slate-200/90 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 backdrop-blur-xs transition-colors hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-[#0E1629]/90 dark:text-slate-300"
             >
               {isPaused ? (
                 <>
@@ -311,108 +332,53 @@ export default function HomeSocialDistributionHub() {
               )}
             </button>
 
-            {/* Expanded Square Orbital Canvas so the Ring & 10-Node Orbit are a Large, True Circle */}
-            <div className="relative aspect-square w-full max-w-[540px]">
-              {/* True Circular Guide Ring (diameter = 80% = 2 * radius 40) */}
+            {/* Large True-Square Orbital Canvas (620px max) for Generous Node Breathing Room */}
+            <div className="relative aspect-square w-full max-w-[620px]">
+              {/* True Circular Guide Ring (diameter = 84% = 2 * radius 42) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-1/2 h-[80%] w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-slate-300/70 dark:border-slate-700/80"
+                className="pointer-events-none absolute top-1/2 left-1/2 h-[84%] w-[84%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-300/60 dark:border-slate-700/70"
               />
 
-              {/* SVG Spokes: Dashed Inactive + Solid Continuous Color-Animated Active Line */}
+              {/* Subtle Static Hairline Spokes for Inactive Channels (Zero Paint Overhead) */}
               <svg
                 viewBox="0 0 100 100"
                 className="pointer-events-none absolute inset-0 h-full w-full"
                 aria-hidden="true"
               >
-                <defs>
-                  <linearGradient
-                    id="social-active-spoke-flow"
-                    gradientUnits="userSpaceOnUse"
+                {RADIAL_CHANNELS.map((ch) => (
+                  <line
+                    key={ch.id}
                     x1="50"
                     y1="50"
-                    x2={selected.xPct}
-                    y2={selected.yPct}
-                  >
-                    <stop offset="0%" stopColor="#3B5BDB" />
-                    <stop offset="0%" stopColor="#5271FF">
-                      {!prefersReducedMotion && (
-                        <animate
-                          attributeName="offset"
-                          values="-0.35;1.05"
-                          dur="1.4s"
-                          repeatCount="indefinite"
-                        />
-                      )}
-                    </stop>
-                    <stop offset="18%" stopColor="#BFDBFE">
-                      {!prefersReducedMotion && (
-                        <animate
-                          attributeName="offset"
-                          values="-0.17;1.23"
-                          dur="1.4s"
-                          repeatCount="indefinite"
-                        />
-                      )}
-                    </stop>
-                    <stop offset="36%" stopColor="#5271FF">
-                      {!prefersReducedMotion && (
-                        <animate
-                          attributeName="offset"
-                          values="0.01;1.41"
-                          dur="1.4s"
-                          repeatCount="indefinite"
-                        />
-                      )}
-                    </stop>
-                    <stop offset="100%" stopColor="#3B5BDB" />
-                  </linearGradient>
-                </defs>
-
-                {RADIAL_CHANNELS.map((ch, idx) => {
-                  const active = idx === activeIdx;
-                  const d = `M 50 50 L ${ch.xPct} ${ch.yPct}`;
-
-                  if (active) {
-                    return (
-                      <g key={ch.id}>
-                        {/* Soft Brand Blue outer glow along the full solid length */}
-                        <path
-                          d={d}
-                          fill="none"
-                          stroke="#5271FF"
-                          strokeWidth="2.8"
-                          strokeOpacity="0.20"
-                          strokeLinecap="round"
-                        />
-                        {/* 100% solid continuous line with infinite color wave flowing inside */}
-                        <path
-                          d={d}
-                          fill="none"
-                          stroke="url(#social-active-spoke-flow)"
-                          strokeWidth="1.35"
-                          strokeOpacity="1"
-                          strokeLinecap="round"
-                        />
-                      </g>
-                    );
-                  }
-
-                  return (
-                    <path
-                      key={ch.id}
-                      d={d}
-                      fill="none"
-                      strokeWidth="0.48"
-                      strokeLinecap="round"
-                      strokeDasharray="1.8 1.8"
-                      className={`${
-                        prefersReducedMotion ? "" : "social-spoke-dash "
-                      }stroke-[#5271FF]/35 dark:stroke-slate-500/50`}
-                    />
-                  );
-                })}
+                    x2={ch.xPct}
+                    y2={ch.yPct}
+                    strokeWidth="0.35"
+                    className="stroke-slate-300/80 dark:stroke-slate-700/80"
+                  />
+                ))}
               </svg>
+
+              {/* 60fps GPU-Composited Solid Active Beam — Smoothly Sweeps Clockwise with Infinite Color Flow */}
+              <motion.div
+                aria-hidden="true"
+                initial={false}
+                animate={{ rotate: beamAngleDeg }}
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 170, damping: 24, mass: 0.7 }
+                }
+                style={{
+                  transformOrigin: "0% 50%",
+                  width: `${ORBIT_RADIUS}%`,
+                }}
+                className="pointer-events-none absolute top-1/2 left-1/2 z-[5] h-[3px] -translate-y-1/2 overflow-hidden rounded-full bg-[#5271FF] shadow-[0_0_12px_rgba(82,113,255,0.6)] will-change-transform"
+              >
+                {!prefersReducedMotion && (
+                  <span className="social-beam-shimmer block h-full w-1/2 rounded-full bg-gradient-to-r from-transparent via-[#E0ECFF] to-transparent" />
+                )}
+              </motion.div>
 
               {/* Pulsing Ring around Center Article Hub */}
               <span
@@ -428,36 +394,35 @@ export default function HomeSocialDistributionHub() {
                 </span>
               </div>
 
-              {/* 10 Official-Logo Channel Nodes Placed on Exact Circle */}
+              {/* 11 Official-Logo Nodes Placed on Exact Circle (WordPress at 12 o'clock) */}
               {RADIAL_CHANNELS.map((ch, idx) => {
                 const active = idx === activeIdx;
                 return (
                   <button
                     key={ch.id}
                     type="button"
-                    onClick={() => setActiveIdx(idx)}
+                    onClick={() => handleSelectChannel(idx)}
                     style={{
                       left: `${ch.xPct}%`,
                       top: `${ch.yPct}%`,
-                      transform: `translate(-50%, -50%) scale(${active ? 1.1 : 1})`,
+                      transform: `translate3d(-50%, -50%, 0) scale(${active ? 1.1 : 1})`,
                       boxShadow: active
-                        ? `0 0 0 3px rgba(82, 113, 255, 0.28), 0 10px 28px -4px ${ch.brandGlow}`
+                        ? `0 0 0 3px rgba(82, 113, 255, 0.28), 0 10px 26px -4px ${ch.brandGlow}`
                         : undefined,
-                      animationDelay: `${idx * 0.28}s`,
                     }}
-                    className={`absolute z-20 flex items-center gap-2 rounded-2xl border px-2.5 py-2 text-xs font-bold transition-all duration-300 sm:px-3.5 sm:py-2.5 ${
+                    className={`absolute z-20 flex items-center gap-1.5 rounded-2xl border px-2 py-1.5 text-[11.5px] font-bold transition-transform duration-300 ease-out will-change-transform sm:gap-2 sm:px-3 sm:py-2 ${
                       active
                         ? "border-[#5271FF] bg-white text-slate-950 dark:bg-[#111B33] dark:text-white"
-                        : "social-node-pulse border-slate-200/95 bg-white/95 text-slate-700 hover:border-[#5271FF]/60 dark:border-slate-700/90 dark:bg-[#0F172A] dark:text-slate-200"
+                        : "border-slate-200/95 bg-white/95 text-slate-700 hover:border-[#5271FF]/60 dark:border-slate-700/90 dark:bg-[#0F172A] dark:text-slate-200"
                     }`}
                     aria-label={`Preview ${ch.name} output`}
                     aria-pressed={active}
                   >
                     <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-white shadow-xs sm:h-8 sm:w-8"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-white shadow-xs sm:h-7 sm:w-7 sm:rounded-xl"
                       style={{ background: ch.brandBg }}
                     >
-                      <OfficialChannelLogo id={ch.id} className="h-4 w-4" />
+                      <OfficialChannelLogo id={ch.id} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </span>
                     <span className="hidden pr-0.5 sm:inline">{ch.name}</span>
                   </button>
@@ -467,35 +432,36 @@ export default function HomeSocialDistributionHub() {
           </div>
         </div>
 
-        {/* Right: Narrative + Synced Live Channel Output */}
-        <div className="space-y-5 lg:col-span-5">
+        {/* Right: Narrative + 60fps Synced Live Channel Output */}
+        <div className="space-y-5 lg:col-span-5 xl:col-span-4">
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4361EE] dark:text-[#8FA3FF]">
             <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>10-Channel Social &amp; Email Distribution</span>
+            <span>CMS + 10-Channel Distribution</span>
           </p>
 
           <h2
             id="home-distribution-heading"
             className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white"
           >
-            Publish once. Repurpose natively across 10+ channels in one click.
+            Publish to WordPress. Repurpose across 10+ channels in one click.
           </h2>
 
           <p className="text-sm leading-relaxed text-slate-600 sm:text-[15px] dark:text-slate-300">
-            Watch the hub cycle clockwise—or click any platform—to preview how
-            your Studio article transforms into native carousels, threads,
-            scripts, pins, and newsletter digests.
+            Watch the beam sweep clockwise—or click any platform—to preview how
+            one Studio article publishes to WordPress and transforms into native
+            carousels, threads, scripts, pins, and newsletter digests.
           </p>
 
-          {/* Synced Live Channel Preview Card with Matching Official Brand Logo */}
-          <div className="min-h-[154px] rounded-2xl border border-[#5271FF]/35 bg-slate-50/95 p-5 shadow-sm dark:border-[#5271FF]/35 dark:bg-[#0E1629]">
-            <AnimatePresence mode="wait">
+          {/* Synced Live Channel Preview Card with Non-Blocking 60fps Transition + Progress Line */}
+          <div className="relative min-h-[164px] overflow-hidden rounded-2xl border border-[#5271FF]/35 bg-slate-50/95 p-5 shadow-sm dark:border-[#5271FF]/35 dark:bg-[#0E1629]">
+            <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
                 key={selected.id}
-                initial={{ opacity: 0, y: 8 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.22 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.22, ease: EASE_SMOOTH }}
+                className="will-change-transform"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
@@ -514,8 +480,8 @@ export default function HomeSocialDistributionHub() {
                       </p>
                     </div>
                   </div>
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Channel {activeIdx + 1} of {RADIAL_CHANNELS.length}
+                  <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    {String(activeIdx + 1).padStart(2, "0")} / {RADIAL_CHANNELS.length}
                   </span>
                 </div>
                 <p className="mt-3.5 text-xs leading-relaxed text-slate-700 sm:text-sm dark:text-slate-200">
@@ -523,6 +489,19 @@ export default function HomeSocialDistributionHub() {
                 </p>
               </motion.div>
             </AnimatePresence>
+
+            {/* 60fps GPU-Composited Cycle Progress Bar */}
+            {!prefersReducedMotion && !isPaused && !isHubHovered && inView && (
+              <motion.span
+                key={`cycle-${activeIdx}`}
+                aria-hidden="true"
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: CYCLE_MS / 1000, ease: "linear" }}
+                style={{ transformOrigin: "0% 50%" }}
+                className="absolute inset-x-0 bottom-0 h-[2.5px] bg-[#5271FF] will-change-transform"
+              />
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -535,7 +514,7 @@ export default function HomeSocialDistributionHub() {
             </Link>
             <Link
               href="/studio/email"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs font-bold text-slate-800 transition hover:border-[#5271FF] hover:text-[#4361EE] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#5271FF] dark:hover:text-[#9AABFF]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs font-bold text-slate-800 transition-colors hover:border-[#5271FF] hover:text-[#4361EE] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#5271FF] dark:hover:text-[#9AABFF]"
             >
               <span>Open Email Studio</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
