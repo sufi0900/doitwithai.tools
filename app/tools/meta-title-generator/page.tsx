@@ -14,7 +14,7 @@ const ogUrl = `https://doitwithai.tools/api/og?${new URLSearchParams({
 export const metadata: Metadata = {
   title: "Free AI Meta Title Generator with Search and Clarity Checks",
   description:
-    "Generate and compare meta title candidates across search relevance, reader clarity, and structure using live pixel checks and SERP previews.",
+    "Free no-login AI meta title generator with live pixel checks and SERP previews. Compare 25 title options for blog, SaaS, and ecommerce pages in seconds.",
   keywords: [
     "meta title generator",
     "AI meta title generator",
@@ -22,6 +22,8 @@ export const metadata: Metadata = {
     "title tag generator",
     "SERP title preview",
     "meta title pixel checker",
+    "automate product descriptions and meta titles with ai",
+    "ecommerce meta title generator",
   ],
   authors: [{ name: "Sufian Mustafa", url: "https://sufianmustafa.com" }],
   creator: "Sufian Mustafa",
@@ -96,6 +98,12 @@ const faqs = [
     question: "Should I publish an AI-generated title without editing it?",
     answer:
       "Treat every generated title as an editorial candidate. Confirm that it accurately matches your visible H1, brand voice, actual page evidence, audience, and search intent before publishing.",
+  },
+  {
+    question:
+      "How can I automate product descriptions and meta titles using AI?",
+    answer:
+      "Start with a structured product CSV (SKU, product name, key specs, variant, and primary keyword) and use a repeatable prompt template to draft unique product descriptions and 45–58 character meta titles in batches via ChatGPT, Claude, or a Shopify/WooCommerce workflow. Validate pixel width (under ~580px) with this Meta Title Generator so key product specs are not truncated, and review top-revenue SKUs by hand before bulk-importing.",
   },
 ];
 
@@ -484,8 +492,8 @@ export default function MetaTitleGeneratorPage() {
                 "Spot high-impression, low-CTR URLs in Search Console and systematically test sharper title tags without losing rankings.",
               image: "/images/articles/check-google-keyword-rankings.jpg",
               author: "Sufian Mustafa",
-              href: "/guides",
-              cta: "Read Ranking & CTR Guides",
+              href: "/ai-seo/check-google-keyword-rankings",
+              cta: "Read Ranking Check Guide",
             },
             {
               category: "AI Tool Reviews · 6 Min Read",
