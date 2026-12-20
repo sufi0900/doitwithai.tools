@@ -548,3 +548,209 @@ export const COPILOT_PRESETS: CopilotPromptPreset[] = [
     actionTab: "writer",
   },
 ];
+
+// ─── Phase 3: SEO Workbenches (On-Page, Technical & Off-Page) ─────────────────
+
+export interface OnPageHeadingNode {
+  id: string;
+  tag: "H1" | "H2" | "H3";
+  text: string;
+  wordCount: number;
+  hasDirectAnswer: boolean;
+  linkedIssueId?: string;
+}
+
+export const ONPAGE_HEADING_TREE: OnPageHeadingNode[] = [
+  {
+    id: "oh-1",
+    tag: "H1",
+    text: "How to Build Topical Authority for Google & AI Overviews",
+    wordCount: 9,
+    hasDirectAnswer: true,
+  },
+  {
+    id: "oh-2",
+    tag: "H2",
+    text: "Why Disconnected AI Articles Fail to Build Authority",
+    wordCount: 8,
+    hasDirectAnswer: true,
+  },
+  {
+    id: "oh-3",
+    tag: "H3",
+    text: "The 4 Signals AI Overviews & Google E-E-A-T Reward",
+    wordCount: 9,
+    hasDirectAnswer: true,
+  },
+  {
+    id: "oh-4",
+    tag: "H2",
+    text: "How to Turn Striking-Distance GSC Queries Into Pillar Wins",
+    wordCount: 9,
+    hasDirectAnswer: false,
+    linkedIssueId: "op-2",
+  },
+  {
+    id: "oh-5",
+    tag: "H2",
+    text: "1-Click WordPress Publishing & Multi-Channel Repurposing",
+    wordCount: 6,
+    hasDirectAnswer: true,
+  },
+];
+
+export interface OnPageEntityCoverage {
+  entity: string;
+  status: "covered" | "partial" | "missing";
+  count: string;
+}
+
+export const ONPAGE_NLP_ENTITIES: OnPageEntityCoverage[] = [
+  { entity: "Topical authority", status: "covered", count: "4/3" },
+  { entity: "Google AI Overviews", status: "covered", count: "3/3" },
+  { entity: "Internal link graph", status: "partial", count: "1/3" },
+  { entity: "Search Console CTR", status: "covered", count: "2/2" },
+  { entity: "JSON-LD @graph", status: "partial", count: "1/2" },
+  { entity: "E-E-A-T author bio", status: "covered", count: "2/2" },
+];
+
+export interface TechnicalCrawlCheck {
+  id: string;
+  label: string;
+  path: string;
+  status: "pass" | "warn";
+  fixedByIssueId?: string;
+  passDetail: string;
+  warnDetail: string;
+}
+
+export const TECHNICAL_CRAWL_CHECKS: TechnicalCrawlCheck[] = [
+  {
+    id: "tc-1",
+    label: "XML Sitemap & Indexability",
+    path: "/sitemap.xml",
+    status: "pass",
+    passDetail: "142/142 canonical URLs valid · HTTP 200",
+    warnDetail: "142/142 canonical URLs valid · HTTP 200",
+  },
+  {
+    id: "tc-2",
+    label: "Robots.txt & AI Crawler Access",
+    path: "/robots.txt",
+    status: "pass",
+    passDetail: "Googlebot, OAI-SearchBot & PerplexityBot allowed",
+    warnDetail: "Googlebot, OAI-SearchBot & PerplexityBot allowed",
+  },
+  {
+    id: "tc-3",
+    label: "Canonical Tag Consistency",
+    path: "/guides/* (2 URLs)",
+    status: "warn",
+    fixedByIssueId: "tech-3",
+    passDetail: "All canonical headers normalized (no trailing-slash dupes)",
+    warnDetail: "2 guide pages point to trailing-slash duplicates",
+  },
+  {
+    id: "tc-4",
+    label: "JSON-LD Structured Data",
+    path: "@graph Entities",
+    status: "warn",
+    fixedByIssueId: "tech-1",
+    passDetail: "Unified @graph linking Organization, Article & FAQPage",
+    warnDetail: "FAQPage & SoftwareApplication not linked via @id",
+  },
+];
+
+export interface OffPageProspect {
+  id: string;
+  domain: string;
+  dr: number;
+  traffic: string;
+  type: "Unlinked Mention" | "Competitor Gap";
+  pageTitle: string;
+  context: string;
+  contactRole: string;
+  pitchSubject: string;
+  pitchBody: string;
+}
+
+export const OFFPAGE_PROSPECTS: OffPageProspect[] = [
+  {
+    id: "opp-1",
+    domain: "saasgrowthweekly.io",
+    dr: 74,
+    traffic: "86K/mo",
+    type: "Unlinked Mention",
+    pageTitle: "2027 B2B Organic Growth Benchmarks",
+    context: "Cited your Page-2 striking-distance study in section 3 without a source hyperlink.",
+    contactRole: "Managing Editor",
+    pitchSubject: "Quick source link for your 2027 Organic Growth Benchmarks piece",
+    pitchBody:
+      "Hi team — loved your breakdown on Page-2 striking-distance keywords in the 2027 Organic Growth Benchmarks issue. I noticed you cited our study from {{domain}} in section 3 without a live link. Would you mind adding the direct source URL so readers can inspect the full dataset?",
+  },
+  {
+    id: "opp-2",
+    domain: "searchcraft.org",
+    dr: 68,
+    traffic: "54K/mo",
+    type: "Competitor Gap",
+    pageTitle: "Best AI SEO & Content Workflows (Curated List)",
+    context: "Links to 3 competing writers but omits your all-in-one Studio & free SEO tool suite.",
+    contactRole: "Editorial Lead",
+    pitchSubject: "Addition idea for your Curated AI SEO Workflows guide",
+    pitchBody:
+      "Hi there — your curated AI SEO workflows guide is a go-to resource for lean marketing teams. Since you already cover single-purpose writers, {{domain}} might be a helpful addition: it connects Search Console, sitemap internal linking, and 100+ free browser SEO tools in one workspace. Happy to share a quick walkthrough if helpful.",
+  },
+  {
+    id: "opp-3",
+    domain: "martechradar.com",
+    dr: 71,
+    traffic: "112K/mo",
+    type: "Unlinked Mention",
+    pageTitle: "How Lean Teams Win Google AI Overviews",
+    context: "Quoted your 40-word direct-answer H2 framework by brand name without linking.",
+    contactRole: "Content Director",
+    pitchSubject: "Thanks for quoting our AI Overviews framework!",
+    pitchBody:
+      "Hi — thanks for referencing our 40-word direct-answer framework in your AI Overviews article. If you're open to it, linking the brand mention back to {{domain}}/guides/topical-authority would give your readers the interactive checklist and schema examples behind the data.",
+  },
+  {
+    id: "opp-4",
+    domain: "productleddigest.co",
+    dr: 63,
+    traffic: "38K/mo",
+    type: "Competitor Gap",
+    pageTitle: "Free Technical SEO & Schema Tools for Founders",
+    context: "Features 2 rival checkers; strong fit for your free JSON-LD & Core Web Vitals tools.",
+    contactRole: "Founder & Editor",
+    pitchSubject: "Free JSON-LD @graph & CWV toolkit for your founder resource page",
+    pitchBody:
+      "Hey — saw your founder resource list of free technical SEO tools. We maintain a zero-login JSON-LD @graph builder and Core Web Vitals diagnostic suite at {{domain}} that founders use alongside Search Console. Thought it could be a genuinely useful free addition for your readers.",
+  },
+  {
+    id: "opp-5",
+    domain: "indieops.dev",
+    dr: 58,
+    traffic: "29K/mo",
+    type: "Unlinked Mention",
+    pageTitle: "Automating WordPress Publishing Without Generic AI Fluff",
+    context: "Mentioned your Gutenberg block publisher in the workflow comparison table.",
+    contactRole: "Newsletter Author",
+    pitchSubject: "Quick link addition for your WordPress publishing comparison",
+    pitchBody:
+      "Hi — appreciate you including {{domain}} in your WordPress Gutenberg publishing comparison! I noticed our row is plain text while the others link out—would you mind adding a direct link to {{domain}} so readers can test the sandbox directly?",
+  },
+  {
+    id: "opp-6",
+    domain: "seobenchmarks.net",
+    dr: 66,
+    traffic: "47K/mo",
+    type: "Competitor Gap",
+    pageTitle: "Top E-E-A-T Content Audit Checklists",
+    context: "Links to 3 enterprise platforms; missing a lightweight Studio option for small teams.",
+    contactRole: "Research Editor",
+    pitchSubject: "E-E-A-T audit checklist resource for your 2027 roundup",
+    pitchBody:
+      "Hi — your E-E-A-T checklist roundup covers the enterprise suites well. For readers on smaller teams, we published an interactive E-E-A-T & NLP content audit checklist on {{domain}} with live Search Console scoring. Happy to send the exact anchor and summary if you'd like to include it.",
+  },
+];
