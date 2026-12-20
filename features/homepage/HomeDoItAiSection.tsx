@@ -132,12 +132,12 @@ export default function HomeDoItAiSection() {
               id="do-it-ai-title"
               className="mt-5 max-w-2xl text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl lg:text-[36px] lg:leading-[1.18] dark:text-white"
             >
-              Chat with Do It AI — what would you like to rank or build?
+              Meet DoIt AI — your site-connected Studio Copilot
             </h2>
 
             <p className="mt-2.5 max-w-xl text-sm text-slate-600 sm:text-base dark:text-slate-400">
-              Pick a starter prompt below to load it into the box, or type your
-              own question to jump straight into the live chat.
+              Built right into your Studio workspace—pick a starter prompt below
+              or ask anything about your SEO, content plan, or site audits.
             </p>
 
             {/* Centered Click-to-Fill Starter Prompts */}

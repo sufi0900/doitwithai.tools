@@ -1,16 +1,12 @@
 import { SITE_PROFILE_FACTS } from "@/features/site-assistant/config";
 import { resolveR2AssetUrl } from "@/lib/asset-url";
-import { articlePath } from "./article-path";
 import { homepage } from "./content";
+import { HOMEPAGE_FAQS } from "./HomeStudioConversionSections";
 import { tools, toolPath } from "@/features/tool-catalog/catalog";
-import type { HomeArticle, HomeResource } from "./data";
 
 const origin = "https://doitwithai.tools";
 
-export function homepageSchema(
-  articles: HomeArticle[],
-  resources: HomeResource[],
-) {
+export function homepageSchema() {
   const organization = `${origin}/#organization`;
   const person = `${origin}/author/sufian-mustafa#person`;
   const website = `${origin}/#website`;
@@ -19,6 +15,7 @@ export function homepageSchema(
   const heroImage = `${origin}/#hero-image`;
   const heroVideo = `${origin}/#hero-video`;
   const studioApp = `${origin}/studio#app`;
+  const faqPage = `${origin}/#faq`;
 
   const heroPosterUrl = resolveR2AssetUrl("/images/hero/studio-showcase-poster.webp");
   const heroVideoMp4Url = resolveR2AssetUrl("/images/hero/studio-showcase.mp4");
@@ -217,6 +214,18 @@ export function homepageSchema(
         publisher: { "@id": organization },
       },
       {
+        "@type": "FAQPage",
+        "@id": faqPage,
+        mainEntity: HOMEPAGE_FAQS.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.answer,
+          },
+        })),
+      },
+      {
         "@type": "BreadcrumbList",
         "@id": breadcrumb,
         itemListElement: [
@@ -249,9 +258,8 @@ export function homepageSchema(
         },
         mainEntity: { "@id": studioApp },
         hasPart: [
+          { "@id": faqPage },
           { "@id": `${origin}/#featured-tools` },
-          ...(articles.length ? [{ "@id": `${origin}/#learning` }] : []),
-          ...(resources.length ? [{ "@id": `${origin}/#resources` }] : []),
         ],
       },
       {
@@ -265,38 +273,6 @@ export function homepageSchema(
           url: `${origin}${toolPath(t!.slug)}`,
         })),
       },
-      ...(articles.length
-        ? [
-            {
-              "@type": "ItemList",
-              "@id": `${origin}/#learning`,
-              name: "SEO and content guides",
-              itemListElement: articles.map((a, i) => ({
-                "@type": "ListItem",
-                position: i + 1,
-                name: a.title,
-                url: `${origin}${articlePath(a)}`,
-              })),
-            },
-          ]
-        : []),
-      ...(resources.length
-        ? [
-            {
-              "@type": "ItemList",
-              "@id": `${origin}/#resources`,
-              name: "Free AI and SEO resources",
-              itemListElement: resources.map((r, i) => ({
-                "@type": "ListItem",
-                position: i + 1,
-                name: r.title,
-                url: r.href?.startsWith("http")
-                  ? r.href
-                  : `${origin}${r.href || "/free-ai-resources"}`,
-              })),
-            },
-          ]
-        : []),
     ],
   };
 }

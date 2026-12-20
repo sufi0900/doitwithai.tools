@@ -1,6 +1,5 @@
 import HomePageCode from "./HomePageCode";
 import { homepage } from "@/features/homepage/content";
-import { getHomepageData } from "@/features/homepage/data";
 import { homepageSchema } from "@/features/homepage/schema";
 
 const origin = "https://doitwithai.tools";
@@ -84,11 +83,8 @@ export const metadata = {
   },
 };
 
-export default async function Page() {
-  const data = await getHomepageData();
-  const schema = JSON.stringify(
-    homepageSchema(data.articles, data.resources),
-  ).replace(/</g, "\\u003c");
+export default function Page() {
+  const schema = JSON.stringify(homepageSchema()).replace(/</g, "\\u003c");
   return (
     <>
       <script
@@ -96,7 +92,7 @@ export default async function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: schema }}
       />
-      <HomePageCode initialServerData={data} />
+      <HomePageCode />
     </>
   );
 }

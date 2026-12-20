@@ -2,8 +2,14 @@ import "../components/Hero/critical-hero.css";
 import "@/features/homepage/homepage.css";
 import dynamic from "next/dynamic";
 import Hero from "@/components/Hero";
-import { getPromptShowcaseSummary } from "@/features/prompts/prompt-showcase-data";
 
+const HomeHowStudioWorks = dynamic(
+  () =>
+    import("@/features/homepage/HomeStudioConversionSections").then(
+      (mod) => mod.HomeHowStudioWorks,
+    ),
+  { ssr: true },
+);
 const HomeVisualShowcaseBand = dynamic(
   () => import("@/features/homepage/HomeVisualShowcaseBand"),
   { ssr: true },
@@ -12,32 +18,30 @@ const HomeDoItAiSection = dynamic(
   () => import("@/features/homepage/HomeDoItAiSection"),
   { ssr: true },
 );
-const EcosystemMarquee = dynamic(
-  () => import("@/components/EcosystemMarquee"),
-  { ssr: true },
-);
-const HomeTools = dynamic(() => import("@/features/tool-catalog/HomeTools"), {
-  ssr: true,
-});
-const HomeJourney = dynamic(() => import("@/features/homepage/HomeJourney"), {
-  ssr: true,
-});
-const HomeLearning = dynamic(
+const HomeStudioComparison = dynamic(
   () =>
-    import("@/features/homepage/HomeSections").then((mod) => mod.HomeLearning),
+    import("@/features/homepage/HomeStudioConversionSections").then(
+      (mod) => mod.HomeStudioComparison,
+    ),
   { ssr: true },
 );
-const HomePromptsSection = dynamic(
-  () => import("@/features/homepage/HomePromptsSection"),
-  { ssr: true },
-);
-const HomeResources = dynamic(
-  () => import("@/features/homepage/HomeResources"),
+const HomePricingPreview = dynamic(
+  () =>
+    import("@/features/homepage/HomeStudioConversionSections").then(
+      (mod) => mod.HomePricingPreview,
+    ),
   { ssr: true },
 );
 const HomeFounder = dynamic(
   () =>
     import("@/features/homepage/HomeSections").then((mod) => mod.HomeFounder),
+  { ssr: true },
+);
+const HomeStudioFaq = dynamic(
+  () =>
+    import("@/features/homepage/HomeStudioConversionSections").then(
+      (mod) => mod.HomeStudioFaq,
+    ),
   { ssr: true },
 );
 const HomeNewsletter = dynamic(
@@ -58,43 +62,30 @@ const belowFoldStyle = (heightPx) => ({
   containIntrinsicSize: `auto ${heightPx}px`,
 });
 
-export default function HomePage({ initialServerData }) {
-  const { articles = [], resources = [] } = initialServerData || {};
-  const promptSummary = getPromptShowcaseSummary("homepage");
+export default function HomePage() {
   return (
     <div className="w-full max-w-full overflow-x-clip">
       <Hero />
+      <div style={belowFoldStyle(380)}>
+        <HomeHowStudioWorks />
+      </div>
       <div style={belowFoldStyle(760)}>
         <HomeVisualShowcaseBand />
       </div>
-      <div style={belowFoldStyle(640)}>
+      <div style={belowFoldStyle(600)}>
         <HomeDoItAiSection />
       </div>
-      <div
-        style={belowFoldStyle(220)}
-        className="border-b border-slate-200/80 bg-[#f4f7fc] py-10 dark:border-slate-800/80 dark:bg-[#0B1221]"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <EcosystemMarquee heading="One Unified Ecosystem — Click Any Pillar to Explore" />
-        </div>
-      </div>
-      <div style={belowFoldStyle(780)}>
-        <HomeTools />
-      </div>
-      <div style={belowFoldStyle(680)}>
-        <HomeJourney articles={articles} resources={resources} />
+      <div style={belowFoldStyle(560)}>
+        <HomeStudioComparison />
       </div>
       <div style={belowFoldStyle(640)}>
-        <HomeLearning articles={articles} />
-      </div>
-      <div style={belowFoldStyle(620)}>
-        <HomePromptsSection summary={promptSummary} />
-      </div>
-      <div style={belowFoldStyle(620)}>
-        <HomeResources resources={resources} />
+        <HomePricingPreview />
       </div>
       <div style={belowFoldStyle(520)}>
         <HomeFounder />
+      </div>
+      <div style={belowFoldStyle(560)}>
+        <HomeStudioFaq />
       </div>
       <div style={belowFoldStyle(520)}>
         <HomeNewsletter />
