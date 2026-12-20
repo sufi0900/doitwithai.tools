@@ -11,28 +11,24 @@ import {
 import {
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
   Code2,
+  Compass,
+  FileSearch,
   FileText,
-  Fingerprint,
-  FolderTree,
-  GitBranch,
   Globe,
   Image as ImageIcon,
-  Layers,
   Link2,
   Mail,
+  Network,
   Pause,
+  PenTool,
   Play,
-  Quote,
+  ScanSearch,
   Search,
   Send,
-  Share2,
-  Sparkles,
-  Target,
+  SlidersHorizontal,
   UploadCloud,
-  Users,
-  Video,
-  Wrench,
 } from "lucide-react";
 
 type BeatIndex = 0 | 1 | 2 | 3;
@@ -43,8 +39,10 @@ interface BeatConfig {
   pillarTitle: string;
   pillarDetail: string;
   durationMs: number;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }
+
+const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const BEATS: BeatConfig[] = [
   {
@@ -69,7 +67,7 @@ const BEATS: BeatConfig[] = [
     pillarTitle: "Authority Layer",
     pillarDetail: "Operator proof, primary citations, visuals & JSON-LD schema",
     durationMs: 7400,
-    icon: Sparkles,
+    icon: PenTool,
   },
   {
     step: "04",
@@ -82,24 +80,24 @@ const BEATS: BeatConfig[] = [
 ];
 
 const SITE_METRICS = [
-  { label: "Sitemap URLs", value: "42", icon: FolderTree },
-  { label: "Topic Clusters", value: "18", icon: Layers },
-  { label: "Author Profiles", value: "3", icon: Users },
+  { label: "Sitemap URLs", value: "42" },
+  { label: "Topic Clusters", value: "18" },
+  { label: "Author Profiles", value: "3" },
 ];
 
 const BRAND_TRAITS = [
   {
-    icon: Fingerprint,
+    icon: SlidersHorizontal,
     label: "Editorial voice",
     value: "Direct, operator-first B2B SaaS engineering tone",
   },
   {
-    icon: FolderTree,
+    icon: Network,
     label: "Internal link graph",
     value: "42 live pages indexed for contextual anchor insertion",
   },
   {
-    icon: Users,
+    icon: Compass,
     label: "Target reader & entities",
     value: "SaaS founders, technical SEOs & growth teams",
   },
@@ -137,105 +135,128 @@ const KEYWORD_OPPORTUNITIES = [
 ];
 
 const AUDIT_METRICS = [
-  { label: "Missing SERP subtopics", value: "6 gaps", icon: Target },
-  { label: "On-page & schema fixes", value: "3 issues", icon: Wrench },
-  { label: "URL cannibalization", value: "0 conflicts", icon: GitBranch },
+  { label: "Missing SERP subtopics", value: "6 gaps", icon: BarChart3 },
+  { label: "On-page & schema fixes", value: "3 issues", icon: FileSearch },
+  { label: "URL cannibalization", value: "0 conflicts", icon: ScanSearch },
 ];
 
-const DISTRIBUTION_CHANNELS = [
+type ChannelBrandId = "linkedin" | "x" | "email" | "youtube";
+
+const DISTRIBUTION_CHANNELS: {
+  id: ChannelBrandId;
+  name: string;
+  detail: string;
+  meta: string;
+  iconBg: string;
+}[] = [
   {
+    id: "linkedin",
     name: "LinkedIn Carousel",
     detail: "Slide-by-slide breakdown in your founder voice",
     meta: "7 slides",
-    icon: Layers,
     iconBg: "bg-[#0A66C2] text-white",
   },
   {
+    id: "x",
     name: "X Thread",
     detail: "Punchy operator takeaways with data hook",
     meta: "6 posts",
-    icon: Share2,
     iconBg: "bg-slate-900 text-white dark:bg-slate-700",
   },
   {
+    id: "email",
     name: "Newsletter Issue",
     detail: "Scannable digest with direct article link",
     meta: "1 email",
-    icon: Mail,
     iconBg: "bg-emerald-600 text-white",
   },
   {
+    id: "youtube",
     name: "YouTube Short",
     detail: "Hook-first vertical script with visual cues",
     meta: "45s script",
-    icon: Video,
-    iconBg: "bg-rose-600 text-white",
+    iconBg: "bg-[#FF0000] text-white",
   },
 ];
 
+function ChannelBrandIcon({ id, className = "h-4 w-4" }: { id: ChannelBrandId; className?: string }) {
+  switch (id) {
+    case "linkedin":
+      return (
+        <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+        </svg>
+      );
+    case "x":
+      return (
+        <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" />
+        </svg>
+      );
+    case "youtube":
+      return (
+        <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+        </svg>
+      );
+    case "email":
+      return <Mail className={className} strokeWidth={1.85} aria-hidden="true" />;
+  }
+}
+
 function SyncSiteStage({ reduced }: { reduced: boolean }) {
-  const [synced, setSynced] = useState(reduced);
-
-  useEffect(() => {
-    if (reduced) {
-      setSynced(true);
-      return;
-    }
-    setSynced(false);
-    const t = window.setTimeout(() => setSynced(true), 950);
-    return () => window.clearTimeout(t);
-  }, [reduced]);
-
   return (
     <div className="flex flex-col gap-4">
-      {/* Connected Domain Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/90 px-4 py-3.5 dark:border-slate-800 dark:bg-[#0D162B]">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#5271FF]/15 text-[#4361EE] dark:text-[#93B4FF]">
-            <Globe className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Connected domain &amp; Search Console
-            </p>
-            <p className="font-mono text-sm font-bold text-slate-900 dark:text-white">
-              https://acmecloud.io
-            </p>
+      {/* Connected Domain Header with Smooth GPU Scan Bar */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/90 px-4 py-3.5 dark:border-slate-800 dark:bg-[#0D162B]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#5271FF]/15 text-[#4361EE] dark:text-[#93B4FF]">
+              <Globe className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Connected domain &amp; Search Console
+              </p>
+              <p className="font-mono text-sm font-bold text-slate-900 dark:text-white">
+                https://acmecloud.io
+              </p>
+            </div>
           </div>
+
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span className="h-2 w-2 rounded-full bg-[#5271FF]" />
+            Profile active
+          </span>
         </div>
 
-        <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-          <span
-            className={`h-2 w-2 rounded-full ${
-              synced ? "bg-[#5271FF]" : "animate-pulse bg-amber-500"
-            }`}
+        {!reduced && (
+          <motion.span
+            aria-hidden="true"
+            initial={{ x: "-100%" }}
+            animate={{ x: "100%" }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] w-1/2 bg-gradient-to-r from-transparent via-[#5271FF] to-transparent"
           />
-          {synced ? "Profile active" : "Reading sitemap..."}
-        </span>
+        )}
       </div>
 
-      {/* Compact 3-Column Site Memory Metrics */}
+      {/* Compact 3-Column Site Memory Metrics (Immediate 60fps Stagger) */}
       <div className="grid grid-cols-3 gap-3">
-        {SITE_METRICS.map((m, idx) => {
-          const Icon = m.icon;
-          return (
-            <motion.div
-              key={m.label}
-              initial={reduced ? false : { opacity: 0, y: 6 }}
-              animate={synced ? { opacity: 1, y: 0 } : { opacity: 0.45, y: 3 }}
-              transition={{ duration: 0.3, delay: reduced ? 0 : idx * 0.08 }}
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-3 dark:border-slate-800 dark:bg-[#0E1629]"
-            >
-              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-                <span className="text-xs font-medium">{m.label}</span>
-                <Icon className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
-              </div>
-              <p className="mt-1.5 font-mono text-xl font-extrabold text-slate-900 dark:text-white">
-                {m.value}
-              </p>
-            </motion.div>
-          );
-        })}
+        {SITE_METRICS.map((m, idx) => (
+          <motion.div
+            key={m.label}
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, delay: reduced ? 0 : idx * 0.06, ease: EASE_SMOOTH }}
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-3 dark:border-slate-800 dark:bg-[#0E1629]"
+          >
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{m.label}</p>
+            <p className="mt-1 font-mono text-xl font-extrabold text-slate-900 dark:text-white">
+              {m.value}
+            </p>
+          </motion.div>
+        ))}
       </div>
 
       {/* Extracted Brand Memory Details */}
@@ -245,13 +266,17 @@ function SyncSiteStage({ reduced }: { reduced: boolean }) {
           return (
             <motion.div
               key={trait.label}
-              initial={reduced ? false : { opacity: 0, x: -6 }}
-              animate={synced ? { opacity: 1, x: 0 } : { opacity: 0.4, x: -3 }}
-              transition={{ duration: 0.3, delay: reduced ? 0 : idx * 0.1 }}
+              initial={reduced ? false : { opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{
+                duration: 0.28,
+                delay: reduced ? 0 : 0.1 + idx * 0.06,
+                ease: EASE_SMOOTH,
+              }}
               className="flex items-start gap-3 px-4 py-3"
             >
               <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-[#4361EE] dark:border-slate-700 dark:bg-[#0B1224] dark:text-[#93B4FF]">
-                <Icon className="h-4 w-4" aria-hidden="true" />
+                <Icon className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <p className="text-[13px] font-bold text-slate-900 dark:text-white">
@@ -268,7 +293,8 @@ function SyncSiteStage({ reduced }: { reduced: boolean }) {
 
       {/* Shared Across Studio Strip */}
       <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-        Shared automatically with <strong className="text-slate-700 dark:text-slate-200">AI Writer</strong>,{" "}
+        Shared automatically with{" "}
+        <strong className="text-slate-700 dark:text-slate-200">AI Writer</strong>,{" "}
         <strong className="text-slate-700 dark:text-slate-200">SEO Workbenches</strong>,{" "}
         <strong className="text-slate-700 dark:text-slate-200">Social Hub</strong>, and{" "}
         <strong className="text-slate-700 dark:text-slate-200">Studio Copilot</strong>.
@@ -278,39 +304,30 @@ function SyncSiteStage({ reduced }: { reduced: boolean }) {
 }
 
 function FindGapsAndAuditStage({ reduced }: { reduced: boolean }) {
-  const [locked, setLocked] = useState(reduced);
-
-  useEffect(() => {
-    if (reduced) {
-      setLocked(true);
-      return;
-    }
-    setLocked(false);
-    const t = window.setTimeout(() => setLocked(true), 950);
-    return () => window.clearTimeout(t);
-  }, [reduced]);
-
   return (
     <div className="flex flex-col gap-4">
-      {/* 3 Audit & SERP Discovery Tiles */}
+      {/* 3 Audit & SERP Discovery Tiles (Unified Icon Style, Immediate 60fps Stagger) */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {AUDIT_METRICS.map((item) => {
+        {AUDIT_METRICS.map((item, idx) => {
           const Icon = item.icon;
           return (
-            <div
+            <motion.div
               key={item.label}
-              className="rounded-xl border border-slate-200 bg-slate-50/90 px-3.5 py-3 dark:border-slate-800 dark:bg-[#0D162B]"
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.26, delay: reduced ? 0 : idx * 0.05, ease: EASE_SMOOTH }}
+              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/90 px-3.5 py-3 dark:border-slate-800 dark:bg-[#0D162B]"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#5271FF]/15 text-[#4361EE] dark:text-[#93B4FF]">
+                <Icon className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
                   {item.label}
-                </span>
-                <Icon className="h-3.5 w-3.5 shrink-0 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
+                </p>
+                <p className="text-sm font-bold text-slate-900 dark:text-white">{item.value}</p>
               </div>
-              <p className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white">
-                {item.value}
-              </p>
-            </div>
+            </motion.div>
           );
         })}
       </div>
@@ -324,33 +341,35 @@ function FindGapsAndAuditStage({ reduced }: { reduced: boolean }) {
         </div>
 
         <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
-          {KEYWORD_OPPORTUNITIES.map((kw) => {
-            const isHighlighted = kw.selected && locked;
-            return (
-              <div
-                key={kw.term}
-                className={`grid grid-cols-12 items-center border-l-2 px-4 py-3 text-[13px] transition-colors ${
-                  isHighlighted
-                    ? "border-l-[#5271FF] bg-[#5271FF]/10 dark:bg-[#5271FF]/15"
-                    : "border-l-transparent bg-transparent"
-                }`}
-              >
-                <div className="col-span-6 pr-2">
-                  <p className="truncate font-semibold text-slate-900 dark:text-white">
-                    {kw.term}
-                  </p>
-                </div>
-                <div className="col-span-3">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                    {kw.intent}
-                  </span>
-                </div>
-                <div className="col-span-3 text-right font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  {kw.vol} · KD {kw.kd}
-                </div>
+          {KEYWORD_OPPORTUNITIES.map((kw, idx) => (
+            <motion.div
+              key={kw.term}
+              initial={reduced ? false : { opacity: 0, x: -6 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{
+                duration: 0.25,
+                delay: reduced ? 0 : 0.08 + idx * 0.05,
+                ease: EASE_SMOOTH,
+              }}
+              className={`grid grid-cols-12 items-center border-l-2 px-4 py-3 text-[13px] ${
+                kw.selected
+                  ? "border-l-[#5271FF] bg-[#5271FF]/10 dark:bg-[#5271FF]/15"
+                  : "border-l-transparent bg-transparent"
+              }`}
+            >
+              <div className="col-span-6 pr-2">
+                <p className="truncate font-semibold text-slate-900 dark:text-white">{kw.term}</p>
               </div>
-            );
-          })}
+              <div className="col-span-3">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  {kw.intent}
+                </span>
+              </div>
+              <div className="col-span-3 text-right font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {kw.vol} · KD {kw.kd}
+              </div>
+            </motion.div>
+          ))}
         </div>
       </div>
 
@@ -359,7 +378,7 @@ function FindGapsAndAuditStage({ reduced }: { reduced: boolean }) {
         <span>Selected brief &amp; 4 internal link targets queued into the Writer</span>
         <span className="inline-flex items-center gap-1 font-semibold text-[#4361EE] dark:text-[#93B4FF]">
           Live Google SERP
-          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.85} aria-hidden="true" />
         </span>
       </div>
     </div>
@@ -367,135 +386,132 @@ function FindGapsAndAuditStage({ reduced }: { reduced: boolean }) {
 }
 
 function CreateAuthorityContentStage({ reduced }: { reduced: boolean }) {
-  const [ready, setReady] = useState(reduced);
-
-  useEffect(() => {
-    if (reduced) {
-      setReady(true);
-      return;
-    }
-    setReady(false);
-    const t = window.setTimeout(() => setReady(true), 850);
-    return () => window.clearTimeout(t);
-  }, [reduced]);
-
   return (
-    <div className="flex flex-col gap-4">
-      {/* Compact First-Hand Proof Callout (Editorial Left-Border Quote, No Generic Checkmarks) */}
-      <div className="rounded-xl border border-slate-200 border-l-4 border-l-[#5271FF] bg-slate-50/90 px-4 py-3 dark:border-slate-800 dark:border-l-[#5271FF] dark:bg-[#0D162B]">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
-            <Quote className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
-            First-hand insight woven into the draft
-          </span>
-          <span className="font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            Operator note
-          </span>
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1528]">
+      {/* Authentic Editorial Document Top Chrome */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/90 px-4 py-2.5 dark:border-slate-800 dark:bg-[#0B1222]">
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+          <FileText className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" strokeWidth={1.85} aria-hidden="true" />
+          <span className="font-mono text-[11.5px]">technical-seo-audit-saas.mdx</span>
         </div>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
-          &ldquo;Across 18 SaaS audits, blocking faceted URLs cut wasted Googlebot hits by 41% in
-          28 days.&rdquo;
-        </p>
+        <div className="flex items-center gap-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1.5 text-[#4361EE] dark:text-[#93B4FF]">
+            <span className={`h-1.5 w-1.5 rounded-full bg-[#5271FF] ${reduced ? "" : "animate-pulse"}`} />
+            Drafting in Brand Voice
+          </span>
+          <span className="font-mono">2,420 words</span>
+        </div>
       </div>
 
-      {/* Rich Editorial Draft & Visual Preview Card */}
-      <motion.div
-        initial={reduced ? false : { opacity: 0.6, y: 6 }}
-        animate={ready ? { opacity: 1, y: 0 } : { opacity: 0.7, y: 3 }}
-        transition={{ duration: 0.3 }}
-        className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0E1629]"
-      >
-        <div className="p-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-            {/* 1200x630 Cover Thumbnail */}
-            <div className="relative flex h-24 w-full shrink-0 flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#1E3A8A] via-[#3B5BDB] to-[#0F766E] p-3 text-white sm:w-36">
-              <span className="inline-flex w-fit items-center gap-1 rounded bg-slate-950/40 px-1.5 py-0.5 font-mono text-[10px] font-semibold">
-                <ImageIcon className="h-3 w-3" aria-hidden="true" />
-                1200×630
-              </span>
-              <div>
-                <p className="text-[11px] font-bold leading-tight">SaaS Technical SEO</p>
-                <p className="text-[10px] text-white/80">Discover cover</p>
-              </div>
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <h3 className="text-[15px] font-extrabold leading-snug text-slate-900 dark:text-white">
-                Technical SEO Audit Checklist for SaaS Teams (2026)
-              </h3>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-                Start with crawl-budget diagnostics on faceted URLs, validate canonical chains, and
-                connect{" "}
-                <span className="font-semibold text-[#4361EE] underline decoration-[#5271FF]/40 underline-offset-2 dark:text-[#93B4FF]">
-                  log file analysis
-                </span>{" "}
-                before scaling programmatic pages.
-              </p>
-            </div>
+      {/* Single Cohesive Article Canvas with Smooth 60fps Progressive Writing Reveal */}
+      <article className="space-y-4 px-5 py-5 sm:px-6">
+        {/* H1 Headline + Author Byline */}
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: EASE_SMOOTH }}
+        >
+          <h3 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
+            Technical SEO Audit Checklist for SaaS Teams
+          </h3>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-semibold text-slate-700 dark:text-slate-200">
+              Alex Rivera · Technical SEO Lead
+            </span>
+            <span>·</span>
+            <span>8 min read</span>
+            <span>·</span>
+            <span>45-word GEO direct answer</span>
           </div>
+        </motion.div>
 
-          {/* Structured Sections Inside the Draft */}
-          <div className="mt-4 grid grid-cols-1 gap-2 border-t border-slate-200/80 pt-3.5 sm:grid-cols-3 dark:border-slate-800">
-            {[
-              { tag: "H2", text: "Crawl-budget triage" },
-              { tag: "Table", text: "18-site audit metrics" },
-              { tag: "Schema", text: "Article + FAQ JSON-LD" },
-            ].map((block) => (
-              <div
-                key={block.text}
-                className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 text-xs dark:bg-[#0B1224]"
-              >
-                <span className="rounded bg-[#5271FF]/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#4361EE] dark:text-[#93B4FF]">
-                  {block.tag}
-                </span>
-                <span className="truncate font-medium text-slate-700 dark:text-slate-200">
-                  {block.text}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* Lead Paragraph with Contextual Internal Link */}
+        <motion.p
+          initial={reduced ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: reduced ? 0 : 0.14, ease: EASE_SMOOTH }}
+          className="text-[13.5px] leading-relaxed text-slate-700 dark:text-slate-300"
+        >
+          High-growth SaaS sites rarely lose organic traffic from missing keywords—they lose it
+          when faceted parameters dilute crawl budget. Start every quarterly audit by reviewing
+          server{" "}
+          <span className="font-semibold text-[#4361EE] underline decoration-[#5271FF]/45 underline-offset-2 dark:text-[#93B4FF]">
+            log file analysis
+          </span>{" "}
+          alongside canonical chains before scaling programmatic landing pages.
+        </motion.p>
 
-        {/* Clean Metadata Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/90 px-4 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-[#0D162B] dark:text-slate-300">
-          <span className="inline-flex items-center gap-1.5">
-            <Link2 className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
-            4 sitemap internal links
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <FileText className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
-            3 primary citations
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Code2 className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
-            45-word GEO answer block
-          </span>
-        </div>
-      </motion.div>
+        {/* Woven First-Hand Operator Proof Blockquote Inside the Article */}
+        <motion.blockquote
+          initial={reduced ? false : { opacity: 0, x: -6 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.3, delay: reduced ? 0 : 0.3, ease: EASE_SMOOTH }}
+          className="border-l-2 border-[#5271FF] bg-slate-50/90 py-2.5 pr-4 pl-4 dark:bg-[#111C36]/80"
+        >
+          <p className="text-[13px] italic leading-relaxed text-slate-800 dark:text-slate-200">
+            &ldquo;Across 18 B2B SaaS audits, blocking parameterized filter URLs cut wasted
+            Googlebot hits by 41% in 28 days—lifting non-brand impressions on core product
+            pages.&rdquo;
+          </p>
+        </motion.blockquote>
+
+        {/* Live H2 Section Being Drafted with Smooth Caret */}
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, delay: reduced ? 0 : 0.46, ease: EASE_SMOOTH }}
+          className="space-y-1.5"
+        >
+          <h4 className="text-[14px] font-bold text-slate-900 dark:text-white">
+            1. Audit crawl budget &amp; indexation bloat
+          </h4>
+          <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+            Compare indexed URLs in Search Console against your XML sitemap, flag duplicate
+            pagination paths, and consolidate thin comparison pages with 301 redirects
+            {!reduced && (
+              <motion.span
+                aria-hidden="true"
+                animate={{ opacity: [1, 0, 1] }}
+                transition={{ duration: 0.9, repeat: Infinity, ease: "linear" }}
+                className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-[2px] bg-[#5271FF]"
+              />
+            )}
+          </p>
+        </motion.div>
+      </article>
+
+      {/* Clean Single-Line Article Assets Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/90 px-5 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-[#0B1222] dark:text-slate-300">
+        <span className="inline-flex items-center gap-1.5">
+          <ImageIcon className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" strokeWidth={1.85} aria-hidden="true" />
+          1200×630 Discover cover
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Link2 className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" strokeWidth={1.85} aria-hidden="true" />
+          4 sitemap links · 3 citations
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Code2 className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" strokeWidth={1.85} aria-hidden="true" />
+          Article + FAQ JSON-LD
+        </span>
+      </div>
     </div>
   );
 }
 
 function PublishAndDistributeStage({ reduced }: { reduced: boolean }) {
-  const [published, setPublished] = useState(reduced);
-
-  useEffect(() => {
-    if (reduced) {
-      setPublished(true);
-      return;
-    }
-    setPublished(false);
-    const t = window.setTimeout(() => setPublished(true), 800);
-    return () => window.clearTimeout(t);
-  }, [reduced]);
-
   return (
     <div className="flex flex-col gap-4">
-      {/* 1-Click CMS Publish Row (Relevant UploadCloud Icon, No Generic Checkmark Box) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/90 px-4 py-3.5 dark:border-slate-800 dark:bg-[#0D162B]">
+      {/* 1-Click CMS Publish Row */}
+      <motion.div
+        initial={reduced ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: EASE_SMOOTH }}
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/90 px-4 py-3.5 dark:border-slate-800 dark:bg-[#0D162B]"
+      >
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#5271FF] text-white shadow-xs">
-            <UploadCloud className="h-5 w-5" aria-hidden="true" />
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#5271FF] text-white shadow-xs">
+            <UploadCloud className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
           </span>
           <div>
             <p className="text-[14px] font-bold text-slate-900 dark:text-white">
@@ -509,9 +525,9 @@ function PublishAndDistributeStage({ reduced }: { reduced: boolean }) {
         <span className="font-mono text-xs font-semibold text-[#4361EE] dark:text-[#93B4FF]">
           Schema verified
         </span>
-      </div>
+      </motion.div>
 
-      {/* Multi-Channel Brand-Voiced Repurposing Grid (No Generic Ready Pills) */}
+      {/* Multi-Channel Brand-Voiced Repurposing Grid with Official Brand Icons */}
       <div>
         <div className="mb-2.5 flex items-center justify-between">
           <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -523,37 +539,38 @@ function PublishAndDistributeStage({ reduced }: { reduced: boolean }) {
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {DISTRIBUTION_CHANNELS.map((ch, idx) => {
-            const Icon = ch.icon;
-            return (
-              <motion.div
-                key={ch.name}
-                initial={reduced ? false : { opacity: 0, y: 6 }}
-                animate={published ? { opacity: 1, y: 0 } : { opacity: 0.45, y: 3 }}
-                transition={{ duration: 0.28, delay: reduced ? 0 : idx * 0.08 }}
-                className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-[#0E1629]"
-              >
-                <div className="flex items-start gap-3">
-                  <span
-                    className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ${ch.iconBg}`}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-[13.5px] font-bold text-slate-900 dark:text-white">
-                      {ch.name}
-                    </p>
-                    <p className="mt-0.5 text-xs leading-snug text-slate-600 dark:text-slate-300">
-                      {ch.detail}
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  {ch.meta}
+          {DISTRIBUTION_CHANNELS.map((ch, idx) => (
+            <motion.div
+              key={ch.name}
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.26,
+                delay: reduced ? 0 : 0.06 + idx * 0.05,
+                ease: EASE_SMOOTH,
+              }}
+              className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-[#0E1629]"
+            >
+              <div className="flex items-start gap-3">
+                <span
+                  className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ${ch.iconBg}`}
+                >
+                  <ChannelBrandIcon id={ch.id} className="h-4 w-4" />
                 </span>
-              </motion.div>
-            );
-          })}
+                <div>
+                  <p className="text-[13.5px] font-bold text-slate-900 dark:text-white">
+                    {ch.name}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-snug text-slate-600 dark:text-slate-300">
+                    {ch.detail}
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {ch.meta}
+              </span>
+            </motion.div>
+          ))}
         </div>
       </div>
 
@@ -633,20 +650,20 @@ export default function HomeContentStudioOverview() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => handleSelectBeat(idx as BeatIndex)}
-                  className={`relative flex items-center gap-2.5 overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-all lg:flex-1 ${
+                  className={`relative flex items-center gap-2.5 overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-colors duration-150 lg:flex-1 ${
                     isActive
                       ? "border-[#5271FF] bg-white text-slate-900 shadow-xs dark:border-[#5271FF]/70 dark:bg-[#131F3A] dark:text-white"
                       : "border-transparent bg-transparent text-slate-600 hover:border-slate-200 hover:bg-white/70 hover:text-slate-900 dark:text-slate-400 dark:hover:border-slate-800 dark:hover:bg-slate-900/50 dark:hover:text-slate-200"
                   }`}
                 >
                   <span
-                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg ${
+                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${
                       isActive
                         ? "bg-[#5271FF] text-white"
                         : "bg-slate-200/80 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Icon className="h-3.5 w-3.5" strokeWidth={1.85} aria-hidden="true" />
                   </span>
                   <span className="truncate text-xs font-bold sm:text-[13px]">
                     {beat.shortLabel}
@@ -663,7 +680,7 @@ export default function HomeContentStudioOverview() {
                         ease: "linear",
                       }}
                       style={{ transformOrigin: "0% 50%" }}
-                      className="absolute inset-x-0 bottom-0 h-[2.5px] bg-[#5271FF]"
+                      className="absolute inset-x-0 bottom-0 h-[2.5px] bg-[#5271FF] will-change-transform"
                     />
                   )}
                 </button>
@@ -675,7 +692,7 @@ export default function HomeContentStudioOverview() {
             type="button"
             onClick={() => setIsPaused((p) => !p)}
             aria-label={isPaused ? "Play stage walkthrough" : "Pause stage walkthrough"}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300/90 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-[#5271FF] hover:text-[#4361EE] dark:border-slate-700 dark:bg-[#0B1224] dark:text-slate-200 dark:hover:border-[#5271FF]"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300/90 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#5271FF] hover:text-[#4361EE] dark:border-slate-700 dark:bg-[#0B1224] dark:text-slate-200 dark:hover:border-[#5271FF]"
           >
             {isPaused ? (
               <>
@@ -691,17 +708,18 @@ export default function HomeContentStudioOverview() {
           </button>
         </div>
 
-        {/* Two-Column Body: Balanced Height, Zero Empty Voids */}
+        {/* Two-Column Body: Instant 60fps Stage Transitions, Zero Artificial Delay */}
         <div className="grid grid-cols-1 items-start lg:grid-cols-12">
           {/* Left 7 Columns: Active Stage Visual */}
           <div className="border-b border-slate-200 p-5 sm:p-7 lg:col-span-7 lg:border-r lg:border-b-0 dark:border-slate-800">
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
                 key={activeBeat}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-                transition={{ duration: 0.22 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.16, ease: EASE_SMOOTH }}
+                className="will-change-transform"
               >
                 {activeBeat === 0 && <SyncSiteStage reduced={prefersReducedMotion} />}
                 {activeBeat === 1 && <FindGapsAndAuditStage reduced={prefersReducedMotion} />}
@@ -713,7 +731,7 @@ export default function HomeContentStudioOverview() {
             </AnimatePresence>
           </div>
 
-          {/* Right 5 Columns: Clean Studio Workflow Stack (Zero Pill Spam, Zero Checkmark Spam) */}
+          {/* Right 5 Columns: Clean Studio Workflow Stack */}
           <div className="flex h-full flex-col justify-between bg-slate-50/60 p-5 sm:p-7 lg:col-span-5 dark:bg-[#090F1E]/75">
             <div>
               <div className="flex items-center justify-between gap-2">
@@ -730,7 +748,7 @@ export default function HomeContentStudioOverview() {
                 distribution stay consistent.
               </p>
 
-              {/* 4 Connected Pillars with Real Icons & Left Accent Bar */}
+              {/* 4 Connected Pillars with Unified Icons & Left Accent Bar */}
               <ul className="mt-5 divide-y divide-slate-200/80 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-[#0B1224]">
                 {BEATS.map((beat, idx) => {
                   const Icon = beat.icon;
@@ -741,7 +759,7 @@ export default function HomeContentStudioOverview() {
                       <button
                         type="button"
                         onClick={() => handleSelectBeat(idx as BeatIndex)}
-                        className={`flex w-full items-start gap-3 border-l-2 px-4 py-3 text-left transition-colors ${
+                        className={`flex w-full items-start gap-3 border-l-2 px-4 py-3 text-left transition-colors duration-150 ${
                           isActive
                             ? "border-l-[#5271FF] bg-[#5271FF]/5 dark:bg-[#5271FF]/10"
                             : "border-l-transparent hover:bg-slate-50 dark:hover:bg-[#0E1629]"
@@ -754,7 +772,7 @@ export default function HomeContentStudioOverview() {
                               : "bg-slate-100 text-slate-500 dark:bg-slate-800/90 dark:text-slate-400"
                           }`}
                         >
-                          <Icon className="h-4 w-4" aria-hidden="true" />
+                          <Icon className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
@@ -792,7 +810,7 @@ export default function HomeContentStudioOverview() {
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-1">
               <Link
                 href="/studio"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#415FE8]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#415FE8]"
               >
                 <span>Open Studio Free</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
