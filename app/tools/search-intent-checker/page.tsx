@@ -5,7 +5,7 @@ import SearchIntentClient from "@/features/search-intent/Client";
 
 const pageUrl = "https://doitwithai.tools/tools/search-intent-checker";
 const description =
-  "Analyze any keyword list to identify informational, commercial, transactional, navigational, or local search intent and match each query to the right SERP page format.";
+  "Free no-login search intent checker for up to 10 keywords at once. Identify informational, commercial, transactional, or local intent and export CSV.";
 const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
   title: "Search Intent Checker",
   category: "AI SEO · Content Planning",
@@ -14,14 +14,17 @@ const image = `https://doitwithai.tools/api/og?${new URLSearchParams({
 })}`;
 
 export const metadata: Metadata = {
-  title:
-    "Free Keyword Intent Checker & Search Intent Analyzer (Instant + AI)",
+  title: "Free Search Intent Checker & AI Keyword Intent Analyzer",
   description,
   keywords: [
-    "keyword intent checker",
     "search intent checker",
+    "keyword intent checker",
     "free keyword intent tool",
     "search intent analyzer",
+    "identify search intent",
+    "how to find search intent",
+    "chatgpt search intent",
+    "informational search intent chatgpt",
     "informational vs commercial intent",
     "AI search intent checker",
   ],
@@ -93,6 +96,17 @@ const faqs = [
     question: "What should I do after checking search intent?",
     answer:
       "Confirm the live SERP format mix, choose one primary reader task, cluster closely related queries in the Keyword Clustering Tool, and build a focused brief or H1–H3 outline.",
+  },
+  {
+    question: "How do I find and identify search intent for a keyword?",
+    answer:
+      "Start by inspecting query modifiers (such as 'how to' for informational, 'best' or 'vs' for commercial, and 'pricing' or 'buy' for transactional), then check the top 5 live Google results in your target market to see which page format dominates—guides, comparison tables, product pages, or interactive tools.",
+  },
+  {
+    question:
+      "How does ChatGPT search intent analysis compare to a dedicated search intent checker?",
+    answer:
+      "You can prompt ChatGPT to classify informational, commercial, or transactional search intent, but raw prompts often over-label ambiguous queries without checking modifiers or SERP structure. Using this dedicated checker combines instant modifier detection with structured AI review and CSV export—and you can pair it with our ChatGPT Search Intent Prompt Pack when building full briefs.",
   },
 ];
 
@@ -482,8 +496,8 @@ export default function SearchIntentCheckerPage() {
                 "Spot pages stuck on Page 2 because Google shifted SERP intent—and see how to reformat them to recover.",
               image: "/images/articles/check-google-keyword-rankings.jpg",
               author: "Sufian Mustafa",
-              href: "/guides",
-              cta: "Read Ranking & SEO Guides",
+              href: "/ai-seo/check-google-keyword-rankings",
+              cta: "Read Ranking Check Guide",
             },
             {
               category: "AI Tool Reviews · 6 Min Read",
@@ -494,8 +508,8 @@ export default function SearchIntentCheckerPage() {
               image:
                 "/prompts/linkedin-personal-branding-b2b-prompts-hero-v2.webp",
               author: "Sufian Mustafa",
-              href: "/ai-tools",
-              cta: "Browse AI Tool Reviews",
+              href: "/ai-tools/ai-keyword-research-tools",
+              cta: "Compare AI Keyword Tools",
             },
           ],
         }}
