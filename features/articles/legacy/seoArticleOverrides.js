@@ -124,7 +124,7 @@ export const seoArticleOverrides = {
   "coding:chatgpt-portfolio-website": {
     metatitle: "Build a Portfolio Website With ChatGPT (Free HTML Prompts)",
     metadesc:
-      "Copy exact ChatGPT prompts to generate a responsive HTML/CSS portfolio website in 10 minutes, deploy free, or launch a 2D/3D site in AI Website Builder.",
+      "Copy exact ChatGPT prompts to generate a responsive HTML/CSS portfolio website in 10 minutes, deploy free, and audit your portfolio SEO with free tools.",
     relatedToolSlugs: [
       "on-page-ai-seo-analyzer",
       "sitemap-xml-generator",
@@ -134,7 +134,7 @@ export const seoArticleOverrides = {
     quickAnswer: {
       question: "How do you build a portfolio website with ChatGPT for free?",
       answer:
-        "Give ChatGPT a structured section brief (Hero, Projects Grid, Case Studies, About, Contact) to generate semantic HTML5 and CSS, customize your project links, and deploy free—or skip manual coding and launch an instant 2D/3D portfolio with our AI Website Builder. Always add a unique <title>, H1, and XML sitemap so Google indexes your work.",
+        "Give ChatGPT a structured section brief (Hero, Projects Grid, Case Studies, About, Contact) to generate semantic HTML5 and CSS, customize your project links, and deploy free on Cloudflare Pages, Vercel, or GitHub Pages. Always add a unique <title>, H1, Person schema, and XML sitemap so Google indexes your work.",
     },
     tools: [
       { slug: "on-page-ai-seo-analyzer", name: "Audit Your Portfolio SEO", primary: true },
@@ -148,30 +148,51 @@ export const seoArticleOverrides = {
   },
 
   "seo:what-is-ai-seo": {
-    metatitle: "What Is AI SEO? Meaning, Examples & Practical Workflow",
+    metatitle: "What Is AI SEO? Meaning, Analysis & 2026 Workflow (+ Tools)",
     metadesc:
-      "AI SEO means using AI to research, write and optimize content, and making pages easy for AI search to cite. See examples, AEO vs GEO, and free tools.",
+      "AI SEO means using AI to run SEO analysis and briefs—and optimizing pages for Google AI Overviews and ChatGPT citations. See examples & free tools.",
     relatedToolSlugs: ["on-page-ai-seo-analyzer", "ai-citation-readiness-checker", "keyword-clustering-tool"],
     quickAnswer: {
       question: "What is AI SEO?",
       answer:
-        "AI SEO has two meanings: using AI tools to speed up SEO work such as keyword research, content briefs and on-page checks, and optimizing pages so AI search features like Google AI Overviews and ChatGPT search can understand and cite them. Both still depend on helpful, accurate content reviewed by a person.",
+        "AI SEO has two connected meanings: using AI tools to speed up SEO analysis, keyword clustering, and content briefs, and optimizing pages (via AEO and GEO) so Google AI Overviews, ChatGPT, and Perplexity can accurately extract and cite them. Both still rely on original, human-verified content.",
     },
     tools: [
       { slug: "on-page-ai-seo-analyzer", name: "On-page AI SEO Analyzer", primary: true },
       { slug: "ai-citation-readiness-checker", name: "AI Citation Readiness Checker" },
     ],
+    hubLink: {
+      href: "/prompts/ai-search-aeo-geo-visibility-prompts",
+      label: "Free AI Search (AEO & GEO) Visibility Prompts",
+    },
+    extraFaqs: [
+      {
+        question: "What is AI SEO and how does it differ from traditional SEO?",
+        answer:
+          "Traditional SEO focuses on crawling, technical health, backlinks, and ranking blue links in Google. AI SEO builds on those fundamentals in two ways: using AI to accelerate SEO analysis, intent mapping, and content briefs, while structuring passages, entities, and schema so Google AI Overviews, ChatGPT, and Perplexity can quote your site accurately.",
+      },
+      {
+        question: "How can I run a free AI SEO analysis on my website?",
+        answer:
+          "Paste any public URL into our free, no-login On-Page AI SEO Analyzer to audit titles, headings, internal links, schema markup, and content depth, then run the AI Citation Readiness Checker to verify whether your key answers are structured cleanly for AI extraction.",
+      },
+      {
+        question: "Is traditional keyword research still relevant in AI SEO?",
+        answer:
+          "Yes. AI search engines break conversational prompts into underlying sub-queries (query fan-out), so matching real user phrasing, search intent, and complete topic entities remains essential for both classic Google rankings and AI citations.",
+      },
+    ],
   },
 
   "aitool:ai-keyword-research-tools": {
-    metatitle: "9 AI Keyword Research Tools for Bloggers (Free & Paid)",
+    metatitle: "9 Best AI Keyword Research Tools (2026 Free & Paid Guide)",
     metadesc:
-      "Compare nine AI keyword research tools for blog ideas, search data and clustering. See free limits, paid trials, and a workflow you can try free here.",
+      "Compare 9 free and paid AI tools for SEO keyword research, intent mapping, and clustering—plus how accurate keyword data is and what to do next.",
     relatedToolSlugs: ["keyword-research-tool", "keyword-clustering-tool", "search-intent-checker"],
     quickAnswer: {
       question: "Can you do keyword research with AI?",
       answer:
-        "Yes. AI keyword tools help you brainstorm topics, group related keywords and map search intent much faster. AI suggestions are not search-volume data, and most free tiers have daily limits, so pair an AI tool with a data source such as Google Search Console and verify intent before you write.",
+        "Yes. AI keyword research tools help you uncover reader questions, classify search intent, and cluster related keywords in minutes. Because AI models cannot see live Google search volume—and most free plans cap daily credits—pair AI ideation with real Google Search Console data before you publish.",
     },
     tools: [
       { slug: "keyword-research-tool", name: "Keyword Research Tool", primary: true },
@@ -182,6 +203,23 @@ export const seoArticleOverrides = {
       href: "/ai-seo/what-to-do-after-keyword-research",
       label: "Next Step: What to Do After Keyword Research",
     },
+    extraFaqs: [
+      {
+        question: "Why use AI for keyword research instead of doing it manually?",
+        answer:
+          "AI speeds up the most repetitive parts of keyword research: expanding seed topics into specific reader questions, classifying informational versus commercial search intent across hundreds of terms, and grouping closely related phrases into single-page topic clusters.",
+      },
+      {
+        question: "Is data from AI keyword research tools accurate?",
+        answer:
+          "Standalone AI chatbots cannot access live Google search volumes, and even paid SEO databases estimate monthly volume from clickstream samples. Treat third-party volume figures as directional comparisons and validate actual impressions, clicks, and rankings in Google Search Console.",
+      },
+      {
+        question: "What should you do after completing AI keyword research?",
+        answer:
+          "Remove off-intent terms, group related keywords into intent-matched clusters, and map each cluster to either an existing page to refresh or one new URL to create. Then turn the cluster's core reader questions into an outline and track your rankings in Google Search Console.",
+      },
+    ],
   },
 
   "seo:ai-vs-traditional-keyword-research": {
@@ -413,9 +451,9 @@ export const seoArticleOverrides = {
   },
 
   "seo:check-google-keyword-rankings": {
-    metatitle: "How to Check Keyword Rankings in Google (Free GSC & Tools)",
+    metatitle: "How to Check Keyword Rankings in Google (2026 Free Guide)",
     metadesc:
-      "Learn how to check ranking for keywords in Google using Search Console, live rank checkers, and our free Pos 8–20 finder—plus how to win AI Overviews.",
+      "Check Google keyword rankings free using Search Console, GA4 + GSC integration, and live SERP checkers—plus turn Positions 8–20 into fast clicks.",
     relatedToolSlugs: [
       "gsc-striking-distance-finder",
       "gsc-ctr-optimizer",
@@ -438,11 +476,43 @@ export const seoArticleOverrides = {
       href: "/ai-seo/what-to-do-after-keyword-research",
       label: "Companion Guide: What to Do After Keyword Research",
     },
+    extraFaqs: [
+      {
+        question: "How do you check keyword rankings in Google Analytics (GA4)?",
+        answer:
+          "Google Analytics 4 does not track Google search rankings by itself, so connect it to Google Search Console under Admin → Product Links → Search Console Links. Once linked, publish the Search Console collection in Reports → Library to view organic queries, clicks, impressions, and average Google position inside GA4.",
+      },
+      {
+        question: "Can you check Google keyword rankings for the top 100 or top 1,000 results?",
+        answer:
+          "In Google Search Console, the Performance report exports up to 1,000 query rows directly from the web UI (and more via the Search Console API or Looker Studio) with each keyword's average position. Most third-party live SERP checkers scan the top 100 results, since positions beyond page 10 rarely earn organic clicks.",
+      },
+      {
+        question: "How do I check Google keyword rankings for a specific country like India or the US?",
+        answer:
+          "Avoid checking manually in a regular browser because location and search history personalize results. Instead, open Google Search Console → Performance → Search results and add a Country filter (such as India, the United States, or the UK), or use a depersonalized rank checker with the target country and device explicitly selected.",
+      },
+    ],
   },
 };
 
 function slugOf(data) {
   return typeof data?.slug === "string" ? data.slug : data?.slug?.current;
+}
+
+function mergeFaqs(existingFaqs, extraFaqs) {
+  if (!Array.isArray(extraFaqs) || extraFaqs.length === 0) return existingFaqs;
+  const base = Array.isArray(existingFaqs) ? existingFaqs : [];
+  const seen = new Set(
+    base.map((item) => String(item?.question || "").trim().toLowerCase()).filter(Boolean)
+  );
+  const additions = extraFaqs.filter((item) => {
+    const key = String(item?.question || "").trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return [...base, ...additions];
 }
 
 /**
@@ -454,13 +524,15 @@ export function applySeoOverrides(data, schemaType) {
   const type = data._type || schemaType;
   const override = seoArticleOverrides[`${type}:${slugOf(data)}`];
   if (!override) return data;
-  const { title, metatitle, metadesc, relatedToolSlugs, ...enhancement } = override;
+  const { title, metatitle, metadesc, relatedToolSlugs, extraFaqs, ...enhancement } = override;
+  const mergedFaqs = extraFaqs ? mergeFaqs(data.faqs, extraFaqs) : data.faqs;
   return {
     ...data,
     ...(title ? { title } : {}),
     ...(metatitle ? { metatitle } : {}),
     ...(metadesc ? { metadesc } : {}),
     ...(relatedToolSlugs ? { relatedToolSlugs } : {}),
+    ...(mergedFaqs ? { faqs: mergedFaqs } : {}),
     seoEnhancement: enhancement,
   };
 }
