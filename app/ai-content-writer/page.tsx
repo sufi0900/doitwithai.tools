@@ -24,7 +24,7 @@ const title = "AI SEO Content Writer for Organic Growth & CTR | Do It With AI";
 const description =
   "An AI content writer built around your business so you can publish brand-personalized articles that build authority and rank across Google and AI search.";
 const heroHeadline =
-  "AI SEO Content Writer for Your Business to Publish Brand-Personalized Articles That Rank on Google & AI.";
+  "AI SEO Content Writer Built to Grow Your Business on Google & AI.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -156,7 +156,7 @@ function WriterSchema() {
           "Brand-Aware Business Context & Brand DNA Voice",
           "Automatic XML Sitemap Internal Linking & Built-In Business CTAs",
           "Live Google SERP Competitor Gap Analysis & NLP Entity Coverage (Pro & Agency)",
-          "Live Readability Grade, Sentence Cadence & Human-Flow Polish",
+          "Built-In Readability Highlight Inspector & 1-Click Polish",
           "0-100 Content Score, Pixel-Checked Meta CTR & AI Overview Answer Blocks",
           "1-Click WordPress Gutenberg Publishing with Media Library & Yoast/Rank Math/AIOSEO Meta Sync",
           "Inline Article AI Diff Editor & Custom Visual Studio",
@@ -266,10 +266,8 @@ export default function AiContentWriterPage() {
           </nav>
           <div className={s.heroBody}>
             <h1 id="writer-title">
-              AI SEO Content Writer for Your Business to Publish{" "}
-              <span className={s.heroBrandAccent}>
-                Brand-Personalized Articles That Rank on Google &amp; AI.
-              </span>
+              AI SEO Content Writer Built to{" "}
+              <span className={s.heroBrandAccent}>Grow Your Business on Google &amp; AI.</span>
             </h1>
             <p id="writer-description">
               Connect your website once so our AI learns your business—helping you publish authority
@@ -298,10 +296,10 @@ export default function AiContentWriterPage() {
           {/* 5. 10-Stage Automated Writing Pipeline */}
           <AnimatedPipelineV2 />
 
-          {/* 6. Dedicated Readability & Human-Flow Studio */}
+          {/* 6. Built-In Readability Inspector & 1-Click Polish */}
           <ReadabilityHumanFlowSection />
 
-          {/* 7. Live 0-100 Content Score, Pixel-Checked Meta CTR & AI Overview Preview */}
+          {/* 7. Live Animated Content Score, Pixel-Checked Meta CTR & Google AI Overview */}
           <ContentScoreCtrSection />
 
           {/* 8. Surgical Inline Article AI Diff Editor */}
