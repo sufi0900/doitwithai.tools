@@ -282,21 +282,29 @@ export default function HomeSocialDistributionHub() {
           0% { transform: translate3d(-50%, -50%, 0) scale(0.96); opacity: 0.5; }
           100% { transform: translate3d(-50%, -50%, 0) scale(1.62); opacity: 0; }
         }
-        @keyframes socialBeamShimmer {
-          0% { transform: translate3d(-100%, 0, 0); }
-          100% { transform: translate3d(220%, 0, 0); }
+        @keyframes socialDashFlow {
+          from { stroke-dashoffset: 0; }
+          to { stroke-dashoffset: -10.8; }
+        }
+        @keyframes socialBeamLiquid {
+          0% { transform: translate3d(-50%, 0, 0); }
+          100% { transform: translate3d(0%, 0, 0); }
         }
         .social-center-ring {
           animation: socialCenterRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
           will-change: transform, opacity;
         }
-        .social-beam-shimmer {
-          animation: socialBeamShimmer 1.25s linear infinite;
+        .social-spoke-dash {
+          animation: socialDashFlow 2.6s linear infinite;
+        }
+        .social-beam-liquid {
+          animation: socialBeamLiquid 1.6s linear infinite;
           will-change: transform;
         }
         @media (prefers-reduced-motion: reduce) {
           .social-center-ring,
-          .social-beam-shimmer {
+          .social-spoke-dash,
+          .social-beam-liquid {
             animation: none !important;
           }
         }
@@ -337,29 +345,38 @@ export default function HomeSocialDistributionHub() {
               {/* True Circular Guide Ring (diameter = 84% = 2 * radius 42) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-1/2 h-[84%] w-[84%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-300/60 dark:border-slate-700/70"
+                className="pointer-events-none absolute top-1/2 left-1/2 h-[84%] w-[84%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-slate-300/70 dark:border-slate-700/80"
               />
 
-              {/* Subtle Static Hairline Spokes for Inactive Channels (Zero Paint Overhead) */}
+              {/* Dotted Spokes for All Unselected Channels */}
               <svg
                 viewBox="0 0 100 100"
                 className="pointer-events-none absolute inset-0 h-full w-full"
                 aria-hidden="true"
               >
-                {RADIAL_CHANNELS.map((ch) => (
-                  <line
-                    key={ch.id}
-                    x1="50"
-                    y1="50"
-                    x2={ch.xPct}
-                    y2={ch.yPct}
-                    strokeWidth="0.35"
-                    className="stroke-slate-300/80 dark:stroke-slate-700/80"
-                  />
-                ))}
+                {RADIAL_CHANNELS.map((ch, idx) => {
+                  const isActive = idx === activeIdx;
+                  return (
+                    <line
+                      key={ch.id}
+                      x1="50"
+                      y1="50"
+                      x2={ch.xPct}
+                      y2={ch.yPct}
+                      strokeWidth="0.48"
+                      strokeLinecap="round"
+                      strokeDasharray="1.8 1.8"
+                      className={`transition-opacity duration-200 ${
+                        isActive ? "opacity-0" : "opacity-100"
+                      } ${
+                        prefersReducedMotion ? "" : "social-spoke-dash "
+                      }stroke-[#5271FF]/35 dark:stroke-slate-500/55`}
+                    />
+                  );
+                })}
               </svg>
 
-              {/* 60fps GPU-Composited Solid Active Beam — Smoothly Sweeps Clockwise with Infinite Color Flow */}
+              {/* 60fps GPU-Composited Thick Solid Active Beam — Silky Clockwise Sweep + Seamless Liquid Color Flow */}
               <motion.div
                 aria-hidden="true"
                 initial={false}
@@ -367,16 +384,23 @@ export default function HomeSocialDistributionHub() {
                 transition={
                   prefersReducedMotion
                     ? { duration: 0 }
-                    : { type: "spring", stiffness: 170, damping: 24, mass: 0.7 }
+                    : { type: "spring", stiffness: 140, damping: 22, mass: 0.75 }
                 }
                 style={{
                   transformOrigin: "0% 50%",
                   width: `${ORBIT_RADIUS}%`,
+                  background: "linear-gradient(90deg, #3B5BDB 0%, #5271FF 65%, #7C9AFF 100%)",
                 }}
-                className="pointer-events-none absolute top-1/2 left-1/2 z-[5] h-[3px] -translate-y-1/2 overflow-hidden rounded-full bg-[#5271FF] shadow-[0_0_12px_rgba(82,113,255,0.6)] will-change-transform"
+                className="pointer-events-none absolute top-1/2 left-1/2 z-[5] h-[4.5px] -translate-y-1/2 overflow-hidden rounded-full shadow-[0_0_16px_rgba(82,113,255,0.65)] will-change-transform"
               >
                 {!prefersReducedMotion && (
-                  <span className="social-beam-shimmer block h-full w-1/2 rounded-full bg-gradient-to-r from-transparent via-[#E0ECFF] to-transparent" />
+                  <span
+                    className="social-beam-liquid block h-full w-[200%]"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, transparent 0%, rgba(191,219,254,0.85) 20%, rgba(255,255,255,0.95) 25%, rgba(191,219,254,0.85) 30%, transparent 50%, rgba(191,219,254,0.85) 70%, rgba(255,255,255,0.95) 75%, rgba(191,219,254,0.85) 80%, transparent 100%)",
+                    }}
+                  />
                 )}
               </motion.div>
 
