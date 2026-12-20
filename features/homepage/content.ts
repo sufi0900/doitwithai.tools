@@ -75,3 +75,42 @@ export const workflows = [
     color: "green",
   },
 ];
+
+export interface HomepageFaqItem {
+  question: string;
+  answer: string;
+}
+
+export const HOMEPAGE_FAQS: HomepageFaqItem[] = [
+  {
+    question:
+      "How is Do It With AI Studio different from ChatGPT or generic AI writers?",
+    answer:
+      "Blank AI chats start from zero on every prompt and produce generic drafts. Do It With AI Studio connects to your live website once—learning your voice, topics, existing pages, and search performance—so every article, internal link, visual, and SEO fix is built specifically for your business.",
+  },
+  {
+    question: "What is included in the Free plan, and do I need a credit card?",
+    answer:
+      "You can start free with no credit card required. The Free plan renews every month and includes 1 connected website, 2 full SEO articles, 6 custom AI visuals, 2 keyword discovery runs, 4 social posts, 1 audit per SEO workbench, 15 Studio Copilot messages, and direct WordPress and Google Search Console sync.",
+  },
+  {
+    question: "How does Studio personalize content to my brand and website?",
+    answer:
+      "When you connect your domain, Studio analyzes your site structure, tone, target audience, and existing URLs. It uses that real context to weave accurate internal links, match your brand voice, and avoid generic AI filler across articles, newsletters, and social posts.",
+  },
+  {
+    question: "Can I publish directly to WordPress with images included?",
+    answer:
+      "Yes. Studio supports 1-click WordPress Gutenberg publishing with clean heading hierarchy, structured blocks, and automatic uploads for your 1200×630 featured cover image and in-article visuals directly to your WordPress Media Library.",
+  },
+  {
+    question: "What SEO workflows are built into Do It With AI Studio?",
+    answer:
+      "Studio unites Keyword Research and topic clustering, an AI Content Writer with custom visuals, On-Page SEO optimization, Technical SEO and Core Web Vitals checks, Off-Page SEO and outreach tools, a 10-channel Social and Video repurposing hub, Email Newsletters, an Editorial Planner, and 950+ engineered prompts.",
+  },
+  {
+    question: "Are the 100+ free SEO tools still available without a paid plan?",
+    answer:
+      "Yes. Our entire library of 100+ standalone browser SEO and content utilities—including meta tag pixel checkers, schema validators, keyword clustering, and readability tools—remains freely accessible anytime from the Tools directory.",
+  },
+];

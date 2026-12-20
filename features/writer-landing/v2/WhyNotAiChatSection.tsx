@@ -13,7 +13,7 @@ interface FloatingPillItem {
   delay: string;
 }
 
-const MANUAL_FLOATING_PILLS: FloatingPillItem[] = [
+const MANUAL_WRITER_PILLS: FloatingPillItem[] = [
   {
     text: "Re-paste your brand voice & offers in every chat",
     positionClass: "top-3 -right-2 sm:top-4 sm:-right-4",
@@ -46,7 +46,7 @@ const MANUAL_FLOATING_PILLS: FloatingPillItem[] = [
   },
 ];
 
-const STUDIO_FLOATING_PILLS: FloatingPillItem[] = [
+const STUDIO_WRITER_PILLS: FloatingPillItem[] = [
   {
     text: "Brand DNA, author profile & sitemap stay synced",
     positionClass: "top-3 -right-2 sm:top-4 sm:-right-4",
@@ -73,6 +73,72 @@ const STUDIO_FLOATING_PILLS: FloatingPillItem[] = [
   },
   {
     text: "1-click WordPress & HTML export, 94/100 SEO ready",
+    positionClass: "-bottom-4 -right-2 sm:-bottom-5 sm:-right-4",
+    floatClass: "whynot-float-2",
+    delay: "5.4s",
+  },
+];
+
+const MANUAL_STUDIO_PILLS: FloatingPillItem[] = [
+  {
+    text: "Re-paste your brand voice & offers in every chat",
+    positionClass: "top-3 -right-2 sm:top-4 sm:-right-4",
+    floatClass: "whynot-float-1",
+    delay: "0s",
+  },
+  {
+    text: "Juggle 5 separate tools for SEO, writing & social",
+    positionClass: "top-[22%] -left-2 sm:-left-4",
+    floatClass: "whynot-float-2",
+    delay: "1.4s",
+  },
+  {
+    text: "Guess keyword gaps across 10 browser tabs",
+    positionClass: "top-[46%] -right-2 sm:-right-4",
+    floatClass: "whynot-float-3",
+    delay: "2.6s",
+  },
+  {
+    text: "Fix hallucinated links & hunt stock photos by hand",
+    positionClass: "bottom-[12%] -left-2 sm:-left-4",
+    floatClass: "whynot-float-4",
+    delay: "3.8s",
+  },
+  {
+    text: "Rewrite every article into social posts manually",
+    positionClass: "-bottom-4 -right-2 sm:-bottom-5 sm:-right-4",
+    floatClass: "whynot-float-1",
+    delay: "5s",
+  },
+];
+
+const CONNECTED_STUDIO_PILLS: FloatingPillItem[] = [
+  {
+    text: "Your website, voice & existing pages stay synced",
+    positionClass: "top-3 -right-2 sm:top-4 sm:-right-4",
+    floatClass: "whynot-float-2",
+    delay: "0.4s",
+  },
+  {
+    text: "Keywords, writer, SEO audits & social in one hub",
+    positionClass: "top-[22%] -left-2 sm:-left-4",
+    floatClass: "whynot-float-1",
+    delay: "1.8s",
+  },
+  {
+    text: "Live Search Console & SERP gaps built right in",
+    positionClass: "top-[46%] -right-2 sm:-right-4",
+    floatClass: "whynot-float-4",
+    delay: "3s",
+  },
+  {
+    text: "Real site links, AI visuals & 1-click WordPress",
+    positionClass: "bottom-[12%] -left-2 sm:-left-4",
+    floatClass: "whynot-float-3",
+    delay: "4.2s",
+  },
+  {
+    text: "Turn 1 article into 10-channel social & email packs",
     positionClass: "-bottom-4 -right-2 sm:-bottom-5 sm:-right-4",
     floatClass: "whynot-float-2",
     delay: "5.4s",
@@ -143,9 +209,20 @@ function AiChatLogoCluster() {
   );
 }
 
-export function WhyNotAiChatSection({ summary }: { summary: string }) {
+export function WhyNotAiChatSection({
+  summary,
+  variant = "writer",
+}: {
+  summary: string;
+  variant?: "writer" | "studio";
+}) {
+  const isStudio = variant === "studio";
+  const manualPills = isStudio ? MANUAL_STUDIO_PILLS : MANUAL_WRITER_PILLS;
+  const studioPills = isStudio ? CONNECTED_STUDIO_PILLS : STUDIO_WRITER_PILLS;
+  const headingId = isStudio ? "studio-why-not-chat" : "writer-summary";
+
   return (
-    <section aria-labelledby="writer-summary" className="my-16 sm:my-24">
+    <section aria-labelledby={headingId} className="my-16 sm:my-24">
       <style>{`
         @keyframes whyNotFloat1 {
           0%, 100% { transform: translate3d(0, 0px, 0); }
@@ -204,12 +281,14 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
           Manual AI Chat vs. Connected Studio
         </p>
         <h2
-          id="writer-summary"
+          id={headingId}
           className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
         >
           Stop doing the heavy lifting for a blank AI chat.{" "}
           <span className="text-[#5271FF] dark:text-[#7C9AFF]">
-            Publish with built-in E-E-A-T.
+            {isStudio
+              ? "Grow with one connected Studio."
+              : "Publish with built-in E-E-A-T."}
           </span>
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
@@ -256,7 +335,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
             </div>
 
             {/* 5 Edge-Breaking 2-Line Floating Friction Points Only */}
-            {MANUAL_FLOATING_PILLS.map((pill) => (
+            {manualPills.map((pill) => (
               <div
                 key={pill.text}
                 style={{ animationDelay: pill.delay }}
@@ -275,7 +354,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
 
             {/* Mobile-only compact 2-line pill stack below photo */}
             <div className="mt-3 grid grid-cols-1 gap-2 sm:hidden">
-              {MANUAL_FLOATING_PILLS.map((pill) => (
+              {manualPills.map((pill) => (
                 <div
                   key={pill.text}
                   className="flex items-center gap-2.5 rounded-xl border border-rose-400/25 bg-[#17121C] px-3.5 py-2.5"
@@ -306,10 +385,10 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-bold leading-tight text-slate-900 dark:text-white">
-                    DoItWithAI Writer
+                    {isStudio ? "DoItWithAI Studio" : "DoItWithAI Writer"}
                   </p>
                   <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300">
-                    94/100 SEO
+                    {isStudio ? "All-in-One" : "94/100 SEO"}
                   </span>
                 </div>
               </div>
@@ -331,7 +410,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-[#0A1124] shadow-[0_20px_50px_-15px_rgba(82,113,255,0.45)] ring-1 ring-[#7C9AFF]/35">
               <img
                 src={RIGHT_PHOTO_URL}
-                alt="Celebrating writer looking at laptop as DoItWithAI Content Writer automates research, visuals, and SEO"
+                alt="Celebrating writer looking at laptop as DoItWithAI Studio automates SEO research, content, visuals, and distribution"
                 loading="lazy"
                 className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
               />
@@ -342,7 +421,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
             </div>
 
             {/* 5 Edge-Breaking 2-Line Floating Automation Points Only */}
-            {STUDIO_FLOATING_PILLS.map((pill) => (
+            {studioPills.map((pill) => (
               <div
                 key={pill.text}
                 style={{ animationDelay: pill.delay }}
@@ -363,7 +442,7 @@ export function WhyNotAiChatSection({ summary }: { summary: string }) {
 
             {/* Mobile-only compact 2-line pill stack below photo */}
             <div className="mt-3 grid grid-cols-1 gap-2 sm:hidden">
-              {STUDIO_FLOATING_PILLS.map((pill) => (
+              {studioPills.map((pill) => (
                 <div key={pill.text} className="whynot-shine-shell rounded-xl">
                   <div className="flex items-center gap-2.5 rounded-[10.5px] bg-[#0B1328] px-3.5 py-2.5">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-emerald-400/30 bg-emerald-500/20 text-emerald-300">

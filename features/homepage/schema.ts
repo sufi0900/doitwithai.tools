@@ -1,7 +1,6 @@
 import { SITE_PROFILE_FACTS } from "@/features/site-assistant/config";
 import { resolveR2AssetUrl } from "@/lib/asset-url";
-import { homepage } from "./content";
-import { HOMEPAGE_FAQS } from "./HomeStudioConversionSections";
+import { homepage, HOMEPAGE_FAQS } from "./content";
 import { tools, toolPath } from "@/features/tool-catalog/catalog";
 
 const origin = "https://doitwithai.tools";

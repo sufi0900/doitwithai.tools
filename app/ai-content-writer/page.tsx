@@ -9,19 +9,13 @@ import { AnimatedPipelineV2 } from "@/features/writer-landing/v2/AnimatedPipelin
 import { ScoreReadabilityArticleAiSection } from "@/features/writer-landing/v2/ScoreReadabilityArticleAiSection";
 import { VisualsAndBannerStudioSection } from "@/features/writer-landing/v2/VisualsAndBannerStudioSection";
 import { SerpAndAiOverviewShowcase } from "@/features/writer-landing/v2/SerpAndAiOverviewShowcase";
-import { KeywordCalendarSection } from "@/features/writer-landing/v2/KeywordCalendarSection";
 import { DistributionAndDoItAiSection } from "@/features/writer-landing/v2/DistributionAndDoItAiSection";
 import { GlobalLanguagesShowcase } from "@/features/writer-landing/v2/GlobalLanguagesShowcase";
 import { PromptVaultShowcaseSection } from "@/features/writer-landing/v2/PromptVaultShowcaseSection";
 import { getPromptShowcaseSummary } from "@/features/prompts/prompt-showcase-data";
 import {
   PortableExportsSection,
-  WorkflowConsolidationSection,
 } from "@/features/writer-landing/v2/RealExportAndValueSection";
-import {
-  AudiencePersonaCardsSection,
-  SearchSurfacesMarqueeSection,
-} from "@/features/writer-landing/v2/EditorialFloatingShowcase";
 import { WriterFaqSection } from "@/features/writer-landing/v2/WriterFaqSection";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import s from "@/features/writer-landing/writer-landing.module.css";
@@ -240,17 +234,11 @@ export default function AiContentWriterPage() {
 
         {/* 4. Multi-Engine Search Discovery Marquee -> 5. Social Distribution -> Animated Showcases -> Deep Workflow -> Bottom 3 */}
         <div className="space-y-14 sm:space-y-20">
-          {/* 4. Infinite Discovery Marquee */}
-          <SearchSurfacesMarqueeSection />
-
           {/* 5. Social & Multi-Channel Distribution */}
           <DistributionAndDoItAiSection />
 
           {/* 6. Animated AI Photos & Infographics */}
           <VisualsAndBannerStudioSection />
-
-          {/* 7. Animated 5-to-1 Workflow Consolidation */}
-          <WorkflowConsolidationSection />
 
           {/* 8. Dual-Channel Google SERP & AI Overviews */}
           <SerpAndAiOverviewShowcase />
@@ -264,9 +252,6 @@ export default function AiContentWriterPage() {
           {/* 11. Content Score, Readability & Article AI */}
           <ScoreReadabilityArticleAiSection />
 
-          {/* 12. Keyword Research & Editorial Calendar */}
-          <KeywordCalendarSection />
-
           {/* 13. Global Languages Showcase */}
           <GlobalLanguagesShowcase />
 
@@ -276,8 +261,6 @@ export default function AiContentWriterPage() {
           {/* 15. (3rd-to-Last) Portable Exports — Upgraded Design */}
           <PortableExportsSection />
 
-          {/* 16. (2nd-to-Last) Built for Teams & Creators */}
-          <AudiencePersonaCardsSection />
         </div>
 
         {/* 17. (Last) Balanced Row-Synced Smooth FAQ Accordion */}
