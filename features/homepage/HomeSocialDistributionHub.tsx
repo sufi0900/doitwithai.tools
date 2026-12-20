@@ -36,6 +36,8 @@ interface RadialChannel {
   brandBg: string;
   brandGlow: string;
   format: string;
+  ctaLabel: string;
+  ctaHref: string;
   angleDeg: number; // 0° = right (3 o'clock), -90° = top (12 o'clock)
   xPct: number;
   yPct: number;
@@ -53,6 +55,8 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     brandBg: "linear-gradient(135deg, #21759B, #135E96)",
     brandGlow: "rgba(33, 117, 155, 0.45)",
     format: "1-Click CMS Publish",
+    ctaLabel: "Publish to WordPress",
+    ctaHref: "/studio",
     preview:
       "Full SEO article, 1200×630 Discover cover, internal links, and Article + FAQ JSON-LD pushed live in one click.",
   },
@@ -62,6 +66,8 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     brandBg: "linear-gradient(135deg, #0A66C2, #004182)",
     brandGlow: "rgba(10, 102, 194, 0.42)",
     format: "Carousel + Post",
+    ctaLabel: "Create LinkedIn Carousel",
+    ctaHref: "/studio/social",
     preview:
       "6-slide authority carousel + executive hook grounded directly in your Brand DNA and article data.",
   },
@@ -71,6 +77,8 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     brandBg: "linear-gradient(135deg, #0F172A, #1E293B)",
     brandGlow: "rgba(82, 113, 255, 0.38)",
     format: "5-Tweet Thread",
+    ctaLabel: "Generate X Thread",
+    ctaHref: "/studio/social",
     preview:
       "1/ Stop counting meta description characters — Google truncates by pixel width. Here is the 2027 breakdown.",
   },
@@ -80,6 +88,8 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     brandBg: "linear-gradient(135deg, #111827, #000000)",
     brandGlow: "rgba(236, 72, 153, 0.38)",
     format: "60s Hook Script",
+    ctaLabel: "Write TikTok Script",
+    ctaHref: "/studio/social",
     preview:
       "[0:00 Hook] Your guide ranks #4 — here is why searchers skip the click and how to fix it in 90 seconds.",
   },
@@ -89,6 +99,8 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     brandBg: "linear-gradient(135deg, #FF0000, #CC0000)",
     brandGlow: "rgba(255, 0, 0, 0.38)",
     format: "Video Script + Shorts",
+    ctaLabel: "Generate YouTube Script",
+    ctaHref: "/studio/social",
     preview:
       "Chapter-structured video outline + 45-second Shorts breakdown ready to record with visual cues.",
   },
@@ -98,6 +110,8 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     brandBg: "linear-gradient(135deg, #F58529 0%, #DD2A7B 52%, #8134AF 100%)",
     brandGlow: "rgba(221, 42, 123, 0.42)",
     format: "4:5 Visual Pack",
+    ctaLabel: "Build Instagram Pack",
+    ctaHref: "/studio/social",
     preview:
       "5 branded carousel slides with WCAG alt text, hook cover headline, and curated caption hashtags.",
   },
@@ -107,6 +121,8 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     brandBg: "linear-gradient(135deg, #1877F2, #0C5DC7)",
     brandGlow: "rgba(24, 119, 242, 0.42)",
     format: "Group Story",
+    ctaLabel: "Draft Facebook Post",
+    ctaHref: "/studio/social",
     preview:
       "Conversational takeaway post tailored for niche founder, agency, and marketer communities.",
   },
@@ -116,6 +132,8 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     brandBg: "linear-gradient(135deg, #E60023, #BD001D)",
     brandGlow: "rgba(230, 0, 35, 0.40)",
     format: "2:3 SEO Pin",
+    ctaLabel: "Create Pinterest Pin",
+    ctaHref: "/studio/social",
     preview:
       "1000×1500 vertical checklist pin auto-styled with your article headline and keyword-rich description.",
   },
@@ -125,6 +143,8 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     brandBg: "linear-gradient(135deg, #FF4500, #D93A00)",
     brandGlow: "rgba(255, 69, 0, 0.40)",
     format: "375w Breakdown",
+    ctaLabel: "Draft Reddit Breakdown",
+    ctaHref: "/studio/social",
     preview:
       "Value-first text teardown with zero promotional fluff built specifically for SEO and SaaS subreddits.",
   },
@@ -134,6 +154,8 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     brandBg: "linear-gradient(135deg, #B92B27, #96201D)",
     brandGlow: "rgba(185, 43, 39, 0.40)",
     format: "Expert Answer",
+    ctaLabel: "Write Quora Answer",
+    ctaHref: "/studio/social",
     preview:
       "Direct, citable expert answer anchored cleanly back to your pillar guide for long-tail discovery.",
   },
@@ -143,6 +165,8 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     brandBg: "linear-gradient(135deg, #10B981, #059669)",
     brandGlow: "rgba(16, 185, 129, 0.40)",
     format: "Newsletter Brief",
+    ctaLabel: "Build Email Newsletter",
+    ctaHref: "/studio/email",
     preview:
       "Subject line + preview text + skimmable newsletter digest ready to paste into your email tool.",
   },
@@ -528,20 +552,26 @@ export default function HomeSocialDistributionHub() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="pt-1">
             <Link
-              href="/studio/social"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#5271FF] to-[#3B6EF5] px-5 py-3 text-sm font-bold text-white shadow-md shadow-[#5271FF]/25 transition hover:opacity-95 active:scale-[0.98]"
+              href={selected.ctaHref}
+              className="inline-flex min-h-[46px] min-w-[238px] items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#5271FF] to-[#3B6EF5] px-5 py-3 text-sm font-bold text-white shadow-md shadow-[#5271FF]/25 transition hover:opacity-95 active:scale-[0.98]"
             >
-              <span>Open Social Studio</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/studio/email"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs font-bold text-slate-800 transition-colors hover:border-[#5271FF] hover:text-[#4361EE] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#5271FF] dark:hover:text-[#9AABFF]"
-            >
-              <span>Open Email Studio</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="relative inline-flex h-5 items-center overflow-hidden">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={selected.id}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2, ease: EASE_SMOOTH }}
+                    className="inline-block whitespace-nowrap will-change-transform"
+                  >
+                    {selected.ctaLabel}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>
         </div>

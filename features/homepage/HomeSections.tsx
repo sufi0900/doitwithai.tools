@@ -1,10 +1,17 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, BookOpen, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Mail,
+  PenTool,
+  Terminal,
+  Wrench,
+} from "lucide-react";
 
 import type { HomeArticle } from "./data";
 import { articlePath, articleCategory } from "./article-path";
-import NewsLatterBox from "@/components/Contact/NewsLatterBox";
 export { default as HomeWorkflows } from "./HomeJourney";
 
 export function HomeLearning({ articles }: { articles: HomeArticle[] }) {
@@ -149,52 +156,174 @@ export function HomeFounder() {
   );
 }
 
+const CLOSING_EXPLORE_LINKS = [
+  {
+    label: "AI Content Writer",
+    href: "/ai-content-writer",
+    icon: PenTool,
+  },
+  {
+    label: "Browse Free Tools",
+    href: "/tools",
+    icon: Wrench,
+  },
+  {
+    label: "Blogs & Guides",
+    href: "/blogs",
+    icon: BookOpen,
+  },
+  {
+    label: "Prompt Library",
+    href: "/prompts",
+    icon: Terminal,
+  },
+] as const;
+
 export function HomeNewsletter() {
-  return (
-    <section
-      aria-label="Newsletter signup"
-      className="home-section bg-white pt-0 dark:bg-[#111827]"
-    >
-      <div className="home-shell">
-        <NewsLatterBox />
-      </div>
-    </section>
-  );
+  return null;
 }
 
 export function HomeClosing() {
   return (
     <section
+      id="closing-cta"
       aria-labelledby="closing-title"
-      className="home-section bg-white pt-0 dark:bg-[#111827]"
+      className="bg-white py-16 sm:py-20 dark:bg-[#0B1221]"
     >
-      <div className="home-shell">
-        <div className="home-closing-banner">
-          <Sparkles
-            aria-hidden
-            className="home-closing-spark h-8 w-8 text-blue-200"
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-slate-50/80 shadow-[0_18px_50px_-28px_rgba(15,23,42,0.16)] dark:border-slate-800/90 dark:bg-[#0E1629] dark:shadow-[0_20px_60px_-30px_rgba(0,0,0,0.65)]">
+          {/* Subtle Top Brand Blue Hairline */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#5271FF]/70 to-transparent"
           />
-          <h2
-            id="closing-title"
-            className="text-3xl font-bold leading-tight sm:text-4xl"
-          >
-            Ready to write authority content that wins search?
-          </h2>
-          <p className="mt-5 max-w-xl text-base leading-8 text-white/95">
-            Launch Do It With AI Studio free with Google sign-in, test the
-            flagship AI Content Writer, or jump straight into 100+ free SEO
-            tools.
-          </p>
-          <div className="home-closing-actions">
-            <Link className="home-closing-primary" href="/studio">
-              Open Studio Free <ArrowRight aria-hidden className="h-4 w-4" />
-            </Link>
-            <Link className="home-closing-secondary" href="/ai-content-writer">
-              Explore AI Content Writer
-            </Link>
-            <Link className="home-closing-secondary" href="/tools">
-              Browse Free Tools
-            </Link>
+
+          {/* Primary Studio CTA + Secondary Newsletter Split */}
+          <div className="grid grid-cols-1 gap-10 p-7 sm:p-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:p-12">
+            {/* Left: Primary Studio Conversion */}
+            <div className="lg:col-span-7">
+              <p className="text-xs font-semibold text-[#4361EE] dark:text-[#8FA3FF]">
+                Do It With AI Studio
+              </p>
+              <h2
+                id="closing-title"
+                className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
+              >
+                Ready to publish authority content that wins search?
+              </h2>
+              <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
+                Connect your website once to unify keyword research, brand-voiced
+                articles, technical SEO audits, WordPress publishing, and
+                10-channel distribution in one workspace.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <Link
+                  href="/studio"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5271FF] to-[#3B6EF5] px-6 py-3 text-sm font-bold text-white shadow-md shadow-[#5271FF]/25 transition hover:opacity-95 active:scale-[0.98]"
+                >
+                  <span>Open Studio Free</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Free forever tier · No credit card required
+                </span>
+              </div>
+            </div>
+
+            {/* Right: Secondary Newsletter Subscribe (Unified Surface) */}
+            <div className="border-t border-slate-200/90 pt-8 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10 dark:border-slate-800/90">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#5271FF]/10 text-[#4361EE] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
+                  <Mail className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Weekly SEO &amp; AI Search Brief
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    SERP experiments, AEO playbooks, and Studio updates.
+                  </p>
+                </div>
+              </div>
+
+              <form
+                action="https://ai-tools.us8.list-manage.com/subscribe/post?u=6b2d40e38465550ee4d7c03c1&id=2fc05451cc&f_id=003228e3f0"
+                method="post"
+                id="mc-embedded-subscribe-form"
+                name="mc-embedded-subscribe-form"
+                target="_blank"
+                className="mt-5"
+              >
+                {/* Hidden Bot Honeypot Field */}
+                <div className="hidden" aria-hidden="true">
+                  <input
+                    type="text"
+                    name="b_6b2d40e38465550ee4d7c03c1_2fc05451cc"
+                    tabIndex={-1}
+                    defaultValue=""
+                  />
+                </div>
+
+                <label htmlFor="mce-EMAIL" className="sr-only">
+                  Email address
+                </label>
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <input
+                    type="email"
+                    name="EMAIL"
+                    id="mce-EMAIL"
+                    required
+                    placeholder="you@company.com"
+                    className="min-h-[46px] flex-1 rounded-xl border border-slate-300/90 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#5271FF] focus:ring-2 focus:ring-[#5271FF]/20 dark:border-slate-700/90 dark:bg-[#090F1E] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#6E8BFF] dark:focus:ring-[#5271FF]/30"
+                  />
+                  <button
+                    type="submit"
+                    name="subscribe"
+                    id="mc-embedded-subscribe"
+                    className="inline-flex min-h-[46px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5271FF] active:scale-[0.98] dark:bg-white dark:text-slate-950 dark:hover:bg-[#5271FF] dark:hover:text-white"
+                  >
+                    <span>Subscribe</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  One practical email per week. Unsubscribe in one click.
+                </p>
+              </form>
+            </div>
+          </div>
+
+          {/* Bottom Strategic Quick-Explore Strip */}
+          <div className="flex flex-col gap-3 border-t border-slate-200/85 bg-white/70 px-7 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-10 lg:px-12 dark:border-slate-800/85 dark:bg-[#0B1222]/80">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Explore more resources
+            </span>
+            <nav
+              aria-label="Explore platform resources"
+              className="flex flex-wrap items-center gap-x-6 gap-y-2"
+            >
+              {CLOSING_EXPLORE_LINKS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="group inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 transition-colors hover:text-[#4361EE] dark:text-slate-300 dark:hover:text-[#93B4FF]"
+                  >
+                    <Icon
+                      className="h-3.5 w-3.5 text-slate-400 transition-colors group-hover:text-[#5271FF] dark:text-slate-500 dark:group-hover:text-[#93B4FF]"
+                      strokeWidth={1.9}
+                      aria-hidden="true"
+                    />
+                    <span>{item.label}</span>
+                    <ArrowUpRight
+                      className="h-3 w-3 opacity-60 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
         </div>
       </div>

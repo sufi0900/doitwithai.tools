@@ -77,13 +77,6 @@ const HomeStudioFaq = dynamic(
     ),
   { ssr: true },
 );
-const HomeNewsletter = dynamic(
-  () =>
-    import("@/features/homepage/HomeSections").then(
-      (mod) => mod.HomeNewsletter,
-    ),
-  { ssr: true },
-);
 const HomeClosing = dynamic(
   () =>
     import("@/features/homepage/HomeSections").then((mod) => mod.HomeClosing),
@@ -192,10 +185,7 @@ export default function HomePage() {
       <div style={belowFoldStyle(560)}>
         <HomeStudioFaq />
       </div>
-      <div style={belowFoldStyle(520)}>
-        <HomeNewsletter />
-      </div>
-      <div style={belowFoldStyle(420)}>
+      <div style={belowFoldStyle(460)}>
         <HomeClosing />
       </div>
     </div>
