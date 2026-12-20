@@ -1,21 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Mail, Share2 } from "lucide-react";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import FlagshipStudioSimulatorV2 from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
-import { WhyNotAiChatSection } from "@/features/writer-landing/v2/WhyNotAiChatSection";
 import { BackgroundEngineeringTerminal } from "@/features/writer-landing/v2/BackgroundEngineeringTerminal";
 import { AnimatedPipelineV2 } from "@/features/writer-landing/v2/AnimatedPipelineV2";
 import { ScoreReadabilityArticleAiSection } from "@/features/writer-landing/v2/ScoreReadabilityArticleAiSection";
 import { VisualsAndBannerStudioSection } from "@/features/writer-landing/v2/VisualsAndBannerStudioSection";
-import { SerpAndAiOverviewShowcase } from "@/features/writer-landing/v2/SerpAndAiOverviewShowcase";
-import { DistributionAndDoItAiSection } from "@/features/writer-landing/v2/DistributionAndDoItAiSection";
 import { GlobalLanguagesShowcase } from "@/features/writer-landing/v2/GlobalLanguagesShowcase";
-import { PromptVaultShowcaseSection } from "@/features/writer-landing/v2/PromptVaultShowcaseSection";
-import { getPromptShowcaseSummary } from "@/features/prompts/prompt-showcase-data";
-import {
-  PortableExportsSection,
-} from "@/features/writer-landing/v2/RealExportAndValueSection";
+import { PortableExportsSection } from "@/features/writer-landing/v2/RealExportAndValueSection";
 import { WriterFaqSection } from "@/features/writer-landing/v2/WriterFaqSection";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import s from "@/features/writer-landing/writer-landing.module.css";
@@ -65,9 +58,6 @@ export const metadata: Metadata = {
     images: ["https://doitwithai.tools/ogimage.png"],
   },
 };
-
-const summary =
-  "Do It With AI Content Writer naturally builds Google E-E-A-T into every automated draft—weaving contextual internal links from your synced sitemap, Brand DNA voice, and Author Authority Profile on every plan, plus Live Google SERP competitor gap research and real-time authoritative citations on Pro and Agency.";
 
 const faqs = [
   {
@@ -161,7 +151,7 @@ function WriterSchema() {
         isPartOf: { "@id": "https://doitwithai.tools/#website" },
         breadcrumb: { "@id": pageUrl + "#breadcrumbs" },
         inLanguage: "en-US",
-        dateModified: "2026-12-16",
+        dateModified: "2026-12-20",
         speakable: {
           "@type": "SpeakableSpecification",
           cssSelector: ["#writer-title"],
@@ -195,8 +185,6 @@ function WriterSchema() {
 }
 
 export default function AiContentWriterPage() {
-  const promptSummary = getPromptShowcaseSummary("writer");
-
   return (
     <div className={s.page}>
       <WriterSchema />
@@ -229,41 +217,62 @@ export default function AiContentWriterPage() {
           <FlagshipStudioSimulatorV2 />
         </div>
 
-        {/* 3. Manual AI Chat vs. Connected Studio */}
-        <WhyNotAiChatSection summary={summary} />
-
-        {/* 4. Multi-Engine Search Discovery Marquee -> 5. Social Distribution -> Animated Showcases -> Deep Workflow -> Bottom 3 */}
-        <div className="space-y-14 sm:space-y-20">
-          {/* 5. Social & Multi-Channel Distribution */}
-          <DistributionAndDoItAiSection />
-
-          {/* 6. Animated AI Photos & Infographics */}
+        {/* 3. Writing-Focused Deep Dive Sections */}
+        <div className="mt-16 space-y-14 sm:mt-20 sm:space-y-20">
+          {/* Animated AI Photos & Infographics */}
           <VisualsAndBannerStudioSection />
 
-          {/* 8. Dual-Channel Google SERP & AI Overviews */}
-          <SerpAndAiOverviewShowcase />
-
-          {/* 9. Animated Automated Pipeline */}
+          {/* 10-Stage Automated Writing Pipeline */}
           <AnimatedPipelineV2 />
 
-          {/* 10. Live Engineering Terminal */}
+          {/* Live Engineering Terminal */}
           <BackgroundEngineeringTerminal />
 
-          {/* 11. Content Score, Readability & Article AI */}
+          {/* Content Score, Readability & Article AI Inline Chat */}
           <ScoreReadabilityArticleAiSection />
 
-          {/* 13. Global Languages Showcase */}
+          {/* Global Languages Showcase */}
           <GlobalLanguagesShowcase />
 
-          {/* 14. Dynamic Customizable Prompt Vault */}
-          <PromptVaultShowcaseSection summary={promptSummary} />
-
-          {/* 15. (3rd-to-Last) Portable Exports — Upgraded Design */}
+          {/* Portable Exports & 1-Click WordPress Gutenberg */}
           <PortableExportsSection />
 
+          {/* Lightweight 1-Row After-Publishing Studio Bridge */}
+          <section
+            aria-label="After publishing in Do It With AI Studio"
+            className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:px-6 dark:border-slate-800 dark:bg-[#0F172A]/90"
+          >
+            <div>
+              <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
+                After Publishing · Connected Studio
+              </p>
+              <p className="mt-1 text-sm font-medium text-slate-700 dark:text-slate-300">
+                Turn every published article into 10-channel social packs and brand-matched email
+                newsletters inside your Studio workspace.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/studio/social"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-semibold text-[#3B5BDB] transition hover:bg-[#5271FF] hover:text-white dark:border-[#6E8BFF]/35 dark:bg-[#5271FF]/20 dark:text-[#93B4FF] dark:hover:bg-[#5271FF] dark:hover:text-white"
+              >
+                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Social &amp; Video Hub</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/studio/email"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:border-[#5271FF]/60 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-200 dark:hover:border-[#6E8BFF]"
+              >
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Email Newsletters</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
         </div>
 
-        {/* 17. (Last) Balanced Row-Synced Smooth FAQ Accordion */}
+        {/* Balanced Row-Synced Smooth FAQ Accordion */}
         <WriterFaqSection faqs={faqs} />
 
         <section className={s.closing} aria-labelledby="writer-start">

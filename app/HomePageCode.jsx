@@ -2,11 +2,8 @@ import "../components/Hero/critical-hero.css";
 import "@/features/homepage/homepage.css";
 import dynamic from "next/dynamic";
 import Hero from "@/components/Hero";
+import { getPromptShowcaseSummary } from "@/features/prompts/prompt-showcase-data";
 
-const HomeStudioInteractiveSimulator = dynamic(
-  () => import("@/features/homepage/HomeStudioInteractiveSimulator"),
-  { ssr: true },
-);
 const SearchSurfacesMarqueeSection = dynamic(
   () =>
     import("@/features/writer-landing/v2/EditorialFloatingShowcase").then(
@@ -32,6 +29,13 @@ const HomeVisualShowcaseBand = dynamic(
   () => import("@/features/homepage/HomeVisualShowcaseBand"),
   { ssr: true },
 );
+const SerpAndAiOverviewShowcase = dynamic(
+  () =>
+    import("@/features/writer-landing/v2/SerpAndAiOverviewShowcase").then(
+      (mod) => mod.SerpAndAiOverviewShowcase,
+    ),
+  { ssr: true },
+);
 const KeywordCalendarSection = dynamic(
   () =>
     import("@/features/writer-landing/v2/KeywordCalendarSection").then(
@@ -43,11 +47,22 @@ const HomeDoItAiSection = dynamic(
   () => import("@/features/homepage/HomeDoItAiSection"),
   { ssr: true },
 );
+const PromptVaultShowcaseSection = dynamic(
+  () =>
+    import("@/features/writer-landing/v2/PromptVaultShowcaseSection").then(
+      (mod) => mod.PromptVaultShowcaseSection,
+    ),
+  { ssr: true },
+);
 const AudiencePersonaCardsSection = dynamic(
   () =>
     import("@/features/writer-landing/v2/EditorialFloatingShowcase").then(
       (mod) => mod.AudiencePersonaCardsSection,
     ),
+  { ssr: true },
+);
+const HomeStudioInteractiveSimulator = dynamic(
+  () => import("@/features/homepage/HomeStudioInteractiveSimulator"),
   { ssr: true },
 );
 const HomePricingPreview = dynamic(
@@ -91,14 +106,11 @@ const STUDIO_COMPARISON_SUMMARY =
   "Connect your website once so Do It With AI Studio unifies keyword research, brand-personalized content, custom visuals, SEO audits, WordPress publishing, and 10-channel distribution—replacing disconnected chat tabs and separate SaaS tools.";
 
 export default function HomePage() {
+  const promptSummary = getPromptShowcaseSummary("homepage");
+
   return (
     <div className="w-full max-w-full overflow-x-clip">
       <Hero />
-
-      {/* Interactive 6-Tab Studio-Wide Product Simulator */}
-      <div style={belowFoldStyle(760)}>
-        <HomeStudioInteractiveSimulator />
-      </div>
 
       {/* Animated Multi-Engine Search Surfaces Marquee + Studio Photo-Canvas Comparison */}
       <div
@@ -129,6 +141,16 @@ export default function HomePage() {
         <HomeVisualShowcaseBand />
       </div>
 
+      {/* Dual-Channel Google SERP & AI Overviews */}
+      <div
+        style={belowFoldStyle(680)}
+        className="border-b border-slate-200/90 bg-[#F6F8FD] py-6 dark:border-slate-800/80 dark:bg-[#090F1E]"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <SerpAndAiOverviewShowcase />
+        </div>
+      </div>
+
       {/* Interactive Keyword Research & Editorial Calendar */}
       <div
         style={belowFoldStyle(620)}
@@ -144,6 +166,16 @@ export default function HomePage() {
         <HomeDoItAiSection />
       </div>
 
+      {/* 950+ Engineered Prompt Vault */}
+      <div
+        style={belowFoldStyle(680)}
+        className="border-b border-slate-200/90 bg-white py-6 dark:border-slate-800/80 dark:bg-[#0B1221]"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <PromptVaultShowcaseSection summary={promptSummary} />
+        </div>
+      </div>
+
       {/* Built for Teams, Founders & Agencies */}
       <div
         style={belowFoldStyle(560)}
@@ -152,6 +184,11 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <AudiencePersonaCardsSection />
         </div>
+      </div>
+
+      {/* Interactive Studio-Wide Sandbox Capstone (Right Before Pricing) */}
+      <div style={belowFoldStyle(760)}>
+        <HomeStudioInteractiveSimulator />
       </div>
 
       <div style={belowFoldStyle(640)}>
