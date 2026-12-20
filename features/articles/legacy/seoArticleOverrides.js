@@ -78,14 +78,14 @@ export const seoArticleOverrides = {
   },
 
   "seo:write-slug-urls": {
-    metatitle: "SEO-Friendly URL Slugs: Rules, Examples + Free Slug Tool",
+    metatitle: "What Is an SEO Slug? URL Best Practices, Examples & Tool",
     metadesc:
-      "Write short, lowercase, hyphenated URL slugs with clear examples for WordPress, Shopify and Next.js, then turn any title into a clean slug for free.",
+      "Learn what an SEO slug is, URL slug best practices for WordPress (Yoast), Shopify & Next.js, good vs. bad examples, and generate clean URL slugs free.",
     relatedToolSlugs: ["slug-generator", "redirect-rule-generator", "meta-title-generator"],
     quickAnswer: {
-      question: "What makes a URL slug SEO-friendly?",
+      question: "What is an SEO slug and what makes a URL slug SEO-friendly?",
       answer:
-        "A slug is the readable part of a URL after the domain, such as /meta-description-length. Keep it short, lowercase and hyphen-separated, describe the page topic in plain words, and drop filler words or dates you may need to change later. Avoid changing slugs on published pages unless you add a 301 redirect.",
+        "An SEO slug is the readable part of a URL after the domain, such as /meta-description-length. Keep it short (3–5 words), lowercase, and hyphen-separated, include your core topic naturally, and drop filler words or dates you may need to change later. Avoid changing slugs on published pages unless you add a 301 redirect.",
     },
     checker: {
       kind: "slug",
@@ -95,6 +95,27 @@ export const seoArticleOverrides = {
     tools: [
       { slug: "slug-generator", name: "Slug Generator", primary: true },
       { slug: "redirect-rule-generator", name: "301 Redirect Rule Generator" },
+    ],
+    hubLink: {
+      href: "/tools/slug-generator",
+      label: "Launch Free SEO Slug Generator (/tools/slug-generator) →",
+    },
+    extraFaqs: [
+      {
+        question: "What is an SEO slug in a URL?",
+        answer:
+          "An SEO slug is the human-readable path segment at the end of a URL (for example, 'write-slug-urls' in doitwithai.tools/ai-seo/write-slug-urls). It tells both visitors and search engines what the page covers before they click.",
+      },
+      {
+        question: "What are the best practices for writing an SEO-friendly URL slug?",
+        answer:
+          "Keep slugs short (around 3 to 5 descriptive words), use lowercase letters only, separate words with hyphens rather than underscores, include your primary topic phrase naturally, omit stop words and changeable years, and always set up a 301 redirect if you modify a live URL.",
+      },
+      {
+        question: "How do you edit an SEO slug in WordPress (Yoast SEO), Shopify, or Next.js?",
+        answer:
+          "In WordPress with Yoast SEO, edit the 'Slug' field inside the Yoast SEO metabox or the post Permalink panel before publishing. In Shopify, open Search engine listing → Edit website SEO → URL handle, and in Next.js, name your route folder directly with the lowercase hyphenated slug.",
+      },
     ],
   },
 
@@ -381,18 +402,45 @@ export const seoArticleOverrides = {
   },
 
   "seo:schema-markup-optimization": {
-    metatitle: "Schema Markup Optimization With AI: JSON-LD & Validator",
+    metatitle: "Schema Markup Optimization (2026): JSON-LD Guide & Cleanup",
     metadesc:
-      "Generate and validate clean JSON-LD schema markup with AI. Learn which schema types match your page and check every field against visible page content.",
-    relatedToolSlugs: ["schema-markup-generator", "structured-data-validator", "ai-faq-generator"],
+      "Step-by-step schema markup optimization guide: choose the right JSON-LD for SEO, clean up structured data errors, and validate pages free (no login).",
+    relatedToolSlugs: [
+      "schema-markup-generator",
+      "structured-data-validator",
+      "faq-schema-validator",
+      "ai-faq-generator",
+    ],
     quickAnswer: {
-      question: "How does AI help with schema markup optimization?",
+      question: "What is schema markup optimization and how does JSON-LD help SEO?",
       answer:
-        "AI can draft JSON-LD structured data—such as Article, FAQPage, LocalBusiness, or Product schema—from your page details in seconds. Because structured data must match visible page content, always run your JSON-LD through a validator before publishing.",
+        "Schema markup optimization structures your page entities—such as Article, FAQPage, Product, or LocalBusiness—using Google's recommended JSON-LD format so search engines and AI systems parse your facts accurately. Always match every schema property to visible page content and validate JSON-LD before publishing.",
     },
     tools: [
       { slug: "schema-markup-generator", name: "Schema Markup Generator", primary: true },
       { slug: "structured-data-validator", name: "Structured Data Validator" },
+      { slug: "faq-schema-validator", name: "FAQ Schema Validator" },
+    ],
+    hubLink: {
+      href: "/prompts/technical-seo-audit-schema-prompts",
+      label: "Copy 76 Technical SEO & JSON-LD Schema Prompts →",
+    },
+    extraFaqs: [
+      {
+        question: "What is schema markup optimization and why use JSON-LD for SEO?",
+        answer:
+          "Schema markup optimization aligns your structured data with the exact entities and content visible on a page. Google recommends JSON-LD because it sits cleanly inside a script tag without cluttering HTML, making it easier to maintain, validate, and connect via @graph.",
+      },
+      {
+        question: "How do you run a schema markup error cleanup on an existing website?",
+        answer:
+          "Export invalid items from Google Search Console Enhancements and Google's Rich Results Test, fix missing required properties and malformed JSON brackets, remove duplicate schema blocks injected by overlapping plugins, and confirm every marked-up claim appears visibly on the page.",
+      },
+      {
+        question: "Which structured data types matter most when optimizing website schema?",
+        answer:
+          "Start with Organization or Person (with verified sameAs profiles), BreadcrumbList, and Article or BlogPosting on editorial pages, then add FAQPage, Product, SoftwareApplication, or LocalBusiness only where matching visible content exists.",
+      },
     ],
   },
 
@@ -419,6 +467,22 @@ export const seoArticleOverrides = {
     tools: [
       { slug: "image-alt-text-generator", name: "Image Alt Text Generator", primary: true },
       { slug: "on-page-ai-seo-analyzer", name: "On-page AI SEO Analyzer" },
+    ],
+    hubLink: {
+      href: "/tools/image-alt-text-generator",
+      label: "Launch Free AI Image Alt Text Generator →",
+    },
+    extraFaqs: [
+      {
+        question: "How long should SEO image alt text be?",
+        answer:
+          "Aim for one clear sentence under roughly 125 characters that explains what the image communicates in context. If a chart or diagram contains complex numbers, summarize the takeaway in the alt attribute and put full data in the caption or surrounding body text.",
+      },
+      {
+        question: "When should you leave image alt text empty (alt=\"\")?",
+        answer:
+          "Use an empty alt attribute (alt=\"\") for purely decorative icons, dividers, or background visuals so screen readers skip them cleanly, while always writing descriptive alt text for informative photos, product shots, screenshots, and diagrams.",
+      },
     ],
   },
 
