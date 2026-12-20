@@ -1,816 +1,579 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
-import {
-  AnimatePresence,
-  motion,
-  useInView,
-  useReducedMotion,
-} from "framer-motion";
-import {
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Code2,
-  FileSearch,
-  Gauge,
-  Globe,
-  Link2,
-  Pause,
-  Play,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  Wrench,
-} from "lucide-react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
+import { ArrowUpRight, Gauge, Link2, TrendingUp } from "lucide-react";
 
-type WorkbenchId = "on-page" | "technical" | "off-page";
+const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-interface WorkbenchMeta {
-  id: WorkbenchId;
-  label: string;
-  shortDesc: string;
-  metricBadge: string;
-  href: string;
-  ctaLabel: string;
-  statusText: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
+// Smooth SVG spline paths for the 90-day Organic Ranking & Clicks area chart (viewBox 0 0 600 185)
+const CURVE_BEFORE =
+  "M 24 148 C 96 146, 152 151, 216 144 C 282 138, 344 143, 412 139 C 476 135, 532 137, 576 132";
+const AREA_BEFORE = `${CURVE_BEFORE} L 576 172 L 24 172 Z`;
 
-const WORKBENCHES: WorkbenchMeta[] = [
+const CURVE_AFTER =
+  "M 24 148 C 92 145, 148 142, 216 130 C 284 114, 348 84, 412 62 C 476 42, 532 28, 576 20";
+const AREA_AFTER = `${CURVE_AFTER} L 576 172 L 24 172 Z`;
+
+const CHART_MONTHS = ["Oct", "Nov", "Dec", "Jan"];
+
+const CWV_METRICS = [
   {
-    id: "on-page",
-    label: "On-Page SEO",
-    shortDesc: "36-factor audit & AI citation checks",
-    metricBadge: "94/100",
-    href: "/studio/on-page",
-    ctaLabel: "Open On-Page Workbench",
-    statusText: "Analyzing /guides/ai-search-seo",
-    icon: FileSearch,
+    code: "LCP",
+    name: "Largest Contentful Paint",
+    value: "1.1s",
+    target: "Good < 2.5s",
+    fillPct: 86,
+    barColor: "bg-emerald-500",
   },
   {
-    id: "technical",
-    label: "Technical SEO",
-    shortDesc: "Core Web Vitals, @graph & /llms.txt",
-    metricBadge: "0 Errors",
-    href: "/studio/technical",
-    ctaLabel: "Open Technical Workbench",
-    statusText: "Inspecting Core Web Vitals & Schema",
-    icon: Gauge,
+    code: "INP",
+    name: "Interaction to Next Paint",
+    value: "42ms",
+    target: "Good < 200ms",
+    fillPct: 92,
+    barColor: "bg-[#5271FF]",
   },
   {
-    id: "off-page",
-    label: "Off-Page SEO",
-    shortDesc: "Authority radar & outreach drafts",
-    metricBadge: "DR 62",
-    href: "/studio/off-page",
-    ctaLabel: "Open Off-Page Workbench",
-    statusText: "Tracking referring domains & outreach",
-    icon: Link2,
+    code: "CLS",
+    name: "Cumulative Layout Shift",
+    value: "0.01",
+    target: "Good < 0.10",
+    fillPct: 95,
+    barColor: "bg-emerald-500",
   },
 ];
 
-const CYCLE_DURATION_MS = 5600;
-
-/* -------------------------------------------------------------------------- */
-/* RIGHT STAGE 1: ON-PAGE SEO WORKBENCH                                       */
-/* -------------------------------------------------------------------------- */
-function OnPageStage({ reduced }: { reduced: boolean }) {
-  const [fixed, setFixed] = useState(reduced);
-
-  useEffect(() => {
-    if (reduced) {
-      setFixed(true);
-      return;
-    }
-    setFixed(false);
-    const timer = window.setTimeout(() => setFixed(true), 1900);
-    return () => window.clearTimeout(timer);
-  }, [reduced]);
-
-  const score = fixed ? 94 : 91;
-  // Circle r = 36 => circumference ≈ 226.2
-  const dashOffset = 226.2 * (1 - score / 100);
-
-  return (
-    <div className="flex h-full flex-col justify-between gap-5">
-      {/* Top Score + SERP Metrics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
-        {/* Live Animated Score Ring */}
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 sm:col-span-5 dark:border-slate-800 dark:bg-[#09101F]">
-          <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
-            <svg viewBox="0 0 84 84" className="h-20 w-20 -rotate-90">
-              <circle
-                cx="42"
-                cy="42"
-                r="36"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="6.5"
-                className="text-slate-200 dark:text-slate-800"
-              />
-              <motion.circle
-                cx="42"
-                cy="42"
-                r="36"
-                fill="none"
-                stroke={fixed ? "#10B981" : "#5271FF"}
-                strokeWidth="6.5"
-                strokeLinecap="round"
-                strokeDasharray="226.2"
-                initial={{ strokeDashoffset: reduced ? dashOffset : 226.2 * 0.14 }}
-                animate={{ strokeDashoffset: dashOffset }}
-                transition={{ duration: 0.7, ease: "easeOut" }}
-              />
-            </svg>
-            <div className="absolute text-center">
-              <span className="block text-xl leading-none font-black text-slate-900 dark:text-white">
-                {score}
-              </span>
-              <span className="text-[9px] font-bold tracking-wider text-slate-400 uppercase">
-                Score
-              </span>
-            </div>
-          </div>
-
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-slate-900 dark:text-white">
-              On-Page Health
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-              {fixed ? "All priority checks passed" : "1 quick win detected"}
-            </p>
-            <span
-              className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold transition-colors ${
-                fixed
-                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                  : "bg-[#5271FF]/15 text-[#4361EE] dark:text-[#9aabff]"
-              }`}
-            >
-              {fixed ? "+3 pts applied" : "Auto-fix ready"}
-            </span>
-          </div>
-        </div>
-
-        {/* SERP Pixel Width & Entity Coverage */}
-        <div className="flex flex-col justify-center gap-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 sm:col-span-7 dark:border-slate-800 dark:bg-[#09101F]">
-          <div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">
-                SERP Title Pixel Width
-              </span>
-              <span className="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                564 / 600px · Optimal
-              </span>
-            </div>
-            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-              <motion.div
-                initial={{ width: reduced ? "94%" : "0%" }}
-                animate={{ width: "94%" }}
-                transition={{ duration: 0.7, ease: "easeOut" }}
-                className="h-full rounded-full bg-gradient-to-r from-[#5271FF] to-emerald-500"
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">
-                Top-10 SERP Entity Coverage
-              </span>
-              <span className="font-mono text-[11px] font-bold text-[#4361EE] dark:text-[#9aabff]">
-                {fixed ? "96%" : "89%"}
-              </span>
-            </div>
-            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-              <motion.div
-                animate={{ width: fixed ? "96%" : "89%" }}
-                transition={{ duration: 0.55, ease: "easeOut" }}
-                className="h-full rounded-full bg-[#5271FF]"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Live Diagnostic Checklist with Interactive 1-Click Fix */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-[#0D162A]">
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2
-              className="h-4 w-4 shrink-0 text-emerald-500"
-              aria-hidden="true"
-            />
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-              Answer-first H1 &amp; semantic H2–H3 hierarchy
-            </span>
-          </div>
-          <span className="font-mono text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-            PASS
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-[#0D162A]">
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2
-              className="h-4 w-4 shrink-0 text-emerald-500"
-              aria-hidden="true"
-            />
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-              Internal links &amp; anchor diversity (7 contextual links)
-            </span>
-          </div>
-          <span className="font-mono text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-            PASS
-          </span>
-        </div>
-
-        <div
-          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 transition-colors duration-300 ${
-            fixed
-              ? "border-emerald-500/35 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-500/10"
-              : "border-[#5271FF]/40 bg-[#5271FF]/[0.06] dark:border-[#5271FF]/40 dark:bg-[#5271FF]/10"
-          }`}
-        >
-          <div className="flex min-w-0 items-center gap-2.5">
-            {fixed ? (
-              <CheckCircle2
-                className="h-4 w-4 shrink-0 text-emerald-500"
-                aria-hidden="true"
-              />
-            ) : (
-              <Wrench
-                className="h-4 w-4 shrink-0 text-[#4361EE] dark:text-[#9aabff]"
-                aria-hidden="true"
-              />
-            )}
-            <span className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-              {fixed
-                ? "FAQ block & citation summary injected"
-                : "Add FAQ summary block for AI Overviews"}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFixed((prev) => !prev)}
-            className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-              fixed
-                ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                : "bg-[#5271FF] text-white hover:bg-[#4361EE]"
-            }`}
-          >
-            {fixed ? "Fixed (+3)" : "1-Click Fix"}
-          </button>
-        </div>
-      </div>
-
-      {/* Bottom AI Citation Readiness Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-2.5 dark:border-slate-800 dark:bg-[#09101F]">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300">
-          <Sparkles className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
-          AI Citation Readiness
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          {["Google AI", "ChatGPT", "Perplexity"].map((engine) => (
-            <span
-              key={engine}
-              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
-            >
-              <Check className="h-2.5 w-2.5 text-emerald-500" aria-hidden="true" />
-              {engine}
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* RIGHT STAGE 2: TECHNICAL SEO WORKBENCH                                     */
-/* -------------------------------------------------------------------------- */
-const TECHNICAL_CWV = [
-  { label: "LCP", detail: "Largest Paint", value: "1.1s", pct: 91 },
-  { label: "INP", detail: "Interaction", value: "42ms", pct: 95 },
-  { label: "CLS", detail: "Layout Shift", value: "0.01", pct: 98 },
-  { label: "TTFB", detail: "Server Edge", value: "176ms", pct: 89 },
+const AUTHORITY_MONTHS = [
+  { month: "Jul", domains: 48, delta: "+7", dr: 38, heightPct: 36 },
+  { month: "Aug", domains: 61, delta: "+13", dr: 43, heightPct: 46 },
+  { month: "Sep", domains: 74, delta: "+13", dr: 48, heightPct: 55 },
+  { month: "Oct", domains: 92, delta: "+18", dr: 53, heightPct: 69 },
+  { month: "Nov", domains: 113, delta: "+21", dr: 58, heightPct: 84 },
+  { month: "Dec", domains: 134, delta: "+21", dr: 62, heightPct: 100 },
 ];
 
-const TECHNICAL_CHECKS = [
-  { label: "@graph JSON-LD Schema", detail: "3 linked entities valid" },
-  { label: "/llms.txt AI Discovery", detail: "Indexed & crawler ready" },
-  { label: "Robots & XML Sitemap", detail: "148 URLs · 0 blocked" },
-  { label: "Canonical & HTTPS Lock", detail: "Strict single-host" },
-];
-
-function TechnicalStage({ reduced }: { reduced: boolean }) {
-  return (
-    <div className="flex h-full flex-col justify-between gap-5">
-      {/* Core Web Vitals Telemetry Grid */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {TECHNICAL_CWV.map((m, idx) => (
-          <div
-            key={m.label}
-            className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-[#09101F]"
-          >
-            <div className="flex items-baseline justify-between">
-              <span className="font-mono text-xs font-extrabold text-slate-900 dark:text-white">
-                {m.label}
-              </span>
-              <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                {m.value}
-              </span>
-            </div>
-            <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-              {m.detail}
-            </p>
-            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-              <motion.div
-                initial={{ width: reduced ? `${m.pct}%` : "0%" }}
-                animate={{ width: `${m.pct}%` }}
-                transition={{
-                  duration: 0.75,
-                  delay: reduced ? 0 : 0.08 + idx * 0.08,
-                  ease: "easeOut",
-                }}
-                className="h-full rounded-full bg-gradient-to-r from-[#5271FF] to-emerald-400"
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Crawl Matrix + Live Schema / llms.txt Inspector */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
-        <div className="space-y-2 sm:col-span-6">
-          {TECHNICAL_CHECKS.map((item, idx) => (
-            <motion.div
-              key={item.label}
-              initial={reduced ? false : { opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3, delay: reduced ? 0 : idx * 0.08 }}
-              className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-[#0D162A]"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
-                  {item.label}
-                </p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                  {item.detail}
-                </p>
-              </div>
-              <ShieldCheck
-                className="h-4 w-4 shrink-0 text-emerald-500"
-                aria-hidden="true"
-              />
-            </motion.div>
-          ))}
-        </div>
-
-        {/* High-Contrast Developer Code Inspector */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#0A1020] p-4 font-mono text-[11px] text-slate-200 sm:col-span-6">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#9aabff]">
-              <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
-              schema.json + llms.txt
-            </span>
-            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-              VALID
-            </span>
-          </div>
-          <pre className="mt-3 overflow-x-auto leading-relaxed text-slate-300">
-            <code>{`{
-  "@context": "https://schema.org",
-  "@graph": [
-    { "@type": "Organization", "name": "Acme" },
-    { "@type": "Article", "headline": "..." },
-    { "@type": "FAQPage", "mainEntity": 4 }
-  ]
-}`}</code>
-          </pre>
-          <div className="mt-3 flex items-center justify-between border-t border-slate-800 pt-2.5 text-[10px] text-slate-400">
-            <span>/llms.txt · 200 OK</span>
-            <span className="text-emerald-400">GPTBot · PerplexityBot ✓</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* RIGHT STAGE 3: OFF-PAGE SEO WORKBENCH                                      */
-/* -------------------------------------------------------------------------- */
-const VELOCITY_MONTHS = [
-  { month: "Jul", count: 19, pct: 40 },
-  { month: "Aug", count: 24, pct: 50 },
-  { month: "Sep", count: 31, pct: 64 },
-  { month: "Oct", count: 36, pct: 75 },
-  { month: "Nov", count: 42, pct: 88 },
-  { month: "Dec", count: 48, pct: 100 },
-];
-
-const BACKLINK_OPPORTUNITIES = [
-  {
-    domain: "searchengineland.com",
-    dr: 91,
-    type: "Editorial Citation",
-    status: "Outreach Drafted",
-  },
-  {
-    domain: "dev.to/engineering",
-    dr: 88,
-    type: "Technical Guide",
-    status: "Verified Live",
-  },
-  {
-    domain: "indiehackers.com",
-    dr: 84,
-    type: "Founder Case Study",
-    status: "Ready to Send",
-  },
-];
-
-function OffPageStage({ reduced }: { reduced: boolean }) {
-  const [selectedRow, setSelectedRow] = useState(0);
-
-  return (
-    <div className="flex h-full flex-col justify-between gap-4">
-      {/* Authority KPIs */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-[#09101F]">
-          <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-            Domain Rating
-          </p>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl font-black text-slate-900 dark:text-white">
-              62
-            </span>
-            <span className="inline-flex items-center text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-              <TrendingUp className="mr-0.5 h-3 w-3" aria-hidden="true" />
-              +4
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-[#09101F]">
-          <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-            Referring Domains
-          </p>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl font-black text-slate-900 dark:text-white">
-              48
-            </span>
-            <span className="text-[10px] font-bold text-[#4361EE] dark:text-[#9aabff]">
-              +18 / 90d
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-[#09101F]">
-          <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-            Dofollow Health
-          </p>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl font-black text-slate-900 dark:text-white">
-              94%
-            </span>
-            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-              Clean
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Animated 6-Month Backlink Velocity Chart */}
-      <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-[#09101F]">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-            Referring Domain Velocity
-          </span>
-          <span className="font-mono text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-            +152% in 6 months
-          </span>
-        </div>
-        <div className="grid h-24 grid-cols-6 items-end gap-2.5">
-          {VELOCITY_MONTHS.map((m, idx) => (
-            <div key={m.month} className="flex h-full flex-col items-center justify-end gap-1.5">
-              <div className="flex h-full w-full items-end">
-                <motion.div
-                  initial={{ height: reduced ? `${m.pct}%` : "8%" }}
-                  animate={{ height: `${m.pct}%` }}
-                  transition={{
-                    duration: 0.65,
-                    delay: reduced ? 0 : idx * 0.07,
-                    ease: "easeOut",
-                  }}
-                  className={`w-full rounded-t-lg ${
-                    idx === VELOCITY_MONTHS.length - 1
-                      ? "bg-gradient-to-t from-[#4361EE] to-[#5271FF]"
-                      : "bg-[#5271FF]/30 dark:bg-[#5271FF]/40"
-                  }`}
-                />
-              </div>
-              <span className="font-mono text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                {m.month}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* High-Authority Backlink Radar */}
-      <div className="space-y-2">
-        {BACKLINK_OPPORTUNITIES.map((item, idx) => {
-          const active = idx === selectedRow;
-          return (
-            <button
-              key={item.domain}
-              type="button"
-              onClick={() => setSelectedRow(idx)}
-              className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
-                active
-                  ? "border-[#5271FF]/50 bg-[#5271FF]/[0.06] dark:border-[#5271FF]/50 dark:bg-[#5271FF]/15"
-                  : "border-slate-200/80 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#0D162A] dark:hover:border-slate-700"
-              }`}
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="inline-flex h-6 w-11 shrink-0 items-center justify-center rounded-md bg-slate-900 font-mono text-[10px] font-bold text-white dark:bg-slate-800">
-                  DR {item.dr}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
-                    {item.domain}
-                  </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                    {item.type}
-                  </p>
-                </div>
-              </div>
-              <span
-                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                  item.status === "Verified Live"
-                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                    : "bg-[#5271FF]/15 text-[#4361EE] dark:text-[#9aabff]"
-                }`}
-              >
-                {item.status}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* MAIN COMPONENT — STUDIO SPLIT-PANEL SEO DASHBOARD (LEFT NAV + RIGHT STAGE) */
-/* -------------------------------------------------------------------------- */
 export default function HomeSeoWorkbenchSimulator() {
   const sectionRef = useRef<HTMLElement>(null);
-  const inView = useInView(sectionRef, { amount: 0.25 });
+  const inView = useInView(sectionRef, { once: true, amount: 0.2 });
   const prefersReducedMotion = Boolean(useReducedMotion());
 
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
+  const [viewMode, setViewMode] = useState<"after" | "before">("after");
+  const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number>(
+    AUTHORITY_MONTHS.length - 1,
+  );
 
-  const activeWorkbench = WORKBENCHES[activeIdx];
-  const isAutoPlaying =
-    inView && !isPaused && !isHovered && !prefersReducedMotion;
-
-  useEffect(() => {
-    if (!isAutoPlaying) return;
-
-    const timer = window.setInterval(() => {
-      setActiveIdx((prev) => (prev + 1) % WORKBENCHES.length);
-    }, CYCLE_DURATION_MS);
-
-    return () => window.clearInterval(timer);
-  }, [isAutoPlaying]);
+  const isAfter = viewMode === "after";
+  const activeAuthority = AUTHORITY_MONTHS[hoveredMonthIdx];
 
   return (
     <section
       ref={sectionRef}
-      id="studio-seo-ecosystem"
-      aria-labelledby="studio-ecosystem-heading"
+      id="seo-workbenches"
+      aria-labelledby="seo-telemetry-heading"
       className="relative"
     >
-      {/* Section Header */}
-      <div className="mx-auto mb-10 max-w-3xl text-center">
-        <p className="text-xs font-bold tracking-[0.14em] text-[#4361EE] uppercase dark:text-[#8fa3ff]">
-          SEO Studio Workbenches
+      {/* Editorial Section Header */}
+      <div className="mx-auto max-w-3xl text-center">
+        <p className="text-xs font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+          On-Page, Technical &amp; Off-Page SEO
         </p>
         <h2
-          id="studio-ecosystem-heading"
+          id="seo-telemetry-heading"
           className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
         >
-          On-Page, Technical &amp; Off-Page SEO — inside one Studio
+          Live search telemetry across{" "}
+          <span className="text-[#5271FF] dark:text-[#7C9AFF]">every ranking pillar</span>
         </h2>
-        <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
-          Your connected domain feeds all three workbenches automatically.
-          Switch modules on the left—or watch the live workspace cycle through
-          real diagnostics.
+        <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">
+          Fix on-page content gaps, cut wasted Googlebot crawl hits, and compound referring-domain
+          authority from one connected Studio workspace.
         </p>
       </div>
 
-      {/* Studio Split-Panel Dashboard Shell */}
-      <div
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/[0.05] dark:border-slate-800 dark:bg-[#0B1222]"
-      >
-        {/* Minimal Studio Workspace Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/90 px-5 py-3.5 sm:px-6 dark:border-slate-800 dark:bg-[#080E1C]">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#5271FF]/12 px-2.5 py-1 text-xs font-extrabold text-[#4361EE] dark:bg-[#5271FF]/20 dark:text-[#9aabff]">
-              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-              SEO Studio
-            </span>
-            <span className="hidden h-4 w-px bg-slate-300 sm:inline-block dark:bg-slate-700" />
-            <span className="inline-flex items-center gap-2 font-mono text-xs font-medium text-slate-600 dark:text-slate-300">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              acme-cloud.io
-            </span>
+      {/* 3-Card Asymmetric Live Telemetry Bento Grid */}
+      <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* CARD 1 (Full Width): ON-PAGE SEO — INTERACTIVE ORGANIC RANKING & TRAFFIC AREA CHART */}
+        <div className="overflow-hidden rounded-3xl border border-slate-300/80 bg-white p-6 shadow-[0_18px_46px_-22px_rgba(15,23,42,0.12)] sm:p-8 lg:col-span-12 dark:border-slate-800 dark:bg-[#0B1224] dark:shadow-none">
+          <div className="flex flex-col gap-4 border-b border-slate-200/90 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#5271FF]/15 text-[#4361EE] dark:text-[#93B4FF]">
+                <TrendingUp className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  On-Page SEO &amp; AI Citations
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  36-factor content audit ·{" "}
+                  <span className="font-mono text-slate-600 dark:text-slate-300">
+                    /guides/technical-seo-audit
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Clean Segmented Toggle: Before vs After Studio Fix */}
+              <div
+                role="group"
+                aria-label="Toggle before and after Studio optimization"
+                className="inline-flex rounded-xl border border-slate-200 bg-slate-100/90 p-1 dark:border-slate-800 dark:bg-[#080E1C]"
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode("before")}
+                  aria-pressed={!isAfter}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    !isAfter
+                      ? "bg-white text-slate-900 shadow-xs dark:bg-[#131F3A] dark:text-white"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                  }`}
+                >
+                  Before audit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("after")}
+                  aria-pressed={isAfter}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    isAfter
+                      ? "bg-[#5271FF] text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                  }`}
+                >
+                  After Studio fix
+                </button>
+              </div>
+
+              <Link
+                href="/studio/on-page"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#4361EE] transition-colors hover:text-[#2E48C7] dark:text-[#93B4FF] dark:hover:text-white"
+              >
+                <span>Open On-Page</span>
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.85} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden text-xs font-medium text-slate-500 md:inline dark:text-slate-400">
-              {activeWorkbench.statusText}
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsPaused((prev) => !prev)}
-              aria-label={
-                isPaused
-                  ? "Resume automatic workbench cycling"
-                  : "Pause automatic workbench cycling"
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-950 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200 dark:hover:border-slate-600"
-            >
-              {isPaused ? (
-                <>
-                  <Play className="h-3 w-3" aria-hidden="true" />
-                  <span>Play</span>
-                </>
-              ) : (
-                <>
-                  <Pause className="h-3 w-3" aria-hidden="true" />
-                  <span>Pause</span>
-                </>
-              )}
-            </button>
+          <div className="mt-6 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+            {/* Left 4 Cols: Hairline-Divided KPI Rail (Zero Nested Boxes) */}
+            <div className="grid grid-cols-3 gap-4 divide-slate-200/80 lg:col-span-4 lg:grid-cols-1 lg:gap-0 lg:divide-y dark:divide-slate-800">
+              <div className="lg:pb-4">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Organic clicks (90d)
+                </p>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-mono text-2xl font-extrabold text-slate-900 sm:text-3xl dark:text-white">
+                    {isAfter ? "4,820" : "1,695"}
+                  </span>
+                  <span
+                    className={`font-mono text-xs font-semibold ${
+                      isAfter
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-slate-500 dark:text-slate-400"
+                    }`}
+                  >
+                    {isAfter ? "+184%" : "flat"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="lg:py-4">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Avg. Google position
+                </p>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-mono text-2xl font-extrabold text-slate-900 sm:text-3xl dark:text-white">
+                    {isAfter ? "#3.2" : "#18.4"}
+                  </span>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    {isAfter ? "Top 3 + AI Overview" : "Page 2"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="lg:pt-4">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  On-Page &amp; GEO score
+                </p>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-mono text-2xl font-extrabold text-[#4361EE] sm:text-3xl dark:text-[#93B4FF]">
+                    {isAfter ? "94" : "61"}
+                  </span>
+                  <span className="font-mono text-xs font-medium text-slate-500 dark:text-slate-400">
+                    / 100
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right 8 Cols: 60fps Vector SVG Area Spline Graph */}
+            <div className="lg:col-span-8">
+              <div className="relative rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800/90 dark:bg-[#080E1C]">
+                <div className="mb-2 flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <span>Search Console click velocity</span>
+                  <span className="font-mono text-slate-600 dark:text-slate-300">
+                    {isAfter
+                      ? "GEO answer + 4 internal links deployed"
+                      : "Pre-audit baseline (missing entities & schema)"}
+                  </span>
+                </div>
+
+                <svg
+                  viewBox="0 0 600 185"
+                  className="h-44 w-full overflow-visible sm:h-52"
+                  role="img"
+                  aria-label="90-day organic search traffic growth chart before and after On-Page SEO fixes"
+                >
+                  <defs>
+                    <linearGradient id="seoAreaFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#5271FF" stopOpacity="0.30" />
+                      <stop offset="100%" stopColor="#5271FF" stopOpacity="0.0" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Horizontal Gridlines */}
+                  {[35, 80, 125, 172].map((y) => (
+                    <line
+                      key={y}
+                      x1="24"
+                      y1={y}
+                      x2="576"
+                      y2={y}
+                      stroke="currentColor"
+                      strokeWidth="1"
+                      strokeDasharray={y === 172 ? undefined : "3 4"}
+                      className="text-slate-200 dark:text-slate-800"
+                    />
+                  ))}
+
+                  {/* Deployment Inflection Marker */}
+                  <line
+                    x1="216"
+                    y1="22"
+                    x2="216"
+                    y2="172"
+                    stroke="#5271FF"
+                    strokeWidth="1"
+                    strokeDasharray="3 3"
+                    strokeOpacity={isAfter ? 0.55 : 0.2}
+                  />
+
+                  {/* Smooth Morphing Area Fill */}
+                  <motion.path
+                    d={isAfter ? AREA_AFTER : AREA_BEFORE}
+                    animate={{ d: isAfter ? AREA_AFTER : AREA_BEFORE }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.45, ease: EASE_SMOOTH }
+                    }
+                    fill="url(#seoAreaFill)"
+                  />
+
+                  {/* Smooth Morphing Spline Line */}
+                  <motion.path
+                    d={isAfter ? CURVE_AFTER : CURVE_BEFORE}
+                    animate={{ d: isAfter ? CURVE_AFTER : CURVE_BEFORE }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.45, ease: EASE_SMOOTH }
+                    }
+                    fill="none"
+                    stroke="#5271FF"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                  />
+
+                  {/* End Point Dot */}
+                  <motion.circle
+                    cx="576"
+                    cy={isAfter ? 20 : 132}
+                    animate={{ cy: isAfter ? 20 : 132 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.45, ease: EASE_SMOOTH }
+                    }
+                    r="5"
+                    fill="#5271FF"
+                    stroke="#FFFFFF"
+                    strokeWidth="2"
+                  />
+
+                  {/* X-Axis Month Labels */}
+                  {CHART_MONTHS.map((m, i) => (
+                    <text
+                      key={m}
+                      x={24 + i * 184}
+                      y="184"
+                      textAnchor={i === 0 ? "start" : i === 3 ? "end" : "middle"}
+                      className="fill-slate-400 font-mono text-[10px] dark:fill-slate-500"
+                    >
+                      {m}
+                    </text>
+                  ))}
+                </svg>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Left Sidebar Panel + Right Animated Workspace Stage */}
-        <div className="grid grid-cols-1 lg:grid-cols-12">
-          {/* LEFT PANEL: Studio Sidebar Navigation */}
-          <aside className="flex flex-col justify-between border-b border-slate-200/80 bg-slate-50/60 p-4 sm:p-5 lg:col-span-4 lg:border-r lg:border-b-0 dark:border-slate-800 dark:bg-[#080E1C]/80">
-            <div>
-              <p className="mb-3 px-2 font-mono text-[10px] font-bold tracking-[0.14em] text-slate-400 uppercase dark:text-slate-500">
-                Workbenches (3)
-              </p>
+        {/* CARD 2 (Left Half): TECHNICAL SEO — CORE WEB VITALS & CRAWL BUDGET TELEMETRY */}
+        <div className="flex flex-col justify-between rounded-3xl border border-slate-300/80 bg-white p-6 shadow-[0_18px_46px_-22px_rgba(15,23,42,0.12)] sm:p-7 lg:col-span-6 dark:border-slate-800 dark:bg-[#0B1224] dark:shadow-none">
+          <div>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200/90 pb-4 dark:border-slate-800">
+              <div className="flex items-center gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#5271FF]/15 text-[#4361EE] dark:text-[#93B4FF]">
+                  <Gauge className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Technical SEO &amp; Vitals
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Core Web Vitals, crawl efficiency &amp; schema graph
+                  </p>
+                </div>
+              </div>
 
-              <div className="space-y-2" role="tablist" aria-label="SEO Workbenches">
-                {WORKBENCHES.map((wb, idx) => {
-                  const active = idx === activeIdx;
-                  const Icon = wb.icon;
+              <Link
+                href="/studio/technical"
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#4361EE] transition-colors hover:text-[#2E48C7] dark:text-[#93B4FF] dark:hover:text-white"
+              >
+                <span>Open Technical</span>
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.85} aria-hidden="true" />
+              </Link>
+            </div>
 
+            {/* Core Web Vitals Segmented Telemetry Bars */}
+            <div className="mt-5 space-y-4">
+              {CWV_METRICS.map((metric, idx) => (
+                <div key={metric.code}>
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-mono font-bold text-slate-900 dark:text-white">
+                        {metric.code}
+                      </span>
+                      <span className="text-slate-500 dark:text-slate-400">{metric.name}</span>
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-mono text-sm font-extrabold text-slate-900 dark:text-white">
+                        {metric.value}
+                      </span>
+                      <span className="hidden font-mono text-[11px] text-slate-400 sm:inline dark:text-slate-500">
+                        {metric.target}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800/90">
+                    <motion.div
+                      initial={prefersReducedMotion ? false : { scaleX: 0 }}
+                      animate={inView ? { scaleX: 1 } : { scaleX: 0 }}
+                      transition={{
+                        duration: 0.55,
+                        delay: prefersReducedMotion ? 0 : idx * 0.08,
+                        ease: EASE_SMOOTH,
+                      }}
+                      style={{
+                        width: `${metric.fillPct}%`,
+                        transformOrigin: "0% 50%",
+                      }}
+                      className={`h-full rounded-full will-change-transform ${metric.barColor}`}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Crawl Waste Reduction Comparison */}
+            <div className="mt-6 border-t border-slate-200/80 pt-5 dark:border-slate-800">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  Googlebot crawl efficiency
+                </span>
+                <span className="font-mono font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+                  −41% wasted hits
+                </span>
+              </div>
+
+              <div className="mt-3 space-y-2.5">
+                <div>
+                  <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                    <span>Before robots &amp; canonical cleanup</span>
+                    <span className="font-mono">59% clean</span>
+                  </div>
+                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800/90">
+                    <div className="h-full w-[59%] rounded-full bg-slate-400 dark:bg-slate-600" />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] font-medium text-slate-700 dark:text-slate-200">
+                    <span>After Studio technical rules</span>
+                    <span className="font-mono font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+                      96% clean
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800/90">
+                    <motion.div
+                      initial={prefersReducedMotion ? false : { scaleX: 0 }}
+                      animate={inView ? { scaleX: 1 } : { scaleX: 0 }}
+                      transition={{ duration: 0.6, delay: 0.18, ease: EASE_SMOOTH }}
+                      style={{ width: "96%", transformOrigin: "0% 50%" }}
+                      className="h-full rounded-full bg-[#5271FF] will-change-transform"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p className="mt-5 border-t border-slate-200/80 pt-3.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            Valid <span className="font-mono text-slate-700 dark:text-slate-300">@graph</span>{" "}
+            JSON-LD · <span className="font-mono text-slate-700 dark:text-slate-300">/llms.txt</span>{" "}
+            indexed · 0 broken canonicals
+          </p>
+        </div>
+
+        {/* CARD 3 (Right Half): OFF-PAGE SEO — INTERACTIVE REFERRING DOMAINS COLUMN CHART */}
+        <div className="flex flex-col justify-between rounded-3xl border border-slate-300/80 bg-white p-6 shadow-[0_18px_46px_-22px_rgba(15,23,42,0.12)] sm:p-7 lg:col-span-6 dark:border-slate-800 dark:bg-[#0B1224] dark:shadow-none">
+          <div>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200/90 pb-4 dark:border-slate-800">
+              <div className="flex items-center gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#5271FF]/15 text-[#4361EE] dark:text-[#93B4FF]">
+                  <Link2 className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Off-Page Authority &amp; Links
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Referring domains, DR velocity &amp; link gap outreach
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                href="/studio/off-page"
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#4361EE] transition-colors hover:text-[#2E48C7] dark:text-[#93B4FF] dark:hover:text-white"
+              >
+                <span>Open Off-Page</span>
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.85} aria-hidden="true" />
+              </Link>
+            </div>
+
+            {/* Inline Live Readout Synced to Hovered Month */}
+            <div className="mt-5 grid grid-cols-3 gap-3 border-b border-slate-200/80 pb-4 dark:border-slate-800">
+              <div>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Referring domains
+                </p>
+                <p className="mt-0.5 font-mono text-xl font-extrabold text-slate-900 dark:text-white">
+                  {activeAuthority.domains}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Domain Rating
+                </p>
+                <p className="mt-0.5 font-mono text-xl font-extrabold text-[#4361EE] dark:text-[#93B4FF]">
+                  DR {activeAuthority.dr}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  {activeAuthority.month} net growth
+                </p>
+                <p className="mt-0.5 font-mono text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                  {activeAuthority.delta}
+                </p>
+              </div>
+            </div>
+
+            {/* Interactive 6-Month Rising Column Graph */}
+            <div className="mt-5">
+              <div className="mb-3 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <span>6-month referring domain growth</span>
+                <span>Hover a month to inspect</span>
+              </div>
+
+              <div
+                className="grid h-40 grid-cols-6 items-end gap-3 border-b border-slate-200 pb-2 dark:border-slate-800"
+                role="list"
+                aria-label="Monthly referring domains growth"
+              >
+                {AUTHORITY_MONTHS.map((item, idx) => {
+                  const isActive = idx === hoveredMonthIdx;
                   return (
                     <button
-                      key={wb.id}
+                      key={item.month}
                       type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setActiveIdx(idx)}
-                      className={`group relative w-full overflow-hidden rounded-2xl border p-3.5 text-left transition-all duration-200 ${
-                        active
-                          ? "border-[#5271FF]/45 bg-white shadow-sm shadow-[#5271FF]/10 dark:border-[#5271FF]/50 dark:bg-[#101A30]"
-                          : "border-transparent bg-transparent hover:border-slate-200/90 hover:bg-white/70 dark:hover:border-slate-800 dark:hover:bg-[#0E1629]/70"
-                      }`}
+                      onMouseEnter={() => setHoveredMonthIdx(idx)}
+                      onFocus={() => setHoveredMonthIdx(idx)}
+                      onClick={() => setHoveredMonthIdx(idx)}
+                      aria-label={`${item.month}: ${item.domains} referring domains, Domain Rating ${item.dr}`}
+                      className="group flex h-full flex-col items-center justify-end gap-2 focus:outline-none"
                     >
-                      {/* Active Brand Blue Left Indicator */}
-                      {active && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute top-3 bottom-3 left-0 w-1 rounded-r-full bg-[#5271FF]"
-                        />
-                      )}
+                      <span
+                        className={`font-mono text-[11px] font-semibold transition-colors ${
+                          isActive
+                            ? "text-[#4361EE] dark:text-[#93B4FF]"
+                            : "text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
+                        }`}
+                      >
+                        {item.domains}
+                      </span>
 
-                      <div className="flex items-start justify-between gap-2.5 pl-1">
-                        <div className="flex items-start gap-3">
-                          <span
-                            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
-                              active
-                                ? "bg-[#5271FF] text-white shadow-xs shadow-[#5271FF]/30"
-                                : "bg-slate-200/75 text-slate-600 group-hover:bg-[#5271FF]/12 group-hover:text-[#4361EE] dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-[#5271FF]/20 dark:group-hover:text-[#9aabff]"
-                            }`}
-                          >
-                            <Icon className="h-4.5 w-4.5" aria-hidden="true" />
-                          </span>
-                          <div>
-                            <p
-                              className={`text-sm font-extrabold ${
-                                active
-                                  ? "text-slate-950 dark:text-white"
-                                  : "text-slate-700 dark:text-slate-200"
-                              }`}
-                            >
-                              {wb.label}
-                            </p>
-                            <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-                              {wb.shortDesc}
-                            </p>
-                          </div>
-                        </div>
-
-                        <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
-                            active
-                              ? "bg-[#5271FF]/12 text-[#4361EE] dark:bg-[#5271FF]/25 dark:text-[#9aabff]"
-                              : "bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-                          }`}
-                        >
-                          {wb.metricBadge}
-                        </span>
-                      </div>
-
-                      {/* Auto-Advance Progress Line on Active Workbench */}
-                      {active && isAutoPlaying && (
+                      <div className="flex h-28 w-full items-end">
                         <motion.span
-                          key={`progress-${wb.id}-${activeIdx}`}
-                          aria-hidden="true"
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: 1 }}
+                          initial={prefersReducedMotion ? false : { scaleY: 0 }}
+                          animate={inView ? { scaleY: 1 } : { scaleY: 0 }}
                           transition={{
-                            duration: CYCLE_DURATION_MS / 1000,
-                            ease: "linear",
+                            duration: 0.45,
+                            delay: prefersReducedMotion ? 0 : idx * 0.06,
+                            ease: EASE_SMOOTH,
                           }}
-                          style={{ transformOrigin: "left" }}
-                          className="absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-[#4361EE] to-[#5271FF]"
+                          style={{
+                            height: `${item.heightPct}%`,
+                            transformOrigin: "50% 100%",
+                          }}
+                          className={`block w-full rounded-t-lg transition-colors duration-150 will-change-transform ${
+                            isActive
+                              ? "bg-[#5271FF]"
+                              : "bg-slate-200 group-hover:bg-[#5271FF]/60 dark:bg-slate-800 dark:group-hover:bg-[#5271FF]/60"
+                          }`}
                         />
-                      )}
+                      </div>
                     </button>
                   );
                 })}
               </div>
-            </div>
 
-            {/* Bottom Sidebar CTA */}
-            <div className="mt-5 border-t border-slate-200/80 pt-4 dark:border-slate-800">
-              <Link
-                href={activeWorkbench.href}
-                className="flex w-full items-center justify-between rounded-xl bg-gradient-to-r from-[#5271FF] to-[#3B6EF5] px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-[#5271FF]/25 transition hover:opacity-95 active:scale-[0.99]"
-              >
-                <span>{activeWorkbench.ctaLabel}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </aside>
-
-          {/* RIGHT PANEL: Live Animated Workbench Stage */}
-          <div className="flex min-h-[420px] flex-col p-5 sm:p-6 lg:col-span-8 lg:p-7">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
-                  {activeWorkbench.label}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {activeWorkbench.shortDesc}
-                </p>
+              <div className="mt-2 grid grid-cols-6 text-center font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                {AUTHORITY_MONTHS.map((item, idx) => (
+                  <span
+                    key={item.month}
+                    className={
+                      idx === hoveredMonthIdx
+                        ? "font-bold text-slate-900 dark:text-white"
+                        : undefined
+                    }
+                  >
+                    {item.month}
+                  </span>
+                ))}
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Live Sync
-              </span>
-            </div>
-
-            <div className="flex-1">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeWorkbench.id}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
-                  transition={{ duration: 0.24, ease: "easeOut" }}
-                  className="h-full"
-                >
-                  {activeWorkbench.id === "on-page" && (
-                    <OnPageStage reduced={prefersReducedMotion} />
-                  )}
-                  {activeWorkbench.id === "technical" && (
-                    <TechnicalStage reduced={prefersReducedMotion} />
-                  )}
-                  {activeWorkbench.id === "off-page" && (
-                    <OffPageStage reduced={prefersReducedMotion} />
-                  )}
-                </motion.div>
-              </AnimatePresence>
             </div>
           </div>
+
+          <p className="mt-5 border-t border-slate-200/80 pt-3.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            Competitor link-gap radar · Personalized white-hat outreach drafts · 28.4% reply rate
+          </p>
         </div>
       </div>
     </section>
