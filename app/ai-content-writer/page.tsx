@@ -3,8 +3,11 @@ import Link from "next/link";
 import { ArrowRight, Mail, Share2 } from "lucide-react";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import FlagshipStudioSimulatorV2 from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
-import { BackgroundEngineeringTerminal } from "@/features/writer-landing/v2/BackgroundEngineeringTerminal";
+import { BrandAuthorityCtaSection } from "@/features/writer-landing/v2/BrandAuthorityCtaSection";
+import { SerpCompetitorGapSection } from "@/features/writer-landing/v2/SerpCompetitorGapSection";
 import { AnimatedPipelineV2 } from "@/features/writer-landing/v2/AnimatedPipelineV2";
+import { ReadabilityHumanFlowSection } from "@/features/writer-landing/v2/ReadabilityHumanFlowSection";
+import { ContentScoreCtrSection } from "@/features/writer-landing/v2/ContentScoreCtrSection";
 import { ScoreReadabilityArticleAiSection } from "@/features/writer-landing/v2/ScoreReadabilityArticleAiSection";
 import { VisualsAndBannerStudioSection } from "@/features/writer-landing/v2/VisualsAndBannerStudioSection";
 import { GlobalLanguagesShowcase } from "@/features/writer-landing/v2/GlobalLanguagesShowcase";
@@ -83,9 +86,9 @@ export const metadata: Metadata = {
 
 const faqs = [
   {
-    question: "How does this writer support Google E-E-A-T and beat generic AI tools?",
+    question: "How does this AI content writer beat generic AI tools for real businesses?",
     answer:
-      "Every plan grounds drafts in your connected Brand DNA, live XML sitemap internal links, Author Authority Profile, and native-language Human Edge directives—eliminating generic filler and fabricated links. Pro and Agency plans add Live Google SERP & Real-Time Web Research for live competitor H2 benchmarks and up-to-date authoritative citations.",
+      "Every plan grounds drafts in your connected website's Brand DNA, live XML sitemap internal links, built-in business CTAs, Author Profile, and native-language directives—eliminating generic filler and fabricated links. Pro and Agency plans add Live Google SERP competitor gap research and real-time verified sources.",
   },
   {
     question: "Can I try the AI Content Writer for free?",
@@ -98,9 +101,9 @@ const faqs = [
       "Yes. Quick Article starts with a clean, neutral editorial voice and works without connecting a domain or sitemap. It is ideal for new blogs, client drafts, or one-off guides, and you can connect a site later to unlock automatic internal linking.",
   },
   {
-    question: "How does the Content Score & E-E-A-T scoring work?",
+    question: "How do the Content Score, Readability, and Meta CTR checks work?",
     answer:
-      "Your 0–100 Content Score blends core SEO signals—structure, NLP topic coverage, readability, metadata, and verified links—with a 4-pillar E-E-A-T audit covering Experience, Expertise, Authoritativeness, Trustworthiness, and Human-Reviewed status.",
+      "Your 0–100 Content Score evaluates search intent structure, NLP semantic entity coverage, readability grade, sentence cadence, pixel-validated Meta Title and Description widths, and verified internal links—updating live before you publish.",
   },
   {
     question: "How do I write for Google Search and AI Overviews?",
@@ -152,8 +155,9 @@ function WriterSchema() {
         featureList: [
           "Brand-Aware Business Context & Brand DNA Voice",
           "Automatic XML Sitemap Internal Linking & Built-In Business CTAs",
-          "Organic CTR Meta Optimization & AI Search Answer Blocks",
-          "Live Google SERP, Competitor Gap Analysis & Real-Time Citations (Pro & Agency)",
+          "Live Google SERP Competitor Gap Analysis & NLP Entity Coverage (Pro & Agency)",
+          "Live Readability Grade, Sentence Cadence & Human-Flow Polish",
+          "0-100 Content Score, Pixel-Checked Meta CTR & AI Overview Answer Blocks",
           "1-Click WordPress Gutenberg Publishing with Media Library & Yoast/Rank Math/AIOSEO Meta Sync",
           "Inline Article AI Diff Editor & Custom Visual Studio",
           "50+ Publishing Languages with RTL Support",
@@ -283,24 +287,33 @@ export default function AiContentWriterPage() {
           <FlagshipStudioSimulatorV2 />
         </div>
 
-        {/* 3. Writing-Focused Deep Dive Sections */}
+        {/* 3–11. Writing-Focused Deep Dive Sections */}
         <div className="mt-16 space-y-14 sm:mt-20 sm:space-y-20">
-          {/* Animated AI Photos & Infographics */}
-          <VisualsAndBannerStudioSection />
+          {/* 3. Brand DNA, Automatic Sitemap Links & Built-In Business CTAs */}
+          <BrandAuthorityCtaSection />
 
-          {/* 10-Stage Automated Writing Pipeline */}
+          {/* 4. Live Google SERP Competitor Analysis & NLP Entity Coverage */}
+          <SerpCompetitorGapSection />
+
+          {/* 5. 10-Stage Automated Writing Pipeline */}
           <AnimatedPipelineV2 />
 
-          {/* Live Engineering Terminal */}
-          <BackgroundEngineeringTerminal />
+          {/* 6. Dedicated Readability & Human-Flow Studio */}
+          <ReadabilityHumanFlowSection />
 
-          {/* Content Score, Readability & Article AI Inline Chat */}
+          {/* 7. Live 0-100 Content Score, Pixel-Checked Meta CTR & AI Overview Preview */}
+          <ContentScoreCtrSection />
+
+          {/* 8. Surgical Inline Article AI Diff Editor */}
           <ScoreReadabilityArticleAiSection />
 
-          {/* Global Languages Showcase */}
+          {/* 9. Animated AI Photos & Custom Infographics / Banners */}
+          <VisualsAndBannerStudioSection />
+
+          {/* 10. Global Languages & Native Author Prompts */}
           <GlobalLanguagesShowcase />
 
-          {/* Portable Exports & 1-Click WordPress Gutenberg */}
+          {/* 11. Portable Exports & 1-Click WordPress Gutenberg */}
           <PortableExportsSection />
 
           {/* Lightweight 1-Row After-Publishing Studio Bridge */}
@@ -320,7 +333,7 @@ export default function AiContentWriterPage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/studio/social"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-semibold text-[#3B5BDB] transition hover:bg-[#5271FF] hover:text-white dark:border-[#6E8BFF]/35 dark:bg-[#5271FF]/20 dark:text-[#93B4FF] dark:hover:bg-[#5271FF] dark:hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-semibold text-[#3B5BDB] transition hover:bg-[#5271FF] hover:text-white dark:border-[#6E8BFF]/30 dark:bg-[#5271FF]/20 dark:text-[#93B4FF] dark:hover:bg-[#5271FF] dark:hover:text-white"
               >
                 <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Social &amp; Video Hub</span>
@@ -338,15 +351,15 @@ export default function AiContentWriterPage() {
           </section>
         </div>
 
-        {/* Balanced Row-Synced Smooth FAQ Accordion */}
+        {/* 12. FAQs & Closing CTA */}
         <WriterFaqSection faqs={faqs} />
 
         <section className={s.closing} aria-labelledby="writer-start">
           <div>
-            <h2 id="writer-start">Start with your next article topic</h2>
+            <h2 id="writer-start">Ready to publish authority articles built for your business?</h2>
             <p>
-              Combine automated internal/external E-E-A-T linking with your Author Profile and
-              native-language directives to publish high-authority articles.
+              Connect your website once to weave in live sitemap internal links, built-in business
+              CTAs, and organic CTR-ready meta tags on every draft.
             </p>
           </div>
           <div className={s.closingActions}>
