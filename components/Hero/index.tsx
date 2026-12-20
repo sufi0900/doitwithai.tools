@@ -6,6 +6,7 @@ import { ArrowRight, Pause, Play } from "lucide-react";
 import { homepage } from "@/features/homepage/content";
 import { resolveR2AssetUrl } from "@/lib/asset-url";
 import { HeroStudioBackdrop3D } from "./HeroStudioBackdrop3D";
+import { HeroSearchSurfacesStrip } from "@/features/writer-landing/v2/EditorialFloatingShowcase";
 
 const HERO_POSTER = resolveR2AssetUrl("/images/hero/studio-showcase-poster.webp");
 const HERO_VIDEO_MP4 = resolveR2AssetUrl("/images/hero/studio-showcase.mp4");
@@ -360,6 +361,13 @@ export default function Hero() {
               </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Compact Heading-Free Search Surfaces Marquee tucked cleanly into the empty Hero footer strip (never blocks 3D Studio tabs above) */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 sm:bottom-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <HeroSearchSurfacesStrip />
         </div>
       </div>
     </section>

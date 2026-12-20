@@ -233,3 +233,62 @@ export function EditorialFloatingShowcase() {
     </div>
   );
 }
+
+export function HeroSearchSurfacesStrip() {
+  const marqueeItems = [...MARQUEE_PLATFORMS, ...MARQUEE_PLATFORMS, ...MARQUEE_PLATFORMS];
+
+  return (
+    <div
+      aria-label="Optimized for modern search and AI discovery engines"
+      className="pointer-events-auto relative w-full overflow-hidden py-1"
+    >
+      <style>{`
+        @keyframes heroSurfaceMarquee {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-33.3333%); }
+        }
+        .hero-surface-marquee-track {
+          display: flex;
+          width: max-content;
+          animation: heroSurfaceMarquee 28s linear infinite;
+        }
+        .hero-surface-marquee-track:hover {
+          animation-play-state: paused;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .hero-surface-marquee-track {
+            animation: none !important;
+          }
+        }
+      `}</style>
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#EEF2FF] to-transparent sm:w-24 dark:from-[#090F1E]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#EEF2FF] to-transparent sm:w-24 dark:from-[#090F1E]"
+      />
+
+      <div className="hero-surface-marquee-track items-center gap-3">
+        {marqueeItems.map((platform, idx) => (
+          <div
+            key={`${platform.id}-hero-${idx}`}
+            className="inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full border border-slate-300/85 bg-white/90 px-4 shadow-xs backdrop-blur-md transition hover:border-[#5271FF]/60 dark:border-slate-800/90 dark:bg-[#0D162B]/88 dark:hover:border-[#5271FF]/55"
+          >
+            <span className="grid h-6 w-6 shrink-0 place-items-center">
+              {platform.svg}
+            </span>
+            <span className="whitespace-nowrap text-xs font-bold tracking-tight text-slate-900 dark:text-white">
+              {platform.label}
+            </span>
+            <span className="hidden whitespace-nowrap text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
+              · {platform.note}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

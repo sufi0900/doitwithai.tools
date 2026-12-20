@@ -4,13 +4,6 @@ import dynamic from "next/dynamic";
 import Hero from "@/components/Hero";
 import { getPromptShowcaseSummary } from "@/features/prompts/prompt-showcase-data";
 
-const SearchSurfacesMarqueeSection = dynamic(
-  () =>
-    import("@/features/writer-landing/v2/EditorialFloatingShowcase").then(
-      (mod) => mod.SearchSurfacesMarqueeSection,
-    ),
-  { ssr: true },
-);
 const WhyNotAiChatSection = dynamic(
   () =>
     import("@/features/writer-landing/v2/WhyNotAiChatSection").then(
@@ -112,13 +105,12 @@ export default function HomePage() {
     <div className="w-full max-w-full overflow-x-clip">
       <Hero />
 
-      {/* Animated Multi-Engine Search Surfaces Marquee + Studio Photo-Canvas Comparison */}
+      {/* Studio Photo-Canvas Comparison (Why Studio Beats Generic AI Chat) */}
       <div
         style={belowFoldStyle(960)}
         className="border-b border-slate-200/90 bg-white py-6 dark:border-slate-800/80 dark:bg-[#0B1221]"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <SearchSurfacesMarqueeSection />
           <WhyNotAiChatSection
             variant="studio"
             summary={STUDIO_COMPARISON_SUMMARY}
