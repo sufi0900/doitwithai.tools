@@ -3,6 +3,10 @@ import "@/features/homepage/homepage.css";
 import dynamic from "next/dynamic";
 import Hero from "@/components/Hero";
 
+const HomeStudioInteractiveSimulator = dynamic(
+  () => import("@/features/homepage/HomeStudioInteractiveSimulator"),
+  { ssr: true },
+);
 const SearchSurfacesMarqueeSection = dynamic(
   () =>
     import("@/features/writer-landing/v2/EditorialFloatingShowcase").then(
@@ -90,6 +94,11 @@ export default function HomePage() {
   return (
     <div className="w-full max-w-full overflow-x-clip">
       <Hero />
+
+      {/* Interactive 6-Tab Studio-Wide Product Simulator */}
+      <div style={belowFoldStyle(760)}>
+        <HomeStudioInteractiveSimulator />
+      </div>
 
       {/* Animated Multi-Engine Search Surfaces Marquee + Studio Photo-Canvas Comparison */}
       <div
