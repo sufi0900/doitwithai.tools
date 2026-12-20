@@ -66,7 +66,7 @@ const BEATS: BeatConfig[] = [
     step: "03",
     shortLabel: "Create Authority Content",
     pillarTitle: "Authority Layer",
-    pillarDetail: "Operator proof, primary citations, visuals & JSON-LD schema",
+    pillarDetail: "Brand-aware proof, sitemap links, visuals & built-in business CTAs",
     durationMs: 7400,
     icon: PenTool,
   },
@@ -489,7 +489,7 @@ function CreateAuthorityContentStage({ reduced }: { reduced: boolean }) {
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Link2 className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" strokeWidth={1.85} aria-hidden="true" />
-          4 sitemap links · 3 citations
+          4 sitemap links · Built-in business CTA
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Code2 className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" strokeWidth={1.85} aria-hidden="true" />

@@ -209,12 +209,12 @@ export function HomeClosing() {
                 id="closing-title"
                 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
               >
-                Ready to publish authority content that wins search?
+                Ready to grow your business with authority content that wins search?
               </h2>
               <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-                Connect your website once to unify keyword research, brand-voiced
-                articles, technical SEO audits, WordPress publishing, and
-                10-channel distribution in one workspace.
+                Connect your website once so Studio runs AI SEO, publishes
+                brand-personalized content with built-in CTAs, and lifts organic
+                CTR across every channel—all from one workspace.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-4">
                 <Link

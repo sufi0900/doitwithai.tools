@@ -89,7 +89,7 @@ const belowFoldStyle = (heightPx) => ({
 });
 
 const STUDIO_COMPARISON_SUMMARY =
-  "Connect your website once so Do It With AI Studio unifies keyword research, brand-personalized content, custom visuals, SEO audits, WordPress publishing, and 10-channel distribution—replacing disconnected chat tabs and separate SaaS tools.";
+  "Connect your website once so Studio learns your real business—unifying brand-personalized authority content with built-in CTAs, live SEO audits, and multi-channel publishing instead of disconnected chat tabs.";
 
 export default function HomePage() {
   const promptSummary = getPromptShowcaseSummary("homepage");

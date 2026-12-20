@@ -184,7 +184,7 @@ export function AudiencePersonaCardsSection() {
           id="audience-heading"
           className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
         >
-          Built for teams and creators who publish to grow
+          Built for businesses, teams, and creators who publish to grow
         </h2>
         <p className="mt-2 text-sm text-slate-700 dark:text-slate-400">
           Whether you manage one flagship site or twenty client domains, Studio adapts to your Brand

@@ -24,8 +24,9 @@ export function SerpAndAiOverviewShowcase() {
           <span className="text-[#5271FF] dark:text-[#93B4FF]">AI Overviews</span>
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-          Click either view below to inspect how Studio structures your article—from pixel-validated
-          meta tags and rich sitelinks to 40-word answer blocks built for Google AI Overviews.
+          Click either view below to see how Studio lifts organic CTR and authority—pairing
+          pixel-validated meta tags and rich sitelinks with 40-word answer blocks built for Google
+          AI Overviews.
         </p>
 
         {/* Manual 2-Tab Switcher */}
