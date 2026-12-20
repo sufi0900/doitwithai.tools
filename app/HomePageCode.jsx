@@ -118,16 +118,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Animated 5-to-1 Tool Consolidation */}
-      <div
-        style={belowFoldStyle(640)}
-        className="border-b border-slate-200/90 bg-[#F6F8FD] py-4 dark:border-slate-800/80 dark:bg-[#090F1E]"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <WorkflowConsolidationSection />
-        </div>
-      </div>
-
       {/* Interactive Studio Product Showcases (Writer, 4-Workbench SEO Simulator, 10-Channel Social Hub) */}
       <div style={belowFoldStyle(920)}>
         <HomeVisualShowcaseBand />
@@ -178,9 +168,19 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Interactive Studio-Wide Sandbox Capstone (Right Before Pricing) */}
+      {/* Interactive Studio-Wide Sandbox Capstone */}
       <div style={belowFoldStyle(760)}>
         <HomeStudioInteractiveSimulator />
+      </div>
+
+      {/* Animated 5-to-1 Workflow & Cost Consolidation (Price Anchor Directly Above Pricing) */}
+      <div
+        style={belowFoldStyle(680)}
+        className="border-b border-slate-200/90 bg-[#F6F8FD] py-4 dark:border-slate-800/80 dark:bg-[#090F1E]"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <WorkflowConsolidationSection />
+        </div>
       </div>
 
       <div style={belowFoldStyle(640)}>

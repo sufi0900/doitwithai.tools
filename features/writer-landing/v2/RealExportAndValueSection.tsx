@@ -93,9 +93,9 @@ const DISCONNECTED_TOOLS = [
     name: "AI Content Writer & Brand Voice",
     example: "e.g. Jasper Pro",
     monthlyCost: "$59/mo",
-    pain: "Separate editor with zero live sitemap or Search Console context",
+    pain: "Separate editor with zero live sitemap or Search Console context.",
     iconStyle:
-      "border-[#5271FF]/30 bg-[#5271FF]/12 text-[#3B5BDB] dark:border-[#6E8BFF]/25 dark:bg-[#5271FF]/15 dark:text-[#93B4FF]",
+      "border-[#5271FF]/30 bg-[#5271FF]/10 text-[#3B5BDB] dark:border-[#6E8BFF]/25 dark:bg-[#5271FF]/15 dark:text-[#93B4FF]",
     y: 52,
     delay: "0s",
   },
@@ -105,9 +105,9 @@ const DISCONNECTED_TOOLS = [
     name: "SERP Briefs & Content Scorer",
     example: "e.g. Frase / Surfer",
     monthlyCost: "$49/mo",
-    pain: "Constant copy-pasting back and forth just to score drafts",
+    pain: "Constant copy-pasting back and forth just to score drafts.",
     iconStyle:
-      "border-sky-500/30 bg-sky-500/12 text-sky-700 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-300",
+      "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-300",
     y: 148,
     delay: "0.55s",
   },
@@ -117,9 +117,9 @@ const DISCONNECTED_TOOLS = [
     name: "AI Blog Visuals & Cover Design",
     example: "Image & design apps",
     monthlyCost: "$15/mo",
-    pain: "Manual prompting, resizing 1200×630 covers & writing alt text",
+    pain: "Manual prompting, resizing 1200×630 covers & writing alt text.",
     iconStyle:
-      "border-rose-500/30 bg-rose-500/12 text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-300",
+      "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-300",
     y: 244,
     delay: "1.1s",
   },
@@ -129,23 +129,46 @@ const DISCONNECTED_TOOLS = [
     name: "Social & Newsletter Repurposing",
     example: "e.g. Taplio / Typefully",
     monthlyCost: "$29/mo",
-    pain: "Rewriting the same article by hand across LinkedIn, X & email",
+    pain: "Rewriting the same article by hand across LinkedIn, X & email.",
     iconStyle:
-      "border-teal-500/30 bg-teal-500/12 text-teal-700 dark:border-teal-400/20 dark:bg-teal-400/10 dark:text-teal-300",
+      "border-teal-500/30 bg-teal-500/10 text-teal-700 dark:border-teal-400/20 dark:bg-teal-400/10 dark:text-teal-300",
     y: 340,
     delay: "1.65s",
   },
   {
     icon: BarChart3,
-    tag: "05 · Audits & Calendar",
+    tag: "05 · Audits & Planner",
     name: "Site Audits & Editorial Planner",
     example: "Audit & calendar add-ons",
     monthlyCost: "$20/mo",
-    pain: "Disconnected spreadsheets and unlinked on-page / technical checks",
+    pain: "Disconnected spreadsheets and unlinked on-page / technical checks.",
     iconStyle:
-      "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300",
+      "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300",
     y: 436,
     delay: "2.2s",
+  },
+];
+
+const UNIFIED_CAPABILITIES = [
+  {
+    title: "Brand-Personalized AI Writer",
+    detail: "25 E-E-A-T articles/mo synced to your Brand DNA & sitemap",
+  },
+  {
+    title: "Live Google SERP & Keyword Briefs",
+    detail: "Real-time competitor headings, entities & content scoring",
+  },
+  {
+    title: "Custom AI Visuals & Cover Banners",
+    detail: "75 inline visuals + 1200×630 Discover covers generated in-flow",
+  },
+  {
+    title: "10-Channel Social & Email Hub",
+    detail: "Repurpose into LinkedIn, X, newsletters & carousels in one click",
+  },
+  {
+    title: "SEO Audits, Planner & WordPress",
+    detail: "On-page, technical & off-page checks plus 1-click publishing",
   },
 ];
 
@@ -226,7 +249,7 @@ export function PortableExportsSection() {
 
 export function WorkflowConsolidationSection() {
   return (
-    <section aria-labelledby="stack-comparison-heading" className="py-10 sm:py-14">
+    <section aria-labelledby="stack-comparison-heading" className="py-12 sm:py-16">
       <style>{`
         @keyframes consolidationFlow {
           0% { stroke-dashoffset: 256; }
@@ -235,12 +258,6 @@ export function WorkflowConsolidationSection() {
         @keyframes consolidationBorderShine {
           0% { background-position: 0% 50%; }
           100% { background-position: 240% 50%; }
-        }
-        @keyframes consolidationSheen {
-          0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
-          18% { opacity: 0.28; }
-          52% { transform: translateX(250%) skewX(-18deg); opacity: 0; }
-          100% { transform: translateX(250%) skewX(-18deg); opacity: 0; }
         }
         .consolidation-beam {
           stroke-dasharray: 42 214;
@@ -253,74 +270,70 @@ export function WorkflowConsolidationSection() {
             rgba(82, 113, 255, 0.28) 0%,
             rgba(82, 113, 255, 0.88) 26%,
             rgba(147, 180, 255, 0.96) 46%,
-            rgba(16, 185, 129, 0.88) 66%,
+            rgba(16, 185, 129, 0.85) 68%,
             rgba(82, 113, 255, 0.24) 100%
           );
           background-size: 240% 240%;
-          animation: consolidationBorderShine 5.5s linear infinite;
-        }
-        .consolidation-sheen {
-          animation: consolidationSheen 6.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+          animation: consolidationBorderShine 6s linear infinite;
         }
         @media (prefers-reduced-motion: reduce) {
           .consolidation-beam,
-          .consolidation-shine-shell,
-          .consolidation-sheen {
+          .consolidation-shine-shell {
             animation: none !important;
           }
         }
       `}</style>
 
       <div className="mx-auto max-w-3xl text-center">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4361EE] dark:text-[#93B4FF]">
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#4361EE] dark:text-[#93B4FF]">
           Workflow &amp; Cost Consolidation
         </p>
         <h2
           id="stack-comparison-heading"
-          className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
+          className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
         >
           Replace 5 disconnected content tools{" "}
           <span className="text-[#5271FF] dark:text-[#7C9AFF]">and ~$172/mo in bills</span>{" "}
           with one Studio
         </h2>
-        <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
+        <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">
           One Brand DNA profile, live Google SERP research, AI visuals, WordPress publishing, and
-          10-channel repurposing in one workspace—without juggling five separate subscriptions.
+          10-channel repurposing—unified in a single workspace instead of five separate subscriptions.
         </p>
       </div>
 
-      {/* 5 Priced Disconnected Tool Cards -> Curved Animated SVG Beams -> 1 Unified Studio Hub with Prominent Pricing */}
-      <div className="mt-10 grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,0.98fr)_108px_minmax(0,1.12fr)] lg:gap-0">
-        {/* LEFT COLUMN: 5 Elevated Disconnected Tool Cards + Stacked Total Cost Footer */}
-        <div className="flex flex-col justify-between gap-2.5">
+      {/* 5 Priced Disconnected Tool Cards -> Curved Animated SVG Beams -> 1 Clean Unified Studio Card */}
+      <div className="mt-10 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,0.96fr)_96px_minmax(0,1.08fr)] lg:gap-0">
+        {/* LEFT COLUMN: 5 Priced Disconnected Tool Cards + Stacked Total Cost Footer */}
+        <div className="flex flex-col justify-between gap-3">
           {DISCONNECTED_TOOLS.map((tool) => {
             const Icon = tool.icon;
             return (
               <div
                 key={tool.name}
-                className="group relative flex flex-1 items-center gap-3.5 rounded-2xl border border-slate-300/90 bg-white px-4 py-3 shadow-[0_8px_20px_-12px_rgba(15,23,42,0.16)] transition duration-200 hover:-translate-y-[1px] hover:border-[#5271FF]/60 hover:shadow-[0_14px_28px_-16px_rgba(82,113,255,0.32)] dark:border-slate-800/90 dark:bg-gradient-to-b dark:from-[#10192D] dark:to-[#0B1222] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_10px_24px_-16px_rgba(0,0,0,0.6)] dark:hover:border-[#5271FF]/45"
+                className="group relative flex flex-1 items-center gap-3.5 rounded-2xl border border-slate-200/95 bg-white px-4 py-3.5 shadow-[0_6px_18px_-12px_rgba(15,23,42,0.14)] transition duration-200 hover:-translate-y-[1px] hover:border-[#5271FF]/50 dark:border-slate-800 dark:bg-[#0E1629] dark:shadow-none dark:hover:border-[#5271FF]/45"
               >
                 <span
-                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-xs transition duration-200 group-hover:scale-[1.03] ${tool.iconStyle}`}
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border ${tool.iconStyle}`}
                 >
                   <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
 
                 <div className="min-w-0 flex-1 pr-1">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-[13.5px] font-bold tracking-tight text-slate-900 dark:text-white">
+                      <p className="truncate text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
                         {tool.name}
                       </p>
-                      <p className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                         {tool.tag} · {tool.example}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-lg border border-rose-500/25 bg-rose-500/[0.08] px-2.5 py-1 font-mono text-xs font-extrabold tabular-nums text-rose-700 dark:border-rose-400/25 dark:bg-rose-500/15 dark:text-rose-300">
+                    <span className="shrink-0 rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-1 font-mono text-sm font-bold tabular-nums text-rose-700 dark:border-rose-400/25 dark:bg-rose-500/15 dark:text-rose-300">
                       {tool.monthlyCost}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11.5px] leading-snug text-slate-600 dark:text-slate-400">
+                  <p className="mt-1.5 text-[13px] leading-snug text-slate-600 dark:text-slate-300">
                     {tool.pain}
                   </p>
                 </div>
@@ -328,27 +341,27 @@ export function WorkflowConsolidationSection() {
                 {/* Right-Edge Node Exit Port (Desktop) */}
                 <span
                   aria-hidden="true"
-                  className="hidden h-2.5 w-2.5 rounded-full border-2 border-[#5271FF]/80 bg-white shadow-[0_0_8px_rgba(82,113,255,0.5)] dark:bg-[#0D1424] lg:absolute lg:-right-[5px] lg:top-1/2 lg:block lg:-translate-y-1/2"
+                  className="hidden h-2.5 w-2.5 rounded-full border-2 border-[#5271FF]/80 bg-white shadow-[0_0_8px_rgba(82,113,255,0.45)] dark:bg-[#0D1424] lg:absolute lg:-right-[5px] lg:top-1/2 lg:block lg:-translate-y-1/2"
                 />
               </div>
             );
           })}
 
           {/* Stacked Monthly Cost Summary Bar */}
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-500/30 bg-rose-50/85 px-4 py-3 dark:border-rose-500/25 dark:bg-rose-950/30">
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-50/90 px-4 py-3.5 dark:border-rose-500/25 dark:bg-rose-950/30">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+              <p className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
                 Typical 5-Tool Content Stack
               </p>
-              <p className="text-[11.5px] text-slate-600 dark:text-slate-400">
+              <p className="mt-0.5 text-[13px] text-slate-600 dark:text-slate-300">
                 5 separate logins · Manual copy-paste between tabs
               </p>
             </div>
             <div className="text-right">
-              <p className="font-mono text-lg font-extrabold tabular-nums text-rose-700 line-through decoration-rose-500/70 decoration-2 dark:text-rose-300">
+              <p className="font-mono text-xl font-extrabold tabular-nums text-rose-700 line-through decoration-rose-500/75 decoration-2 dark:text-rose-300">
                 ~$172/mo
               </p>
-              <p className="font-mono text-[10px] font-semibold text-rose-600/90 dark:text-rose-400">
+              <p className="font-mono text-xs font-semibold text-rose-600/90 dark:text-rose-400">
                 ~$2,064 / year
               </p>
             </div>
@@ -358,7 +371,7 @@ export function WorkflowConsolidationSection() {
         {/* CENTER BRIDGE: Animated 5-to-1 Converging Bezier Connector Nodes (Desktop) */}
         <div className="relative hidden lg:block" aria-hidden="true">
           <svg
-            viewBox="0 0 108 560"
+            viewBox="0 0 96 560"
             preserveAspectRatio="none"
             className="h-full w-full overflow-visible"
           >
@@ -371,7 +384,7 @@ export function WorkflowConsolidationSection() {
             </defs>
 
             {DISCONNECTED_TOOLS.map((tool) => {
-              const pathD = `M 0 ${tool.y} C 58 ${tool.y}, 50 280, 108 280`;
+              const pathD = `M 0 ${tool.y} C 52 ${tool.y}, 44 280, 96 280`;
               return (
                 <g key={tool.name}>
                   <path
@@ -380,7 +393,7 @@ export function WorkflowConsolidationSection() {
                     stroke="currentColor"
                     strokeWidth="1.5"
                     vectorEffect="non-scaling-stroke"
-                    className="text-slate-400/75 dark:text-slate-700/80"
+                    className="text-slate-300 dark:text-slate-700/80"
                   />
                   <path
                     d={pathD}
@@ -404,21 +417,21 @@ export function WorkflowConsolidationSection() {
 
         {/* Mobile / Tablet Convergence Connector */}
         <div className="flex items-center justify-center lg:hidden" aria-hidden="true">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#5271FF]/35 bg-[#5271FF]/10 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#5271FF]/35 bg-[#5271FF]/10 px-4 py-1.5 font-mono text-xs font-semibold text-[#4361EE] dark:text-[#93B4FF]">
             <ArrowDown className="h-3.5 w-3.5" />
             ~$172/mo (5 tools) → $19/mo (1 Studio)
           </span>
         </div>
 
-        {/* RIGHT COLUMN: Unified Studio Hub — Prominent Pricing + Features + Miniature UI */}
+        {/* RIGHT COLUMN: Clean, Unified Do It With AI Studio Card (Zero Nested Mockups) */}
         <div className="relative flex flex-col justify-center">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-2 rounded-[26px] bg-gradient-to-tr from-[#5271FF]/30 via-sky-400/18 to-emerald-400/28 opacity-75 blur-2xl"
+            className="pointer-events-none absolute -inset-2 rounded-[26px] bg-gradient-to-tr from-[#5271FF]/25 via-sky-400/15 to-emerald-400/20 opacity-75 blur-2xl"
           />
 
-          <div className="consolidation-shine-shell relative h-full rounded-2xl shadow-[0_24px_60px_-20px_rgba(82,113,255,0.45)]">
-            <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[14.5px] bg-white p-5 dark:bg-[#0B1224] sm:p-6">
+          <div className="consolidation-shine-shell relative h-full rounded-2xl shadow-[0_24px_60px_-20px_rgba(82,113,255,0.35)]">
+            <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[14.5px] bg-white p-6 dark:bg-[#0B1224] sm:p-7">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#5271FF]/15 blur-3xl dark:bg-[#5271FF]/20"
@@ -427,176 +440,96 @@ export function WorkflowConsolidationSection() {
                 aria-hidden="true"
                 className="pointer-events-none absolute -bottom-16 -left-12 h-52 w-52 rounded-full bg-emerald-400/10 blur-3xl dark:bg-emerald-400/15"
               />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14.5px]"
-              >
-                <div className="consolidation-sheen absolute -inset-y-10 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent dark:via-[#93B4FF]/14" />
-              </div>
 
-              {/* Top Brand Row */}
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#5271FF] to-[#3B5BDB] text-white shadow-md shadow-[#5271FF]/35">
-                    <Sparkles className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h3 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-lg">
-                      Do It With AI Studio
-                    </h3>
-                    <p className="text-[11.5px] font-medium text-slate-600 dark:text-slate-400">
-                      All 9 connected modules in one workspace
-                    </p>
-                  </div>
-                </div>
-
-                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-1 font-mono text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
-                  Save ~$153/mo · 5 → 1
-                </span>
-              </div>
-
-              {/* Prominent Price & Value Anchor Strip */}
-              <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#5271FF]/25 bg-gradient-to-r from-[#5271FF]/[0.08] via-[#5271FF]/[0.04] to-emerald-500/[0.08] px-4 py-3 dark:border-[#5271FF]/35 dark:from-[#5271FF]/20 dark:via-[#111B33] dark:to-emerald-500/15">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                    $19
-                  </span>
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    /mo Pro
-                  </span>
-                  <span className="ml-1.5 rounded-full border border-slate-300/80 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-300">
-                    or $0 Free to start
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                  <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono">
-                    89% lower cost
-                  </span>
-                  <span className="hidden text-slate-500 sm:inline dark:text-slate-400">
-                    · 1 login
-                  </span>
-                </div>
-              </div>
-
-              {/* Centerpiece: Crisp Miniature Studio UI Mockup */}
-              <div className="relative z-10 my-4 overflow-hidden rounded-xl border border-slate-300/90 bg-slate-100/90 shadow-[0_14px_34px_-16px_rgba(15,23,42,0.28)] dark:border-slate-700/75 dark:bg-[#070D1B] dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75)]">
-                <div className="flex items-center justify-between border-b border-slate-300/80 bg-white px-3.5 py-2 dark:border-slate-800 dark:bg-[#0D162B]">
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    <span className="h-2 w-2 rounded-full bg-rose-400/90" />
-                    <span className="h-2 w-2 rounded-full bg-amber-400/90" />
-                    <span className="h-2 w-2 rounded-full bg-emerald-400/90" />
-                  </div>
-                  <span className="font-mono text-[10px] font-semibold text-slate-500">
-                    doitwithai.tools/studio
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Brand Synced
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 p-3.5 sm:grid-cols-[1.25fr_0.95fr]">
-                  <div className="rounded-lg border border-slate-300/80 bg-white p-3 dark:border-slate-800/90 dark:bg-[#0B1224]">
-                    <div className="relative flex h-16 items-end justify-between overflow-hidden rounded-md bg-gradient-to-br from-[#1E3A8A] via-[#314BCE] to-[#0F766E] p-2.5">
-                      <div className="space-y-1">
-                        <span className="block h-1.5 w-14 rounded-full bg-white/80" />
-                        <span className="block h-1 w-24 rounded-full bg-white/45" />
-                      </div>
-                      <span className="rounded bg-slate-950/55 px-1.5 py-0.5 font-mono text-[8.5px] font-semibold text-emerald-200 backdrop-blur-xs">
-                        1200×630 Cover
-                      </span>
-                    </div>
-
-                    <div className="mt-2.5 space-y-1.5">
-                      <div className="h-2.5 w-4/5 rounded-full bg-slate-800/85 dark:bg-slate-200/90" />
-                      <div className="h-1.5 w-full rounded-full bg-slate-300/90 dark:bg-slate-700/80" />
-                      <div className="h-1.5 w-11/12 rounded-full bg-slate-300/90 dark:bg-slate-700/80" />
-                      <div className="h-1.5 w-3/4 rounded-full bg-slate-300/90 dark:bg-slate-700/80" />
-                    </div>
-
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded-md border border-[#5271FF]/30 bg-[#5271FF]/10 px-2 py-0.5 text-[9.5px] font-semibold text-[#4361EE] dark:text-[#93B4FF]">
-                        Brand DNA
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-semibold text-emerald-700 dark:text-emerald-300">
-                        Live GSC + Sitemap
-                      </span>
+              {/* Top Section: Brand Title + Clean Integrated Price Hero */}
+              <div className="relative z-10">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#5271FF] to-[#3B5BDB] text-white shadow-md shadow-[#5271FF]/30">
+                      <Sparkles className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <h3 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                        Do It With AI Studio
+                      </h3>
+                      <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                        All 5 workflows unified in one login
+                      </p>
                     </div>
                   </div>
 
-                  <div className="flex flex-col justify-between gap-2 rounded-lg border border-slate-300/80 bg-white p-3 dark:border-slate-800/90 dark:bg-[#0B1224]">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          E-E-A-T Score
-                        </p>
-                        <p className="mt-0.5 text-lg font-extrabold leading-none text-emerald-600 dark:text-emerald-400">
-                          94
-                          <span className="text-[10px] font-semibold text-slate-500">/100</span>
-                        </p>
-                      </div>
-                      <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0 -rotate-90" aria-hidden="true">
-                        <circle
-                          cx="18"
-                          cy="18"
-                          r="14"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="3.5"
-                          className="text-slate-200 dark:text-slate-800"
+                  <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    Save ~$153/mo
+                  </span>
+                </div>
+
+                {/* Integrated Price Row */}
+                <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200/90 pb-5 dark:border-slate-800">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+                      $19
+                    </span>
+                    <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                      /month on Pro
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-slate-300/90 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                      Start free at $0/mo
+                    </span>
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                      89% lower cost
+                    </span>
+                  </div>
+                </div>
+
+                {/* Clean 1-to-1 Unified Capabilities Checklist */}
+                <ul className="mt-5 space-y-3">
+                  {UNIFIED_CAPABILITIES.map((item) => (
+                    <li
+                      key={item.title}
+                      className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 dark:border-slate-800/90 dark:bg-slate-900/60"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <CheckCircle2
+                          className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                          aria-hidden="true"
                         />
-                        <circle
-                          cx="18"
-                          cy="18"
-                          r="14"
-                          fill="none"
-                          stroke="#10B981"
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                          strokeDasharray="88"
-                          strokeDashoffset="6"
-                        />
-                      </svg>
-                    </div>
-
-                    <div className="space-y-1">
-                      {[
-                        "Live Google SERP & Briefs",
-                        "25 Articles + 75 Visuals/mo",
-                        "1-Click WordPress Publish",
-                        "10-Channel Social + Audits",
-                      ].map((label) => (
-                        <div
-                          key={label}
-                          className="flex items-center gap-1.5 rounded-md border border-slate-200/80 bg-slate-50/90 px-2 py-1 text-[10px] font-semibold text-slate-800 dark:border-slate-800 dark:bg-slate-900/75 dark:text-slate-200"
-                        >
-                          <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden="true" />
-                          <span className="truncate">{label}</span>
+                        <div>
+                          <p className="text-[14px] font-bold leading-snug text-slate-900 dark:text-white">
+                            {item.title}
+                          </p>
+                          <p className="mt-0.5 text-[13px] leading-snug text-slate-600 dark:text-slate-300">
+                            {item.detail}
+                          </p>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                      </div>
+                      <span className="mt-0.5 shrink-0 rounded-md bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                        Included
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
               {/* Action Footer */}
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="relative z-10 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/90 pt-5 dark:border-slate-800">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <Link
                     href="/studio"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#415FE8]"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#415FE8]"
                   >
                     <span>Start Free in Studio</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                   <Link
                     href="/pricing"
-                    className="inline-flex items-center rounded-xl border border-slate-300/90 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#5271FF] hover:text-[#4361EE] dark:border-slate-700 dark:bg-[#0F1830] dark:text-slate-200 dark:hover:border-[#5271FF]"
+                    className="inline-flex items-center rounded-xl border border-slate-300/90 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-[#5271FF] hover:text-[#4361EE] dark:border-slate-700 dark:bg-[#0F1830] dark:text-slate-200 dark:hover:border-[#5271FF]"
                   >
                     Compare Plans
                   </Link>
                 </div>
-                <span className="font-mono text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   No credit card required
                 </span>
               </div>
@@ -606,7 +539,7 @@ export function WorkflowConsolidationSection() {
       </div>
 
       {/* Honest Transparency Footnote */}
-      <p className="mx-auto mt-5 max-w-3xl text-center text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+      <p className="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
         Cost comparison reflects typical 2026 entry-level subscriptions for AI writing, SERP
         optimization, image generation, social repurposing, and site audit add-ons. Pairs cleanly
         alongside Ahrefs or Semrush if you also rely on enterprise backlink databases.

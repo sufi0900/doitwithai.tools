@@ -5,6 +5,7 @@ const MARQUEE_PLATFORMS = [
   {
     id: "google",
     label: "Google Search",
+    shortTag: "Organic SERP",
     note: "Semantic H2s, sitemap anchors & JSON-LD",
     svg: (
       <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden="true">
@@ -18,6 +19,7 @@ const MARQUEE_PLATFORMS = [
   {
     id: "chatgpt",
     label: "ChatGPT Search",
+    shortTag: "Answer Citations",
     note: "Direct 45-word answer blocks & citations",
     svg: (
       <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-slate-900 dark:text-white" fill="currentColor" aria-hidden="true">
@@ -28,6 +30,7 @@ const MARQUEE_PLATFORMS = [
   {
     id: "gemini",
     label: "Google Gemini",
+    shortTag: "AI Overviews",
     note: "Entity-rich sections & AI Overview ready",
     svg: (
       <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden="true">
@@ -45,6 +48,7 @@ const MARQUEE_PLATFORMS = [
   {
     id: "perplexity",
     label: "Perplexity",
+    shortTag: "Verified Sources",
     note: "Verifiable sources & scannable tables",
     svg: (
       <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-[#20808D] dark:text-[#4FD1C5]" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -60,6 +64,7 @@ const MARQUEE_PLATFORMS = [
   {
     id: "claude",
     label: "Claude",
+    shortTag: "Factual Claims",
     note: "Clean factual claims & author attribution",
     svg: (
       <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-[#D97757]" fill="currentColor" aria-hidden="true">
@@ -70,6 +75,7 @@ const MARQUEE_PLATFORMS = [
   {
     id: "discover",
     label: "Google Discover",
+    shortTag: "Discover Feeds",
     note: "1200×630 high-CTR covers & crisp alt text",
     svg: (
       <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-[#5271FF] dark:text-[#93B4FF]" fill="currentColor" aria-hidden="true">
@@ -250,7 +256,7 @@ export function HeroSearchSurfacesStrip() {
         .hero-surface-marquee-track {
           display: flex;
           width: max-content;
-          animation: heroSurfaceMarquee 28s linear infinite;
+          animation: heroSurfaceMarquee 30s linear infinite;
         }
         .hero-surface-marquee-track:hover {
           animation-play-state: paused;
@@ -264,27 +270,31 @@ export function HeroSearchSurfacesStrip() {
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#EEF2FF] to-transparent sm:w-24 dark:from-[#090F1E]"
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-[#EEF2FF] via-[#EEF2FF]/80 to-transparent sm:w-28 dark:from-[#090F1E] dark:via-[#090F1E]/80"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#EEF2FF] to-transparent sm:w-24 dark:from-[#090F1E]"
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[#EEF2FF] via-[#EEF2FF]/80 to-transparent sm:w-28 dark:from-[#090F1E] dark:via-[#090F1E]/80"
       />
 
       <div className="hero-surface-marquee-track items-center gap-3">
         {marqueeItems.map((platform, idx) => (
           <div
             key={`${platform.id}-hero-${idx}`}
-            className="inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full border border-slate-300/85 bg-white/90 px-4 shadow-xs backdrop-blur-md transition hover:border-[#5271FF]/60 dark:border-slate-800/90 dark:bg-[#0D162B]/88 dark:hover:border-[#5271FF]/55"
+            className="inline-flex h-10 shrink-0 items-center gap-2.5 rounded-full border border-slate-300/80 bg-white/90 px-4 shadow-sm backdrop-blur-md transition-colors hover:border-[#5271FF]/60 dark:border-white/10 dark:bg-slate-900/80 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:hover:border-[#5271FF]/50"
           >
-            <span className="grid h-6 w-6 shrink-0 place-items-center">
+            <span className="grid h-5 w-5 shrink-0 place-items-center [&>svg]:h-4 [&>svg]:w-4">
               {platform.svg}
             </span>
-            <span className="whitespace-nowrap text-xs font-bold tracking-tight text-slate-900 dark:text-white">
+            <span className="whitespace-nowrap text-[13px] font-semibold tracking-tight text-slate-900 dark:text-slate-100">
               {platform.label}
             </span>
-            <span className="hidden whitespace-nowrap text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
-              · {platform.note}
+            <span
+              aria-hidden="true"
+              className="hidden h-1 w-1 rounded-full bg-slate-300 sm:inline-block dark:bg-slate-600"
+            />
+            <span className="hidden whitespace-nowrap text-xs font-medium text-slate-600 sm:inline dark:text-slate-400">
+              {platform.shortTag}
             </span>
           </div>
         ))}
