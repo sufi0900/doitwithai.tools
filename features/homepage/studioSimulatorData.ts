@@ -754,3 +754,133 @@ export const OFFPAGE_PROSPECTS: OffPageProspect[] = [
       "Hi — your E-E-A-T checklist roundup covers the enterprise suites well. For readers on smaller teams, we published an interactive E-E-A-T & NLP content audit checklist on {{domain}} with live Search Console scoring. Happy to send the exact anchor and summary if you'd like to include it.",
   },
 ];
+
+// ─── Phase 4: Growth & AI Modules (Social Hub, Editorial Planner & Copilot) ───
+
+export interface PlannerCalendarSlot {
+  id: string;
+  dayName: string;
+  dateNum: number;
+  monthLabel: string;
+  items: Array<{
+    id: string;
+    title: string;
+    channel: "WordPress" | "LinkedIn + X" | "Newsletter" | "SEO Refresh";
+    status: "Published" | "Scheduled" | "In Review";
+  }>;
+}
+
+export const INITIAL_PLANNER_CALENDAR: PlannerCalendarSlot[] = [
+  {
+    id: "d-5",
+    dayName: "Mon",
+    dateNum: 5,
+    monthLabel: "Jan",
+    items: [
+      {
+        id: "pi-1",
+        title: "Topical Authority for AI Overviews",
+        channel: "WordPress",
+        status: "Published",
+      },
+    ],
+  },
+  {
+    id: "d-6",
+    dayName: "Tue",
+    dateNum: 6,
+    monthLabel: "Jan",
+    items: [
+      {
+        id: "pi-2",
+        title: "5-Post X Thread + LinkedIn Post",
+        channel: "LinkedIn + X",
+        status: "Scheduled",
+      },
+    ],
+  },
+  { id: "d-7", dayName: "Wed", dateNum: 7, monthLabel: "Jan", items: [] },
+  {
+    id: "d-8",
+    dayName: "Thu",
+    dateNum: 8,
+    monthLabel: "Jan",
+    items: [
+      {
+        id: "pi-3",
+        title: "WordPress Automated Internal Linking",
+        channel: "WordPress",
+        status: "In Review",
+      },
+    ],
+  },
+  {
+    id: "d-9",
+    dayName: "Fri",
+    dateNum: 9,
+    monthLabel: "Jan",
+    items: [
+      {
+        id: "pi-4",
+        title: "Organic Growth Digest Issue #14",
+        channel: "Newsletter",
+        status: "Scheduled",
+      },
+    ],
+  },
+  { id: "d-10", dayName: "Sat", dateNum: 10, monthLabel: "Jan", items: [] },
+  { id: "d-11", dayName: "Sun", dateNum: 11, monthLabel: "Jan", items: [] },
+  {
+    id: "d-12",
+    dayName: "Mon",
+    dateNum: 12,
+    monthLabel: "Jan",
+    items: [
+      {
+        id: "pi-5",
+        title: "JSON-LD @graph Schema Refresh",
+        channel: "SEO Refresh",
+        status: "Scheduled",
+      },
+    ],
+  },
+  { id: "d-13", dayName: "Tue", dateNum: 13, monthLabel: "Jan", items: [] },
+  {
+    id: "d-14",
+    dayName: "Wed",
+    dateNum: 14,
+    monthLabel: "Jan",
+    items: [
+      {
+        id: "pi-6",
+        title: "Instagram 6-Slide SEO Carousel",
+        channel: "LinkedIn + X",
+        status: "Scheduled",
+      },
+    ],
+  },
+  { id: "d-15", dayName: "Thu", dateNum: 15, monthLabel: "Jan", items: [] },
+  {
+    id: "d-16",
+    dayName: "Fri",
+    dateNum: 16,
+    monthLabel: "Jan",
+    items: [
+      {
+        id: "pi-7",
+        title: "Organic Growth Digest Issue #15",
+        channel: "Newsletter",
+        status: "Scheduled",
+      },
+    ],
+  },
+  { id: "d-17", dayName: "Sat", dateNum: 17, monthLabel: "Jan", items: [] },
+  { id: "d-18", dayName: "Sun", dateNum: 18, monthLabel: "Jan", items: [] },
+];
+
+export const COPILOT_PRESET_TOOLS: Record<string, string[]> = {
+  "gsc-wins": ["Checked GSC (1,840 queries)", "Filtered Pos #11–#18", "Scored KD & CTR Gap"],
+  "audit-fix": ["Scanned Sitemap (142 URLs)", "Audited JSON-LD @graph", "Measured Mobile LCP"],
+  repurpose: ["Loaded Brand DNA Voice", "Parsed Pillar Article", "Formatted 5 Channel Packs"],
+  "publish-plan": ["Scanned Sitemap Links", "Pulled Author E-E-A-T", "Built Gutenberg Brief"],
+};

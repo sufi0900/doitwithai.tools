@@ -6,9 +6,6 @@ import {
   ArrowRight,
   Bot,
   CalendarDays,
-  Check,
-  CheckCircle2,
-  Copy,
   Cpu,
   FileText,
   Globe,
@@ -17,13 +14,9 @@ import {
   Link2,
   type LucideIcon,
   Search,
-  Send,
   Share2,
 } from "lucide-react";
 import {
-  COPILOT_PRESETS,
-  DISTRIBUTION_PACKS,
-  INITIAL_PLANNER_ITEMS,
   SAMPLE_SITES,
   SEO_AUDIT_ITEMS,
   STUDIO_KEYWORDS,
@@ -40,6 +33,11 @@ import {
   StudioOnPageSeoTab,
   StudioTechnicalSeoTab,
 } from "./StudioSimSeoWorkbenches";
+import {
+  StudioCopilotTab,
+  StudioEditorialPlannerTab,
+  StudioSocialHubTab,
+} from "./StudioSimGrowthTabs";
 
 interface NavGroup {
   heading: string;
@@ -99,16 +97,6 @@ export default function HomeStudioInteractiveSimulator() {
   // SEO Workbenches state
   const [fixedIssueIds, setFixedIssueIds] = useState<string[]>([]);
 
-  // Distribution state
-  const [activeChannelId, setActiveChannelId] = useState<string>("linkedin");
-  const [copiedChannel, setCopiedChannel] = useState<boolean>(false);
-  const [scheduledAll, setScheduledAll] = useState<boolean>(false);
-
-  // Copilot state
-  const [activePresetId, setActivePresetId] = useState<string>(COPILOT_PRESETS[0].id);
-  const [copilotInput, setCopilotInput] = useState<string>("");
-  const [customQuestion, setCustomQuestion] = useState<string | null>(null);
-
   const activeSite = useMemo(
     () => SAMPLE_SITES.find((s) => s.id === selectedSiteId) ?? SAMPLE_SITES[0],
     [selectedSiteId],
@@ -122,12 +110,6 @@ export default function HomeStudioInteractiveSimulator() {
     );
     return Math.min(99, 68 + earned);
   }, [fixedIssueIds]);
-
-  const activeChannel =
-    DISTRIBUTION_PACKS.find((p) => p.id === activeChannelId) ?? DISTRIBUTION_PACKS[0];
-
-  const activePreset =
-    COPILOT_PRESETS.find((p) => p.id === activePresetId) ?? COPILOT_PRESETS[0];
 
   function toggleKeyword(kw: string) {
     setQueuedKeywords((prev) =>
@@ -152,24 +134,6 @@ export default function HomeStudioInteractiveSimulator() {
   function fixAllInWorkbench(workbench: SeoWorkbenchKey) {
     const ids = SEO_AUDIT_ITEMS.filter((i) => i.workbench === workbench).map((i) => i.id);
     setFixedIssueIds((prev) => Array.from(new Set([...prev, ...ids])));
-  }
-
-  function handleCopyChannel() {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard
-        .writeText(`${activeChannel.hook}\n\n${activeChannel.body}\n\n${activeChannel.cta}`)
-        .catch(() => {});
-    }
-    setCopiedChannel(true);
-    window.setTimeout(() => setCopiedChannel(false), 1600);
-  }
-
-  function handleCopilotSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = copilotInput.trim();
-    if (!trimmed) return;
-    setCustomQuestion(trimmed);
-    setCopilotInput("");
   }
 
   return (
@@ -393,231 +357,26 @@ export default function HomeStudioInteractiveSimulator() {
               )}
 
               {activeTab === "distribution" && (
-                <div className="flex h-full flex-col gap-4 overflow-y-auto p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h3 className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
-                        10-Channel Social, Video &amp; Email Repurposing Hub
-                      </h3>
-                      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                        Every post inherits {displayDomain}&apos;s Brand DNA voice—preview, copy, or
-                        queue across all channels.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setScheduledAll(true)}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white transition ${
-                        scheduledAll ? "bg-emerald-600" : "bg-[#5271FF] hover:bg-[#415FE8]"
-                      }`}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{scheduledAll ? "All Channels Queued ✓" : "Queue All Channels"}</span>
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {DISTRIBUTION_PACKS.map((pack) => {
-                      const active = pack.id === activeChannel.id;
-                      return (
-                        <button
-                          key={pack.id}
-                          type="button"
-                          onClick={() => setActiveChannelId(pack.id)}
-                          className={`cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-                            active
-                              ? "border-[#5271FF] bg-[#5271FF] text-white shadow-sm"
-                              : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-300"
-                          }`}
-                        >
-                          {pack.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex flex-1 flex-col rounded-2xl border border-slate-200/90 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#0F172A]/70">
-                    <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-3 dark:border-slate-800">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-[#5271FF]/12 px-2.5 py-0.5 text-[11px] font-bold text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
-                          {activeChannel.label} · {activeChannel.format}
-                        </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {activeChannel.meta}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleCopyChannel}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:border-[#5271FF] dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-200"
-                      >
-                        {copiedChannel ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
-                            <span>Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Copy Post</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    <p className="mt-4 text-sm font-bold text-slate-900 dark:text-white">
-                      {activeChannel.hook}
-                    </p>
-                    <p className="mt-2.5 whitespace-pre-line text-xs leading-relaxed text-slate-700 sm:text-sm dark:text-slate-300">
-                      {activeChannel.body}
-                    </p>
-                    <p className="mt-auto pt-4 text-xs font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
-                      {activeChannel.cta}
-                    </p>
-                  </div>
-                </div>
+                <StudioSocialHubTab
+                  displayDomain={displayDomain}
+                  authorName={activeSite.authorName}
+                  authorRole={activeSite.authorRole}
+                />
               )}
 
               {activeTab === "planner" && (
-                <div className="flex h-full flex-col gap-4 overflow-y-auto p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h3 className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
-                        Editorial Content Planner &amp; Publishing Schedule
-                      </h3>
-                      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                        Organize WordPress articles, social packs, and newsletter drops synced from
-                        your Keyword Research queue.
-                      </p>
-                    </div>
-                    <span className="rounded-full border border-[#5271FF]/25 bg-[#5271FF]/10 px-3 py-1 text-xs font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                      {queuedKeywords.length} queued topic{queuedKeywords.length === 1 ? "" : "s"}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {INITIAL_PLANNER_ITEMS.map((item) => (
-                      <div
-                        key={item.title}
-                        className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0F172A]/70"
-                      >
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-mono font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                            {item.day} · {item.dateLabel}
-                          </span>
-                          <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                            {item.status}
-                          </span>
-                        </div>
-                        <p className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
-                          {item.title}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                          Channel: {item.channel}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <StudioEditorialPlannerTab
+                  queuedKeywords={queuedKeywords}
+                  onWriteKeyword={handleWriteKeyword}
+                />
               )}
 
               {activeTab === "copilot" && (
-                <div className="flex h-full flex-col gap-4 overflow-y-auto p-5 sm:p-6">
-                  <div>
-                    <h3 className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
-                      DoIt AI Copilot — Connected to {displayDomain}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                      Ask across your Search Console metrics, sitemap URLs, SEO audits, and content
-                      planner in one place.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {COPILOT_PRESETS.map((preset) => {
-                      const active = !customQuestion && activePreset.id === preset.id;
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => {
-                            setCustomQuestion(null);
-                            setActivePresetId(preset.id);
-                          }}
-                          className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                            active
-                              ? "border-[#5271FF] bg-[#5271FF] text-white"
-                              : "border-slate-200 bg-slate-50 text-slate-700 hover:border-[#5271FF]/50 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-300"
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex-1 space-y-3 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0F172A]/70">
-                    <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-[#5271FF] px-4 py-2.5 text-xs font-medium text-white sm:text-sm">
-                      {customQuestion ?? activePreset.prompt}
-                    </div>
-
-                    <div className="max-w-[92%] rounded-2xl rounded-tl-sm border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
-                      <div className="flex items-center gap-2 text-xs font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                        <Bot className="h-4 w-4" aria-hidden="true" />
-                        <span>DoIt AI Copilot · Grounded in {displayDomain}</span>
-                      </div>
-                      <p className="mt-2 text-xs font-semibold text-slate-900 sm:text-sm dark:text-white">
-                        {customQuestion
-                          ? `Here is how Studio handles "${customQuestion}" using your synced site data:`
-                          : activePreset.responseTitle}
-                      </p>
-                      <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                        {(customQuestion
-                          ? [
-                              `Cross-references ${displayDomain}'s ${activeSite.urlsSynced} synced sitemap URLs and ${activeSite.gscQueries} live Search Console queries.`,
-                              `Applies your "${activeSite.voiceTone}" Brand DNA voice and ${activeSite.authorName}'s author profile automatically.`,
-                              "Generates ready-to-publish outputs for WordPress Gutenberg, SEO workbenches, and 10 social channels.",
-                            ]
-                          : activePreset.bullets
-                        ).map((bullet) => (
-                          <li key={bullet} className="flex items-start gap-2">
-                            <Check
-                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5271FF] dark:text-[#93B4FF]"
-                              aria-hidden="true"
-                            />
-                            <span>{bullet}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <div className="mt-3 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab(activePreset.actionTab)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1.5 text-xs font-semibold text-[#4A6CF7] transition hover:bg-[#5271FF] hover:text-white dark:border-[#6E8BFF]/35 dark:bg-[#5271FF]/20 dark:text-[#93B4FF] dark:hover:bg-[#5271FF] dark:hover:text-white"
-                        >
-                          <span>{activePreset.actionLabel}</span>
-                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <form onSubmit={handleCopilotSubmit} className="flex gap-2">
-                    <input
-                      type="text"
-                      value={copilotInput}
-                      onChange={(e) => setCopilotInput(e.target.value)}
-                      placeholder="Ask Studio Copilot anything about your SEO or content workflow..."
-                      className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#5271FF] focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-[#0F172A] dark:text-white"
-                    />
-                    <button
-                      type="submit"
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#415FE8]"
-                    >
-                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Ask</span>
-                    </button>
-                  </form>
-                </div>
+                <StudioCopilotTab
+                  displayDomain={displayDomain}
+                  activeSite={activeSite}
+                  onGoToTab={setActiveTab}
+                />
               )}
             </div>
           </div>
